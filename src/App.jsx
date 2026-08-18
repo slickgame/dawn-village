@@ -1,0 +1,275 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ATTRIBUTES, PRIORITIES, PRIORITY_LIMITS, DISCIPLINES, SPECIALTIES, AFFINITIES,
+  DOCTRINES, MENTOR_STYLES, DOCTRINE_COPY, MENTOR_COPY, SPECIALTY_COPY, ATTRIBUTE_COPY
+} from './gameData.js';
+import { generateSquad, makeSeed } from './generator.js';
+
+const SAVE_KEY = 'dawn-village-m1-save';
+
+function Crest({ size = 36, dark = false }) {
+  const stroke = dark ? '#21182e' : '#f3edf7';
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 48" aria-label="Dawn Village crest">
+      <g fill="none" stroke={stroke} strokeWidth="6" strokeLinecap="round">
+        <line x1="10" y1="34" x2="54" y2="34" />
+        <line x1="32" y1="22" x2="32" y2="10" />
+        <line x1="21" y1="24" x2="15" y2="15" />
+        <line x1="43" y1="24" x2="49" y2="15" />
+      </g>
+    </svg>
+  );
+}
+
+function saveGame(data) {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+}
+function loadGame() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+}
+
+const defaultPriorities = {
+  Vitality: 'Standard', Strength: 'Weak', Agility: 'Exceptional', Chakra: 'Strong',
+  Control: 'Exceptional', Perception: 'Strong', Resolve: 'Standard'
+};
+
+function makeJonin() {
+  return {
+    priorities: { ...defaultPriorities },
+    primary: 'Ninjutsu', secondary: 'Taijutsu', specialty: 'Sensory Arts',
+    affinity: 'Wind', doctrine: 'Tactical', mentorStyle: 'Protective'
+  };
+}
+
+function TitleScreen({ onNew, onContinue, hasSave }) {
+  return (
+    <main className="title-screen shell">
+      <div className="title-card">
+        <Crest size={72} />
+        <p className="eyebrow">M1 · Squad Assignment Prototype</p>
+        <h1>DAWN VILLAGE</h1>
+        <p className="title-copy">You are a newly appointed Jonin of a young hidden village. Build your mentoring profile, receive three Genin, and live with the squad you are assigned.</p>
+        <div className="button-stack">
+          <button className="primary big" onClick={onNew}>New Assignment</button>
+          <button className="secondary big" onClick={onContinue} disabled={!hasSave}>Continue</button>
+        </div>
+        <p className="small-note">No rerolls. The three students you receive are the three students you get.</p>
+      </div>
+    </main>
+  );
+}
+
+function PriorityEditor({ priorities, setPriorities }) {
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(PRIORITIES.map(p => [p, 0]));
+    Object.values(priorities).forEach(p => c[p]++);
+    return c;
+  }, [priorities]);
+  const valid = PRIORITIES.every(p => counts[p] === PRIORITY_LIMITS[p]);
+
+  return (
+    <section className="creator-section">
+      <div className="section-heading">
+        <div><p className="step">1</p><h2>Attribute Priorities</h2></div>
+        <div className={`validity ${valid ? 'ok' : 'bad'}`}>{valid ? 'Valid profile' : 'Use 2 Exceptional · 2 Strong · 2 Standard · 1 Weak'}</div>
+      </div>
+      <p className="muted">These are strengths and weaknesses <em>for a Jonin</em>. Even a Weak attribute represents professional competence.</p>
+      <div className="attribute-grid">
+        {ATTRIBUTES.map(attr => (
+          <label className="attribute-card" key={attr}>
+            <div><strong>{attr}</strong><span>{ATTRIBUTE_COPY[attr]}</span></div>
+            <select value={priorities[attr]} onChange={e => setPriorities({ ...priorities, [attr]: e.target.value })}>
+              {PRIORITIES.map(p => <option key={p}>{p}</option>)}
+            </select>
+          </label>
+        ))}
+      </div>
+      <div className="count-row">
+        {PRIORITIES.map(p => <span key={p} className={counts[p] === PRIORITY_LIMITS[p] ? 'count-good' : ''}>{p}: {counts[p]}/{PRIORITY_LIMITS[p]}</span>)}
+      </div>
+    </section>
+  );
+}
+
+function OptionCards({ options, value, onChange, descriptions = {} }) {
+  return <div className="option-grid">{options.map(opt => (
+    <button key={opt} className={`option-card ${value === opt ? 'selected' : ''}`} onClick={() => onChange(opt)} type="button">
+      <strong>{opt}</strong>{descriptions[opt] && <span>{descriptions[opt]}</span>}
+    </button>
+  ))}</div>;
+}
+
+function JoninCreator({ onComplete, onBack }) {
+  const [jonin, setJonin] = useState(makeJonin);
+  const counts = useMemo(() => Object.values(jonin.priorities).reduce((a,p)=>(a[p]=(a[p]||0)+1,a),{}), [jonin.priorities]);
+  const valid = Object.entries(PRIORITY_LIMITS).every(([p,n]) => counts[p] === n);
+  const secondaryChoices = DISCIPLINES.filter(d => d !== jonin.primary);
+  if (!secondaryChoices.includes(jonin.secondary)) jonin.secondary = secondaryChoices[0];
+
+  return (
+    <main className="shell creator-page">
+      <header className="topbar">
+        <button className="ghost" onClick={onBack}>← Title</button>
+        <div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div>
+        <span className="prototype-pill">M1</span>
+      </header>
+
+      <section className="jonin-hero">
+        <div className="faceless-jonin">
+          <div className="head"><div className="headband"><Crest size={28} dark/></div></div>
+          <div className="shoulders"></div>
+        </div>
+        <div>
+          <p className="eyebrow">Jonin Registration</p>
+          <h1>Define your sensei.</h1>
+          <p>Your Jonin is intentionally visually generic in the prototype. The Genin are the stars; your build determines how you fight, teach, and protect them.</p>
+        </div>
+      </section>
+
+      <PriorityEditor priorities={jonin.priorities} setPriorities={p => setJonin({...jonin, priorities:p})}/>
+
+      <section className="creator-section">
+        <div className="section-heading"><div><p className="step">2</p><h2>Primary Discipline</h2></div></div>
+        <OptionCards options={DISCIPLINES} value={jonin.primary} onChange={primary => {
+          const allowed = DISCIPLINES.filter(d => d !== primary);
+          setJonin({...jonin, primary, secondary: allowed.includes(jonin.secondary) ? jonin.secondary : allowed[0]});
+        }}/>
+      </section>
+
+      <section className="creator-section">
+        <div className="section-heading"><div><p className="step">3</p><h2>Secondary Discipline</h2></div></div>
+        <OptionCards options={secondaryChoices} value={jonin.secondary} onChange={secondary => setJonin({...jonin, secondary})}/>
+      </section>
+
+      <section className="creator-section">
+        <div className="section-heading"><div><p className="step">4</p><h2>Specialty</h2></div></div>
+        <OptionCards options={SPECIALTIES} value={jonin.specialty} onChange={specialty => setJonin({...jonin, specialty})} descriptions={SPECIALTY_COPY}/>
+      </section>
+
+      <section className="creator-section compact-two">
+        <div>
+          <div className="section-heading"><div><p className="step">5</p><h2>Natural Affinity</h2></div></div>
+          <OptionCards options={AFFINITIES} value={jonin.affinity} onChange={affinity => setJonin({...jonin, affinity})}/>
+        </div>
+        <div>
+          <div className="section-heading"><div><p className="step">6</p><h2>Combat Doctrine</h2></div></div>
+          <OptionCards options={DOCTRINES} value={jonin.doctrine} onChange={doctrine => setJonin({...jonin, doctrine})} descriptions={DOCTRINE_COPY}/>
+        </div>
+      </section>
+
+      <section className="creator-section">
+        <div className="section-heading"><div><p className="step">7</p><h2>Mentor Style</h2></div></div>
+        <OptionCards options={MENTOR_STYLES} value={jonin.mentorStyle} onChange={mentorStyle => setJonin({...jonin, mentorStyle})} descriptions={MENTOR_COPY}/>
+      </section>
+
+      <section className="evaluation-card">
+        <p className="eyebrow">Jonin Evaluation</p>
+        <h2>{jonin.primary} / {jonin.specialty} Specialist</h2>
+        <p>A {jonin.doctrine.toLowerCase()} {jonin.primary.toLowerCase()} specialist with a natural {jonin.affinity} affinity and secondary training in {jonin.secondary.toLowerCase()}. Their {jonin.mentorStyle.toLowerCase()} mentoring style will shape how they approach student development.</p>
+        <div className="chip-row"><span>{jonin.affinity}</span><span>{jonin.primary}</span><span>{jonin.secondary}</span><span>{jonin.specialty}</span><span>{jonin.doctrine}</span><span>{jonin.mentorStyle}</span></div>
+        <button className="primary big" disabled={!valid} onClick={() => onComplete(jonin)}>Begin Assignment</button>
+      </section>
+    </main>
+  );
+}
+
+function StudentAvatar({ student, large=false }) {
+  const hue = student.appearance.marker;
+  return (
+    <div className={`student-avatar ${large ? 'large' : ''}`} style={{'--h': hue}}>
+      <div className="avatar-hair"></div><div className="avatar-face"></div><div className="avatar-band"><Crest size={large?26:20}/></div><div className="avatar-body"></div>
+    </div>
+  );
+}
+
+function Reveal({ run, onAccept }) {
+  const [revealed, setRevealed] = useState(0);
+  const current = run.squad[revealed];
+  const done = revealed === 2;
+  return (
+    <main className="shell reveal-page">
+      <header className="assignment-header"><Crest size={48}/><div><p className="eyebrow">Dawn Command Headquarters</p><h1>Squad Assignment Approved</h1></div></header>
+      <div className="commander-line">“Your students are waiting outside. Learn who they are before deciding what they should become.”</div>
+      <div className="reveal-progress">{run.squad.map((s,i)=><span key={s.id} className={i<=revealed?'lit':''}>{i+1}</span>)}</div>
+      <section className="reveal-card" key={current.id}>
+        <StudentAvatar student={current} large/>
+        <p className="eyebrow">Academy Graduate · Student {revealed+1} of 3</p>
+        <h2>{current.name}</h2>
+        <p className="student-meta">Age {current.age} · {current.gender} · Genin</p>
+        <p className="academy-quote">“{current.academyRecord}”</p>
+        <div className="mini-facts">
+          <span><b>Background</b>{current.background}</span>
+          <span><b>Affinity</b>{current.visible.affinity}</span>
+          <span><b>Best Academy Read</b>{Object.entries(current.visible.disciplines).find(([,v])=>v==='Excellent'||v==='Above Average')?.[0] || 'No clear standout'}</span>
+        </div>
+        <button className="primary big" onClick={() => done ? onAccept() : setRevealed(revealed+1)}>{done ? 'Accept Assignment' : 'Meet Next Student'}</button>
+      </section>
+      <p className="no-reroll">There is no reroll option. This squad is now part of this run.</p>
+    </main>
+  );
+}
+
+function RatingList({ values }) {
+  return <div className="rating-list">{Object.entries(values).map(([k,v]) => <div key={k}><span>{k}</span><strong className={`rating rating-${String(v).replace(/\s/g,'-').toLowerCase()}`}>{v}</strong></div>)}</div>;
+}
+
+function StudentDetail({ student, onClose, dev }) {
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <article className="student-detail" onMouseDown={e=>e.stopPropagation()}>
+        <button className="modal-close" onClick={onClose}>×</button>
+        <div className="detail-top"><StudentAvatar student={student} large/><div><p className="eyebrow">Genin Record</p><h1>{student.name}</h1><p>{student.age} years old · {student.gender} · {student.rank}</p><div className="chip-row"><span>{student.background}</span><span>Affinity: {student.visible.affinity}</span></div></div></div>
+        <div className="detail-grid">
+          <section><h3>Academy Evaluation</h3><p className="academy-quote">“{student.academyRecord}”</p><RatingList values={student.visible.disciplines}/></section>
+          <section><h3>Known Attributes</h3><RatingList values={student.visible.attributes}/></section>
+          <section><h3>Known Techniques</h3><ul className="tech-list">{student.visible.techniques.map(t=><li key={t}>{t}</li>)}</ul></section>
+          <section><h3>Background</h3><p>{student.backgroundNote}</p><p className="muted">Visual brief: {student.appearance.build}, {student.appearance.palette}; Dawn crest worn at the {student.appearance.headband}.</p></section>
+        </div>
+        {dev && <section className="dev-panel"><p className="eyebrow">Developer Reveal — Not Player Knowledge</p><div className="dev-grid"><div><h4>Hidden Identity</h4><p><b>Affinity:</b> {student.hidden.affinity}</p><p><b>Core Trait:</b> {student.hidden.coreTrait}</p><p><b>Secondary:</b> {student.hidden.secondaryTrait}</p><p><b>Rare Trait:</b> {student.hidden.rareTrait}</p><p><b>Goal:</b> {student.hidden.goal}</p><p><b>Fear:</b> {student.hidden.fear || 'None generated'}</p></div><div><h4>Growth Aptitudes</h4>{Object.entries(student.hidden.growth).sort((a,b)=>b[1]-a[1]).map(([k,v])=><p key={k}><b>{k}:</b> {v}</p>)}</div><div><h4>Discipline Aptitudes</h4>{Object.entries(student.hidden.disciplineAptitudes).sort((a,b)=>b[1]-a[1]).map(([k,v])=><p key={k}><b>{k}:</b> {v}</p>)}<h4>Specialties</h4>{Object.entries(student.hidden.specialtyAptitudes).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=><p key={k}><b>{k}:</b> {v}</p>)}</div></div></section>}
+      </article>
+    </div>
+  );
+}
+
+function SquadScreen({ run, onTitle }) {
+  const [selected, setSelected] = useState(null);
+  const [dev, setDev] = useState(false);
+  return (
+    <main className="shell squad-page">
+      <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
+      <section className="squad-heading"><div><p className="eyebrow">Active Assignment</p><h1>Squad {run.squadNumber}</h1><p>Three Academy graduates. One Jonin. No known field history.</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
+      <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</span></div></section>
+      <section className="squad-grid">
+        {run.squad.map((student, i) => <button className="student-card" key={student.id} onClick={()=>setSelected(student)}>
+          <div className="card-number">0{i+1}</div><StudentAvatar student={student}/><h2>{student.name}</h2><p>Age {student.age} · Genin</p><div className="card-line"><span>Affinity</span><b>{student.visible.affinity}</b></div><div className="card-line"><span>Background</span><b>{student.background}</b></div><div className="card-line"><span>Academy Note</span><b>{student.academyRecord}</b></div><span className="view-record">View full record →</span>
+        </button>)}
+      </section>
+      <section className="m1-note"><h3>M1 Playtest Target</h3><p>Do these three students feel different enough that you are curious about who they might become? Use <b>DEV ON</b> to compare the visible Academy record with the generator's hidden data. M2 will add training and discovery rather than exposing those values directly.</p></section>
+      {selected && <StudentDetail student={selected} onClose={()=>setSelected(null)} dev={dev}/>} 
+    </main>
+  );
+}
+
+export default function App() {
+  const existing = loadGame();
+  const [screen, setScreen] = useState(existing?.screen === 'squad' ? 'title' : 'title');
+  const [run, setRun] = useState(existing?.run || null);
+
+  const startNew = () => { setRun(null); setScreen('creator'); };
+  const completeCreator = jonin => {
+    const seed = makeSeed();
+    const newRun = { seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, squad: generateSquad(seed), createdAt: new Date().toISOString() };
+    setRun(newRun); setScreen('reveal'); saveGame({screen:'reveal', run:newRun});
+  };
+  const accept = () => { setScreen('squad'); saveGame({screen:'squad', run}); };
+  const continueRun = () => {
+    const saved = loadGame();
+    if (!saved?.run) return;
+    setRun(saved.run); setScreen(saved.screen || 'squad');
+  };
+
+  if (screen === 'creator') return <JoninCreator onComplete={completeCreator} onBack={()=>setScreen('title')}/>;
+  if (screen === 'reveal' && run) return <Reveal run={run} onAccept={accept}/>;
+  if (screen === 'squad' && run) return <SquadScreen run={run} onTitle={()=>setScreen('title')}/>;
+  return <TitleScreen onNew={startNew} onContinue={continueRun} hasSave={!!existing?.run || !!loadGame()?.run}/>;
+}
