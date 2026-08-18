@@ -1,12 +1,12 @@
-# Dawn Village — M1.1 Assignment Polish
+# Dawn Village — M1.2 Generator Coherence
 
 A playable prototype for the menu-based shinobi squad roguelike.
 
 ## Current milestone
 
-**M1.1 — Make the Assignment Matter**
+**M1.2 — Generator Coherence**
 
-This pass keeps the tested M1 flow and improves the procedural Genin reveal before training is added.
+This pass keeps the tested M1/M1.1 flow and makes the hidden Genin generator internally consistent before Training & Discovery is added.
 
 ### Included
 
@@ -21,12 +21,25 @@ This pass keeps the tested M1 flow and improves the procedural Genin reveal befo
 - No rerolls
 - Expanded name and household/background pools
 - Unique surnames within a starting squad unless intentional family relationships are added later
-- Academy evaluations generated from the student's underlying profile rather than an unrelated random note
+- Academy evaluations generated from the student's underlying profile
 - First-impression behavior that hints at personality without displaying trait labels
 - Persistent `visualProfile` metadata for future generated portraits/full-body/battle art
-- Player-facing records that hide implementation-only visual prompts
 - Expanded DEV INSPECT panel containing the complete generator truth
 - Local save/continue using `localStorage`
+
+### M1.2 coherence rules
+
+- Rare traits now constrain or strongly bias the aptitudes they describe.
+  - **Fine Chakra** guarantees strong Control growth and biases Medical/Sealing aptitude.
+  - **Natural Sensor** guarantees strong Perception growth and Sensory aptitude.
+  - **Expansive Chakra** guarantees strong Chakra growth.
+  - **Iron Nerves** guarantees strong Resolve growth.
+  - **Weapon Prodigy** guarantees exceptional Ninja Tools aptitude and a meaningful tool preference.
+  - **Fragile Constitution** now actually suppresses Vitality growth/current durability.
+- Household backgrounds provide small, plausible nudges rather than defining a build.
+- Starting techniques are selected from the student's strongest observed discipline.
+- Strong discipline evidence is no longer randomly hidden as `Unknown`; uncertainty is concentrated around genuinely middling Academy records.
+- Hidden potential can still surprise the player. Coherence does **not** mean the Academy can perfectly predict a student's future.
 
 ## Run it
 
@@ -43,12 +56,12 @@ Open the local URL Vite prints, normally `http://localhost:5173`.
 npm run build
 ```
 
-## M1.1 playtest questions
+## M1.2 playtest questions
 
-1. Do the Academy evaluation and first impression make each student feel like a person rather than a stat block?
-2. Can you form reasonable theories about a student's strengths without knowing their actual hidden aptitudes?
-3. Does DEV INSPECT show that the visible clues are related to the generator truth without making the future completely predictable?
-4. Are ordinary or apparently mediocre students still interesting?
-5. Do any generated records feel contradictory or repetitive?
+1. Do rare traits and their underlying growth/specialty numbers now agree with each other?
+2. When a student starts with Taijutsu/Ninjutsu/Genjutsu techniques, does the Academy record usually acknowledge that evidence?
+3. Do household backgrounds feel plausible without making a student's future obvious?
+4. Can students still contain interesting surprises, such as a physical fighter with unexpected Medical or Sensory talent?
+5. Do any visible Academy statements contradict the DEV INSPECT truth in a way that feels accidental rather than like incomplete information?
 
-The next intended milestone is **M2 — Training & Discovery**.
+Once this coherence check passes, M1 is considered complete and the next milestone is **M2 — Training & Discovery**.
