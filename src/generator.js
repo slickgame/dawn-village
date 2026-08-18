@@ -145,9 +145,18 @@ const attributeWeaknessFragments = {
   Resolve: 'Pressure can make otherwise familiar exercises less reliable.'
 };
 
+const bonusByDisc = {
+  Ninjutsu: ['Chakra Focus', 'Projected Strike', 'Chakra Burst'],
+  Taijutsu: ['Sweeping Kick', 'Driving Strike', 'Guard Break'],
+  Genjutsu: ['False Sound', 'Distracting Image', 'Minor Veil']
+};
+
 function pick(rng, list) { return list[Math.floor(rng() * list.length)]; }
 function int(rng, min, max) { return Math.floor(rng() * (max - min + 1)) + min; }
 function shuffled(rng, arr) { return [...arr].sort(() => rng() - 0.5); }
+function clamp(value, min = 0, max = 100) { return Math.max(min, Math.min(max, value)); }
+function raiseTo(obj, key, floor, rng, variance = 5) { obj[key] = Math.max(obj[key], int(rng, floor, Math.min(99, floor + variance))); }
+function nudge(obj, key, amount) { obj[key] = clamp(obj[key] + amount, 1, 99); }
 
 function assessment(value) {
   if (value >= 68) return 'Excellent';
@@ -157,7 +166,14 @@ function assessment(value) {
   return 'Poor';
 }
 
-function disciplineAssessment(value, unknownChance, rng) {
+function disciplineAssessment(value, hasTechniqueEvidence, rng) {
+  // Strong Academy evidence should not randomly disappear. Uncertainty is concentrated
+  // around middling students whose record plausibly contains conflicting observations.
+  let unknownChance = 0.04;
+  if (value >= 65 || value <= 42 || hasTechniqueEvidence) unknownChance = 0.02;
+  else if (value >= 45 && value <= 59) unknownChance = 0.22;
+  else unknownChance = 0.08;
+
   if (rng() < unknownChance) return 'Unknown';
   if (value >= 70) return 'Excellent';
   if (value >= 60) return 'Above Average';
@@ -177,7 +193,7 @@ function coherentAttributes(rng) {
   const profile = pick(rng, profiles);
   const result = {};
   for (const key of Object.keys(profile)) {
-    result[key] = Math.max(28, Math.min(74, 48 + profile[key] + int(rng, -8, 8)));
+    result[key] = clamp(48 + profile[key] + int(rng, -8, 8), 28, 74);
   }
   return result;
 }
@@ -209,30 +225,139 @@ function specialtyAptitudes(rng) {
   };
 }
 
-function startingTechniques(rng, disc) {
-  const base = ['Clone Technique', 'Transformation', 'Substitution'];
-  const bonusByDisc = {
-    Ninjutsu: ['Chakra Focus', 'Projected Strike', 'Chakra Burst'],
-    Taijutsu: ['Sweeping Kick', 'Driving Strike', 'Guard Break'],
-    Genjutsu: ['False Sound', 'Distracting Image', 'Minor Veil']
-  };
-  const best = Object.entries(disc).sort((a,b)=>b[1]-a[1])[0][0];
-  const bonus = shuffled(rng, bonusByDisc[best]).slice(0, rng() < 0.4 ? 2 : 1);
-  return [...base, ...bonus];
-}
-
 function toolFamiliarity(rng) {
   const tools = ['Kunai', 'Shuriken', 'Senbon', 'Wire', 'Explosive Tags', 'Blade', 'Staff'];
-  const o = {};
-  tools.forEach(t => o[t] = int(rng, 2, 28));
+  const result = {};
+  tools.forEach(tool => { result[tool] = int(rng, 2, 28); });
   const favorite = pick(rng, tools);
-  o[favorite] = int(rng, 26, 45);
-  return o;
+  result[favorite] = int(rng, 26, 45);
+  return result;
+}
+
+function applyBackgroundBias(background, attributes, growth, disciplines, specialty, tools, rng) {
+  // Background is a nudge, not destiny. It should make a household feel plausible while
+  // preserving surprises and students who diverge from their upbringing.
+  switch (background.label) {
+    case 'Hospital Household':
+      nudge(specialty, 'Medical Arts', int(rng, 5, 12));
+      nudge(growth, 'Control', int(rng, 2, 6));
+      break;
+    case 'Weaponsmith Household':
+      nudge(specialty, 'Ninja Tools', int(rng, 7, 14));
+      nudge(tools, pick(rng, ['Kunai', 'Shuriken', 'Blade', 'Staff']), int(rng, 8, 16));
+      break;
+    case 'Craft Family':
+      nudge(specialty, 'Ninja Tools', int(rng, 3, 8));
+      nudge(growth, 'Control', int(rng, 3, 7));
+      break;
+    case 'Courier Family':
+      nudge(growth, 'Agility', int(rng, 4, 9));
+      nudge(growth, 'Perception', int(rng, 2, 7));
+      break;
+    case 'Agricultural Household':
+      nudge(growth, 'Vitality', int(rng, 4, 9));
+      nudge(growth, 'Strength', int(rng, 3, 8));
+      break;
+    case 'Archive Household':
+      nudge(specialty, 'Sealing Arts', int(rng, 4, 10));
+      nudge(disciplines, 'Genjutsu', int(rng, 2, 6));
+      break;
+    case 'Patrol Family':
+      nudge(specialty, 'Sensory Arts', int(rng, 4, 10));
+      nudge(growth, 'Resolve', int(rng, 2, 7));
+      break;
+    case 'Innkeeper Household':
+      nudge(growth, 'Perception', int(rng, 3, 8));
+      break;
+    case 'Shinobi Family':
+      nudge(specialty, 'Generalist', int(rng, 3, 8));
+      Object.keys(disciplines).forEach(key => nudge(disciplines, key, int(rng, 0, 3)));
+      break;
+    case 'Founding Family':
+      nudge(growth, 'Resolve', int(rng, 2, 7));
+      break;
+    case 'Refugee Household':
+    case 'Village Ward':
+      nudge(growth, 'Resolve', int(rng, 2, 8));
+      break;
+    case 'Merchant Family':
+      nudge(growth, 'Perception', int(rng, 2, 6));
+      nudge(specialty, 'Generalist', int(rng, 2, 6));
+      break;
+    default:
+      break;
+  }
+
+  // Very small present-day echoes are allowed, but background never creates a build by itself.
+  if (background.label === 'Agricultural Household') nudge(attributes, 'Vitality', int(rng, 0, 3));
+  if (background.label === 'Courier Family') nudge(attributes, 'Agility', int(rng, 0, 3));
+}
+
+function applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, tools, rng) {
+  const name = hidden[0];
+  switch (name) {
+    case 'Fine Chakra':
+      raiseTo(growth, 'Control', 78, rng, 12);
+      raiseTo(specialty, 'Medical Arts', 68, rng, 14);
+      raiseTo(specialty, 'Sealing Arts', 68, rng, 14);
+      // This is long-term potential, so current Control only receives a modest floor.
+      attributes.Control = Math.max(attributes.Control, int(rng, 48, 57));
+      break;
+    case 'Expansive Chakra':
+      raiseTo(growth, 'Chakra', 82, rng, 13);
+      attributes.Chakra = Math.max(attributes.Chakra, int(rng, 46, 56));
+      break;
+    case 'Natural Sensor':
+      raiseTo(growth, 'Perception', 78, rng, 12);
+      raiseTo(specialty, 'Sensory Arts', 82, rng, 12);
+      attributes.Perception = Math.max(attributes.Perception, int(rng, 48, 58));
+      break;
+    case 'Iron Nerves':
+      raiseTo(growth, 'Resolve', 82, rng, 12);
+      attributes.Resolve = Math.max(attributes.Resolve, int(rng, 50, 60));
+      break;
+    case 'Combat Instinct':
+      raiseTo(growth, 'Perception', 68, rng, 12);
+      raiseTo(growth, 'Resolve', 68, rng, 12);
+      nudge(disciplines, 'Taijutsu', int(rng, 3, 8));
+      break;
+    case 'Fragile Constitution':
+      growth.Vitality = Math.min(growth.Vitality, int(rng, 38, 52));
+      attributes.Vitality = Math.min(attributes.Vitality, int(rng, 42, 54));
+      break;
+    case 'Weapon Prodigy': {
+      raiseTo(specialty, 'Ninja Tools', 84, rng, 12);
+      const favorite = Object.entries(tools).sort((a, b) => b[1] - a[1])[0][0];
+      tools[favorite] = Math.max(tools[favorite], int(rng, 40, 55));
+      break;
+    }
+    case 'Late Bloomer': {
+      // Keep early numbers unremarkable; the training system will later apply the bloom modifier.
+      const keys = shuffled(rng, Object.keys(growth)).slice(0, 2);
+      keys.forEach(key => { growth[key] = Math.max(growth[key], int(rng, 66, 78)); });
+      break;
+    }
+    case 'Fast Learner':
+    case 'No Rare Trait':
+    default:
+      break;
+  }
+}
+
+function startingTechniques(rng, disciplines) {
+  const base = ['Clone Technique', 'Transformation', 'Substitution'];
+  const best = Object.entries(disciplines).sort((a, b) => b[1] - a[1])[0][0];
+  const bonusCount = disciplines[best] >= 70 || rng() < 0.35 ? 2 : 1;
+  return [...base, ...shuffled(rng, bonusByDisc[best]).slice(0, bonusCount)];
+}
+
+function techniqueEvidence(techniques, discipline) {
+  return (bonusByDisc[discipline] || []).some(t => techniques.includes(t));
 }
 
 function buildAcademyRecord(rng, attributes, disciplines, coreTrait) {
-  const discSorted = Object.entries(disciplines).sort((a,b)=>b[1]-a[1]);
-  const attrSorted = Object.entries(attributes).sort((a,b)=>b[1]-a[1]);
+  const discSorted = Object.entries(disciplines).sort((a, b) => b[1] - a[1]);
+  const attrSorted = Object.entries(attributes).sort((a, b) => b[1] - a[1]);
   const attrLow = [...attrSorted].reverse();
   const fragments = [];
 
@@ -296,27 +421,34 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
   const growth = growthAptitudes(rng);
   const disciplines = disciplineAptitudes(rng);
   const specialty = specialtyAptitudes(rng);
+  const tools = toolFamiliarity(rng);
   const backgroundEntry = pick(rng, backgrounds);
   const core = pick(rng, coreTraits);
   const secondary = pick(rng, secondaryTraits);
   const hidden = pick(rng, hiddenTraits);
   const affinity = pick(rng, AFFINITIES);
   const knownAffinity = rng() < 0.22;
+
+  applyBackgroundBias(backgroundEntry, attributes, growth, disciplines, specialty, tools, rng);
+  applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, tools, rng);
+
+  const techniques = startingTechniques(rng, disciplines);
   const visualProfile = makeVisualProfile(rng, index);
 
   const visibleAttributes = {};
-  Object.entries(attributes).forEach(([k,v]) => {
-    const isUnknown = (k === 'Perception' || k === 'Resolve') && rng() < 0.55;
-    visibleAttributes[k] = isUnknown ? 'Unknown' : assessment(v);
+  Object.entries(attributes).forEach(([key, value]) => {
+    // Perception and Resolve are genuinely hard for an Academy to judge reliably.
+    const unknownChance = key === 'Perception' || key === 'Resolve' ? 0.55 : 0;
+    visibleAttributes[key] = rng() < unknownChance ? 'Unknown' : assessment(value);
   });
 
   const discVisible = {};
-  Object.entries(disciplines).forEach(([k,v]) => {
-    discVisible[k] = disciplineAssessment(v, 0.18, rng);
+  Object.entries(disciplines).forEach(([key, value]) => {
+    discVisible[key] = disciplineAssessment(value, techniqueEvidence(techniques, key), rng);
   });
 
   return {
-    id: `genin-${index}-${Math.floor(rng()*1e9)}`,
+    id: `genin-${index}-${Math.floor(rng() * 1e9)}`,
     name,
     age: int(rng, 12, 15),
     gender: pick(rng, genders),
@@ -336,7 +468,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
       attributes: visibleAttributes,
       disciplines: discVisible,
       affinity: knownAffinity ? affinity : 'Untested',
-      techniques: startingTechniques(rng, disciplines)
+      techniques
     },
     hidden: {
       attributes,
@@ -350,7 +482,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
       rareTraitDescription: hidden[1],
       goal: pick(rng, goals),
       fear: pick(rng, fears),
-      toolFamiliarity: toolFamiliarity(rng)
+      toolFamiliarity: tools
     }
   };
 }
@@ -392,13 +524,13 @@ export function generateSquad(seed) {
   const rng = rngFromSeed(seed);
   const usedFirstNames = new Set();
   const usedSurnames = new Set();
-  const squad = [0,1,2].map(i => genOne(rng, i, usedFirstNames, usedSurnames));
+  const squad = [0, 1, 2].map(i => genOne(rng, i, usedFirstNames, usedSurnames));
   return texturePass(rng, squad);
 }
 
 export function makeSeed() {
-  const words = ['firstlight','river','cedar','ember','mist','stone','dawn','valley','crane','lantern'];
-  const a = words[Math.floor(Math.random()*words.length)];
-  const b = words[Math.floor(Math.random()*words.length)];
-  return `${a}-${b}-${Math.floor(Math.random()*999999).toString().padStart(6,'0')}`;
+  const words = ['firstlight', 'river', 'cedar', 'ember', 'mist', 'stone', 'dawn', 'valley', 'crane', 'lantern'];
+  const a = words[Math.floor(Math.random() * words.length)];
+  const b = words[Math.floor(Math.random() * words.length)];
+  return `${a}-${b}-${Math.floor(Math.random() * 999999).toString().padStart(6, '0')}`;
 }
