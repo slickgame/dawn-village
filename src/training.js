@@ -21,12 +21,14 @@ export const SQUAD_ACTIVITIES = [
 ];
 
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
 function qualityLabel(v) {
   if (v >= 82) return 'Exceptional';
   if (v >= 68) return 'High';
   if (v >= 50) return 'Moderate';
   return 'Limited';
 }
+
 function currentAssessment(value) {
   if (value >= 68) return 'Excellent';
   if (value >= 58) return 'Good';
@@ -63,6 +65,7 @@ function mentorModifier(jonin, activity) {
   let growth = 1;
   let evidence = 1;
   let fatigue = 1;
+
   if (activity.aptitude === 'discipline') {
     if (activity.focus[0] === jonin.primary) growth += 0.18;
     if (activity.focus[0] === jonin.secondary) growth += 0.08;
@@ -73,6 +76,7 @@ function mentorModifier(jonin, activity) {
   if (jonin.mentorStyle === 'Protective') fatigue -= 0.12;
   if (jonin.mentorStyle === 'Independent') growth += 0.05;
   if (jonin.mentorStyle === 'Adaptive') evidence += 0.12;
+
   return { growth, evidence, fatigue };
 }
 
@@ -93,32 +97,46 @@ function discoveryKey(activity) {
   return null;
 }
 
+function discoveryLabel(activity) {
+  if (activity.aptitude === 'growth') {
+    if (activity.focus.length === 1) return `${activity.focus[0]} Development`;
+    return `${activity.focus.join(' / ')} Development`;
+  }
+  if (activity.aptitude === 'discipline') return `${activity.focus[0]} Aptitude`;
+  if (activity.aptitude === 'specialty') return `${activity.focus[0]} Aptitude`;
+  return activity.label;
+}
+
 function addEvidence(student, activity, aptitude, amount) {
   const key = discoveryKey(activity);
-  if (!key) return { student, discovery: null };
+  if (!key) return { student, discovery: null, previousStatus: 'Unknown', status: 'Unknown', evidence: 0 };
+
   const previous = student.development.evidence[key] ?? 0;
   const next = previous + amount;
   const oldStatus = student.development.discoveries[key]?.status ?? 'Unknown';
   let status = oldStatus;
+
   if (next >= 90) status = 'Confirmed';
   else if (next >= 42 && oldStatus === 'Unknown') status = 'Suspected';
+
+  const label = discoveryLabel(activity);
+  const entry = { status, read: qualityLabel(aptitude), label };
   const updated = {
     ...student,
     development: {
       ...student.development,
       evidence: { ...student.development.evidence, [key]: next },
-      discoveries: {
-        ...student.development.discoveries,
-        [key]: { status, read: qualityLabel(aptitude), label: activity.label }
-      }
+      discoveries: { ...student.development.discoveries, [key]: entry }
     }
   };
-  if (status !== oldStatus) return { student: updated, discovery: { key, status, read: qualityLabel(aptitude), label: activity.label } };
-  return { student: updated, discovery: null };
+
+  const discovery = status !== oldStatus ? { key, ...entry } : null;
+  return { student: updated, discovery, previousStatus: oldStatus, status, evidence: next };
 }
 
 function applyGrowth(student, activity, aptitude, rng, modifier) {
   if (activity.aptitude === 'rest' || activity.aptitude === 'affinity') return { student, gain: 0 };
+
   const fatiguePenalty = 1 - Math.min(student.development.fatigue, 80) / 160;
   const aptitudeFactor = 0.55 + aptitude / 120;
   const base = 1.2 + rng() * 1.4;
@@ -129,25 +147,60 @@ function applyGrowth(student, activity, aptitude, rng, modifier) {
     activity.focus.forEach(key => {
       hidden.attributes[key] = clamp(hidden.attributes[key] + gain / activity.focus.length, 20, 99);
     });
+
     const visible = { ...student.visible, attributes: { ...student.visible.attributes } };
-    activity.focus.forEach(key => { if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = currentAssessment(hidden.attributes[key]); });
+    activity.focus.forEach(key => {
+      if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = currentAssessment(hidden.attributes[key]);
+    });
+
     return { student: { ...student, hidden, visible }, gain };
   }
+
   return { student, gain };
 }
 
-function trainingNarrative(student, activity, aptitude, rng) {
-  if (activity.id === 'rest') return `${student.name} takes the block lightly and returns noticeably fresher.`;
-  if (activity.id === 'affinity') return `${student.name}'s chakra test reacts clearly: ${student.hidden.affinity}.`;
+function baseTrainingNarrative(student, activity, aptitude, rng) {
   const q = qualityLabel(aptitude);
   if (q === 'Exceptional') return `${student.name} adapts unusually quickly to ${activity.label.toLowerCase()}, making progress well beyond what the starting record suggested.`;
   if (q === 'High') return `${student.name} shows strong instincts during ${activity.label.toLowerCase()} and improves quickly once the drills become demanding.`;
   if (q === 'Moderate') return `${student.name} makes steady progress in ${activity.label.toLowerCase()} without a dramatic breakthrough.`;
+
   const variants = [
     `${student.name} struggles to make the exercise feel natural, though repeated practice produces some progress.`,
     `${student.name} completes the work but needs more correction than the others during ${activity.label.toLowerCase()}.`
   ];
   return variants[Math.floor(rng() * variants.length)];
+}
+
+function trainingNarrative(student, activity, aptitude, rng, evidenceContext = null) {
+  if (activity.id === 'rest') return `${student.name} takes the block lightly and returns noticeably fresher.`;
+  if (activity.id === 'affinity') return `${student.name}'s chakra test reacts clearly: ${student.hidden.affinity}.`;
+
+  const q = qualityLabel(aptitude);
+  const label = discoveryLabel(activity).toLowerCase();
+
+  if (evidenceContext?.previousStatus === 'Suspected' && evidenceContext.status === 'Confirmed') {
+    if (q === 'Limited') return `${student.name} continues to need unusual amounts of correction. Repeated results now confirm that ${label} is a difficult area for them.`;
+    return `${student.name} repeats the earlier pattern under harder drills. The consistency is now strong enough to confirm ${q.toLowerCase()} ${label}.`;
+  }
+
+  if (evidenceContext?.status === 'Confirmed') {
+    if (q === 'Limited') return `${student.name} continues to find ${activity.label.toLowerCase()} difficult, reinforcing the confirmed assessment of limited ${label}.`;
+    return `${student.name} continues to progress in line with the confirmed assessment of ${q.toLowerCase()} ${label}.`;
+  }
+
+  if (evidenceContext?.status === 'Suspected') {
+    if (evidenceContext.previousStatus === 'Unknown') {
+      return `${baseTrainingNarrative(student, activity, aptitude, rng)} The pattern is now strong enough to form an initial assessment.`;
+    }
+    return `${baseTrainingNarrative(student, activity, aptitude, rng)} This reinforces your earlier suspicion, but more evidence is still needed.`;
+  }
+
+  const base = baseTrainingNarrative(student, activity, aptitude, rng);
+  if (q === 'High' || q === 'Exceptional' || q === 'Limited') {
+    return `${base} The result is notable, but one block is not enough to draw a firm conclusion.`;
+  }
+  return `${base} No clear aptitude pattern has emerged yet.`;
 }
 
 function resolveStudent(studentInput, activity, run, index) {
@@ -158,21 +211,56 @@ function resolveStudent(studentInput, activity, run, index) {
 
   if (activity.id === 'affinity') {
     const visible = { ...student.visible, affinity: student.hidden.affinity };
-    student = { ...student, visible, development: { ...student.development, blocks: student.development.blocks + 1, fatigue: clamp(beforeFatigue + 3, 0, 100) } };
-    return { student, result: { studentId: student.id, activity: activity.label, narrative: trainingNarrative(student, activity, 50, rng), discoveries: [{ key:'affinity', status:'Confirmed', read:student.hidden.affinity, label:'Natural Affinity' }], fatigue: Math.round(student.development.fatigue) } };
+    student = {
+      ...student,
+      visible,
+      development: {
+        ...student.development,
+        blocks: student.development.blocks + 1,
+        fatigue: clamp(beforeFatigue + 3, 0, 100)
+      }
+    };
+    return {
+      student,
+      result: {
+        studentId: student.id,
+        activity: activity.label,
+        narrative: trainingNarrative(student, activity, 50, rng),
+        discoveries: [{ key: 'affinity', status: 'Confirmed', read: student.hidden.affinity, label: 'Natural Affinity' }],
+        fatigue: Math.round(student.development.fatigue)
+      }
+    };
   }
 
   if (activity.id === 'rest') {
-    student = { ...student, development: { ...student.development, fatigue: clamp(beforeFatigue - 18, 0, 100), blocks: student.development.blocks + 1 } };
-    return { student, result: { studentId: student.id, activity: activity.label, narrative: trainingNarrative(student, activity, 50, rng), discoveries: [], fatigue: Math.round(student.development.fatigue) } };
+    student = {
+      ...student,
+      development: {
+        ...student.development,
+        fatigue: clamp(beforeFatigue - 18, 0, 100),
+        blocks: student.development.blocks + 1
+      }
+    };
+    return {
+      student,
+      result: {
+        studentId: student.id,
+        activity: activity.label,
+        narrative: trainingNarrative(student, activity, 50, rng),
+        discoveries: [],
+        fatigue: Math.round(student.development.fatigue)
+      }
+    };
   }
 
   const aptitude = getAptitude(student, activity);
   const grown = applyGrowth(student, activity, aptitude, rng, mod);
   student = grown.student;
+
   const evidenceGain = (18 + rng() * 18) * (0.65 + Math.abs(aptitude - 50) / 70) * mod.evidence;
   const evidenceResult = addEvidence(student, activity, aptitude, evidenceGain);
   student = evidenceResult.student;
+
   student = {
     ...student,
     development: {
@@ -181,13 +269,27 @@ function resolveStudent(studentInput, activity, run, index) {
       blocks: student.development.blocks + 1
     }
   };
+
   const discoveries = evidenceResult.discovery ? [evidenceResult.discovery] : [];
-  const narrative = trainingNarrative(student, activity, aptitude, rng);
-  return { student, result: { studentId: student.id, activity: activity.label, narrative, discoveries, fatigue: Math.round(student.development.fatigue) } };
+  const narrative = trainingNarrative(student, activity, aptitude, rng, evidenceResult);
+
+  return {
+    student,
+    result: {
+      studentId: student.id,
+      activity: activity.label,
+      narrative,
+      discoveries,
+      fatigue: Math.round(student.development.fatigue)
+    }
+  };
 }
 
 function resolveSquadDrill(run, squadActivity) {
-  if (!squadActivity || squadActivity.id === 'none') return { teamworkGain: 0, note: 'No formal squad drill was scheduled.' };
+  if (!squadActivity || squadActivity.id === 'none') {
+    return { teamworkGain: 0, note: 'No formal squad drill was scheduled.' };
+  }
+
   const base = squadActivity.id === 'formation' ? 3 : squadActivity.id === 'survival' ? 2 : 2;
   const mentor = run.jonin.mentorStyle === 'Adaptive' || run.jonin.mentorStyle === 'Patient' ? 1 : 0;
   return { teamworkGain: base + mentor, note: `${squadActivity.label} improved the squad's shared routines and familiarity.` };
@@ -196,21 +298,29 @@ function resolveSquadDrill(run, squadActivity) {
 export function resolveTrainingBlock(runInput, plans, squadActivityId = 'formation') {
   const run = ensureRunDevelopment(runInput);
   const results = [];
+
   const squad = run.squad.map((student, index) => {
     const activity = TRAINING_ACTIVITIES.find(a => a.id === plans[student.id]) || TRAINING_ACTIVITIES[0];
     const resolved = resolveStudent(student, activity, run, index);
     results.push(resolved.result);
     return resolved.student;
   });
+
   const squadActivity = SQUAD_ACTIVITIES.find(a => a.id === squadActivityId) || SQUAD_ACTIVITIES[0];
   const squadResult = resolveSquadDrill(run, squadActivity);
+
   const updatedSquad = squad.map(student => ({
     ...student,
     development: {
       ...student.development,
-      fatigue: clamp(student.development.fatigue + (squadActivity.id === 'sparring' ? 5 : squadActivity.id === 'survival' ? 3 : squadActivity.id === 'formation' ? 2 : -2), 0, 100)
+      fatigue: clamp(
+        student.development.fatigue + (squadActivity.id === 'sparring' ? 5 : squadActivity.id === 'survival' ? 3 : squadActivity.id === 'formation' ? 2 : -2),
+        0,
+        100
+      )
     }
   }));
+
   return {
     run: {
       ...run,
@@ -218,9 +328,19 @@ export function resolveTrainingBlock(runInput, plans, squadActivityId = 'formati
       trainingBlock: run.trainingBlock + 1,
       teamwork: run.teamwork + squadResult.teamworkGain,
       squad: updatedSquad,
-      lastTraining: { results, squadActivity: squadActivity.label, squadNote: squadResult.note, completedDay: run.day + 5 }
+      lastTraining: {
+        results,
+        squadActivity: squadActivity.label,
+        squadNote: squadResult.note,
+        completedDay: run.day + 5
+      }
     },
-    report: { results, squadActivity: squadActivity.label, squadNote: squadResult.note, completedDay: run.day + 5 }
+    report: {
+      results,
+      squadActivity: squadActivity.label,
+      squadNote: squadResult.note,
+      completedDay: run.day + 5
+    }
   };
 }
 
