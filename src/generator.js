@@ -30,26 +30,48 @@ export function rngFromSeed(seed) {
 const firstNames = [
   'Asha', 'Ren', 'Mira', 'Taro', 'Nia', 'Kellan', 'Sora', 'Imani', 'Rin', 'Daichi',
   'Aya', 'Noel', 'Hana', 'Kiran', 'Mei', 'Jalen', 'Nobu', 'Amara', 'Kaori', 'Ravi',
-  'Lena', 'Orin', 'Yuna', 'Marek', 'Tala', 'Eli', 'Nari', 'Zhen', 'Mina', 'Riku'
+  'Lena', 'Orin', 'Yuna', 'Marek', 'Tala', 'Eli', 'Nari', 'Zhen', 'Mina', 'Riku',
+  'Akira', 'Kaede', 'Hibiki', 'Sumi', 'Kaito', 'Miyo', 'Aiko', 'Jun', 'Samira', 'Niko',
+  'Liora', 'Toma', 'Sena', 'Rei', 'Yori', 'Hachi', 'Nozomi', 'Misaki', 'Rika', 'Hotaru',
+  'Daigo', 'Suiren', 'Tsubaki', 'Kiko', 'Yuzu', 'Haru', 'Emi', 'Kenta', 'Naori', 'Itsu'
 ];
+
 const surnames = [
   'Vale', 'Senn', 'Mori', 'Daro', 'Ori', 'Kade', 'Vey', 'Arashi', 'Ren', 'Sol',
-  'Noren', 'Tavi', 'Ishar', 'Mako', 'Sorin', 'Vara', 'Kest', 'Ari', 'Dane', 'Rook'
+  'Noren', 'Tavi', 'Ishar', 'Mako', 'Sorin', 'Vara', 'Kest', 'Ari', 'Dane', 'Rook',
+  'Hayashi', 'Kazari', 'Voss', 'Toren', 'Aven', 'Mizori', 'Kuroda', 'Senda', 'Mirae', 'Oren',
+  'Kaji', 'Tesh', 'Nami', 'Rasen', 'Ibara', 'Cairn', 'Maren', 'Shin', 'Aster', 'Rell',
+  'Naru', 'Saito', 'Korin', 'Matsu', 'Venn', 'Oda', 'Taira', 'Rinzo', 'Hale', 'Yori'
 ];
+
 const genders = ['Girl', 'Boy', 'Girl', 'Boy', 'Nonbinary'];
 const builds = ['small and wiry', 'lean', 'compact and athletic', 'tall and narrow', 'solidly built', 'short and quick-footed'];
-const palettes = ['indigo and cream', 'charcoal and rust', 'slate and violet', 'brown and muted gold', 'navy and pale gray', 'deep plum and charcoal'];
+const palettes = ['indigo and cream', 'charcoal and rust', 'slate and violet', 'brown and muted gold', 'navy and pale gray', 'deep plum and charcoal', 'teal and charcoal', 'cream and burnt orange'];
 const headbandPlacements = ['forehead', 'upper arm', 'neck', 'belt', 'forehead', 'forehead'];
+const skinTones = ['fair', 'light', 'warm tan', 'medium brown', 'deep brown', 'golden brown'];
+const hairShapes = ['short and tousled', 'cropped curls', 'long tied-back hair', 'asymmetrical fringe', 'braided', 'high ponytail', 'close-cropped with a topknot', 'chin-length bob'];
+const hairColors = ['black', 'dark brown', 'auburn', 'copper', 'ash blond', 'silver-gray', 'deep navy', 'muted green'];
+const eyeColors = ['brown', 'gray', 'blue-gray', 'amber', 'green', 'hazel', 'dark violet'];
+const silhouettes = ['wrap tunic', 'sleeveless field top', 'short hooded layer', 'cropped jacket', 'long split tunic', 'simple academy wrap'];
+const accessories = ['none', 'neck scarf', 'wrist wraps', 'single shoulder guard', 'small charm', 'utility strap', 'earring', 'extra tool pouch'];
+
 const backgrounds = [
-  ['Civilian Household', 'No established shinobi tradition; Academy instructors describe strong independence.'],
-  ['Shinobi Family', 'Raised around mission stories and basic field discipline from an early age.'],
-  ['Merchant Family', 'Comfortable speaking with strangers and unusually aware of routes, prices, and supplies.'],
-  ['Refugee Household', 'Family settled in Dawn after leaving a neighboring region several years ago.'],
-  ['Craft Family', 'Grew up around careful handwork, repair tools, and practical problem solving.'],
-  ['Founding Family', 'Family has lived in Dawn since its earliest years; expectations are quietly high.'],
-  ['Hospital Household', 'Familiar with recovery wards and basic first-aid routines, but has no formal medical training.'],
-  ['Weaponsmith Household', 'Comfortable around field equipment and spends more time than average at the practice range.']
+  { label: 'Civilian Household', note: 'No established shinobi tradition; Academy instructors describe strong independence.' },
+  { label: 'Shinobi Family', note: 'Raised around mission stories and basic field discipline from an early age.' },
+  { label: 'Merchant Family', note: 'Comfortable speaking with strangers and unusually aware of routes, prices, and supplies.' },
+  { label: 'Refugee Household', note: 'Family settled in Dawn after leaving a neighboring region several years ago.' },
+  { label: 'Craft Family', note: 'Grew up around careful handwork, repair tools, and practical problem solving.' },
+  { label: 'Founding Family', note: 'Family has lived in Dawn since its earliest years; expectations are quietly high.' },
+  { label: 'Hospital Household', note: 'Familiar with recovery wards and basic first-aid routines, but has no formal medical training.' },
+  { label: 'Weaponsmith Household', note: 'Comfortable around field equipment and spends more time than average at the practice range.' },
+  { label: 'Courier Family', note: 'Grew up around route maps, message schedules, and people who value speed and reliability.' },
+  { label: 'Agricultural Household', note: 'Accustomed to physical chores, seasonal work, and long days outside the village center.' },
+  { label: 'Archive Household', note: 'Spent considerable time around records, old mission reports, and instructors who value careful study.' },
+  { label: 'Patrol Family', note: 'Knows the rhythms of gate duty, perimeter watches, and the practical habits of village security.' },
+  { label: 'Innkeeper Household', note: 'Comfortable reading unfamiliar people and hearing stories from travelers passing through Dawn.' },
+  { label: 'Village Ward', note: 'Raised partly through Dawn communal support and Academy housing; independence developed early.' }
 ];
+
 const coreTraits = ['Protective', 'Competitive', 'Cautious', 'Ambitious', 'Curious', 'Reckless', 'Patient', 'Proud', 'Independent', 'Loyal', 'Reserved', 'Sociable'];
 const secondaryTraits = ['Blunt', 'Observant', 'Stubborn', 'Dry-humored', 'Restless', 'Methodical', 'Messy', 'Polite', 'Impatient', 'Idealistic', 'Skeptical', 'Cheerful'];
 const hiddenTraits = [
@@ -66,18 +88,62 @@ const hiddenTraits = [
 ];
 const goals = ['earn recognition in Dawn', 'protect their family', 'become a Jonin', 'invent a personal technique', 'travel beyond the northern valleys', 'become stronger than an older sibling', 'join the medical corps', 'lead a squad someday', 'prove they belong in Dawn', 'simply become dependable'];
 const fears = ['serious injury', 'deep water', 'being abandoned', 'disappointing authority', 'killing another person', 'enclosed spaces', 'large creatures', 'fire', 'failing teammates', null, null, null];
-const academyNotes = [
-  'Learns quickly but occasionally ignores instructions during sparring.',
-  'Reliable in drills; tends to hesitate before committing to risky decisions.',
-  'Physical scores are strong, though chakra exercises remain inconsistent.',
-  'Quiet in class but unusually attentive during demonstrations.',
-  'Shows strong initiative and sometimes takes over group exercises without being asked.',
-  'Average written scores; markedly better performance when lessons become practical.',
-  'Works well with partners but becomes frustrated when progress feels slow.',
-  'Frequently notices mistakes in demonstrations before other students do.',
-  'Consistent across subjects with no obvious standout area yet.',
-  'High effort, uneven results, and unusually strong persistence after failure.'
-];
+
+const traitAcademyFragments = {
+  Protective: 'Frequently checks on classmates after rough sparring sessions.',
+  Competitive: 'Works noticeably harder when another student sets the pace.',
+  Cautious: 'Rarely commits to a drill without taking an extra moment to read it.',
+  Ambitious: 'Regularly asks instructors what is required for the next rank.',
+  Curious: 'Asks more questions than most and experiments with alternate approaches.',
+  Reckless: 'Has been warned for pushing exercises beyond the requested intensity.',
+  Patient: 'Repeats fundamentals without complaint and rarely rushes an exercise.',
+  Proud: 'Responds strongly to public criticism, but also to recognition.',
+  Independent: 'Often attempts to solve exercises alone before asking for help.',
+  Loyal: 'Performs better in familiar teams and dislikes leaving partners behind.',
+  Reserved: 'Speaks little during class but follows demonstrations closely.',
+  Sociable: 'Integrates quickly into group drills and tends to draw quieter students in.'
+};
+
+const firstImpressions = {
+  Protective: 'Keeps glancing toward the other two students before speaking.',
+  Competitive: 'Looks as if they are already measuring themself against the other graduates.',
+  Cautious: 'Studies the room before settling into place.',
+  Ambitious: 'Stands a little straighter when rank or missions are mentioned.',
+  Curious: 'Keeps looking around Command Headquarters as if trying to memorize it.',
+  Reckless: 'Seems more excited than nervous about the assignment.',
+  Patient: 'Waits quietly without fidgeting.',
+  Proud: 'Tries hard not to show any nerves.',
+  Independent: 'Keeps a little distance from the others.',
+  Loyal: 'Stays physically close to the other graduates.',
+  Reserved: 'Offers only a short greeting and watches carefully.',
+  Sociable: 'Introduces themself before anyone asks.'
+};
+
+const disciplineFragments = {
+  Ninjutsu: 'Technique exercises are among their better Academy marks.',
+  Taijutsu: 'Live sparring and movement drills are among their stronger evaluations.',
+  Genjutsu: 'Illusion theory and perception exercises stand out in their Academy record.'
+};
+
+const attributeStrengthFragments = {
+  Vitality: 'Endurance work is consistently solid.',
+  Strength: 'Shows unusual force for a new graduate.',
+  Agility: 'Quick footwork stands out in movement drills.',
+  Chakra: 'Chakra reserves appear stronger than most classmates at this stage.',
+  Control: 'Chakra-control exercises are unusually clean.',
+  Perception: 'Frequently notices details other students miss.',
+  Resolve: 'Recovers from mistakes quickly and rarely stays rattled.'
+};
+
+const attributeWeaknessFragments = {
+  Vitality: 'Long conditioning drills expose limited endurance.',
+  Strength: 'Struggles when exercises depend on raw force.',
+  Agility: 'Movement drills remain somewhat stiff and deliberate.',
+  Chakra: 'Sustained chakra exercises tire them quickly.',
+  Control: 'Fine chakra exercises are inconsistent.',
+  Perception: 'Can miss subtle changes when concentrating on a single task.',
+  Resolve: 'Pressure can make otherwise familiar exercises less reliable.'
+};
 
 function pick(rng, list) { return list[Math.floor(rng() * list.length)]; }
 function int(rng, min, max) { return Math.floor(rng() * (max - min + 1)) + min; }
@@ -164,24 +230,79 @@ function toolFamiliarity(rng) {
   return o;
 }
 
-function genOne(rng, index, usedNames) {
-  let name;
-  for (let tries = 0; tries < 20; tries++) {
-    name = `${pick(rng, firstNames)} ${pick(rng, surnames)}`;
-    if (!usedNames.has(name)) break;
-  }
-  usedNames.add(name);
+function buildAcademyRecord(rng, attributes, disciplines, coreTrait) {
+  const discSorted = Object.entries(disciplines).sort((a,b)=>b[1]-a[1]);
+  const attrSorted = Object.entries(attributes).sort((a,b)=>b[1]-a[1]);
+  const attrLow = [...attrSorted].reverse();
+  const fragments = [];
 
+  if (discSorted[0][1] >= 60 && discSorted[0][1] - discSorted[1][1] >= 7) {
+    fragments.push(disciplineFragments[discSorted[0][0]]);
+  } else if (Math.max(...Object.values(disciplines)) - Math.min(...Object.values(disciplines)) <= 12) {
+    fragments.push('Performance is fairly even across the three core disciplines, with no obvious specialty yet.');
+  } else {
+    fragments.push('Academy performance is uneven, with better results when lessons match their natural approach.');
+  }
+
+  if (rng() < 0.58 && attrSorted[0][1] >= 60) {
+    fragments.push(attributeStrengthFragments[attrSorted[0][0]]);
+  } else if (attrLow[0][1] <= 40) {
+    fragments.push(attributeWeaknessFragments[attrLow[0][0]]);
+  } else {
+    fragments.push(traitAcademyFragments[coreTrait]);
+  }
+
+  if (rng() < 0.35 && fragments[1] !== traitAcademyFragments[coreTrait]) {
+    fragments.push(traitAcademyFragments[coreTrait]);
+  }
+
+  return fragments.slice(0, 2).join(' ');
+}
+
+function makeVisualProfile(rng, index) {
+  const marker = int(rng, 0, 359);
+  return {
+    version: 1,
+    artSeed: `genin-art-${index}-${int(rng, 100000, 999999)}`,
+    ageStage: 'young-genin',
+    portraitAsset: null,
+    fullBodyAsset: null,
+    battleAssetSet: null,
+    designStatus: 'placeholder',
+    build: pick(rng, builds),
+    skinTone: pick(rng, skinTones),
+    hairShape: pick(rng, hairShapes),
+    hairColor: pick(rng, hairColors),
+    eyeColor: pick(rng, eyeColors),
+    palette: pick(rng, palettes),
+    outfitSilhouette: pick(rng, silhouettes),
+    headbandPlacement: pick(rng, headbandPlacements),
+    accessory: pick(rng, accessories),
+    marker
+  };
+}
+
+function genOne(rng, index, usedFirstNames, usedSurnames) {
+  let firstName = pick(rng, firstNames);
+  for (let tries = 0; tries < 20 && usedFirstNames.has(firstName); tries++) firstName = pick(rng, firstNames);
+  usedFirstNames.add(firstName);
+
+  let surname = pick(rng, surnames);
+  for (let tries = 0; tries < 30 && usedSurnames.has(surname); tries++) surname = pick(rng, surnames);
+  usedSurnames.add(surname);
+
+  const name = `${firstName} ${surname}`;
   const attributes = coherentAttributes(rng);
   const growth = growthAptitudes(rng);
   const disciplines = disciplineAptitudes(rng);
   const specialty = specialtyAptitudes(rng);
-  const [background, backgroundNote] = pick(rng, backgrounds);
+  const backgroundEntry = pick(rng, backgrounds);
   const core = pick(rng, coreTraits);
-  let secondary = pick(rng, secondaryTraits);
+  const secondary = pick(rng, secondaryTraits);
   const hidden = pick(rng, hiddenTraits);
   const affinity = pick(rng, AFFINITIES);
   const knownAffinity = rng() < 0.22;
+  const visualProfile = makeVisualProfile(rng, index);
 
   const visibleAttributes = {};
   Object.entries(attributes).forEach(([k,v]) => {
@@ -200,14 +321,16 @@ function genOne(rng, index, usedNames) {
     age: int(rng, 12, 15),
     gender: pick(rng, genders),
     rank: 'Genin',
-    academyRecord: pick(rng, academyNotes),
-    background,
-    backgroundNote,
+    academyRecord: buildAcademyRecord(rng, attributes, disciplines, core),
+    firstImpression: firstImpressions[core],
+    background: backgroundEntry.label,
+    backgroundNote: backgroundEntry.note,
+    visualProfile,
     appearance: {
-      build: pick(rng, builds),
-      palette: pick(rng, palettes),
-      headband: pick(rng, headbandPlacements),
-      marker: int(rng, 0, 359)
+      build: visualProfile.build,
+      palette: visualProfile.palette,
+      headband: visualProfile.headbandPlacement,
+      marker: visualProfile.marker
     },
     visible: {
       attributes: visibleAttributes,
@@ -233,29 +356,43 @@ function genOne(rng, index, usedNames) {
 }
 
 function texturePass(rng, squad) {
-  // Avoid three identical core traits/backgrounds/visual palettes without creating RPG role balance.
-  const fields = [
-    ['hidden', 'coreTrait', coreTraits],
-    [null, 'background', backgrounds.map(x => x[0])],
-    ['appearance', 'palette', palettes]
-  ];
-  for (const [root, key, pool] of fields) {
-    const vals = squad.map(g => root ? g[root][key] : g[key]);
-    if (new Set(vals).size === 1) {
-      const target = squad[int(rng, 1, 2)];
-      let replacement = pick(rng, pool);
-      for (let i=0; i<10 && replacement === vals[0]; i++) replacement = pick(rng, pool);
-      if (root) target[root][key] = replacement;
-      else target[key] = replacement;
-    }
+  // Improve narrative/visual contrast without secretly constructing a balanced combat party.
+  const coreVals = squad.map(g => g.hidden.coreTrait);
+  if (new Set(coreVals).size === 1) {
+    const target = squad[int(rng, 1, 2)];
+    let replacement = pick(rng, coreTraits);
+    for (let i = 0; i < 10 && replacement === coreVals[0]; i++) replacement = pick(rng, coreTraits);
+    target.hidden.coreTrait = replacement;
+    target.firstImpression = firstImpressions[replacement];
+    target.academyRecord = buildAcademyRecord(rng, target.hidden.attributes, target.hidden.disciplineAptitudes, replacement);
   }
+
+  const backgroundVals = squad.map(g => g.background);
+  if (new Set(backgroundVals).size === 1) {
+    const target = squad[int(rng, 1, 2)];
+    let replacement = pick(rng, backgrounds);
+    for (let i = 0; i < 10 && replacement.label === backgroundVals[0]; i++) replacement = pick(rng, backgrounds);
+    target.background = replacement.label;
+    target.backgroundNote = replacement.note;
+  }
+
+  const paletteVals = squad.map(g => g.visualProfile.palette);
+  if (new Set(paletteVals).size === 1) {
+    const target = squad[int(rng, 1, 2)];
+    let replacement = pick(rng, palettes);
+    for (let i = 0; i < 10 && replacement === paletteVals[0]; i++) replacement = pick(rng, palettes);
+    target.visualProfile.palette = replacement;
+    target.appearance.palette = replacement;
+  }
+
   return squad;
 }
 
 export function generateSquad(seed) {
   const rng = rngFromSeed(seed);
-  const usedNames = new Set();
-  const squad = [0,1,2].map(i => genOne(rng, i, usedNames));
+  const usedFirstNames = new Set();
+  const usedSurnames = new Set();
+  const squad = [0,1,2].map(i => genOne(rng, i, usedFirstNames, usedSurnames));
   return texturePass(rng, squad);
 }
 

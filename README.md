@@ -1,8 +1,14 @@
-# Dawn Village — M1 Squad Assignment Prototype
+# Dawn Village — M1.1 Assignment Polish
 
-A first playable prototype for the menu-based shinobi squad roguelike.
+A playable prototype for the menu-based shinobi squad roguelike.
 
-## What M1 includes
+## Current milestone
+
+**M1.1 — Make the Assignment Matter**
+
+This pass keeps the tested M1 flow and improves the procedural Genin reveal before training is added.
+
+### Included
 
 - Title screen with New Assignment / Continue
 - Simplified faceless Jonin creator
@@ -12,10 +18,15 @@ A first playable prototype for the menu-based shinobi squad roguelike.
 - Natural elemental affinity
 - Combat Doctrine + Mentor Style
 - Seeded procedural generation of three permanent Genin
-- One-by-one assignment reveal with **no reroll**
-- Genin records that deliberately hide much of their true aptitude
+- No rerolls
+- Expanded name and household/background pools
+- Unique surnames within a starting squad unless intentional family relationships are added later
+- Academy evaluations generated from the student's underlying profile rather than an unrelated random note
+- First-impression behavior that hints at personality without displaying trait labels
+- Persistent `visualProfile` metadata for future generated portraits/full-body/battle art
+- Player-facing records that hide implementation-only visual prompts
+- Expanded DEV INSPECT panel containing the complete generator truth
 - Local save/continue using `localStorage`
-- DEV toggle on the Squad screen to compare visible information against hidden generator data during testing
 
 ## Run it
 
@@ -24,21 +35,20 @@ npm install
 npm run dev
 ```
 
-Open the local URL Vite prints (normally `http://localhost:5173`).
+Open the local URL Vite prints, normally `http://localhost:5173`.
 
-## Build test
+## Build
 
 ```bash
 npm run build
 ```
 
-## M1 playtest questions
+## M1.1 playtest questions
 
-1. Do the three students feel meaningfully different on first reveal?
-2. Do you become curious about information that is still unknown?
-3. Is enough information visible to make each Genin interesting without exposing their future build?
-4. Does the faceless Jonin creator feel quick enough for repeated roguelike runs?
-5. Do any of the Jonin choices feel unnecessary or redundant?
-6. When DEV mode reveals the hidden data, does it feel consistent with the visible Academy evaluation without being too predictable?
+1. Do the Academy evaluation and first impression make each student feel like a person rather than a stat block?
+2. Can you form reasonable theories about a student's strengths without knowing their actual hidden aptitudes?
+3. Does DEV INSPECT show that the visible clues are related to the generator truth without making the future completely predictable?
+4. Are ordinary or apparently mediocre students still interesting?
+5. Do any generated records feel contradictory or repetitive?
 
 The next intended milestone is **M2 — Training & Discovery**.
