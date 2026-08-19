@@ -1,9 +1,34 @@
 export const COMBAT_ACTIONS = [
-  { id: 'strike', label: 'Strike', pose: 'taijutsu', cost: 0, description: 'Reliable close-range taijutsu attack.' },
-  { id: 'technique', label: 'Chakra Technique', pose: 'ninjutsu', cost: 12, description: 'Spend chakra for a stronger ninjutsu attack.' },
-  { id: 'genjutsu', label: 'Disrupt', pose: 'ninjutsu', cost: 10, description: 'Pressure the target with genjutsu and weaken its next attack.' },
-  { id: 'tool', label: 'Ninja Tool', pose: 'ranged', cost: 0, description: 'Attack at range using the fighter’s tool familiarity.' },
-  { id: 'guard', label: 'Guard', pose: 'idle', cost: 0, description: 'Halve the next incoming hit and recover chakra.' }
+  {
+    id: 'strike', label: 'Strike', pose: 'taijutsu', cost: 0,
+    menu: 'Fight', tab: 'Basic', type: 'Taijutsu', targetType: 'enemy',
+    description: 'Reliable close-range taijutsu attack.'
+  },
+  {
+    id: 'technique', label: 'Chakra Burst', pose: 'ninjutsu', cost: 12,
+    menu: 'Fight', tab: 'Jutsu', type: 'Ninjutsu', targetType: 'enemy',
+    description: 'Ranged chakra attack with greater impact.'
+  },
+  {
+    id: 'genjutsu', label: 'Shadow Feint', pose: 'ninjutsu', cost: 10,
+    menu: 'Fight', tab: 'Jutsu', type: 'Genjutsu', targetType: 'enemy',
+    description: 'Pressure the target’s focus and try to leave them Disrupted.'
+  },
+  {
+    id: 'tool', label: 'Ninja Tool', pose: 'ranged', cost: 0,
+    menu: 'Fight', tab: 'Tools', type: 'Ninja Tools', targetType: 'enemy',
+    description: 'Attack at range using the fighter’s best tool familiarity.'
+  },
+  {
+    id: 'guard', label: 'Guard', pose: 'idle', cost: 0,
+    menu: 'Fight', tab: 'Defense', type: 'Defense', targetType: 'self',
+    description: 'Halve the next incoming hit and recover chakra.'
+  },
+  {
+    id: 'wait', label: 'Wait', pose: 'idle', cost: 0,
+    menu: 'Tactics', tab: 'Tactics', type: 'Tactics', targetType: 'self',
+    description: 'Hold position, observe, and recover a little chakra.'
+  }
 ];
 
 const PRIORITY_VALUE = { Weak: 64, Standard: 72, Strong: 82, Exceptional: 92 };
@@ -78,7 +103,8 @@ function makeEnemy(template, index) {
     id: `${template.id}-${index}`,
     side: 'enemy', kind: 'enemy', name: template.name, role: template.role,
     stats, disciplines: { ...template.disciplines }, tool: template.tool,
-    hp: maxHp, maxHp, chakra: maxChakra, maxChakra,
+    hp: maxHp, maxHp,
+    chakra: maxChakra, maxChakra,
     guarding: false, weakened: 0, pose: 'idle'
   };
 }
@@ -144,7 +170,7 @@ function normalizeTurn(state) {
   return next;
 }
 
-function actionById(id) {
+export function actionById(id) {
   return COMBAT_ACTIONS.find(a => a.id === id) || COMBAT_ACTIONS[0];
 }
 
@@ -156,6 +182,52 @@ function attackValue(actor, actionId) {
   if (actionId === 'tool') return 7 + s.Agility * 0.14 + actor.tool * 0.16;
   if (actionId === 'genjutsu') return 4 + s.Control * 0.08 + (d.Genjutsu || 45) * 0.08;
   return 0;
+}
+
+function accuracyFor(actor, target, actionId) {
+  if (!target || actionId === 'guard' || actionId === 'wait') return 100;
+  const s = actor.stats;
+  const t = target.stats;
+  const d = actor.disciplines;
+  let chance = 92;
+  if (actionId === 'strike') chance = 94 + ((s.Perception || 50) - (t.Agility || 50)) * 0.18 + ((d.Taijutsu || 50) - 50) * 0.06;
+  if (actionId === 'technique') chance = 89 + ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
+  if (actionId === 'tool') chance = 91 + ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
+  if (actionId === 'genjutsu') chance = 87 + ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
+  return Math.round(clamp(chance, 65, 99));
+}
+
+function disruptionChance(actor, target) {
+  if (!actor || !target) return null;
+  const pressure = (actor.stats.Control || 50) + (actor.disciplines.Genjutsu || 50) * 0.55;
+  const resistance = (target.stats.Resolve || 50) + (target.stats.Perception || 50) * 0.35;
+  return Math.round(clamp(50 + (pressure - resistance) * 0.75, 15, 90));
+}
+
+function damageRange(actor, target, actionId) {
+  if (!actor || !target || actionId === 'guard' || actionId === 'wait') return [0, 0];
+  let base = attackValue(actor, actionId);
+  if (actor.weakened > 0) base *= 0.7;
+  if (target.guarding) base *= 0.5;
+  return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
+}
+
+export function getActionPreview(state, actorId, actionId, targetId) {
+  if (!state) return null;
+  const actor = state.combatants.find(c => c.id === actorId);
+  const target = state.combatants.find(c => c.id === targetId);
+  const action = actionById(actionId);
+  if (!actor || !target || target.hp <= 0 || action.targetType !== 'enemy') return null;
+  const [minDamage, maxDamage] = damageRange(actor, target, actionId);
+  return {
+    action,
+    target,
+    minDamage,
+    maxDamage,
+    hitChance: accuracyFor(actor, target, actionId),
+    debuffChance: actionId === 'genjutsu' ? disruptionChance(actor, target) : null,
+    debuffLabel: actionId === 'genjutsu' ? 'Disrupted (next attack)' : null
+  };
 }
 
 function chooseTarget(state, side, preferredId = null) {
@@ -198,8 +270,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
   const action = actionById(canUse(actor, requestedActionId) ? requestedActionId : 'strike');
   const targetSide = actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.id === 'guard' ? null : chooseTarget(state, targetSide, preferredTargetId);
-  if (action.id !== 'guard' && !target) return state;
+  const target = action.targetType === 'self' ? null : chooseTarget(state, targetSide, preferredTargetId);
+  if (action.targetType !== 'self' && !target) return state;
 
   const nextCombatants = state.combatants.map(c => ({ ...c }));
   const nextActor = nextCombatants.find(c => c.id === actor.id);
@@ -213,35 +285,40 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     nextActor.guarding = true;
     nextActor.chakra = clamp(nextActor.chakra + 8, 0, nextActor.maxChakra);
     logs.push(`${nextActor.name} guards and steadies their chakra.`);
+  } else if (action.id === 'wait') {
+    nextActor.chakra = clamp(nextActor.chakra + 5, 0, nextActor.maxChakra);
+    logs.push(`${nextActor.name} waits, watches the field, and recovers a little chakra.`);
   } else {
-    let damage = attackValue(nextActor, action.id) * (0.88 + Math.random() * 0.24);
-    if (nextActor.weakened > 0) {
-      damage *= 0.7;
-      nextActor.weakened = 0;
-    }
-    if (nextTarget.guarding) {
-      damage *= 0.5;
-      nextTarget.guarding = false;
-      logs.push(`${nextTarget.name}'s guard absorbs part of the attack.`);
-    }
-    damage = Math.max(1, Math.round(damage));
-    nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
-    nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
-
-    if (action.id === 'genjutsu' && nextTarget.hp > 0) {
-      const pressure = nextActor.stats.Control + (nextActor.disciplines.Genjutsu || 0) * 0.55 + Math.random() * 30;
-      const resistance = nextTarget.stats.Resolve + nextTarget.stats.Perception * 0.35 + Math.random() * 30;
-      if (pressure >= resistance) {
-        nextTarget.weakened = 1;
-        logs.push(`${nextActor.name}'s disruption lands; ${nextTarget.name} is off-balance.`);
+    const chance = accuracyFor(nextActor, nextTarget, action.id);
+    const hit = Math.random() * 100 < chance;
+    if (!hit) {
+      logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
+    } else {
+      let damage = attackValue(nextActor, action.id) * (0.88 + Math.random() * 0.24);
+      if (nextActor.weakened > 0) {
+        damage *= 0.7;
+        nextActor.weakened = 0;
       }
-    }
+      if (nextTarget.guarding) {
+        damage *= 0.5;
+        nextTarget.guarding = false;
+        logs.push(`${nextTarget.name}'s guard absorbs part of the attack.`);
+      }
+      damage = Math.max(1, Math.round(damage));
+      nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
+      nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
-    const label = action.id === 'technique' && nextActor.kind === 'jonin'
-      ? `${nextActor.jonin?.affinity || ''} chakra technique`.trim()
-      : action.label.toLowerCase();
-    logs.unshift(`${nextActor.name} uses ${label} on ${nextTarget.name} for ${damage} damage.`);
-    if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
+      if (action.id === 'genjutsu' && nextTarget.hp > 0) {
+        const debuffChance = disruptionChance(nextActor, nextTarget);
+        if (Math.random() * 100 < debuffChance) {
+          nextTarget.weakened = 1;
+          logs.push(`${nextActor.name}'s feint lands; ${nextTarget.name} is Disrupted.`);
+        }
+      }
+
+      logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
+      if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
+    }
   }
 
   return {
