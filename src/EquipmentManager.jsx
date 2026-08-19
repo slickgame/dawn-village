@@ -70,7 +70,7 @@ export default function EquipmentManager({ run: rawRun, onChange, onClose }) {
 
         <section className="m32d-armory-note">
           <b>Dawn Armory prototype stock</b>
-          <span>Standard kunai are treated as a reusable field-pouch abstraction. Special consumables and finite mission supplies come later.</span>
+          <span>Projectile consumption is conditional: throwing kunai/shuriken/senbon spends carried supply, while retained melee use and reusable weapons do not. Exact mission counts become active in M3.2E.</span>
         </section>
 
         <section className="m32d-loadout-grid">
@@ -86,6 +86,7 @@ export default function EquipmentManager({ run: rawRun, onChange, onClose }) {
                 <div className="m32d-capabilities">
                   <span>Combat access</span>
                   <b>{description.capabilities.length ? description.capabilities.join(' · ') : 'Unarmed only'}</b>
+                  {!!description.supplyRules?.length && <small>{description.supplyRules.map(rule => rule.description).join(' ')}</small>}
                   {description.artRequired && <small>Large equipped weapon: final character art should reflect this loadout.</small>}
                 </div>
               </article>
