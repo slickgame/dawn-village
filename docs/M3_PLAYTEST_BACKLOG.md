@@ -65,22 +65,51 @@ This document is the running checklist for combat-related things that still need
 - [ ] Does **Wait** have a useful tactical purpose as a Chakra-recovery action?
 - [ ] Are current prototype action labels understandable while the full technique database is still being built?
 
-## M3.2 — Personal Loadouts / Equipment Gating
+## M3.2A — Personal Genin Combat Loadouts
 
-### Fight families and zero-cost actions
-- [ ] Does a free punch/strike appearing under **Taijutsu** feel intuitive without a separate Basic tab?
-- [ ] Does a free weapon swing appearing under **Weapon Arts** feel intuitive?
-- [ ] Do specialized technique tags (Kenjutsu, Bukijutsu, Kinjutsu, Dōjutsu, Senjutsu, etc.) provide enough information without creating too many permanent tabs?
+### Known techniques become real combat identity
+- [ ] Each Genin's Fight list reflects that student's **Known Techniques**, plus only the universal/prototype field basics they are supposed to have.
+- [ ] Two Genin with different Academy technique lists actually present different combat options.
+- [ ] A Genin does not gain a Ninjutsu, Taijutsu, or Genjutsu move merely because their hidden aptitude is high; they must actually know the technique.
+- [ ] Changing active fighters resets the drawer to a sensible category/action without carrying over a technique the next ninja does not know.
+- [ ] The old permanent **Basic / Jutsu / Tools / Defense** tabs no longer appear.
+- [ ] Fight tabs appear dynamically and in a predictable order: Taijutsu, Ninjutsu, Genjutsu, Weapon Arts, Medical, Special.
+- [ ] A category disappears when the active ninja has no combat-usable techniques in it.
+- [ ] **Transformation** remains on the student record but does not appear as a usable combat move yet.
 
-### Equipment requirements
+### Prototype technique behavior
+- [ ] **Straight Punch** works as a zero-Chakra Taijutsu fallback.
+- [ ] **Chakra Focus** restores the intended amount of Chakra and feels meaningfully different from Wait.
+- [ ] **Clone Technique / Minor Veil / Substitution** are clearly communicated as prototype defensive effects rather than final implementations.
+- [ ] Taijutsu stance-breaking moves can apply **Off-Balance** at believable rates.
+- [ ] Genjutsu moves can apply **Disrupted** at believable rates.
+- [ ] Status labels shown on the battlefield match the effect that actually landed.
+- [ ] Damage/hit/debuff estimates in Action Preview remain reasonably close to resolved results for the new personal techniques.
+
+### Equipment-gated Weapon Arts
+- [ ] The active-unit panel clearly shows currently equipped combat gear.
+- [ ] The prototype standard kunai makes **Kunai Throw** available to field-ready Genin/Jonin.
+- [ ] Weapon Arts display their exact required equipment in Move Details.
+- [ ] A known weapon technique that lacks its required equipment is visibly disabled instead of disappearing or being silently usable.
+- [ ] The disabled technique explains the missing equipment requirement.
+- [ ] High weapon aptitude/proficiency never bypasses the physical equipment requirement.
+- [ ] Personality overrides never select a weapon action the character cannot actually use.
+
+### Enemy role loadouts
+- [ ] Roadside Scout meaningfully prefers its kunai/Weapon Arts options.
+- [ ] Roadside Bruiser meaningfully prefers heavy Taijutsu/Driving Strike behavior.
+- [ ] Roadside Trickster meaningfully uses Genjutsu/Ninjutsu rather than behaving like a generic attacker.
+- [ ] Enemy role differentiation remains readable without making their AI feel perfectly optimized.
+
+### Deferred until equipment-management UI exists
+These rules are already locked, but cannot be fully hands-on tested until the player can change equipment before combat.
+
 - [ ] A ninja with **no sword equipped** cannot use Basic Slash or learned sword/Kenjutsu techniques.
-- [ ] Equipping a compatible sword immediately makes eligible sword techniques available.
-- [ ] Unequipping the sword removes/disables those actions without deleting the learned techniques.
-- [ ] Kunai-based attacks require valid kunai access/equipment under the chosen inventory/ammunition model.
-- [ ] Staff, senbon, and other weapon-specific techniques follow the same requirement consistently.
-- [ ] A character's high weapon aptitude/proficiency never bypasses the physical equipment requirement.
-- [ ] The UI clearly communicates *why* a known technique is unavailable when the required equipment is missing.
-- [ ] Action Preview uses the equipped weapon's relevant stats/effects when calculating a weapon technique.
+- [ ] Equipping a compatible sword immediately enables eligible sword techniques.
+- [ ] Unequipping the sword disables those actions without deleting the learned techniques.
+- [ ] Kunai availability follows the eventual inventory/ammunition model when prototype infinite-use kunai is replaced.
+- [ ] Staff, senbon, and other weapon-specific techniques follow the same equipment rule consistently.
+- [ ] Action Preview incorporates the equipped weapon's eventual stats/effects.
 
 ## Design Lock Verification
 
@@ -97,13 +126,16 @@ During the larger playtest, confirm that implementation still matches the approv
 
 ## Deferred Scope — Do Not Judge Yet
 
-These are intentionally **not** ready for final evaluation in M3.1:
+These are intentionally **not** ready for final evaluation in M3.2A:
 
 - Persistent injuries or death.
 - XP / progression rewards from battle.
 - Mission-state writeback.
 - Final balance numbers.
 - Full roster of learned jutsu.
+- Elemental affinity interactions.
+- Player equipment-management screen.
+- Consumable/ammunition rules for kunai, senbon, tags, etc.
 - Final enemy art.
 - Final Jonin art.
 - Final battlefield presentation and animation polish.
