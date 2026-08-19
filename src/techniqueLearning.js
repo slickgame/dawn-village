@@ -11,6 +11,10 @@ export const TECHNIQUE_SOURCE_TYPES = {
 const INSTRUCTION_EXCLUSIONS = new Set([
   'Straight Punch',
   'Kunai Throw',
+  'Shuriken Toss',
+  'Senbon Throw',
+  'Basic Slash',
+  'Staff Strike',
   'Guard',
   'Wait',
   'Clone Technique',
@@ -36,7 +40,12 @@ export const RELATED_DISCOVERY_RULES = [
   { from: 'Water Bullet', to: 'Flowing Guard', minimumUses: 12, chancePerUse: 0.09, progress: 32 },
   { from: 'Wind Cutter', to: 'Gale Step', minimumUses: 12, chancePerUse: 0.09, progress: 32 },
   { from: 'Stone Spear', to: 'Earthen Guard', minimumUses: 12, chancePerUse: 0.09, progress: 32 },
-  { from: 'Spark Needle', to: 'Flash Step', minimumUses: 12, chancePerUse: 0.09, progress: 32 }
+  { from: 'Spark Needle', to: 'Flash Step', minimumUses: 12, chancePerUse: 0.09, progress: 32 },
+  { from: 'Kunai Throw', to: 'Kunai Feint', minimumUses: 18, chancePerUse: 0.08, progress: 25, weaponSkill: 'Kunai', minimumFamiliarity: 55 },
+  { from: 'Shuriken Toss', to: 'Shuriken Fan', minimumUses: 16, chancePerUse: 0.08, progress: 25, weaponSkill: 'Shuriken', minimumFamiliarity: 55 },
+  { from: 'Senbon Throw', to: 'Senbon Pin', minimumUses: 14, chancePerUse: 0.09, progress: 28, weaponSkill: 'Senbon', minimumFamiliarity: 58 },
+  { from: 'Basic Slash', to: 'Crosscut', minimumUses: 18, chancePerUse: 0.07, progress: 25, weaponSkill: 'Blade', minimumFamiliarity: 58 },
+  { from: 'Staff Strike', to: 'Staff Sweep', minimumUses: 16, chancePerUse: 0.08, progress: 27, weaponSkill: 'Staff', minimumFamiliarity: 55 }
 ];
 
 function clamp(value, min = 0, max = 100) {
@@ -92,7 +101,11 @@ function techniqueAptitude(student, technique) {
   if (technique?.category === 'Taijutsu') return hidden.disciplineAptitudes?.Taijutsu ?? 50;
   if (technique?.category === 'Ninjutsu') return hidden.disciplineAptitudes?.Ninjutsu ?? 50;
   if (technique?.category === 'Genjutsu') return hidden.disciplineAptitudes?.Genjutsu ?? 50;
-  if (technique?.category === 'Weapon Arts') return hidden.specialtyAptitudes?.['Ninja Tools'] ?? 50;
+  if (technique?.category === 'Weapon Arts') {
+    const specialty = hidden.specialtyAptitudes?.['Ninja Tools'] ?? 50;
+    const familiarity = technique?.weaponSkill ? hidden.toolFamiliarity?.[technique.weaponSkill] : null;
+    return familiarity == null ? specialty : Math.round(familiarity * 0.7 + specialty * 0.3);
+  }
   if (technique?.category === 'Medical') return hidden.specialtyAptitudes?.['Medical Arts'] ?? 50;
   if (technique?.tags?.includes('Sealing') || technique?.tags?.includes('Fūinjutsu')) return hidden.specialtyAptitudes?.['Sealing Arts'] ?? 50;
   return hidden.specialtyAptitudes?.Generalist ?? 50;
@@ -263,8 +276,15 @@ export function resolveJoninInstruction(studentInput, joninInput, techniqueLabel
 }
 
 function ruleEligibleForStudent(student, rule) {
-  if (!rule.discipline) return true;
-  return (student?.hidden?.disciplineAptitudes?.[rule.discipline] ?? 0) >= (rule.minimumAptitude || 0);
+  if (rule.discipline) {
+    const aptitude = student?.hidden?.disciplineAptitudes?.[rule.discipline] ?? 0;
+    if (aptitude < (rule.minimumAptitude || 0)) return false;
+  }
+  if (rule.weaponSkill) {
+    const familiarity = student?.hidden?.toolFamiliarity?.[rule.weaponSkill] ?? 0;
+    if (familiarity < (rule.minimumFamiliarity || 0)) return false;
+  }
+  return true;
 }
 
 export function recordStudentTechniqueUse(studentInput, techniqueLabel, context = {}) {
