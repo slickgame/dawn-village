@@ -14,6 +14,7 @@ import './m3-2.css';
 import './m3-2d.css';
 import './m3-2f.css';
 import './m3-3a.css';
+import './m3-3b.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
