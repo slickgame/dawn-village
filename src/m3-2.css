@@ -1,0 +1,44 @@
+.m31-subtabs {
+  display:flex;
+  overflow-x:auto;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  scrollbar-width:thin;
+}
+.m31-subtabs button {
+  flex:1 0 auto;
+  min-width:88px;
+  white-space:nowrap;
+}
+
+.m32-equipment {
+  margin:8px 0 0 !important;
+  padding-top:7px;
+  border-top:1px solid rgba(255,255,255,.09);
+  color:#d7c8db !important;
+  font-size:8px !important;
+  line-height:1.35;
+}
+
+.m32-requirement-warning {
+  margin:8px 0 !important;
+  padding:7px 8px;
+  border:1px solid rgba(213,160,78,.35);
+  border-radius:7px;
+  background:rgba(213,160,78,.1);
+  color:#f0c982 !important;
+  font-weight:800;
+}
+
+.m32-tags {
+  margin:9px 0 0 !important;
+  padding-top:7px;
+  border-top:1px solid rgba(255,255,255,.06);
+  color:#aa9bb2 !important;
+  font-size:8px !important;
+  letter-spacing:.02em;
+}
+
+@media (max-width: 620px) {
+  .m31-subtabs { grid-template-columns:none; }
+  .m31-subtabs button { min-width:105px; }
+}
