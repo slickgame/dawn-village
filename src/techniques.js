@@ -7,6 +7,24 @@ export const FIGHT_CATEGORY_ORDER = [
   'Special'
 ];
 
+export const ELEMENTS = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
+
+export const NATURE_STARTER_TECHNIQUES = {
+  Fire: 'Ember Shot',
+  Water: 'Water Bullet',
+  Wind: 'Wind Cutter',
+  Earth: 'Stone Spear',
+  Lightning: 'Spark Needle'
+};
+
+export const NATURE_PACKAGES = {
+  Fire: ['Ember Shot', 'Cinder Veil'],
+  Water: ['Water Bullet', 'Flowing Guard'],
+  Wind: ['Wind Cutter', 'Gale Step'],
+  Earth: ['Stone Spear', 'Earthen Guard'],
+  Lightning: ['Spark Needle', 'Flash Step']
+};
+
 const action = ({
   id,
   label,
@@ -23,7 +41,9 @@ const action = ({
   effect = null,
   debuff = null,
   requiredEquipment = [],
-  combatUsable = true
+  combatUsable = true,
+  element = null,
+  rank = null
 }) => ({
   id,
   label,
@@ -42,32 +62,34 @@ const action = ({
   effect,
   debuff,
   requiredEquipment,
-  combatUsable
+  combatUsable,
+  element,
+  rank
 });
 
 export const TECHNIQUE_LIBRARY = {
   'Straight Punch': action({
     id: 'straight-punch', label: 'Straight Punch', category: 'Taijutsu', cost: 0,
-    basePower: 7, accuracyBase: 96, formula: 'taijutsu', pose: 'taijutsu',
+    basePower: 7, accuracyBase: 96, formula: 'taijutsu', pose: 'taijutsu', rank: 'E',
     tags: ['Taijutsu', 'Unarmed'],
     description: 'A simple zero-chakra strike. Reliable, direct, and always available while able to fight.'
   }),
   'Sweeping Kick': action({
     id: 'sweeping-kick', label: 'Sweeping Kick', category: 'Taijutsu', cost: 6,
-    basePower: 9, accuracyBase: 92, formula: 'taijutsu', pose: 'taijutsu',
+    basePower: 9, accuracyBase: 92, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
     tags: ['Taijutsu', 'Unarmed', 'Control'],
     debuff: { label: 'Off-Balance', baseChance: 55 },
     description: 'A low sweep that sacrifices some raw force for a chance to break the target’s stance.'
   }),
   'Driving Strike': action({
     id: 'driving-strike', label: 'Driving Strike', category: 'Taijutsu', cost: 4,
-    basePower: 12, accuracyBase: 90, formula: 'taijutsu', pose: 'taijutsu',
+    basePower: 12, accuracyBase: 90, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
     tags: ['Taijutsu', 'Unarmed', 'Power'],
     description: 'A committed forward strike that hits harder than a basic attack but costs chakra to reinforce.'
   }),
   'Guard Break': action({
     id: 'guard-break', label: 'Guard Break', category: 'Taijutsu', cost: 5,
-    basePower: 8, accuracyBase: 93, formula: 'taijutsu', pose: 'taijutsu',
+    basePower: 8, accuracyBase: 93, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
     tags: ['Taijutsu', 'Unarmed', 'Control'],
     debuff: { label: 'Off-Balance', baseChance: 45 },
     description: 'A compact combination aimed at posture and footing rather than maximum damage.'
@@ -75,72 +97,135 @@ export const TECHNIQUE_LIBRARY = {
 
   'Chakra Focus': action({
     id: 'chakra-focus', label: 'Chakra Focus', category: 'Ninjutsu', cost: 0,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'focus',
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'focus', rank: 'E',
     tags: ['Ninjutsu', 'Chakra Control'],
     description: 'Pause to deliberately circulate chakra. Restores more chakra than simply waiting.'
   }),
   'Projected Strike': action({
     id: 'projected-strike', label: 'Projected Strike', category: 'Ninjutsu', cost: 9,
-    basePower: 11, accuracyBase: 90, formula: 'ninjutsu', pose: 'ninjutsu',
+    basePower: 11, accuracyBase: 90, formula: 'ninjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Ninjutsu', 'Chakra'],
     description: 'Project a compact burst of chakra at range.'
   }),
   'Chakra Burst': action({
     id: 'chakra-burst', label: 'Chakra Burst', category: 'Ninjutsu', cost: 12,
-    basePower: 14, accuracyBase: 88, formula: 'ninjutsu', pose: 'ninjutsu',
+    basePower: 14, accuracyBase: 88, formula: 'ninjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Ninjutsu', 'Chakra', 'Ranged'],
     description: 'A heavier ranged chakra attack with greater impact and a higher chakra cost.'
   }),
 
+  'Ember Shot': action({
+    id: 'ember-shot', label: 'Ember Shot', category: 'Ninjutsu', type: 'Fire Release', element: 'Fire', rank: 'D',
+    cost: 10, basePower: 13, accuracyBase: 90, formula: 'ninjutsu', pose: 'ninjutsu',
+    tags: ['Ninjutsu', 'Fire Release', 'Ranged'],
+    description: 'Launch a compact burst of flame. Fire favors force over control in this starter technique.'
+  }),
+  'Cinder Veil': action({
+    id: 'cinder-veil', label: 'Cinder Veil', category: 'Ninjutsu', type: 'Fire Release', element: 'Fire', rank: 'D',
+    cost: 8, targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
+    tags: ['Ninjutsu', 'Fire Release', 'Defensive'],
+    description: 'Scatter heat and cinders around your position, obscuring the next clean attack against you.'
+  }),
+  'Water Bullet': action({
+    id: 'water-bullet', label: 'Water Bullet', category: 'Ninjutsu', type: 'Water Release', element: 'Water', rank: 'D',
+    cost: 9, basePower: 10, accuracyBase: 95, formula: 'ninjutsu', pose: 'ninjutsu',
+    tags: ['Ninjutsu', 'Water Release', 'Ranged', 'Precision'],
+    description: 'Fire a controlled bolt of water. It trades raw power for excellent reliability.'
+  }),
+  'Flowing Guard': action({
+    id: 'flowing-guard', label: 'Flowing Guard', category: 'Ninjutsu', type: 'Water Release', element: 'Water', rank: 'D',
+    cost: 8, targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'guard',
+    tags: ['Ninjutsu', 'Water Release', 'Defensive'],
+    description: 'Shape a brief current around your stance to soften the next incoming attack.'
+  }),
+  'Wind Cutter': action({
+    id: 'wind-cutter', label: 'Wind Cutter', category: 'Ninjutsu', type: 'Wind Release', element: 'Wind', rank: 'D',
+    cost: 10, basePower: 11, accuracyBase: 92, formula: 'ninjutsu', pose: 'ninjutsu',
+    tags: ['Ninjutsu', 'Wind Release', 'Ranged', 'Control'],
+    debuff: { label: 'Off-Balance', baseChance: 34 },
+    description: 'Send a narrow cutting gust toward the target, with a chance to spoil their footing.'
+  }),
+  'Gale Step': action({
+    id: 'gale-step', label: 'Gale Step', category: 'Ninjutsu', type: 'Wind Release', element: 'Wind', rank: 'D',
+    cost: 7, targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
+    tags: ['Ninjutsu', 'Wind Release', 'Mobility', 'Defensive'],
+    description: 'Use a sharp gust to break your movement line and make the next clean hit harder to land.'
+  }),
+  'Stone Spear': action({
+    id: 'stone-spear', label: 'Stone Spear', category: 'Ninjutsu', type: 'Earth Release', element: 'Earth', rank: 'D',
+    cost: 10, basePower: 12, accuracyBase: 89, formula: 'ninjutsu', pose: 'ninjutsu',
+    tags: ['Ninjutsu', 'Earth Release', 'Ranged', 'Power'],
+    description: 'Drive a short stone spike through the ground toward a target. Strong but less forgiving to aim.'
+  }),
+  'Earthen Guard': action({
+    id: 'earthen-guard', label: 'Earthen Guard', category: 'Ninjutsu', type: 'Earth Release', element: 'Earth', rank: 'D',
+    cost: 9, targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'guard',
+    tags: ['Ninjutsu', 'Earth Release', 'Defensive'],
+    description: 'Raise a compact wall or ridge of earth to blunt the next incoming attack.'
+  }),
+  'Spark Needle': action({
+    id: 'spark-needle', label: 'Spark Needle', category: 'Ninjutsu', type: 'Lightning Release', element: 'Lightning', rank: 'D',
+    cost: 9, basePower: 10, accuracyBase: 93, formula: 'ninjutsu', pose: 'ninjutsu',
+    tags: ['Ninjutsu', 'Lightning Release', 'Ranged', 'Disruption'],
+    debuff: { label: 'Disrupted', baseChance: 34 },
+    description: 'Launch a fine pulse of lightning that can interrupt the target’s next committed action.'
+  }),
+  'Flash Step': action({
+    id: 'flash-step', label: 'Flash Step', category: 'Ninjutsu', type: 'Lightning Release', element: 'Lightning', rank: 'D',
+    cost: 8, targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
+    tags: ['Ninjutsu', 'Lightning Release', 'Mobility', 'Defensive'],
+    description: 'Use a brief electrical burst to sharpen movement and make the next clean hit harder to land.'
+  }),
+
   'False Sound': action({
     id: 'false-sound', label: 'False Sound', category: 'Genjutsu', cost: 8,
-    basePower: 3, accuracyBase: 90, formula: 'genjutsu', pose: 'ninjutsu',
+    basePower: 3, accuracyBase: 90, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Auditory', 'Disruption'],
     debuff: { label: 'Disrupted', baseChance: 52 },
     description: 'Misplace a sound in the target’s perception and interfere with their next committed action.'
   }),
   'Distracting Image': action({
     id: 'distracting-image', label: 'Distracting Image', category: 'Genjutsu', cost: 9,
-    basePower: 4, accuracyBase: 88, formula: 'genjutsu', pose: 'ninjutsu',
+    basePower: 4, accuracyBase: 88, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Visual', 'Disruption'],
     debuff: { label: 'Disrupted', baseChance: 60 },
     description: 'Overlay a false movement cue that makes the target hesitate and misread the battlefield.'
   }),
   'Minor Veil': action({
     id: 'minor-veil', label: 'Minor Veil', category: 'Genjutsu', cost: 7,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil', rank: 'D',
     tags: ['Genjutsu', 'Defensive'],
     description: 'Blur your presence just enough to make the next clean hit harder to land.'
   }),
 
   'Clone Technique': action({
     id: 'clone-technique', label: 'Clone Technique', category: 'Special', cost: 5,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil', rank: 'E',
     tags: ['Academy', 'Ninjutsu', 'Deception'],
     description: 'Create a simple visual decoy. In this prototype it improves defense against the next incoming hit.'
   }),
   'Transformation': action({
     id: 'transformation', label: 'Transformation', category: 'Special', cost: 4,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', combatUsable: false,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', combatUsable: false, rank: 'E',
     tags: ['Academy', 'Ninjutsu', 'Utility'],
     description: 'An Academy transformation technique. Its mission and infiltration uses are not implemented in combat yet.'
   }),
   'Substitution': action({
     id: 'substitution', label: 'Substitution', category: 'Special', cost: 8,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'substitution',
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'substitution', rank: 'E',
     tags: ['Academy', 'Defensive', 'Ninjutsu'],
     description: 'Prepare a substitution response. In this prototype it reduces the next incoming hit.'
   }),
 
   'Kunai Throw': action({
     id: 'kunai-throw', label: 'Kunai Throw', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
-    basePower: 8, accuracyBase: 92, formula: 'weapon', pose: 'ranged',
+    basePower: 8, accuracyBase: 92, formula: 'weapon', pose: 'ranged', rank: 'E',
     tags: ['Bukijutsu', 'Kunai', 'Ranged'], requiredEquipment: ['Kunai'],
     description: 'A basic ranged kunai attack. Requires a kunai to be equipped for combat.'
   }),
   'Basic Slash': action({
     id: 'basic-slash', label: 'Basic Slash', category: 'Weapon Arts', type: 'Kenjutsu', cost: 0,
-    basePower: 10, accuracyBase: 93, formula: 'weapon', pose: 'taijutsu',
+    basePower: 10, accuracyBase: 93, formula: 'weapon', pose: 'taijutsu', rank: 'E',
     tags: ['Kenjutsu', 'Sword', 'Melee'], requiredEquipment: ['Sword'],
     description: 'A straightforward sword cut. Knowing swordplay is not enough—the ninja must have a sword equipped.'
   }),
@@ -214,10 +299,12 @@ export function buildJoninCombatProfile(jonin) {
   const equipment = ['Kunai'];
   const primary = PRIMARY_PACKAGES[jonin?.primary] || [];
   const secondary = (PRIMARY_PACKAGES[jonin?.secondary] || []).slice(0, 2);
+  const nature = NATURE_PACKAGES[jonin?.affinity] || [];
   const learned = [
     'Straight Punch',
     ...primary,
     ...secondary,
+    ...nature,
     'Substitution',
     'Kunai Throw',
     'Guard',
@@ -227,11 +314,13 @@ export function buildJoninCombatProfile(jonin) {
   return { equipment, actions: uniqueActions(learned) };
 }
 
-export function buildEnemyCombatProfile(role) {
+export function buildEnemyCombatProfile(role, affinity = null) {
   const equipment = role === 'Scout' ? ['Kunai'] : [];
   const actions = [TECHNIQUE_LIBRARY['Straight Punch'], TECHNIQUE_LIBRARY.Guard];
   if (role === 'Scout') actions.push(TECHNIQUE_LIBRARY['Kunai Throw']);
   if (role === 'Trickster') actions.push(TECHNIQUE_LIBRARY['False Sound'], TECHNIQUE_LIBRARY['Projected Strike']);
   if (role === 'Bruiser') actions.push(TECHNIQUE_LIBRARY['Driving Strike']);
+  const natureStarter = NATURE_STARTER_TECHNIQUES[affinity];
+  if (natureStarter) actions.push(TECHNIQUE_LIBRARY[natureStarter]);
   return { equipment, actions: uniqueActions(actions) };
 }
