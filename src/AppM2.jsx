@@ -8,6 +8,7 @@ import {
   TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, ensureRunDevelopment,
   resolveTrainingBlock, getDiscoveryRows
 } from './training.js';
+import { ensurePrototypeVisuals, getGeninAsset, getPrototypeVisualLabel } from './geninAssets.js';
 import './m2.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
@@ -29,6 +30,7 @@ function Crest({ size = 36, dark = false }) {
 
 function saveGame(data) { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }
 function loadGame() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
+function hydrateRun(run) { return run ? ensurePrototypeVisuals(ensureRunDevelopment(run)) : null; }
 
 const defaultPriorities = {
   Vitality: 'Standard', Strength: 'Weak', Agility: 'Exceptional', Chakra: 'Strong',
@@ -149,7 +151,16 @@ function JoninCreator({ onComplete, onBack }) {
   );
 }
 
-function StudentAvatar({ student, large=false }) {
+function StudentAvatar({ student, large=false, fullBody=false }) {
+  const [artFailed, setArtFailed] = useState(false);
+  const art = getGeninAsset(student, fullBody ? 'fullBody' : 'portrait');
+  if (art && !artFailed) {
+    return (
+      <div className={`student-avatar has-art ${large ? 'large' : ''} ${fullBody ? 'fullbody' : ''}`}>
+        <img src={art} alt={student.name} onError={() => setArtFailed(true)} />
+      </div>
+    );
+  }
   const hue = student.visualProfile?.marker ?? student.appearance?.marker ?? 260;
   return <div className={`student-avatar ${large ? 'large' : ''}`} style={{'--h': hue}}><div className="avatar-hair"></div><div className="avatar-face"></div><div className="avatar-band"><Crest size={large?26:20}/></div><div className="avatar-body"></div></div>;
 }
@@ -164,7 +175,7 @@ function Reveal({ run, onAccept }) {
       <div className="commander-line">“Your students are waiting outside. Learn who they are before deciding what they should become.”</div>
       <div className="reveal-progress">{run.squad.map((s,i)=><span key={s.id} className={i<=revealed?'lit':''}>{i+1}</span>)}</div>
       <section className="reveal-card" key={current.id}>
-        <StudentAvatar student={current} large/><p className="eyebrow">Academy Graduate · Student {revealed+1} of 3</p><h2>{current.name}</h2><p className="student-meta">Age {current.age} · {current.gender} · Genin</p>
+        <StudentAvatar student={current} large fullBody/><p className="eyebrow">Academy Graduate · Student {revealed+1} of 3</p><h2>{current.name}</h2><p className="student-meta">Age {current.age} · {current.gender} · Genin</p>
         <p className="academy-quote">“{current.academyRecord}”</p><div className="first-impression"><b>First impression</b><span>{getFirstImpression(current)}</span></div>
         <div className="mini-facts"><span><b>Background</b>{current.background}</span><span><b>Affinity</b>{current.visible.affinity}</span><span><b>Best Academy Read</b>{getBestAcademyRead(current)}</span></div>
         <button className="primary big" onClick={() => done ? onAccept() : setRevealed(revealed+1)}>{done ? 'Accept Assignment' : 'Meet Next Student'}</button>
@@ -203,7 +214,7 @@ function StudentDetail({ student, onClose, dev }) {
             <div><h4>Hidden Identity</h4><p><b>Affinity:</b> {student.hidden.affinity}</p><p><b>Core Trait:</b> {student.hidden.coreTrait}</p><p><b>Secondary:</b> {student.hidden.secondaryTrait}</p><p><b>Rare Trait:</b> {student.hidden.rareTrait}</p><p className="dev-subtle">{student.hidden.rareTraitDescription}</p><p><b>Goal:</b> {student.hidden.goal}</p><p><b>Fear:</b> {student.hidden.fear || 'None generated'}</p></div>
             <div><h4>Current Attributes</h4><RatingList values={student.hidden.attributes || {}} raw/><h4>Growth Aptitudes</h4><RatingList values={student.hidden.growth || {}} raw/></div>
             <div><h4>Discipline Aptitudes</h4><RatingList values={student.hidden.disciplineAptitudes || {}} raw/><h4>Specialty Aptitudes</h4><RatingList values={student.hidden.specialtyAptitudes || {}} raw/></div>
-            <div><h4>Tool Familiarity</h4><RatingList values={student.hidden.toolFamiliarity || {}} raw/><h4>Visual Profile</h4><p><b>Status:</b> {visual.designStatus}</p><p><b>Art seed:</b> <code>{visual.artSeed}</code></p><p><b>Build:</b> {visual.build || 'Unknown'}</p><p><b>Skin:</b> {visual.skinTone || 'Not stored'}</p><p><b>Hair:</b> {visual.hairShape || 'Not stored'}{visual.hairColor ? ` · ${visual.hairColor}` : ''}</p><p><b>Eyes:</b> {visual.eyeColor || 'Not stored'}</p><p><b>Palette:</b> {visual.palette || 'Unknown'}</p><p><b>Silhouette:</b> {visual.outfitSilhouette || 'Not stored'}</p><p><b>Crest:</b> {visual.headbandPlacement || 'Unknown'}</p><p><b>Accessory:</b> {visual.accessory || 'Not stored'}</p></div>
+            <div><h4>Tool Familiarity</h4><RatingList values={student.hidden.toolFamiliarity || {}} raw/><h4>Visual Profile</h4><p><b>Status:</b> {visual.designStatus}</p><p><b>Prototype set:</b> {getPrototypeVisualLabel(student) || 'None'}</p><p><b>Art seed:</b> <code>{visual.artSeed}</code></p><p><b>Build:</b> {visual.build || 'Unknown'}</p><p><b>Skin:</b> {visual.skinTone || 'Not stored'}</p><p><b>Hair:</b> {visual.hairShape || 'Not stored'}{visual.hairColor ? ` · ${visual.hairColor}` : ''}</p><p><b>Eyes:</b> {visual.eyeColor || 'Not stored'}</p><p><b>Palette:</b> {visual.palette || 'Unknown'}</p><p><b>Silhouette:</b> {visual.outfitSilhouette || 'Not stored'}</p><p><b>Crest:</b> {visual.headbandPlacement || 'Unknown'}</p><p><b>Accessory:</b> {visual.accessory || 'Not stored'}</p></div>
           </div>
         </section>}
       </article>
@@ -270,19 +281,19 @@ function TrainingResults({ run, report, onContinue }) {
 export default function App() {
   const existing = loadGame();
   const [screen, setScreen] = useState('title');
-  const [run, setRun] = useState(existing?.run ? ensureRunDevelopment(existing.run) : null);
+  const [run, setRun] = useState(existing?.run ? hydrateRun(existing.run) : null);
   const [trainingReport, setTrainingReport] = useState(existing?.report || null);
 
   const startNew = () => { setRun(null); setTrainingReport(null); setScreen('creator'); };
   const completeCreator = jonin => {
     const seed = makeSeed();
-    const newRun = ensureRunDevelopment({ version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, squad: generateSquad(seed), createdAt: new Date().toISOString() });
+    const newRun = hydrateRun({ version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, squad: generateSquad(seed), createdAt: new Date().toISOString() });
     setRun(newRun); setScreen('reveal'); saveGame({screen:'reveal', run:newRun});
   };
   const accept = () => { setScreen('squad'); saveGame({screen:'squad', run}); };
   const continueRun = () => {
     const saved = loadGame(); if (!saved?.run) return;
-    const upgraded = ensureRunDevelopment(saved.run); setRun(upgraded); setTrainingReport(saved.report || null);
+    const upgraded = hydrateRun(saved.run); setRun(upgraded); setTrainingReport(saved.report || null);
     setScreen(saved.screen === 'training-results' && saved.report ? 'training-results' : saved.screen === 'training' ? 'training' : saved.screen === 'reveal' ? 'reveal' : 'squad');
   };
   const completeTraining = (plans, squadActivity) => {
