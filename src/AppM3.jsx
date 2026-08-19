@@ -118,7 +118,7 @@ export default function AppM3() {
         Equipment
       </button>
       <button className="m3-launcher" onClick={openCombat} type="button">
-        <span>M3.3A</span>
+        <span>M3.3B</span>
         Combat Test
       </button>
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
