@@ -8,7 +8,12 @@ export const EQUIPMENT_LIBRARY = {
     capabilities: ['Kunai'],
     familiarityKey: 'Kunai',
     basicTechnique: 'Kunai Throw',
-    description: 'A standard field pouch with ordinary kunai. Enables basic kunai attacks without tracking each individual throw.',
+    supplyRule: {
+      resource: 'Kunai',
+      mode: 'conditional',
+      description: 'Thrown kunai consume one carried kunai. Retained melee/stabbing use does not consume the weapon.'
+    },
+    description: 'A standard field pouch with ordinary kunai. Kunai are persistent while retained in hand, but thrown techniques consume carried supply.',
     artRequired: false
   },
   'shuriken-pouch': {
@@ -18,7 +23,12 @@ export const EQUIPMENT_LIBRARY = {
     capabilities: ['Shuriken'],
     familiarityKey: 'Shuriken',
     basicTechnique: 'Shuriken Toss',
-    description: 'A compact pouch of standard shuriken for basic ranged Weapon Arts.',
+    supplyRule: {
+      resource: 'Shuriken',
+      mode: 'projectile',
+      description: 'Throwing shuriken consumes carried supply.'
+    },
+    description: 'A compact pouch of standard shuriken for ranged Weapon Arts. Throws consume carried shuriken.',
     artRequired: false
   },
   'senbon-kit': {
@@ -28,7 +38,12 @@ export const EQUIPMENT_LIBRARY = {
     capabilities: ['Senbon'],
     familiarityKey: 'Senbon',
     basicTechnique: 'Senbon Throw',
-    description: 'A protected needle case for precise senbon attacks.',
+    supplyRule: {
+      resource: 'Senbon',
+      mode: 'projectile',
+      description: 'Thrown senbon consume carried supply.'
+    },
+    description: 'A protected needle case for precise senbon attacks. Thrown senbon consume carried supply.',
     artRequired: false
   },
   'field-sword': {
@@ -38,7 +53,8 @@ export const EQUIPMENT_LIBRARY = {
     capabilities: ['Sword'],
     familiarityKey: 'Blade',
     basicTechnique: 'Basic Slash',
-    description: 'A practical one-handed field sword. Enables basic Kenjutsu and compatible learned sword techniques.',
+    supplyRule: null,
+    description: 'A practical one-handed field sword. Enables basic Kenjutsu and compatible learned sword techniques without being consumed by ordinary attacks.',
     artRequired: true
   },
   'field-staff': {
@@ -48,7 +64,8 @@ export const EQUIPMENT_LIBRARY = {
     capabilities: ['Staff'],
     familiarityKey: 'Staff',
     basicTechnique: 'Staff Strike',
-    description: 'A durable combat staff. Enables basic staff Weapon Arts and compatible learned techniques.',
+    supplyRule: null,
+    description: 'A durable combat staff. Enables basic staff Weapon Arts and compatible learned techniques without being consumed by ordinary attacks.',
     artRequired: true
   }
 };
@@ -81,6 +98,12 @@ export function equipmentCapabilities(loadout = {}) {
 
 export function equipmentLabels(loadout = {}) {
   return equippedItems(loadout).map(item => item.label);
+}
+
+export function equipmentSupplyRules(loadout = {}) {
+  return equippedItems(loadout)
+    .filter(item => item.supplyRule)
+    .map(item => ({ itemId: item.id, itemLabel: item.label, ...item.supplyRule }));
 }
 
 export function basicEquipmentTechniqueLabels(loadout = {}) {
@@ -185,6 +208,7 @@ export function describeLoadout(loadout = {}) {
     weapon: weapon?.label || 'None',
     tool: tool?.label || 'None',
     capabilities: equipmentCapabilities(loadout),
+    supplyRules: equipmentSupplyRules(loadout),
     artRequired: equippedItems(loadout).some(item => item.artRequired)
   };
 }
