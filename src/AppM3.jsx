@@ -2,18 +2,21 @@ import React, { useState } from 'react';
 import AppM2 from './AppM2.jsx';
 import CombatSandbox from './CombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
+import BingoBook from './BingoBook.jsx';
 import { ensureRunDevelopment } from './training.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
+import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
 import './m3-2d.css';
+import './m3-2f.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
 function hydrateM3Run(run) {
-  return run ? ensurePrototypeVisuals(ensureEquipmentState(ensureRunDevelopment(run))) : null;
+  return run ? ensureBingoBookState(ensurePrototypeVisuals(ensureEquipmentState(ensureRunDevelopment(run)))) : null;
 }
 
 function loadSavedRun() {
@@ -39,6 +42,8 @@ export default function AppM3() {
   const [combatRun, setCombatRun] = useState(null);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
   const [equipmentRun, setEquipmentRun] = useState(null);
+  const [bingoOpen, setBingoOpen] = useState(false);
+  const [bingoRun, setBingoRun] = useState(null);
 
   const openCombat = () => {
     setCombatRun(loadSavedRun());
@@ -50,15 +55,36 @@ export default function AppM3() {
     setEquipmentOpen(true);
   };
 
+  const openBingoBook = () => {
+    setBingoRun(loadSavedRun());
+    setBingoOpen(true);
+  };
+
   const updateEquipment = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
     setEquipmentRun(hydrated);
+    setCombatRun(hydrated);
+    setBingoRun(hydrated);
     persistRun(hydrated);
+  };
+
+  const recordAnalysis = snapshot => {
+    const baseRun = loadSavedRun() || combatRun;
+    if (!baseRun || !snapshot) return;
+    const updated = recordBingoBookAnalysis(baseRun, snapshot);
+    persistRun(updated);
+    setCombatRun(updated);
+    setEquipmentRun(current => current ? updated : current);
+    setBingoRun(updated);
   };
 
   return (
     <>
       <AppM2 />
+      <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button">
+        <span>M3.2F</span>
+        Bingo Book
+      </button>
       <button className="m32d-launcher" onClick={openEquipment} type="button">
         <span>M3.2D</span>
         Equipment
@@ -68,7 +94,8 @@ export default function AppM3() {
         Combat Test
       </button>
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
-      {combatOpen && <CombatSandbox run={combatRun} onClose={() => setCombatOpen(false)} />}
+      {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
+      {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onClose={() => setCombatOpen(false)} />}
     </>
   );
 }
