@@ -9,10 +9,30 @@ import {
 const PRIORITY_VALUE = { Weak: 64, Standard: 72, Strong: 82, Exceptional: 92 };
 const DISCIPLINE_KEYS = ['Ninjutsu', 'Taijutsu', 'Genjutsu'];
 
+const ELEMENT_BEATS = {
+  Fire: 'Wind',
+  Wind: 'Lightning',
+  Lightning: 'Earth',
+  Earth: 'Water',
+  Water: 'Fire'
+};
+
 const ENEMY_TEMPLATES = [
-  { id: 'road-scout', name: 'Roadside Scout', role: 'Scout', stats: { Vitality: 44, Strength: 43, Agility: 58, Chakra: 39, Control: 43, Perception: 55, Resolve: 45 }, disciplines: { Ninjutsu: 42, Taijutsu: 52, Genjutsu: 38 }, tool: 61 },
-  { id: 'road-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', stats: { Vitality: 58, Strength: 61, Agility: 40, Chakra: 35, Control: 38, Perception: 42, Resolve: 54 }, disciplines: { Ninjutsu: 35, Taijutsu: 65, Genjutsu: 30 }, tool: 38 },
-  { id: 'road-trickster', name: 'Roadside Trickster', role: 'Trickster', stats: { Vitality: 46, Strength: 39, Agility: 51, Chakra: 54, Control: 58, Perception: 52, Resolve: 48 }, disciplines: { Ninjutsu: 58, Taijutsu: 40, Genjutsu: 61 }, tool: 46 }
+  {
+    id: 'road-scout', name: 'Roadside Scout', role: 'Scout', affinity: 'Wind',
+    stats: { Vitality: 44, Strength: 43, Agility: 58, Chakra: 39, Control: 43, Perception: 55, Resolve: 45 },
+    disciplines: { Ninjutsu: 42, Taijutsu: 52, Genjutsu: 38 }, tool: 61
+  },
+  {
+    id: 'road-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth',
+    stats: { Vitality: 58, Strength: 61, Agility: 40, Chakra: 35, Control: 38, Perception: 42, Resolve: 54 },
+    disciplines: { Ninjutsu: 35, Taijutsu: 65, Genjutsu: 30 }, tool: 38
+  },
+  {
+    id: 'road-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Lightning',
+    stats: { Vitality: 46, Strength: 39, Agility: 51, Chakra: 54, Control: 58, Perception: 52, Resolve: 48 },
+    disciplines: { Ninjutsu: 58, Taijutsu: 40, Genjutsu: 61 }, tool: 46
+  }
 ];
 
 function clamp(value, min = 0, max = 9999) {
@@ -33,6 +53,7 @@ function makeAllyFromStudent(student) {
   const maxHp = Math.round(70 + (stats.Vitality || 48) * 1.7);
   const maxChakra = Math.round(25 + (stats.Chakra || 48) * 1.1);
   const combatProfile = buildGeninCombatProfile(student);
+  const visibleAffinity = student?.visible?.affinity;
   return {
     id: student.id,
     side: 'ally',
@@ -45,6 +66,8 @@ function makeAllyFromStudent(student) {
     tool: maxTool(student),
     equipment: combatProfile.equipment,
     actions: combatProfile.actions,
+    affinity: student?.hidden?.affinity || null,
+    affinityKnown: !!visibleAffinity && visibleAffinity !== 'Untested',
     coreTrait: student.hidden?.coreTrait || 'Unknown',
     hp: maxHp,
     maxHp,
@@ -71,6 +94,7 @@ function makeJonin(jonin) {
     id: 'player-jonin', side: 'ally', kind: 'jonin', name: 'Faceless Jonin', role: `${jonin?.primary || 'Ninja'} Sensei`,
     jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
     equipment: combatProfile.equipment, actions: combatProfile.actions,
+    affinity: jonin?.affinity || null, affinityKnown: true,
     coreTrait: null, hp: maxHp, maxHp, chakra: maxChakra, maxChakra,
     guarding: false, weakened: 0, weakenedLabel: null, pose: 'idle'
   };
@@ -80,12 +104,13 @@ function makeEnemy(template, index) {
   const stats = { ...template.stats };
   const maxHp = Math.round(62 + stats.Vitality * 1.55);
   const maxChakra = Math.round(20 + stats.Chakra * 0.95);
-  const combatProfile = buildEnemyCombatProfile(template.role);
+  const combatProfile = buildEnemyCombatProfile(template.role, template.affinity);
   return {
     id: `${template.id}-${index}`,
     side: 'enemy', kind: 'enemy', name: template.name, role: template.role,
     stats, disciplines: { ...template.disciplines }, tool: template.tool,
     equipment: combatProfile.equipment, actions: combatProfile.actions,
+    affinity: template.affinity, affinityKnown: false,
     hp: maxHp, maxHp,
     chakra: maxChakra, maxChakra,
     guarding: false, weakened: 0, weakenedLabel: null, pose: 'idle'
@@ -120,7 +145,8 @@ export function createCombat(run) {
     round: 1,
     winner: null,
     log: ['A small group of road thieves blocks the patrol route. This M3 encounter is a non-persistent combat test.'],
-    lastImpulse: null
+    lastImpulse: null,
+    elementReads: {}
   });
 }
 
@@ -161,15 +187,47 @@ export function actionById(id, actor = null) {
   return actionForActor(actor, id) || techniqueById(id);
 }
 
+function hasConfirmedAffinitySynergy(actor, action) {
+  return !!(actor?.affinityKnown && actor?.affinity && action?.element && actor.affinity === action.element);
+}
+
+function effectiveActionCost(actor, action) {
+  const base = action?.cost || 0;
+  if (!base || !hasConfirmedAffinitySynergy(actor, action)) return base;
+  return Math.max(1, Math.round(base * 0.9));
+}
+
+function elementRelation(attackingElement, defendingAffinity) {
+  if (!attackingElement || !defendingAffinity) return 'neutral';
+  if (ELEMENT_BEATS[attackingElement] === defendingAffinity) return 'advantage';
+  if (ELEMENT_BEATS[defendingAffinity] === attackingElement) return 'resisted';
+  return 'neutral';
+}
+
+function elementMultiplier(relation) {
+  if (relation === 'advantage') return 1.25;
+  if (relation === 'resisted') return 0.8;
+  return 1;
+}
+
+function elementReadFor(state, target, action) {
+  if (!action?.element || !target) return null;
+  if (target.affinityKnown) return elementRelation(action.element, target.affinity);
+  return state?.elementReads?.[target.id]?.[action.element] || null;
+}
+
 function attackValue(actor, action) {
   const s = actor.stats;
   const d = actor.disciplines;
   const base = action?.basePower || 0;
-  if (action?.formula === 'taijutsu') return base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
-  if (action?.formula === 'ninjutsu') return base + (s.Chakra || 45) * 0.22 + (s.Control || 45) * 0.16 + (d.Ninjutsu || 45) * 0.12;
-  if (action?.formula === 'weapon') return base + (s.Agility || 45) * 0.14 + actor.tool * 0.16;
-  if (action?.formula === 'genjutsu') return base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
-  return 0;
+  let value = 0;
+  if (action?.formula === 'taijutsu') value = base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
+  else if (action?.formula === 'ninjutsu') value = base + (s.Chakra || 45) * 0.22 + (s.Control || 45) * 0.16 + (d.Ninjutsu || 45) * 0.12;
+  else if (action?.formula === 'weapon') value = base + (s.Agility || 45) * 0.14 + actor.tool * 0.16;
+  else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
+
+  if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
+  return value;
 }
 
 function accuracyFor(actor, target, action) {
@@ -196,11 +254,15 @@ function debuffChance(actor, target, action) {
     const pressure = (actor.stats.Agility || 50) * 0.55 + (actor.disciplines.Taijutsu || 50) * 0.45;
     const resistance = (target.stats.Agility || 50) * 0.45 + (target.stats.Strength || 50) * 0.35 + (target.stats.Resolve || 50) * 0.2;
     modifier = (pressure - resistance) * 0.35;
+  } else if (action.formula === 'ninjutsu' && action.element) {
+    const pressure = (actor.stats.Control || 50) * 0.6 + (actor.disciplines.Ninjutsu || 50) * 0.4;
+    const resistance = (target.stats.Resolve || 50) * 0.45 + (target.stats.Agility || 50) * 0.35;
+    modifier = (pressure - resistance) * 0.2;
   }
   return Math.round(clamp(action.debuff.baseChance + modifier, 10, 90));
 }
 
-function damageRange(actor, target, action) {
+function baseDamageRange(actor, target, action) {
   if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
   let base = attackValue(actor, action);
   if (actor.weakened > 0) base *= 0.7;
@@ -208,11 +270,35 @@ function damageRange(actor, target, action) {
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
+function previewDamageRange(state, actor, target, action) {
+  const [baseMin, baseMax] = baseDamageRange(actor, target, action);
+  if (!action?.element || !baseMax) return [baseMin, baseMax];
+
+  const knownRelation = elementReadFor(state, target, action);
+  if (knownRelation) {
+    const multiplier = elementMultiplier(knownRelation);
+    return [Math.max(1, Math.round(baseMin * multiplier)), Math.max(1, Math.round(baseMax * multiplier))];
+  }
+
+  // Hidden target affinity is not leaked. The preview widens until the relationship is observed.
+  return [Math.max(1, Math.round(baseMin * 0.8)), Math.max(1, Math.round(baseMax * 1.25))];
+}
+
+function elementPreviewLabel(state, target, action) {
+  if (!action?.element) return null;
+  const relation = elementReadFor(state, target, action);
+  if (relation === 'advantage') return 'Observed Advantage';
+  if (relation === 'resisted') return 'Observed Resistance';
+  if (relation === 'neutral') return 'Observed Neutral';
+  return 'Unknown — estimate includes possible nature interaction';
+}
+
 function disabledReason(actor, action) {
   if (!actor || !action) return 'No active fighter.';
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
-  if (actor.chakra < action.cost) return `Needs ${action.cost} chakra.`;
+  const cost = effectiveActionCost(actor, action);
+  if (actor.chakra < cost) return `Needs ${cost} chakra.`;
   return null;
 }
 
@@ -220,22 +306,36 @@ function canUse(actor, action) {
   return !disabledReason(actor, action);
 }
 
+function displayAction(actor, action) {
+  const cost = effectiveActionCost(actor, action);
+  return {
+    ...action,
+    baseCost: action?.cost || 0,
+    cost,
+    affinitySynergy: hasConfirmedAffinitySynergy(actor, action)
+  };
+}
+
 export function getActionPreview(state, actorId, actionId, targetId) {
   if (!state) return null;
   const actor = state.combatants.find(c => c.id === actorId);
   const target = state.combatants.find(c => c.id === targetId);
-  const action = actionForActor(actor, actionId);
-  if (!actor || !target || target.hp <= 0 || !action || action.targetType !== 'enemy') return null;
-  const [minDamage, maxDamage] = damageRange(actor, target, action);
-  const chance = debuffChance(actor, target, action);
+  const sourceAction = actionForActor(actor, actionId);
+  if (!actor || !target || target.hp <= 0 || !sourceAction || sourceAction.targetType !== 'enemy') return null;
+  const action = displayAction(actor, sourceAction);
+  const [minDamage, maxDamage] = previewDamageRange(state, actor, target, sourceAction);
+  const chance = debuffChance(actor, target, sourceAction);
   return {
     action,
     target,
     minDamage,
     maxDamage,
-    hitChance: accuracyFor(actor, target, action),
+    hitChance: accuracyFor(actor, target, sourceAction),
     debuffChance: chance,
-    debuffLabel: chance != null ? `${action.debuff.label} (next action)` : null
+    debuffLabel: chance != null ? `${sourceAction.debuff.label} (next action)` : null,
+    element: sourceAction.element || null,
+    elementRead: elementPreviewLabel(state, target, sourceAction),
+    affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
   };
 }
 
@@ -249,7 +349,7 @@ function chooseTarget(state, side, preferredId = null) {
 export function getAvailableActions(actor) {
   return (actor?.actions || []).map(action => {
     const reason = disabledReason(actor, action);
-    return { ...action, disabled: !!reason, disabledReason: reason };
+    return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };
   });
 }
 
@@ -270,7 +370,11 @@ function impulseOverride(actor, chosenActionId, state) {
       .filter(action => !action.disabled && action.targetType === 'enemy')
       .sort((a, b) => (b.basePower || 0) - (a.basePower || 0))[0] || null;
   } else if (actor.coreTrait === 'Independent') override = firstUsable(actor, action => action.category === 'Weapon Arts');
-  else if (actor.coreTrait === 'Curious') override = firstUsable(actor, action => action.category === 'Genjutsu') || firstUsable(actor, action => action.category === 'Ninjutsu');
+  else if (actor.coreTrait === 'Curious') {
+    override = firstUsable(actor, action => action.element && action.targetType === 'enemy')
+      || firstUsable(actor, action => action.category === 'Genjutsu')
+      || firstUsable(actor, action => action.category === 'Ninjutsu');
+  }
 
   if (!override || override.id === chosenActionId) return null;
   return override.id;
@@ -280,7 +384,7 @@ function resolveSelfAction(nextActor, action, logs) {
   if (action.effect === 'guard') {
     nextActor.guarding = true;
     nextActor.chakra = clamp(nextActor.chakra + 8, 0, nextActor.maxChakra);
-    logs.push(`${nextActor.name} guards and steadies their chakra.`);
+    logs.push(`${nextActor.name} uses ${action.label} and braces for the next attack.`);
     return true;
   }
   if (action.effect === 'wait') {
@@ -306,6 +410,17 @@ function resolveSelfAction(nextActor, action, logs) {
   return false;
 }
 
+function recordElementRead(elementReads, target, action, relation) {
+  if (!action?.element || !target || !relation) return elementReads;
+  return {
+    ...elementReads,
+    [target.id]: {
+      ...(elementReads?.[target.id] || {}),
+      [action.element]: relation
+    }
+  };
+}
+
 function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false) {
   const actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
@@ -324,8 +439,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextActor = nextCombatants.find(c => c.id === actor.id);
   const nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
+  let nextElementReads = state.elementReads || {};
 
-  if (action.cost) nextActor.chakra = clamp(nextActor.chakra - action.cost, 0, nextActor.maxChakra);
+  const actionCost = effectiveActionCost(nextActor, action);
+  if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
 
   if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
@@ -347,6 +464,18 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         nextTarget.guarding = false;
         logs.push(`${nextTarget.name}'s defense absorbs part of the attack.`);
       }
+
+      let relation = null;
+      if (action.element) {
+        relation = elementRelation(action.element, nextTarget.affinity);
+        damage *= elementMultiplier(relation);
+        if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
+        if (relation === 'resisted') logs.push(`${nextTarget.name}'s nature resists part of the ${action.element} technique.`);
+        if (nextActor.side === 'ally' && nextTarget.side === 'enemy') {
+          nextElementReads = recordElementRead(nextElementReads, nextTarget, action, relation);
+        }
+      }
+
       damage = Math.max(1, Math.round(damage));
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
@@ -366,6 +495,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   return {
     ...state,
     combatants: nextCombatants,
+    elementReads: nextElementReads,
     log: [...state.log, ...(impulse ? [`${actor.name} acts on instinct instead of following the original command.`] : []), ...logs].slice(-18),
     lastImpulse: impulse ? actor.name : null,
     turnIndex: state.turnIndex + 1
@@ -378,16 +508,18 @@ function enemyAction(state, actor) {
   const available = getAvailableActions(actor).filter(action => !action.disabled);
   const targeted = available.filter(action => action.targetType === 'enemy');
   const guard = available.find(action => action.id === 'guard');
+  const elemental = targeted.filter(action => action.element);
 
   let action = null;
   if (actor.hp / actor.maxHp < 0.3 && guard && Math.random() < 0.28) action = guard;
-  else if (actor.role === 'Trickster' && Math.random() < 0.5) action = targeted.find(item => item.category === 'Genjutsu');
-  else if (actor.role === 'Scout' && Math.random() < 0.48) action = targeted.find(item => item.category === 'Weapon Arts');
-  else if (actor.role === 'Bruiser' && Math.random() < 0.6) action = targeted.find(item => item.label === 'Driving Strike');
+  else if (actor.role === 'Trickster' && Math.random() < 0.45) action = targeted.find(item => item.category === 'Genjutsu');
+  else if (actor.role === 'Scout' && Math.random() < 0.42) action = targeted.find(item => item.category === 'Weapon Arts');
+  else if (actor.role === 'Bruiser' && Math.random() < 0.55) action = targeted.find(item => item.label === 'Driving Strike');
+  else if (elemental.length && Math.random() < 0.3) action = elemental[Math.floor(Math.random() * elemental.length)];
   if (!action) action = targeted[Math.floor(Math.random() * targeted.length)] || guard || available[0];
   if (!action) return state;
 
-  const preferred = action.targetType === 'enemy' && Math.random() < 0.42 ? weakest?.id : null;
+  const preferred = action.targetType === 'enemy' && Math.random() < 0.38 ? weakest?.id : null;
   return resolveAction(state, actor.id, action.id, preferred, false);
 }
 
