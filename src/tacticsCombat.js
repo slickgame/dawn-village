@@ -1,0 +1,155 @@
+import { advanceEnemies, getCurrentActor, playerAct } from './combat.js';
+import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
+
+export const TACTIC_ACTIONS = [
+  {
+    id: 'guard',
+    label: 'Guard',
+    category: 'Tactics',
+    targetType: 'self',
+    description: 'Brace for the next attack and recover a little Chakra.',
+    engineAction: true
+  },
+  {
+    id: 'wait',
+    label: 'Wait',
+    category: 'Tactics',
+    targetType: 'self',
+    description: 'Hold position and recover a small amount of Chakra.',
+    engineAction: true
+  },
+  {
+    id: 'chakra-charge',
+    label: 'Charge Chakra',
+    category: 'Tactics',
+    targetType: 'self',
+    description: 'Spend the turn deliberately rebuilding Chakra. Universal, but less efficient than specialized Chakra-control techniques.'
+  },
+  {
+    id: 'protect',
+    label: 'Protect',
+    category: 'Tactics',
+    targetType: 'ally',
+    description: 'Cover a squadmate and reduce the next clean hit they take. Cannot target yourself; use Guard instead.'
+  },
+  {
+    id: 'analyze',
+    label: 'Analyze',
+    category: 'Tactics',
+    targetType: 'enemy',
+    description: 'Study an enemy instead of attacking. Reveals a combat profile and records it in the Bingo Book for future encounters with that same enemy type.'
+  }
+];
+
+function cloneCombatants(state) {
+  return state.combatants.map(actor => ({
+    ...actor,
+    equipment: [...(actor.equipment || [])],
+    supplies: { ...(actor.supplies || {}) },
+    actions: actor.actions
+  }));
+}
+
+function livingTarget(state, targetId) {
+  return state?.combatants?.find(actor => actor.id === targetId && actor.hp > 0) || null;
+}
+
+export function getAvailableTacticActions(state, actor) {
+  if (!state || !actor || actor.side !== 'ally') return [];
+  return TACTIC_ACTIONS.map(action => {
+    let disabledReason = null;
+    if (action.id === 'protect') {
+      const otherLivingAlly = state.combatants.some(candidate => candidate.side === actor.side && candidate.hp > 0 && candidate.id !== actor.id);
+      if (!otherLivingAlly) disabledReason = 'No conscious squadmate is available to protect.';
+    }
+    return {
+      ...action,
+      disabled: !!disabledReason,
+      disabledReason
+    };
+  });
+}
+
+export function getTacticPreview(state, run, actorId, actionId, targetId) {
+  const actor = state?.combatants?.find(candidate => candidate.id === actorId);
+  const action = TACTIC_ACTIONS.find(candidate => candidate.id === actionId);
+  const target = livingTarget(state, targetId);
+  if (!actor || !action || action.targetType === 'self' || !target) return null;
+
+  if (action.targetType === 'enemy' && target.side === actor.side) return null;
+  if (action.targetType === 'ally' && target.side !== actor.side) return null;
+  if (action.id === 'protect' && target.id === actor.id) return null;
+
+  if (action.id === 'protect') {
+    return {
+      action,
+      target,
+      effectLabel: `${target.name} will gain cover against the next clean hit.`,
+      knownEntry: null
+    };
+  }
+
+  if (action.id === 'analyze') {
+    const knownEntry = bingoEntryFor(run, target);
+    return {
+      action,
+      target,
+      effectLabel: knownEntry
+        ? 'Refresh this known Bingo Book profile and restore full field-read information for this enemy type.'
+        : 'Reveal role, affinity, combat strengths, known techniques, and equipment; save the profile to the Bingo Book.',
+      knownEntry
+    };
+  }
+
+  return null;
+}
+
+export function resolveTacticAction(inputState, run, actionId, targetId = null, context = {}) {
+  const state = inputState;
+  const actor = getCurrentActor(state);
+  const action = TACTIC_ACTIONS.find(candidate => candidate.id === actionId);
+  if (!state || !actor || actor.side !== 'ally' || !action) return { state, analysis: null };
+
+  if (action.engineAction) {
+    return { state: playerAct(state, action.id, null), analysis: null };
+  }
+
+  const nextCombatants = cloneCombatants(state);
+  const nextActor = nextCombatants.find(candidate => candidate.id === actor.id);
+  const logs = [];
+  let analysis = null;
+
+  if (action.id === 'chakra-charge') {
+    const restored = Math.min(10, Math.max(0, nextActor.maxChakra - nextActor.chakra));
+    nextActor.chakra = Math.min(nextActor.maxChakra, nextActor.chakra + 10);
+    logs.push(`${nextActor.name} charges Chakra and recovers ${restored} Chakra.`);
+  } else {
+    const target = nextCombatants.find(candidate => candidate.id === targetId && candidate.hp > 0);
+    if (!target) return { state, analysis: null };
+
+    if (action.id === 'protect') {
+      if (target.side !== actor.side || target.id === actor.id) return { state, analysis: null };
+      target.guarding = true;
+      logs.push(`${nextActor.name} moves to protect ${target.name}; the next clean hit against ${target.name} will be partially absorbed.`);
+    } else if (action.id === 'analyze') {
+      if (target.side === actor.side) return { state, analysis: null };
+      target.affinityKnown = true;
+      target.bingoKnown = true;
+      analysis = createEnemyAnalysisSnapshot(target, {
+        day: context.day ?? run?.day ?? null,
+        source: nextActor.kind === 'jonin' ? 'Jonin Field Analysis' : 'Squad Field Analysis'
+      });
+      target.bingoEntry = analysis;
+      logs.push(`${nextActor.name} analyzes ${target.name}. Its combat profile is recorded in the Bingo Book.`);
+    }
+  }
+
+  const advanced = advanceEnemies({
+    ...state,
+    combatants: nextCombatants,
+    log: [...state.log, ...logs].slice(-18),
+    turnIndex: state.turnIndex + 1
+  });
+
+  return { state: advanced, analysis };
+}
