@@ -33,10 +33,21 @@ function baselineForActor(actor) {
   return 20;
 }
 
-function growthScaleForActor(actor) {
+function disciplineAptitudeFor(actor, action) {
+  if (actor?.kind !== 'genin') return 60;
+  const aptitudes = actor.sourceStudent?.hidden?.disciplineAptitudes || {};
+  if (action?.category === 'Genjutsu') return aptitudes.Genjutsu ?? 50;
+  if (action?.category === 'Medical') return actor.sourceStudent?.hidden?.specialtyAptitudes?.['Medical Arts'] ?? 50;
+  return aptitudes.Ninjutsu ?? 50;
+}
+
+function growthScaleForActor(actor, action) {
   if (actor?.kind === 'jonin') return 3.2;
   if (actor?.kind === 'enemy') return 0;
-  return 7.5;
+  const aptitude = disciplineAptitudeFor(actor, action);
+  let scale = 6.4 + aptitude / 45;
+  if (action?.element && actor?.affinity && action.element === actor.affinity) scale *= 1.12;
+  return scale;
 }
 
 export function proficiencyTier(score) {
@@ -49,7 +60,7 @@ export function proficiencyScoreForActor(actor, actionOrLabel) {
   const action = typeof actionOrLabel === 'string' ? techniqueByLabel(actionOrLabel) : actionOrLabel;
   if (!isJutsuProficiencyEligible(action)) return null;
   const usage = usageForActor(actor, label);
-  const score = baselineForActor(actor) + Math.sqrt(Math.max(0, usage)) * growthScaleForActor(actor);
+  const score = baselineForActor(actor) + Math.sqrt(Math.max(0, usage)) * growthScaleForActor(actor, action);
   return clamp(Math.round(score));
 }
 
@@ -62,6 +73,10 @@ function costMultiplierFor(score) {
 
 function accuracyModifierFor(score) {
   return Math.round(clamp((score - 50) / 8, -6, 5));
+}
+
+function failureChanceFor(score) {
+  return Math.round(clamp(13 * Math.pow(1 - score / 100, 1.15), 0, 13));
 }
 
 function spikeChanceFor(score) {
@@ -83,6 +98,7 @@ export function getJutsuProficiencyProfile(actor, action) {
   const usage = usageForActor(actor, action.label);
   const costMultiplier = costMultiplierFor(score);
   const accuracyModifier = accuracyModifierFor(score);
+  const failureChance = failureChanceFor(score);
   const spikeChance = spikeChanceFor(score);
   const spikeMultiplier = spikeMultiplierFor(score);
   const originalCost = action.originalCost ?? action.cost ?? 0;
@@ -96,6 +112,8 @@ export function getJutsuProficiencyProfile(actor, action) {
     uses: usage,
     handSigns: tier.handSigns,
     accuracyModifier,
+    failureChance,
+    executionReliability: 100 - failureChance,
     costMultiplier,
     normalCost,
     spikeChance,
@@ -113,7 +131,8 @@ export function decorateActionWithProficiency(actor, action) {
     ...action,
     originalCost,
     originalAccuracyBase,
-    proficiencySpikeApplied: false
+    proficiencySpikeApplied: false,
+    proficiencyFailureApplied: false
   };
   const profile = getJutsuProficiencyProfile(actor, cleanAction);
   if (!profile) return { ...cleanAction, proficiency: null };
@@ -140,18 +159,30 @@ export function decorateCombatStateWithProficiency(state) {
   };
 }
 
-export function rollJutsuCostVarianceForActor(actor) {
+export function rollJutsuExecutionForActor(actor) {
   if (!actor) return actor;
   const nextActor = decorateActorActions(actor);
   nextActor.actions = (nextActor.actions || []).map(action => {
     const profile = action.proficiency;
-    if (!profile || profile.spikeChance <= 0 || Math.random() * 100 >= profile.spikeChance) return action;
-    const spiked = Math.max(action.cost || 0, profile.spikeCost || action.cost || 0);
-    const payable = nextActor.chakra > 0 ? Math.min(nextActor.chakra, spiked) : spiked;
+    if (!profile) return action;
+
+    const failed = profile.failureChance > 0 && Math.random() * 100 < profile.failureChance;
+    const spikes = profile.spikeChance > 0 && Math.random() * 100 < profile.spikeChance;
+    let cost = action.cost || 0;
+    let spikeApplied = false;
+
+    if (spikes) {
+      const spiked = Math.max(cost, profile.spikeCost || cost);
+      const payable = nextActor.chakra > 0 ? Math.min(nextActor.chakra, spiked) : spiked;
+      spikeApplied = payable > (profile.normalCost || 0);
+      cost = payable;
+    }
+
     return {
       ...action,
-      cost: payable,
-      proficiencySpikeApplied: payable > (profile.normalCost || 0)
+      cost,
+      proficiencySpikeApplied: spikeApplied,
+      proficiencyFailureApplied: failed
     };
   });
   return nextActor;
