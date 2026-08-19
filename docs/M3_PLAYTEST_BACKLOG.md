@@ -32,8 +32,9 @@ This document is the running checklist for combat-related things that still need
 ### Main menu flow
 - [ ] Do **Fight / Items / Tactics** feel like the right top-level combat commands?
 - [ ] Does selecting **Fight** and then a category feel fast enough?
-- [ ] Do **Basic / Jutsu / Tools / Defense** make sense as Fight sub-tabs?
-- [ ] Is Guard best kept under Fight > Defense, moved to Tactics, or available in both?
+- [ ] Do the dynamic Fight categories (Taijutsu / Ninjutsu / Genjutsu / Weapon Arts / Medical / Special) feel clearer than a permanent Basic/Jutsu/Tools/Defense structure?
+- [ ] Do only relevant Fight categories appear for the active ninja?
+- [ ] Is Guard best kept under Tactics, or should some defensive techniques still appear in their natural Fight family?
 - [ ] Are Items and Tactics easy to understand even while still lightly populated?
 
 ### Targeting flow
@@ -62,7 +63,24 @@ This document is the running checklist for combat-related things that still need
 ### Prototype mechanics introduced in M3.1
 - [ ] Does real hit chance improve combat or add frustrating misses?
 - [ ] Does **Wait** have a useful tactical purpose as a Chakra-recovery action?
-- [ ] Are prototype labels such as Strike, Chakra Burst, Shadow Feint, Ninja Tool, Guard, and Wait understandable?
+- [ ] Are current prototype action labels understandable while the full technique database is still being built?
+
+## M3.2 — Personal Loadouts / Equipment Gating
+
+### Fight families and zero-cost actions
+- [ ] Does a free punch/strike appearing under **Taijutsu** feel intuitive without a separate Basic tab?
+- [ ] Does a free weapon swing appearing under **Weapon Arts** feel intuitive?
+- [ ] Do specialized technique tags (Kenjutsu, Bukijutsu, Kinjutsu, Dōjutsu, Senjutsu, etc.) provide enough information without creating too many permanent tabs?
+
+### Equipment requirements
+- [ ] A ninja with **no sword equipped** cannot use Basic Slash or learned sword/Kenjutsu techniques.
+- [ ] Equipping a compatible sword immediately makes eligible sword techniques available.
+- [ ] Unequipping the sword removes/disables those actions without deleting the learned techniques.
+- [ ] Kunai-based attacks require valid kunai access/equipment under the chosen inventory/ammunition model.
+- [ ] Staff, senbon, and other weapon-specific techniques follow the same requirement consistently.
+- [ ] A character's high weapon aptitude/proficiency never bypasses the physical equipment requirement.
+- [ ] The UI clearly communicates *why* a known technique is unavailable when the required equipment is missing.
+- [ ] Action Preview uses the equipped weapon's relevant stats/effects when calculating a weapon technique.
 
 ## Design Lock Verification
 
