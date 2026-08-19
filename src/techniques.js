@@ -1,3 +1,9 @@
+import {
+  basicEquipmentTechniqueLabels,
+  equipmentCapabilities,
+  equipmentLabels as loadoutEquipmentLabels
+} from './equipment.js';
+
 export const FIGHT_CATEGORY_ORDER = [
   'Taijutsu',
   'Ninjutsu',
@@ -43,7 +49,8 @@ const action = ({
   requiredEquipment = [],
   combatUsable = true,
   element = null,
-  rank = null
+  rank = null,
+  weaponSkill = null
 }) => ({
   id,
   label,
@@ -64,7 +71,8 @@ const action = ({
   requiredEquipment,
   combatUsable,
   element,
-  rank
+  rank,
+  weaponSkill
 });
 
 export const TECHNIQUE_LIBRARY = {
@@ -219,15 +227,33 @@ export const TECHNIQUE_LIBRARY = {
 
   'Kunai Throw': action({
     id: 'kunai-throw', label: 'Kunai Throw', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
-    basePower: 8, accuracyBase: 92, formula: 'weapon', pose: 'ranged', rank: 'E',
+    basePower: 8, accuracyBase: 92, formula: 'weapon', pose: 'ranged', rank: 'E', weaponSkill: 'Kunai',
     tags: ['Bukijutsu', 'Kunai', 'Ranged'], requiredEquipment: ['Kunai'],
-    description: 'A basic ranged kunai attack. Requires a kunai to be equipped for combat.'
+    description: 'A basic ranged kunai attack. Requires an equipped kunai pouch or compatible field kit.'
+  }),
+  'Shuriken Toss': action({
+    id: 'shuriken-toss', label: 'Shuriken Toss', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    basePower: 7, accuracyBase: 94, formula: 'weapon', pose: 'ranged', rank: 'E', weaponSkill: 'Shuriken',
+    tags: ['Bukijutsu', 'Shuriken', 'Ranged'], requiredEquipment: ['Shuriken'],
+    description: 'A basic shuriken attack enabled by an equipped shuriken pouch.'
+  }),
+  'Senbon Throw': action({
+    id: 'senbon-throw', label: 'Senbon Throw', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    basePower: 6, accuracyBase: 96, formula: 'weapon', pose: 'ranged', rank: 'E', weaponSkill: 'Senbon',
+    tags: ['Bukijutsu', 'Senbon', 'Ranged', 'Precision'], requiredEquipment: ['Senbon'],
+    description: 'A precise basic senbon attack enabled by an equipped senbon kit.'
   }),
   'Basic Slash': action({
     id: 'basic-slash', label: 'Basic Slash', category: 'Weapon Arts', type: 'Kenjutsu', cost: 0,
-    basePower: 10, accuracyBase: 93, formula: 'weapon', pose: 'taijutsu', rank: 'E',
+    basePower: 10, accuracyBase: 93, formula: 'weapon', pose: 'taijutsu', rank: 'E', weaponSkill: 'Blade',
     tags: ['Kenjutsu', 'Sword', 'Melee'], requiredEquipment: ['Sword'],
-    description: 'A straightforward sword cut. Knowing swordplay is not enough—the ninja must have a sword equipped.'
+    description: 'A straightforward sword cut. Knowing swordplay is not enough—the ninja must have a compatible sword equipped.'
+  }),
+  'Staff Strike': action({
+    id: 'staff-strike', label: 'Staff Strike', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    basePower: 9, accuracyBase: 93, formula: 'weapon', pose: 'taijutsu', rank: 'E', weaponSkill: 'Staff',
+    tags: ['Bukijutsu', 'Staff', 'Melee'], requiredEquipment: ['Staff'],
+    description: 'A basic staff strike enabled by an equipped combat staff.'
   }),
 
   Guard: action({
@@ -275,11 +301,15 @@ export function missingEquipment(actor, actionDef) {
   return (actionDef?.requiredEquipment || []).filter(item => !equipmentHas(actor, item));
 }
 
+function equipmentProfile(loadout) {
+  const equipment = equipmentCapabilities(loadout);
+  const equipmentLabels = loadoutEquipmentLabels(loadout);
+  const basicActions = basicEquipmentTechniqueLabels(loadout).map(techniqueByLabel).filter(Boolean);
+  return { equipment, equipmentLabels, basicActions };
+}
+
 export function buildGeninCombatProfile(student) {
-  // M3.2A gives every field-ready Genin a standard equipped kunai. Persistent equipment
-  // management will replace this prototype assignment later. Swords are deliberately NOT
-  // auto-equipped because equipment should eventually be visible on the character art.
-  const equipment = ['Kunai'];
+  const gear = equipmentProfile(student?.equipmentLoadout);
   const learned = (student?.visible?.techniques || [])
     .map(techniqueByLabel)
     .filter(item => item?.combatUsable !== false);
@@ -287,31 +317,30 @@ export function buildGeninCombatProfile(student) {
   const actions = uniqueActions([
     TECHNIQUE_LIBRARY['Straight Punch'],
     ...learned,
-    TECHNIQUE_LIBRARY['Kunai Throw'],
+    ...gear.basicActions,
     TECHNIQUE_LIBRARY.Guard,
     TECHNIQUE_LIBRARY.Wait
   ]);
 
-  return { equipment, actions };
+  return { equipment: gear.equipment, equipmentLabels: gear.equipmentLabels, actions };
 }
 
 export function buildJoninCombatProfile(jonin) {
-  const equipment = ['Kunai'];
+  const gear = equipmentProfile(jonin?.equipmentLoadout);
   const primary = PRIMARY_PACKAGES[jonin?.primary] || [];
   const secondary = (PRIMARY_PACKAGES[jonin?.secondary] || []).slice(0, 2);
   const nature = NATURE_PACKAGES[jonin?.affinity] || [];
+  const known = jonin?.knownTechniques?.length
+    ? jonin.knownTechniques
+    : ['Straight Punch', ...primary, ...secondary, ...nature, 'Substitution'];
   const learned = [
-    'Straight Punch',
-    ...primary,
-    ...secondary,
-    ...nature,
-    'Substitution',
-    'Kunai Throw',
+    ...known,
+    ...gear.basicActions.map(item => item.label),
     'Guard',
     'Wait'
   ].map(techniqueByLabel).filter(Boolean);
 
-  return { equipment, actions: uniqueActions(learned) };
+  return { equipment: gear.equipment, equipmentLabels: gear.equipmentLabels, actions: uniqueActions(learned) };
 }
 
 export function buildEnemyCombatProfile(role, affinity = null) {
@@ -322,5 +351,5 @@ export function buildEnemyCombatProfile(role, affinity = null) {
   if (role === 'Bruiser') actions.push(TECHNIQUE_LIBRARY['Driving Strike']);
   const natureStarter = NATURE_STARTER_TECHNIQUES[affinity];
   if (natureStarter) actions.push(TECHNIQUE_LIBRARY[natureStarter]);
-  return { equipment, actions: uniqueActions(actions) };
+  return { equipment, equipmentLabels: role === 'Scout' ? ['Kunai Pouch'] : [], actions: uniqueActions(actions) };
 }
