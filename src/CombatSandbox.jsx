@@ -1,6 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getGeninAsset } from './geninAssets.js';
-import { getAvailableActions, getCurrentActor, playerAct, restartCombat } from './combat.js';
+import {
+  getActionPreview,
+  getAvailableActions,
+  getCurrentActor,
+  playerAct,
+  restartCombat
+} from './combat.js';
 
 function Crest({ size = 30 }) {
   return (
@@ -33,6 +39,15 @@ function BattleArt({ actor }) {
   return <div className="m3-placeholder-art"><span>{actor.name.slice(0, 1)}</span></div>;
 }
 
+function ActivePortrait({ actor }) {
+  if (!actor) return null;
+  if (actor.kind === 'genin') {
+    const portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
+    if (portrait) return <img src={portrait} alt="" className="m31-active-portrait-img"/>;
+  }
+  return <div className="m31-active-portrait-fallback"><BattleArt actor={actor}/></div>;
+}
+
 function Meter({ label, value, max, kind }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
   return <div className={`m3-meter ${kind}`}><div className="m3-meter-label"><span>{label}</span><b>{Math.round(value)} / {Math.round(max)}</b></div><div className="m3-meter-track"><span style={{ width: `${pct}%` }}/></div></div>;
@@ -47,32 +62,146 @@ function FighterCard({ actor, current, selected, targetable, onTarget }) {
       onClick={() => targetable && onTarget?.(actor.id)}
       disabled={!targetable}
     >
-      <div className="m3-fighter-art"><BattleArt actor={actor}/>{current && <span className="m3-turn-tag">TURN</span>}{selected && <span className="m3-target-tag">TARGET</span>}</div>
+      <div className="m3-fighter-art">
+        <BattleArt actor={actor}/>
+        {current && <span className="m3-turn-tag">TURN</span>}
+        {selected && <span className="m3-target-tag">PREVIEW</span>}
+      </div>
       <div className="m3-fighter-copy"><p className="m3-role">{actor.role}</p><h3>{actor.name}</h3>{ko ? <p className="m3-ko-label">Knocked Out</p> : <><Meter label="HP" value={actor.hp} max={actor.maxHp} kind="hp"/><Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/><div className="m3-status-row">{actor.guarding && <span>Guarding</span>}{actor.weakened > 0 && <span>Disrupted</span>}</div></>}</div>
     </button>
   );
 }
 
+function TurnToken({ actor, active, index }) {
+  if (!actor) return null;
+  let portrait = null;
+  if (actor.kind === 'genin') portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
+  return (
+    <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''}`} title={actor.name}>
+      {portrait ? <img src={portrait} alt=""/> : <span>{actor.kind === 'jonin' ? 'J' : actor.role.slice(0, 1)}</span>}
+      <small>{index + 1}</small>
+    </div>
+  );
+}
+
+function ActionPreview({ preview, action }) {
+  if (!action || action.targetType !== 'enemy') {
+    return (
+      <section className="m31-preview-panel empty">
+        <p className="m3-eyebrow">Action Preview</p>
+        <h3>{action?.label || 'Choose an action'}</h3>
+        <p>{action?.description || 'Select Fight, Items, or Tactics to choose what this ninja does next.'}</p>
+      </section>
+    );
+  }
+
+  if (!preview) {
+    return (
+      <section className="m31-preview-panel empty">
+        <p className="m3-eyebrow">Action Preview</p>
+        <h3>{action.label}</h3>
+        <p>{action.disabled ? 'This ninja does not have enough chakra for this action.' : 'Click or tap a living enemy once to preview the result.'}</p>
+        {!action.disabled && <small>Tap the same enemy again to confirm.</small>}
+      </section>
+    );
+  }
+
+  return (
+    <section className="m31-preview-panel">
+      <p className="m3-eyebrow">Action Preview</p>
+      <div className="m31-preview-target"><span>Target</span><b>{preview.target.name}</b></div>
+      <dl>
+        <div><dt>Est. Damage</dt><dd className="damage">{preview.minDamage}–{preview.maxDamage}</dd></div>
+        <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
+        <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
+        {preview.debuffChance != null && <div><dt>Debuff Chance</dt><dd className="status">{preview.debuffChance}%</dd></div>}
+      </dl>
+      {preview.debuffLabel && <p className="m31-preview-effect">{preview.debuffLabel}</p>}
+      <small>Preview uses currently known battlefield information.<br/>Tap this enemy again to confirm.</small>
+    </section>
+  );
+}
+
+const FIGHT_TABS = ['Basic', 'Jutsu', 'Tools', 'Defense'];
+
 export default function CombatSandbox({ run, onClose }) {
   const [battle, setBattle] = useState(() => run ? restartCombat(run) : null);
-  const [selectedTarget, setSelectedTarget] = useState(null);
+  const [menu, setMenu] = useState('Fight');
+  const [fightTab, setFightTab] = useState('Jutsu');
+  const [selectedActionId, setSelectedActionId] = useState('technique');
+  const [previewTargetId, setPreviewTargetId] = useState(null);
+  const [logCollapsed, setLogCollapsed] = useState(false);
 
   const current = battle ? getCurrentActor(battle) : null;
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
-  const liveEnemies = enemies.filter(e => e.hp > 0);
-  const effectiveTarget = liveEnemies.some(e => e.id === selectedTarget) ? selectedTarget : liveEnemies[0]?.id || null;
   const actions = useMemo(() => getAvailableActions(current), [current]);
-  const selectedEnemy = enemies.find(e => e.id === effectiveTarget);
+  const selectedAction = selectedActionId ? actions.find(a => a.id === selectedActionId) || null : null;
+  const preview = battle && current && selectedAction && !selectedAction.disabled
+    ? getActionPreview(battle, current.id, selectedAction.id, previewTargetId)
+    : null;
 
-  const act = actionId => {
+  const turnTokens = useMemo(() => {
+    if (!battle) return [];
+    const ids = [...battle.order.slice(battle.turnIndex), ...battle.order.slice(0, battle.turnIndex)];
+    return ids
+      .map(id => battle.combatants.find(c => c.id === id))
+      .filter(actor => actor?.hp > 0)
+      .slice(0, 7);
+  }, [battle]);
+
+  useEffect(() => {
+    setPreviewTargetId(null);
+  }, [current?.id]);
+
+  const act = (actionId, targetId = null) => {
     if (!battle || !current || current.side !== 'ally' || battle.winner) return;
-    setBattle(prev => playerAct(prev, actionId, effectiveTarget));
+    setBattle(prev => playerAct(prev, actionId, targetId));
+    setPreviewTargetId(null);
+  };
+
+  const chooseEnemy = enemyId => {
+    if (!selectedAction || selectedAction.disabled || selectedAction.targetType !== 'enemy') return;
+    if (previewTargetId === enemyId) {
+      act(selectedAction.id, enemyId);
+      return;
+    }
+    setPreviewTargetId(enemyId);
+  };
+
+  const chooseAction = action => {
+    if (action.disabled) return;
+    setSelectedActionId(action.id);
+    if (action.targetType === 'self') act(action.id);
+  };
+
+  const chooseFightTab = tab => {
+    setMenu('Fight');
+    setFightTab(tab);
+    setPreviewTargetId(null);
+    const next = actions.find(action => action.menu === 'Fight' && action.tab === tab && !action.disabled)
+      || actions.find(action => action.menu === 'Fight' && action.tab === tab);
+    setSelectedActionId(next?.id || null);
+  };
+
+  const chooseMenu = label => {
+    setMenu(label);
+    setPreviewTargetId(null);
+    if (label === 'Fight') {
+      const next = actions.find(action => action.menu === 'Fight' && action.tab === fightTab && !action.disabled)
+        || actions.find(action => action.menu === 'Fight' && action.tab === fightTab);
+      setSelectedActionId(next?.id || null);
+    } else {
+      setSelectedActionId(null);
+    }
   };
 
   const replay = () => {
     if (!run) return;
-    setSelectedTarget(null);
+    setMenu('Fight');
+    setFightTab('Jutsu');
+    setSelectedActionId('technique');
+    setPreviewTargetId(null);
     setBattle(restartCombat(run));
   };
 
@@ -80,21 +209,30 @@ export default function CombatSandbox({ run, onClose }) {
     return <div className="m3-backdrop"><section className="m3-shell m3-empty"><button className="m3-close" onClick={onClose}>×</button><p className="m3-eyebrow">M3 Combat Sandbox</p><h1>No active squad found.</h1><p>Create or continue a Dawn Village assignment first, then open the combat sandbox again.</p><button className="primary big" onClick={onClose}>Return</button></section></div>;
   }
 
+  const targetable = !battle.winner && current?.side === 'ally' && selectedAction?.targetType === 'enemy' && !selectedAction.disabled;
+  const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
+  const tacticActions = actions.filter(action => action.menu === 'Tactics');
+
   return (
     <div className="m3-backdrop">
-      <main className="m3-shell">
+      <main className="m3-shell m31-shell">
         <header className="m3-header">
-          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3 · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
+          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.1 · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">NON-PERSISTENT TEST</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
-        <section className="m3-playtest-banner"><b>Playtest target:</b> Does choosing actions and targets feel readable? Do the Genin feel distinct in combat? Personality can occasionally override a command, but this sandbox cannot kill or permanently injure anyone.</section>
+        <section className="m31-turn-order" aria-label="Turn order">
+          <span>Turn Order</span>
+          <div>{turnTokens.map((actor, index) => <TurnToken key={`${actor.id}-${index}`} actor={actor} active={index === 0} index={index}/>)}</div>
+        </section>
 
-        <div className="m3-combat-layout">
+        <section className="m3-playtest-banner"><b>Playtest target:</b> Does Fight → category → action → target preview feel natural? For targeted attacks, tap an enemy once to preview and the same enemy again to commit.</section>
+
+        <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield">
-            <div className="m3-side-label"><span>Opposition</span><small>Click a living enemy to change target</small></div>
+            <div className="m3-side-label"><span>Opposition</span><small>{targetable ? 'Tap once to preview · again to confirm' : 'Choose a targeted action first'}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={effectiveTarget === actor.id && actor.hp > 0} targetable={!battle.winner && current?.side === 'ally' && actor.hp > 0} onTarget={setSelectedTarget}/>) }
+              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={targetable && actor.hp > 0} onTarget={chooseEnemy}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
@@ -105,15 +243,45 @@ export default function CombatSandbox({ run, onClose }) {
             </div>
           </section>
 
-          <aside className="m3-log-panel">
+          <aside className={`m3-log-panel ${logCollapsed ? 'collapsed' : ''}`}>
             <div className="m3-log-title"><p className="m3-eyebrow">Battle Log</p><span>Round {battle.round}</span></div>
-            <div className="m3-log">{battle.log.map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}</div>
+            {!logCollapsed && <div className="m3-log">{battle.log.map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}</div>}
+            <button className="m31-log-toggle" type="button" onClick={() => setLogCollapsed(value => !value)}>{logCollapsed ? 'Show Log' : 'Collapse'}</button>
           </aside>
         </div>
 
-        {!battle.winner && current?.side === 'ally' && <section className="m3-command-panel">
-          <div className="m3-command-copy"><p className="m3-eyebrow">Your Command</p><h2>{current.name}</h2><p>{current.kind === 'jonin' ? `${run.jonin.primary} specialist · ${run.jonin.affinity} affinity` : `${current.coreTrait} personality · ${current.role}`}</p><span>Target: <b>{selectedEnemy?.name || 'None'}</b></span></div>
-          <div className="m3-actions">{actions.map(action => <button key={action.id} disabled={action.disabled} onClick={() => act(action.id)}><div><b>{action.label}</b>{action.cost > 0 && <span>{action.cost} chakra</span>}</div><small>{action.description}</small></button>)}</div>
+        {!battle.winner && current?.side === 'ally' && <section className="m31-command-panel">
+          <aside className="m31-active-unit">
+            <ActivePortrait actor={current}/>
+            <div><p className="m3-eyebrow">Active Unit</p><h2>{current.name}</h2><p>{current.kind === 'jonin' ? 'Jonin' : `${current.coreTrait} · Genin`}</p><Meter label="HP" value={current.hp} max={current.maxHp} kind="hp"/><Meter label="Chakra" value={current.chakra} max={current.maxChakra} kind="chakra"/></div>
+          </aside>
+
+          <div className="m31-command-center">
+            <nav className="m31-main-nav" aria-label="Combat commands">
+              {['Fight', 'Items', 'Tactics'].map(label => <button key={label} className={menu === label ? 'active' : ''} type="button" onClick={() => chooseMenu(label)}>{label}</button>)}
+            </nav>
+
+            {menu === 'Fight' && <div className="m31-drawer">
+              <nav className="m31-subtabs">{FIGHT_TABS.map(tab => <button key={tab} type="button" className={fightTab === tab ? 'active' : ''} onClick={() => chooseFightTab(tab)}>{tab}</button>)}</nav>
+              <div className="m31-drawer-body">
+                <div className="m31-action-list">
+                  {fightActions.map(action => <button key={action.id} type="button" disabled={action.disabled} className={selectedAction?.id === action.id ? 'active' : ''} onClick={() => chooseAction(action)}><span><b>{action.label}</b><small>{action.type}</small></span><em>{action.cost ? `${action.cost} chakra` : '0 chakra'}</em></button>)}
+                  {!fightActions.length && <p className="m31-empty-copy">No actions are available in this category yet.</p>}
+                </div>
+                <section className="m31-action-detail">
+                  <p className="m3-eyebrow">Move Details</p>
+                  <h3>{selectedAction?.label || 'Choose a move'}</h3>
+                  {selectedAction && <><p>{selectedAction.description}</p><dl><div><dt>Type</dt><dd>{selectedAction.type}</dd></div><div><dt>Target</dt><dd>{selectedAction.targetType === 'enemy' ? '1 Enemy' : 'Self'}</dd></div><div><dt>Cost</dt><dd>{selectedAction.cost} Chakra</dd></div></dl></>}
+                </section>
+              </div>
+            </div>}
+
+            {menu === 'Items' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Items</p><h3>Field inventory is not enabled yet.</h3><p>M3.1 locks the navigation pattern first. Healing, chakra recovery, and utility items can plug into this drawer later without changing the battlefield layout.</p></div>}
+
+            {menu === 'Tactics' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Tactics</p><div className="m31-tactic-actions">{tacticActions.map(action => <button key={action.id} type="button" disabled={action.disabled} onClick={() => chooseAction(action)}><b>{action.label}</b><span>{action.description}</span></button>)}<button type="button" disabled><b>Flee</b><span>Retreat is disabled in this non-persistent test.</span></button></div></div>}
+          </div>
+
+          <ActionPreview preview={preview} action={selectedAction}/>
         </section>}
 
         {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. No injuries or results are written back to the run yet.' : 'The squad is overwhelmed. Because this is the M3 sandbox, the loss has no permanent consequences.'}</p><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
