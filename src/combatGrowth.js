@@ -108,8 +108,7 @@ export function recordCombatResolution(telemetryInput, details = {}) {
     ? logs.some(line => line === `${targetName} is knocked out.`)
     : false;
 
-  const countsForTechniqueGrowth = details.kind === 'fight'
-    || (impulse && actualTechnique?.menu === 'Fight');
+  const countsForTechniqueGrowth = actualTechnique?.menu === 'Fight';
 
   return {
     ...telemetry,
