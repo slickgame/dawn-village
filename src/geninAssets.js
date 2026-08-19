@@ -2,10 +2,15 @@ const join = (base, path) => `${base}/${path}`;
 
 // These IDs describe art sources only. They are never character identities.
 // Generated names, backgrounds, stats, traits, and affinities remain procedural.
+// Nonbinary Genin may use either presentation while Girl/Boy labels must match the
+// curated set's presentation. This keeps identity procedural without visibly
+// mismatching a gendered prototype character design.
 export const GENIN_VISUAL_LIBRARY = {
   kaori: {
     sourceName: 'Kaori',
     label: 'Kaori prototype art set',
+    presentation: 'female',
+    allowedGenders: ['Girl', 'Nonbinary'],
     base: '/assets/genin/Kaori/Kaori_Renamed_Game_Assets',
     portraits: {
       neutral: 'portraits/kaori_portrait_neutral.png',
@@ -39,6 +44,8 @@ export const GENIN_VISUAL_LIBRARY = {
   minori: {
     sourceName: 'Minori',
     label: 'Minori prototype art set',
+    presentation: 'female',
+    allowedGenders: ['Girl', 'Nonbinary'],
     base: '/assets/genin/Minori/Minori_Renamed_Game_Assets',
     portraits: {
       neutral: '28_minori_portrait_neutral.png',
@@ -71,6 +78,8 @@ export const GENIN_VISUAL_LIBRARY = {
   toma: {
     sourceName: 'Toma',
     label: 'Toma prototype art set',
+    presentation: 'male',
+    allowedGenders: ['Boy', 'Nonbinary'],
     base: '/assets/genin/Toma/Toma_Renamed',
     portraits: {
       neutral: 'portraits/toma_portrait_neutral.png',
@@ -122,34 +131,53 @@ function firstName(student) {
   return String(student?.name || '').trim().split(/\s+/)[0].toLowerCase();
 }
 
+function setIsCompatible(student, id) {
+  const set = GENIN_VISUAL_LIBRARY[id];
+  if (!set) return false;
+  // Art-source names are never used as that same art set's in-game identity.
+  if (firstName(student) === String(set.sourceName || id).toLowerCase()) return false;
+  if (set.allowedGenders?.length && !set.allowedGenders.includes(student?.gender)) return false;
+  return true;
+}
+
 function assignmentIsValid(squad, ids) {
   if (!ids || ids.length !== squad.length) return false;
-  if (new Set(ids).size !== ids.length) return false;
-  return ids.every((id, index) => {
-    const set = GENIN_VISUAL_LIBRARY[id];
-    if (!set) return false;
-    // Art-source names are never used as that art set's in-game identity.
-    return firstName(squad[index]) !== String(set.sourceName || id).toLowerCase();
-  });
+  const assigned = ids.filter(Boolean);
+  if (new Set(assigned).size !== assigned.length) return false;
+  return ids.every((id, index) => !id || setIsCompatible(squad[index], id));
 }
 
 function chooseVisualAssignment(run) {
   const squad = run.squad || [];
-  const ids = PROTOTYPE_VISUAL_ORDER.slice(0, squad.length);
+  const ids = PROTOTYPE_VISUAL_ORDER.slice(0, Math.min(PROTOTYPE_VISUAL_ORDER.length, squad.length));
   const options = permutations(ids);
-  const valid = options.filter(option => assignmentIsValid(squad, option));
-  const pool = valid.length ? valid : options;
+
+  // Score every unique-set permutation, blanking incompatible slots. With the current
+  // library (2 female / 1 male) some random squads cannot be fully represented without
+  // a gender mismatch. In that case we deliberately leave unmatched students on the
+  // generic fallback instead of forcing the wrong curated design.
+  const scored = options.map(option => {
+    const assignment = squad.map((student, index) => {
+      const id = option[index];
+      return id && setIsCompatible(student, id) ? id : null;
+    });
+    return { assignment, score: assignment.filter(Boolean).length };
+  });
+
+  const bestScore = scored.reduce((best, item) => Math.max(best, item.score), 0);
+  const pool = scored.filter(item => item.score === bestScore);
   const key = `${run.seed || 'legacy'}|${squad.map(s => s.id || s.name).join('|')}`;
-  return pool[hashString(key) % pool.length];
+  return (pool[hashString(key) % Math.max(1, pool.length)]?.assignment || squad.map(() => null));
 }
 
 export function ensurePrototypeVisuals(run) {
   if (!run?.squad?.length) return run;
 
-  const existingIds = run.squad.map(student => student.visualProfile?.libraryAssetId);
-  // Once a valid library assignment exists it becomes part of that student's persistent identity.
-  // The only time we repair it is for missing/duplicate IDs or a source-name collision.
-  const ids = assignmentIsValid(run.squad, existingIds) ? existingIds : chooseVisualAssignment(run);
+  const existingIds = run.squad.map(student => student.visualProfile?.libraryAssetId || null);
+  // A complete, still-compatible assignment remains attached to the same students.
+  // Missing or now-incompatible legacy assignments are repaired deterministically.
+  const existingComplete = existingIds.every(Boolean) && assignmentIsValid(run.squad, existingIds);
+  const ids = existingComplete ? existingIds : chooseVisualAssignment(run);
 
   return {
     ...run,
@@ -157,8 +185,8 @@ export function ensurePrototypeVisuals(run) {
       ...student,
       visualProfile: {
         ...(student.visualProfile || {}),
-        libraryAssetId: ids[index],
-        designStatus: 'prototype-library'
+        libraryAssetId: ids[index] || null,
+        designStatus: ids[index] ? 'prototype-library' : 'placeholder'
       }
     }))
   };
