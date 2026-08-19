@@ -68,11 +68,11 @@ Zero-Chakra baseline attacks still live inside their natural combat family rathe
 
 ### Items
 
-Items opens in the same lower interaction region. It will later contain recovery items, chakra items, consumable ninja tools, and mission utility items.
+Items uses the same lower interaction region and the same selection/targeting rules as Fight. Recovery items, chakra items, consumable ninja tools, and tactical field items can be previewed before commitment.
 
 ### Tactics
 
-Tactics is the home for non-attack decisions such as Wait, Guard, Focus/Charge Chakra, Inspect/Read, formation or squad commands, Protect/Assist, and eventually retreat/flee when mission rules allow it.
+Tactics is the home for non-attack decisions such as Wait, Guard, Focus/Charge Chakra, Analyze, formation or squad commands, Protect/Assist, and eventually retreat/flee when mission rules allow it.
 
 ## Action Preview
 
@@ -90,20 +90,48 @@ For targeted actions it may show, based only on information the player reasonabl
 
 Unknown information should remain unknown or be expressed as an estimate rather than exposing hidden generator truth.
 
-## Target confirmation interaction
+Action Preview is the preview for the **command the player selected**. If a Genin personality override changes the resolved action, the UI must make that distinction clear rather than making the forecast look inaccurate.
 
-There is **no dedicated Confirm Target button**.
+## Target and command confirmation interaction
 
-For mouse/touch:
+There is **no dedicated Confirm Target button**, and no combat action should fire on its first selection click.
 
-1. Choose an action.
-2. Click/tap a living target once.
-3. Action Preview updates for that target.
-4. Click/tap the same target again to commit the action.
-5. Clicking/tapping a different target changes the preview instead.
+The interaction model is deliberately symmetric: the player may choose the **action first** or the **target first**.
 
-Self-targeted actions such as Wait/Guard may execute directly from the command drawer because no enemy target confirmation is needed.
+### Action first
 
-## M3.1 implementation boundary
+1. Click/tap an action once to select it and show its details.
+2. Click/tap a valid living target once to hold/preview that target.
+3. Click/tap the same target again **or click/tap the already-selected action again** to commit.
 
-M3.1 should first prove the command-navigation and preview flow inside the existing combat sandbox. The full illustrated battlefield composition can be introduced incrementally after the interaction model is validated, without discarding the approved UI architecture.
+### Target first
+
+1. Click/tap any living battlefield character to hold that target before choosing an action.
+2. Browse Fight categories, Items, or Tactics.
+3. Selecting an action keeps the held target if that target is valid for the newly selected action.
+4. If the held target is not valid for that action, the target is cleared rather than silently retargeted.
+5. Once action + valid target are selected, click/tap either the same target or the already-selected action again to commit.
+
+### Persistent targeting while comparing actions
+
+A valid held target should remain selected while the player cycles through compatible actions. This allows, for example, selecting Roadside Scout once and then comparing Straight Punch, Wind Cutter, Kunai Throw, or Analyze without repeatedly reselecting the Scout.
+
+Changing to an action with an incompatible target type clears the held target. Switching tabs or top-level command families without yet choosing a new action should not unnecessarily discard the held target.
+
+### Self-target actions
+
+Self-target actions do **not** execute immediately on first click.
+
+- First click selects the self action and shows its details.
+- Second click on the selected action commits it.
+- Alternatively, the player may click the acting ninja as the target and confirm through the same target interaction.
+
+This applies consistently to self jutsu and self Tactics such as Guard, Wait, and Charge Chakra.
+
+### Battlefield focus
+
+During an allied turn, living battlefield characters may be selected as a held target even before a command is chosen. Valid targets for the currently selected command receive stronger target affordance; an already-held target remains visibly distinct.
+
+## M3 implementation boundary
+
+The current sandbox validates command navigation, previewing, targeting persistence, equipment/items/tactics, and Bingo Book intelligence before combat becomes fully mission-persistent. The full illustrated battlefield composition can continue to be introduced incrementally without discarding this interaction model.
