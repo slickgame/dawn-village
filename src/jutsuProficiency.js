@@ -27,7 +27,15 @@ function usageForActor(actor, label) {
   return Number(actor.techniqueUsage?.[label] || 0);
 }
 
-function baselineForActor(actor) {
+function learnedThroughProgression(actor, label) {
+  if (!actor || !label) return false;
+  if (actor.kind === 'genin') return (actor.sourceStudent?.development?.techniqueSources?.[label] || []).length > 0;
+  if (actor.kind === 'jonin') return (actor.jonin?.techniqueSources?.[label] || []).length > 0;
+  return false;
+}
+
+function baselineForActor(actor, label) {
+  if (learnedThroughProgression(actor, label)) return actor?.kind === 'jonin' ? 12 : 8;
   if (actor?.kind === 'jonin') return 70;
   if (actor?.kind === 'enemy') return 45;
   return 20;
@@ -60,7 +68,7 @@ export function proficiencyScoreForActor(actor, actionOrLabel) {
   const action = typeof actionOrLabel === 'string' ? techniqueByLabel(actionOrLabel) : actionOrLabel;
   if (!isJutsuProficiencyEligible(action)) return null;
   const usage = usageForActor(actor, label);
-  const score = baselineForActor(actor) + Math.sqrt(Math.max(0, usage)) * growthScaleForActor(actor, action);
+  const score = baselineForActor(actor, label) + Math.sqrt(Math.max(0, usage)) * growthScaleForActor(actor, action);
   return clamp(Math.round(score));
 }
 
@@ -167,7 +175,8 @@ export function rollJutsuExecutionForActor(actor) {
     if (!profile) return action;
 
     const failed = profile.failureChance > 0 && Math.random() * 100 < profile.failureChance;
-    const spikes = profile.spikeChance > 0 && Math.random() * 100 < profile.spikeChance;
+    const canAffordNormal = nextActor.chakra >= (action.cost || 0);
+    const spikes = canAffordNormal && profile.spikeChance > 0 && Math.random() * 100 < profile.spikeChance;
     let cost = action.cost || 0;
     let spikeApplied = false;
 
