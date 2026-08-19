@@ -1,693 +1,106 @@
+import * as base from './combatBase.js';
 import {
-  buildEnemyCombatProfile,
-  buildGeninCombatProfile,
-  buildJoninCombatProfile,
-  missingEquipment,
-  techniqueById
-} from './techniques.js';
-import {
-  createCombatItemInventory,
-  defaultProjectileSupplies,
-  itemById,
-  itemRows,
-  projectileCostLabel,
-  projectileShortage,
-  spendProjectileSupply
-} from './fieldInventory.js';
+  decorateCombatStateWithProficiency,
+  getJutsuProficiencyProfile,
+  rollJutsuCostVarianceForActor
+} from './jutsuProficiency.js';
 
-const PRIORITY_VALUE = { Weak: 64, Standard: 72, Strong: 82, Exceptional: 92 };
-const DISCIPLINE_KEYS = ['Ninjutsu', 'Taijutsu', 'Genjutsu'];
+export const actionById = base.actionById;
+export const advanceEnemies = base.advanceEnemies;
+export const getAvailableItems = base.getAvailableItems;
+export const getCurrentActor = base.getCurrentActor;
+export const getItemPreview = base.getItemPreview;
 
-const ELEMENT_BEATS = {
-  Fire: 'Wind',
-  Wind: 'Lightning',
-  Lightning: 'Earth',
-  Earth: 'Water',
-  Water: 'Fire'
-};
-
-const ENEMY_TEMPLATES = [
-  {
-    id: 'road-scout', name: 'Roadside Scout', role: 'Scout', affinity: 'Wind',
-    stats: { Vitality: 44, Strength: 43, Agility: 58, Chakra: 39, Control: 43, Perception: 55, Resolve: 45 },
-    disciplines: { Ninjutsu: 42, Taijutsu: 52, Genjutsu: 38 }, tool: 61
-  },
-  {
-    id: 'road-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth',
-    stats: { Vitality: 58, Strength: 61, Agility: 40, Chakra: 35, Control: 38, Perception: 42, Resolve: 54 },
-    disciplines: { Ninjutsu: 35, Taijutsu: 65, Genjutsu: 30 }, tool: 38
-  },
-  {
-    id: 'road-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Lightning',
-    stats: { Vitality: 46, Strength: 39, Agility: 51, Chakra: 54, Control: 58, Perception: 52, Resolve: 48 },
-    disciplines: { Ninjutsu: 58, Taijutsu: 40, Genjutsu: 61 }, tool: 46
-  }
-];
-
-function clamp(value, min = 0, max = 9999) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function priorityStat(jonin, key) {
-  return PRIORITY_VALUE[jonin?.priorities?.[key]] || 72;
-}
-
-function maxTool(student) {
-  return Math.max(35, ...Object.values(student?.hidden?.toolFamiliarity || {}));
-}
-
-function makeAllyFromStudent(student) {
-  const stats = { ...(student.hidden?.attributes || {}) };
-  const disciplines = { ...(student.hidden?.disciplineAptitudes || {}) };
-  const maxHp = Math.round(70 + (stats.Vitality || 48) * 1.7);
-  const maxChakra = Math.round(25 + (stats.Chakra || 48) * 1.1);
-  const combatProfile = buildGeninCombatProfile(student);
-  const visibleAffinity = student?.visible?.affinity;
+function replaceActor(state, nextActor) {
+  if (!state || !nextActor) return state;
   return {
-    id: student.id,
-    side: 'ally',
-    kind: 'genin',
-    name: student.name,
-    role: 'Genin',
-    sourceStudent: student,
-    stats,
-    disciplines,
-    tool: maxTool(student),
-    equipment: combatProfile.equipment,
-    supplies: defaultProjectileSupplies(combatProfile.equipment),
-    actions: combatProfile.actions,
-    affinity: student?.hidden?.affinity || null,
-    affinityKnown: !!visibleAffinity && visibleAffinity !== 'Untested',
-    coreTrait: student.hidden?.coreTrait || 'Unknown',
-    hp: maxHp,
-    maxHp,
-    chakra: maxChakra,
-    maxChakra,
-    guarding: false,
-    weakened: 0,
-    weakenedLabel: null,
-    pose: 'idle'
+    ...state,
+    combatants: state.combatants.map(actor => actor.id === nextActor.id ? nextActor : actor)
   };
 }
 
-function makeJonin(jonin) {
-  const stats = Object.fromEntries([
-    'Vitality', 'Strength', 'Agility', 'Chakra', 'Control', 'Perception', 'Resolve'
-  ].map(key => [key, priorityStat(jonin, key)]));
-  const disciplines = Object.fromEntries(DISCIPLINE_KEYS.map(key => [key, 68]));
-  if (jonin?.secondary) disciplines[jonin.secondary] = 80;
-  if (jonin?.primary) disciplines[jonin.primary] = 92;
-  const maxHp = Math.round(80 + stats.Vitality * 1.8);
-  const maxChakra = Math.round(35 + stats.Chakra * 1.2);
-  const combatProfile = buildJoninCombatProfile(jonin);
+function decorateActionRow(actor, row) {
+  if (!row?.proficiency) return row;
+  const profile = getJutsuProficiencyProfile(actor, row) || row.proficiency;
+  if (!profile) return row;
+  const normalCost = row.cost || 0;
+  const rawBase = row.proficiency?.normalCost || normalCost;
+  const rawSpike = row.proficiency?.spikeCost || rawBase;
+  const affinityRatio = rawBase > 0 ? normalCost / rawBase : 1;
+  const spikeCost = rawSpike > 0 ? Math.max(normalCost, Math.round(rawSpike * affinityRatio)) : 0;
   return {
-    id: 'player-jonin', side: 'ally', kind: 'jonin', name: 'Faceless Jonin', role: `${jonin?.primary || 'Ninja'} Sensei`,
-    jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
-    equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
-    affinity: jonin?.affinity || null, affinityKnown: true,
-    coreTrait: null, hp: maxHp, maxHp, chakra: maxChakra, maxChakra,
-    guarding: false, weakened: 0, weakenedLabel: null, pose: 'idle'
-  };
-}
-
-function makeEnemy(template, index) {
-  const stats = { ...template.stats };
-  const maxHp = Math.round(62 + stats.Vitality * 1.55);
-  const maxChakra = Math.round(20 + stats.Chakra * 0.95);
-  const combatProfile = buildEnemyCombatProfile(template.role, template.affinity);
-  return {
-    id: `${template.id}-${index}`,
-    side: 'enemy', kind: 'enemy', name: template.name, role: template.role,
-    stats, disciplines: { ...template.disciplines }, tool: template.tool,
-    equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
-    affinity: template.affinity, affinityKnown: false,
-    hp: maxHp, maxHp,
-    chakra: maxChakra, maxChakra,
-    guarding: false, weakened: 0, weakenedLabel: null, pose: 'idle'
-  };
-}
-
-function initiative(actor) {
-  return (actor.stats.Agility || 0) + (actor.stats.Perception || 0) * 0.35 + Math.random() * 8;
-}
-
-function living(combatants, side) {
-  return combatants.filter(c => c.side === side && c.hp > 0);
-}
-
-function winnerFor(combatants) {
-  if (!living(combatants, 'enemy').length) return 'ally';
-  if (!living(combatants, 'ally').length) return 'enemy';
-  return null;
-}
-
-function rebuildOrder(combatants) {
-  return combatants.filter(c => c.hp > 0).sort((a, b) => initiative(b) - initiative(a)).map(c => c.id);
-}
-
-export function createCombat(run) {
-  const combatants = [makeJonin(run.jonin), ...run.squad.map(makeAllyFromStudent), ...ENEMY_TEMPLATES.map(makeEnemy)];
-  const order = rebuildOrder(combatants);
-  return normalizeTurn({
-    combatants,
-    order,
-    turnIndex: 0,
-    round: 1,
-    winner: null,
-    log: ['A small group of road thieves blocks the patrol route. This M3 encounter is a non-persistent combat test.'],
-    lastImpulse: null,
-    elementReads: {},
-    inventory: createCombatItemInventory(run)
-  });
-}
-
-export function getCurrentActor(state) {
-  if (!state || state.winner) return null;
-  const id = state.order[state.turnIndex];
-  return state.combatants.find(c => c.id === id && c.hp > 0) || null;
-}
-
-function normalizeTurn(state) {
-  let next = { ...state };
-  const winner = winnerFor(next.combatants);
-  if (winner) return { ...next, winner };
-
-  let safety = 0;
-  while (safety++ < 30) {
-    if (next.turnIndex >= next.order.length) {
-      next = {
-        ...next,
-        round: next.round + 1,
-        order: rebuildOrder(next.combatants),
-        turnIndex: 0
-      };
+    ...row,
+    proficiency: {
+      ...profile,
+      effectiveNormalCost: normalCost,
+      effectiveSpikeCost: spikeCost
     }
-    const id = next.order[next.turnIndex];
-    const actor = next.combatants.find(c => c.id === id);
-    if (actor?.hp > 0) return next;
-    next = { ...next, turnIndex: next.turnIndex + 1 };
-  }
-  return next;
-}
-
-function actionForActor(actor, id) {
-  return actor?.actions?.find(action => action.id === id) || techniqueById(id) || null;
-}
-
-export function actionById(id, actor = null) {
-  return actionForActor(actor, id) || techniqueById(id);
-}
-
-function hasConfirmedAffinitySynergy(actor, action) {
-  return !!(actor?.affinityKnown && actor?.affinity && action?.element && actor.affinity === action.element);
-}
-
-function effectiveActionCost(actor, action) {
-  const base = action?.cost || 0;
-  if (!base || !hasConfirmedAffinitySynergy(actor, action)) return base;
-  return Math.max(1, Math.round(base * 0.9));
-}
-
-function elementRelation(attackingElement, defendingAffinity) {
-  if (!attackingElement || !defendingAffinity) return 'neutral';
-  if (ELEMENT_BEATS[attackingElement] === defendingAffinity) return 'advantage';
-  if (ELEMENT_BEATS[defendingAffinity] === attackingElement) return 'resisted';
-  return 'neutral';
-}
-
-function elementMultiplier(relation) {
-  if (relation === 'advantage') return 1.25;
-  if (relation === 'resisted') return 0.8;
-  return 1;
-}
-
-function elementReadFor(state, target, action) {
-  if (!action?.element || !target) return null;
-  if (target.affinityKnown) return elementRelation(action.element, target.affinity);
-  return state?.elementReads?.[target.id]?.[action.element] || null;
-}
-
-function attackValue(actor, action) {
-  const s = actor.stats;
-  const d = actor.disciplines;
-  const base = action?.basePower || 0;
-  let value = 0;
-  if (action?.formula === 'taijutsu') value = base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
-  else if (action?.formula === 'ninjutsu') value = base + (s.Chakra || 45) * 0.22 + (s.Control || 45) * 0.16 + (d.Ninjutsu || 45) * 0.12;
-  else if (action?.formula === 'weapon') value = base + (s.Agility || 45) * 0.14 + actor.tool * 0.16;
-  else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
-
-  if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
-  return value;
-}
-
-function accuracyFor(actor, target, action) {
-  if (!target || action?.targetType === 'self') return 100;
-  const s = actor.stats;
-  const t = target.stats;
-  const d = actor.disciplines;
-  let chance = action?.accuracyBase ?? 92;
-  if (action?.formula === 'taijutsu') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.18 + ((d.Taijutsu || 50) - 50) * 0.06;
-  if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
-  if (action?.formula === 'weapon') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
-  if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
-  return Math.round(clamp(chance, 60, 99));
-}
-
-function debuffChance(actor, target, action) {
-  if (!actor || !target || !action?.debuff) return null;
-  let modifier = 0;
-  if (action.formula === 'genjutsu') {
-    const pressure = (actor.stats.Control || 50) + (actor.disciplines.Genjutsu || 50) * 0.55;
-    const resistance = (target.stats.Resolve || 50) + (target.stats.Perception || 50) * 0.35;
-    modifier = (pressure - resistance) * 0.45;
-  } else if (action.formula === 'taijutsu') {
-    const pressure = (actor.stats.Agility || 50) * 0.55 + (actor.disciplines.Taijutsu || 50) * 0.45;
-    const resistance = (target.stats.Agility || 50) * 0.45 + (target.stats.Strength || 50) * 0.35 + (target.stats.Resolve || 50) * 0.2;
-    modifier = (pressure - resistance) * 0.35;
-  } else if (action.formula === 'ninjutsu' && action.element) {
-    const pressure = (actor.stats.Control || 50) * 0.6 + (actor.disciplines.Ninjutsu || 50) * 0.4;
-    const resistance = (target.stats.Resolve || 50) * 0.45 + (target.stats.Agility || 50) * 0.35;
-    modifier = (pressure - resistance) * 0.2;
-  }
-  return Math.round(clamp(action.debuff.baseChance + modifier, 10, 90));
-}
-
-function baseDamageRange(actor, target, action) {
-  if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
-  let base = attackValue(actor, action);
-  if (actor.weakened > 0) base *= 0.7;
-  if (target.guarding) base *= 0.5;
-  return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
-}
-
-function previewDamageRange(state, actor, target, action) {
-  const [baseMin, baseMax] = baseDamageRange(actor, target, action);
-  if (!action?.element || !baseMax) return [baseMin, baseMax];
-
-  const knownRelation = elementReadFor(state, target, action);
-  if (knownRelation) {
-    const multiplier = elementMultiplier(knownRelation);
-    return [Math.max(1, Math.round(baseMin * multiplier)), Math.max(1, Math.round(baseMax * multiplier))];
-  }
-
-  return [Math.max(1, Math.round(baseMin * 0.8)), Math.max(1, Math.round(baseMax * 1.25))];
-}
-
-function elementPreviewLabel(state, target, action) {
-  if (!action?.element) return null;
-  const relation = elementReadFor(state, target, action);
-  if (relation === 'advantage') return 'Observed Advantage';
-  if (relation === 'resisted') return 'Observed Resistance';
-  if (relation === 'neutral') return 'Observed Neutral';
-  return 'Unknown — estimate includes possible nature interaction';
-}
-
-function disabledReason(actor, action) {
-  if (!actor || !action) return 'No active fighter.';
-  const missing = missingEquipment(actor, action);
-  if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
-  const shortages = projectileShortage(actor.supplies, action.id);
-  if (shortages.length) {
-    return `Out of ${shortages.map(entry => entry.kind).join(' + ')} supply.`;
-  }
-  const cost = effectiveActionCost(actor, action);
-  if (actor.chakra < cost) return `Needs ${cost} chakra.`;
-  return null;
-}
-
-function canUse(actor, action) {
-  return !disabledReason(actor, action);
-}
-
-function displayAction(actor, action) {
-  const cost = effectiveActionCost(actor, action);
-  return {
-    ...action,
-    baseCost: action?.cost || 0,
-    cost,
-    supplyCost: projectileCostLabel(action?.id),
-    affinitySynergy: hasConfirmedAffinitySynergy(actor, action)
   };
-}
-
-export function getActionPreview(state, actorId, actionId, targetId) {
-  if (!state) return null;
-  const actor = state.combatants.find(c => c.id === actorId);
-  const target = state.combatants.find(c => c.id === targetId);
-  const sourceAction = actionForActor(actor, actionId);
-  if (!actor || !target || target.hp <= 0 || !sourceAction || sourceAction.targetType !== 'enemy') return null;
-  const action = displayAction(actor, sourceAction);
-  const [minDamage, maxDamage] = previewDamageRange(state, actor, target, sourceAction);
-  const chance = debuffChance(actor, target, sourceAction);
-  return {
-    action,
-    target,
-    minDamage,
-    maxDamage,
-    hitChance: accuracyFor(actor, target, sourceAction),
-    debuffChance: chance,
-    debuffLabel: chance != null ? `${sourceAction.debuff.label} (next action)` : null,
-    element: sourceAction.element || null,
-    elementRead: elementPreviewLabel(state, target, sourceAction),
-    affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
-  };
-}
-
-function chooseTarget(state, side, preferredId = null) {
-  const candidates = living(state.combatants, side);
-  if (!candidates.length) return null;
-  const preferred = candidates.find(c => c.id === preferredId);
-  return preferred || candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 export function getAvailableActions(actor) {
-  return (actor?.actions || []).map(action => {
-    const reason = disabledReason(actor, action);
-    return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };
-  });
+  return base.getAvailableActions(actor).map(row => decorateActionRow(actor, row));
 }
 
-export function getAvailableItems(state, actorId) {
-  const actor = state?.combatants?.find(c => c.id === actorId);
-  if (!actor || actor.side !== 'ally') return [];
-  return itemRows(state.inventory).map(item => ({
-    ...item,
-    disabled: item.quantity <= 0,
-    disabledReason: item.quantity <= 0 ? 'Out of stock for this encounter.' : null
-  }));
-}
-
-function itemTargetValid(actor, target, item) {
-  if (!actor || !target || !item || target.hp <= 0) return false;
-  if (item.targetType === 'enemy') return target.side !== actor.side;
-  if (item.targetType === 'ally') return target.side === actor.side;
-  if (item.targetType === 'self') return target.id === actor.id;
-  return false;
-}
-
-export function getItemPreview(state, actorId, itemId, targetId) {
-  if (!state) return null;
-  const actor = state.combatants.find(c => c.id === actorId);
-  const target = state.combatants.find(c => c.id === targetId);
-  const item = itemById(itemId);
-  const quantity = state.inventory?.[itemId] || 0;
-  if (!itemTargetValid(actor, target, item) || quantity <= 0) return null;
-
-  let amount = item.amount || 0;
-  let effectLabel = item.description;
-  if (item.effect === 'heal') {
-    amount = Math.min(item.amount, Math.max(0, target.maxHp - target.hp));
-    effectLabel = `Restore up to ${item.amount} HP.`;
-  } else if (item.effect === 'chakra') {
-    amount = Math.min(item.amount, Math.max(0, target.maxChakra - target.chakra));
-    effectLabel = `Restore up to ${item.amount} Chakra.`;
-  } else if (item.effect === 'cleanse') {
-    effectLabel = target.weakened > 0 ? `Clear ${target.weakenedLabel || 'current disruption'}.` : 'No removable disruption is currently present.';
-  } else if (item.effect === 'veil') {
-    effectLabel = 'Reduce the next incoming clean hit.';
-  } else if (item.effect === 'damage') {
-    effectLabel = `${item.amount} fixed explosive damage on hit.`;
-  }
-
-  return { actor, target, item, quantity, amount, hitChance: item.accuracy ?? 100, effectLabel };
-}
-
-function firstUsable(actor, predicate = () => true) {
-  return getAvailableActions(actor).find(action => !action.disabled && predicate(action)) || null;
-}
-
-function impulseOverride(actor, chosenActionId, state) {
-  if (actor.kind !== 'genin' || Math.random() >= 0.14) return null;
-  const lowAlly = living(state.combatants, 'ally').some(a => a.hp / a.maxHp < 0.35);
-  let override = null;
-
-  if (actor.coreTrait === 'Protective' && lowAlly) override = firstUsable(actor, action => action.id === 'guard');
-  else if (actor.coreTrait === 'Reckless') override = firstUsable(actor, action => action.category === 'Taijutsu' && action.targetType === 'enemy');
-  else if (actor.coreTrait === 'Cautious') override = firstUsable(actor, action => action.id === 'guard');
-  else if (['Competitive', 'Ambitious', 'Proud'].includes(actor.coreTrait)) {
-    override = getAvailableActions(actor)
-      .filter(action => !action.disabled && action.targetType === 'enemy')
-      .sort((a, b) => (b.basePower || 0) - (a.basePower || 0))[0] || null;
-  } else if (actor.coreTrait === 'Independent') override = firstUsable(actor, action => action.category === 'Weapon Arts');
-  else if (actor.coreTrait === 'Curious') {
-    override = firstUsable(actor, action => action.element && action.targetType === 'enemy')
-      || firstUsable(actor, action => action.category === 'Genjutsu')
-      || firstUsable(actor, action => action.category === 'Ninjutsu');
-  }
-
-  if (!override || override.id === chosenActionId) return null;
-  return override.id;
-}
-
-function resolveSelfAction(nextActor, action, logs) {
-  if (action.effect === 'guard') {
-    nextActor.guarding = true;
-    nextActor.chakra = clamp(nextActor.chakra + 8, 0, nextActor.maxChakra);
-    logs.push(`${nextActor.name} uses ${action.label} and braces for the next attack.`);
-    return true;
-  }
-  if (action.effect === 'wait') {
-    nextActor.chakra = clamp(nextActor.chakra + 5, 0, nextActor.maxChakra);
-    logs.push(`${nextActor.name} waits, watches the field, and recovers a little chakra.`);
-    return true;
-  }
-  if (action.effect === 'focus') {
-    nextActor.chakra = clamp(nextActor.chakra + 12, 0, nextActor.maxChakra);
-    logs.push(`${nextActor.name} uses Chakra Focus and deliberately restores their flow.`);
-    return true;
-  }
-  if (action.effect === 'veil') {
-    nextActor.guarding = true;
-    logs.push(`${nextActor.name} uses ${action.label}, making the next clean hit harder to land.`);
-    return true;
-  }
-  if (action.effect === 'substitution') {
-    nextActor.guarding = true;
-    logs.push(`${nextActor.name} prepares a Substitution response.`);
-    return true;
-  }
-  return false;
-}
-
-function recordElementRead(elementReads, target, action, relation) {
-  if (!action?.element || !target || !relation) return elementReads;
+export function getActionPreview(state, actorId, actionId, targetId) {
+  const preview = base.getActionPreview(state, actorId, actionId, targetId);
+  if (!preview) return null;
+  const actor = state?.combatants?.find(candidate => candidate.id === actorId);
+  const action = decorateActionRow(actor, preview.action);
   return {
-    ...elementReads,
-    [target.id]: {
-      ...(elementReads?.[target.id] || {}),
-      [action.element]: relation
-    }
+    ...preview,
+    action,
+    proficiency: action?.proficiency || null
   };
 }
 
-function cloneCombatants(state) {
-  return state.combatants.map(c => ({
-    ...c,
-    equipment: [...(c.equipment || [])],
-    supplies: { ...(c.supplies || {}) },
-    actions: c.actions
-  }));
+function actualActionLabel(logs, actorName, fallbackLabel) {
+  const prefix = `${actorName} uses `;
+  const line = [...(logs || [])].reverse().find(entry => entry.startsWith(prefix));
+  if (!line) return fallbackLabel || null;
+  const remainder = line.slice(prefix.length);
+  const stops = [' on ', ' and ', ',', '.'];
+  let end = remainder.length;
+  for (const stop of stops) {
+    const index = remainder.indexOf(stop);
+    if (index >= 0) end = Math.min(end, index);
+  }
+  return remainder.slice(0, end).trim() || fallbackLabel || null;
 }
 
-function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false) {
-  const actor = state.combatants.find(c => c.id === actorId);
-  if (!actor || actor.hp <= 0) return state;
-
-  let action = actionForActor(actor, requestedActionId);
-  if (!action || !canUse(actor, action)) {
-    action = firstUsable(actor, candidate => candidate.targetType === 'enemy') || firstUsable(actor);
-  }
-  if (!action) return state;
-
-  const targetSide = actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.targetType === 'self' ? null : chooseTarget(state, targetSide, preferredTargetId);
-  if (action.targetType !== 'self' && !target) return state;
-
-  const nextCombatants = cloneCombatants(state);
-  const nextActor = nextCombatants.find(c => c.id === actor.id);
-  const nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
-  const logs = [];
-  let nextElementReads = state.elementReads || {};
-
-  const supplyCost = projectileCostLabel(action.id);
-  if (supplyCost) {
-    nextActor.supplies = spendProjectileSupply(nextActor.supplies, action.id);
-    logs.push(`${nextActor.name} commits ${supplyCost} from carried supply.`);
-  }
-
-  const actionCost = effectiveActionCost(nextActor, action);
-  if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
-  nextActor.pose = action.pose;
-
-  if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
-    // handled above
-  } else {
-    const chance = accuracyFor(nextActor, nextTarget, action);
-    const hit = Math.random() * 100 < chance;
-    if (!hit) {
-      logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
-    } else {
-      let damage = attackValue(nextActor, action) * (0.88 + Math.random() * 0.24);
-      if (nextActor.weakened > 0) {
-        damage *= 0.7;
-        nextActor.weakened = 0;
-        nextActor.weakenedLabel = null;
-      }
-      if (nextTarget.guarding) {
-        damage *= 0.5;
-        nextTarget.guarding = false;
-        logs.push(`${nextTarget.name}'s defense absorbs part of the attack.`);
-      }
-
-      let relation = null;
-      if (action.element) {
-        relation = elementRelation(action.element, nextTarget.affinity);
-        damage *= elementMultiplier(relation);
-        if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
-        if (relation === 'resisted') logs.push(`${nextTarget.name}'s nature resists part of the ${action.element} technique.`);
-        if (nextActor.side === 'ally' && nextTarget.side === 'enemy') {
-          nextElementReads = recordElementRead(nextElementReads, nextTarget, action, relation);
-        }
-      }
-
-      damage = Math.max(1, Math.round(damage));
-      nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
-      nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
-
-      const statusChance = debuffChance(nextActor, nextTarget, action);
-      if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
-        nextTarget.weakened = 1;
-        nextTarget.weakenedLabel = action.debuff.label;
-        logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);
-      }
-
-      logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
-      if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
-    }
-  }
-
+function appendSpikeNotice(state, actorName, label, rolledActor) {
+  const rolledAction = rolledActor?.actions?.find(action => action.label === label);
+  if (!rolledAction?.proficiencySpikeApplied) return state;
+  const normal = rolledAction.proficiency?.normalCost || 0;
+  const actual = rolledAction.cost || normal;
+  if (actual <= normal) return state;
   return {
     ...state,
-    combatants: nextCombatants,
-    elementReads: nextElementReads,
-    log: [...state.log, ...(impulse ? [`${actor.name} acts on instinct instead of following the original command.`] : []), ...logs].slice(-18),
-    lastImpulse: impulse ? actor.name : null,
-    turnIndex: state.turnIndex + 1
+    log: [...(state.log || []), `${actorName}'s chakra control wavers while forming ${label}; the technique costs extra chakra.`].slice(-18)
   };
-}
-
-function resolveItem(state, actorId, itemId, targetId) {
-  const actor = state.combatants.find(c => c.id === actorId);
-  const target = state.combatants.find(c => c.id === targetId);
-  const item = itemById(itemId);
-  const quantity = state.inventory?.[itemId] || 0;
-  if (!actor || actor.side !== 'ally' || !itemTargetValid(actor, target, item) || quantity <= 0) return state;
-
-  const nextCombatants = cloneCombatants(state);
-  const nextActor = nextCombatants.find(c => c.id === actor.id);
-  const nextTarget = nextCombatants.find(c => c.id === target.id);
-  const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
-  const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];
-
-  if (item.effect === 'heal') {
-    const restored = Math.min(item.amount, Math.max(0, nextTarget.maxHp - nextTarget.hp));
-    nextTarget.hp = clamp(nextTarget.hp + item.amount, 0, nextTarget.maxHp);
-    logs.push(`${nextTarget.name} recovers ${restored} HP.`);
-  } else if (item.effect === 'chakra') {
-    const restored = Math.min(item.amount, Math.max(0, nextTarget.maxChakra - nextTarget.chakra));
-    nextTarget.chakra = clamp(nextTarget.chakra + item.amount, 0, nextTarget.maxChakra);
-    logs.push(`${nextTarget.name} recovers ${restored} Chakra.`);
-  } else if (item.effect === 'cleanse') {
-    if (nextTarget.weakened > 0) {
-      const label = nextTarget.weakenedLabel || 'disruption';
-      nextTarget.weakened = 0;
-      nextTarget.weakenedLabel = null;
-      logs.push(`${nextTarget.name}'s ${label} condition is cleared.`);
-    } else {
-      logs.push('No removable disruption was present, but the salve is still spent.');
-    }
-  } else if (item.effect === 'veil') {
-    nextTarget.guarding = true;
-    logs.push(`${nextTarget.name} disappears into cover; the next clean hit will be partially absorbed.`);
-  } else if (item.effect === 'damage') {
-    const hit = Math.random() * 100 < (item.accuracy ?? 100);
-    if (!hit) {
-      logs.push(`${item.label} misses, but the prepared item is consumed.`);
-    } else {
-      let damage = item.amount || 0;
-      if (nextTarget.guarding) {
-        damage *= 0.5;
-        nextTarget.guarding = false;
-      }
-      damage = Math.max(1, Math.round(damage));
-      nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
-      nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
-      logs.push(`${item.label} deals ${damage} damage to ${nextTarget.name}.`);
-      if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
-    }
-  }
-
-  return {
-    ...state,
-    combatants: nextCombatants,
-    inventory: nextInventory,
-    log: [...state.log, ...logs].slice(-18),
-    turnIndex: state.turnIndex + 1
-  };
-}
-
-function enemyAction(state, actor) {
-  const allies = living(state.combatants, 'ally');
-  const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
-  const available = getAvailableActions(actor).filter(action => !action.disabled);
-  const targeted = available.filter(action => action.targetType === 'enemy');
-  const guard = available.find(action => action.id === 'guard');
-  const elemental = targeted.filter(action => action.element);
-
-  let action = null;
-  if (actor.hp / actor.maxHp < 0.3 && guard && Math.random() < 0.28) action = guard;
-  else if (actor.role === 'Trickster' && Math.random() < 0.45) action = targeted.find(item => item.category === 'Genjutsu');
-  else if (actor.role === 'Scout' && Math.random() < 0.42) action = targeted.find(item => item.category === 'Weapon Arts');
-  else if (actor.role === 'Bruiser' && Math.random() < 0.55) action = targeted.find(item => item.label === 'Driving Strike');
-  else if (elemental.length && Math.random() < 0.3) action = elemental[Math.floor(Math.random() * elemental.length)];
-  if (!action) action = targeted[Math.floor(Math.random() * targeted.length)] || guard || available[0];
-  if (!action) return state;
-
-  const preferred = action.targetType === 'enemy' && Math.random() < 0.38 ? weakest?.id : null;
-  return resolveAction(state, actor.id, action.id, preferred, false);
-}
-
-export function advanceEnemies(inputState) {
-  let state = normalizeTurn(inputState);
-  let safety = 0;
-  while (!state.winner && safety++ < 20) {
-    const actor = getCurrentActor(state);
-    if (!actor || actor.side === 'ally') break;
-    state = normalizeTurn(enemyAction(state, actor));
-  }
-  return state;
 }
 
 export function playerAct(inputState, actionId, targetId) {
-  let state = normalizeTurn(inputState);
-  const actor = getCurrentActor(state);
-  if (!actor || actor.side !== 'ally') return state;
-  let actualActionId = actionId;
-  const override = impulseOverride(actor, actionId, state);
-  if (override) actualActionId = override;
-  state = resolveAction(state, actor.id, actualActionId, targetId, !!override);
-  return advanceEnemies(normalizeTurn(state));
+  const actor = base.getCurrentActor(inputState);
+  if (!actor || actor.side !== 'ally') return inputState;
+
+  const rolledActor = rollJutsuCostVarianceForActor(actor);
+  const rolledState = replaceActor(inputState, rolledActor);
+  const requested = rolledActor.actions?.find(action => action.id === actionId);
+  let resolved = base.playerAct(rolledState, actionId, targetId);
+  const actualLabel = actualActionLabel(resolved.log, actor.name, requested?.label);
+  resolved = appendSpikeNotice(resolved, actor.name, actualLabel, rolledActor);
+  return decorateCombatStateWithProficiency(resolved);
 }
 
 export function playerUseItem(inputState, itemId, targetId) {
-  let state = normalizeTurn(inputState);
-  const actor = getCurrentActor(state);
-  if (!actor || actor.side !== 'ally') return state;
-  state = resolveItem(state, actor.id, itemId, targetId);
-  return advanceEnemies(normalizeTurn(state));
+  return decorateCombatStateWithProficiency(base.playerUseItem(inputState, itemId, targetId));
+}
+
+export function createCombat(run) {
+  return decorateCombatStateWithProficiency(base.createCombat(run));
 }
 
 export function restartCombat(run) {
-  return advanceEnemies(createCombat(run));
+  return decorateCombatStateWithProficiency(base.restartCombat(run));
 }
