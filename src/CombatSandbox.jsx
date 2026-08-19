@@ -103,6 +103,7 @@ function ActionPreview({ preview, action }) {
         <p className="m3-eyebrow">Action Preview</p>
         <h3>{action?.label || 'Choose an action'}</h3>
         <p>{action?.disabledReason || action?.description || 'Select Fight, Items, or Tactics to choose what this ninja does next.'}</p>
+        {action?.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
       </section>
     );
   }
@@ -113,6 +114,7 @@ function ActionPreview({ preview, action }) {
         <p className="m3-eyebrow">Action Preview</p>
         <h3>{action.label}</h3>
         <p>{action.disabledReason || 'Click or tap a living enemy once to preview the result.'}</p>
+        {action.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
         {!action.disabled && <small>Tap the same enemy again to confirm.</small>}
       </section>
     );
@@ -126,10 +128,13 @@ function ActionPreview({ preview, action }) {
         <div><dt>Est. Damage</dt><dd className="damage">{preview.minDamage}–{preview.maxDamage}</dd></div>
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
         <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
+        {preview.element && <div><dt>Element</dt><dd>{preview.element}</dd></div>}
         {preview.debuffChance != null && <div><dt>Debuff Chance</dt><dd className="status">{preview.debuffChance}%</dd></div>}
       </dl>
+      {preview.affinitySynergy && <p className="m32-affinity-synergy">Confirmed affinity: +power / reduced chakra cost</p>}
+      {preview.elementRead && <p className="m32-element-read">Nature Read: {preview.elementRead}</p>}
       {preview.debuffLabel && <p className="m31-preview-effect">{preview.debuffLabel}</p>}
-      <small>Preview uses currently known battlefield information.<br/>Tap this enemy again to confirm.</small>
+      <small>Preview uses currently known battlefield information. Unknown nature matchups widen the estimate rather than exposing hidden affinity.<br/>Tap this enemy again to confirm.</small>
     </section>
   );
 }
@@ -249,7 +254,7 @@ export default function CombatSandbox({ run, onClose }) {
     <div className="m3-backdrop">
       <main className="m3-shell m31-shell">
         <header className="m3-header">
-          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2A · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
+          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2B · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">NON-PERSISTENT TEST</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
@@ -258,7 +263,7 @@ export default function CombatSandbox({ run, onClose }) {
           <div>{turnTokens.map((actor, index) => <TurnToken key={`${actor.id}-${index}`} actor={actor} active={index === 0} index={index}/>)}</div>
         </section>
 
-        <section className="m3-playtest-banner"><b>Deferred playtest:</b> each Genin now fights from their own known-technique loadout. Fight categories appear only when the active ninja has a usable technique in that discipline.</section>
+        <section className="m3-playtest-banner"><b>Deferred playtest:</b> elemental Ninjutsu now uses the five-nature cycle. Unknown enemy affinity widens Action Preview; landing a nature technique records the observed relationship for later previews.</section>
 
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield">
@@ -291,7 +296,7 @@ export default function CombatSandbox({ run, onClose }) {
               <p>{current.kind === 'jonin' ? 'Jonin' : `${current.coreTrait} · Genin`}</p>
               <Meter label="HP" value={current.hp} max={current.maxHp} kind="hp"/>
               <Meter label="Chakra" value={current.chakra} max={current.maxChakra} kind="chakra"/>
-              <p className="m32-equipment">Equipped: {(current.equipment || []).join(', ') || 'None'}</p>
+              <p className="m32-equipment">Affinity: {current.affinityKnown ? current.affinity : 'Untested'}<br/>Equipped: {(current.equipment || []).join(', ') || 'None'}</p>
             </div>
           </aside>
 
@@ -315,9 +320,12 @@ export default function CombatSandbox({ run, onClose }) {
                   {selectedAction && <>
                     <p>{selectedAction.description}</p>
                     {selectedAction.disabledReason && <p className="m32-requirement-warning">Unavailable: {selectedAction.disabledReason}</p>}
+                    {selectedAction.affinitySynergy && <p className="m32-affinity-synergy">Confirmed affinity synergy: stronger and slightly cheaper.</p>}
                     <dl>
                       <div><dt>Category</dt><dd>{selectedAction.category}</dd></div>
                       <div><dt>Type</dt><dd>{selectedAction.type}</dd></div>
+                      {selectedAction.rank && <div><dt>Rank</dt><dd>{selectedAction.rank}</dd></div>}
+                      {selectedAction.element && <div><dt>Element</dt><dd>{selectedAction.element}</dd></div>}
                       <div><dt>Target</dt><dd>{selectedAction.targetType === 'enemy' ? '1 Enemy' : 'Self'}</dd></div>
                       <div><dt>Cost</dt><dd>{selectedAction.cost} Chakra</dd></div>
                       {!!selectedAction.requiredEquipment?.length && <div><dt>Equipment</dt><dd>{selectedAction.requiredEquipment.join(', ')}</dd></div>}
@@ -328,7 +336,7 @@ export default function CombatSandbox({ run, onClose }) {
               </div>
             </div>}
 
-            {menu === 'Items' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Items</p><h3>Field inventory is not enabled yet.</h3><p>The command slot is locked; M3.2 is currently focused on personal combat identity and learned techniques.</p></div>}
+            {menu === 'Items' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Items</p><h3>Field inventory is not enabled yet.</h3><p>The command slot is locked; M3.2 is currently focused on personal combat identity, nature release, and learned techniques.</p></div>}
 
             {menu === 'Tactics' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Tactics</p><div className="m31-tactic-actions">{tacticActions.map(action => <button key={action.id} type="button" disabled={action.disabled} onClick={() => chooseAction(action)}><b>{action.label}</b><span>{action.disabledReason || action.description}</span></button>)}<button type="button" disabled><b>Flee</b><span>Retreat is disabled in this non-persistent test.</span></button></div></div>}
           </div>
