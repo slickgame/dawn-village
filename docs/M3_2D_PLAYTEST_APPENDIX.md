@@ -48,10 +48,25 @@ See `docs/M3_2D_WEAPON_SPECIALIZATION.md` for the locked rule.
 - [ ] When a weapon breakthrough occurs, it grants technique progress rather than instant mastery.
 - [ ] The player Jonin can teach an advanced Weapon Art only after personally learning that technique.
 
+## Conditional projectile consumption
+The rule is locked now; actual carried-count decrement belongs to M3.2E when field inventory is active.
+
+- [ ] A retained kunai used for a future stab/parry/melee action does **not** reduce carried kunai supply.
+- [ ] Kunai Throw consumes one carried kunai when the action is committed, including on a miss.
+- [ ] Throwing shuriken reduces carried shuriken supply.
+- [ ] Throwing senbon reduces carried senbon supply.
+- [ ] Multi-projectile techniques such as Shuriken Fan can consume more than one projectile when their final ammo cost is balanced.
+- [ ] Basic Slash, Crosscut, Staff Strike, and Staff Sweep do not consume the equipped sword/staff.
+- [ ] Running out of a projectile prevents new throw actions while still permitting non-consuming actions with retained/reusable equipment where applicable.
+- [ ] The UI clearly shows the carried count before committing a consuming action.
+- [ ] Action Preview identifies projectile cost when an action consumes physical supply.
+- [ ] Recovered/retrieved projectiles, resupply, and between-mission replenishment are treated as later balance/logistics rules rather than assumed infinite ammo.
+
 ## Inventory/UX direction
 - [ ] Weapon + Tool slots feel sufficient for the current prototype without excessive inventory management.
 - [ ] The armory stock counts are understandable.
-- [ ] Treating ordinary kunai/shuriken/senbon as reusable field-pouch access feels better than consuming one item per normal attack.
+- [ ] Conditional consumption feels intuitive: **how the tool is used** determines whether it is spent.
+- [ ] Common projectile counts matter tactically without turning every melee weapon action into inventory bookkeeping.
 - [ ] It remains obvious that special consumables (tags, poison tools, medicines, etc.) will belong under Items later.
 
 ## Art consistency
