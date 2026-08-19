@@ -19,6 +19,8 @@ Status: **Deferred. Add these checks to the larger cumulative M3 playtest sessio
 - [ ] Learned weapon techniques that lack required gear remain understandable as unavailable rather than being silently usable.
 
 ## Per-weapon familiarity / specialization
+See `docs/M3_2D_WEAPON_SPECIALIZATION.md` for the locked rule.
+
 - [ ] A Genin with high Kunai familiarity but poor Blade familiarity performs noticeably better with Kunai Throw than Basic Slash, even if both pieces of gear are available.
 - [ ] A Genin's strongest unrelated tool familiarity no longer boosts every Weapon Art.
 - [ ] Kunai Throw uses **Kunai** familiarity.
