@@ -1,0 +1,237 @@
+export const FIGHT_CATEGORY_ORDER = [
+  'Taijutsu',
+  'Ninjutsu',
+  'Genjutsu',
+  'Weapon Arts',
+  'Medical',
+  'Special'
+];
+
+const action = ({
+  id,
+  label,
+  category,
+  type = category,
+  tags = [],
+  cost = 0,
+  basePower = 0,
+  accuracyBase = 92,
+  formula = 'taijutsu',
+  targetType = 'enemy',
+  pose = 'taijutsu',
+  description,
+  effect = null,
+  debuff = null,
+  requiredEquipment = [],
+  combatUsable = true
+}) => ({
+  id,
+  label,
+  menu: category === 'Tactics' ? 'Tactics' : 'Fight',
+  tab: category,
+  category,
+  type,
+  tags,
+  cost,
+  basePower,
+  accuracyBase,
+  formula,
+  targetType,
+  pose,
+  description,
+  effect,
+  debuff,
+  requiredEquipment,
+  combatUsable
+});
+
+export const TECHNIQUE_LIBRARY = {
+  'Straight Punch': action({
+    id: 'straight-punch', label: 'Straight Punch', category: 'Taijutsu', cost: 0,
+    basePower: 7, accuracyBase: 96, formula: 'taijutsu', pose: 'taijutsu',
+    tags: ['Taijutsu', 'Unarmed'],
+    description: 'A simple zero-chakra strike. Reliable, direct, and always available while able to fight.'
+  }),
+  'Sweeping Kick': action({
+    id: 'sweeping-kick', label: 'Sweeping Kick', category: 'Taijutsu', cost: 6,
+    basePower: 9, accuracyBase: 92, formula: 'taijutsu', pose: 'taijutsu',
+    tags: ['Taijutsu', 'Unarmed', 'Control'],
+    debuff: { label: 'Off-Balance', baseChance: 55 },
+    description: 'A low sweep that sacrifices some raw force for a chance to break the target’s stance.'
+  }),
+  'Driving Strike': action({
+    id: 'driving-strike', label: 'Driving Strike', category: 'Taijutsu', cost: 4,
+    basePower: 12, accuracyBase: 90, formula: 'taijutsu', pose: 'taijutsu',
+    tags: ['Taijutsu', 'Unarmed', 'Power'],
+    description: 'A committed forward strike that hits harder than a basic attack but costs chakra to reinforce.'
+  }),
+  'Guard Break': action({
+    id: 'guard-break', label: 'Guard Break', category: 'Taijutsu', cost: 5,
+    basePower: 8, accuracyBase: 93, formula: 'taijutsu', pose: 'taijutsu',
+    tags: ['Taijutsu', 'Unarmed', 'Control'],
+    debuff: { label: 'Off-Balance', baseChance: 45 },
+    description: 'A compact combination aimed at posture and footing rather than maximum damage.'
+  }),
+
+  'Chakra Focus': action({
+    id: 'chakra-focus', label: 'Chakra Focus', category: 'Ninjutsu', cost: 0,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'focus',
+    tags: ['Ninjutsu', 'Chakra Control'],
+    description: 'Pause to deliberately circulate chakra. Restores more chakra than simply waiting.'
+  }),
+  'Projected Strike': action({
+    id: 'projected-strike', label: 'Projected Strike', category: 'Ninjutsu', cost: 9,
+    basePower: 11, accuracyBase: 90, formula: 'ninjutsu', pose: 'ninjutsu',
+    tags: ['Ninjutsu', 'Chakra'],
+    description: 'Project a compact burst of chakra at range.'
+  }),
+  'Chakra Burst': action({
+    id: 'chakra-burst', label: 'Chakra Burst', category: 'Ninjutsu', cost: 12,
+    basePower: 14, accuracyBase: 88, formula: 'ninjutsu', pose: 'ninjutsu',
+    tags: ['Ninjutsu', 'Chakra', 'Ranged'],
+    description: 'A heavier ranged chakra attack with greater impact and a higher chakra cost.'
+  }),
+
+  'False Sound': action({
+    id: 'false-sound', label: 'False Sound', category: 'Genjutsu', cost: 8,
+    basePower: 3, accuracyBase: 90, formula: 'genjutsu', pose: 'ninjutsu',
+    tags: ['Genjutsu', 'Auditory', 'Disruption'],
+    debuff: { label: 'Disrupted', baseChance: 52 },
+    description: 'Misplace a sound in the target’s perception and interfere with their next committed action.'
+  }),
+  'Distracting Image': action({
+    id: 'distracting-image', label: 'Distracting Image', category: 'Genjutsu', cost: 9,
+    basePower: 4, accuracyBase: 88, formula: 'genjutsu', pose: 'ninjutsu',
+    tags: ['Genjutsu', 'Visual', 'Disruption'],
+    debuff: { label: 'Disrupted', baseChance: 60 },
+    description: 'Overlay a false movement cue that makes the target hesitate and misread the battlefield.'
+  }),
+  'Minor Veil': action({
+    id: 'minor-veil', label: 'Minor Veil', category: 'Genjutsu', cost: 7,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
+    tags: ['Genjutsu', 'Defensive'],
+    description: 'Blur your presence just enough to make the next clean hit harder to land.'
+  }),
+
+  'Clone Technique': action({
+    id: 'clone-technique', label: 'Clone Technique', category: 'Special', cost: 5,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
+    tags: ['Academy', 'Ninjutsu', 'Deception'],
+    description: 'Create a simple visual decoy. In this prototype it improves defense against the next incoming hit.'
+  }),
+  'Transformation': action({
+    id: 'transformation', label: 'Transformation', category: 'Special', cost: 4,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', combatUsable: false,
+    tags: ['Academy', 'Ninjutsu', 'Utility'],
+    description: 'An Academy transformation technique. Its mission and infiltration uses are not implemented in combat yet.'
+  }),
+  'Substitution': action({
+    id: 'substitution', label: 'Substitution', category: 'Special', cost: 8,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'substitution',
+    tags: ['Academy', 'Defensive', 'Ninjutsu'],
+    description: 'Prepare a substitution response. In this prototype it reduces the next incoming hit.'
+  }),
+
+  'Kunai Throw': action({
+    id: 'kunai-throw', label: 'Kunai Throw', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    basePower: 8, accuracyBase: 92, formula: 'weapon', pose: 'ranged',
+    tags: ['Bukijutsu', 'Kunai', 'Ranged'], requiredEquipment: ['Kunai'],
+    description: 'A basic ranged kunai attack. Requires a kunai to be equipped for combat.'
+  }),
+  'Basic Slash': action({
+    id: 'basic-slash', label: 'Basic Slash', category: 'Weapon Arts', type: 'Kenjutsu', cost: 0,
+    basePower: 10, accuracyBase: 93, formula: 'weapon', pose: 'taijutsu',
+    tags: ['Kenjutsu', 'Sword', 'Melee'], requiredEquipment: ['Sword'],
+    description: 'A straightforward sword cut. Knowing swordplay is not enough—the ninja must have a sword equipped.'
+  }),
+
+  Guard: action({
+    id: 'guard', label: 'Guard', category: 'Tactics', type: 'Tactics', cost: 0,
+    targetType: 'self', formula: 'support', pose: 'idle', effect: 'guard',
+    tags: ['Tactics', 'Defense'],
+    description: 'Brace for the next attack, reducing incoming damage and recovering a little chakra.'
+  }),
+  Wait: action({
+    id: 'wait', label: 'Wait', category: 'Tactics', type: 'Tactics', cost: 0,
+    targetType: 'self', formula: 'support', pose: 'idle', effect: 'wait',
+    tags: ['Tactics', 'Recovery'],
+    description: 'Hold position, watch the field, and recover a small amount of chakra.'
+  })
+};
+
+const PRIMARY_PACKAGES = {
+  Ninjutsu: ['Chakra Focus', 'Projected Strike', 'Chakra Burst'],
+  Taijutsu: ['Sweeping Kick', 'Driving Strike', 'Guard Break'],
+  Genjutsu: ['False Sound', 'Distracting Image', 'Minor Veil']
+};
+
+function uniqueActions(actions) {
+  const seen = new Set();
+  return actions.filter(item => {
+    if (!item || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
+export function techniqueByLabel(label) {
+  return TECHNIQUE_LIBRARY[label] || null;
+}
+
+export function techniqueById(id) {
+  return Object.values(TECHNIQUE_LIBRARY).find(item => item.id === id) || null;
+}
+
+export function equipmentHas(actor, requirement) {
+  return (actor?.equipment || []).some(item => item === requirement);
+}
+
+export function missingEquipment(actor, actionDef) {
+  return (actionDef?.requiredEquipment || []).filter(item => !equipmentHas(actor, item));
+}
+
+export function buildGeninCombatProfile(student) {
+  // M3.2A gives every field-ready Genin a standard equipped kunai. Persistent equipment
+  // management will replace this prototype assignment later. Swords are deliberately NOT
+  // auto-equipped because equipment should eventually be visible on the character art.
+  const equipment = ['Kunai'];
+  const learned = (student?.visible?.techniques || [])
+    .map(techniqueByLabel)
+    .filter(item => item?.combatUsable !== false);
+
+  const actions = uniqueActions([
+    TECHNIQUE_LIBRARY['Straight Punch'],
+    ...learned,
+    TECHNIQUE_LIBRARY['Kunai Throw'],
+    TECHNIQUE_LIBRARY.Guard,
+    TECHNIQUE_LIBRARY.Wait
+  ]);
+
+  return { equipment, actions };
+}
+
+export function buildJoninCombatProfile(jonin) {
+  const equipment = ['Kunai'];
+  const primary = PRIMARY_PACKAGES[jonin?.primary] || [];
+  const secondary = (PRIMARY_PACKAGES[jonin?.secondary] || []).slice(0, 2);
+  const learned = [
+    'Straight Punch',
+    ...primary,
+    ...secondary,
+    'Substitution',
+    'Kunai Throw',
+    'Guard',
+    'Wait'
+  ].map(techniqueByLabel).filter(Boolean);
+
+  return { equipment, actions: uniqueActions(learned) };
+}
+
+export function buildEnemyCombatProfile(role) {
+  const equipment = role === 'Scout' ? ['Kunai'] : [];
+  const actions = [TECHNIQUE_LIBRARY['Straight Punch'], TECHNIQUE_LIBRARY.Guard];
+  if (role === 'Scout') actions.push(TECHNIQUE_LIBRARY['Kunai Throw']);
+  if (role === 'Trickster') actions.push(TECHNIQUE_LIBRARY['False Sound'], TECHNIQUE_LIBRARY['Projected Strike']);
+  if (role === 'Bruiser') actions.push(TECHNIQUE_LIBRARY['Driving Strike']);
+  return { equipment, actions: uniqueActions(actions) };
+}
