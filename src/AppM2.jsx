@@ -8,6 +8,11 @@ import {
   TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, ensureRunDevelopment,
   resolveTrainingBlock, getDiscoveryRows
 } from './training.js';
+import {
+  getJoninKnownTechniqueLabels,
+  getTeachableTechniquesForStudent,
+  getTechniqueProgressRows
+} from './techniqueLearning.js';
 import { ensurePrototypeVisuals, getGeninAsset, getPrototypeVisualLabel } from './geninAssets.js';
 import './m2.css';
 
@@ -194,6 +199,12 @@ function DiscoveryList({ student }) {
   return <div className="discovery-list">{rows.map((d,i)=><div key={`${d.label}-${i}`}><span>{d.label}</span><b className={`discovery-${d.status.toLowerCase()}`}>{d.status}: {d.read}</b></div>)}</div>;
 }
 
+function TechniqueProgressList({ student }) {
+  const rows = getTechniqueProgressRows(student);
+  if (!rows.length) return <p className="muted">No partially learned techniques yet.</p>;
+  return <div className="technique-progress-list">{rows.map(row => <div key={row.label}><span><b>{row.label}</b><small>{row.technique?.rank ? `${row.technique.rank}-rank · ` : ''}{row.technique?.type || row.technique?.category}</small></span><strong>{row.progress}%</strong></div>)}</div>;
+}
+
 function StudentDetail({ student, onClose, dev }) {
   const visual = student.visualProfile || { designStatus: 'legacy placeholder', artSeed: 'not generated in M1 save', build: student.appearance?.build, palette: student.appearance?.palette, headbandPlacement: student.appearance?.headband };
   return (
@@ -205,6 +216,7 @@ function StudentDetail({ student, onClose, dev }) {
           <section><h3>Academy Evaluation</h3><p className="academy-quote">“{student.academyRecord}”</p><RatingList values={student.visible.disciplines}/></section>
           <section><h3>Known Attributes</h3><RatingList values={student.visible.attributes}/></section>
           <section><h3>Known Techniques</h3><ul className="tech-list">{student.visible.techniques.map(t=><li key={t}>{t}</li>)}</ul></section>
+          <section><h3>Technique Development</h3><TechniqueProgressList student={student}/></section>
           <section><h3>Training Discoveries</h3><DiscoveryList student={student}/></section>
           <section><h3>Background</h3><p>{student.backgroundNote}</p><p className="muted record-note">Academy records are starting points. Repeated training can confirm or challenge them.</p></section>
         </div>
@@ -225,11 +237,12 @@ function StudentDetail({ student, onClose, dev }) {
 function SquadScreen({ run, onTitle, onTrain }) {
   const [selected, setSelected] = useState(null);
   const [dev, setDev] = useState(false);
+  const joninTechniqueCount = getJoninKnownTechniqueLabels(run.jonin).length;
   return (
     <main className="shell squad-page">
       <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
       <section className="squad-heading"><div><p className="eyebrow">Active Assignment · {MILESTONE}</p><h1>Squad {run.squadNumber}</h1><p>Day {run.day} · Training Block {run.trainingBlock} · Teamwork {run.teamwork}</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
-      <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</span></div><button className="primary training-cta" onClick={onTrain}>Plan 5-Day Training</button></section>
+      <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor · {joninTechniqueCount} known combat techniques</span></div><button className="primary training-cta" onClick={onTrain}>Plan 5-Day Training</button></section>
       <section className="squad-grid">
         {run.squad.map((student, i) => <button className="student-card" key={student.id} onClick={()=>setSelected(student)}>
           <div className="card-number">0{i+1}</div><StudentAvatar student={student}/><h2>{student.name}</h2><p>Age {student.age} · Genin</p>
@@ -245,21 +258,45 @@ function SquadScreen({ run, onTitle, onTrain }) {
 
 function TrainingScreen({ run, onCancel, onComplete }) {
   const [plans, setPlans] = useState(() => Object.fromEntries(run.squad.map(s => [s.id, s.visible.affinity === 'Untested' ? 'affinity' : 'control'])));
+  const [instructions, setInstructions] = useState(() => Object.fromEntries(run.squad.map(student => {
+    const first = getTeachableTechniquesForStudent(run.jonin, student).find(item => item.teachable);
+    return [student.id, first?.label || ''];
+  })));
   const [squadActivity, setSquadActivity] = useState('formation');
-  const setPlan = (id, activity) => setPlans(p => ({...p, [id]: activity}));
+  const setPlan = (student, activity) => {
+    setPlans(p => ({...p, [student.id]: activity}));
+    if (activity === 'instruction' && !instructions[student.id]) {
+      const first = getTeachableTechniquesForStudent(run.jonin, student).find(item => item.teachable);
+      if (first) setInstructions(current => ({...current, [student.id]: first.label}));
+    }
+  };
+  const setInstruction = (id, technique) => setInstructions(current => ({...current, [id]: technique}));
   return (
     <main className="shell m2-training-page">
       <header className="topbar"><button className="ghost" onClick={onCancel}>← Squad</button><div className="brand"><Crest size={34}/><span>TRAINING PLAN</span></div><span className="prototype-pill">Days {run.day}–{run.day+4}</span></header>
-      <section className="training-hero"><div><p className="eyebrow">Five-Day Training Block</p><h1>What do you work on?</h1><p>Each student receives one primary focus. Results depend on fatigue, hidden aptitude, and how well your Jonin can teach the subject.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
+      <section className="training-hero"><div><p className="eyebrow">Five-Day Training Block</p><h1>What do you work on?</h1><p>Each student receives one primary focus. Technique Instruction is limited to techniques your player Jonin personally knows; other jutsu will eventually come from outside mentors, quests, scrolls, and field discovery.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
       <section className="training-plan-grid">
-        {run.squad.map(student => <article className="training-student" key={student.id}>
-          <div className="training-student-head"><StudentAvatar student={student}/><div><h2>{student.name}</h2><p>Fatigue {Math.round(student.development?.fatigue ?? 0)} / 100</p><p>Affinity: {student.visible.affinity}</p></div></div>
-          <label className="training-select-label">Primary focus<select value={plans[student.id]} onChange={e=>setPlan(student.id,e.target.value)}>{TRAINING_ACTIVITIES.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
-          <p className="training-description">{TRAINING_ACTIVITIES.find(a=>a.id===plans[student.id])?.description}</p>
-        </article>)}
+        {run.squad.map(student => {
+          const teachable = getTeachableTechniquesForStudent(run.jonin, student);
+          const eligible = teachable.filter(item => item.teachable);
+          const selectedTechnique = teachable.find(item => item.label === instructions[student.id]);
+          return <article className="training-student" key={student.id}>
+            <div className="training-student-head"><StudentAvatar student={student}/><div><h2>{student.name}</h2><p>Fatigue {Math.round(student.development?.fatigue ?? 0)} / 100</p><p>Affinity: {student.visible.affinity}</p></div></div>
+            <label className="training-select-label">Primary focus<select value={plans[student.id]} onChange={e=>setPlan(student,e.target.value)}>{TRAINING_ACTIVITIES.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+            <p className="training-description">{TRAINING_ACTIVITIES.find(a=>a.id===plans[student.id])?.description}</p>
+            {plans[student.id] === 'instruction' && <div className="technique-instruction-box">
+              <label className="training-select-label">Technique to teach<select value={instructions[student.id] || ''} onChange={e=>setInstruction(student.id,e.target.value)} disabled={!eligible.length}>
+                {!eligible.length && <option value="">No new Jonin-known techniques available</option>}
+                {eligible.map(technique => <option key={technique.id} value={technique.label}>{technique.label} · {technique.rank || '—'}-rank · {technique.type}</option>)}
+              </select></label>
+              {selectedTechnique ? <p className="instruction-detail"><b>{selectedTechnique.currentProgress}% learned</b><span>{selectedTechnique.description}</span>{selectedTechnique.element && <small>{student.visible.affinity === 'Untested' ? 'Affinity interaction is still untested.' : `Student affinity: ${student.visible.affinity}`}</small>}</p> : <p className="instruction-detail unavailable">Your Jonin has nothing new to teach this student right now.</p>}
+              <p className="instruction-rule">Direct instruction only lists techniques the player Jonin knows. NPC mentors, quests, scrolls, and self-discovery will use separate learning sources.</p>
+            </div>}
+          </article>;
+        })}
       </section>
       <section className="squad-drill-panel"><div><p className="eyebrow">Squad Drill</p><h2>Shared fifth-day exercise</h2></div><div className="squad-drill-options">{SQUAD_ACTIVITIES.map(a=><button key={a.id} className={squadActivity===a.id?'selected':''} onClick={()=>setSquadActivity(a.id)}><b>{a.label}</b><span>{a.description}</span></button>)}</div></section>
-      <div className="training-actions"><button className="secondary big" onClick={onCancel}>Cancel</button><button className="primary big" onClick={()=>onComplete(plans,squadActivity)}>Advance 5 Days</button></div>
+      <div className="training-actions"><button className="secondary big" onClick={onCancel}>Cancel</button><button className="primary big" onClick={()=>onComplete(plans,squadActivity,instructions)}>Advance 5 Days</button></div>
     </main>
   );
 }
@@ -270,7 +307,7 @@ function TrainingResults({ run, report, onContinue }) {
       <header className="assignment-header"><Crest size={48}/><div><p className="eyebrow">Training Report · Day {report.completedDay}</p><h1>Five Days Later</h1></div></header>
       <div className="commander-line">“Training does not tell you what a student will become. It gives you evidence.”</div>
       <section className="results-grid">
-        {report.results.map(result => { const student = run.squad.find(s=>s.id===result.studentId); return <article className="result-card" key={result.studentId}><StudentAvatar student={student}/><div><p className="eyebrow">{result.activity}</p><h2>{student.name}</h2><p>{result.narrative}</p><p className="fatigue-result">Fatigue: {result.fatigue} / 100</p>{result.discoveries.length>0 && <div className="new-discoveries">{result.discoveries.map((d,i)=><div key={i}><span>{d.label}</span><b>{d.status}: {d.read}</b></div>)}</div>}</div></article>; })}
+        {report.results.map(result => { const student = run.squad.find(s=>s.id===result.studentId); return <article className="result-card" key={result.studentId}><StudentAvatar student={student}/><div><p className="eyebrow">{result.activity}</p><h2>{student.name}</h2><p>{result.narrative}</p>{result.techniqueProgress && <div className={`technique-progress-result ${result.techniqueProgress.learned ? 'learned' : ''}`}><span>{result.techniqueProgress.label}</span><b>{result.techniqueProgress.learned ? 'Learned' : `${result.techniqueProgress.progress}% · +${result.techniqueProgress.gained}`}</b></div>}<p className="fatigue-result">Fatigue: {result.fatigue} / 100</p>{result.discoveries.length>0 && <div className="new-discoveries">{result.discoveries.map((d,i)=><div key={i}><span>{d.label}</span><b>{d.status}: {d.read}</b></div>)}</div>}</div></article>; })}
       </section>
       <section className="squad-result"><p className="eyebrow">{report.squadActivity}</p><h3>Squad Development</h3><p>{report.squadNote}</p><p>Current teamwork: <b>{run.teamwork}</b></p></section>
       <button className="primary big result-continue" onClick={onContinue}>Return to Squad</button>
@@ -296,8 +333,8 @@ export default function App() {
     const upgraded = hydrateRun(saved.run); setRun(upgraded); setTrainingReport(saved.report || null);
     setScreen(saved.screen === 'training-results' && saved.report ? 'training-results' : saved.screen === 'training' ? 'training' : saved.screen === 'reveal' ? 'reveal' : 'squad');
   };
-  const completeTraining = (plans, squadActivity) => {
-    const resolved = resolveTrainingBlock(run, plans, squadActivity);
+  const completeTraining = (plans, squadActivity, instructions) => {
+    const resolved = resolveTrainingBlock(run, plans, squadActivity, instructions);
     setRun(resolved.run); setTrainingReport(resolved.report); setScreen('training-results');
     saveGame({screen:'training-results', run:resolved.run, report:resolved.report});
   };

@@ -1,4 +1,9 @@
 import { rngFromSeed } from './generator.js';
+import {
+  ensureJoninTechniqueLearning,
+  ensureStudentTechniqueLearning,
+  resolveJoninInstruction
+} from './techniqueLearning.js';
 
 export const TRAINING_ACTIVITIES = [
   { id: 'physical', label: 'Physical Conditioning', description: 'Build strength and endurance.', focus: ['Strength','Vitality'], aptitude: 'growth', fatigue: 12 },
@@ -9,6 +14,7 @@ export const TRAINING_ACTIVITIES = [
   { id: 'taijutsu', label: 'Taijutsu Practice', description: 'Sparring, strikes, defense, and movement.', focus: ['Taijutsu'], aptitude: 'discipline', fatigue: 12 },
   { id: 'genjutsu', label: 'Genjutsu Practice', description: 'Illusion theory, perception, and mental control.', focus: ['Genjutsu'], aptitude: 'discipline', fatigue: 8 },
   { id: 'tools', label: 'Tool Practice', description: 'Kunai, shuriken, wire, and field equipment.', focus: ['Ninja Tools'], aptitude: 'specialty', fatigue: 8 },
+  { id: 'instruction', label: 'Technique Instruction', description: 'Work toward learning one technique your Jonin personally knows.', focus: [], aptitude: 'instruction', fatigue: 10 },
   { id: 'affinity', label: 'Affinity Testing', description: 'Identify the student’s natural chakra affinity.', focus: [], aptitude: 'affinity', fatigue: 3 },
   { id: 'rest', label: 'Rest & Recovery', description: 'Reduce fatigue instead of training.', focus: [], aptitude: 'rest', fatigue: -18 }
 ];
@@ -37,10 +43,12 @@ function currentAssessment(value) {
   return 'Poor';
 }
 
-export function ensureDevelopment(student) {
+export function ensureDevelopment(studentInput) {
+  const student = ensureStudentTechniqueLearning(studentInput);
   return {
     ...student,
     development: {
+      ...student.development,
       fatigue: student.development?.fatigue ?? 0,
       blocks: student.development?.blocks ?? 0,
       discoveries: student.development?.discoveries ?? {},
@@ -54,6 +62,7 @@ export function ensureRunDevelopment(run) {
   if (!run) return run;
   return {
     ...run,
+    jonin: ensureJoninTechniqueLearning(run.jonin),
     day: run.day ?? 1,
     trainingBlock: run.trainingBlock ?? 0,
     teamwork: run.teamwork ?? 0,
@@ -135,7 +144,7 @@ function addEvidence(student, activity, aptitude, amount) {
 }
 
 function applyGrowth(student, activity, aptitude, rng, modifier) {
-  if (activity.aptitude === 'rest' || activity.aptitude === 'affinity') return { student, gain: 0 };
+  if (activity.aptitude === 'rest' || activity.aptitude === 'affinity' || activity.aptitude === 'instruction') return { student, gain: 0 };
 
   const fatiguePenalty = 1 - Math.min(student.development.fatigue, 80) / 160;
   const aptitudeFactor = 0.55 + aptitude / 120;
@@ -203,11 +212,43 @@ function trainingNarrative(student, activity, aptitude, rng, evidenceContext = n
   return `${base} No clear aptitude pattern has emerged yet.`;
 }
 
-function resolveStudent(studentInput, activity, run, index) {
+function instructionNarrative(student, techniqueLabel, instruction) {
+  if (instruction.error) return instruction.error;
+  if (instruction.learned) return `${student.name} completes the training sequence and learns ${techniqueLabel}. The technique is now part of their usable repertoire.`;
+  return `${student.name} spends the block drilling ${techniqueLabel} under the Jonin's direct instruction. Progress reaches ${instruction.progress}% toward a reliable field-ready version.`;
+}
+
+function resolveStudent(studentInput, activity, run, index, instructionTechniqueLabel = null) {
   let student = ensureDevelopment(studentInput);
-  const rng = rngFromSeed(`${run.seed}|m2|${run.trainingBlock}|${student.id}|${activity.id}|${index}`);
+  const rng = rngFromSeed(`${run.seed}|m2|${run.trainingBlock}|${student.id}|${activity.id}|${instructionTechniqueLabel || 'none'}|${index}`);
   const mod = mentorModifier(run.jonin, activity);
   const beforeFatigue = student.development.fatigue;
+
+  if (activity.id === 'instruction') {
+    const instruction = instructionTechniqueLabel
+      ? resolveJoninInstruction(student, run.jonin, instructionTechniqueLabel, { roll: rng(), day: run.day + 5 })
+      : { student, error: 'No technique was selected for instruction.', gained: 0, progress: 0, learned: false };
+    student = instruction.student;
+    student = {
+      ...student,
+      development: {
+        ...student.development,
+        blocks: student.development.blocks + 1,
+        fatigue: clamp(beforeFatigue + activity.fatigue * mod.fatigue, 0, 100)
+      }
+    };
+    return {
+      student,
+      result: {
+        studentId: student.id,
+        activity: activity.label,
+        narrative: instructionNarrative(student, instructionTechniqueLabel || 'the selected technique', instruction),
+        discoveries: instruction.learned && !instruction.alreadyKnown ? [{ key: `technique:${instructionTechniqueLabel}`, status: 'Learned', read: instructionTechniqueLabel, label: 'New Technique' }] : [],
+        techniqueProgress: instructionTechniqueLabel ? { label: instructionTechniqueLabel, progress: Math.round(instruction.progress || 0), gained: Math.round(instruction.gained || 0), learned: !!instruction.learned } : null,
+        fatigue: Math.round(student.development.fatigue)
+      }
+    };
+  }
 
   if (activity.id === 'affinity') {
     const visible = { ...student.visible, affinity: student.hidden.affinity };
@@ -295,13 +336,13 @@ function resolveSquadDrill(run, squadActivity) {
   return { teamworkGain: base + mentor, note: `${squadActivity.label} improved the squad's shared routines and familiarity.` };
 }
 
-export function resolveTrainingBlock(runInput, plans, squadActivityId = 'formation') {
+export function resolveTrainingBlock(runInput, plans, squadActivityId = 'formation', instructionSelections = {}) {
   const run = ensureRunDevelopment(runInput);
   const results = [];
 
   const squad = run.squad.map((student, index) => {
     const activity = TRAINING_ACTIVITIES.find(a => a.id === plans[student.id]) || TRAINING_ACTIVITIES[0];
-    const resolved = resolveStudent(student, activity, run, index);
+    const resolved = resolveStudent(student, activity, run, index, instructionSelections[student.id] || null);
     results.push(resolved.result);
     return resolved.student;
   });

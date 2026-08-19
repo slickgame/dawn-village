@@ -144,6 +144,48 @@ These rules are already locked, but cannot be fully hands-on tested until the pl
 - [ ] When nature-technique acquisition is connected to Genin generation/training, verify it does not make elemental jutsu too common among fresh Academy graduates.
 - [ ] Verify a newly learned nature technique immediately appears in the correct personal Ninjutsu loadout without changing the top-level combat-menu architecture.
 
+## M3.2C — Technique Instruction & Discovery
+
+### Player Jonin teaching restriction
+- [ ] **Technique Instruction** only lists techniques the player Jonin personally knows.
+- [ ] A student cannot be directly taught a technique absent from `jonin.knownTechniques`.
+- [ ] High aptitude, matching affinity, or repeated attempts never bypass the teacher-knowledge requirement.
+- [ ] The training UI makes the restriction understandable rather than feeling like techniques are arbitrarily missing.
+- [ ] Existing saves hydrate a sensible player-Jonin known-technique list from the Jonin's creation build.
+
+### Progress-based learning
+- [ ] One five-day instruction block normally produces partial progress rather than instant mastery.
+- [ ] Continuing instruction resumes from the previous stored percentage.
+- [ ] Reaching 100% adds the technique to **Known Techniques** exactly once.
+- [ ] A newly learned combat technique automatically appears in the correct Fight category on that Genin's next combat loadout.
+- [ ] Partial technique progress is visible in the Genin record without exposing hidden aptitude numbers.
+- [ ] Learning speed feels meaningfully affected by fatigue, relevant aptitude, mentor expertise/style, and rank.
+
+### Elemental instruction
+- [ ] Matching natural affinity improves elemental learning speed.
+- [ ] An **Untested** matching affinity can improve learning internally without the UI naming or confirming that affinity.
+- [ ] Off-affinity elemental learning remains possible but noticeably harder.
+- [ ] Fast progress alone does not formally mark an untested affinity as confirmed.
+
+### Multiple learning sources
+- [ ] Technique source history can distinguish **Jonin Instruction / NPC Mentor / Quest / Scroll / Self Discovery**.
+- [ ] Generic progress grants from a future quest or scroll can advance the same technique without erasing Jonin-instruction progress.
+- [ ] Multiple sources stack toward the same 100% learning threshold cleanly.
+
+### Related-technique self-discovery
+- [ ] Technique-use counters are stored separately for each technique.
+- [ ] A related-technique breakthrough cannot occur before its minimum-use threshold.
+- [ ] After the threshold, breakthroughs remain occasional rather than guaranteed every use.
+- [ ] A breakthrough grants progress/insight rather than automatically mastering every related technique.
+- [ ] The same source technique does not repeatedly 'discover' a technique after it is already learned.
+- [ ] Prototype chains such as Projected Strike → Chakra Burst and nature starter → utility technique behave coherently.
+
+### Deferred until persistent combat/mission writeback
+- [ ] Actual battle uses increment Genin technique-use counters after combat resolves.
+- [ ] Actual battle uses increment the player Jonin's technique-use counters.
+- [ ] Mission/gameplay-condition discoveries can grant progress based on contextual achievements rather than only raw use count.
+- [ ] Player-Jonin techniques learned from NPCs/quests/scrolls/self-discovery become usable in combat and then become eligible for squad instruction.
+
 ## Design Lock Verification
 
 During the larger playtest, confirm that implementation still matches the approved M3 visual/UX direction:
@@ -159,14 +201,17 @@ During the larger playtest, confirm that implementation still matches the approv
 
 ## Deferred Scope — Do Not Judge Yet
 
-These are intentionally **not** ready for final evaluation in M3.2B:
+These are intentionally **not** ready for final evaluation in M3.2C:
 
 - Persistent injuries or death.
 - XP / progression rewards from battle.
 - Mission-state writeback.
 - Final balance numbers.
 - Full roster of learned jutsu.
-- Genin elemental-technique learning/training flow.
+- NPC trainer/mentor characters and their quest chains.
+- Scroll inventory/use UI.
+- Persistent post-battle technique-use writeback.
+- Player-Jonin technique-learning UI.
 - Player equipment-management screen.
 - Consumable/ammunition rules for kunai, senbon, tags, etc.
 - Final enemy art.
