@@ -255,6 +255,39 @@ export const TECHNIQUE_LIBRARY = {
     tags: ['Bukijutsu', 'Staff', 'Melee'], requiredEquipment: ['Staff'],
     description: 'A basic staff strike enabled by an equipped combat staff.'
   }),
+  'Kunai Feint': action({
+    id: 'kunai-feint', label: 'Kunai Feint', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    basePower: 9, accuracyBase: 94, formula: 'weapon', pose: 'ranged', rank: 'D', weaponSkill: 'Kunai',
+    tags: ['Bukijutsu', 'Kunai', 'Ranged', 'Feint', 'Control'], requiredEquipment: ['Kunai'],
+    debuff: { label: 'Off-Balance', baseChance: 42 },
+    description: 'Sell one throwing line, then release on another angle. A learned kunai technique that trades raw force for disruption.'
+  }),
+  'Shuriken Fan': action({
+    id: 'shuriken-fan', label: 'Shuriken Fan', category: 'Weapon Arts', type: 'Bukijutsu', cost: 2,
+    basePower: 11, accuracyBase: 90, formula: 'weapon', pose: 'ranged', rank: 'D', weaponSkill: 'Shuriken',
+    tags: ['Bukijutsu', 'Shuriken', 'Ranged', 'Spread'], requiredEquipment: ['Shuriken'],
+    description: 'Release a controlled spread of shuriken to close escape angles around one target. Later targeting upgrades can extend the spread to multiple enemies.'
+  }),
+  'Senbon Pin': action({
+    id: 'senbon-pin', label: 'Senbon Pin', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    basePower: 7, accuracyBase: 96, formula: 'weapon', pose: 'ranged', rank: 'D', weaponSkill: 'Senbon',
+    tags: ['Bukijutsu', 'Senbon', 'Ranged', 'Precision', 'Control'], requiredEquipment: ['Senbon'],
+    debuff: { label: 'Disrupted', baseChance: 48 },
+    description: 'Target a movement line or pressure point with precise senbon placement, sacrificing damage for a chance to disrupt the target.'
+  }),
+  Crosscut: action({
+    id: 'crosscut', label: 'Crosscut', category: 'Weapon Arts', type: 'Kenjutsu', cost: 4,
+    basePower: 15, accuracyBase: 90, formula: 'weapon', pose: 'taijutsu', rank: 'D', weaponSkill: 'Blade',
+    tags: ['Kenjutsu', 'Sword', 'Melee', 'Power'], requiredEquipment: ['Sword'],
+    description: 'A practiced two-line sword combination that commits to a stronger finishing cut. Requires both learned Kenjutsu and an equipped sword.'
+  }),
+  'Staff Sweep': action({
+    id: 'staff-sweep', label: 'Staff Sweep', category: 'Weapon Arts', type: 'Bukijutsu', cost: 2,
+    basePower: 10, accuracyBase: 92, formula: 'weapon', pose: 'taijutsu', rank: 'D', weaponSkill: 'Staff',
+    tags: ['Bukijutsu', 'Staff', 'Melee', 'Control'], requiredEquipment: ['Staff'],
+    debuff: { label: 'Off-Balance', baseChance: 58 },
+    description: 'Use the staff’s reach to attack footing and posture, dealing moderate damage with a strong chance to unbalance the target.'
+  }),
 
   Guard: action({
     id: 'guard', label: 'Guard', category: 'Tactics', type: 'Tactics', cost: 0,
