@@ -285,6 +285,42 @@ function uniqueActions(actions) {
   });
 }
 
+function maxGeneratedToolFamiliarity(student) {
+  return Math.max(35, ...Object.values(student?.hidden?.toolFamiliarity || {}));
+}
+
+function joninWeaponFamiliarities(jonin) {
+  const toolSpecialist = jonin?.specialty === 'Ninja Tools';
+  const taijutsuWeight = jonin?.primary === 'Taijutsu' ? 1 : jonin?.secondary === 'Taijutsu' ? 0.5 : 0;
+  return {
+    Kunai: toolSpecialist ? 94 : 78,
+    Shuriken: toolSpecialist ? 92 : 75,
+    Senbon: toolSpecialist ? 86 : 66,
+    Blade: Math.min(94, 70 + Math.round(taijutsuWeight * 14) + (toolSpecialist ? 4 : 0)),
+    Staff: Math.min(92, 68 + Math.round(taijutsuWeight * 12) + (toolSpecialist ? 4 : 0))
+  };
+}
+
+function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
+  return actions.map(item => {
+    if (!item || item.formula !== 'weapon' || !item.weaponSkill) return item;
+    const familiarity = familiarities?.[item.weaponSkill] ?? legacyToolScore ?? 50;
+    const legacy = legacyToolScore ?? 50;
+    const delta = familiarity - legacy;
+
+    // M3 combat still carries one legacy generic tool score. Offset the action-specific
+    // base values so the existing formula resolves exactly as if it had used this weapon's
+    // own familiarity. Once combat persistence is refactored, the raw familiarity can be
+    // consumed directly instead of through this compatibility adjustment.
+    return {
+      ...item,
+      basePower: item.basePower + delta * 0.16,
+      accuracyBase: item.accuracyBase + delta * 0.06,
+      weaponFamiliarity: familiarity
+    };
+  });
+}
+
 export function techniqueByLabel(label) {
   return TECHNIQUE_LIBRARY[label] || null;
 }
@@ -321,8 +357,10 @@ export function buildGeninCombatProfile(student) {
     TECHNIQUE_LIBRARY.Guard,
     TECHNIQUE_LIBRARY.Wait
   ]);
+  const legacyToolScore = maxGeneratedToolFamiliarity(student);
+  const specializedActions = applyWeaponFamiliarity(actions, student?.hidden?.toolFamiliarity || {}, legacyToolScore);
 
-  return { equipment: gear.equipment, equipmentLabels: gear.equipmentLabels, actions };
+  return { equipment: gear.equipment, equipmentLabels: gear.equipmentLabels, actions: specializedActions };
 }
 
 export function buildJoninCombatProfile(jonin) {
@@ -339,8 +377,10 @@ export function buildJoninCombatProfile(jonin) {
     'Guard',
     'Wait'
   ].map(techniqueByLabel).filter(Boolean);
+  const legacyToolScore = jonin?.specialty === 'Ninja Tools' ? 92 : 72;
+  const specializedActions = applyWeaponFamiliarity(uniqueActions(learned), joninWeaponFamiliarities(jonin), legacyToolScore);
 
-  return { equipment: gear.equipment, equipmentLabels: gear.equipmentLabels, actions: uniqueActions(learned) };
+  return { equipment: gear.equipment, equipmentLabels: gear.equipmentLabels, actions: specializedActions };
 }
 
 export function buildEnemyCombatProfile(role, affinity = null) {
