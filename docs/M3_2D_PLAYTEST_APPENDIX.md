@@ -23,16 +23,30 @@ See `docs/M3_2D_WEAPON_SPECIALIZATION.md` for the locked rule.
 
 - [ ] A Genin with high Kunai familiarity but poor Blade familiarity performs noticeably better with Kunai Throw than Basic Slash, even if both pieces of gear are available.
 - [ ] A Genin's strongest unrelated tool familiarity no longer boosts every Weapon Art.
-- [ ] Kunai Throw uses **Kunai** familiarity.
-- [ ] Shuriken Toss uses **Shuriken** familiarity.
-- [ ] Senbon Throw uses **Senbon** familiarity.
-- [ ] Basic Slash uses **Blade** familiarity.
-- [ ] Staff Strike uses **Staff** familiarity.
+- [ ] Kunai Throw / Kunai Feint use **Kunai** familiarity.
+- [ ] Shuriken Toss / Shuriken Fan use **Shuriken** familiarity.
+- [ ] Senbon Throw / Senbon Pin use **Senbon** familiarity.
+- [ ] Basic Slash / Crosscut use **Blade** familiarity.
+- [ ] Staff Strike / Staff Sweep use **Staff** familiarity.
 - [ ] The player Jonin has professional baseline familiarity by weapon type, with Ninja Tools specialization improving tool handling and Taijutsu background helping Blade/Staff handling.
 - [ ] Weapon familiarity affects both projected damage and hit chance enough to matter without making an unfamiliar equipped weapon unusable.
 - [ ] Exact hidden Genin familiarity numbers are not exposed directly by the ordinary player-facing combat UI.
 - [ ] Move Details clearly states which weapon skill a Weapon Art uses.
 - [ ] The active-unit panel and Action Preview show useful equipped-item names rather than only abstract capability tags.
+
+## Advanced Weapon Arts
+- [ ] Equipping a weapon grants only its basic Weapon Art; it does **not** automatically grant Kunai Feint, Shuriken Fan, Senbon Pin, Crosscut, or Staff Sweep.
+- [ ] A learned advanced Weapon Art appears under Weapon Arts only after the ninja actually knows it.
+- [ ] A learned advanced Weapon Art remains known when its required equipment is removed, but becomes unavailable until compatible gear is restored.
+- [ ] Kunai Feint's Off-Balance chance feels useful without replacing stronger damage options.
+- [ ] Shuriken Fan feels like a higher-commitment spread technique rather than a renamed basic toss.
+- [ ] Senbon Pin feels precision/control-oriented rather than raw-damage focused.
+- [ ] Crosscut feels meaningfully stronger than Basic Slash while its Chakra cost/accuracy tradeoff remains sensible.
+- [ ] Staff Sweep provides a strong posture-control identity through Off-Balance.
+- [ ] Weapon-specific familiarity influences how quickly a Genin learns an advanced Weapon Art through instruction.
+- [ ] Basic weapon-use discovery rules do not trigger before their use-count and familiarity thresholds.
+- [ ] When a weapon breakthrough occurs, it grants technique progress rather than instant mastery.
+- [ ] The player Jonin can teach an advanced Weapon Art only after personally learning that technique.
 
 ## Inventory/UX direction
 - [ ] Weapon + Tool slots feel sufficient for the current prototype without excessive inventory management.
