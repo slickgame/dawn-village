@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getGeninAsset } from './geninAssets.js';
 import {
-  actionById,
   getActionPreview,
   getAvailableActions,
   getCurrentActor,
@@ -101,8 +100,8 @@ function ActionPreview({ preview, action }) {
       <section className="m31-preview-panel empty">
         <p className="m3-eyebrow">Action Preview</p>
         <h3>{action.label}</h3>
-        <p>Click or tap a living enemy once to preview the result.</p>
-        <small>Tap the same enemy again to confirm.</small>
+        <p>{action.disabled ? 'This ninja does not have enough chakra for this action.' : 'Click or tap a living enemy once to preview the result.'}</p>
+        {!action.disabled && <small>Tap the same enemy again to confirm.</small>}
       </section>
     );
   }
@@ -137,8 +136,8 @@ export default function CombatSandbox({ run, onClose }) {
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
   const actions = useMemo(() => getAvailableActions(current), [current]);
-  const selectedAction = actions.find(a => a.id === selectedActionId) || actions[0] || null;
-  const preview = battle && current && selectedAction
+  const selectedAction = selectedActionId ? actions.find(a => a.id === selectedActionId) || null : null;
+  const preview = battle && current && selectedAction && !selectedAction.disabled
     ? getActionPreview(battle, current.id, selectedAction.id, previewTargetId)
     : null;
 
@@ -162,7 +161,7 @@ export default function CombatSandbox({ run, onClose }) {
   };
 
   const chooseEnemy = enemyId => {
-    if (!selectedAction || selectedAction.targetType !== 'enemy') return;
+    if (!selectedAction || selectedAction.disabled || selectedAction.targetType !== 'enemy') return;
     if (previewTargetId === enemyId) {
       act(selectedAction.id, enemyId);
       return;
@@ -179,9 +178,22 @@ export default function CombatSandbox({ run, onClose }) {
   const chooseFightTab = tab => {
     setMenu('Fight');
     setFightTab(tab);
+    setPreviewTargetId(null);
     const next = actions.find(action => action.menu === 'Fight' && action.tab === tab && !action.disabled)
       || actions.find(action => action.menu === 'Fight' && action.tab === tab);
-    if (next) setSelectedActionId(next.id);
+    setSelectedActionId(next?.id || null);
+  };
+
+  const chooseMenu = label => {
+    setMenu(label);
+    setPreviewTargetId(null);
+    if (label === 'Fight') {
+      const next = actions.find(action => action.menu === 'Fight' && action.tab === fightTab && !action.disabled)
+        || actions.find(action => action.menu === 'Fight' && action.tab === fightTab);
+      setSelectedActionId(next?.id || null);
+    } else {
+      setSelectedActionId(null);
+    }
   };
 
   const replay = () => {
@@ -197,7 +209,7 @@ export default function CombatSandbox({ run, onClose }) {
     return <div className="m3-backdrop"><section className="m3-shell m3-empty"><button className="m3-close" onClick={onClose}>×</button><p className="m3-eyebrow">M3 Combat Sandbox</p><h1>No active squad found.</h1><p>Create or continue a Dawn Village assignment first, then open the combat sandbox again.</p><button className="primary big" onClick={onClose}>Return</button></section></div>;
   }
 
-  const targetable = !battle.winner && current?.side === 'ally' && selectedAction?.targetType === 'enemy';
+  const targetable = !battle.winner && current?.side === 'ally' && selectedAction?.targetType === 'enemy' && !selectedAction.disabled;
   const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
   const tacticActions = actions.filter(action => action.menu === 'Tactics');
 
@@ -246,7 +258,7 @@ export default function CombatSandbox({ run, onClose }) {
 
           <div className="m31-command-center">
             <nav className="m31-main-nav" aria-label="Combat commands">
-              {['Fight', 'Items', 'Tactics'].map(label => <button key={label} className={menu === label ? 'active' : ''} type="button" onClick={() => { setMenu(label); setPreviewTargetId(null); }}>{label}</button>)}
+              {['Fight', 'Items', 'Tactics'].map(label => <button key={label} className={menu === label ? 'active' : ''} type="button" onClick={() => chooseMenu(label)}>{label}</button>)}
             </nav>
 
             {menu === 'Fight' && <div className="m31-drawer">
