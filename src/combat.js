@@ -63,6 +63,18 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   };
 }
 
+function appendedLogs(beforeLog = [], afterLog = []) {
+  const max = Math.min(beforeLog.length, afterLog.length);
+  for (let retained = max; retained >= 0; retained -= 1) {
+    const oldTail = beforeLog.slice(beforeLog.length - retained);
+    const newHead = afterLog.slice(0, retained);
+    if (oldTail.length === newHead.length && oldTail.every((line, index) => line === newHead[index])) {
+      return afterLog.slice(retained);
+    }
+  }
+  return afterLog;
+}
+
 function actualActionLabel(logs, actorName, fallbackLabel) {
   const prefix = `${actorName} uses `;
   const line = [...(logs || [])].reverse().find(entry => entry.startsWith(prefix));
@@ -140,9 +152,10 @@ export function playerAct(inputState, actionId, targetId) {
   const requested = rolledActor.actions?.find(action => action.id === actionId);
 
   const trialResolved = base.playerAct(rolledState, actionId, targetId);
-  const actualLabel = actualActionLabel(trialResolved.log, actor.name, requested?.label);
+  const currentLogs = appendedLogs(rolledState.log || [], trialResolved.log || []);
+  const actualLabel = actualActionLabel(currentLogs, actor.name, requested?.label);
   const actualAction = rolledActor.actions?.find(action => action.label === actualLabel) || requested;
-  const impulse = impulseOccurred(trialResolved.log, actor.name);
+  const impulse = impulseOccurred(currentLogs, actor.name);
 
   if (actualAction?.proficiencyFailureApplied) {
     return decorateCombatStateWithProficiency(failJutsuExecution(rolledState, actor.id, actualAction, impulse));
