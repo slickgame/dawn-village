@@ -111,6 +111,39 @@ These rules are already locked, but cannot be fully hands-on tested until the pl
 - [ ] Staff, senbon, and other weapon-specific techniques follow the same equipment rule consistently.
 - [ ] Action Preview incorporates the equipped weapon's eventual stats/effects.
 
+## M3.2B — Elemental Affinity & Nature Techniques
+
+### Elemental technique presentation
+- [ ] Fire / Water / Wind / Earth / Lightning techniques remain under **Ninjutsu** rather than creating five extra permanent tabs.
+- [ ] Move Details clearly shows the technique element and rank without cluttering the action list.
+- [ ] The Jonin receives the small prototype technique package tied to the affinity chosen during creation.
+- [ ] Nature-release utility moves (Cinder Veil, Flowing Guard, Gale Step, Earthen Guard, Flash Step) feel meaningfully different from simply adding more damage buttons.
+
+### Affinity rules
+- [ ] A confirmed matching natural affinity gives the intended modest power boost and Chakra-cost reduction.
+- [ ] Untested Genin affinity is displayed as **Untested** and is not directly leaked by the command UI.
+- [ ] Having a natural affinity does not automatically create a learned elemental technique.
+- [ ] Knowing an elemental technique is not presented as proof that the same element is the ninja's natural affinity.
+
+### Five-nature cycle
+- [ ] Fire > Wind, Wind > Lightning, Lightning > Earth, Earth > Water, Water > Fire resolve correctly.
+- [ ] Favorable elemental interactions feel noticeable at 1.25x without dominating every other combat decision.
+- [ ] Unfavorable interactions feel noticeable at 0.80x without making the technique useless.
+- [ ] Neutral element pairings remain neutral.
+- [ ] Battle-log messages make an advantage/resistance understandable without revealing hidden enemy affinity by name.
+
+### Action Preview and information discovery
+- [ ] Before an enemy nature relationship is known, the damage estimate widens instead of exposing hidden affinity.
+- [ ] After landing an elemental technique, the game remembers that attacking element's observed relationship to that specific enemy.
+- [ ] Later previews show **Observed Advantage / Observed Resistance / Observed Neutral** correctly.
+- [ ] Switching targets does not incorrectly carry elemental observations from one enemy to another.
+- [ ] The wider unknown-element estimate still feels useful rather than too vague.
+- [ ] Affinity synergy is labeled only when the player's affinity is actually confirmed.
+
+### Fresh-squad/content note
+- [ ] When nature-technique acquisition is connected to Genin generation/training, verify it does not make elemental jutsu too common among fresh Academy graduates.
+- [ ] Verify a newly learned nature technique immediately appears in the correct personal Ninjutsu loadout without changing the top-level combat-menu architecture.
+
 ## Design Lock Verification
 
 During the larger playtest, confirm that implementation still matches the approved M3 visual/UX direction:
@@ -126,14 +159,14 @@ During the larger playtest, confirm that implementation still matches the approv
 
 ## Deferred Scope — Do Not Judge Yet
 
-These are intentionally **not** ready for final evaluation in M3.2A:
+These are intentionally **not** ready for final evaluation in M3.2B:
 
 - Persistent injuries or death.
 - XP / progression rewards from battle.
 - Mission-state writeback.
 - Final balance numbers.
 - Full roster of learned jutsu.
-- Elemental affinity interactions.
+- Genin elemental-technique learning/training flow.
 - Player equipment-management screen.
 - Consumable/ammunition rules for kunai, senbon, tags, etc.
 - Final enemy art.
