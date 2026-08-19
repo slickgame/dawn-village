@@ -5,6 +5,7 @@ import { ensureRunDevelopment } from './training.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import './m3.css';
 import './m3-1.css';
+import './m3-2.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
