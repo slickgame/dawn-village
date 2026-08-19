@@ -1,11 +1,28 @@
 const join = (base, path) => `${base}/${path}`;
 
+// These IDs describe art sources only. They are never character identities.
+// Generated names, backgrounds, stats, traits, and affinities remain procedural.
 export const GENIN_VISUAL_LIBRARY = {
   kaori: {
-    label: 'Kaori prototype set',
+    sourceName: 'Kaori',
+    label: 'Kaori prototype art set',
     base: '/assets/genin/Kaori/Kaori_Renamed_Game_Assets',
-    portrait: 'portraits/kaori_portrait_neutral.png',
-    fullBody: 'poses/kaori_fullbody_neutral_front.png',
+    portraits: {
+      neutral: 'portraits/kaori_portrait_neutral.png',
+      confident: 'portraits/kaori_portrait_confident.png',
+      happy: 'portraits/kaori_portrait_happy.png',
+      focused: 'portraits/kaori_portrait_default.png',
+      angry: 'portraits/kaori_portrait_angry.png',
+      injured: 'portraits/kaori_portrait_hurt.png',
+      exhausted: 'portraits/kaori_portrait_exhausted.png'
+    },
+    poses: {
+      neutral: 'poses/kaori_fullbody_neutral_front.png',
+      combat: 'poses/kaori_combat_idle_front.png',
+      ninjutsu: 'poses/kaori_ninjutsu_handsign_front.png',
+      ready: 'poses/kaori_crouch_ready_front.png',
+      victory: 'poses/kaori_victory_recovery_front.png'
+    },
     battle: {
       idle: 'battle/kaori_battle_side_idle.png',
       ninjutsu: 'battle/kaori_battle_side_ninjutsu_handsign.png',
@@ -20,10 +37,25 @@ export const GENIN_VISUAL_LIBRARY = {
     }
   },
   minori: {
-    label: 'Minori prototype set',
+    sourceName: 'Minori',
+    label: 'Minori prototype art set',
     base: '/assets/genin/Minori/Minori_Renamed_Game_Assets',
-    portrait: '28_minori_portrait_neutral.png',
-    fullBody: '01_minori_front_relaxed_fullbody.png',
+    portraits: {
+      neutral: '28_minori_portrait_neutral.png',
+      confident: '29_minori_portrait_confident.png',
+      happy: '30_minori_portrait_happy.png',
+      focused: '31_minori_portrait_focused.png',
+      angry: '32_minori_portrait_angry.png',
+      injured: '33_minori_portrait_injured.png',
+      exhausted: '34_minori_portrait_exhausted.png'
+    },
+    poses: {
+      neutral: '01_minori_front_relaxed_fullbody.png',
+      combat: '02_minori_front_combat_ready_pose.png',
+      ninjutsu: '03_minori_front_hand_sign_pose.png',
+      ready: '05_minori_landing_crouch_pose.png',
+      victory: '18_minori_victory_pose.png'
+    },
     battle: {
       idle: '07_minori_side_combat_idle_pose.png',
       ninjutsu: '08_minori_side_hand_sign_pose.png',
@@ -37,10 +69,21 @@ export const GENIN_VISUAL_LIBRARY = {
     }
   },
   toma: {
-    label: 'Toma prototype set',
+    sourceName: 'Toma',
+    label: 'Toma prototype art set',
     base: '/assets/genin/Toma/Toma_Renamed',
-    portrait: 'portraits/toma_portrait_neutral.png',
-    fullBody: 'poses/toma_pose_relaxed_front.png',
+    portraits: {
+      neutral: 'portraits/toma_portrait_neutral.png',
+      confident: 'portraits/toma_portrait_confident.png',
+      happy: 'portraits/toma_portrait_happy.png',
+      focused: 'portraits/toma_portrait_focused_masked.png',
+      angry: 'portraits/toma_portrait_angry.png',
+      injured: 'portraits/toma_portrait_injured.png'
+    },
+    poses: {
+      neutral: 'poses/toma_pose_relaxed_front.png',
+      victory: 'poses/toma_pose_victory_recovery.png'
+    },
     battle: {
       idle: 'battle/toma_battle_idle.png',
       ninjutsu: 'battle/toma_battle_ninjutsu_handsign.png',
@@ -58,36 +101,79 @@ export const GENIN_VISUAL_LIBRARY = {
 
 export const PROTOTYPE_VISUAL_ORDER = ['kaori', 'minori', 'toma'];
 
+function hashString(value = '') {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function permutations(values) {
+  if (values.length <= 1) return [values];
+  return values.flatMap((value, index) =>
+    permutations([...values.slice(0, index), ...values.slice(index + 1)])
+      .map(rest => [value, ...rest])
+  );
+}
+
+function firstName(student) {
+  return String(student?.name || '').trim().split(/\s+/)[0].toLowerCase();
+}
+
+function assignmentIsValid(squad, ids) {
+  if (!ids || ids.length !== squad.length) return false;
+  if (new Set(ids).size !== ids.length) return false;
+  return ids.every((id, index) => {
+    const set = GENIN_VISUAL_LIBRARY[id];
+    if (!set) return false;
+    // Art-source names are never used as that art set's in-game identity.
+    return firstName(squad[index]) !== String(set.sourceName || id).toLowerCase();
+  });
+}
+
+function chooseVisualAssignment(run) {
+  const squad = run.squad || [];
+  const ids = PROTOTYPE_VISUAL_ORDER.slice(0, squad.length);
+  const options = permutations(ids);
+  const valid = options.filter(option => assignmentIsValid(squad, option));
+  const pool = valid.length ? valid : options;
+  const key = `${run.seed || 'legacy'}|${squad.map(s => s.id || s.name).join('|')}`;
+  return pool[hashString(key) % pool.length];
+}
+
 export function ensurePrototypeVisuals(run) {
-  if (!run?.squad) return run;
+  if (!run?.squad?.length) return run;
+
+  const existingIds = run.squad.map(student => student.visualProfile?.libraryAssetId);
+  // Once a valid library assignment exists it becomes part of that student's persistent identity.
+  // The only time we repair it is for missing/duplicate IDs or a source-name collision.
+  const ids = assignmentIsValid(run.squad, existingIds) ? existingIds : chooseVisualAssignment(run);
+
   return {
     ...run,
-    squad: run.squad.map((student, index) => {
-      const existing = student.visualProfile?.libraryAssetId;
-      const libraryAssetId = existing || PROTOTYPE_VISUAL_ORDER[index % PROTOTYPE_VISUAL_ORDER.length];
-      return {
-        ...student,
-        visualProfile: {
-          ...(student.visualProfile || {}),
-          libraryAssetId,
-          designStatus: existing ? (student.visualProfile?.designStatus || 'prototype-library') : 'prototype-library'
-        }
-      };
-    })
+    squad: run.squad.map((student, index) => ({
+      ...student,
+      visualProfile: {
+        ...(student.visualProfile || {}),
+        libraryAssetId: ids[index],
+        designStatus: 'prototype-library'
+      }
+    }))
   };
 }
 
-export function getGeninAsset(student, kind = 'portrait', state = 'idle') {
+export function getGeninAsset(student, kind = 'portrait', state = 'neutral') {
   const id = student?.visualProfile?.libraryAssetId;
   const set = id ? GENIN_VISUAL_LIBRARY[id] : null;
   if (!set) return null;
-  if (kind === 'portrait') return join(set.base, set.portrait);
-  if (kind === 'fullBody') return join(set.base, set.fullBody);
-  if (kind === 'battle') {
-    const path = set.battle?.[state] || set.battle?.idle;
-    return path ? join(set.base, path) : null;
-  }
-  return null;
+
+  let path = null;
+  if (kind === 'portrait') path = set.portraits?.[state] || set.portraits?.neutral;
+  if (kind === 'fullBody') path = set.poses?.[state] || set.poses?.neutral;
+  if (kind === 'battle') path = set.battle?.[state] || set.battle?.idle;
+  return path ? join(set.base, path) : null;
 }
 
 export function getPrototypeVisualLabel(student) {
