@@ -12,6 +12,12 @@ import {
   restartCombat
 } from './combat.js';
 import { FIGHT_CATEGORY_ORDER } from './techniques.js';
+import { applyBingoKnowledgeToBattle, enemyKnowledgeSummary } from './bingoBook.js';
+import {
+  getAvailableTacticActions,
+  getTacticPreview,
+  resolveTacticAction
+} from './tacticsCombat.js';
 
 function Crest({ size = 30 }) {
   return (
@@ -71,6 +77,7 @@ function FighterCard({ actor, current, selected, targetable, onTarget }) {
         <BattleArt actor={actor}/>
         {current && <span className="m3-turn-tag">TURN</span>}
         {selected && <span className="m3-target-tag">PREVIEW</span>}
+        {actor.side === 'enemy' && actor.bingoKnown && <span className="m32f-known-tag">BOOK</span>}
       </div>
       <div className="m3-fighter-copy">
         <p className="m3-role">{actor.role}</p>
@@ -81,6 +88,7 @@ function FighterCard({ actor, current, selected, targetable, onTarget }) {
           <div className="m3-status-row">
             {actor.guarding && <span>Guarding</span>}
             {actor.weakened > 0 && <span>{actor.weakenedLabel || 'Disrupted'}</span>}
+            {actor.bingoKnown && <span>Known Profile</span>}
           </div>
         </>}
       </div>
@@ -156,6 +164,7 @@ function ActionPreview({ preview, action, equipped }) {
         {preview.action.weaponSkill && <div><dt>Weapon Skill</dt><dd>{preview.action.weaponSkill}</dd></div>}
         {preview.debuffChance != null && <div><dt>Debuff Chance</dt><dd className="status">{preview.debuffChance}%</dd></div>}
       </dl>
+      {preview.target.bingoKnown && <p className="m32f-bingo-read">Bingo Book profile loaded for this enemy type.</p>}
       {preview.affinitySynergy && <p className="m32-affinity-synergy">Confirmed affinity: +power / reduced chakra cost</p>}
       {preview.elementRead && <p className="m32-element-read">Nature Read: {preview.elementRead}</p>}
       {preview.action.weaponSkill && equipped?.length > 0 && <p className="m32-element-read">Equipped: {equipped.join(' · ')}</p>}
@@ -190,12 +199,35 @@ function ItemPreview({ preview, item }) {
   );
 }
 
-export default function CombatSandbox({ run, onClose }) {
-  const [battle, setBattle] = useState(() => run ? restartCombat(run) : null);
+function TacticPreview({ preview, action }) {
+  if (!action) {
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>Choose a tactic</h3><p>Use Tactics for universal battlefield decisions that are not learned jutsu or inventory items.</p></section>;
+  }
+  if (action.targetType === 'self') {
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>{action.label}</h3><p>{action.disabledReason || action.description}</p><small>Self tactics execute immediately when selected.</small></section>;
+  }
+  if (!preview) {
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>{action.label}</h3><p>{action.disabledReason || action.description}</p><small>Tap a valid target once to preview · tap the same target again to commit.</small></section>;
+  }
+  return (
+    <section className="m31-preview-panel">
+      <p className="m3-eyebrow">Tactic Preview</p>
+      <div className="m31-preview-target"><span>Target</span><b>{preview.target.name}</b></div>
+      <h3>{preview.action.label}</h3>
+      <p className="m31-preview-effect">{preview.effectLabel}</p>
+      {preview.knownEntry && <p className="m32f-bingo-read">Already recorded: {enemyKnowledgeSummary(preview.knownEntry)}</p>}
+      <small>Tap this target again to commit.</small>
+    </section>
+  );
+}
+
+export default function CombatSandbox({ run, onClose, onAnalyze }) {
+  const [battle, setBattle] = useState(() => run ? applyBingoKnowledgeToBattle(restartCombat(run), run) : null);
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
   const [selectedActionId, setSelectedActionId] = useState(null);
   const [selectedItemId, setSelectedItemId] = useState(null);
+  const [selectedTacticId, setSelectedTacticId] = useState(null);
   const [previewTargetId, setPreviewTargetId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(false);
 
@@ -205,8 +237,10 @@ export default function CombatSandbox({ run, onClose }) {
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
   const actions = useMemo(() => getAvailableActions(current), [current]);
   const items = useMemo(() => battle && current ? getAvailableItems(battle, current.id) : [], [battle, current?.id]);
+  const tacticActions = useMemo(() => battle && current ? getAvailableTacticActions(battle, current) : [], [battle, current?.id]);
   const selectedAction = selectedActionId ? actions.find(a => a.id === selectedActionId) || null : null;
   const selectedItem = selectedItemId ? items.find(item => item.id === selectedItemId) || null : null;
+  const selectedTactic = selectedTacticId ? tacticActions.find(action => action.id === selectedTacticId) || null : null;
 
   const fightTabs = useMemo(() => {
     const present = [...new Set(actions.filter(action => action.menu === 'Fight').map(action => action.tab))];
@@ -222,6 +256,9 @@ export default function CombatSandbox({ run, onClose }) {
   const itemPreview = battle && current && selectedItem && !selectedItem.disabled
     ? getItemPreview(battle, current.id, selectedItem.id, previewTargetId)
     : null;
+  const tacticPreview = battle && current && selectedTactic && !selectedTactic.disabled
+    ? getTacticPreview(battle, run, current.id, selectedTactic.id, previewTargetId)
+    : null;
 
   const turnTokens = useMemo(() => {
     if (!battle) return [];
@@ -235,6 +272,7 @@ export default function CombatSandbox({ run, onClose }) {
   useEffect(() => {
     setPreviewTargetId(null);
     setSelectedItemId(null);
+    setSelectedTacticId(null);
     if (!current || current.side !== 'ally') return;
     const nextTab = fightTabs.includes(fightTab) ? fightTab : fightTabs[0] || null;
     const nextAction = actions.find(action => action.menu === 'Fight' && action.tab === nextTab && !action.disabled)
@@ -258,6 +296,14 @@ export default function CombatSandbox({ run, onClose }) {
     setPreviewTargetId(null);
   };
 
+  const useTactic = (actionId, targetId = null) => {
+    if (!battle || !current || current.side !== 'ally' || battle.winner) return;
+    const result = resolveTacticAction(battle, run, actionId, targetId, { day: run?.day });
+    if (result.analysis) onAnalyze?.(result.analysis);
+    setBattle(result.state);
+    setPreviewTargetId(null);
+  };
+
   const chooseBattleTarget = targetId => {
     if (menu === 'Items') {
       if (!selectedItem || selectedItem.disabled) return;
@@ -268,6 +314,17 @@ export default function CombatSandbox({ run, onClose }) {
       setPreviewTargetId(targetId);
       return;
     }
+
+    if (menu === 'Tactics') {
+      if (!selectedTactic || selectedTactic.disabled || selectedTactic.targetType === 'self') return;
+      if (previewTargetId === targetId) {
+        useTactic(selectedTactic.id, targetId);
+        return;
+      }
+      setPreviewTargetId(targetId);
+      return;
+    }
+
     if (!selectedAction || selectedAction.disabled || selectedAction.targetType !== 'enemy') return;
     if (previewTargetId === targetId) {
       act(selectedAction.id, targetId);
@@ -280,6 +337,7 @@ export default function CombatSandbox({ run, onClose }) {
     if (action.disabled) return;
     setSelectedActionId(action.id);
     setSelectedItemId(null);
+    setSelectedTacticId(null);
     setPreviewTargetId(null);
     if (action.targetType === 'self') act(action.id);
   };
@@ -288,13 +346,24 @@ export default function CombatSandbox({ run, onClose }) {
     if (item.disabled) return;
     setSelectedItemId(item.id);
     setSelectedActionId(null);
+    setSelectedTacticId(null);
     setPreviewTargetId(null);
+  };
+
+  const chooseTactic = action => {
+    if (action.disabled) return;
+    setSelectedTacticId(action.id);
+    setSelectedActionId(null);
+    setSelectedItemId(null);
+    setPreviewTargetId(null);
+    if (action.targetType === 'self') useTactic(action.id);
   };
 
   const chooseFightTab = tab => {
     setMenu('Fight');
     setFightTab(tab);
     setSelectedItemId(null);
+    setSelectedTacticId(null);
     setPreviewTargetId(null);
     const next = actions.find(action => action.menu === 'Fight' && action.tab === tab && !action.disabled)
       || actions.find(action => action.menu === 'Fight' && action.tab === tab);
@@ -306,6 +375,7 @@ export default function CombatSandbox({ run, onClose }) {
     setPreviewTargetId(null);
     if (label === 'Fight') {
       setSelectedItemId(null);
+      setSelectedTacticId(null);
       const activeTab = fightTabs.includes(fightTab) ? fightTab : fightTabs[0];
       if (activeTab !== fightTab) setFightTab(activeTab || null);
       const next = actions.find(action => action.menu === 'Fight' && action.tab === activeTab && !action.disabled)
@@ -313,11 +383,17 @@ export default function CombatSandbox({ run, onClose }) {
       setSelectedActionId(next?.id || null);
     } else if (label === 'Items') {
       setSelectedActionId(null);
+      setSelectedTacticId(null);
       const next = items.find(item => !item.disabled) || items[0] || null;
       setSelectedItemId(next?.id || null);
     } else {
       setSelectedActionId(null);
       setSelectedItemId(null);
+      const next = tacticActions.find(action => !action.disabled && action.targetType !== 'self')
+        || tacticActions.find(action => !action.disabled)
+        || tacticActions[0]
+        || null;
+      setSelectedTacticId(next?.id || null);
     }
   };
 
@@ -327,31 +403,34 @@ export default function CombatSandbox({ run, onClose }) {
     setFightTab(null);
     setSelectedActionId(null);
     setSelectedItemId(null);
+    setSelectedTacticId(null);
     setPreviewTargetId(null);
-    setBattle(restartCombat(run));
+    setBattle(applyBingoKnowledgeToBattle(restartCombat(run), run));
   };
 
   if (!run || !battle) {
     return <div className="m3-backdrop"><section className="m3-shell m3-empty"><button className="m3-close" onClick={onClose}>×</button><p className="m3-eyebrow">M3 Combat Sandbox</p><h1>No active squad found.</h1><p>Create or continue a Dawn Village assignment first, then open the combat sandbox again.</p><button className="primary big" onClick={onClose}>Return</button></section></div>;
   }
 
-  const actionEnemyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Fight' && selectedAction?.targetType === 'enemy' && !selectedAction.disabled;
+  const fightEnemyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Fight' && selectedAction?.targetType === 'enemy' && !selectedAction.disabled;
   const itemEnemyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Items' && selectedItem?.targetType === 'enemy' && !selectedItem.disabled;
   const itemAllyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Items' && selectedItem?.targetType === 'ally' && !selectedItem.disabled;
+  const tacticEnemyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Tactics' && selectedTactic?.targetType === 'enemy' && !selectedTactic.disabled;
+  const tacticAllyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Tactics' && selectedTactic?.targetType === 'ally' && !selectedTactic.disabled;
   const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
-  const tacticActions = actions.filter(action => action.menu === 'Tactics');
-  const targetingInstruction = itemAllyTargeting
-    ? 'Choose an ally · tap once to preview · again to use'
-    : actionEnemyTargeting || itemEnemyTargeting
+
+  const targetingInstruction = itemAllyTargeting || tacticAllyTargeting
+    ? 'Choose an ally · tap once to preview · again to commit'
+    : fightEnemyTargeting || itemEnemyTargeting || tacticEnemyTargeting
       ? 'Tap enemy once to preview · again to confirm'
-      : 'Choose a targeted action or item first';
+      : 'Choose a targeted action, item, or tactic first';
 
   return (
     <div className="m3-backdrop">
       <main className="m3-shell m31-shell">
         <header className="m3-header">
-          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2E · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
-          <div className="m3-header-actions"><span className="m3-sandbox-note">NON-PERSISTENT TEST</span><button className="m3-close" onClick={onClose}>×</button></div>
+          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2F · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
+          <div className="m3-header-actions"><span className="m3-sandbox-note">TACTICS TEST · BINGO BOOK PERSISTS</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
         <section className="m31-turn-order" aria-label="Turn order">
@@ -359,20 +438,23 @@ export default function CombatSandbox({ run, onClose }) {
           <div>{turnTokens.map((actor, index) => <TurnToken key={`${actor.id}-${index}`} actor={actor} active={index === 0} index={index}/>)}</div>
         </section>
 
-        <section className="m3-playtest-banner"><b>Deferred playtest:</b> Items are active and projectile consumption is conditional. Thrown kunai/shuriken/senbon spend carried supply on commit; reusable melee weapons do not.</section>
+        <section className="m3-playtest-banner"><b>Deferred playtest:</b> Guard / Wait / Charge Chakra / Protect / Analyze now live under Tactics. Analyze records an enemy-type profile in the persistent Bingo Book; known profiles return on future encounters.</section>
 
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield">
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={(actionEnemyTargeting || itemEnemyTargeting) && actor.hp > 0} onTarget={chooseBattleTarget}/>) }
+              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={(fightEnemyTargeting || itemEnemyTargeting || tacticEnemyTargeting) && actor.hp > 0} onTarget={chooseBattleTarget}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
 
-            <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{itemAllyTargeting ? 'Tap a conscious ally to preview item use' : 'Jonin + three Genin'}</small></div>
+            <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{itemAllyTargeting || tacticAllyTargeting ? 'Tap a conscious ally to preview support' : 'Jonin + three Genin'}</small></div>
             <div className="m3-fighter-row allies">
-              {allies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={itemAllyTargeting && actor.hp > 0} onTarget={chooseBattleTarget}/>) }
+              {allies.map(actor => {
+                const canTargetAlly = (itemAllyTargeting || tacticAllyTargeting) && actor.hp > 0 && !(selectedTactic?.id === 'protect' && actor.id === current?.id);
+                return <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={canTargetAlly} onTarget={chooseBattleTarget}/>;
+              })}
             </div>
           </section>
 
@@ -447,16 +529,18 @@ export default function CombatSandbox({ run, onClose }) {
               </div>
             </div>}
 
-            {menu === 'Tactics' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Tactics</p><div className="m31-tactic-actions">{tacticActions.map(action => <button key={action.id} type="button" disabled={action.disabled} onClick={() => chooseAction(action)}><b>{action.label}</b><span>{action.disabledReason || action.description}</span></button>)}<button type="button" disabled><b>Flee</b><span>Retreat is disabled in this non-persistent test.</span></button></div></div>}
+            {menu === 'Tactics' && <div className="m31-simple-drawer m32f-tactics-drawer"><p className="m3-eyebrow">Tactics</p><div className="m31-tactic-actions">{tacticActions.map(action => <button key={action.id} className={selectedTactic?.id === action.id ? 'active' : ''} type="button" disabled={action.disabled} title={action.disabledReason || ''} onClick={() => chooseTactic(action)}><b>{action.label}</b><span>{action.disabledReason || action.description}</span></button>)}<button type="button" disabled><b>Flee</b><span>Retreat remains deferred until mission consequences and retreat checks exist.</span></button></div></div>}
           </div>
 
           {menu === 'Items'
             ? <ItemPreview preview={itemPreview} item={selectedItem}/>
-            : <ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment}/>
+            : menu === 'Tactics'
+              ? <TacticPreview preview={tacticPreview} action={selectedTactic}/>
+              : <ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment}/>
           }
         </section>}
 
-        {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Inventory and injuries are not written back to the run yet.' : 'The squad is overwhelmed. Because this is the M3 sandbox, the loss has no permanent consequences.'}</p><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
+        {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Combat depletion and injuries are still non-persistent, but Bingo Book analysis remains saved.' : 'The squad is overwhelmed. The sandbox loss has no permanent combat consequences; analyzed enemy knowledge remains saved.'}</p><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
       </main>
     </div>
   );
