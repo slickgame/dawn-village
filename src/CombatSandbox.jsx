@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getGeninAsset } from './geninAssets.js';
+import { equipmentLabels } from './equipment.js';
 import {
   getActionPreview,
   getAvailableActions,
@@ -96,7 +97,17 @@ function TurnToken({ actor, active, index }) {
   );
 }
 
-function ActionPreview({ preview, action }) {
+function equippedDisplay(actor) {
+  const loadout = actor?.kind === 'genin'
+    ? actor.sourceStudent?.equipmentLoadout
+    : actor?.kind === 'jonin'
+      ? actor.jonin?.equipmentLoadout
+      : null;
+  const labels = loadout ? equipmentLabels(loadout) : [];
+  return labels.length ? labels : (actor?.equipment || []);
+}
+
+function ActionPreview({ preview, action, equipped }) {
   if (!action || action.targetType !== 'enemy') {
     return (
       <section className="m31-preview-panel empty">
@@ -104,6 +115,7 @@ function ActionPreview({ preview, action }) {
         <h3>{action?.label || 'Choose an action'}</h3>
         <p>{action?.disabledReason || action?.description || 'Select Fight, Items, or Tactics to choose what this ninja does next.'}</p>
         {action?.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
+        {action?.weaponSkill && <p className="m32-element-note">Weapon handling: {action.weaponSkill}{equipped?.length ? ` · ${equipped.join(' / ')}` : ''}</p>}
       </section>
     );
   }
@@ -115,6 +127,7 @@ function ActionPreview({ preview, action }) {
         <h3>{action.label}</h3>
         <p>{action.disabledReason || 'Click or tap a living enemy once to preview the result.'}</p>
         {action.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
+        {action.weaponSkill && <p className="m32-element-note">Weapon handling: {action.weaponSkill}{equipped?.length ? ` · ${equipped.join(' / ')}` : ''}</p>}
         {!action.disabled && <small>Tap the same enemy again to confirm.</small>}
       </section>
     );
@@ -129,10 +142,12 @@ function ActionPreview({ preview, action }) {
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
         <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
         {preview.element && <div><dt>Element</dt><dd>{preview.element}</dd></div>}
+        {preview.action.weaponSkill && <div><dt>Weapon Skill</dt><dd>{preview.action.weaponSkill}</dd></div>}
         {preview.debuffChance != null && <div><dt>Debuff Chance</dt><dd className="status">{preview.debuffChance}%</dd></div>}
       </dl>
       {preview.affinitySynergy && <p className="m32-affinity-synergy">Confirmed affinity: +power / reduced chakra cost</p>}
       {preview.elementRead && <p className="m32-element-read">Nature Read: {preview.elementRead}</p>}
+      {preview.action.weaponSkill && equipped?.length > 0 && <p className="m32-element-read">Equipped: {equipped.join(' · ')}</p>}
       {preview.debuffLabel && <p className="m31-preview-effect">{preview.debuffLabel}</p>}
       <small>Preview uses currently known battlefield information. Unknown nature matchups widen the estimate rather than exposing hidden affinity.<br/>Tap this enemy again to confirm.</small>
     </section>
@@ -148,6 +163,7 @@ export default function CombatSandbox({ run, onClose }) {
   const [logCollapsed, setLogCollapsed] = useState(false);
 
   const current = battle ? getCurrentActor(battle) : null;
+  const currentEquipment = useMemo(() => equippedDisplay(current), [current]);
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
   const actions = useMemo(() => getAvailableActions(current), [current]);
@@ -254,7 +270,7 @@ export default function CombatSandbox({ run, onClose }) {
     <div className="m3-backdrop">
       <main className="m3-shell m31-shell">
         <header className="m3-header">
-          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2B · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
+          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2D · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">NON-PERSISTENT TEST</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
@@ -263,7 +279,7 @@ export default function CombatSandbox({ run, onClose }) {
           <div>{turnTokens.map((actor, index) => <TurnToken key={`${actor.id}-${index}`} actor={actor} active={index === 0} index={index}/>)}</div>
         </section>
 
-        <section className="m3-playtest-banner"><b>Deferred playtest:</b> elemental Ninjutsu now uses the five-nature cycle. Unknown enemy affinity widens Action Preview; landing a nature technique records the observed relationship for later previews.</section>
+        <section className="m3-playtest-banner"><b>Deferred playtest:</b> Weapon Arts now use the ninja's matching Kunai / Shuriken / Senbon / Blade / Staff familiarity rather than borrowing their strongest generic tool score. Exact hidden familiarity numbers are not exposed in the player UI.</section>
 
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield">
@@ -296,7 +312,7 @@ export default function CombatSandbox({ run, onClose }) {
               <p>{current.kind === 'jonin' ? 'Jonin' : `${current.coreTrait} · Genin`}</p>
               <Meter label="HP" value={current.hp} max={current.maxHp} kind="hp"/>
               <Meter label="Chakra" value={current.chakra} max={current.maxChakra} kind="chakra"/>
-              <p className="m32-equipment">Affinity: {current.affinityKnown ? current.affinity : 'Untested'}<br/>Equipped: {(current.equipment || []).join(', ') || 'None'}</p>
+              <p className="m32-equipment">Affinity: {current.affinityKnown ? current.affinity : 'Untested'}<br/>Equipped: {currentEquipment.join(', ') || 'None'}</p>
             </div>
           </aside>
 
@@ -326,6 +342,7 @@ export default function CombatSandbox({ run, onClose }) {
                       <div><dt>Type</dt><dd>{selectedAction.type}</dd></div>
                       {selectedAction.rank && <div><dt>Rank</dt><dd>{selectedAction.rank}</dd></div>}
                       {selectedAction.element && <div><dt>Element</dt><dd>{selectedAction.element}</dd></div>}
+                      {selectedAction.weaponSkill && <div><dt>Weapon Skill</dt><dd>{selectedAction.weaponSkill}</dd></div>}
                       <div><dt>Target</dt><dd>{selectedAction.targetType === 'enemy' ? '1 Enemy' : 'Self'}</dd></div>
                       <div><dt>Cost</dt><dd>{selectedAction.cost} Chakra</dd></div>
                       {!!selectedAction.requiredEquipment?.length && <div><dt>Equipment</dt><dd>{selectedAction.requiredEquipment.join(', ')}</dd></div>}
@@ -336,12 +353,12 @@ export default function CombatSandbox({ run, onClose }) {
               </div>
             </div>}
 
-            {menu === 'Items' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Items</p><h3>Field inventory is not enabled yet.</h3><p>The command slot is locked; M3.2 is currently focused on personal combat identity, nature release, and learned techniques.</p></div>}
+            {menu === 'Items' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Items</p><h3>Field inventory is not enabled yet.</h3><p>Ordinary equipped weapon/tool access is handled through Weapon Arts. Special consumables, medicine, tags, bombs, and finite mission supplies will live here later.</p></div>}
 
             {menu === 'Tactics' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Tactics</p><div className="m31-tactic-actions">{tacticActions.map(action => <button key={action.id} type="button" disabled={action.disabled} onClick={() => chooseAction(action)}><b>{action.label}</b><span>{action.disabledReason || action.description}</span></button>)}<button type="button" disabled><b>Flee</b><span>Retreat is disabled in this non-persistent test.</span></button></div></div>}
           </div>
 
-          <ActionPreview preview={preview} action={selectedAction}/>
+          <ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment}/>
         </section>}
 
         {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. No injuries or results are written back to the run yet.' : 'The squad is overwhelmed. Because this is the M3 sandbox, the loss has no permanent consequences.'}</p><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
