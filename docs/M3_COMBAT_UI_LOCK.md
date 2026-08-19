@@ -35,14 +35,36 @@ Top-level commands are locked to:
 
 Fight uses an in-place tabbed drawer rather than replacing the battlefield with a full modal.
 
-Initial subcategories:
+`Basic` is retired as a permanent category. Fight categories are dynamic and only appear when the current ninja has at least one usable technique in that family.
 
-- Basic
-- Jutsu
-- Tools
-- Defense
+Primary combat families:
+
+- **Taijutsu**
+- **Ninjutsu**
+- **Genjutsu**
+- **Weapon Arts**
+- **Medical**
+- **Special**
+
+More specialized classifications such as Kenjutsu, Bukijutsu, Juinjutsu, Fūinjutsu, Kinjutsu, Senjutsu, Dōjutsu, Summoning, Barrier Arts, Puppetry, and similar systems are primarily technique tags/sources rather than mandatory top-level tabs. A specialized discipline may be promoted to a visible tab later only when a character's move list is large enough to justify it.
 
 The currently selected action shows a compact detail pane beside the learned-action list.
+
+### Equipment-gated weapon actions
+
+Weapon-based actions require compatible equipment to be equipped before they appear as usable combat actions.
+
+Examples:
+
+- **Kunai Throw / Kunai Slash** require an equipped or available kunai, depending on the eventual ammunition model.
+- **Basic Slash / sword techniques** require an equipped sword/blade compatible with that technique.
+- **Staff techniques** require an equipped staff.
+- **Senbon techniques** require senbon access/equipment.
+- Other Weapon Arts follow the same rule through explicit equipment requirements.
+
+A ninja's proficiency or learned technique does **not** create the weapon from nothing. Knowing Kenjutsu without a sword means the sword technique is unavailable until a valid sword is equipped.
+
+Zero-Chakra baseline attacks still live inside their natural combat family rather than a `Basic` tab. For example, a free Straight Punch is Taijutsu, while a free Basic Slash is Weapon Arts and remains equipment-gated.
 
 ### Items
 
@@ -50,7 +72,7 @@ Items opens in the same lower interaction region. It will later contain recovery
 
 ### Tactics
 
-Tactics is the home for non-attack decisions such as Wait, situational Guard behavior, Inspect/Read, formation or squad commands, and eventually retreat/flee when mission rules allow it.
+Tactics is the home for non-attack decisions such as Wait, Guard, Focus/Charge Chakra, Inspect/Read, formation or squad commands, Protect/Assist, and eventually retreat/flee when mission rules allow it.
 
 ## Action Preview
 
