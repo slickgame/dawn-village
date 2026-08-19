@@ -18,6 +18,11 @@ import {
   getTacticPreview,
   resolveTacticAction
 } from './tacticsCombat.js';
+import {
+  createCombatTelemetry,
+  finalizeCombatTelemetry,
+  recordCombatResolution
+} from './combatGrowth.js';
 
 function Crest({ size = 30 }) {
   return (
@@ -238,7 +243,22 @@ function TacticPreview({ preview, action }) {
   );
 }
 
-export default function CombatSandbox({ run, onClose, onAnalyze }) {
+function CombatGrowthSummary({ summary }) {
+  if (!summary) return <div className="m33a-growth-summary pending"><b>Combat growth</b><span>Recording completed encounter telemetry…</span></div>;
+  const projectileText = Object.entries(summary.projectileSpent || {})
+    .map(([kind, amount]) => `${amount} ${kind}`)
+    .join(' · ');
+  return (
+    <div className="m33a-growth-summary">
+      <b>Combat growth recorded</b>
+      <span>{summary.techniqueUses} technique use{summary.techniqueUses === 1 ? '' : 's'} · {summary.itemUses} item use{summary.itemUses === 1 ? '' : 's'} · {summary.tacticUses} tactic use{summary.tacticUses === 1 ? '' : 's'}</span>
+      {projectileText && <span>Projectile telemetry: {projectileText}</span>}
+      {!!summary.discoveries?.length && <div>{summary.discoveries.map((entry, index) => <span key={`${entry.actorId}-${entry.to}-${index}`}><strong>{entry.actorName}</strong> gains insight toward {entry.to} ({entry.progress}%){entry.learned ? ' · learned!' : ''}</span>)}</div>}
+    </div>
+  );
+}
+
+export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplete }) {
   const [battle, setBattle] = useState(() => run ? applyBingoKnowledgeToBattle(restartCombat(run), run) : null);
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
@@ -247,6 +267,9 @@ export default function CombatSandbox({ run, onClose, onAnalyze }) {
   const [selectedTacticId, setSelectedTacticId] = useState(null);
   const [previewTargetId, setPreviewTargetId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(false);
+  const [telemetry, setTelemetry] = useState(null);
+  const [writebackDone, setWritebackDone] = useState(false);
+  const [growthSummary, setGrowthSummary] = useState(null);
 
   const current = battle ? getCurrentActor(battle) : null;
   const currentEquipment = useMemo(() => equippedDisplay(current), [current]);
@@ -295,6 +318,19 @@ export default function CombatSandbox({ run, onClose, onAnalyze }) {
   };
 
   useEffect(() => {
+    if (battle && !telemetry) setTelemetry(createCombatTelemetry(run, battle));
+  }, [battle, run, telemetry]);
+
+  useEffect(() => {
+    if (!battle?.winner || !telemetry || writebackDone) return;
+    const report = finalizeCombatTelemetry(telemetry, battle);
+    if (!report) return;
+    const summary = onCombatComplete?.(report) || null;
+    setGrowthSummary(summary);
+    setWritebackDone(true);
+  }, [battle?.winner, telemetry, writebackDone, onCombatComplete]);
+
+  useEffect(() => {
     setPreviewTargetId(null);
     setSelectedActionId(null);
     setSelectedItemId(null);
@@ -306,22 +342,50 @@ export default function CombatSandbox({ run, onClose, onAnalyze }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id]);
 
+  const recordResolution = (kind, beforeState, afterState, actor, command, targetId) => {
+    setTelemetry(previous => recordCombatResolution(previous || createCombatTelemetry(run, beforeState), {
+      kind,
+      beforeState,
+      afterState,
+      actor,
+      command,
+      targetId
+    }));
+  };
+
   const act = (actionId, targetId = null) => {
     if (!battle || !current || current.side !== 'ally' || battle.winner) return;
-    setBattle(prev => playerAct(prev, actionId, targetId));
+    const beforeState = battle;
+    const actor = current;
+    const command = actions.find(action => action.id === actionId) || selectedAction;
+    if (!command) return;
+    const nextState = playerAct(beforeState, actionId, targetId);
+    recordResolution('fight', beforeState, nextState, actor, command, targetId);
+    setBattle(nextState);
     setPreviewTargetId(null);
   };
 
   const useItem = (itemId, targetId) => {
     if (!battle || !current || current.side !== 'ally' || battle.winner) return;
-    setBattle(prev => playerUseItem(prev, itemId, targetId));
+    const beforeState = battle;
+    const actor = current;
+    const command = items.find(item => item.id === itemId) || selectedItem;
+    if (!command) return;
+    const nextState = playerUseItem(beforeState, itemId, targetId);
+    recordResolution('item', beforeState, nextState, actor, command, targetId);
+    setBattle(nextState);
     setPreviewTargetId(null);
   };
 
   const useTactic = (actionId, targetId = null) => {
     if (!battle || !current || current.side !== 'ally' || battle.winner) return;
-    const result = resolveTacticAction(battle, run, actionId, targetId, { day: run?.day });
+    const beforeState = battle;
+    const actor = current;
+    const command = tacticActions.find(action => action.id === actionId) || selectedTactic;
+    if (!command) return;
+    const result = resolveTacticAction(beforeState, run, actionId, targetId, { day: run?.day });
     if (result.analysis) onAnalyze?.(result.analysis);
+    recordResolution('tactic', beforeState, result.state, actor, command, targetId);
     setBattle(result.state);
     setPreviewTargetId(null);
   };
@@ -436,13 +500,17 @@ export default function CombatSandbox({ run, onClose, onAnalyze }) {
 
   const replay = () => {
     if (!run) return;
+    const nextBattle = applyBingoKnowledgeToBattle(restartCombat(run), run);
     setMenu('Fight');
     setFightTab(null);
     setSelectedActionId(null);
     setSelectedItemId(null);
     setSelectedTacticId(null);
     setPreviewTargetId(null);
-    setBattle(applyBingoKnowledgeToBattle(restartCombat(run), run));
+    setGrowthSummary(null);
+    setWritebackDone(false);
+    setTelemetry(createCombatTelemetry(run, nextBattle));
+    setBattle(nextBattle);
   };
 
   if (!run || !battle) {
@@ -469,8 +537,8 @@ export default function CombatSandbox({ run, onClose, onAnalyze }) {
     <div className="m3-backdrop">
       <main className="m3-shell m31-shell">
         <header className="m3-header">
-          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2F · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
-          <div className="m3-header-actions"><span className="m3-sandbox-note">TARGETING UX · BINGO BOOK PERSISTS</span><button className="m3-close" onClick={onClose}>×</button></div>
+          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.3A · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
+          <div className="m3-header-actions"><span className="m3-sandbox-note">GROWTH WRITEBACK TEST · DEPLETION STILL SANDBOXED</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
         <section className="m31-turn-order" aria-label="Turn order">
@@ -478,7 +546,7 @@ export default function CombatSandbox({ run, onClose, onAnalyze }) {
           <div>{turnTokens.map((actor, index) => <TurnToken key={`${actor.id}-${index}`} actor={actor} active={index === 0} index={index}/>)}</div>
         </section>
 
-        <section className="m3-playtest-banner"><b>Selection update:</b> No action fires on first click. Targets can be chosen before actions and remain held while cycling through compatible moves, items, and tactics.</section>
+        <section className="m3-playtest-banner"><b>M3.3A:</b> completed encounters now write technique-use and combat-growth telemetry back to the saved squad. HP, injuries, death, and actual inventory depletion remain non-persistent for now.</section>
 
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield">
@@ -578,7 +646,7 @@ export default function CombatSandbox({ run, onClose, onAnalyze }) {
           }
         </section>}
 
-        {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Combat depletion and injuries are still non-persistent, but Bingo Book analysis remains saved.' : 'The squad is overwhelmed. The sandbox loss has no permanent combat consequences; analyzed enemy knowledge remains saved.'}</p><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
+        {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Combat growth is saved; HP, chakra depletion, injuries, and actual supply depletion are still sandbox-only.' : 'The squad is overwhelmed. Combat growth from the completed encounter is still recorded, while injury/death consequences remain disabled.'}</p><CombatGrowthSummary summary={growthSummary}/><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
       </main>
     </div>
   );
