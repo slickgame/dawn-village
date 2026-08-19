@@ -4,8 +4,11 @@ import { equipmentLabels } from './equipment.js';
 import {
   getActionPreview,
   getAvailableActions,
+  getAvailableItems,
   getCurrentActor,
+  getItemPreview,
   playerAct,
+  playerUseItem,
   restartCombat
 } from './combat.js';
 import { FIGHT_CATEGORY_ORDER } from './techniques.js';
@@ -107,6 +110,11 @@ function equippedDisplay(actor) {
   return labels.length ? labels : (actor?.equipment || []);
 }
 
+function supplyDisplay(actor) {
+  const entries = Object.entries(actor?.supplies || {});
+  return entries.length ? entries.map(([kind, amount]) => `${kind} ${amount}`).join(' · ') : 'No projectile supply';
+}
+
 function ActionPreview({ preview, action, equipped }) {
   if (!action || action.targetType !== 'enemy') {
     return (
@@ -116,6 +124,7 @@ function ActionPreview({ preview, action, equipped }) {
         <p>{action?.disabledReason || action?.description || 'Select Fight, Items, or Tactics to choose what this ninja does next.'}</p>
         {action?.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
         {action?.weaponSkill && <p className="m32-element-note">Weapon handling: {action.weaponSkill}{equipped?.length ? ` · ${equipped.join(' / ')}` : ''}</p>}
+        {action?.supplyCost && <p className="m32-element-note">Consumes on commit: {action.supplyCost}</p>}
       </section>
     );
   }
@@ -128,6 +137,7 @@ function ActionPreview({ preview, action, equipped }) {
         <p>{action.disabledReason || 'Click or tap a living enemy once to preview the result.'}</p>
         {action.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
         {action.weaponSkill && <p className="m32-element-note">Weapon handling: {action.weaponSkill}{equipped?.length ? ` · ${equipped.join(' / ')}` : ''}</p>}
+        {action.supplyCost && <p className="m32-element-note">Consumes on commit: {action.supplyCost}</p>}
         {!action.disabled && <small>Tap the same enemy again to confirm.</small>}
       </section>
     );
@@ -141,6 +151,7 @@ function ActionPreview({ preview, action, equipped }) {
         <div><dt>Est. Damage</dt><dd className="damage">{preview.minDamage}–{preview.maxDamage}</dd></div>
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
         <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
+        {preview.action.supplyCost && <div><dt>Supply Cost</dt><dd>{preview.action.supplyCost}</dd></div>}
         {preview.element && <div><dt>Element</dt><dd>{preview.element}</dd></div>}
         {preview.action.weaponSkill && <div><dt>Weapon Skill</dt><dd>{preview.action.weaponSkill}</dd></div>}
         {preview.debuffChance != null && <div><dt>Debuff Chance</dt><dd className="status">{preview.debuffChance}%</dd></div>}
@@ -149,7 +160,32 @@ function ActionPreview({ preview, action, equipped }) {
       {preview.elementRead && <p className="m32-element-read">Nature Read: {preview.elementRead}</p>}
       {preview.action.weaponSkill && equipped?.length > 0 && <p className="m32-element-read">Equipped: {equipped.join(' · ')}</p>}
       {preview.debuffLabel && <p className="m31-preview-effect">{preview.debuffLabel}</p>}
-      <small>Preview uses currently known battlefield information. Unknown nature matchups widen the estimate rather than exposing hidden affinity.<br/>Tap this enemy again to confirm.</small>
+      <small>Projectile supply is spent when the action is committed, even on a miss.<br/>Tap this enemy again to confirm.</small>
+    </section>
+  );
+}
+
+function ItemPreview({ preview, item }) {
+  if (!item) {
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Item Preview</p><h3>Choose an item</h3><p>Select a field consumable, then tap a valid target once to preview and again to commit.</p></section>;
+  }
+  if (!preview) {
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Item Preview</p><h3>{item.label}</h3><p>{item.disabledReason || item.description}</p><p className="m32-element-note">Carried: {item.quantity}</p>{!item.disabled && <small>Tap a valid {item.targetType} once to preview.</small>}</section>;
+  }
+  return (
+    <section className="m31-preview-panel">
+      <p className="m3-eyebrow">Item Preview</p>
+      <div className="m31-preview-target"><span>Target</span><b>{preview.target.name}</b></div>
+      <dl>
+        <div><dt>Item</dt><dd>{preview.item.label}</dd></div>
+        <div><dt>Carried</dt><dd>{preview.quantity}</dd></div>
+        {preview.item.effect === 'heal' && <div><dt>HP Restored</dt><dd className="good">{preview.amount}</dd></div>}
+        {preview.item.effect === 'chakra' && <div><dt>Chakra Restored</dt><dd className="good">{preview.amount}</dd></div>}
+        {preview.item.effect === 'damage' && <div><dt>Damage</dt><dd className="damage">{preview.amount}</dd></div>}
+        {preview.hitChance < 100 && <div><dt>Hit Chance</dt><dd>{preview.hitChance}%</dd></div>}
+      </dl>
+      <p className="m31-preview-effect">{preview.effectLabel}</p>
+      <small>One item is consumed when committed. Tap this target again to use it.</small>
     </section>
   );
 }
@@ -159,6 +195,7 @@ export default function CombatSandbox({ run, onClose }) {
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
   const [selectedActionId, setSelectedActionId] = useState(null);
+  const [selectedItemId, setSelectedItemId] = useState(null);
   const [previewTargetId, setPreviewTargetId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(false);
 
@@ -167,7 +204,9 @@ export default function CombatSandbox({ run, onClose }) {
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
   const actions = useMemo(() => getAvailableActions(current), [current]);
+  const items = useMemo(() => battle && current ? getAvailableItems(battle, current.id) : [], [battle, current?.id]);
   const selectedAction = selectedActionId ? actions.find(a => a.id === selectedActionId) || null : null;
+  const selectedItem = selectedItemId ? items.find(item => item.id === selectedItemId) || null : null;
 
   const fightTabs = useMemo(() => {
     const present = [...new Set(actions.filter(action => action.menu === 'Fight').map(action => action.tab))];
@@ -179,6 +218,9 @@ export default function CombatSandbox({ run, onClose }) {
 
   const preview = battle && current && selectedAction && !selectedAction.disabled
     ? getActionPreview(battle, current.id, selectedAction.id, previewTargetId)
+    : null;
+  const itemPreview = battle && current && selectedItem && !selectedItem.disabled
+    ? getItemPreview(battle, current.id, selectedItem.id, previewTargetId)
     : null;
 
   const turnTokens = useMemo(() => {
@@ -192,6 +234,7 @@ export default function CombatSandbox({ run, onClose }) {
 
   useEffect(() => {
     setPreviewTargetId(null);
+    setSelectedItemId(null);
     if (!current || current.side !== 'ally') return;
     const nextTab = fightTabs.includes(fightTab) ? fightTab : fightTabs[0] || null;
     const nextAction = actions.find(action => action.menu === 'Fight' && action.tab === nextTab && !action.disabled)
@@ -200,7 +243,6 @@ export default function CombatSandbox({ run, onClose }) {
     setFightTab(nextTab);
     setSelectedActionId(nextAction?.id || null);
     setMenu('Fight');
-    // The active fighter changing is the intended reset point for command navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id]);
 
@@ -210,25 +252,49 @@ export default function CombatSandbox({ run, onClose }) {
     setPreviewTargetId(null);
   };
 
-  const chooseEnemy = enemyId => {
-    if (!selectedAction || selectedAction.disabled || selectedAction.targetType !== 'enemy') return;
-    if (previewTargetId === enemyId) {
-      act(selectedAction.id, enemyId);
+  const useItem = (itemId, targetId) => {
+    if (!battle || !current || current.side !== 'ally' || battle.winner) return;
+    setBattle(prev => playerUseItem(prev, itemId, targetId));
+    setPreviewTargetId(null);
+  };
+
+  const chooseBattleTarget = targetId => {
+    if (menu === 'Items') {
+      if (!selectedItem || selectedItem.disabled) return;
+      if (previewTargetId === targetId) {
+        useItem(selectedItem.id, targetId);
+        return;
+      }
+      setPreviewTargetId(targetId);
       return;
     }
-    setPreviewTargetId(enemyId);
+    if (!selectedAction || selectedAction.disabled || selectedAction.targetType !== 'enemy') return;
+    if (previewTargetId === targetId) {
+      act(selectedAction.id, targetId);
+      return;
+    }
+    setPreviewTargetId(targetId);
   };
 
   const chooseAction = action => {
     if (action.disabled) return;
     setSelectedActionId(action.id);
+    setSelectedItemId(null);
     setPreviewTargetId(null);
     if (action.targetType === 'self') act(action.id);
+  };
+
+  const chooseItem = item => {
+    if (item.disabled) return;
+    setSelectedItemId(item.id);
+    setSelectedActionId(null);
+    setPreviewTargetId(null);
   };
 
   const chooseFightTab = tab => {
     setMenu('Fight');
     setFightTab(tab);
+    setSelectedItemId(null);
     setPreviewTargetId(null);
     const next = actions.find(action => action.menu === 'Fight' && action.tab === tab && !action.disabled)
       || actions.find(action => action.menu === 'Fight' && action.tab === tab);
@@ -239,13 +305,19 @@ export default function CombatSandbox({ run, onClose }) {
     setMenu(label);
     setPreviewTargetId(null);
     if (label === 'Fight') {
+      setSelectedItemId(null);
       const activeTab = fightTabs.includes(fightTab) ? fightTab : fightTabs[0];
       if (activeTab !== fightTab) setFightTab(activeTab || null);
       const next = actions.find(action => action.menu === 'Fight' && action.tab === activeTab && !action.disabled)
         || actions.find(action => action.menu === 'Fight' && action.tab === activeTab);
       setSelectedActionId(next?.id || null);
+    } else if (label === 'Items') {
+      setSelectedActionId(null);
+      const next = items.find(item => !item.disabled) || items[0] || null;
+      setSelectedItemId(next?.id || null);
     } else {
       setSelectedActionId(null);
+      setSelectedItemId(null);
     }
   };
 
@@ -254,6 +326,7 @@ export default function CombatSandbox({ run, onClose }) {
     setMenu('Fight');
     setFightTab(null);
     setSelectedActionId(null);
+    setSelectedItemId(null);
     setPreviewTargetId(null);
     setBattle(restartCombat(run));
   };
@@ -262,15 +335,22 @@ export default function CombatSandbox({ run, onClose }) {
     return <div className="m3-backdrop"><section className="m3-shell m3-empty"><button className="m3-close" onClick={onClose}>×</button><p className="m3-eyebrow">M3 Combat Sandbox</p><h1>No active squad found.</h1><p>Create or continue a Dawn Village assignment first, then open the combat sandbox again.</p><button className="primary big" onClick={onClose}>Return</button></section></div>;
   }
 
-  const targetable = !battle.winner && current?.side === 'ally' && selectedAction?.targetType === 'enemy' && !selectedAction.disabled;
+  const actionEnemyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Fight' && selectedAction?.targetType === 'enemy' && !selectedAction.disabled;
+  const itemEnemyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Items' && selectedItem?.targetType === 'enemy' && !selectedItem.disabled;
+  const itemAllyTargeting = !battle.winner && current?.side === 'ally' && menu === 'Items' && selectedItem?.targetType === 'ally' && !selectedItem.disabled;
   const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
   const tacticActions = actions.filter(action => action.menu === 'Tactics');
+  const targetingInstruction = itemAllyTargeting
+    ? 'Choose an ally · tap once to preview · again to use'
+    : actionEnemyTargeting || itemEnemyTargeting
+      ? 'Tap enemy once to preview · again to confirm'
+      : 'Choose a targeted action or item first';
 
   return (
     <div className="m3-backdrop">
       <main className="m3-shell m31-shell">
         <header className="m3-header">
-          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2D · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
+          <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.2E · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">NON-PERSISTENT TEST</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
@@ -279,20 +359,20 @@ export default function CombatSandbox({ run, onClose }) {
           <div>{turnTokens.map((actor, index) => <TurnToken key={`${actor.id}-${index}`} actor={actor} active={index === 0} index={index}/>)}</div>
         </section>
 
-        <section className="m3-playtest-banner"><b>Deferred playtest:</b> Weapon Arts now use the ninja's matching Kunai / Shuriken / Senbon / Blade / Staff familiarity rather than borrowing their strongest generic tool score. Exact hidden familiarity numbers are not exposed in the player UI.</section>
+        <section className="m3-playtest-banner"><b>Deferred playtest:</b> Items are active and projectile consumption is conditional. Thrown kunai/shuriken/senbon spend carried supply on commit; reusable melee weapons do not.</section>
 
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield">
-            <div className="m3-side-label"><span>Opposition</span><small>{targetable ? 'Tap once to preview · again to confirm' : 'Choose a targeted action first'}</small></div>
+            <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={targetable && actor.hp > 0} onTarget={chooseEnemy}/>) }
+              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={(actionEnemyTargeting || itemEnemyTargeting) && actor.hp > 0} onTarget={chooseBattleTarget}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
 
-            <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>Jonin + three Genin</small></div>
+            <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{itemAllyTargeting ? 'Tap a conscious ally to preview item use' : 'Jonin + three Genin'}</small></div>
             <div className="m3-fighter-row allies">
-              {allies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={false} targetable={false}/>) }
+              {allies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} targetable={itemAllyTargeting && actor.hp > 0} onTarget={chooseBattleTarget}/>) }
             </div>
           </section>
 
@@ -312,7 +392,7 @@ export default function CombatSandbox({ run, onClose }) {
               <p>{current.kind === 'jonin' ? 'Jonin' : `${current.coreTrait} · Genin`}</p>
               <Meter label="HP" value={current.hp} max={current.maxHp} kind="hp"/>
               <Meter label="Chakra" value={current.chakra} max={current.maxChakra} kind="chakra"/>
-              <p className="m32-equipment">Affinity: {current.affinityKnown ? current.affinity : 'Untested'}<br/>Equipped: {currentEquipment.join(', ') || 'None'}</p>
+              <p className="m32-equipment">Affinity: {current.affinityKnown ? current.affinity : 'Untested'}<br/>Equipped: {currentEquipment.join(', ') || 'None'}<br/>Supply: {supplyDisplay(current)}</p>
             </div>
           </aside>
 
@@ -327,7 +407,7 @@ export default function CombatSandbox({ run, onClose }) {
               </nav>
               <div className="m31-drawer-body">
                 <div className="m31-action-list">
-                  {fightActions.map(action => <button key={action.id} type="button" disabled={action.disabled} title={action.disabledReason || ''} className={selectedAction?.id === action.id ? 'active' : ''} onClick={() => chooseAction(action)}><span><b>{action.label}</b><small>{action.disabledReason || action.type}</small></span><em>{action.cost ? `${action.cost} chakra` : '0 chakra'}</em></button>)}
+                  {fightActions.map(action => <button key={action.id} type="button" disabled={action.disabled} title={action.disabledReason || ''} className={selectedAction?.id === action.id ? 'active' : ''} onClick={() => chooseAction(action)}><span><b>{action.label}</b><small>{action.disabledReason || action.type}</small></span><em>{action.supplyCost || (action.cost ? `${action.cost} chakra` : '0 chakra')}</em></button>)}
                   {!fightActions.length && <p className="m31-empty-copy">This ninja has no learned combat actions in this category.</p>}
                 </div>
                 <section className="m31-action-detail">
@@ -345,6 +425,7 @@ export default function CombatSandbox({ run, onClose }) {
                       {selectedAction.weaponSkill && <div><dt>Weapon Skill</dt><dd>{selectedAction.weaponSkill}</dd></div>}
                       <div><dt>Target</dt><dd>{selectedAction.targetType === 'enemy' ? '1 Enemy' : 'Self'}</dd></div>
                       <div><dt>Cost</dt><dd>{selectedAction.cost} Chakra</dd></div>
+                      {selectedAction.supplyCost && <div><dt>Supply</dt><dd>{selectedAction.supplyCost} on commit</dd></div>}
                       {!!selectedAction.requiredEquipment?.length && <div><dt>Equipment</dt><dd>{selectedAction.requiredEquipment.join(', ')}</dd></div>}
                     </dl>
                     {!!selectedAction.tags?.length && <p className="m32-tags">{selectedAction.tags.join(' · ')}</p>}
@@ -353,15 +434,29 @@ export default function CombatSandbox({ run, onClose }) {
               </div>
             </div>}
 
-            {menu === 'Items' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Items</p><h3>Field inventory is not enabled yet.</h3><p>Ordinary equipped weapon/tool access is handled through Weapon Arts. Special consumables, medicine, tags, bombs, and finite mission supplies will live here later.</p></div>}
+            {menu === 'Items' && <div className="m31-drawer">
+              <div className="m31-drawer-body">
+                <div className="m31-action-list">
+                  {items.map(item => <button key={item.id} type="button" disabled={item.disabled} title={item.disabledReason || ''} className={selectedItem?.id === item.id ? 'active' : ''} onClick={() => chooseItem(item)}><span><b>{item.label}</b><small>{item.disabledReason || item.category}</small></span><em>×{item.quantity}</em></button>)}
+                </div>
+                <section className="m31-action-detail">
+                  <p className="m3-eyebrow">Field Item</p>
+                  <h3>{selectedItem?.label || 'Choose an item'}</h3>
+                  {selectedItem && <><p>{selectedItem.description}</p><dl><div><dt>Category</dt><dd>{selectedItem.category}</dd></div><div><dt>Target</dt><dd>{selectedItem.targetType === 'enemy' ? '1 Enemy' : '1 Ally'}</dd></div><div><dt>Carried</dt><dd>{selectedItem.quantity}</dd></div></dl><p className="m32-tags">Consumed when committed</p></>}
+                </section>
+              </div>
+            </div>}
 
             {menu === 'Tactics' && <div className="m31-simple-drawer"><p className="m3-eyebrow">Tactics</p><div className="m31-tactic-actions">{tacticActions.map(action => <button key={action.id} type="button" disabled={action.disabled} onClick={() => chooseAction(action)}><b>{action.label}</b><span>{action.disabledReason || action.description}</span></button>)}<button type="button" disabled><b>Flee</b><span>Retreat is disabled in this non-persistent test.</span></button></div></div>}
           </div>
 
-          <ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment}/>
+          {menu === 'Items'
+            ? <ItemPreview preview={itemPreview} item={selectedItem}/>
+            : <ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment}/>
+          }
         </section>}
 
-        {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. No injuries or results are written back to the run yet.' : 'The squad is overwhelmed. Because this is the M3 sandbox, the loss has no permanent consequences.'}</p><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
+        {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Inventory and injuries are not written back to the run yet.' : 'The squad is overwhelmed. Because this is the M3 sandbox, the loss has no permanent consequences.'}</p><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
       </main>
     </div>
   );

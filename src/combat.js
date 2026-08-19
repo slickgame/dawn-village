@@ -5,6 +5,15 @@ import {
   missingEquipment,
   techniqueById
 } from './techniques.js';
+import {
+  createCombatItemInventory,
+  defaultProjectileSupplies,
+  itemById,
+  itemRows,
+  projectileCostLabel,
+  projectileShortage,
+  spendProjectileSupply
+} from './fieldInventory.js';
 
 const PRIORITY_VALUE = { Weak: 64, Standard: 72, Strong: 82, Exceptional: 92 };
 const DISCIPLINE_KEYS = ['Ninjutsu', 'Taijutsu', 'Genjutsu'];
@@ -65,6 +74,7 @@ function makeAllyFromStudent(student) {
     disciplines,
     tool: maxTool(student),
     equipment: combatProfile.equipment,
+    supplies: defaultProjectileSupplies(combatProfile.equipment),
     actions: combatProfile.actions,
     affinity: student?.hidden?.affinity || null,
     affinityKnown: !!visibleAffinity && visibleAffinity !== 'Untested',
@@ -93,7 +103,7 @@ function makeJonin(jonin) {
   return {
     id: 'player-jonin', side: 'ally', kind: 'jonin', name: 'Faceless Jonin', role: `${jonin?.primary || 'Ninja'} Sensei`,
     jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
-    equipment: combatProfile.equipment, actions: combatProfile.actions,
+    equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
     affinity: jonin?.affinity || null, affinityKnown: true,
     coreTrait: null, hp: maxHp, maxHp, chakra: maxChakra, maxChakra,
     guarding: false, weakened: 0, weakenedLabel: null, pose: 'idle'
@@ -109,7 +119,7 @@ function makeEnemy(template, index) {
     id: `${template.id}-${index}`,
     side: 'enemy', kind: 'enemy', name: template.name, role: template.role,
     stats, disciplines: { ...template.disciplines }, tool: template.tool,
-    equipment: combatProfile.equipment, actions: combatProfile.actions,
+    equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
     affinity: template.affinity, affinityKnown: false,
     hp: maxHp, maxHp,
     chakra: maxChakra, maxChakra,
@@ -146,7 +156,8 @@ export function createCombat(run) {
     winner: null,
     log: ['A small group of road thieves blocks the patrol route. This M3 encounter is a non-persistent combat test.'],
     lastImpulse: null,
-    elementReads: {}
+    elementReads: {},
+    inventory: createCombatItemInventory(run)
   });
 }
 
@@ -280,7 +291,6 @@ function previewDamageRange(state, actor, target, action) {
     return [Math.max(1, Math.round(baseMin * multiplier)), Math.max(1, Math.round(baseMax * multiplier))];
   }
 
-  // Hidden target affinity is not leaked. The preview widens until the relationship is observed.
   return [Math.max(1, Math.round(baseMin * 0.8)), Math.max(1, Math.round(baseMax * 1.25))];
 }
 
@@ -297,6 +307,10 @@ function disabledReason(actor, action) {
   if (!actor || !action) return 'No active fighter.';
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
+  const shortages = projectileShortage(actor.supplies, action.id);
+  if (shortages.length) {
+    return `Out of ${shortages.map(entry => entry.kind).join(' + ')} supply.`;
+  }
   const cost = effectiveActionCost(actor, action);
   if (actor.chakra < cost) return `Needs ${cost} chakra.`;
   return null;
@@ -312,6 +326,7 @@ function displayAction(actor, action) {
     ...action,
     baseCost: action?.cost || 0,
     cost,
+    supplyCost: projectileCostLabel(action?.id),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, action)
   };
 }
@@ -351,6 +366,51 @@ export function getAvailableActions(actor) {
     const reason = disabledReason(actor, action);
     return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };
   });
+}
+
+export function getAvailableItems(state, actorId) {
+  const actor = state?.combatants?.find(c => c.id === actorId);
+  if (!actor || actor.side !== 'ally') return [];
+  return itemRows(state.inventory).map(item => ({
+    ...item,
+    disabled: item.quantity <= 0,
+    disabledReason: item.quantity <= 0 ? 'Out of stock for this encounter.' : null
+  }));
+}
+
+function itemTargetValid(actor, target, item) {
+  if (!actor || !target || !item || target.hp <= 0) return false;
+  if (item.targetType === 'enemy') return target.side !== actor.side;
+  if (item.targetType === 'ally') return target.side === actor.side;
+  if (item.targetType === 'self') return target.id === actor.id;
+  return false;
+}
+
+export function getItemPreview(state, actorId, itemId, targetId) {
+  if (!state) return null;
+  const actor = state.combatants.find(c => c.id === actorId);
+  const target = state.combatants.find(c => c.id === targetId);
+  const item = itemById(itemId);
+  const quantity = state.inventory?.[itemId] || 0;
+  if (!itemTargetValid(actor, target, item) || quantity <= 0) return null;
+
+  let amount = item.amount || 0;
+  let effectLabel = item.description;
+  if (item.effect === 'heal') {
+    amount = Math.min(item.amount, Math.max(0, target.maxHp - target.hp));
+    effectLabel = `Restore up to ${item.amount} HP.`;
+  } else if (item.effect === 'chakra') {
+    amount = Math.min(item.amount, Math.max(0, target.maxChakra - target.chakra));
+    effectLabel = `Restore up to ${item.amount} Chakra.`;
+  } else if (item.effect === 'cleanse') {
+    effectLabel = target.weakened > 0 ? `Clear ${target.weakenedLabel || 'current disruption'}.` : 'No removable disruption is currently present.';
+  } else if (item.effect === 'veil') {
+    effectLabel = 'Reduce the next incoming clean hit.';
+  } else if (item.effect === 'damage') {
+    effectLabel = `${item.amount} fixed explosive damage on hit.`;
+  }
+
+  return { actor, target, item, quantity, amount, hitChance: item.accuracy ?? 100, effectLabel };
 }
 
 function firstUsable(actor, predicate = () => true) {
@@ -421,6 +481,15 @@ function recordElementRead(elementReads, target, action, relation) {
   };
 }
 
+function cloneCombatants(state) {
+  return state.combatants.map(c => ({
+    ...c,
+    equipment: [...(c.equipment || [])],
+    supplies: { ...(c.supplies || {}) },
+    actions: c.actions
+  }));
+}
+
 function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false) {
   const actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
@@ -435,11 +504,17 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const target = action.targetType === 'self' ? null : chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
 
-  const nextCombatants = state.combatants.map(c => ({ ...c, equipment: [...(c.equipment || [])], actions: c.actions }));
+  const nextCombatants = cloneCombatants(state);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
   const nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
   let nextElementReads = state.elementReads || {};
+
+  const supplyCost = projectileCostLabel(action.id);
+  if (supplyCost) {
+    nextActor.supplies = spendProjectileSupply(nextActor.supplies, action.id);
+    logs.push(`${nextActor.name} commits ${supplyCost} from carried supply.`);
+  }
 
   const actionCost = effectiveActionCost(nextActor, action);
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
@@ -502,6 +577,66 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   };
 }
 
+function resolveItem(state, actorId, itemId, targetId) {
+  const actor = state.combatants.find(c => c.id === actorId);
+  const target = state.combatants.find(c => c.id === targetId);
+  const item = itemById(itemId);
+  const quantity = state.inventory?.[itemId] || 0;
+  if (!actor || actor.side !== 'ally' || !itemTargetValid(actor, target, item) || quantity <= 0) return state;
+
+  const nextCombatants = cloneCombatants(state);
+  const nextActor = nextCombatants.find(c => c.id === actor.id);
+  const nextTarget = nextCombatants.find(c => c.id === target.id);
+  const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
+  const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];
+
+  if (item.effect === 'heal') {
+    const restored = Math.min(item.amount, Math.max(0, nextTarget.maxHp - nextTarget.hp));
+    nextTarget.hp = clamp(nextTarget.hp + item.amount, 0, nextTarget.maxHp);
+    logs.push(`${nextTarget.name} recovers ${restored} HP.`);
+  } else if (item.effect === 'chakra') {
+    const restored = Math.min(item.amount, Math.max(0, nextTarget.maxChakra - nextTarget.chakra));
+    nextTarget.chakra = clamp(nextTarget.chakra + item.amount, 0, nextTarget.maxChakra);
+    logs.push(`${nextTarget.name} recovers ${restored} Chakra.`);
+  } else if (item.effect === 'cleanse') {
+    if (nextTarget.weakened > 0) {
+      const label = nextTarget.weakenedLabel || 'disruption';
+      nextTarget.weakened = 0;
+      nextTarget.weakenedLabel = null;
+      logs.push(`${nextTarget.name}'s ${label} condition is cleared.`);
+    } else {
+      logs.push('No removable disruption was present, but the salve is still spent.');
+    }
+  } else if (item.effect === 'veil') {
+    nextTarget.guarding = true;
+    logs.push(`${nextTarget.name} disappears into cover; the next clean hit will be partially absorbed.`);
+  } else if (item.effect === 'damage') {
+    const hit = Math.random() * 100 < (item.accuracy ?? 100);
+    if (!hit) {
+      logs.push(`${item.label} misses, but the prepared item is consumed.`);
+    } else {
+      let damage = item.amount || 0;
+      if (nextTarget.guarding) {
+        damage *= 0.5;
+        nextTarget.guarding = false;
+      }
+      damage = Math.max(1, Math.round(damage));
+      nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
+      nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
+      logs.push(`${item.label} deals ${damage} damage to ${nextTarget.name}.`);
+      if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
+    }
+  }
+
+  return {
+    ...state,
+    combatants: nextCombatants,
+    inventory: nextInventory,
+    log: [...state.log, ...logs].slice(-18),
+    turnIndex: state.turnIndex + 1
+  };
+}
+
 function enemyAction(state, actor) {
   const allies = living(state.combatants, 'ally');
   const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
@@ -542,6 +677,14 @@ export function playerAct(inputState, actionId, targetId) {
   const override = impulseOverride(actor, actionId, state);
   if (override) actualActionId = override;
   state = resolveAction(state, actor.id, actualActionId, targetId, !!override);
+  return advanceEnemies(normalizeTurn(state));
+}
+
+export function playerUseItem(inputState, itemId, targetId) {
+  let state = normalizeTurn(inputState);
+  const actor = getCurrentActor(state);
+  if (!actor || actor.side !== 'ally') return state;
+  state = resolveItem(state, actor.id, itemId, targetId);
   return advanceEnemies(normalizeTurn(state));
 }
 
