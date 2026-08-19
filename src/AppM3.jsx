@@ -14,6 +14,7 @@ import './m3-2.css';
 import './m3-2d.css';
 import './m3-2f.css';
 import './m3-3a.css';
+import './m3-3b.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
@@ -118,7 +119,7 @@ export default function AppM3() {
         Equipment
       </button>
       <button className="m3-launcher" onClick={openCombat} type="button">
-        <span>M3.3A</span>
+        <span>M3.3B</span>
         Combat Test
       </button>
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
