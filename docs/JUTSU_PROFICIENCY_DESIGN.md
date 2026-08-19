@@ -1,121 +1,132 @@
-# Jutsu Proficiency — Deferred Design Lock
+# Jutsu Proficiency — M3.3B Implementation Lock
 
-Status: **Design locked; implementation deferred until after M3.2D equipment/weapon specialization and persistent combat-use writeback.**
+Status: **Implemented as the first proficiency pass in M3.3B.**
 
 ## Core idea
 Learning a technique and mastering it are separate systems.
 
-A character may **know** a jutsu but still perform it inconsistently. Repeated use, focused practice, mentorship, and relevant gameplay conditions gradually increase that technique's individual proficiency.
+A character may **know** a jutsu but still perform it inconsistently. Repeated recorded field use gradually increases that specific technique's proficiency. This applies independently to each eligible jutsu for both Genin and the player Jonin.
 
-This applies to both Genin and the player Jonin.
+M3.3A supplies the persistent per-technique use counters. M3.3B turns those counters into combat consequences.
 
-## What proficiency should improve
-Depending on the technique, higher proficiency can improve several dimensions rather than only raw damage:
+## Current eligible techniques
+The first pass applies to Chakra-forming Fight techniques:
 
-- lower failure / miscast chance
-- lower chance of an inefficient Chakra-cost spike
-- reduced average Chakra cost
-- faster execution / fewer effective hand-sign beats
-- better hit or application reliability
-- more stable status/debuff application
-- reduced setup vulnerability
-- improved control of AoE or friendly-fire-sensitive techniques
-- eventual access to technique-specific variants, follow-ups, or related-jutsu discoveries
+- Ninjutsu
+- Genjutsu
+- Medical techniques
+- Special techniques tagged as Ninjutsu / Genjutsu / Medical
 
-Not every technique needs every dimension. Technique definitions should specify which proficiency effects apply.
+Zero-cost Chakra Focus is excluded from instability. Taijutsu and Weapon Arts continue to use their existing discipline / weapon-familiarity systems for now; technique-specific mastery can be extended to them later without changing this model.
 
-## Suggested proficiency states
-Use a continuous hidden/raw value for calculations, while showing readable mastery bands to the player.
+## Readable proficiency bands
+A continuous 0–100 score drives calculations while the player sees a readable band:
 
-- **Unsteady** — newly learned; meaningful execution risk
-- **Practiced** — usable in ordinary field combat
-- **Reliable** — most basic instability removed
-- **Expert** — efficient and fast
-- **Mastered** — very stable; eligible for advanced variants / strong related-technique discovery hooks
+- **Unfamiliar** — 0–24
+- **Practiced** — 25–44
+- **Proficient** — 45–69
+- **Expert** — 70–89
+- **Mastered** — 90–100
 
-Exact thresholds are intentionally not locked yet.
+The score is derived from persistent recorded uses plus a starting baseline.
 
-## Newly learned jutsu
-Reaching 100% learning progress means the character **knows** the technique; it should not mean instant mastery.
+## Starting baselines
+- Fresh Genin Academy/starting jutsu begin with a modest familiarity baseline.
+- The player Jonin begins their original known jutsu at a professional baseline.
+- Jutsu learned later through instruction, mentors, quests, scrolls, or self-discovery begin much lower even if the character is already experienced overall.
 
-A newly learned technique should normally enter the combat loadout at low-to-moderate proficiency. Academy fundamentals may begin at higher baseline proficiency than newly acquired field techniques.
+This preserves the rule that **knowing a newly acquired jutsu does not mean mastering it**.
 
-## Example: Fire Style technique
-A newly learned Fire Release projectile could have:
+## Growth rate
+Recorded uses are the main M3.3B growth input. Growth has diminishing returns through a square-root curve rather than increasing linearly forever.
 
-- occasional execution failure
-- occasional +10–25% Chakra inefficiency spike
-- longer execution timing / more hand-sign exposure
-- less certain hit/application rate
+For Genin, relevant hidden discipline aptitude influences how naturally proficiency grows. Matching natural elemental affinity gives an additional modest growth advantage for elemental jutsu.
 
-With repeated successful use and training:
+The player never needs to see those hidden modifiers directly.
 
-- failure chance trends toward negligible
-- Chakra spikes become rarer and eventually disappear
-- average Chakra efficiency improves modestly
-- execution becomes faster
-- control/reliability improves
+## What proficiency currently changes
+### 1. Execution failure
+Low-proficiency jutsu have a small independent chance to break down during execution before their normal target-resolution result matters.
 
-The goal is to make growth feel like **better command of the same jutsu**, not merely larger damage numbers.
+A failed attempt:
+- still consumes Chakra,
+- still counts as a recorded use at battle writeback,
+- can therefore make the ninja better at that jutsu over time,
+- produces no normal jutsu effect.
 
-## Progress sources
-Technique proficiency can gain experience from:
+Failure chance trends toward zero as proficiency approaches Mastered.
 
-1. successful combat use
-2. unsuccessful attempts, at a reduced rate
-3. dedicated technique practice
-4. instruction from a teacher who knows the same technique
-5. NPC mentors / specialist trainers
-6. quest events
-7. scroll study
-8. rare breakthrough conditions
+### 2. Chakra instability
+Low proficiency can randomly make a jutsu cost more Chakra than its normal listed amount.
 
-Repeatedly spamming a trivial encounter should eventually face diminishing returns or context weighting so mastery rewards meaningful use rather than grinding the weakest target forever.
+Move details surface:
+- normal Chakra cost,
+- possible spike cost,
+- instability chance.
 
-## Relationship to technique discovery
-Usage and proficiency should feed the related-technique discovery system.
+If the ninja only has enough Chakra for the normal cost, the system never makes an otherwise-unaffordable action appear newly affordable. A committed spike can consume additional available Chakra.
 
-Example:
+### 3. Chakra efficiency
+Proficient / Expert / Mastered users receive small reductions to the jutsu's normal Chakra cost. This stacks with confirmed natural-affinity efficiency where applicable, but the bonuses are intentionally modest.
 
-`Projected Strike` → repeated use + sufficient proficiency → chance to discover progress toward `Chakra Burst`.
+### 4. Accuracy / application reliability
+Proficiency contributes a small accuracy modifier to eligible targeted jutsu. It does not replace the existing Control, discipline, target Agility/Resolve, or elemental calculations.
 
-A discovery condition may require any combination of:
+### 5. Hand-sign burden
+Move details show a current execution descriptor:
 
-- use count
-- proficiency band
-- successful uses
-- specific battle situation
-- affinity
-- attribute / discipline threshold
-- mentor present
-- mission condition
-- another known prerequisite technique
+- Unfamiliar: Slow / deliberate
+- Practiced: Deliberate
+- Proficient: Standard
+- Expert: Fast
+- Mastered: Minimal
 
-Discovery should usually grant **learning progress**, not automatically grant mastery.
+This is currently an **information / future timing hook** rather than a direct turn-order modifier. We will not distort the validated initiative system until a dedicated action-time / interrupt layer exists.
 
-## Relationship to the player Jonin
-The player Jonin follows the same rules.
+## What proficiency intentionally does NOT do yet
+- It does not substantially inflate raw damage.
+- It does not currently narrow the random damage roll.
+- It does not yet change AoE control, friendly fire, setup vulnerability, or interrupt windows.
+- It does not yet gain from dedicated training, NPC mentor practice, scroll study, or quest practice; those sources remain planned additions.
+- It does not yet use encounter-difficulty weighting / anti-grind diminishing returns beyond the score's natural diminishing-return curve.
 
-The Jonin may begin with professional-level proficiency in starting techniques, but newly acquired techniques from NPC mentors, quests, scrolls, or self-discovery should still need practice.
+## Personality overrides
+The Genin hybrid-control system remains authoritative.
 
-This gives the Jonin their own long-term growth path without overshadowing the Genin.
+If a Genin ignores the player's order and uses a different jutsu, the actual performed jutsu is the one whose field use is written back by M3.3A. M3.3B also pre-rolls execution instability across the Genin's eligible jutsu for that turn so an impulse-selected jutsu uses its own proficiency profile rather than the originally commanded move's profile.
+
+## Relationship to related-jutsu discovery
+The existing related-technique discovery system still uses persistent use thresholds. Proficiency can later become an additional eligibility requirement for certain discoveries.
+
+Example future condition:
+
+`Projected Strike` + 20 uses + Proficient mastery + suitable Ninjutsu aptitude → breakthrough progress toward `Chakra Burst`.
+
+Discovery continues to grant **learning progress**, not automatic mastery.
 
 ## UI direction
-Do not clutter the main battle move list with numeric mastery percentages by default.
+Do not clutter the main move list with a second progress bar.
 
-Move Details / character records can show a compact proficiency label such as:
+Move Details can show compact proficiency information, including:
 
-`Wind Cutter · Reliable`
+- proficiency band and score,
+- recorded uses,
+- execution reliability,
+- Chakra stability / possible spike,
+- hand-sign burden.
 
-Action Preview may surface only proficiency-relevant consequences, for example:
+The normal Action Preview remains focused on target outcome; proficiency detail lives primarily in Move Details until the final combat UI pass.
 
-- Execution: 96%
-- Chakra: 9–11
-- Hand Signs: Fast
+## Future sources of proficiency growth
+The architecture should later allow proficiency progress from:
 
-Exact UI comes later when timing and failure mechanics are implemented.
+1. successful combat use,
+2. failed combat attempts at reduced or normal field-experience value depending balance,
+3. dedicated technique practice,
+4. player-Jonin instruction when the Jonin knows the same jutsu,
+5. NPC mentors / specialist trainers,
+6. quests,
+7. scroll study,
+8. rare breakthrough conditions.
 
-## Why implementation is deferred
-M3.2D needs to settle equipment, weapon specialization, and tool-use rules first. Combat is also still non-persistent, so meaningful use-based proficiency cannot yet be saved after battle.
-
-When persistent combat progression arrives, the technique-learning data model should be extended with per-technique proficiency rather than replaced.
+Meaningful mission use should eventually be weighted more heavily than repeatedly farming trivial encounters.
