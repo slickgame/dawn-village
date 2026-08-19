@@ -2,7 +2,7 @@ import * as base from './combatBase.js';
 import {
   decorateCombatStateWithProficiency,
   getJutsuProficiencyProfile,
-  rollJutsuCostVarianceForActor
+  rollJutsuExecutionForActor
 } from './jutsuProficiency.js';
 
 export const actionById = base.actionById;
@@ -10,6 +10,10 @@ export const advanceEnemies = base.advanceEnemies;
 export const getAvailableItems = base.getAvailableItems;
 export const getCurrentActor = base.getCurrentActor;
 export const getItemPreview = base.getItemPreview;
+
+function clamp(value, min = 0, max = 9999) {
+  return Math.max(min, Math.min(max, value));
+}
 
 function replaceActor(state, nextActor) {
   if (!state || !nextActor) return state;
@@ -28,8 +32,13 @@ function decorateActionRow(actor, row) {
   const rawSpike = row.proficiency?.spikeCost || rawBase;
   const affinityRatio = rawBase > 0 ? normalCost / rawBase : 1;
   const spikeCost = rawSpike > 0 ? Math.max(normalCost, Math.round(rawSpike * affinityRatio)) : 0;
+  const instability = profile.spikeChance > 0
+    ? ` Chakra instability: ${profile.spikeChance}% chance to rise from ${normalCost} to as much as ${spikeCost}.`
+    : ' Chakra cost is stable.';
+  const proficiencyText = `Proficiency: ${profile.tier} (${profile.score}%). ${profile.uses} recorded use${profile.uses === 1 ? '' : 's'}. Execution reliability ${profile.executionReliability}%; hand signs: ${profile.handSigns}.${instability}`;
   return {
     ...row,
+    description: `${row.description} ${proficiencyText}`,
     proficiency: {
       ...profile,
       effectiveNormalCost: normalCost,
@@ -68,6 +77,48 @@ function actualActionLabel(logs, actorName, fallbackLabel) {
   return remainder.slice(0, end).trim() || fallbackLabel || null;
 }
 
+function impulseOccurred(logs, actorName) {
+  return (logs || []).some(line => line === `${actorName} acts on instinct instead of following the original command.`);
+}
+
+function effectiveRolledCost(actor, action) {
+  let cost = action?.cost || 0;
+  if (cost > 0 && actor?.affinityKnown && actor?.affinity && action?.element === actor.affinity) {
+    cost = Math.max(1, Math.round(cost * 0.9));
+  }
+  return cost;
+}
+
+function failJutsuExecution(inputState, actorId, action, impulse) {
+  const combatants = inputState.combatants.map(candidate => ({
+    ...candidate,
+    equipment: [...(candidate.equipment || [])],
+    supplies: { ...(candidate.supplies || {}) },
+    actions: candidate.actions
+  }));
+  const actor = combatants.find(candidate => candidate.id === actorId);
+  if (!actor || !action) return inputState;
+
+  const cost = effectiveRolledCost(actor, action);
+  actor.chakra = clamp(actor.chakra - cost, 0, actor.maxChakra);
+  actor.pose = action.pose || actor.pose;
+
+  const logs = [];
+  if (impulse) logs.push(`${actor.name} acts on instinct instead of following the original command.`);
+  logs.push(`${actor.name} uses ${action.label}, but the technique breaks down during execution.`);
+  if (action.proficiencySpikeApplied) {
+    logs.push(`${actor.name}'s chakra control wavers while forming ${action.label}; the failed attempt still costs extra chakra.`);
+  }
+
+  return base.advanceEnemies({
+    ...inputState,
+    combatants,
+    log: [...(inputState.log || []), ...logs].slice(-18),
+    lastImpulse: impulse ? actor.name : null,
+    turnIndex: inputState.turnIndex + 1
+  });
+}
+
 function appendSpikeNotice(state, actorName, label, rolledActor) {
   const rolledAction = rolledActor?.actions?.find(action => action.label === label);
   if (!rolledAction?.proficiencySpikeApplied) return state;
@@ -84,12 +135,20 @@ export function playerAct(inputState, actionId, targetId) {
   const actor = base.getCurrentActor(inputState);
   if (!actor || actor.side !== 'ally') return inputState;
 
-  const rolledActor = rollJutsuCostVarianceForActor(actor);
+  const rolledActor = rollJutsuExecutionForActor(actor);
   const rolledState = replaceActor(inputState, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId);
-  let resolved = base.playerAct(rolledState, actionId, targetId);
-  const actualLabel = actualActionLabel(resolved.log, actor.name, requested?.label);
-  resolved = appendSpikeNotice(resolved, actor.name, actualLabel, rolledActor);
+
+  const trialResolved = base.playerAct(rolledState, actionId, targetId);
+  const actualLabel = actualActionLabel(trialResolved.log, actor.name, requested?.label);
+  const actualAction = rolledActor.actions?.find(action => action.label === actualLabel) || requested;
+  const impulse = impulseOccurred(trialResolved.log, actor.name);
+
+  if (actualAction?.proficiencyFailureApplied) {
+    return decorateCombatStateWithProficiency(failJutsuExecution(rolledState, actor.id, actualAction, impulse));
+  }
+
+  const resolved = appendSpikeNotice(trialResolved, actor.name, actualLabel, rolledActor);
   return decorateCombatStateWithProficiency(resolved);
 }
 
