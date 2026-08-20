@@ -19,7 +19,7 @@ import { applyMissionEncounterCombatResult } from './missionEncounter.js';
 import { applyRoutineEncounterCombatResult, ensureRoutineEncounterState } from './routineEncounter.js';
 import { ensureMissionObjectiveState } from './missionObjectives.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
-import { ensureRelationshipState } from './relationships.js';
+import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import './m3.css';
 import './m3-1.css';
@@ -58,7 +58,11 @@ function hydrateM3Run(run) {
       )
     )
   );
-  return ensureRelationshipState(ensureMissionObjectiveState(ensureRoutineEncounterState(hydrated)));
+  let withRelationships = ensureRelationshipState(ensureMissionObjectiveState(ensureRoutineEncounterState(hydrated)));
+  if (withRelationships.lastMissionReport?.finalized) {
+    withRelationships = applyMissionRelationshipReport(withRelationships, withRelationships.lastMissionReport);
+  }
+  return withRelationships;
 }
 
 function loadSavedRun() {
