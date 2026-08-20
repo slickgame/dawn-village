@@ -95,9 +95,11 @@ function weaponFamiliarityRows(student) {
   const knownLabels = student?.visible?.techniques || [];
 
   return keys.map(key => {
-    const fieldUses = Object.entries(usage).reduce((total, [label, count]) => {
+    const techniqueFieldUses = Object.entries(usage).reduce((total, [label, count]) => {
       return total + (techniqueByLabel(label)?.weaponSkill === key ? Number(count || 0) : 0);
     }, 0);
+    const telemetryUses = Number(student?.development?.fieldRecord?.weaponFamilies?.[key] || 0);
+    const fieldUses = Math.max(techniqueFieldUses, telemetryUses);
     const knownTechniques = knownLabels.filter(label => techniqueByLabel(label)?.weaponSkill === key).length;
     return {
       key,
@@ -179,6 +181,14 @@ export function buildStudentDevelopmentRecord(run, student) {
     timesKnockedOut: 0,
     ...(student?.development?.combatRecord || {})
   };
+  const fieldRecord = {
+    itemUses: 0,
+    tacticUses: 0,
+    analyzes: 0,
+    weaponArtsUses: 0,
+    weaponFamilies: {},
+    ...(student?.development?.fieldRecord || {})
+  };
   const castingRows = techniques.filter(row => row.cast?.handSigns > 0);
   const delayed = castingRows.filter(row => row.cast?.delaySteps > 0).length;
   const signless = techniques.filter(row => !row.cast || row.cast.handSigns <= 0).length;
@@ -191,6 +201,7 @@ export function buildStudentDevelopmentRecord(run, student) {
     partialTechniques: getTechniqueProgressRows(student),
     discoveries,
     combatRecord,
+    fieldRecord,
     equipment: describeLoadout(student?.equipmentLoadout || {}),
     familiarity: weaponFamiliarityRows(student),
     trainingHistory: recentTrainingRows(run, student),
