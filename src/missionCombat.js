@@ -1,4 +1,4 @@
-import { advanceEnemies, createCombat } from './combatTimeline.js';
+import { advanceEnemies, createCombat } from './combatRelationships.js';
 import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
 import { applyMissionResourcesToBattle } from './missionPersistence.js';
