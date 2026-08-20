@@ -8,6 +8,7 @@ import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
 import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
 import { applyCombatGrowth, ensureCombatGrowthState } from './combatGrowth.js';
+import { ensureHandSignGrowthState } from './handSignTimeline.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
@@ -15,16 +16,19 @@ import './m3-2d.css';
 import './m3-2f.css';
 import './m3-3a.css';
 import './m3-3b.css';
+import './m3-3c.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
 function hydrateM3Run(run) {
   if (!run) return null;
-  return ensureCombatGrowthState(
-    ensureBingoBookState(
-      ensurePrototypeVisuals(
-        ensureEquipmentState(
-          ensureRunDevelopment(run)
+  return ensureHandSignGrowthState(
+    ensureCombatGrowthState(
+      ensureBingoBookState(
+        ensurePrototypeVisuals(
+          ensureEquipmentState(
+            ensureRunDevelopment(run)
+          )
         )
       )
     )
@@ -119,7 +123,7 @@ export default function AppM3() {
         Equipment
       </button>
       <button className="m3-launcher" onClick={openCombat} type="button">
-        <span>M3.3B</span>
+        <span>M3.3C</span>
         Combat Test
       </button>
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
