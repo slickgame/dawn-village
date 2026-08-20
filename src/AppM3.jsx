@@ -11,6 +11,7 @@ import { ensureEquipmentState } from './equipment.js';
 import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
 import { applyCombatGrowth, ensureCombatGrowthState } from './combatGrowth.js';
 import { ensureMasteryTrainingState } from './masteryTraining.js';
+import { applyDevelopmentTelemetry, ensureDevelopmentTelemetryState } from './developmentTelemetry.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
@@ -26,12 +27,14 @@ const SAVE_KEY = 'dawn-village-m1-save';
 
 function hydrateM3Run(run) {
   if (!run) return null;
-  return ensureMasteryTrainingState(
-    ensureCombatGrowthState(
-      ensureBingoBookState(
-        ensurePrototypeVisuals(
-          ensureEquipmentState(
-            ensureRunDevelopment(run)
+  return ensureDevelopmentTelemetryState(
+    ensureMasteryTrainingState(
+      ensureCombatGrowthState(
+        ensureBingoBookState(
+          ensurePrototypeVisuals(
+            ensureEquipmentState(
+              ensureRunDevelopment(run)
+            )
           )
         )
       )
@@ -133,7 +136,8 @@ export default function AppM3() {
     if (!baseRun || !report) return null;
 
     const result = applyCombatGrowth(baseRun, report, { day: baseRun.day });
-    const updated = hydrateM3Run(result.run);
+    const withDevelopmentTelemetry = result.applied ? applyDevelopmentTelemetry(result.run, report) : result.run;
+    const updated = hydrateM3Run(withDevelopmentTelemetry);
     persistRun(updated);
     syncRunCopies(updated);
     if (result.applied) setM2Revision(value => value + 1);
