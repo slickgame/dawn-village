@@ -3,7 +3,7 @@ import {
   acknowledgeMissionReport,
   buildMissionReport,
   finalizeMission
-} from './missionPersistence.js';
+} from './missionRewardsM41a.js';
 
 function outcomeClass(outcome) {
   return String(outcome || 'Incomplete').toLowerCase();
@@ -21,6 +21,26 @@ function ResourceRow({ row }) {
       <div><small>Chakra</small><b>{row.chakraPercent}%</b></div>
       <div><small>Field supply</small><b>{supplies || 'No projectile stock'}</b></div>
     </div>
+  );
+}
+
+function RewardLedger({ report }) {
+  const reward = report.reward || {};
+  const ledger = reward.ledger;
+  if (!ledger) return null;
+  return (
+    <section className="m40d-report-section m41a-reward-ledger">
+      <div className="m40d-section-title"><div><p className="m40d-eyebrow">Reward Ledger</p><h2>Why the mission paid what it paid</h2></div><span>{reward.total.toLocaleString()} ryō total</span></div>
+      <div className="m41a-ledger-rows">
+        <div><span>Posted contract</span><b>{ledger.baseContract > 0 ? `+${ledger.baseContract.toLocaleString()}` : '0'} ryō</b></div>
+        {ledger.optionalObjectives.map(row => <div key={row.id} className={row.achieved ? 'earned' : 'missed'}><span>{row.label}</span><b>{row.achieved ? `+${row.bonus.toLocaleString()}` : 'Not earned'}{row.achieved ? ' ryō' : ''}</b></div>)}
+        {ledger.ordinaryEncounters > 0 && <div><span>Expected-threat encounters cleared ×{ledger.ordinaryEncounters}</span><b>+{ledger.ordinaryBonus.toLocaleString()} ryō</b></div>}
+        {ledger.dangerBonus > 0 && <div className="danger"><span>Unexpected threat compensation</span><b>+{ledger.dangerBonus.toLocaleString()} ryō</b></div>}
+        {ledger.withdrawalCompensation > 0 && <div className="danger"><span>Critical intelligence / responsible withdrawal</span><b>+{ledger.withdrawalCompensation.toLocaleString()} ryō</b></div>}
+        <div className="total"><span>Total payout</span><b>{ledger.total.toLocaleString()} ryō</b></div>
+      </div>
+      <small>A mission that escalates beyond Dawn’s briefing is not scored as if the Jonin simply failed to overpower an unexpected elite threat. Protecting the squad and returning critical intelligence can be the correct professional decision.</small>
+    </section>
   );
 }
 
@@ -49,7 +69,7 @@ export default function MissionReport({ run, onChange, onClose }) {
     <section className={`m40d-report ${outcomeClass(report.outcome)}`}>
       <header className="m40d-report-header">
         <div>
-          <p className="m40d-eyebrow">M4.0D · Mission Debrief</p>
+          <p className="m40d-eyebrow">M4.1A · Mission Debrief</p>
           <h1>{report.title}</h1>
           <p>{report.objective}</p>
         </div>
@@ -65,11 +85,18 @@ export default function MissionReport({ run, onChange, onClose }) {
         <div><span>Reputation</span><b>{report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</b></div>
       </div>
 
+      <RewardLedger report={report}/>
+
       {report.dangerous && <div className="m40d-danger-summary">
         <b>Mission escalation recorded.</b>
         <span>{report.dangerResult === 'victory' ? 'The squad defeated opposition beyond the original briefing.' : report.dangerResult === 'withdrawn' ? 'The Jonin withdrew the squad from opposition beyond the original briefing.' : report.dangerResult === 'defeat' ? 'The squad was overwhelmed after the mission escalated.' : 'Unexpected professional opposition was encountered.'}</span>
         {report.reward.dangerBonus > 0 && <small>Danger compensation: +{report.reward.dangerBonus.toLocaleString()} ryō</small>}
       </div>}
+
+      {report.ordinaryEncounters?.length > 0 && <section className="m40d-report-section">
+        <div className="m40d-section-title"><div><p className="m40d-eyebrow">Expected Threats</p><h2>Ordinary combat encounters</h2></div><span>{report.ordinaryEncounters.length}</span></div>
+        <div className="m41a-encounter-history">{report.ordinaryEncounters.map(entry => <div key={entry.id}><b>{entry.title}</b><span>{entry.result}</span><small>Round {entry.round}</small></div>)}</div>
+      </section>}
 
       <section className="m40d-report-section">
         <div className="m40d-section-title"><div><p className="m40d-eyebrow">Squad Condition</p><h2>Return state</h2></div><span>Permanent injury/death disabled</span></div>
@@ -88,7 +115,7 @@ export default function MissionReport({ run, onChange, onClose }) {
       {error && <p className="m40d-error">{error}</p>}
       <footer className="m40d-report-actions">
         {!finalized ? <>
-          <div><b>Debrief not yet filed.</b><span>Finalizing advances village time and applies reward, reputation, fatigue, teamwork, mission records, and field-development evidence.</span></div>
+          <div><b>Debrief not yet filed.</b><span>Finalizing advances village time and applies the payout ledger, reputation, fatigue, teamwork, mission records, and field-development evidence.</span></div>
           <button type="button" onClick={finalize}>File Mission Report</button>
         </> : <>
           <div><b>Mission record saved.</b><span>Day {report.completedDay} · {report.reward.total.toLocaleString()} ryō recorded · reputation {report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</span></div>
