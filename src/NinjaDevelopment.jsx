@@ -107,7 +107,12 @@ export default function NinjaDevelopment({ run, onClose }) {
               <Metric label="Technique Uses" value={record.combatRecord.techniqueUses}/>
               <Metric label="KOs" value={record.combatRecord.kos}/>
               <Metric label="Times KO'd" value={record.combatRecord.timesKnockedOut}/>
+              <Metric label="Weapon Arts" value={record.fieldRecord.weaponArtsUses}/>
+              <Metric label="Items Used" value={record.fieldRecord.itemUses}/>
+              <Metric label="Tactics Used" value={record.fieldRecord.tacticUses}/>
+              <Metric label="Analyze Actions" value={record.fieldRecord.analyzes}/>
             </div>
+            <p className="m33e-note">Specialization counters begin tracking with M3.3E; older completed battles still retain their existing battle / technique-use records.</p>
           </article>
         </section>
 
