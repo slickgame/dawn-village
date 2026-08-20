@@ -6,12 +6,19 @@ export const MISSION_ARCHETYPES = base.MISSION_ARCHETYPES;
 export const fieldUtilityTagsForTechnique = base.fieldUtilityTagsForTechnique;
 export const fieldUtilityProfileForRun = base.fieldUtilityProfileForRun;
 
+function decorateActiveMission(mission, run) {
+  if (!mission) return null;
+  if (mission.m41aVersion === 1) return mission;
+  if (mission.fieldState) {
+    return { ...mission, m41aVersion: 1, m41aLegacyRoute: true };
+  }
+  return decorateMissionForM41a(mission, run);
+}
+
 function decorateRun(runInput) {
   if (!runInput?.missions) return runInput;
   const board = (runInput.missions.board || []).map(mission => decorateMissionForM41a(mission, runInput));
-  const activeMission = runInput.missions.activeMission
-    ? decorateMissionForM41a(runInput.missions.activeMission, runInput)
-    : null;
+  const activeMission = decorateActiveMission(runInput.missions.activeMission, runInput);
   return {
     ...runInput,
     missions: {
