@@ -1,4 +1,4 @@
-import { advanceEnemies, getCurrentActor, playerAct } from './combat.js';
+import { completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
 
 export const TACTIC_ACTIONS = [
@@ -144,12 +144,13 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
     }
   }
 
-  const advanced = advanceEnemies({
+  const stepped = {
     ...state,
     combatants: nextCombatants,
     log: [...state.log, ...logs].slice(-18),
     turnIndex: state.turnIndex + 1
-  });
+  };
+  const advanced = completeManualTurn(state, stepped);
 
   return { state: advanced, analysis };
 }
