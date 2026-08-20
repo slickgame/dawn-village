@@ -13,9 +13,10 @@ import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
 import { applyCombatGrowth, ensureCombatGrowthState } from './combatGrowth.js';
 import { ensureMasteryTrainingState } from './masteryTraining.js';
 import { applyDevelopmentTelemetry, ensureDevelopmentTelemetryState } from './developmentTelemetry.js';
-import { ensureMissionState } from './missionGeneration.js';
+import { ensureMissionState } from './missionGenerationM41a.js';
 import { applyMissionEncounterCombatResult } from './missionEncounter.js';
-import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
+import { applyOrdinaryEncounterCombatResult } from './ordinaryEncounter.js';
+import { updateMissionResourcesFromCombatReport } from './missionRewardsM41a.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
@@ -30,6 +31,7 @@ import './m4-0a.css';
 import './m4-0b.css';
 import './m4-0c.css';
 import './m4-0d.css';
+import './m4-1a.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
@@ -162,9 +164,12 @@ export default function AppM3() {
     const withMissionResources = report.missionEncounterId
       ? updateMissionResourcesFromCombatReport(withDevelopmentTelemetry, report)
       : withDevelopmentTelemetry;
-    const withMissionResult = report.missionEncounterId
+    const withDangerousResult = report.missionEncounterId
       ? applyMissionEncounterCombatResult(withMissionResources, report)
       : withMissionResources;
+    const withMissionResult = report.missionEncounterId
+      ? applyOrdinaryEncounterCombatResult(withDangerousResult, report)
+      : withDangerousResult;
     const updated = hydrateM3Run(withMissionResult);
     persistRun(updated); syncRunCopies(updated);
     if (result.applied) setM2Revision(value => value + 1);
@@ -174,7 +179,7 @@ export default function AppM3() {
   return (
     <>
       <AppM2 key={m2Revision} />
-      <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.0D</span>Mission Board</button>
+      <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.1A</span>Mission Board</button>
       <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button"><span>M3.2F</span>Bingo Book</button>
       <button className="m32d-launcher" onClick={openEquipment} type="button"><span>M3.2D</span>Equipment</button>
       <button className="m33d-training-launcher" onClick={openMasteryTraining} type="button"><span>M3.3D</span>Mastery Training</button>
