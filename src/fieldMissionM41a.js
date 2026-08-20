@@ -14,12 +14,60 @@ function branchScenario() {
   };
 }
 
+function proceduralObjectiveScenario(mission) {
+  if (mission.archetype === 'capture') return {
+    id: 'objective-capture', title: 'Target Area',
+    text: 'The target should be somewhere in the immediate area. The squad must locate and contain them without allowing a clean escape.',
+    baseline: { label: 'Close the area methodically', detail: 'Advance in formation and search for the target.', time: 1, intel: 1, readiness: 1 },
+    utility: [
+      { tag: 'tracking', label: 'Follow the target’s movement', detail: 'Use physical evidence to narrow the escape route.', time: 1, intel: 3, readiness: 2 },
+      { tag: 'sensing', label: 'Sweep for the target', detail: 'Search for chakra signatures before the squad reveals its position.', time: 0, intel: 3, readiness: 2 },
+      { tag: 'infiltration', label: 'Observe before closing in', detail: 'Find the target without advertising the squad’s approach.', time: 1, intel: 2, readiness: 3 }
+    ]
+  };
+  if (mission.archetype === 'reconnaissance') return {
+    id: 'objective-recon', title: 'Observation Zone',
+    text: 'The squad reaches the area Dawn needs surveyed. Learning what is happening matters more than announcing a shinobi presence.',
+    baseline: { label: 'Observe from cover', detail: 'Record movement and visible activity without entering deeper than necessary.', time: 2, intel: 3, readiness: 0 },
+    utility: [
+      { tag: 'sensing', label: 'Map chakra activity', detail: 'Use sensory skill to estimate hidden movement beyond sightlines.', time: 0, intel: 4, readiness: 1 },
+      { tag: 'scouting', label: 'Extend the observation net', detail: 'Use a clone, summon, or scout to watch multiple approaches.', time: 1, intel: 4, readiness: 1 },
+      { tag: 'infiltration', label: 'Move closer unseen', detail: 'Trade a little time for more precise intelligence without open contact.', time: 1, intel: 4, readiness: 2 }
+    ]
+  };
+  if (mission.archetype === 'protection') return {
+    id: 'objective-protection', title: 'Worksite Security',
+    text: 'The civilians begin the job that brought the squad here. The Jonin must make the area safe enough for them to finish.',
+    baseline: { label: 'Establish a visible perimeter', detail: 'Place the Genin where they can watch the main approaches.', time: 1, intel: 0, readiness: 2 },
+    utility: [
+      { tag: 'sensing', label: 'Maintain an early-warning sweep', detail: 'Watch beyond the visible perimeter for approaching chakra.', time: 0, intel: 2, readiness: 3 },
+      { tag: 'traps', label: 'Set controlled warning lines', detail: 'Use ninja tools to make hidden approaches harder to exploit.', time: 1, intel: 0, readiness: 3 },
+      { tag: 'fortification', label: 'Reinforce safe positions', detail: 'Use terrain techniques to improve civilian cover and squad fallback points.', time: 1, intel: 0, readiness: 3 }
+    ]
+  };
+  if (mission.archetype === 'recovery') return {
+    id: 'objective-recovery', title: 'Recovery Area',
+    text: 'The missing material should be nearby, but the area has been disturbed enough that a simple visual search may miss what matters.',
+    baseline: { label: 'Search the area by hand', detail: 'Divide the site into sectors and conduct a conventional recovery search.', time: 2, intel: 2, readiness: 0 },
+    utility: [
+      { tag: 'tracking', label: 'Reconstruct who moved through here', detail: 'Use tracks and disturbed ground to find where the missing material went.', time: 1, intel: 4, readiness: 1 },
+      { tag: 'sensing', label: 'Check for concealed chakra or seals', detail: 'Search for hidden people, traps, or chakra-bearing objects.', time: 0, intel: 4, readiness: 1 },
+      { tag: 'sealing', label: 'Secure recovered material', detail: 'Use sealing skill to safely contain anything dangerous or sensitive.', time: 1, intel: 2, readiness: 2 }
+    ]
+  };
+  return null;
+}
+
 function applyProceduralScenarios(runInput) {
   const mission = runInput?.missions?.activeMission;
   const state = mission?.fieldState;
   if (!mission || !state) return runInput;
   const nodes = state.nodes.map(node => {
     if (node.type === 'branch-choice') return { ...node, scenario: branchScenario() };
+    if (node.type === 'objective') {
+      const objectiveScenario = proceduralObjectiveScenario(mission);
+      if (objectiveScenario) return { ...node, scenario: objectiveScenario };
+    }
     const scenario = scenarioForProceduralNode(mission, node);
     return scenario ? { ...node, scenario } : node;
   });
