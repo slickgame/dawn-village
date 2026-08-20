@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import MissionField from './MissionField.jsx';
+import MissionReport from './MissionReport.jsx';
 import {
   acceptMission,
   ensureMissionState,
@@ -7,6 +8,7 @@ import {
   releaseAcceptedMission
 } from './missionGeneration.js';
 import { startMissionField } from './fieldMission.js';
+import { initializeMissionResources } from './missionPersistence.js';
 
 function rankClass(rank) {
   return `m40a-rank m40a-rank-${String(rank || 'D').toLowerCase()}`;
@@ -83,7 +85,7 @@ function ActiveMission({ mission, onRelease, onDeploy }) {
   return (
     <section className="m40a-active">
       <header><div><p className="m40a-eyebrow">Active Assignment</p><h1>{mission.title}</h1><p>{mission.objective}</p></div><span className={rankClass(mission.rank)}>{mission.rank}-RANK</span></header>
-      <div className="m40a-active-banner"><b>Mission accepted.</b><span>Review the route, then deploy the squad. Field choices can use sensory arts, utility ninjutsu, Genjutsu, tools, and other documented capabilities.</span></div>
+      <div className="m40a-active-banner"><b>Mission accepted.</b><span>Review the route, then deploy the squad. Once deployed, HP, Chakra, carried items, and projectile stock become mission resources and do not reset between field encounters.</span></div>
       <RoutePreview mission={mission}/>
       <div className="m40a-active-grid"><div><span>Accepted</span><b>Day {mission.acceptedDay}</b></div><div><span>Destination</span><b>{mission.destination}</b></div><div><span>Terrain</span><b>{mission.terrain}</b></div><div><span>Reward</span><b>{mission.reward.toLocaleString()} ryō</b></div></div>
       <div className="m40a-hidden-rule"><b>Incomplete intelligence is intentional.</b> The player sees the posted rank and briefing—not the mission generator's hidden threat truth.</div>
@@ -97,6 +99,11 @@ export default function MissionBoard({ run: runInput, onChange, onClose, onOpenC
   const [selectedId, setSelectedId] = useState(run?.missions?.board?.[0]?.id || null);
   const [error, setError] = useState('');
   if (!run) return null;
+
+  if (!run.missions.activeMission && run.lastMissionReport && !run.lastMissionReport.acknowledged) {
+    return <div className="m40a-backdrop"><main className="m40a-shell"><MissionReport run={run} onChange={onChange} onClose={onClose}/></main></div>;
+  }
+
   const selected = run.missions.board.find(mission => mission.id === selectedId) || run.missions.board[0];
   const utility = fieldUtilityProfileForRun(run);
 
@@ -109,14 +116,15 @@ export default function MissionBoard({ run: runInput, onChange, onClose, onOpenC
   const handleDeploy = () => {
     const result = startMissionField(run);
     if (!result.ok) { setError(result.reason || 'Unable to deploy squad.'); return; }
-    setError(''); onChange?.(result.run);
+    setError('');
+    onChange?.(initializeMissionResources(result.run));
   };
 
   return (
     <div className="m40a-backdrop"><main className="m40a-shell">
-      <header className="m40a-header"><div><p className="m40a-eyebrow">M4.0C · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from incomplete intelligence, navigate with field techniques, and be ready for the rare mission that becomes far more dangerous than its posting.</p></div><button className="m40a-close" type="button" onClick={onClose}>×</button></header>
+      <header className="m40a-header"><div><p className="m40a-eyebrow">M4.0D · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from incomplete intelligence, use field techniques to navigate them, and bring the squad home with enough resources to finish the job.</p></div><button className="m40a-close" type="button" onClick={onClose}>×</button></header>
       {run.missions.activeMission?.fieldState ? <MissionField run={run} onChange={onChange} onClose={onClose} onOpenCombat={onOpenCombat}/> : run.missions.activeMission ? <ActiveMission mission={run.missions.activeMission} onRelease={handleRelease} onDeploy={handleDeploy}/> : <>
-        <section className="m40a-board-summary"><div><span>Village Day</span><b>{run.day}</b></div><div><span>Available Missions</span><b>{run.missions.board.length}</b></div><div><span>Jonin Specialty</span><b>{run.jonin?.specialty || 'Generalist'}</b></div><div><span>Board Cycle</span><b>{run.missions.boardCycle + 1}</b></div></section>
+        <section className="m40a-board-summary"><div><span>Village Day</span><b>{run.day}</b></div><div><span>Available Missions</span><b>{run.missions.board.length}</b></div><div><span>Jonin Specialty</span><b>{run.jonin?.specialty || 'Generalist'}</b></div><div><span>Reputation</span><b>{run.reputation || 0}</b></div></section>
         <p className="m40a-board-note">The board remains stable for the current village day. New postings are generated as time advances, preventing free rerolls for hidden danger.</p>
         <div className="m40a-layout"><aside className="m40a-list">{run.missions.board.map(mission => <MissionCard key={mission.id} mission={mission} selected={mission.id === selected?.id} onSelect={() => { setSelectedId(mission.id); setError(''); }}/>)}</aside>{selected && <Briefing mission={selected} utility={utility} onAccept={handleAccept} acceptingError={error}/>}</div>
       </>}
