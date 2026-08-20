@@ -3,21 +3,14 @@ import { createCombat } from './combatTimeline.js';
 const MAX_MISSION_HISTORY = 30;
 const REP_BY_RANK = { D: 1, C: 2, B: 4, A: 7, S: 12 };
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function copySupplies(value) {
-  return Object.fromEntries(Object.entries(value || {}).map(([key, amount]) => [key, Number(amount || 0)]));
-}
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+function copySupplies(value) { return Object.fromEntries(Object.entries(value || {}).map(([key, amount]) => [key, Number(amount || 0)])); }
 
 function resourceFromActor(actor) {
   return {
-    hp: Math.max(0, Number(actor.hp || 0)),
-    maxHp: Math.max(1, Number(actor.maxHp || 1)),
+    hp: Math.max(0, Number(actor.hp || 0)), maxHp: Math.max(1, Number(actor.maxHp || 1)),
     hpRatio: clamp(Number(actor.hp || 0) / Math.max(1, Number(actor.maxHp || 1)), 0, 1),
-    chakra: Math.max(0, Number(actor.chakra || 0)),
-    maxChakra: Math.max(1, Number(actor.maxChakra || 1)),
+    chakra: Math.max(0, Number(actor.chakra || 0)), maxChakra: Math.max(1, Number(actor.maxChakra || 1)),
     chakraRatio: clamp(Number(actor.chakra || 0) / Math.max(1, Number(actor.maxChakra || 1)), 0, 1),
     supplies: copySupplies(actor.supplies)
   };
@@ -28,25 +21,15 @@ function makeInitialResources(run) {
   const allies = battle.combatants.filter(actor => actor.side === 'ally');
   return {
     allies: Object.fromEntries(allies.map(actor => [actor.id, resourceFromActor(actor)])),
-    inventory: { ...(battle.inventory || {}) },
-    encountersCompleted: 0,
-    initializedDay: run.day || 1,
-    lastCombatReportId: null
+    inventory: { ...(battle.inventory || {}) }, encountersCompleted: 0,
+    initializedDay: run.day || 1, lastCombatReportId: null
   };
 }
 
 export function initializeMissionResources(runInput) {
   const mission = runInput?.missions?.activeMission;
-  if (!mission) return runInput;
-  if (mission.resources) return runInput;
-  const resources = makeInitialResources(runInput);
-  return {
-    ...runInput,
-    missions: {
-      ...runInput.missions,
-      activeMission: { ...mission, resources }
-    }
-  };
+  if (!mission || mission.resources) return runInput;
+  return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, resources: makeInitialResources(runInput) } } };
 }
 
 export function applyMissionResourcesToBattle(run, battleInput) {
@@ -64,53 +47,30 @@ export function applyMissionResourcesToBattle(run, battleInput) {
       reservedChakra: 0
     };
   });
-  return {
-    ...battleInput,
-    combatants,
-    inventory: { ...(resources.inventory || battleInput.inventory || {}) }
-  };
+  return { ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } };
 }
 
 export function updateMissionResourcesFromCombatReport(runInput, report) {
   const mission = runInput?.missions?.activeMission;
   const ending = report?.endingState;
-  if (!mission?.resources || !ending) return runInput;
-  if (mission.resources.lastCombatReportId === report.id) return runInput;
-
+  if (!mission?.resources || !ending || mission.resources.lastCombatReportId === report.id) return runInput;
   const allies = { ...mission.resources.allies };
-  for (const actor of ending.allies || []) {
-    allies[actor.id] = resourceFromActor(actor);
-  }
+  for (const actor of ending.allies || []) allies[actor.id] = resourceFromActor(actor);
   const resources = {
-    ...mission.resources,
-    allies,
-    inventory: { ...(ending.inventory || mission.resources.inventory || {}) },
-    encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1,
-    lastCombatReportId: report.id
+    ...mission.resources, allies, inventory: { ...(ending.inventory || mission.resources.inventory || {}) },
+    encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id
   };
-  return {
-    ...runInput,
-    missions: { ...runInput.missions, activeMission: { ...mission, resources } }
-  };
+  return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, resources } } };
 }
 
 export function missionResourceRows(run) {
-  const mission = run?.missions?.activeMission;
-  const resources = mission?.resources;
+  const resources = run?.missions?.activeMission?.resources;
   if (!resources) return [];
-  const names = new Map([
-    ['player-jonin', 'Player Jonin'],
-    ...(run.squad || []).map(student => [student.id, student.name])
-  ]);
+  const names = new Map([['player-jonin', 'Player Jonin'], ...(run.squad || []).map(student => [student.id, student.name])]);
   return Object.entries(resources.allies || {}).map(([id, entry]) => ({
-    id,
-    name: names.get(id) || id,
-    hp: Math.round(entry.hp),
-    maxHp: Math.round(entry.maxHp),
-    hpPercent: Math.round(Number(entry.hpRatio || 0) * 100),
-    chakra: Math.round(entry.chakra),
-    maxChakra: Math.round(entry.maxChakra),
-    chakraPercent: Math.round(Number(entry.chakraRatio || 0) * 100),
+    id, name: names.get(id) || id,
+    hp: Math.round(entry.hp), maxHp: Math.round(entry.maxHp), hpPercent: Math.round(Number(entry.hpRatio || 0) * 100),
+    chakra: Math.round(entry.chakra), maxChakra: Math.round(entry.maxChakra), chakraPercent: Math.round(Number(entry.chakraRatio || 0) * 100),
     supplies: copySupplies(entry.supplies)
   }));
 }
@@ -124,17 +84,11 @@ function missionOutcome(mission) {
 }
 
 function routeContributions(mission) {
-  return (mission?.fieldState?.nodes || [])
-    .filter(node => node.resolved && node.outcome?.source)
-    .map(node => ({
-      node: node.scenario?.title || node.label,
-      actorId: node.outcome.source.actorId,
-      actorName: node.outcome.source.actorName,
-      source: node.outcome.source.source,
-      capability: node.outcome.requirement,
-      intel: Number(node.outcome.intel || 0),
-      readiness: Number(node.outcome.readiness || 0)
-    }));
+  return (mission?.fieldState?.nodes || []).filter(node => node.resolved && node.outcome?.source).map(node => ({
+    node: node.scenario?.title || node.label, actorId: node.outcome.source.actorId, actorName: node.outcome.source.actorName,
+    source: node.outcome.source.source, capability: node.outcome.requirement,
+    intel: Number(node.outcome.intel || 0), readiness: Number(node.outcome.readiness || 0)
+  }));
 }
 
 function elapsedDays(mission) {
@@ -147,23 +101,14 @@ function elapsedDays(mission) {
 }
 
 function resourceConditionRows(run) {
-  return missionResourceRows(run).map(row => ({
-    ...row,
-    condition: row.hpPercent <= 0 ? 'Knocked out' : row.hpPercent < 25 ? 'Severely battered' : row.hpPercent < 55 ? 'Injured / exhausted' : row.hpPercent < 80 ? 'Worn down' : 'Stable'
-  }));
+  return missionResourceRows(run).map(row => ({ ...row, condition: row.hpPercent <= 0 ? 'Knocked out' : row.hpPercent < 25 ? 'Severely battered' : row.hpPercent < 55 ? 'Injured / exhausted' : row.hpPercent < 80 ? 'Worn down' : 'Stable' }));
 }
 
 function injuryNotes(rows) {
-  return rows
-    .filter(row => row.hpPercent < 55)
-    .map(row => ({
-      actorId: row.id,
-      actorName: row.name,
-      condition: row.condition,
-      note: row.hpPercent <= 0
-        ? 'Was knocked out during the mission. Permanent injury/death remains disabled for this prototype.'
-        : 'Returned in poor condition. This is recorded as injury groundwork, but no permanent injury is applied yet.'
-    }));
+  return rows.filter(row => row.hpPercent < 55).map(row => ({
+    actorId: row.id, actorName: row.name, condition: row.condition,
+    note: row.hpPercent <= 0 ? 'Was knocked out during the mission. Permanent injury/death remains disabled for this prototype.' : 'Returned in poor condition. This is recorded as injury groundwork, but no permanent injury is applied yet.'
+  }));
 }
 
 function rewardFor(mission, outcome) {
@@ -178,51 +123,33 @@ function reputationFor(mission, outcome) {
   const base = REP_BY_RANK[mission?.rank] || 1;
   if (outcome === 'Success') return base + (mission?.encounterState?.result === 'victory' || mission?.encounterState?.status === 'cleared' ? 1 : 0);
   if (outcome === 'Retreated' && mission?.hidden?.escalation?.active) return 0;
-  if (outcome === 'Retreated') return -1;
-  if (outcome === 'Failed') return -1;
+  if (outcome === 'Retreated' || outcome === 'Failed') return -1;
   return 0;
 }
 
 export function buildMissionReport(run) {
   const mission = run?.missions?.activeMission;
-  if (!mission) return run?.missions?.lastReport || null;
+  if (!mission) return run?.lastMissionReport || null;
   const outcome = missionOutcome(mission);
   const contributions = routeContributions(mission);
   const conditions = resourceConditionRows(run);
   const rewards = rewardFor(mission, outcome);
-  const reputationChange = reputationFor(mission, outcome);
   const elapsed = elapsedDays(mission);
   const dangerous = !!mission?.encounterState || !!mission?.hidden?.escalation?.active;
   return {
-    id: `report-${mission.id}`,
-    missionId: mission.id,
-    title: mission.title,
-    postedRank: mission.rank,
-    archetype: mission.archetypeLabel,
-    objective: mission.objective,
-    outcome,
-    acceptedDay: mission.acceptedDay,
-    completedDay: Number(run.day || 1) + elapsed,
-    elapsedDays: elapsed,
-    reward: rewards,
-    reputationChange,
-    dangerous,
+    id: `report-${mission.id}`, missionId: mission.id, title: mission.title, postedRank: mission.rank,
+    archetype: mission.archetypeLabel, objective: mission.objective, outcome,
+    acceptedDay: mission.acceptedDay, completedDay: Number(run.day || 1) + elapsed, elapsedDays: elapsed,
+    reward: rewards, reputationChange: reputationFor(mission, outcome), dangerous,
     dangerResult: mission?.encounterState?.result || null,
-    intel: Number(mission?.fieldState?.intel || 0),
-    readiness: Number(mission?.fieldState?.readiness || 0),
-    warnings: [...(mission?.fieldState?.warnings || [])],
-    contributions,
-    resources: conditions,
-    injuryNotes: injuryNotes(conditions),
-    encountersCompleted: Number(mission?.resources?.encountersCompleted || 0),
-    finalized: false,
-    acknowledged: false
+    intel: Number(mission?.fieldState?.intel || 0), readiness: Number(mission?.fieldState?.readiness || 0),
+    warnings: [...(mission?.fieldState?.warnings || [])], contributions, resources: conditions,
+    injuryNotes: injuryNotes(conditions), encountersCompleted: Number(mission?.resources?.encountersCompleted || 0),
+    finalized: false, acknowledged: false
   };
 }
 
-function prettyCapability(tag) {
-  return String(tag || 'Field').split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-}
+function prettyCapability(tag) { return String(tag || 'Field').split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '); }
 
 function applyFieldEvidence(studentInput, contributions) {
   let student = studentInput;
@@ -232,17 +159,12 @@ function applyFieldEvidence(studentInput, contributions) {
     const evidence = previousEvidence + 1;
     const old = student.development?.discoveries?.[key];
     const status = evidence >= 3 ? 'Confirmed' : 'Suspected';
-    const discovery = {
-      label: `${prettyCapability(entry.capability)} Field Application`,
-      status: old?.status === 'Confirmed' ? 'Confirmed' : status,
-      read: 'Capable'
-    };
     student = {
       ...student,
       development: {
         ...student.development,
         fieldEvidence: { ...(student.development?.fieldEvidence || {}), [entry.capability]: evidence },
-        discoveries: { ...(student.development?.discoveries || {}), [key]: discovery }
+        discoveries: { ...(student.development?.discoveries || {}), [key]: { label: `${prettyCapability(entry.capability)} Field Application`, status: old?.status === 'Confirmed' ? 'Confirmed' : status, read: 'Capable' } }
       }
     };
   }
@@ -250,17 +172,11 @@ function applyFieldEvidence(studentInput, contributions) {
 }
 
 function missionRecord(record, outcome, dangerous, utilityCount) {
-  const current = {
-    missions: 0, successes: 0, retreats: 0, failures: 0, dangerousMissions: 0, utilityContributions: 0,
-    ...(record || {})
-  };
+  const current = { missions: 0, successes: 0, retreats: 0, failures: 0, dangerousMissions: 0, utilityContributions: 0, ...(record || {}) };
   return {
-    missions: current.missions + 1,
-    successes: current.successes + (outcome === 'Success' ? 1 : 0),
-    retreats: current.retreats + (outcome === 'Retreated' ? 1 : 0),
-    failures: current.failures + (outcome === 'Failed' ? 1 : 0),
-    dangerousMissions: current.dangerousMissions + (dangerous ? 1 : 0),
-    utilityContributions: current.utilityContributions + utilityCount
+    missions: current.missions + 1, successes: current.successes + (outcome === 'Success' ? 1 : 0),
+    retreats: current.retreats + (outcome === 'Retreated' ? 1 : 0), failures: current.failures + (outcome === 'Failed' ? 1 : 0),
+    dangerousMissions: current.dangerousMissions + (dangerous ? 1 : 0), utilityContributions: current.utilityContributions + utilityCount
   };
 }
 
@@ -281,11 +197,7 @@ export function finalizeMission(runInput) {
         ...student.development,
         fatigue: clamp(Number(student.development?.fatigue || 0) + fatigueGain, 0, 100),
         missionRecord: missionRecord(student.development?.missionRecord, report.outcome, report.dangerous, contributionCounts[student.id] || 0),
-        history: [...(student.development?.history || []), {
-          type: 'Mission', day: report.completedDay, mission: report.title, outcome: report.outcome,
-          utilityContributions: contributionCounts[student.id] || 0,
-          condition: condition?.condition || 'Stable'
-        }].slice(-20)
+        history: [...(student.development?.history || []), { type: 'Mission', day: report.completedDay, mission: report.title, outcome: report.outcome, utilityContributions: contributionCounts[student.id] || 0, condition: condition?.condition || 'Stable' }].slice(-20)
       }
     };
     next = applyFieldEvidence(next, report.contributions);
@@ -294,18 +206,11 @@ export function finalizeMission(runInput) {
 
   const joninUtility = report.contributions.filter(entry => entry.actorId === 'player-jonin').length;
   const finalizedReport = { ...report, finalized: true };
+  const previousTotals = runInput.missionTotals || {};
   const missions = {
     ...runInput.missions,
     activeMission: null,
-    history: [...(runInput.missions?.history || []), finalizedReport].slice(-MAX_MISSION_HISTORY),
-    lastReport: finalizedReport,
-    totals: {
-      completed: Number(runInput.missions?.totals?.completed || 0) + 1,
-      successes: Number(runInput.missions?.totals?.successes || 0) + (report.outcome === 'Success' ? 1 : 0),
-      retreats: Number(runInput.missions?.totals?.retreats || 0) + (report.outcome === 'Retreated' ? 1 : 0),
-      failures: Number(runInput.missions?.totals?.failures || 0) + (report.outcome === 'Failed' ? 1 : 0),
-      dangerous: Number(runInput.missions?.totals?.dangerous || 0) + (report.dangerous ? 1 : 0)
-    }
+    history: [...(runInput.missions?.history || []), finalizedReport].slice(-MAX_MISSION_HISTORY)
   };
   const run = {
     ...runInput,
@@ -313,24 +218,22 @@ export function finalizeMission(runInput) {
     ryo: Number(runInput.ryo || 0) + report.reward.total,
     reputation: Number(runInput.reputation || 0) + report.reputationChange,
     teamwork: Number(runInput.teamwork || 0) + (report.outcome === 'Success' ? (report.dangerous ? 2 : 1) : 0),
-    jonin: {
-      ...runInput.jonin,
-      missionRecord: missionRecord(runInput.jonin?.missionRecord, report.outcome, report.dangerous, joninUtility)
-    },
+    jonin: { ...runInput.jonin, missionRecord: missionRecord(runInput.jonin?.missionRecord, report.outcome, report.dangerous, joninUtility) },
     squad,
-    missions
+    missions,
+    lastMissionReport: finalizedReport,
+    missionTotals: {
+      completed: Number(previousTotals.completed || 0) + 1,
+      successes: Number(previousTotals.successes || 0) + (report.outcome === 'Success' ? 1 : 0),
+      retreats: Number(previousTotals.retreats || 0) + (report.outcome === 'Retreated' ? 1 : 0),
+      failures: Number(previousTotals.failures || 0) + (report.outcome === 'Failed' ? 1 : 0),
+      dangerous: Number(previousTotals.dangerous || 0) + (report.dangerous ? 1 : 0)
+    }
   };
   return { run, ok: true, report: finalizedReport };
 }
 
 export function acknowledgeMissionReport(runInput) {
-  const report = runInput?.missions?.lastReport;
-  if (!report) return runInput;
-  return {
-    ...runInput,
-    missions: {
-      ...runInput.missions,
-      lastReport: { ...report, acknowledged: true }
-    }
-  };
+  if (!runInput?.lastMissionReport) return runInput;
+  return { ...runInput, lastMissionReport: { ...runInput.lastMissionReport, acknowledged: true } };
 }
