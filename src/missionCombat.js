@@ -1,0 +1,93 @@
+import { advanceEnemies, createCombat } from './combatTimeline.js';
+
+function initiative(actor) {
+  return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
+}
+
+function rebuildOrder(combatants) {
+  return [...combatants]
+    .filter(actor => actor.hp > 0)
+    .sort((a, b) => initiative(b) - initiative(a) || a.id.localeCompare(b.id))
+    .map(actor => actor.id);
+}
+
+function scaleJonin(actor) {
+  const stats = Object.fromEntries(Object.entries(actor.stats || {}).map(([key, value]) => [key, Math.min(110, Math.round(Number(value || 0) * 1.08 + 5))]));
+  const disciplines = Object.fromEntries(Object.entries(actor.disciplines || {}).map(([key, value]) => [key, Math.min(110, Math.round(Number(value || 0) * 1.06 + 4))]));
+  const maxHp = Math.round(actor.maxHp * 1.18);
+  const maxChakra = Math.round(actor.maxChakra * 1.22);
+  return {
+    ...actor,
+    stats,
+    disciplines,
+    tool: Math.min(105, Math.round(Number(actor.tool || 70) * 1.08)),
+    maxHp,
+    hp: maxHp,
+    maxChakra,
+    chakra: maxChakra,
+    missionLead: true
+  };
+}
+
+function applyPreparation(actor, preparation) {
+  if (actor.side !== 'ally') return actor;
+  if (preparation === 'defensive-formation') return { ...actor, guarding: true };
+  if (preparation === 'failed-withdrawal') return actor.kind === 'genin' ? { ...actor, weakened: Math.max(1, actor.weakened || 0), weakenedLabel: 'Exposed' } : actor;
+  if (preparation === 'jonin-lead' && actor.kind === 'jonin') return { ...actor, guarding: true };
+  return actor;
+}
+
+function enemyFromTemplate(actor, template, index) {
+  if (!template) return actor;
+  const stats = { ...(template.stats || actor.stats) };
+  const disciplines = { ...(template.disciplines || actor.disciplines) };
+  const hpBase = Math.round(62 + Number(stats.Vitality || 50) * 1.55);
+  const chakraBase = Math.round(20 + Number(stats.Chakra || 50) * 0.95);
+  const maxHp = Math.round(hpBase * Number(template.hpMultiplier || 1));
+  const maxChakra = Math.round(chakraBase * Number(template.chakraMultiplier || 1));
+  return {
+    ...actor,
+    id: template.id || `mission-enemy-${index}`,
+    name: template.name || actor.name,
+    role: template.role || actor.role,
+    stats,
+    disciplines,
+    tool: Number(template.tool || actor.tool || 50),
+    affinity: template.affinity || actor.affinity,
+    affinityKnown: false,
+    maxHp,
+    hp: maxHp,
+    maxChakra,
+    chakra: maxChakra,
+    elite: !!template.elite,
+    missionEnemy: true
+  };
+}
+
+export function createMissionCombat(run, encounterSpec) {
+  const base = createCombat(run);
+  if (!encounterSpec) return base;
+  const allies = base.combatants.filter(actor => actor.side === 'ally').map(actor => {
+    const scaled = encounterSpec.powerGap === 'jonin-lead' && actor.kind === 'jonin' ? scaleJonin(actor) : actor;
+    return applyPreparation(scaled, encounterSpec.preparation);
+  });
+  const baseEnemies = base.combatants.filter(actor => actor.side === 'enemy');
+  const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || encounterSpec.enemies?.length || baseEnemies.length)));
+  const enemies = baseEnemies.slice(0, count).map((actor, index) => enemyFromTemplate(actor, encounterSpec.enemies?.[index], index));
+  const combatants = [...allies, ...enemies];
+  const order = rebuildOrder(combatants);
+  return {
+    ...base,
+    combatants,
+    order,
+    turnIndex: 0,
+    round: 1,
+    winner: null,
+    missionEncounter: { id: encounterSpec.id, missionId: encounterSpec.missionId, dangerous: !!encounterSpec.dangerous, trueThreatRank: encounterSpec.trueThreatRank },
+    log: [...(encounterSpec.initialLog || ['A dangerous mission encounter begins.'])]
+  };
+}
+
+export function restartMissionCombat(run, encounterSpec) {
+  return advanceEnemies(createMissionCombat(run, encounterSpec));
+}
