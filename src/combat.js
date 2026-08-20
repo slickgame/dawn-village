@@ -4,6 +4,7 @@ import { restartMissionCombat } from './missionCombat.js';
 export * from './combatTimeline.js';
 
 export function restartCombat(run) {
-  const spec = run?.missions?.activeMission?.encounterState?.spec || null;
+  const encounter = run?.missions?.activeMission?.encounterState;
+  const spec = encounter?.status === 'combat' ? encounter.spec : null;
   return spec ? restartMissionCombat(run, spec) : restartTimelineCombat(run);
 }

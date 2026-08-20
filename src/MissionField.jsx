@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import DangerousEncounter from './DangerousEncounter.jsx';
+import MissionReport from './MissionReport.jsx';
 import {
   currentFieldNode,
   fieldChoicesForCurrentNode,
   resolveFieldChoice
-} from './fieldMission.js';
+} from './fieldMissionM4d.js';
 import { checkForDangerousEncounter } from './missionEncounter.js';
+import { missionResourceRows } from './missionPersistence.js';
 
 function RouteStrip({ mission }) {
   const current = mission.fieldState?.currentNodeIndex || 0;
@@ -32,8 +34,33 @@ function ChoiceCard({ choice, onChoose }) {
         {choice.requirement && <span>{choice.requirement.replaceAll('-', ' ')}</span>}
       </div>
       <p>{choice.detail}</p>
-      {choice.source ? <small>Available via {choice.source.actorName} · {choice.source.source}</small> : choice.requirement ? <small>Requires documented {choice.requirement.replaceAll('-', ' ')} capability</small> : <small>Standard field option</small>}
+      {choice.source ? <small>{choice.unavailableReason || `Available via ${choice.source.actorName} · ${choice.source.source}${choice.fieldChakraCost ? ` · ${choice.fieldChakraCost} Chakra` : ''}`}</small> : choice.requirement ? <small>Requires documented {choice.requirement.replaceAll('-', ' ')} capability</small> : <small>Standard field option</small>}
     </button>
+  );
+}
+
+function MissionResources({ run }) {
+  const mission = run?.missions?.activeMission;
+  const rows = missionResourceRows(run);
+  const inventory = mission?.resources?.inventory || {};
+  const itemText = Object.entries(inventory)
+    .filter(([, amount]) => Number(amount) > 0)
+    .map(([id, amount]) => `${id.replaceAll('-', ' ')} ×${amount}`)
+    .join(' · ');
+  if (!rows.length) return null;
+  return (
+    <section className="m40d-resource-panel">
+      <div className="m40d-section-title"><div><p className="m40d-eyebrow">Mission Resources</p><h3>Current squad condition</h3></div><span>{mission.resources?.encountersCompleted || 0} combat encounter{Number(mission.resources?.encountersCompleted || 0) === 1 ? '' : 's'} completed</span></div>
+      <div className="m40d-resource-grid">
+        {rows.map(row => <div className="m40d-resource-card" key={row.id}>
+          <b>{row.name}</b>
+          <span>HP {row.hpPercent}% · Chakra {row.chakraPercent}%</span>
+          <small>{Object.entries(row.supplies || {}).map(([kind, amount]) => `${kind} ${amount}`).join(' · ') || 'No projectile stock'}</small>
+        </div>)}
+      </div>
+      <p className="m40d-inventory-line"><b>Shared items:</b> {itemText || 'No remaining field items.'}</p>
+      <small>HP, Chakra, projectile stock, and shared combat items now carry between encounters until the squad returns to Dawn. Field-use ninjutsu also consumes Chakra from this same mission pool.</small>
+    </section>
   );
 }
 
@@ -47,7 +74,6 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   if (!mission?.fieldState) return null;
   const state = mission.fieldState;
   const encounterStatus = mission.encounterState?.status || null;
-  const encounterBlocksRoute = ['revealed', 'combat', 'victory', 'defeat', 'withdrawn'].includes(encounterStatus);
 
   const choose = choiceId => {
     const result = resolveFieldChoice(run, choiceId);
@@ -58,27 +84,22 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
     onChange?.(encounterCheck.run);
   };
 
-  if (encounterBlocksRoute) {
+  if (['defeat', 'withdrawn'].includes(encounterStatus)) {
+    return <MissionReport run={run} onChange={onChange} onClose={onClose}/>;
+  }
+
+  if (['revealed', 'combat', 'victory'].includes(encounterStatus)) {
     return <DangerousEncounter run={run} onChange={onChange} onOpenCombat={onOpenCombat} onClose={onClose}/>;
   }
 
   if (state.routeComplete) {
-    return (
-      <section className="m40b-field-complete">
-        <p className="m40b-eyebrow">M4.0C · Route Complete</p>
-        <h1>{mission.title}</h1>
-        <p>The squad has completed the generated route shell. Mission-wide resources, rewards, reputation, and final outcome processing arrive in M4.0D.</p>
-        <div className="m40b-field-metrics"><div><span>Field Intel</span><b>{state.intel}</b></div><div><span>Readiness</span><b>{state.readiness}</b></div><div><span>Route Time</span><b>{state.timeSpent}</b></div><div><span>Warnings</span><b>{state.warnings.length}</b></div></div>
-        {state.warnings.length > 0 && <div className="m40b-warning-list">{state.warnings.map((warning, index) => <p key={`${warning}-${index}`}>⚠ {warning}</p>)}</div>}
-        <button type="button" onClick={onClose}>Return to Game</button>
-      </section>
-    );
+    return <MissionReport run={run} onChange={onChange} onClose={onClose}/>;
   }
 
   return (
     <section className="m40b-field">
       <header className="m40b-field-header">
-        <div><p className="m40b-eyebrow">M4.0C · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
+        <div><p className="m40b-eyebrow">M4.0D · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
         <div className="m40b-field-status"><span>{mission.rank}-Rank</span><b>{mission.route.terrain}</b></div>
       </header>
 
@@ -86,7 +107,9 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
 
       <div className="m40b-field-metrics"><div><span>Field Intel</span><b>{state.intel}</b></div><div><span>Readiness</span><b>{state.readiness}</b></div><div><span>Route Time</span><b>{state.timeSpent}</b></div><div><span>Warnings</span><b>{state.warnings.length}</b></div></div>
 
-      {lastOutcome && <div className={`m40b-outcome ${lastOutcome.warning ? 'warning' : ''}`}><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.warning && <strong>⚠ {lastOutcome.warning}</strong>}</div>}
+      <MissionResources run={run}/>
+
+      {lastOutcome && <div className={`m40b-outcome ${lastOutcome.warning ? 'warning' : ''}`}><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.fieldChakraCost > 0 && <small>Field Chakra spent: {lastOutcome.fieldChakraCost}</small>}{lastOutcome.warning && <strong>⚠ {lastOutcome.warning}</strong>}</div>}
       {error && <p className="m40b-error">{error}</p>}
 
       {node && <article className="m40b-node-card">

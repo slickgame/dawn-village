@@ -15,6 +15,7 @@ import { ensureMasteryTrainingState } from './masteryTraining.js';
 import { applyDevelopmentTelemetry, ensureDevelopmentTelemetryState } from './developmentTelemetry.js';
 import { ensureMissionState } from './missionGeneration.js';
 import { applyMissionEncounterCombatResult } from './missionEncounter.js';
+import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
@@ -28,6 +29,7 @@ import './m3-3e.css';
 import './m4-0a.css';
 import './m4-0b.css';
 import './m4-0c.css';
+import './m4-0d.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
@@ -72,6 +74,7 @@ export default function AppM3() {
   const [m2Revision, setM2Revision] = useState(0);
   const [combatOpen, setCombatOpen] = useState(false);
   const [combatRun, setCombatRun] = useState(null);
+  const [missionCombatOpen, setMissionCombatOpen] = useState(false);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
   const [equipmentRun, setEquipmentRun] = useState(null);
   const [bingoOpen, setBingoOpen] = useState(false);
@@ -85,6 +88,7 @@ export default function AppM3() {
 
   const openCombat = () => {
     setCombatRun(loadSavedRun());
+    setMissionCombatOpen(false);
     setCombatOpen(true);
   };
   const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentOpen(true); };
@@ -127,8 +131,20 @@ export default function AppM3() {
     persistRun(hydrated);
     syncRunCopies(hydrated);
     setMissionOpen(false);
+    setMissionCombatOpen(true);
     setCombatRun(hydrated);
     setCombatOpen(true);
+  };
+
+  const closeCombat = () => {
+    setCombatOpen(false);
+    if (!missionCombatOpen) return;
+    const latest = loadSavedRun() || combatRun;
+    setMissionCombatOpen(false);
+    if (latest) {
+      setMissionRun(latest);
+      setMissionOpen(true);
+    }
   };
 
   const recordAnalysis = snapshot => {
@@ -143,7 +159,12 @@ export default function AppM3() {
     if (!baseRun || !report) return null;
     const result = applyCombatGrowth(baseRun, report, { day: baseRun.day });
     const withDevelopmentTelemetry = result.applied ? applyDevelopmentTelemetry(result.run, report) : result.run;
-    const withMissionResult = applyMissionEncounterCombatResult(withDevelopmentTelemetry, report);
+    const withMissionResources = report.missionEncounterId
+      ? updateMissionResourcesFromCombatReport(withDevelopmentTelemetry, report)
+      : withDevelopmentTelemetry;
+    const withMissionResult = report.missionEncounterId
+      ? applyMissionEncounterCombatResult(withMissionResources, report)
+      : withMissionResources;
     const updated = hydrateM3Run(withMissionResult);
     persistRun(updated); syncRunCopies(updated);
     if (result.applied) setM2Revision(value => value + 1);
@@ -153,7 +174,7 @@ export default function AppM3() {
   return (
     <>
       <AppM2 key={m2Revision} />
-      <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.0C</span>Mission Board</button>
+      <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.0D</span>Mission Board</button>
       <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button"><span>M3.2F</span>Bingo Book</button>
       <button className="m32d-launcher" onClick={openEquipment} type="button"><span>M3.2D</span>Equipment</button>
       <button className="m33d-training-launcher" onClick={openMasteryTraining} type="button"><span>M3.3D</span>Mastery Training</button>
@@ -164,7 +185,7 @@ export default function AppM3() {
       {masteryOpen && masteryRun && <MasteryTraining run={masteryRun} onChange={updateMasteryTraining} onClose={() => setMasteryOpen(false)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} onClose={() => setDevelopmentOpen(false)} />}
       {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
-      {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onCombatComplete={recordCombatResult} onClose={() => setCombatOpen(false)} />}
+      {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onCombatComplete={recordCombatResult} onClose={closeCombat} />}
     </>
   );
 }

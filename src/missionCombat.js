@@ -1,6 +1,7 @@
 import { advanceEnemies, createCombat } from './combatTimeline.js';
 import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
+import { applyMissionResourcesToBattle } from './missionPersistence.js';
 
 function initiative(actor) {
   return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
@@ -83,18 +84,16 @@ export function createMissionCombat(run, encounterSpec) {
   const templates = encounterSpec.enemies || [];
   const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || templates.length || baseEnemies.length)));
   const enemies = baseEnemies.slice(0, count).map((actor, index) => enemyFromTemplate(actor, templates[index], index));
-  const combatants = [...allies, ...enemies];
-  const order = rebuildOrder(combatants);
-  return {
+  const prepared = applyMissionResourcesToBattle(run, {
     ...base,
-    combatants,
-    order,
+    combatants: [...allies, ...enemies],
     turnIndex: 0,
     round: 1,
     winner: null,
     missionEncounter: { id: encounterSpec.id, missionId: encounterSpec.missionId, dangerous: !!encounterSpec.dangerous, trueThreatRank: encounterSpec.trueThreatRank },
     log: [...(encounterSpec.initialLog || ['A dangerous mission encounter begins.'])]
-  };
+  });
+  return { ...prepared, order: rebuildOrder(prepared.combatants), turnIndex: 0, round: 1, winner: null };
 }
 
 export function restartMissionCombat(run, encounterSpec) {
