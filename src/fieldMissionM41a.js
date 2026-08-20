@@ -4,11 +4,22 @@ import { startOrdinaryEncounter, tryAvoidOrdinaryEncounter } from './ordinaryEnc
 
 export const fieldUtilitySourcesForRun = base.fieldUtilitySourcesForRun;
 
+function branchScenario() {
+  return {
+    id: 'route-branch',
+    title: 'Choose the Next Approach',
+    text: 'The route splits. One path is slower but easier to control; the other saves time while exposing the squad to a less predictable stretch of terrain.',
+    baseline: { label: 'Choose route', detail: 'Commit the squad to one branch.', time: 0, intel: 0, readiness: 0 },
+    utility: []
+  };
+}
+
 function applyProceduralScenarios(runInput) {
   const mission = runInput?.missions?.activeMission;
   const state = mission?.fieldState;
   if (!mission || !state) return runInput;
   const nodes = state.nodes.map(node => {
+    if (node.type === 'branch-choice') return { ...node, scenario: branchScenario() };
     const scenario = scenarioForProceduralNode(mission, node);
     return scenario ? { ...node, scenario } : node;
   });
