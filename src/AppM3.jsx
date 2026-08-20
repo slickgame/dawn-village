@@ -159,8 +159,12 @@ export default function AppM3() {
     if (!baseRun || !report) return null;
     const result = applyCombatGrowth(baseRun, report, { day: baseRun.day });
     const withDevelopmentTelemetry = result.applied ? applyDevelopmentTelemetry(result.run, report) : result.run;
-    const withMissionResources = updateMissionResourcesFromCombatReport(withDevelopmentTelemetry, report);
-    const withMissionResult = applyMissionEncounterCombatResult(withMissionResources, report);
+    const withMissionResources = report.missionEncounterId
+      ? updateMissionResourcesFromCombatReport(withDevelopmentTelemetry, report)
+      : withDevelopmentTelemetry;
+    const withMissionResult = report.missionEncounterId
+      ? applyMissionEncounterCombatResult(withMissionResources, report)
+      : withMissionResources;
     const updated = hydrateM3Run(withMissionResult);
     persistRun(updated); syncRunCopies(updated);
     if (result.applied) setM2Revision(value => value + 1);
