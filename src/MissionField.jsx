@@ -5,7 +5,7 @@ import {
   currentFieldNode,
   fieldChoicesForCurrentNode,
   resolveFieldChoice
-} from './fieldMission.js';
+} from './fieldMissionM4d.js';
 import { checkForDangerousEncounter } from './missionEncounter.js';
 import { missionResourceRows } from './missionPersistence.js';
 
@@ -34,7 +34,7 @@ function ChoiceCard({ choice, onChoose }) {
         {choice.requirement && <span>{choice.requirement.replaceAll('-', ' ')}</span>}
       </div>
       <p>{choice.detail}</p>
-      {choice.source ? <small>Available via {choice.source.actorName} · {choice.source.source}</small> : choice.requirement ? <small>Requires documented {choice.requirement.replaceAll('-', ' ')} capability</small> : <small>Standard field option</small>}
+      {choice.source ? <small>{choice.unavailableReason || `Available via ${choice.source.actorName} · ${choice.source.source}${choice.fieldChakraCost ? ` · ${choice.fieldChakraCost} Chakra` : ''}`}</small> : choice.requirement ? <small>Requires documented {choice.requirement.replaceAll('-', ' ')} capability</small> : <small>Standard field option</small>}
     </button>
   );
 }
@@ -59,7 +59,7 @@ function MissionResources({ run }) {
         </div>)}
       </div>
       <p className="m40d-inventory-line"><b>Shared items:</b> {itemText || 'No remaining field items.'}</p>
-      <small>HP, Chakra, projectile stock, and shared combat items now carry between encounters until the squad returns to Dawn.</small>
+      <small>HP, Chakra, projectile stock, and shared combat items now carry between encounters until the squad returns to Dawn. Field-use ninjutsu also consumes Chakra from this same mission pool.</small>
     </section>
   );
 }
@@ -109,7 +109,7 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
 
       <MissionResources run={run}/>
 
-      {lastOutcome && <div className={`m40b-outcome ${lastOutcome.warning ? 'warning' : ''}`}><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.warning && <strong>⚠ {lastOutcome.warning}</strong>}</div>}
+      {lastOutcome && <div className={`m40b-outcome ${lastOutcome.warning ? 'warning' : ''}`}><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.fieldChakraCost > 0 && <small>Field Chakra spent: {lastOutcome.fieldChakraCost}</small>}{lastOutcome.warning && <strong>⚠ {lastOutcome.warning}</strong>}</div>}
       {error && <p className="m40b-error">{error}</p>}
 
       {node && <article className="m40b-node-card">
