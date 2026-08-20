@@ -32,6 +32,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
   if (!report || !battle) return report;
   return {
     ...report,
+    relationshipEvents: [...(battle.relationshipEvents || [])],
     endingState: {
       allies: (battle.combatants || []).filter(actor => actor.side === 'ally').map(endingActorSnapshot),
       inventory: { ...(battle.inventory || {}) }

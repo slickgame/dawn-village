@@ -1,11 +1,11 @@
-# Cumulative Playtest — M3.3C–E + M4.0A–D + M4.1A–B + M4.2A
+# Cumulative Playtest — M3.3C–E + M4.0A–D + M4.1A–B + M4.2A–B
 
 ## Purpose
 This is the validation gate before the planned continuous action-gauge / Combat 2.0 rewrite.
 
 The test should verify not only that individual buttons work, but that the complete loop now feels coherent:
 
-**Dawn Village → Mission Board → Briefing → Deploy → Field Utility → Expected Combat / Possible Escalation → Archetype Objective → Continue / Retreat / Fail → Mission Debrief → Development + Squad Bonds**
+**Dawn Village → Mission Board → Briefing → Deploy → Field Utility → Expected Combat / Possible Escalation → Relationship Reactions → Archetype Objective → Continue / Retreat / Fail → Mission Debrief → Development + Squad Bonds**
 
 ## Part 1 — M3.3C Hand Signs + Cast Timeline
 - Select a signless action and verify immediate execution.
@@ -45,7 +45,7 @@ The test should verify not only that individual buttons work, but that the compl
 - Use at least one non-sensory utility technique if available (Clone, Transformation, elemental utility, Medical, Genjutsu, tools, etc.).
 - Confirm unavailable utility choices remain visible but clearly disabled.
 - Confirm successful field utility records the character and source technique/specialty.
-- Confirm a meaningful Genin field contribution can produce a relationship-memory seed without yet changing combat stats.
+- Confirm a meaningful Genin field contribution can produce a relationship-memory seed.
 
 ## Part 6 — M4.1B Archetype Objectives
 Across several missions, verify the objective is mechanically different rather than merely renamed.
@@ -85,7 +85,6 @@ Repeat missions as needed until ordinary opposition appears.
 - Verify C-rank routine opposition feels stronger than D-rank opposition without feeling like the elite dangerous templates.
 - Win a routine fight and continue the route.
 - Confirm the same routine encounter does not repeat after continuation or reload.
-- Let one Genin stand out with a KO / repeated techniques and confirm a rivalry-inspiration style relationship seed can be recorded for another Genin.
 
 ## Part 8 — M4.0D Resource Pressure
 - Watch Mission Resources after deployment.
@@ -154,9 +153,52 @@ After filing at least one mission containing relationship-memory hooks:
 - Verify protective-concern / field-trust / objective memories appear under the correct directional edge.
 - Compare Genin → Jonin with Jonin → Genin and confirm the wording distinguishes student trust from mentor working confidence.
 - Refresh/reopen repeatedly and confirm the same memory is not applied more than once.
-- Confirm M4.2A relationship reads do **not** yet alter damage, accuracy, Protect, action timing, impulse overrides, or combo success.
 
-## Part 13 — Regression sweep
+## Part 13 — M4.2B Combat Assists + Emotional Reactions
+Use Squad Bonds to identify pairs with different relationship reads, then test them in mission combat.
+
+### Command Confidence
+- Select a normal action for a Genin with stronger trust / respect toward the Jonin.
+- Let personality impulses occur across repeated actions.
+- Confirm some would-be impulses can be checked and logged as `COMMAND CONFIDENCE`.
+- Confirm the originally selected command executes when the confidence check succeeds.
+- Compare against a weaker / more strained Genin → Jonin relationship and verify the effect is not universal.
+
+### Rivalry Inspiration
+- Use a directional pair with meaningful rivalry + respect.
+- Have one Genin land a decisive hit or knockout.
+- Confirm the observing rival can receive `RIVALRY INSPIRATION`.
+- Confirm the rival's next enemy-target attack receives the accuracy benefit and then consumes it.
+- If the rival is Competitive / Proud / Ambitious, watch for occasional `COMPETITIVE OVERREACH` rather than constant forced behavior.
+
+### Trusted Follow-Up
+- Use a pair with high trust / familiarity where rivalry is not the dominant read.
+- Have one teammate create a major opening.
+- Confirm `TRUSTED FOLLOW-UP` can appear.
+- Confirm the next attack gets the smaller accuracy benefit and that no free extra attack is generated.
+
+### Protective Instinct + Protect
+- Damage one Genin from above 35% HP to low health or KO.
+- Confirm a trusted or naturally Protective / Loyal teammate can gain `PROTECTIVE INSTINCT`.
+- Choose Protect on that endangered teammate and read the enhanced Protect preview.
+- Compare against ordinary Protect from a weaker relationship.
+- Confirm enhanced trusted cover softens the next clean hit more than baseline cover, then expires.
+- Confirm the relationship never automatically forces the player to choose Protect.
+
+### Delayed jutsu interaction
+- Trigger Rivalry Inspiration or Trusted Follow-Up on a Genin with a delayed hand-sign jutsu.
+- Commit that jutsu.
+- Confirm the reaction is consumed at commitment while the committed cast keeps the intended adjusted execution profile.
+- Confirm interruption and Chakra reservation still behave normally.
+
+### Reaction memory
+- Finish a mission combat containing at least one relationship reaction.
+- Reopen Squad Bonds.
+- Confirm meaningful M4.2B combat reactions can appear as recent relationship memories.
+- Confirm processing / reloading the same completed combat does not duplicate the same relationship growth.
+- Confirm standalone Combat Test does not persist these reaction memories.
+
+## Part 14 — Regression sweep
 Recheck:
 - Equipment Manager
 - Bingo Book
@@ -170,6 +212,8 @@ Recheck:
 - projectile consumption
 - Bingo Book Analyze
 - combat-growth writeback
+- routine mission return-to-field
+- dangerous mission return-to-field
 
 ## Pass gate before M3.4
 Proceed to the continuous action-gauge rewrite only if:
@@ -184,4 +228,6 @@ Proceed to the continuous action-gauge rewrite only if:
 9. field-use ninjutsu creates meaningful mission decisions,
 10. relationship-memory events feel grounded in what actually happened,
 11. directional Squad Bonds are understandable and persist without duplicate growth,
-12. relationship state still has no combat effects until M4.2B is intentionally enabled.
+12. M4.2B reactions are visible and modest rather than constant,
+13. trust / familiarity improve reliability while rivalry can create both inspiration and overreach,
+14. relationship-aware Protect and command behavior do not break the existing combat timeline.

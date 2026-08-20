@@ -1,5 +1,6 @@
 import { completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
+import { relationshipEffectProfile } from './relationships.js';
 
 export const TACTIC_ACTIONS = [
   {
@@ -46,12 +47,46 @@ function cloneCombatants(state) {
     ...actor,
     equipment: [...(actor.equipment || [])],
     supplies: { ...(actor.supplies || {}) },
-    actions: actor.actions
+    actions: actor.actions,
+    relationshipEffects: [...(actor.relationshipEffects || [])],
+    relationshipCover: actor.relationshipCover ? { ...actor.relationshipCover } : null
   }));
 }
 
 function livingTarget(state, targetId) {
   return state?.combatants?.find(actor => actor.id === targetId && actor.hp > 0) || null;
+}
+
+function activeProtectiveEffect(actor, targetId) {
+  return (actor?.relationshipEffects || []).find(effect => effect.type === 'protective-instinct' && effect.towardId === targetId) || null;
+}
+
+function protectRelationshipProfile(run, actor, target) {
+  if (!actor || !target || actor.kind !== 'genin') {
+    return { multiplier: 0.5, enhanced: false, label: 'Standard cover' };
+  }
+  const active = activeProtectiveEffect(actor, target.id);
+  const relation = relationshipEffectProfile(run, actor.id, target.id);
+  let multiplier = 0.5;
+  let label = 'Standard cover';
+
+  if (relation?.trust >= 80 && relation?.familiarity >= 60) {
+    multiplier = 0.38;
+    label = 'Instinctive trusted cover';
+  } else if (relation?.trust >= 65 && relation?.familiarity >= 45) {
+    multiplier = 0.42;
+    label = 'Trusted cover';
+  } else if (relation?.trust >= 50 && relation?.familiarity >= 60) {
+    multiplier = 0.45;
+    label = 'Familiar cover';
+  }
+
+  if (active) {
+    multiplier = Math.min(multiplier, Number(active.protectMultiplier || 0.42));
+    label = 'Protective Instinct';
+  }
+
+  return { multiplier, enhanced: multiplier < 0.5, label, active, relation };
 }
 
 export function getAvailableTacticActions(state, actor) {
@@ -81,10 +116,15 @@ export function getTacticPreview(state, run, actorId, actionId, targetId) {
   if (action.id === 'protect' && target.id === actor.id) return null;
 
   if (action.id === 'protect') {
+    const cover = protectRelationshipProfile(run, actor, target);
+    const reduction = Math.round((1 - cover.multiplier) * 100);
     return {
       action,
       target,
-      effectLabel: `${target.name} will gain cover against the next clean hit.`,
+      effectLabel: cover.enhanced
+        ? `${cover.label}: ${target.name} gains coordinated cover; the next clean hit is reduced by about ${reduction}%.`
+        : `${target.name} will gain cover against the next clean hit.`,
+      relationshipCover: cover,
       knownEntry: null
     };
   }
@@ -129,8 +169,17 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
 
     if (action.id === 'protect') {
       if (target.side !== actor.side || target.id === actor.id) return { state, analysis: null };
+      const cover = protectRelationshipProfile(run, actor, target);
       target.guarding = true;
-      logs.push(`${nextActor.name} moves to protect ${target.name}; the next clean hit against ${target.name} will be partially absorbed.`);
+      target.relationshipCover = cover.enhanced ? {
+        sourceId: nextActor.id,
+        sourceName: nextActor.name,
+        multiplier: cover.multiplier,
+        label: cover.label
+      } : null;
+      logs.push(cover.enhanced
+        ? `${nextActor.name} moves to protect ${target.name}. ${cover.label} strengthens their coordination beyond ordinary cover.`
+        : `${nextActor.name} moves to protect ${target.name}; the next clean hit against ${target.name} will be partially absorbed.`);
     } else if (action.id === 'analyze') {
       if (target.side === actor.side) return { state, analysis: null };
       target.affinityKnown = true;
