@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import MissionField from './MissionField.jsx';
 import {
   acceptMission,
   ensureMissionState,
   fieldUtilityProfileForRun,
   releaseAcceptedMission
 } from './missionGeneration.js';
+import { startMissionField } from './fieldMission.js';
 
 function rankClass(rank) {
   return `m40a-rank m40a-rank-${String(rank || 'D').toLowerCase()}`;
@@ -80,13 +82,13 @@ function Briefing({ mission, utility, onAccept, acceptingError }) {
         <div className="m40a-section-title"><div><p className="m40a-eyebrow">Route Shell</p><h3>{mission.route.routeName}</h3></div><span>{mission.route.terrain}</span></div>
         <RoutePreview mission={mission}/>
         <p className="m40a-hazards"><b>Known terrain concerns:</b> {mission.route.hazards.join(' · ')}</p>
-        <small>Field nodes are generated now; their actual interactions become playable in M4.0B.</small>
+        <small>Travel, event, investigation, and objective nodes become interactive after deployment.</small>
       </div>
 
       <div className="m40a-utility-box">
         <div className="m40a-section-title"><div><p className="m40a-eyebrow">Field Utility</p><h3>Potentially useful capabilities</h3></div><span>{matched.length}/{mission.requestedUtility.length} covered</span></div>
         <div className="m40a-chip-row">{mission.requestedUtility.map(tag => <UtilityChip key={tag} label={tag} available={available.has(tag)}/>)}</div>
-        {utility.sensory && <p className="m40a-sensory-note"><b>Sensory coverage available.</b> The squad has a documented source of sensing / ambush-warning utility that can matter during field navigation in M4.0B.</p>}
+        {utility.sensory && <p className="m40a-sensory-note"><b>Sensory coverage available.</b> The squad has documented sensing / ambush-warning utility that can alter navigation choices in the field.</p>}
         <p className="m40a-known-utility"><b>Current documented utility:</b> {utility.tags.length ? utility.tags.join(' · ') : 'No specialized field utility documented yet.'}</p>
       </div>
 
@@ -99,14 +101,14 @@ function Briefing({ mission, utility, onAccept, acceptingError }) {
   );
 }
 
-function ActiveMission({ mission, onRelease }) {
+function ActiveMission({ mission, onRelease, onDeploy }) {
   return (
     <section className="m40a-active">
       <header>
         <div><p className="m40a-eyebrow">Active Assignment</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
         <span className={rankClass(mission.rank)}>{mission.rank}-RANK</span>
       </header>
-      <div className="m40a-active-banner"><b>Mission accepted.</b><span>The assignment, hidden mission state, route shell, and squad utility snapshot are persistent. Field deployment begins in M4.0B.</span></div>
+      <div className="m40a-active-banner"><b>Mission accepted.</b><span>Review the route, then deploy the squad. Field choices can use sensory arts, utility ninjutsu, Genjutsu, tools, and other documented capabilities.</span></div>
       <RoutePreview mission={mission}/>
       <div className="m40a-active-grid">
         <div><span>Accepted</span><b>Day {mission.acceptedDay}</b></div>
@@ -115,7 +117,7 @@ function ActiveMission({ mission, onRelease }) {
         <div><span>Reward</span><b>{mission.reward.toLocaleString()} ryō</b></div>
       </div>
       <div className="m40a-hidden-rule"><b>Incomplete intelligence is intentional.</b> The player sees the posted rank and briefing—not the mission generator's hidden threat truth.</div>
-      <footer><button className="secondary" type="button" onClick={onRelease}>Release Assignment (prototype)</button><button className="primary" type="button" disabled>Deploy Squad · M4.0B</button></footer>
+      <footer><button className="secondary" type="button" onClick={onRelease}>Release Assignment (prototype)</button><button className="primary" type="button" onClick={onDeploy}>Deploy Squad</button></footer>
     </section>
   );
 }
@@ -140,15 +142,22 @@ export default function MissionBoard({ run: runInput, onChange, onClose }) {
     onChange?.(releaseAcceptedMission(run));
   };
 
+  const handleDeploy = () => {
+    const result = startMissionField(run);
+    if (!result.ok) { setError(result.reason || 'Unable to deploy squad.'); return; }
+    setError('');
+    onChange?.(result.run);
+  };
+
   return (
     <div className="m40a-backdrop">
       <main className="m40a-shell">
         <header className="m40a-header">
-          <div><p className="m40a-eyebrow">M4.0A · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from the information Dawn actually has. Posted rank is an intelligence estimate, not omniscient truth.</p></div>
+          <div><p className="m40a-eyebrow">M4.0B · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from the information Dawn actually has, then navigate the route using the squad's documented field capabilities.</p></div>
           <button className="m40a-close" type="button" onClick={onClose}>×</button>
         </header>
 
-        {run.missions.activeMission ? <ActiveMission mission={run.missions.activeMission} onRelease={handleRelease}/> : <>
+        {run.missions.activeMission?.fieldState ? <MissionField run={run} onChange={onChange} onClose={onClose}/> : run.missions.activeMission ? <ActiveMission mission={run.missions.activeMission} onRelease={handleRelease} onDeploy={handleDeploy}/> : <>
           <section className="m40a-board-summary">
             <div><span>Village Day</span><b>{run.day}</b></div>
             <div><span>Available Missions</span><b>{run.missions.board.length}</b></div>
