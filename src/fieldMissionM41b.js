@@ -4,6 +4,7 @@ import {
   objectiveChoicesForRun,
   resolveMissionObjectiveChoice
 } from './missionObjectives.js';
+import { recordFieldRelationshipSeed } from './relationshipSeeds.js';
 
 export const currentFieldNode = base.currentFieldNode;
 export const fieldUtilitySourcesForRun = base.fieldUtilitySourcesForRun;
@@ -24,7 +25,10 @@ export function fieldChoicesForCurrentNode(runInput) {
 export function resolveFieldChoice(runInput, choiceId) {
   const run = ensureMissionObjectiveState(runInput);
   if (!String(choiceId || '').startsWith('m41b-objective-')) {
-    return base.resolveFieldChoice(run, choiceId);
+    const result = base.resolveFieldChoice(run, choiceId);
+    if (!result.ok || !result.outcome?.source) return result;
+    const withRelationshipSeed = recordFieldRelationshipSeed(result.run, result.outcome);
+    return { ...result, run: withRelationshipSeed, mission: withRelationshipSeed.missions.activeMission };
   }
 
   const objectiveResult = resolveMissionObjectiveChoice(run, choiceId);
