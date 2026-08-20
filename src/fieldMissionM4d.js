@@ -34,14 +34,28 @@ function sourceUsable(run, source) {
   return Number(resource.chakra || 0) >= fieldCostForSource(source);
 }
 
-function stampFieldCost(runInput, choiceId, cost) {
+function patchResolvedOutcome(runInput, choice, baseOutcome) {
   const mission = runInput?.missions?.activeMission;
   const state = mission?.fieldState;
-  if (!mission || !state || !cost) return runInput;
-  const nodes = (state.nodes || []).map(node => node.outcome?.choiceId === choiceId
-    ? { ...node, outcome: { ...node.outcome, fieldChakraCost: cost } }
+  if (!mission || !state || !choice?.source) return runInput;
+  const narrative = `${choice.source.actorName} uses ${choice.source.source} to support the squad in the field. ${choice.detail}`;
+  const patchedOutcome = {
+    ...baseOutcome,
+    source: choice.source,
+    fieldChakraCost: choice.fieldChakraCost,
+    narrative
+  };
+  const nodes = (state.nodes || []).map(node => node.outcome?.choiceId === choice.id
+    ? { ...node, outcome: { ...node.outcome, ...patchedOutcome } }
     : node);
-  return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, fieldState: { ...state, nodes } } } };
+  const log = (state.log || []).map(entry => entry === baseOutcome?.narrative ? narrative : entry);
+  return {
+    ...runInput,
+    missions: {
+      ...runInput.missions,
+      activeMission: { ...mission, fieldState: { ...state, nodes, log } }
+    }
+  };
 }
 
 function spendFieldChakra(runInput, actorId, cost, sourceLabel) {
@@ -95,13 +109,18 @@ export function resolveFieldChoice(runInput, choiceId) {
   if (!choice.available) return { run: runInput, ok: false, reason: choice.unavailableReason || `The squad lacks documented ${choice.requirement} capability.` };
 
   const result = base.resolveFieldChoice(runInput, choiceId);
-  if (!result.ok || !choice.source || !choice.fieldChakraCost) return result;
-  const stamped = stampFieldCost(result.run, choiceId, choice.fieldChakraCost);
-  const run = spendFieldChakra(stamped, choice.source.actorId, choice.fieldChakraCost, `${choice.source.actorName}'s ${choice.source.source}`);
+  if (!result.ok || !choice.source) return result;
+  let run = patchResolvedOutcome(result.run, choice, result.outcome);
+  run = spendFieldChakra(run, choice.source.actorId, choice.fieldChakraCost, `${choice.source.actorName}'s ${choice.source.source}`);
   return {
     ...result,
     run,
     mission: run.missions.activeMission,
-    outcome: { ...result.outcome, fieldChakraCost: choice.fieldChakraCost }
+    outcome: {
+      ...result.outcome,
+      source: choice.source,
+      fieldChakraCost: choice.fieldChakraCost,
+      narrative: `${choice.source.actorName} uses ${choice.source.source} to support the squad in the field. ${choice.detail}`
+    }
   };
 }
