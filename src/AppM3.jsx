@@ -5,6 +5,7 @@ import EquipmentManager from './EquipmentManager.jsx';
 import BingoBook from './BingoBook.jsx';
 import MasteryTraining from './MasteryTraining.jsx';
 import NinjaDevelopment from './NinjaDevelopment.jsx';
+import MissionBoard from './MissionBoard.jsx';
 import { ensureRunDevelopment } from './training.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
@@ -12,6 +13,7 @@ import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
 import { applyCombatGrowth, ensureCombatGrowthState } from './combatGrowth.js';
 import { ensureMasteryTrainingState } from './masteryTraining.js';
 import { applyDevelopmentTelemetry, ensureDevelopmentTelemetryState } from './developmentTelemetry.js';
+import { ensureMissionState } from './missionGeneration.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
@@ -22,18 +24,21 @@ import './m3-3b.css';
 import './m3-3c.css';
 import './m3-3d.css';
 import './m3-3e.css';
+import './m4-0a.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
 function hydrateM3Run(run) {
   if (!run) return null;
-  return ensureDevelopmentTelemetryState(
-    ensureMasteryTrainingState(
-      ensureCombatGrowthState(
-        ensureBingoBookState(
-          ensurePrototypeVisuals(
-            ensureEquipmentState(
-              ensureRunDevelopment(run)
+  return ensureMissionState(
+    ensureDevelopmentTelemetryState(
+      ensureMasteryTrainingState(
+        ensureCombatGrowthState(
+          ensureBingoBookState(
+            ensurePrototypeVisuals(
+              ensureEquipmentState(
+                ensureRunDevelopment(run)
+              )
             )
           )
         )
@@ -72,6 +77,8 @@ export default function AppM3() {
   const [masteryRun, setMasteryRun] = useState(null);
   const [developmentOpen, setDevelopmentOpen] = useState(false);
   const [developmentRun, setDevelopmentRun] = useState(null);
+  const [missionOpen, setMissionOpen] = useState(false);
+  const [missionRun, setMissionRun] = useState(null);
 
   const openCombat = () => {
     setCombatRun(loadSavedRun());
@@ -98,12 +105,18 @@ export default function AppM3() {
     setDevelopmentOpen(true);
   };
 
+  const openMissionBoard = () => {
+    setMissionRun(loadSavedRun());
+    setMissionOpen(true);
+  };
+
   const syncRunCopies = updated => {
     setCombatRun(updated);
     setEquipmentRun(current => current ? updated : current);
     setBingoRun(current => current ? updated : current);
     setMasteryRun(current => current ? updated : current);
     setDevelopmentRun(current => current ? updated : current);
+    setMissionRun(current => current ? updated : current);
   };
 
   const updateEquipment = nextRun => {
@@ -113,10 +126,18 @@ export default function AppM3() {
     setBingoRun(current => current ? hydrated : current);
     setMasteryRun(current => current ? hydrated : current);
     setDevelopmentRun(current => current ? hydrated : current);
+    setMissionRun(current => current ? hydrated : current);
     persistRun(hydrated);
   };
 
   const updateMasteryTraining = nextRun => {
+    const hydrated = hydrateM3Run(nextRun);
+    persistRun(hydrated);
+    syncRunCopies(hydrated);
+    setM2Revision(value => value + 1);
+  };
+
+  const updateMissionState = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
     persistRun(hydrated);
     syncRunCopies(hydrated);
@@ -147,6 +168,10 @@ export default function AppM3() {
   return (
     <>
       <AppM2 key={m2Revision} />
+      <button className="m40a-launcher" onClick={openMissionBoard} type="button">
+        <span>M4.0A</span>
+        Mission Board
+      </button>
       <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button">
         <span>M3.2F</span>
         Bingo Book
@@ -171,6 +196,7 @@ export default function AppM3() {
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
       {masteryOpen && masteryRun && <MasteryTraining run={masteryRun} onChange={updateMasteryTraining} onClose={() => setMasteryOpen(false)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} onClose={() => setDevelopmentOpen(false)} />}
+      {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onClose={() => setMissionOpen(false)} />}
       {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onCombatComplete={recordCombatResult} onClose={() => setCombatOpen(false)} />}
     </>
   );
