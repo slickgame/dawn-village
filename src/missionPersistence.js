@@ -127,6 +127,21 @@ function reputationFor(mission, outcome) {
   return 0;
 }
 
+function routineContactSummary(mission) {
+  const history = [...(mission?.routineEncounters?.history || [])];
+  const active = mission?.routineEncounters?.active;
+  const rows = active?.result && !history.some(entry => entry.id === active.id)
+    ? [...history, { id: active.id, result: active.result, nodeIndex: active.nodeIndex, round: active.round || null }]
+    : history;
+  return {
+    totalResolved: rows.length,
+    victories: rows.filter(entry => entry.result === 'victory').length,
+    avoided: rows.filter(entry => entry.result === 'avoided').length,
+    defeats: rows.filter(entry => entry.result === 'defeat').length,
+    entries: rows.map(entry => ({ ...entry }))
+  };
+}
+
 export function buildMissionReport(run) {
   const mission = run?.missions?.activeMission;
   if (!mission) return run?.lastMissionReport || null;
@@ -142,6 +157,7 @@ export function buildMissionReport(run) {
     acceptedDay: mission.acceptedDay, completedDay: Number(run.day || 1) + elapsed, elapsedDays: elapsed,
     reward: rewards, reputationChange: reputationFor(mission, outcome), dangerous,
     dangerResult: mission?.encounterState?.result || null,
+    routineContacts: routineContactSummary(mission),
     intel: Number(mission?.fieldState?.intel || 0), readiness: Number(mission?.fieldState?.readiness || 0),
     warnings: [...(mission?.fieldState?.warnings || [])], contributions, resources: conditions,
     injuryNotes: injuryNotes(conditions), encountersCompleted: Number(mission?.resources?.encountersCompleted || 0),
@@ -197,7 +213,7 @@ export function finalizeMission(runInput) {
         ...student.development,
         fatigue: clamp(Number(student.development?.fatigue || 0) + fatigueGain, 0, 100),
         missionRecord: missionRecord(student.development?.missionRecord, report.outcome, report.dangerous, contributionCounts[student.id] || 0),
-        history: [...(student.development?.history || []), { type: 'Mission', day: report.completedDay, mission: report.title, outcome: report.outcome, utilityContributions: contributionCounts[student.id] || 0, condition: condition?.condition || 'Stable' }].slice(-20)
+        history: [...(student.development?.history || []), { type: 'Mission', day: report.completedDay, mission: report.title, outcome: report.outcome, utilityContributions: contributionCounts[student.id] || 0, condition: condition?.condition || 'Stable', routineCombats: report.routineContacts?.victories || 0 }].slice(-20)
       }
     };
     next = applyFieldEvidence(next, report.contributions);
@@ -227,7 +243,9 @@ export function finalizeMission(runInput) {
       successes: Number(previousTotals.successes || 0) + (report.outcome === 'Success' ? 1 : 0),
       retreats: Number(previousTotals.retreats || 0) + (report.outcome === 'Retreated' ? 1 : 0),
       failures: Number(previousTotals.failures || 0) + (report.outcome === 'Failed' ? 1 : 0),
-      dangerous: Number(previousTotals.dangerous || 0) + (report.dangerous ? 1 : 0)
+      dangerous: Number(previousTotals.dangerous || 0) + (report.dangerous ? 1 : 0),
+      routineCombats: Number(previousTotals.routineCombats || 0) + Number(report.routineContacts?.victories || 0),
+      routineAvoided: Number(previousTotals.routineAvoided || 0) + Number(report.routineContacts?.avoided || 0)
     }
   };
   return { run, ok: true, report: finalizedReport };
