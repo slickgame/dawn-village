@@ -1,10 +1,17 @@
 import * as base from './combatGrowthBase.js';
 
 export const appendedCombatLogs = base.appendedCombatLogs;
-export const createCombatTelemetry = base.createCombatTelemetry;
 export const recordCombatResolution = base.recordCombatResolution;
 export const ensureCombatGrowthState = base.ensureCombatGrowthState;
 export const applyCombatGrowth = base.applyCombatGrowth;
+
+export function createCombatTelemetry(run, battle) {
+  return {
+    ...base.createCombatTelemetry(run, battle),
+    missionEncounterId: battle?.missionEncounter?.id || null,
+    missionId: battle?.missionEncounter?.missionId || null
+  };
+}
 
 function endingActorSnapshot(actor) {
   return {
