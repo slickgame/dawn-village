@@ -14,10 +14,10 @@ const SPECIALTY_FIELD_COST = {
   Generalist: 0
 };
 
-function fieldCost(choice) {
-  if (!choice?.requirement || !choice?.source) return 0;
-  if (choice.source.kind === 'specialty') return Number(SPECIALTY_FIELD_COST[choice.source.source] || 0);
-  const technique = techniqueByLabel(choice.source.source);
+function fieldCostForSource(source) {
+  if (!source) return 0;
+  if (source.kind === 'specialty') return Number(SPECIALTY_FIELD_COST[source.source] || 0);
+  const technique = techniqueByLabel(source.source);
   if (!technique) return 3;
   return Math.max(2, Math.round(Number(technique.cost || 4) * 0.55));
 }
@@ -26,11 +26,12 @@ function resourceFor(run, actorId) {
   return run?.missions?.activeMission?.resources?.allies?.[actorId] || null;
 }
 
-function canPay(run, actorId, cost) {
-  if (!cost) return true;
-  const resource = resourceFor(run, actorId);
+function sourceUsable(run, source) {
+  if (!source) return false;
+  const resource = resourceFor(run, source.actorId);
   if (!resource) return true;
-  return Number(resource.chakra || 0) >= cost;
+  if (Number(resource.hp || 0) <= 0) return false;
+  return Number(resource.chakra || 0) >= fieldCostForSource(source);
 }
 
 function spendFieldChakra(runInput, actorId, cost, sourceLabel) {
@@ -60,17 +61,21 @@ function spendFieldChakra(runInput, actorId, cost, sourceLabel) {
 }
 
 export function fieldChoicesForCurrentNode(run) {
+  const utility = base.fieldUtilitySourcesForRun(run);
   return base.fieldChoicesForCurrentNode(run).map(choice => {
-    const chakraCost = fieldCost(choice);
-    const enoughChakra = !choice.source || canPay(run, choice.source.actorId, chakraCost);
-    return {
-      ...choice,
-      fieldChakraCost: chakraCost,
-      available: !!choice.available && enoughChakra,
-      unavailableReason: choice.available && !enoughChakra
-        ? `${choice.source.actorName} lacks the ${chakraCost} Chakra needed for this field application.`
-        : null
-    };
+    if (!choice.requirement) return { ...choice, fieldChakraCost: 0 };
+    const candidates = utility.byTag?.[choice.requirement] || [];
+    const source = candidates.find(candidate => sourceUsable(run, candidate)) || candidates[0] || null;
+    const chakraCost = fieldCostForSource(source);
+    const resource = source ? resourceFor(run, source.actorId) : null;
+    const knockedOut = !!resource && Number(resource.hp || 0) <= 0;
+    const enoughChakra = !resource || Number(resource.chakra || 0) >= chakraCost;
+    const available = !!source && !knockedOut && enoughChakra;
+    let unavailableReason = null;
+    if (!source) unavailableReason = `The squad lacks documented ${choice.requirement} capability.`;
+    else if (knockedOut) unavailableReason = `${source.actorName} is unable to perform field utility after being knocked out.`;
+    else if (!enoughChakra) unavailableReason = `${source.actorName} lacks the ${chakraCost} Chakra needed for this field application.`;
+    return { ...choice, source, fieldChakraCost: chakraCost, available, unavailableReason };
   });
 }
 
