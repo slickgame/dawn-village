@@ -9,6 +9,7 @@ import {
 } from './missionGeneration.js';
 import { startMissionField } from './fieldMission.js';
 import { initializeMissionResources } from './missionPersistence.js';
+import { ensureRoutineEncounterState } from './routineEncounter.js';
 
 function rankClass(rank) {
   return `m40a-rank m40a-rank-${String(rank || 'D').toLowerCase()}`;
@@ -64,15 +65,15 @@ function Briefing({ mission, utility, onAccept, acceptingError }) {
         <div><span>Expected opposition</span><b>{mission.expectedOpposition}</b></div><div><span>Civilian risk</span><b>{mission.civilianRisk}</b></div>
         <div><span>Briefing confidence</span><b>{mission.briefingConfidence}</b></div><div><span>Village reward</span><b>{mission.reward.toLocaleString()} ryō</b></div>
       </div>
-      <div className="m40a-intel-box"><p className="m40a-eyebrow">Dawn Intelligence Notes</p>{mission.briefingNotes.map((note, index) => <p key={`${note}-${index}`}>• {note}</p>)}<small>Mission rank reflects what Dawn Command currently knows. Intelligence may be incomplete.</small></div>
+      <div className="m40a-intel-box"><p className="m40a-eyebrow">Dawn Intelligence Notes</p>{mission.briefingNotes.map((note, index) => <p key={`${note}-${index}`}>• {note}</p>)}<small>Mission rank reflects what Dawn Command currently knows. Intelligence may be incomplete. Ordinary armed contacts can occur even when the briefing is accurate.</small></div>
       <div className="m40a-route-box">
         <div className="m40a-section-title"><div><p className="m40a-eyebrow">Route Shell</p><h3>{mission.route.routeName}</h3></div><span>{mission.route.terrain}</span></div>
-        <RoutePreview mission={mission}/><p className="m40a-hazards"><b>Known terrain concerns:</b> {mission.route.hazards.join(' · ')}</p><small>Travel, event, investigation, and objective nodes become interactive after deployment.</small>
+        <RoutePreview mission={mission}/><p className="m40a-hazards"><b>Known terrain concerns:</b> {mission.route.hazards.join(' · ')}</p><small>Travel, event, investigation, objective, and combat contacts resolve after deployment.</small>
       </div>
       <div className="m40a-utility-box">
         <div className="m40a-section-title"><div><p className="m40a-eyebrow">Field Utility</p><h3>Potentially useful capabilities</h3></div><span>{matched.length}/{mission.requestedUtility.length} covered</span></div>
         <div className="m40a-chip-row">{mission.requestedUtility.map(tag => <UtilityChip key={tag} label={tag} available={available.has(tag)}/>)}</div>
-        {utility.sensory && <p className="m40a-sensory-note"><b>Sensory coverage available.</b> The squad has documented sensing / ambush-warning utility that can alter navigation choices in the field.</p>}
+        {utility.sensory && <p className="m40a-sensory-note"><b>Sensory coverage available.</b> The squad has documented sensing / ambush-warning utility that can reveal hostile contacts early, improve dangerous-encounter warning, and sometimes let the Jonin bypass ordinary opposition.</p>}
         <p className="m40a-known-utility"><b>Current documented utility:</b> {utility.tags.length ? utility.tags.join(' · ') : 'No specialized field utility documented yet.'}</p>
       </div>
       {acceptingError && <p className="m40a-error">{acceptingError}</p>}
@@ -85,10 +86,10 @@ function ActiveMission({ mission, onRelease, onDeploy }) {
   return (
     <section className="m40a-active">
       <header><div><p className="m40a-eyebrow">Active Assignment</p><h1>{mission.title}</h1><p>{mission.objective}</p></div><span className={rankClass(mission.rank)}>{mission.rank}-RANK</span></header>
-      <div className="m40a-active-banner"><b>Mission accepted.</b><span>Review the route, then deploy the squad. Once deployed, HP, Chakra, carried items, and projectile stock become mission resources and do not reset between field encounters.</span></div>
+      <div className="m40a-active-banner"><b>Mission accepted.</b><span>Review the route, then deploy the squad. Once deployed, HP, Chakra, carried items, and projectile stock become mission resources. Expected hostile contacts can occur during the route, while rare hidden escalations remain a separate danger.</span></div>
       <RoutePreview mission={mission}/>
       <div className="m40a-active-grid"><div><span>Accepted</span><b>Day {mission.acceptedDay}</b></div><div><span>Destination</span><b>{mission.destination}</b></div><div><span>Terrain</span><b>{mission.terrain}</b></div><div><span>Reward</span><b>{mission.reward.toLocaleString()} ryō</b></div></div>
-      <div className="m40a-hidden-rule"><b>Incomplete intelligence is intentional.</b> The player sees the posted rank and briefing—not the mission generator's hidden threat truth.</div>
+      <div className="m40a-hidden-rule"><b>Incomplete intelligence is intentional.</b> The player sees the posted rank and briefing—not the mission generator's hidden escalation truth.</div>
       <footer><button className="secondary" type="button" onClick={onRelease}>Release Assignment (prototype)</button><button className="primary" type="button" onClick={onDeploy}>Deploy Squad</button></footer>
     </section>
   );
@@ -117,12 +118,13 @@ export default function MissionBoard({ run: runInput, onChange, onClose, onOpenC
     const result = startMissionField(run);
     if (!result.ok) { setError(result.reason || 'Unable to deploy squad.'); return; }
     setError('');
-    onChange?.(initializeMissionResources(result.run));
+    const withResources = initializeMissionResources(result.run);
+    onChange?.(ensureRoutineEncounterState(withResources));
   };
 
   return (
     <div className="m40a-backdrop"><main className="m40a-shell">
-      <header className="m40a-header"><div><p className="m40a-eyebrow">M4.0D · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from incomplete intelligence, use field techniques to navigate them, and bring the squad home with enough resources to finish the job.</p></div><button className="m40a-close" type="button" onClick={onClose}>×</button></header>
+      <header className="m40a-header"><div><p className="m40a-eyebrow">M4.1A · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from incomplete intelligence, navigate with field techniques, manage persistent resources, and distinguish expected combat from the rare mission that turns into something much worse.</p></div><button className="m40a-close" type="button" onClick={onClose}>×</button></header>
       {run.missions.activeMission?.fieldState ? <MissionField run={run} onChange={onChange} onClose={onClose} onOpenCombat={onOpenCombat}/> : run.missions.activeMission ? <ActiveMission mission={run.missions.activeMission} onRelease={handleRelease} onDeploy={handleDeploy}/> : <>
         <section className="m40a-board-summary"><div><span>Village Day</span><b>{run.day}</b></div><div><span>Available Missions</span><b>{run.missions.board.length}</b></div><div><span>Jonin Specialty</span><b>{run.jonin?.specialty || 'Generalist'}</b></div><div><span>Reputation</span><b>{run.reputation || 0}</b></div></section>
         <p className="m40a-board-note">The board remains stable for the current village day. New postings are generated as time advances, preventing free rerolls for hidden danger.</p>

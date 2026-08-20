@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import DangerousEncounter from './DangerousEncounter.jsx';
+import RoutineEncounter from './RoutineEncounter.jsx';
 import MissionReport from './MissionReport.jsx';
 import {
   currentFieldNode,
@@ -7,6 +8,7 @@ import {
   resolveFieldChoice
 } from './fieldMissionM4d.js';
 import { checkForDangerousEncounter } from './missionEncounter.js';
+import { checkForRoutineEncounter, routineEncounterSummary } from './routineEncounter.js';
 import { missionResourceRows } from './missionPersistence.js';
 
 function RouteStrip({ mission }) {
@@ -19,7 +21,7 @@ function RouteStrip({ mission }) {
             <small>{node.type}</small>
             <b>{node.label}</b>
           </div>
-          {index < mission.fieldState.nodes.length - 1 && <span>→</span>}
+          {index < mission.fieldState.nodes.length - 1 && <span className="m40a-route-arrow">→</span>}
         </React.Fragment>
       ))}
     </div>
@@ -42,6 +44,7 @@ function ChoiceCard({ choice, onChoose }) {
 function MissionResources({ run }) {
   const mission = run?.missions?.activeMission;
   const rows = missionResourceRows(run);
+  const routine = routineEncounterSummary(mission);
   const inventory = mission?.resources?.inventory || {};
   const itemText = Object.entries(inventory)
     .filter(([, amount]) => Number(amount) > 0)
@@ -59,7 +62,8 @@ function MissionResources({ run }) {
         </div>)}
       </div>
       <p className="m40d-inventory-line"><b>Shared items:</b> {itemText || 'No remaining field items.'}</p>
-      <small>HP, Chakra, projectile stock, and shared combat items now carry between encounters until the squad returns to Dawn. Field-use ninjutsu also consumes Chakra from this same mission pool.</small>
+      {(routine.victories > 0 || routine.avoided > 0) && <p className="m41a-routine-line"><b>Routine contacts:</b> {routine.victories} cleared · {routine.avoided} avoided</p>}
+      <small>HP, Chakra, projectile stock, and shared combat items carry between encounters until the squad returns to Dawn. Field-use ninjutsu also consumes Chakra from this same mission pool.</small>
     </section>
   );
 }
@@ -74,14 +78,22 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   if (!mission?.fieldState) return null;
   const state = mission.fieldState;
   const encounterStatus = mission.encounterState?.status || null;
+  const routineStatus = mission.routineEncounters?.active?.status || null;
 
   const choose = choiceId => {
     const result = resolveFieldChoice(run, choiceId);
     if (!result.ok) { setError(result.reason || 'Unable to resolve field choice.'); return; }
     setError('');
     setLastOutcome(result.outcome);
-    const encounterCheck = checkForDangerousEncounter(result.run);
-    onChange?.(encounterCheck.run);
+
+    // Hidden dangerous escalation has priority when both systems would reveal at the same route point.
+    const dangerCheck = checkForDangerousEncounter(result.run);
+    if (dangerCheck.triggered) {
+      onChange?.(dangerCheck.run);
+      return;
+    }
+    const routineCheck = checkForRoutineEncounter(dangerCheck.run);
+    onChange?.(routineCheck.run);
   };
 
   if (['defeat', 'withdrawn'].includes(encounterStatus)) {
@@ -92,6 +104,10 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
     return <DangerousEncounter run={run} onChange={onChange} onOpenCombat={onOpenCombat} onClose={onClose}/>;
   }
 
+  if (routineStatus) {
+    return <RoutineEncounter run={run} onChange={onChange} onOpenCombat={onOpenCombat} onClose={onClose}/>;
+  }
+
   if (state.routeComplete) {
     return <MissionReport run={run} onChange={onChange} onClose={onClose}/>;
   }
@@ -99,7 +115,7 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   return (
     <section className="m40b-field">
       <header className="m40b-field-header">
-        <div><p className="m40b-eyebrow">M4.0D · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
+        <div><p className="m40b-eyebrow">M4.1A · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
         <div className="m40b-field-status"><span>{mission.rank}-Rank</span><b>{mission.route.terrain}</b></div>
       </header>
 

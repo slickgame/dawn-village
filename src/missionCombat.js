@@ -34,9 +34,9 @@ function scaleJonin(actor) {
 
 function applyPreparation(actor, preparation) {
   if (actor.side !== 'ally') return actor;
-  if (preparation === 'defensive-formation') return { ...actor, guarding: true };
+  if (preparation === 'defensive-formation' || preparation === 'prepared-ambush') return { ...actor, guarding: true };
   if (preparation === 'failed-withdrawal') return actor.kind === 'genin' ? { ...actor, weakened: Math.max(1, actor.weakened || 0), weakenedLabel: 'Exposed' } : actor;
-  if (preparation === 'jonin-lead' && actor.kind === 'jonin') return { ...actor, guarding: true };
+  if ((preparation === 'jonin-lead' || preparation === 'jonin-overwatch') && actor.kind === 'jonin') return { ...actor, guarding: true };
   return actor;
 }
 
@@ -90,8 +90,16 @@ export function createMissionCombat(run, encounterSpec) {
     turnIndex: 0,
     round: 1,
     winner: null,
-    missionEncounter: { id: encounterSpec.id, missionId: encounterSpec.missionId, dangerous: !!encounterSpec.dangerous, trueThreatRank: encounterSpec.trueThreatRank },
-    log: [...(encounterSpec.initialLog || ['A dangerous mission encounter begins.'])]
+    missionEncounter: {
+      id: encounterSpec.id,
+      missionId: encounterSpec.missionId,
+      kind: encounterSpec.kind || (encounterSpec.dangerous ? 'dangerous' : 'routine'),
+      dangerous: !!encounterSpec.dangerous,
+      trueThreatRank: encounterSpec.trueThreatRank,
+      title: encounterSpec.title || 'Mission Combat',
+      subtitle: encounterSpec.subtitle || null
+    },
+    log: [...(encounterSpec.initialLog || ['A mission encounter begins.'])]
   });
   return { ...prepared, order: rebuildOrder(prepared.combatants), turnIndex: 0, round: 1, winner: null };
 }
