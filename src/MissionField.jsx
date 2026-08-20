@@ -6,10 +6,11 @@ import {
   currentFieldNode,
   fieldChoicesForCurrentNode,
   resolveFieldChoice
-} from './fieldMissionM4d.js';
+} from './fieldMissionM41b.js';
 import { checkForDangerousEncounter } from './missionEncounter.js';
 import { checkForRoutineEncounter, routineEncounterSummary } from './routineEncounter.js';
 import { missionResourceRows } from './missionPersistence.js';
+import { objectiveSummary } from './missionObjectives.js';
 
 function RouteStrip({ mission }) {
   const current = mission.fieldState?.currentNodeIndex || 0;
@@ -30,13 +31,14 @@ function RouteStrip({ mission }) {
 
 function ChoiceCard({ choice, onChoose }) {
   return (
-    <button type="button" className={`m40b-choice ${choice.requirement ? 'utility' : 'baseline'} ${choice.available ? '' : 'locked'}`} disabled={!choice.available} onClick={() => onChoose(choice.id)}>
+    <button type="button" className={`m40b-choice ${choice.requirement ? 'utility' : 'baseline'} ${choice.objectiveAction ? 'm41b-objective-choice' : ''} ${choice.available ? '' : 'locked'}`} disabled={!choice.available} onClick={() => onChoose(choice.id)}>
       <div className="m40b-choice-head">
         <b>{choice.label}</b>
-        {choice.requirement && <span>{choice.requirement.replaceAll('-', ' ')}</span>}
+        {choice.objectiveAction && <span>{choice.risk} risk</span>}
+        {!choice.objectiveAction && choice.requirement && <span>{choice.requirement.replaceAll('-', ' ')}</span>}
       </div>
       <p>{choice.detail}</p>
-      {choice.source ? <small>{choice.unavailableReason || `Available via ${choice.source.actorName} · ${choice.source.source}${choice.fieldChakraCost ? ` · ${choice.fieldChakraCost} Chakra` : ''}`}</small> : choice.requirement ? <small>Requires documented {choice.requirement.replaceAll('-', ' ')} capability</small> : <small>Standard field option</small>}
+      {choice.unavailableReason ? <small>{choice.unavailableReason}</small> : choice.source ? <small>{`Available via ${choice.source.actorName} · ${choice.source.source}${choice.fieldChakraCost ? ` · ${choice.fieldChakraCost} Chakra` : ''}`}</small> : choice.requirement ? <small>{choice.objectiveAction ? choice.requirement : `Requires documented ${choice.requirement.replaceAll('-', ' ')} capability`}</small> : <small>{choice.objectiveAction ? 'Mission-objective decision' : 'Standard field option'}</small>}
     </button>
   );
 }
@@ -64,6 +66,25 @@ function MissionResources({ run }) {
       <p className="m40d-inventory-line"><b>Shared items:</b> {itemText || 'No remaining field items.'}</p>
       {(routine.victories > 0 || routine.avoided > 0) && <p className="m41a-routine-line"><b>Routine contacts:</b> {routine.victories} cleared · {routine.avoided} avoided</p>}
       <small>HP, Chakra, projectile stock, and shared combat items carry between encounters until the squad returns to Dawn. Field-use ninjutsu also consumes Chakra from this same mission pool.</small>
+    </section>
+  );
+}
+
+function ObjectiveTracker({ mission }) {
+  const summary = objectiveSummary(mission);
+  if (!summary) return null;
+  const hooks = mission.relationshipHooks || [];
+  const latestHook = hooks[hooks.length - 1] || null;
+  return (
+    <section className={`m41b-objective-panel ${summary.result.toLowerCase()}`}>
+      <div className="m41b-objective-head"><div><p className="m41b-eyebrow">Mission Objective</p><h3>{summary.title}</h3></div><span>{summary.resolved ? summary.result : 'In Progress'}</span></div>
+      <div className="m41b-objective-metrics">
+        <div><small>{summary.primaryLabel}</small><b>{summary.resolved ? summary.primaryValue : 'Pending'}</b></div>
+        <div><small>{summary.secondaryLabel}</small><b>{summary.resolved ? summary.secondaryValue : 'Pending'}</b></div>
+        <div><small>Objective quality</small><b>{summary.resolved ? `${summary.quality}%` : '—'}</b></div>
+      </div>
+      {summary.choiceLabel && <p><b>{summary.choiceLabel}</b> · {summary.narrative}</p>}
+      {latestHook && <div className="m41b-relationship-hook"><small>Relationship memory recorded for M4.2</small><b>{latestHook.fromName} → {latestHook.towardName}</b><span>{latestHook.note}</span></div>}
     </section>
   );
 }
@@ -115,7 +136,7 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   return (
     <section className="m40b-field">
       <header className="m40b-field-header">
-        <div><p className="m40b-eyebrow">M4.1A · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
+        <div><p className="m40b-eyebrow">M4.1B · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
         <div className="m40b-field-status"><span>{mission.rank}-Rank</span><b>{mission.route.terrain}</b></div>
       </header>
 
@@ -123,15 +144,16 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
 
       <div className="m40b-field-metrics"><div><span>Field Intel</span><b>{state.intel}</b></div><div><span>Readiness</span><b>{state.readiness}</b></div><div><span>Route Time</span><b>{state.timeSpent}</b></div><div><span>Warnings</span><b>{state.warnings.length}</b></div></div>
 
+      <ObjectiveTracker mission={mission}/>
       <MissionResources run={run}/>
 
-      {lastOutcome && <div className={`m40b-outcome ${lastOutcome.warning ? 'warning' : ''}`}><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.fieldChakraCost > 0 && <small>Field Chakra spent: {lastOutcome.fieldChakraCost}</small>}{lastOutcome.warning && <strong>⚠ {lastOutcome.warning}</strong>}</div>}
+      {lastOutcome && <div className={`m40b-outcome ${lastOutcome.warning ? 'warning' : ''}`}><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.objectiveResult && <small>Objective result: {lastOutcome.objectiveResult} · quality {lastOutcome.objectiveQuality}%</small>}{lastOutcome.relationshipHook && <small>Relationship memory: {lastOutcome.relationshipHook.fromName} → {lastOutcome.relationshipHook.towardName}</small>}{lastOutcome.fieldChakraCost > 0 && <small>Field Chakra spent: {lastOutcome.fieldChakraCost}</small>}{lastOutcome.warning && <strong>⚠ {lastOutcome.warning}</strong>}</div>}
       {error && <p className="m40b-error">{error}</p>}
 
-      {node && <article className="m40b-node-card">
+      {node && <article className={`m40b-node-card ${node.type === 'objective' ? 'm41b-objective-node' : ''}`}>
         <p className="m40b-eyebrow">Current Node · {node.type}</p>
-        <h2>{node.scenario.title}</h2>
-        <p>{node.scenario.text}</p>
+        <h2>{node.type === 'objective' ? mission.objectiveState?.title || node.scenario.title : node.scenario.title}</h2>
+        <p>{node.type === 'objective' ? 'The squad has reached the point where the mission is actually judged. Earlier Intel, Readiness, route choices, and resource decisions now shape how safely and effectively the objective can be completed.' : node.scenario.text}</p>
         <div className="m40b-choice-grid">{choices.map(choice => <ChoiceCard key={choice.id} choice={choice} onChoose={choose}/>)}</div>
       </article>}
 

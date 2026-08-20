@@ -65,10 +65,10 @@ function Briefing({ mission, utility, onAccept, acceptingError }) {
         <div><span>Expected opposition</span><b>{mission.expectedOpposition}</b></div><div><span>Civilian risk</span><b>{mission.civilianRisk}</b></div>
         <div><span>Briefing confidence</span><b>{mission.briefingConfidence}</b></div><div><span>Village reward</span><b>{mission.reward.toLocaleString()} ryō</b></div>
       </div>
-      <div className="m40a-intel-box"><p className="m40a-eyebrow">Dawn Intelligence Notes</p>{mission.briefingNotes.map((note, index) => <p key={`${note}-${index}`}>• {note}</p>)}<small>Mission rank reflects what Dawn Command currently knows. Intelligence may be incomplete. Ordinary armed contacts can occur even when the briefing is accurate.</small></div>
+      <div className="m40a-intel-box"><p className="m40a-eyebrow">Dawn Intelligence Notes</p>{mission.briefingNotes.map((note, index) => <p key={`${note}-${index}`}>• {note}</p>)}<small>Mission rank reflects what Dawn Command currently knows. Ordinary armed contacts can occur even when the briefing is accurate, while rare escalations may still exceed it.</small></div>
       <div className="m40a-route-box">
         <div className="m40a-section-title"><div><p className="m40a-eyebrow">Route Shell</p><h3>{mission.route.routeName}</h3></div><span>{mission.route.terrain}</span></div>
-        <RoutePreview mission={mission}/><p className="m40a-hazards"><b>Known terrain concerns:</b> {mission.route.hazards.join(' · ')}</p><small>Travel, event, investigation, objective, and combat contacts resolve after deployment.</small>
+        <RoutePreview mission={mission}/><p className="m40a-hazards"><b>Known terrain concerns:</b> {mission.route.hazards.join(' · ')}</p><small>The objective is no longer just a destination marker: Escort, Rescue, Investigation, Patrol, Delivery, and Suppression are judged differently in the field.</small>
       </div>
       <div className="m40a-utility-box">
         <div className="m40a-section-title"><div><p className="m40a-eyebrow">Field Utility</p><h3>Potentially useful capabilities</h3></div><span>{matched.length}/{mission.requestedUtility.length} covered</span></div>
@@ -86,7 +86,7 @@ function ActiveMission({ mission, onRelease, onDeploy }) {
   return (
     <section className="m40a-active">
       <header><div><p className="m40a-eyebrow">Active Assignment</p><h1>{mission.title}</h1><p>{mission.objective}</p></div><span className={rankClass(mission.rank)}>{mission.rank}-RANK</span></header>
-      <div className="m40a-active-banner"><b>Mission accepted.</b><span>Review the route, then deploy the squad. Once deployed, HP, Chakra, carried items, and projectile stock become mission resources. Expected hostile contacts can occur during the route, while rare hidden escalations remain a separate danger.</span></div>
+      <div className="m40a-active-banner"><b>Mission accepted.</b><span>Review the route, then deploy the squad. HP, Chakra, items, and projectile stock persist in the field; Intel and Readiness earned before the objective can change which situational approaches are safe or available.</span></div>
       <RoutePreview mission={mission}/>
       <div className="m40a-active-grid"><div><span>Accepted</span><b>Day {mission.acceptedDay}</b></div><div><span>Destination</span><b>{mission.destination}</b></div><div><span>Terrain</span><b>{mission.terrain}</b></div><div><span>Reward</span><b>{mission.reward.toLocaleString()} ryō</b></div></div>
       <div className="m40a-hidden-rule"><b>Incomplete intelligence is intentional.</b> The player sees the posted rank and briefing—not the mission generator's hidden escalation truth.</div>
@@ -124,7 +124,7 @@ export default function MissionBoard({ run: runInput, onChange, onClose, onOpenC
 
   return (
     <div className="m40a-backdrop"><main className="m40a-shell">
-      <header className="m40a-header"><div><p className="m40a-eyebrow">M4.1A · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from incomplete intelligence, navigate with field techniques, manage persistent resources, and distinguish expected combat from the rare mission that turns into something much worse.</p></div><button className="m40a-close" type="button" onClick={onClose}>×</button></header>
+      <header className="m40a-header"><div><p className="m40a-eyebrow">M4.1B · Dawn Command</p><h1>Mission Board</h1><p>Choose assignments from incomplete intelligence, navigate with field techniques, manage persistent resources, and make archetype-specific decisions when the squad finally reaches the mission objective.</p></div><button className="m40a-close" type="button" onClick={onClose}>×</button></header>
       {run.missions.activeMission?.fieldState ? <MissionField run={run} onChange={onChange} onClose={onClose} onOpenCombat={onOpenCombat}/> : run.missions.activeMission ? <ActiveMission mission={run.missions.activeMission} onRelease={handleRelease} onDeploy={handleDeploy}/> : <>
         <section className="m40a-board-summary"><div><span>Village Day</span><b>{run.day}</b></div><div><span>Available Missions</span><b>{run.missions.board.length}</b></div><div><span>Jonin Specialty</span><b>{run.jonin?.specialty || 'Generalist'}</b></div><div><span>Reputation</span><b>{run.reputation || 0}</b></div></section>
         <p className="m40a-board-note">The board remains stable for the current village day. New postings are generated as time advances, preventing free rerolls for hidden danger.</p>
