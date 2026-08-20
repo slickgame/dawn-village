@@ -29,6 +29,7 @@ export default function MissionReport({ run, onChange, onClose }) {
   const [error, setError] = useState('');
   if (!report) return null;
   const finalized = !!report.finalized;
+  const routine = report.routineContacts || { victories: 0, avoided: 0, defeats: 0, totalResolved: 0 };
 
   const finalize = () => {
     const result = finalizeMission(run);
@@ -49,7 +50,7 @@ export default function MissionReport({ run, onChange, onClose }) {
     <section className={`m40d-report ${outcomeClass(report.outcome)}`}>
       <header className="m40d-report-header">
         <div>
-          <p className="m40d-eyebrow">M4.0D · Mission Debrief</p>
+          <p className="m40d-eyebrow">M4.1A · Mission Debrief</p>
           <h1>{report.title}</h1>
           <p>{report.objective}</p>
         </div>
@@ -64,6 +65,12 @@ export default function MissionReport({ run, onChange, onClose }) {
         <div><span>Reward</span><b>{report.reward.total.toLocaleString()} ryō</b></div>
         <div><span>Reputation</span><b>{report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</b></div>
       </div>
+
+      {routine.totalResolved > 0 && <div className="m41a-debrief-routine">
+        <b>Expected hostile contacts</b>
+        <span>{routine.victories} cleared · {routine.avoided} avoided{routine.defeats ? ` · ${routine.defeats} defeat` : ''}</span>
+        <small>These contacts matched the posted mission threat and are tracked separately from hidden dangerous escalations.</small>
+      </div>}
 
       {report.dangerous && <div className="m40d-danger-summary">
         <b>Mission escalation recorded.</b>
