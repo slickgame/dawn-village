@@ -9,6 +9,7 @@ export function createCombatTelemetry(run, battle) {
   return {
     ...base.createCombatTelemetry(run, battle),
     missionEncounterId: battle?.missionEncounter?.id || null,
+    missionEncounterKind: battle?.missionEncounter?.kind || null,
     missionId: battle?.missionEncounter?.missionId || null
   };
 }
