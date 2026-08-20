@@ -30,6 +30,8 @@ export default function MissionReport({ run, onChange, onClose }) {
   if (!report) return null;
   const finalized = !!report.finalized;
   const routine = report.routineContacts || { victories: 0, avoided: 0, defeats: 0, totalResolved: 0 };
+  const objective = report.objectiveResult || null;
+  const hooks = report.relationshipHooks || [];
 
   const finalize = () => {
     const result = finalizeMission(run);
@@ -50,7 +52,7 @@ export default function MissionReport({ run, onChange, onClose }) {
     <section className={`m40d-report ${outcomeClass(report.outcome)}`}>
       <header className="m40d-report-header">
         <div>
-          <p className="m40d-eyebrow">M4.1A · Mission Debrief</p>
+          <p className="m40d-eyebrow">M4.1B · Mission Debrief</p>
           <h1>{report.title}</h1>
           <p>{report.objective}</p>
         </div>
@@ -65,6 +67,17 @@ export default function MissionReport({ run, onChange, onClose }) {
         <div><span>Reward</span><b>{report.reward.total.toLocaleString()} ryō</b></div>
         <div><span>Reputation</span><b>{report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</b></div>
       </div>
+
+      {objective && <section className={`m41b-debrief-objective ${objective.result.toLowerCase()}`}>
+        <div className="m41b-objective-head"><div><p className="m41b-eyebrow">Objective Outcome</p><h2>{objective.title}</h2></div><span>{objective.result}</span></div>
+        <div className="m41b-objective-metrics">
+          <div><small>{objective.primaryLabel}</small><b>{objective.primaryValue}</b></div>
+          <div><small>{objective.secondaryLabel}</small><b>{objective.secondaryValue}</b></div>
+          <div><small>Quality</small><b>{objective.quality}%</b></div>
+        </div>
+        <p><b>{objective.choiceLabel || 'Objective resolved'}</b> · {objective.narrative}</p>
+        {report.reward.objectiveAdjustment !== 0 && <small className="m41b-objective-pay">Objective adjustment: {report.reward.objectiveAdjustment > 0 ? '+' : ''}{report.reward.objectiveAdjustment.toLocaleString()} ryō</small>}
+      </section>}
 
       {routine.totalResolved > 0 && <div className="m41a-debrief-routine">
         <b>Expected hostile contacts</b>
@@ -90,12 +103,18 @@ export default function MissionReport({ run, onChange, onClose }) {
         <p className="m40d-muted">Repeated Genin field applications become development evidence. Three observations confirm that field capability; raw hidden aptitude values remain hidden.</p>
       </section>
 
+      {hooks.length > 0 && <section className="m40d-report-section m41b-relationship-section">
+        <div className="m40d-section-title"><div><p className="m41b-eyebrow">Relationship Memory</p><h2>Squad moments to carry forward</h2></div><span>{hooks.length} seed{hooks.length === 1 ? '' : 's'} for M4.2</span></div>
+        <div className="m41b-hook-list">{hooks.map(hook => <div key={hook.id}><b>{hook.fromName} → {hook.towardName}</b><span>{hook.note}</span><small>{hook.type.replaceAll('-', ' ')} · intensity {hook.intensity}</small></div>)}</div>
+        <p className="m40d-muted">M4.1B records these events but does not yet convert them into trust/rivalry bonuses. M4.2 will consume this history for relationship state and combat reactions.</p>
+      </section>}
+
       {report.warnings.length > 0 && <section className="m40d-report-section"><p className="m40d-eyebrow">Intelligence Warnings</p>{report.warnings.map((warning, index) => <p className="m40d-warning" key={`${warning}-${index}`}>⚠ {warning}</p>)}</section>}
 
       {error && <p className="m40d-error">{error}</p>}
       <footer className="m40d-report-actions">
         {!finalized ? <>
-          <div><b>Debrief not yet filed.</b><span>Finalizing advances village time and applies reward, reputation, fatigue, teamwork, mission records, and field-development evidence.</span></div>
+          <div><b>Debrief not yet filed.</b><span>Finalizing advances village time and applies reward, reputation, fatigue, teamwork, mission records, field-development evidence, objective results, and relationship-memory seeds.</span></div>
           <button type="button" onClick={finalize}>File Mission Report</button>
         </> : <>
           <div><b>Mission record saved.</b><span>Day {report.completedDay} · {report.reward.total.toLocaleString()} ryō recorded · reputation {report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</span></div>
