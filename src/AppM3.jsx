@@ -17,6 +17,7 @@ import { ensureMissionState } from './missionGeneration.js';
 import { applyMissionEncounterCombatResult } from './missionEncounter.js';
 import { applyRoutineEncounterCombatResult, ensureRoutineEncounterState } from './routineEncounter.js';
 import { ensureMissionObjectiveState } from './missionObjectives.js';
+import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import './m3.css';
 import './m3-1.css';
@@ -167,13 +168,16 @@ export default function AppM3() {
     const withMissionResources = report.missionEncounterId
       ? updateMissionResourcesFromCombatReport(withDevelopmentTelemetry, report)
       : withDevelopmentTelemetry;
+    const withRelationshipSeeds = report.missionEncounterId
+      ? recordCombatRelationshipSeeds(withMissionResources, report)
+      : withMissionResources;
 
-    let withMissionResult = withMissionResources;
+    let withMissionResult = withRelationshipSeeds;
     if (report.missionEncounterId) {
       if (report.missionEncounterKind === 'routine') {
-        withMissionResult = applyRoutineEncounterCombatResult(withMissionResources, report);
+        withMissionResult = applyRoutineEncounterCombatResult(withRelationshipSeeds, report);
       } else {
-        withMissionResult = applyMissionEncounterCombatResult(withMissionResources, report);
+        withMissionResult = applyMissionEncounterCombatResult(withRelationshipSeeds, report);
       }
     }
 
