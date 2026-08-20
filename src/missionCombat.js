@@ -1,4 +1,6 @@
 import { advanceEnemies, createCombat } from './combatTimeline.js';
+import { buildEnemyCombatProfile } from './techniques.js';
+import { defaultProjectileSupplies } from './fieldInventory.js';
 
 function initiative(actor) {
   return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
@@ -39,22 +41,28 @@ function applyPreparation(actor, preparation) {
 
 function enemyFromTemplate(actor, template, index) {
   if (!template) return actor;
+  const role = template.role || actor.role;
+  const affinity = template.affinity || actor.affinity;
   const stats = { ...(template.stats || actor.stats) };
   const disciplines = { ...(template.disciplines || actor.disciplines) };
   const hpBase = Math.round(62 + Number(stats.Vitality || 50) * 1.55);
   const chakraBase = Math.round(20 + Number(stats.Chakra || 50) * 0.95);
   const maxHp = Math.round(hpBase * Number(template.hpMultiplier || 1));
   const maxChakra = Math.round(chakraBase * Number(template.chakraMultiplier || 1));
+  const combatProfile = buildEnemyCombatProfile(role, affinity);
   return {
     ...actor,
     id: template.id || `mission-enemy-${index}`,
     name: template.name || actor.name,
-    role: template.role || actor.role,
+    role,
     stats,
     disciplines,
     tool: Number(template.tool || actor.tool || 50),
-    affinity: template.affinity || actor.affinity,
+    affinity,
     affinityKnown: false,
+    equipment: combatProfile.equipment,
+    actions: combatProfile.actions,
+    supplies: defaultProjectileSupplies(combatProfile.equipment),
     maxHp,
     hp: maxHp,
     maxChakra,
@@ -72,8 +80,9 @@ export function createMissionCombat(run, encounterSpec) {
     return applyPreparation(scaled, encounterSpec.preparation);
   });
   const baseEnemies = base.combatants.filter(actor => actor.side === 'enemy');
-  const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || encounterSpec.enemies?.length || baseEnemies.length)));
-  const enemies = baseEnemies.slice(0, count).map((actor, index) => enemyFromTemplate(actor, encounterSpec.enemies?.[index], index));
+  const templates = encounterSpec.enemies || [];
+  const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || templates.length || baseEnemies.length)));
+  const enemies = baseEnemies.slice(0, count).map((actor, index) => enemyFromTemplate(actor, templates[index], index));
   const combatants = [...allies, ...enemies];
   const order = rebuildOrder(combatants);
   return {
