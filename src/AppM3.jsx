@@ -4,6 +4,7 @@ import CombatSandbox from './CombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
 import BingoBook from './BingoBook.jsx';
 import MasteryTraining from './MasteryTraining.jsx';
+import NinjaDevelopment from './NinjaDevelopment.jsx';
 import { ensureRunDevelopment } from './training.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
@@ -19,6 +20,7 @@ import './m3-3a.css';
 import './m3-3b.css';
 import './m3-3c.css';
 import './m3-3d.css';
+import './m3-3e.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
@@ -65,6 +67,8 @@ export default function AppM3() {
   const [bingoRun, setBingoRun] = useState(null);
   const [masteryOpen, setMasteryOpen] = useState(false);
   const [masteryRun, setMasteryRun] = useState(null);
+  const [developmentOpen, setDevelopmentOpen] = useState(false);
+  const [developmentRun, setDevelopmentRun] = useState(null);
 
   const openCombat = () => {
     setCombatRun(loadSavedRun());
@@ -86,11 +90,17 @@ export default function AppM3() {
     setMasteryOpen(true);
   };
 
+  const openDevelopment = () => {
+    setDevelopmentRun(loadSavedRun());
+    setDevelopmentOpen(true);
+  };
+
   const syncRunCopies = updated => {
     setCombatRun(updated);
     setEquipmentRun(current => current ? updated : current);
     setBingoRun(current => current ? updated : current);
     setMasteryRun(current => current ? updated : current);
+    setDevelopmentRun(current => current ? updated : current);
   };
 
   const updateEquipment = nextRun => {
@@ -99,6 +109,7 @@ export default function AppM3() {
     setCombatRun(hydrated);
     setBingoRun(current => current ? hydrated : current);
     setMasteryRun(current => current ? hydrated : current);
+    setDevelopmentRun(current => current ? hydrated : current);
     persistRun(hydrated);
   };
 
@@ -144,6 +155,10 @@ export default function AppM3() {
         <span>M3.3D</span>
         Mastery Training
       </button>
+      <button className="m33e-development-launcher" onClick={openDevelopment} type="button">
+        <span>M3.3E</span>
+        Development Records
+      </button>
       <button className="m3-launcher" onClick={openCombat} type="button">
         <span>M3.3C</span>
         Combat Test
@@ -151,6 +166,7 @@ export default function AppM3() {
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
       {masteryOpen && masteryRun && <MasteryTraining run={masteryRun} onChange={updateMasteryTraining} onClose={() => setMasteryOpen(false)} />}
+      {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} onClose={() => setDevelopmentOpen(false)} />}
       {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onCombatComplete={recordCombatResult} onClose={() => setCombatOpen(false)} />}
     </>
   );
