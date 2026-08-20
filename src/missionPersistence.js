@@ -1,4 +1,9 @@
 import { createCombat } from './combatTimeline.js';
+import {
+  ensureMissionObjectiveState,
+  objectiveSummary,
+  relationshipHookSummary
+} from './missionObjectives.js';
 
 const MAX_MISSION_HISTORY = 30;
 const REP_BY_RANK = { D: 1, C: 2, B: 4, A: 7, S: 12 };
@@ -27,9 +32,10 @@ function makeInitialResources(run) {
 }
 
 export function initializeMissionResources(runInput) {
-  const mission = runInput?.missions?.activeMission;
-  if (!mission || mission.resources) return runInput;
-  return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, resources: makeInitialResources(runInput) } } };
+  const withObjective = ensureMissionObjectiveState(runInput);
+  const mission = withObjective?.missions?.activeMission;
+  if (!mission || mission.resources) return withObjective;
+  return { ...withObjective, missions: { ...withObjective.missions, activeMission: { ...mission, resources: makeInitialResources(withObjective) } } };
 }
 
 export function applyMissionResourcesToBattle(run, battleInput) {
@@ -79,7 +85,11 @@ function missionOutcome(mission) {
   const encounterStatus = mission?.encounterState?.status;
   if (encounterStatus === 'withdrawn' || mission?.status === 'retreated') return 'Retreated';
   if (encounterStatus === 'defeat' || mission?.status === 'failed-combat') return 'Failed';
-  if (mission?.fieldState?.routeComplete) return 'Success';
+  if (mission?.fieldState?.routeComplete) {
+    if (mission.objectiveState && !mission.objectiveState.resolved) return 'Incomplete';
+    if (mission.objectiveState?.result === 'Failed') return 'Failed';
+    return 'Success';
+  }
   return 'Incomplete';
 }
 
@@ -111,17 +121,29 @@ function injuryNotes(rows) {
   }));
 }
 
+function objectiveAdjustmentFor(mission, base) {
+  const result = mission?.objectiveState?.result;
+  if (result === 'Excellent') return Math.round(base * 0.15 / 25) * 25;
+  if (result === 'Compromised') return -Math.round(base * 0.2 / 25) * 25;
+  return 0;
+}
+
 function rewardFor(mission, outcome) {
-  if (outcome !== 'Success') return { base: 0, dangerBonus: 0, total: 0 };
+  if (outcome !== 'Success') return { base: 0, objectiveAdjustment: 0, dangerBonus: 0, total: 0 };
   const base = Number(mission.reward || 0);
+  const objectiveAdjustment = objectiveAdjustmentFor(mission, base);
   const dangerVictory = ['victory', 'cleared'].includes(mission?.encounterState?.status) || mission?.encounterState?.result === 'victory';
   const dangerBonus = dangerVictory ? Math.round(base * 0.3 / 25) * 25 : 0;
-  return { base, dangerBonus, total: base + dangerBonus };
+  return { base, objectiveAdjustment, dangerBonus, total: Math.max(0, base + objectiveAdjustment + dangerBonus) };
 }
 
 function reputationFor(mission, outcome) {
   const base = REP_BY_RANK[mission?.rank] || 1;
-  if (outcome === 'Success') return base + (mission?.encounterState?.result === 'victory' || mission?.encounterState?.status === 'cleared' ? 1 : 0);
+  if (outcome === 'Success') {
+    const objectiveDelta = mission?.objectiveState?.result === 'Excellent' ? 1 : mission?.objectiveState?.result === 'Compromised' ? -1 : 0;
+    const dangerDelta = mission?.encounterState?.result === 'victory' || mission?.encounterState?.status === 'cleared' ? 1 : 0;
+    return Math.max(0, base + objectiveDelta + dangerDelta);
+  }
   if (outcome === 'Retreated' && mission?.hidden?.escalation?.active) return 0;
   if (outcome === 'Retreated' || outcome === 'Failed') return -1;
   return 0;
@@ -154,6 +176,8 @@ export function buildMissionReport(run) {
   return {
     id: `report-${mission.id}`, missionId: mission.id, title: mission.title, postedRank: mission.rank,
     archetype: mission.archetypeLabel, objective: mission.objective, outcome,
+    objectiveResult: objectiveSummary(mission),
+    relationshipHooks: relationshipHookSummary(mission),
     acceptedDay: mission.acceptedDay, completedDay: Number(run.day || 1) + elapsed, elapsedDays: elapsed,
     reward: rewards, reputationChange: reputationFor(mission, outcome), dangerous,
     dangerResult: mission?.encounterState?.result || null,
@@ -207,13 +231,22 @@ export function finalizeMission(runInput) {
   const squad = (runInput.squad || []).map(student => {
     const condition = conditionMap.get(student.id);
     const fatigueGain = 5 + report.elapsedDays + (report.dangerous ? 4 : 0) + (condition?.hpPercent <= 0 ? 8 : condition?.hpPercent < 40 ? 4 : 0);
+    const relationshipSeeds = report.relationshipHooks.filter(hook => hook.fromId === student.id || hook.towardId === student.id);
     let next = {
       ...student,
       development: {
         ...student.development,
         fatigue: clamp(Number(student.development?.fatigue || 0) + fatigueGain, 0, 100),
         missionRecord: missionRecord(student.development?.missionRecord, report.outcome, report.dangerous, contributionCounts[student.id] || 0),
-        history: [...(student.development?.history || []), { type: 'Mission', day: report.completedDay, mission: report.title, outcome: report.outcome, utilityContributions: contributionCounts[student.id] || 0, condition: condition?.condition || 'Stable', routineCombats: report.routineContacts?.victories || 0 }].slice(-20)
+        relationshipSeeds: [...(student.development?.relationshipSeeds || []), ...relationshipSeeds].slice(-30),
+        history: [...(student.development?.history || []), {
+          type: 'Mission', day: report.completedDay, mission: report.title, outcome: report.outcome,
+          objectiveResult: report.objectiveResult?.result || null,
+          objectiveQuality: report.objectiveResult?.quality || 0,
+          utilityContributions: contributionCounts[student.id] || 0,
+          condition: condition?.condition || 'Stable', routineCombats: report.routineContacts?.victories || 0,
+          relationshipHooks: relationshipSeeds.length
+        }].slice(-20)
       }
     };
     next = applyFieldEvidence(next, report.contributions);
@@ -228,12 +261,15 @@ export function finalizeMission(runInput) {
     activeMission: null,
     history: [...(runInput.missions?.history || []), finalizedReport].slice(-MAX_MISSION_HISTORY)
   };
+  const teamworkGain = report.outcome === 'Success'
+    ? (report.dangerous ? 2 : 1) + (report.objectiveResult?.result === 'Excellent' ? 1 : 0)
+    : 0;
   const run = {
     ...runInput,
     day: Number(runInput.day || 1) + report.elapsedDays,
     ryo: Number(runInput.ryo || 0) + report.reward.total,
     reputation: Number(runInput.reputation || 0) + report.reputationChange,
-    teamwork: Number(runInput.teamwork || 0) + (report.outcome === 'Success' ? (report.dangerous ? 2 : 1) : 0),
+    teamwork: Number(runInput.teamwork || 0) + teamworkGain,
     jonin: { ...runInput.jonin, missionRecord: missionRecord(runInput.jonin?.missionRecord, report.outcome, report.dangerous, joninUtility) },
     squad,
     missions,
@@ -245,7 +281,9 @@ export function finalizeMission(runInput) {
       failures: Number(previousTotals.failures || 0) + (report.outcome === 'Failed' ? 1 : 0),
       dangerous: Number(previousTotals.dangerous || 0) + (report.dangerous ? 1 : 0),
       routineCombats: Number(previousTotals.routineCombats || 0) + Number(report.routineContacts?.victories || 0),
-      routineAvoided: Number(previousTotals.routineAvoided || 0) + Number(report.routineContacts?.avoided || 0)
+      routineAvoided: Number(previousTotals.routineAvoided || 0) + Number(report.routineContacts?.avoided || 0),
+      objectivesExcellent: Number(previousTotals.objectivesExcellent || 0) + (report.objectiveResult?.result === 'Excellent' ? 1 : 0),
+      objectivesCompromised: Number(previousTotals.objectivesCompromised || 0) + (report.objectiveResult?.result === 'Compromised' ? 1 : 0)
     }
   };
   return { run, ok: true, report: finalizedReport };
