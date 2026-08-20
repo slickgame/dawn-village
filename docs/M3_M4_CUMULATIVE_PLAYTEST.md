@@ -1,11 +1,11 @@
-# Cumulative Playtest — M3.3C–E + M4.0A–D + M4.1A–B
+# Cumulative Playtest — M3.3C–E + M4.0A–D + M4.1A–B + M4.2A
 
 ## Purpose
 This is the validation gate before the planned continuous action-gauge / Combat 2.0 rewrite.
 
 The test should verify not only that individual buttons work, but that the complete loop now feels coherent:
 
-**Dawn Village → Mission Board → Briefing → Deploy → Field Utility → Expected Combat / Possible Escalation → Archetype Objective → Continue / Retreat / Fail → Mission Debrief → Development**
+**Dawn Village → Mission Board → Briefing → Deploy → Field Utility → Expected Combat / Possible Escalation → Archetype Objective → Continue / Retreat / Fail → Mission Debrief → Development + Squad Bonds**
 
 ## Part 1 — M3.3C Hand Signs + Cast Timeline
 - Select a signless action and verify immediate execution.
@@ -142,12 +142,27 @@ During at least one active mission:
 
 Verify active mission, route progress, objective state / quality, relationship hooks, warnings, mission resources, routine encounter plan/state, dangerous encounter state, and later final report remain intact.
 
-## Part 12 — Regression sweep
+## Part 12 — M4.2A Squad Bonds
+After filing at least one mission containing relationship-memory hooks:
+- Open **Squad Bonds**.
+- Verify Player Jonin and all three Genin appear as perspectives.
+- Select Genin A and inspect A → B, then select Genin B and inspect B → A.
+- Confirm the two directions are allowed to differ.
+- Confirm Trust, Respect, Rivalry, Friction, and Familiarity are shown as readable bands rather than raw scores.
+- Confirm recent memories explain why a relationship changed.
+- Verify a standout combat performance can raise rivalry/respect without automatically creating deep trust.
+- Verify protective-concern / field-trust / objective memories appear under the correct directional edge.
+- Compare Genin → Jonin with Jonin → Genin and confirm the wording distinguishes student trust from mentor working confidence.
+- Refresh/reopen repeatedly and confirm the same memory is not applied more than once.
+- Confirm M4.2A relationship reads do **not** yet alter damage, accuracy, Protect, action timing, impulse overrides, or combo success.
+
+## Part 13 — Regression sweep
 Recheck:
 - Equipment Manager
 - Bingo Book
 - Mastery Training
 - Development Records
+- Squad Bonds
 - standalone Combat Test
 - targeting-first / action-first controls
 - Items / Tactics
@@ -167,4 +182,6 @@ Proceed to the continuous action-gauge rewrite only if:
 7. hidden information remains hidden,
 8. the Jonin/Genin power relationship feels correct in both routine and dangerous fights,
 9. field-use ninjutsu creates meaningful mission decisions,
-10. relationship-memory events feel grounded in what actually happened and do not yet grant unimplemented bonuses.
+10. relationship-memory events feel grounded in what actually happened,
+11. directional Squad Bonds are understandable and persist without duplicate growth,
+12. relationship state still has no combat effects until M4.2B is intentionally enabled.
