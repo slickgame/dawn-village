@@ -34,6 +34,16 @@ function sourceUsable(run, source) {
   return Number(resource.chakra || 0) >= fieldCostForSource(source);
 }
 
+function stampFieldCost(runInput, choiceId, cost) {
+  const mission = runInput?.missions?.activeMission;
+  const state = mission?.fieldState;
+  if (!mission || !state || !cost) return runInput;
+  const nodes = (state.nodes || []).map(node => node.outcome?.choiceId === choiceId
+    ? { ...node, outcome: { ...node.outcome, fieldChakraCost: cost } }
+    : node);
+  return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, fieldState: { ...state, nodes } } } };
+}
+
 function spendFieldChakra(runInput, actorId, cost, sourceLabel) {
   if (!cost) return runInput;
   const mission = runInput?.missions?.activeMission;
@@ -86,7 +96,8 @@ export function resolveFieldChoice(runInput, choiceId) {
 
   const result = base.resolveFieldChoice(runInput, choiceId);
   if (!result.ok || !choice.source || !choice.fieldChakraCost) return result;
-  const run = spendFieldChakra(result.run, choice.source.actorId, choice.fieldChakraCost, `${choice.source.actorName}'s ${choice.source.source}`);
+  const stamped = stampFieldCost(result.run, choiceId, choice.fieldChakraCost);
+  const run = spendFieldChakra(stamped, choice.source.actorId, choice.fieldChakraCost, `${choice.source.actorName}'s ${choice.source.source}`);
   return {
     ...result,
     run,
