@@ -16,6 +16,7 @@ import { applyDevelopmentTelemetry, ensureDevelopmentTelemetryState } from './de
 import { ensureMissionState } from './missionGeneration.js';
 import { applyMissionEncounterCombatResult } from './missionEncounter.js';
 import { applyRoutineEncounterCombatResult, ensureRoutineEncounterState } from './routineEncounter.js';
+import { ensureMissionObjectiveState } from './missionObjectives.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import './m3.css';
 import './m3-1.css';
@@ -32,6 +33,7 @@ import './m4-0b.css';
 import './m4-0c.css';
 import './m4-0d.css';
 import './m4-1a.css';
+import './m4-1b.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
@@ -52,7 +54,7 @@ function hydrateM3Run(run) {
       )
     )
   );
-  return ensureRoutineEncounterState(hydrated);
+  return ensureMissionObjectiveState(ensureRoutineEncounterState(hydrated));
 }
 
 function loadSavedRun() {
@@ -184,7 +186,7 @@ export default function AppM3() {
   return (
     <>
       <AppM2 key={m2Revision} />
-      <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.1A</span>Mission Board</button>
+      <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.1B</span>Mission Board</button>
       <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button"><span>M3.2F</span>Bingo Book</button>
       <button className="m32d-launcher" onClick={openEquipment} type="button"><span>M3.2D</span>Equipment</button>
       <button className="m33d-training-launcher" onClick={openMasteryTraining} type="button"><span>M3.3D</span>Mastery Training</button>
