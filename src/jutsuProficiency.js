@@ -27,6 +27,13 @@ function usageForActor(actor, label) {
   return Number(actor.techniqueUsage?.[label] || 0);
 }
 
+function practiceForActor(actor, label) {
+  if (!actor || !label) return 0;
+  if (actor.kind === 'genin') return Number(actor.sourceStudent?.development?.techniquePracticeXp?.[label] || 0);
+  if (actor.kind === 'jonin') return Number(actor.jonin?.techniquePracticeXp?.[label] || 0);
+  return Number(actor.techniquePracticeXp?.[label] || 0);
+}
+
 function learnedThroughProgression(actor, label) {
   if (!actor || !label) return false;
   if (actor.kind === 'genin') return (actor.sourceStudent?.development?.techniqueSources?.[label] || []).length > 0;
@@ -68,7 +75,9 @@ export function proficiencyScoreForActor(actor, actionOrLabel) {
   const action = typeof actionOrLabel === 'string' ? techniqueByLabel(actionOrLabel) : actionOrLabel;
   if (!isJutsuProficiencyEligible(action)) return null;
   const usage = usageForActor(actor, label);
-  const score = baselineForActor(actor, label) + Math.sqrt(Math.max(0, usage)) * growthScaleForActor(actor, action);
+  const practice = practiceForActor(actor, label);
+  const effectiveExperience = Math.max(0, usage + practice * 0.7);
+  const score = baselineForActor(actor, label) + Math.sqrt(effectiveExperience) * growthScaleForActor(actor, action);
   return clamp(Math.round(score));
 }
 
@@ -104,6 +113,7 @@ export function getJutsuProficiencyProfile(actor, action) {
   const score = proficiencyScoreForActor(actor, action);
   const tier = proficiencyTier(score);
   const usage = usageForActor(actor, action.label);
+  const practiceXp = practiceForActor(actor, action.label);
   const costMultiplier = costMultiplierFor(score);
   const accuracyModifier = accuracyModifierFor(score);
   const failureChance = failureChanceFor(score);
@@ -118,6 +128,8 @@ export function getJutsuProficiencyProfile(actor, action) {
     tier: tier.label,
     tierId: tier.id,
     uses: usage,
+    practiceXp: Number(practiceXp.toFixed(1)),
+    effectiveExperience: Number((usage + practiceXp * 0.7).toFixed(1)),
     handSigns: tier.handSigns,
     accuracyModifier,
     failureChance,
@@ -200,5 +212,6 @@ export function rollJutsuExecutionForActor(actor) {
 export function proficiencySummaryFromAction(action) {
   const profile = action?.proficiency;
   if (!profile) return null;
-  return `${profile.tier} · ${profile.score}% · ${profile.uses} recorded use${profile.uses === 1 ? '' : 's'}`;
+  const practice = profile.practiceXp > 0 ? ` · ${profile.practiceXp} practice` : '';
+  return `${profile.tier} · ${profile.score}% · ${profile.uses} field use${profile.uses === 1 ? '' : 's'}${practice}`;
 }
