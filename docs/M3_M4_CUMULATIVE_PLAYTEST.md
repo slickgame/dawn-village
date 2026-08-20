@@ -1,11 +1,11 @@
-# Cumulative Playtest — M3.3C–E + M4.0A–D + M4.1A
+# Cumulative Playtest — M3.3C–E + M4.0A–D + M4.1A–B
 
 ## Purpose
 This is the validation gate before the planned continuous action-gauge / Combat 2.0 rewrite.
 
 The test should verify not only that individual buttons work, but that the complete loop now feels coherent:
 
-**Dawn Village → Mission Board → Briefing → Deploy → Field Utility → Expected Combat / Possible Escalation → Combat → Continue / Retreat / Fail → Mission Debrief → Development**
+**Dawn Village → Mission Board → Briefing → Deploy → Field Utility → Expected Combat / Possible Escalation → Archetype Objective → Continue / Retreat / Fail → Mission Debrief → Development**
 
 ## Part 1 — M3.3C Hand Signs + Cast Timeline
 - Select a signless action and verify immediate execution.
@@ -45,8 +45,33 @@ The test should verify not only that individual buttons work, but that the compl
 - Use at least one non-sensory utility technique if available (Clone, Transformation, elemental utility, Medical, Genjutsu, tools, etc.).
 - Confirm unavailable utility choices remain visible but clearly disabled.
 - Confirm successful field utility records the character and source technique/specialty.
+- Confirm a meaningful Genin field contribution can produce a relationship-memory seed without yet changing combat stats.
 
-## Part 6 — M4.1A Routine Mission Combat
+## Part 6 — M4.1B Archetype Objectives
+Across several missions, verify the objective is mechanically different rather than merely renamed.
+
+- Escort tracks client condition / safe arrival.
+- Rescue tracks civilians secured / extraction quality.
+- Investigation tracks evidence / confidence.
+- Patrol tracks coverage / anomalies checked.
+- Delivery tracks cargo integrity / recipient verification.
+- Bandit Suppression tracks area control / escape-route coverage.
+
+Before at least one objective, build high Intel or Readiness with earlier field choices and verify it unlocks a better situational approach.
+
+On another mission, arrive without the requirement and confirm the advanced choice remains visible but disabled.
+
+Resolve objectives with different approaches and verify:
+- objective quality appears,
+- result is Excellent / Secure / Compromised / Failed,
+- the route advances,
+- Excellent can improve pay / reputation / teamwork,
+- Compromised can still succeed with reduced consequences,
+- Failed objective becomes mission failure even after returning to Dawn.
+
+Confirm objective decisions can record relationship-memory events between Genin.
+
+## Part 7 — M4.1A Routine Mission Combat
 Repeat missions as needed until ordinary opposition appears.
 
 - Confirm the contact is presented as **expected mission opposition**, not a hidden escalation.
@@ -60,8 +85,9 @@ Repeat missions as needed until ordinary opposition appears.
 - Verify C-rank routine opposition feels stronger than D-rank opposition without feeling like the elite dangerous templates.
 - Win a routine fight and continue the route.
 - Confirm the same routine encounter does not repeat after continuation or reload.
+- Let one Genin stand out with a KO / repeated techniques and confirm a rivalry-inspiration style relationship seed can be recorded for another Genin.
 
-## Part 7 — M4.0D Resource Pressure
+## Part 8 — M4.0D Resource Pressure
 - Watch Mission Resources after deployment.
 - Use Chakra-based field utility and verify mission Chakra decreases.
 - Verify that decrease persists into later nodes.
@@ -71,7 +97,7 @@ Repeat missions as needed until ordinary opposition appears.
 - If a dangerous escalation occurs later, verify it starts from the depleted post-routine state.
 - Confirm standalone Combat Test does not alter active mission resources.
 
-## Part 8 — M4.0C Dangerous Escalation
+## Part 9 — M4.0C Dangerous Escalation
 Because escalation is intentionally uncommon, repeat missions / advance village days until one appears rather than changing the hidden chance during the real test.
 
 When one appears:
@@ -84,14 +110,15 @@ When one appears:
 - Verify the encounter feels like the Jonin must contain the main threat while protecting the students.
 - If the same mission already contained routine combat, confirm that earlier depletion carries into the escalation.
 
-## Part 9 — Mission Outcomes
+## Part 10 — Mission Outcomes + Relationship Memory
 ### Victory
 - Finish a mission containing at least one routine combat encounter.
 - Verify routine contacts are listed separately in the debrief.
+- Verify archetype objective result / quality is listed separately from combat result.
 - On a dangerous mission, win the escalation and continue the route.
 - Verify combat depletion persists.
 - Finish the mission and file the debrief.
-- Verify danger compensation, mission reward, reputation, day advancement, teamwork, fatigue, mission records, and field-development evidence.
+- Verify objective adjustment, danger compensation, mission reward, reputation, day advancement, teamwork, fatigue, mission records, field-development evidence, and relationship-memory seeds.
 
 ### Withdrawal
 On a later dangerous mission, attempt Emergency Withdrawal.
@@ -104,17 +131,18 @@ If practical, lose one routine mission fight and one dangerous mission fight acr
 - Verify both route to debrief.
 - Verify debrief records KO / poor condition.
 - Verify routine defeat is not mislabeled as a hidden escalation.
+- If a Genin is knocked out, verify protective-concern style relationship memory can be recorded.
 - Verify no permanent injury or death is applied yet.
 
-## Part 10 — Persistence / Reload
+## Part 11 — Persistence / Reload
 During at least one active mission:
 - close Mission Board,
 - refresh the page,
 - reopen Mission Board.
 
-Verify active mission, route progress, warnings, mission resources, routine encounter plan/state, dangerous encounter state, and later final report remain intact.
+Verify active mission, route progress, objective state / quality, relationship hooks, warnings, mission resources, routine encounter plan/state, dangerous encounter state, and later final report remain intact.
 
-## Part 11 — Regression sweep
+## Part 12 — Regression sweep
 Recheck:
 - Equipment Manager
 - Bingo Book
@@ -133,8 +161,10 @@ Proceed to the continuous action-gauge rewrite only if:
 1. casting / interruption is understandable,
 2. routine mission combat returns cleanly to the field loop,
 3. dangerous mission combat remains clearly distinct from routine opposition,
-4. resource persistence does not duplicate or reset unexpectedly across multiple encounters,
-5. mission finalization applies consequences exactly once,
-6. hidden information remains hidden,
-7. the Jonin/Genin power relationship feels correct in both routine and dangerous fights,
-8. field-use ninjutsu creates meaningful mission decisions.
+4. archetype objectives create genuinely different mission decisions,
+5. resource persistence does not duplicate or reset unexpectedly across multiple encounters,
+6. mission finalization applies consequences and relationship seeds exactly once,
+7. hidden information remains hidden,
+8. the Jonin/Genin power relationship feels correct in both routine and dangerous fights,
+9. field-use ninjutsu creates meaningful mission decisions,
+10. relationship-memory events feel grounded in what actually happened and do not yet grant unimplemented bonuses.
