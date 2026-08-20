@@ -20,6 +20,7 @@ import { applyRoutineEncounterCombatResult, ensureRoutineEncounterState } from '
 import { ensureMissionObjectiveState } from './missionObjectives.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
+import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import './m3.css';
 import './m3-1.css';
@@ -177,9 +178,12 @@ export default function AppM3() {
     if (!baseRun || !report) return null;
     const result = applyCombatGrowth(baseRun, report, { day: baseRun.day });
     const withDevelopmentTelemetry = result.applied ? applyDevelopmentTelemetry(result.run, report) : result.run;
-    const withMissionResources = report.missionEncounterId
-      ? updateMissionResourcesFromCombatReport(withDevelopmentTelemetry, report)
+    const withCombatRelationships = report.missionEncounterId
+      ? applyCombatRelationshipEvents(withDevelopmentTelemetry, report)
       : withDevelopmentTelemetry;
+    const withMissionResources = report.missionEncounterId
+      ? updateMissionResourcesFromCombatReport(withCombatRelationships, report)
+      : withCombatRelationships;
     const withRelationshipSeeds = report.missionEncounterId
       ? recordCombatRelationshipSeeds(withMissionResources, report)
       : withMissionResources;
@@ -203,7 +207,7 @@ export default function AppM3() {
     <>
       <AppM2 key={m2Revision} />
       <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.1B</span>Mission Board</button>
-      <button className="m42a-launcher" onClick={openBonds} type="button"><span>M4.2A</span>Squad Bonds</button>
+      <button className="m42a-launcher" onClick={openBonds} type="button"><span>M4.2B</span>Squad Bonds</button>
       <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button"><span>M3.2F</span>Bingo Book</button>
       <button className="m32d-launcher" onClick={openEquipment} type="button"><span>M3.2D</span>Equipment</button>
       <button className="m33d-training-launcher" onClick={openMasteryTraining} type="button"><span>M3.3D</span>Mastery Training</button>
