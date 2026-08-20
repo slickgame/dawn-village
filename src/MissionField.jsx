@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import DangerousEncounter from './DangerousEncounter.jsx';
 import {
   currentFieldNode,
   fieldChoicesForCurrentNode,
   resolveFieldChoice
 } from './fieldMission.js';
+import { checkForDangerousEncounter } from './missionEncounter.js';
 
 function RouteStrip({ mission }) {
   const current = mission.fieldState?.currentNodeIndex || 0;
@@ -35,7 +37,7 @@ function ChoiceCard({ choice, onChoose }) {
   );
 }
 
-export default function MissionField({ run, onChange, onClose }) {
+export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   const mission = run?.missions?.activeMission;
   const node = useMemo(() => currentFieldNode(run), [run]);
   const choices = useMemo(() => fieldChoicesForCurrentNode(run), [run]);
@@ -44,21 +46,28 @@ export default function MissionField({ run, onChange, onClose }) {
 
   if (!mission?.fieldState) return null;
   const state = mission.fieldState;
+  const encounterStatus = mission.encounterState?.status || null;
+  const encounterBlocksRoute = ['revealed', 'combat', 'victory', 'defeat', 'withdrawn'].includes(encounterStatus);
 
   const choose = choiceId => {
     const result = resolveFieldChoice(run, choiceId);
     if (!result.ok) { setError(result.reason || 'Unable to resolve field choice.'); return; }
     setError('');
     setLastOutcome(result.outcome);
-    onChange?.(result.run);
+    const encounterCheck = checkForDangerousEncounter(result.run);
+    onChange?.(encounterCheck.run);
   };
+
+  if (encounterBlocksRoute) {
+    return <DangerousEncounter run={run} onChange={onChange} onOpenCombat={onOpenCombat} onClose={onClose}/>;
+  }
 
   if (state.routeComplete) {
     return (
       <section className="m40b-field-complete">
-        <p className="m40b-eyebrow">M4.0B · Route Complete</p>
+        <p className="m40b-eyebrow">M4.0C · Route Complete</p>
         <h1>{mission.title}</h1>
-        <p>The squad has completed the generated route shell. Mission rewards, persistent resources, reputation, and final outcome processing arrive in M4.0D.</p>
+        <p>The squad has completed the generated route shell. Mission-wide resources, rewards, reputation, and final outcome processing arrive in M4.0D.</p>
         <div className="m40b-field-metrics"><div><span>Field Intel</span><b>{state.intel}</b></div><div><span>Readiness</span><b>{state.readiness}</b></div><div><span>Route Time</span><b>{state.timeSpent}</b></div><div><span>Warnings</span><b>{state.warnings.length}</b></div></div>
         {state.warnings.length > 0 && <div className="m40b-warning-list">{state.warnings.map((warning, index) => <p key={`${warning}-${index}`}>⚠ {warning}</p>)}</div>}
         <button type="button" onClick={onClose}>Return to Game</button>
@@ -69,7 +78,7 @@ export default function MissionField({ run, onChange, onClose }) {
   return (
     <section className="m40b-field">
       <header className="m40b-field-header">
-        <div><p className="m40b-eyebrow">M4.0B · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
+        <div><p className="m40b-eyebrow">M4.0C · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
         <div className="m40b-field-status"><span>{mission.rank}-Rank</span><b>{mission.route.terrain}</b></div>
       </header>
 
