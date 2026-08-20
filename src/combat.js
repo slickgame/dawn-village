@@ -1,7 +1,7 @@
-import { restartCombat as restartTimelineCombat } from './combatTimeline.js';
+import { restartCombat as restartRelationshipCombat } from './combatRelationships.js';
 import { restartMissionCombat } from './missionCombat.js';
 
-export * from './combatTimeline.js';
+export * from './combatRelationships.js';
 
 export function activeMissionCombatSpec(run) {
   const mission = run?.missions?.activeMission;
@@ -14,5 +14,5 @@ export function activeMissionCombatSpec(run) {
 
 export function restartCombat(run) {
   const spec = activeMissionCombatSpec(run);
-  return spec ? restartMissionCombat(run, spec) : restartTimelineCombat(run);
+  return spec ? restartMissionCombat(run, spec) : restartRelationshipCombat(run);
 }
