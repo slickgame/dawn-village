@@ -25,6 +25,7 @@ import './m3-3c.css';
 import './m3-3d.css';
 import './m3-3e.css';
 import './m4-0a.css';
+import './m4-0b.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
@@ -169,7 +170,7 @@ export default function AppM3() {
     <>
       <AppM2 key={m2Revision} />
       <button className="m40a-launcher" onClick={openMissionBoard} type="button">
-        <span>M4.0A</span>
+        <span>M4.0B</span>
         Mission Board
       </button>
       <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button">
