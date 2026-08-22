@@ -16,10 +16,21 @@ The M4.1B field wrapper now:
 Warnings that genuinely preceded an escalation remain part of the mission record as historical intelligence.
 
 ### Suppression objective state awareness
-Bandit Suppression objective choices now recognize when the expected mission opposition has already been cleared and swap to post-fight wording such as securing the position, covering straggler routes, and searching the defeated position. Objective result text is also rewritten so it no longer claims the confrontation is still about to begin.
+Bandit Suppression objective choices now recognize when the expected routine mission opposition has already been cleared and swap to post-fight wording such as securing the position, covering straggler routes, and searching the defeated position. Objective result text is also rewritten so it no longer claims the confrontation is still about to begin.
+
+A separate dangerous escalation does not incorrectly count as clearing the Bandit Suppression objective force.
 
 ### Relationship-memory deduplication
 Repeated Genin field applications can still count separately as development evidence, but near-identical field relationship hooks are consolidated by directional pair/type instead of producing several duplicate relationship-memory cards in the same mission.
+
+### Mission combat chrome
+Mission combat now passes through a small presentation adapter around the existing validated CombatSandbox.
+- The header is replaced with the actual mission encounter title and expected/dangerous context instead of `Roadside Interception / D-rank field test`.
+- Mission victory/defeat copy now says HP, Chakra, items, and projectile stock carry back into the field mission.
+- `Replay Encounter` is hidden for mission combat.
+- `Return to Game` becomes `Return to Mission`.
+
+Standalone Combat Test keeps its existing sandbox presentation and replay button.
 
 ### Viewport / scrolling cleanup
 Desktop modal-style prototype screens are constrained to the visible viewport and use tighter spacing. Mission Board, Field Mission, Development Records, and Squad Bonds keep their important controls inside the modal frame, with long logs/memory lists using internal scrolling instead of forcing the entire browser page to become extremely tall.
@@ -27,9 +38,6 @@ Desktop modal-style prototype screens are constrained to the visible viewport an
 ## Still intentionally deferred
 
 The following playtest findings are not part of Pass 1:
-- mission combat header still using Roadside Interception / sandbox rank copy,
-- mission victory copy still mentioning sandbox-only resources,
-- Replay Encounter still available after mission combat,
 - weapon-art vs unarmed damage balance,
 - combat revival / KO stabilization,
 - autosave / save / load robustness,
@@ -45,4 +53,6 @@ Use an existing save if desired. Confirm:
 3. repeated identical warning text does not stack in the warning list,
 4. a Bandit Suppression objective reached after its expected routine fight uses post-combat wording,
 5. repeated Clone/scouting field applications do not create multiple identical relationship-memory cards,
-6. Mission Board / Field Mission / Development Records / Squad Bonds remain inside the desktop viewport with less page-level scrolling.
+6. mission combat shows mission-specific header/copy, hides Replay, and returns to the mission,
+7. standalone Combat Test still shows the normal sandbox header and Replay button,
+8. Mission Board / Field Mission / Development Records / Squad Bonds remain inside the desktop viewport with less page-level scrolling.
