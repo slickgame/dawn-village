@@ -1,4 +1,4 @@
-import { advanceEnemies, createCombat } from './combatRelationships.js';
+import { advanceEnemies, applyPlaytestCombatFixes, createCombat } from './combatFixes.js';
 import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
 import { applyMissionResourcesToBattle } from './missionPersistence.js';
@@ -101,7 +101,13 @@ export function createMissionCombat(run, encounterSpec) {
     },
     log: [...(encounterSpec.initialLog || ['A mission encounter begins.'])]
   });
-  return { ...prepared, order: rebuildOrder(prepared.combatants), turnIndex: 0, round: 1, winner: null };
+  return applyPlaytestCombatFixes({
+    ...prepared,
+    order: rebuildOrder(prepared.combatants),
+    turnIndex: 0,
+    round: 1,
+    winner: null
+  });
 }
 
 export function restartMissionCombat(run, encounterSpec) {
