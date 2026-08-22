@@ -22,6 +22,11 @@ import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
+import {
+  clearCombatCheckpoint,
+  loadCombatCheckpoint,
+  saveCombatCheckpoint
+} from './combatCheckpoint.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
@@ -88,6 +93,7 @@ export default function AppM3() {
   const [m2Revision, setM2Revision] = useState(0);
   const [combatOpen, setCombatOpen] = useState(false);
   const [combatRun, setCombatRun] = useState(null);
+  const [combatCheckpoint, setCombatCheckpoint] = useState(null);
   const [missionCombatOpen, setMissionCombatOpen] = useState(false);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
   const [equipmentRun, setEquipmentRun] = useState(null);
@@ -103,7 +109,9 @@ export default function AppM3() {
   const [bondsRun, setBondsRun] = useState(null);
 
   const openCombat = () => {
-    setCombatRun(loadSavedRun());
+    const savedRun = loadSavedRun();
+    setCombatRun(savedRun);
+    setCombatCheckpoint(savedRun ? loadCombatCheckpoint(savedRun) : null);
     setMissionCombatOpen(false);
     setCombatOpen(true);
   };
@@ -149,6 +157,7 @@ export default function AppM3() {
     const hydrated = hydrateM3Run(nextRun);
     persistRun(hydrated);
     syncRunCopies(hydrated);
+    setCombatCheckpoint(loadCombatCheckpoint(hydrated));
     setMissionOpen(false);
     setMissionCombatOpen(true);
     setCombatRun(hydrated);
@@ -157,6 +166,7 @@ export default function AppM3() {
 
   const closeCombat = () => {
     setCombatOpen(false);
+    setCombatCheckpoint(null);
     if (!missionCombatOpen) return;
     const latest = loadSavedRun() || combatRun;
     setMissionCombatOpen(false);
@@ -171,6 +181,18 @@ export default function AppM3() {
     if (!baseRun || !snapshot) return;
     const updated = hydrateM3Run(recordBingoBookAnalysis(baseRun, snapshot));
     persistRun(updated); syncRunCopies(updated);
+  };
+
+  const checkpointCombat = snapshot => {
+    const baseRun = combatRun || loadSavedRun();
+    if (!baseRun || !snapshot?.battle || snapshot.battle.winner) return;
+    saveCombatCheckpoint(baseRun, snapshot);
+  };
+
+  const clearCurrentCombatCheckpoint = () => {
+    const baseRun = combatRun || loadSavedRun();
+    clearCombatCheckpoint(baseRun || null);
+    setCombatCheckpoint(null);
   };
 
   const recordCombatResult = report => {
@@ -199,6 +221,8 @@ export default function AppM3() {
 
     const updated = hydrateM3Run(withMissionResult);
     persistRun(updated); syncRunCopies(updated);
+    clearCombatCheckpoint(baseRun);
+    setCombatCheckpoint(null);
     if (result.applied) setM2Revision(value => value + 1);
     return result.summary;
   };
@@ -219,7 +243,15 @@ export default function AppM3() {
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
-      {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onCombatComplete={recordCombatResult} onClose={closeCombat} />}
+      {combatOpen && <CombatSandbox
+        run={combatRun}
+        initialCheckpoint={combatCheckpoint}
+        onCheckpoint={checkpointCombat}
+        onCheckpointClear={clearCurrentCombatCheckpoint}
+        onAnalyze={recordAnalysis}
+        onCombatComplete={recordCombatResult}
+        onClose={closeCombat}
+      />}
     </>
   );
 }

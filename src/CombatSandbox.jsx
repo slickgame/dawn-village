@@ -308,8 +308,21 @@ function CastWarning({ warning, onCancel, onContinue }) {
   );
 }
 
-export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplete }) {
-  const [battle, setBattle] = useState(() => run ? applyBingoKnowledgeToBattle(restartCombat(run), run) : null);
+export default function CombatSandbox({
+  run,
+  initialCheckpoint = null,
+  onCheckpoint,
+  onCheckpointClear,
+  onClose,
+  onAnalyze,
+  onCombatComplete
+}) {
+  const resumedFromCheckpoint = !!initialCheckpoint?.battle;
+  const [battle, setBattle] = useState(() => {
+    if (!run) return null;
+    if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(initialCheckpoint.battle, run);
+    return applyBingoKnowledgeToBattle(restartCombat(run), run);
+  });
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
   const [selectedActionId, setSelectedActionId] = useState(null);
@@ -317,7 +330,7 @@ export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplet
   const [selectedTacticId, setSelectedTacticId] = useState(null);
   const [previewTargetId, setPreviewTargetId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(false);
-  const [telemetry, setTelemetry] = useState(null);
+  const [telemetry, setTelemetry] = useState(() => initialCheckpoint?.telemetry || null);
   const [writebackDone, setWritebackDone] = useState(false);
   const [growthSummary, setGrowthSummary] = useState(null);
   const [castWarning, setCastWarning] = useState(null);
@@ -372,13 +385,19 @@ export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplet
   }, [battle, run, telemetry]);
 
   useEffect(() => {
+    if (!battle || battle.winner || !telemetry) return;
+    onCheckpoint?.({ battle, telemetry });
+  }, [battle, telemetry, onCheckpoint]);
+
+  useEffect(() => {
     if (!battle?.winner || !telemetry || writebackDone) return;
     const report = finalizeCombatTelemetry(telemetry, battle);
     if (!report) return;
     const summary = onCombatComplete?.(report) || null;
     setGrowthSummary(summary);
     setWritebackDone(true);
-  }, [battle?.winner, telemetry, writebackDone, onCombatComplete]);
+    onCheckpointClear?.();
+  }, [battle?.winner, telemetry, writebackDone, onCombatComplete, onCheckpointClear]);
 
   useEffect(() => {
     setPreviewTargetId(null);
@@ -564,6 +583,7 @@ export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplet
 
   const replay = () => {
     if (!run) return;
+    onCheckpointClear?.();
     const nextBattle = applyBingoKnowledgeToBattle(restartCombat(run), run);
     setMenu('Fight');
     setFightTab(null);
@@ -604,7 +624,7 @@ export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplet
       <main className="m3-shell m31-shell">
         <header className="m3-header">
           <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.3C · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
-          <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS</span><button className="m3-close" onClick={onClose}>×</button></div>
+          <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS{resumedFromCheckpoint ? ' · AUTOSAVE RESTORED' : ''}</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
