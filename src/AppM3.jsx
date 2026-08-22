@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import AppM2 from './AppM2.jsx';
-import CombatSandbox from './CombatSandbox.jsx';
+import CombatSandbox from './MissionAwareCombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
 import BingoBook from './BingoBook.jsx';
 import MasteryTraining from './MasteryTraining.jsx';
