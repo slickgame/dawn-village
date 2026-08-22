@@ -1,7 +1,7 @@
-import { restartCombat as restartRelationshipCombat } from './combatRelationships.js';
+import { restartCombat as restartRelationshipCombat } from './combatFixes.js';
 import { restartMissionCombat } from './missionCombat.js';
 
-export * from './combatRelationships.js';
+export * from './combatFixes.js';
 
 export function activeMissionCombatSpec(run) {
   const mission = run?.missions?.activeMission;
