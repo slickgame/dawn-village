@@ -12,6 +12,10 @@ function missionEncounterFromRun(run) {
   return dangerous || routine || null;
 }
 
+function setText(node, value) {
+  if (node && node.textContent !== value) node.textContent = value;
+}
+
 function updateMissionCombatChrome(encounter) {
   const root = document.querySelector('.m3-backdrop');
   if (!root || !encounter) return;
@@ -21,11 +25,12 @@ function updateMissionCombatChrome(encounter) {
     const eyebrow = brand.querySelector('.m3-eyebrow');
     const heading = brand.querySelector('h1');
     const subheading = brand.querySelector('p:last-child');
-    if (eyebrow) eyebrow.textContent = encounter.dangerous ? 'MISSION COMBAT · DANGEROUS ESCALATION' : 'MISSION COMBAT · EXPECTED CONTACT';
-    if (heading) heading.textContent = encounter.title || 'Mission Engagement';
+    setText(eyebrow, encounter.dangerous ? 'MISSION COMBAT · DANGEROUS ESCALATION' : 'MISSION COMBAT · EXPECTED CONTACT');
+    setText(heading, encounter.title || 'Mission Engagement');
     if (subheading) {
       const rank = encounter.trueThreatRank ? `${encounter.trueThreatRank}-rank opposition` : 'mission opposition';
-      subheading.textContent = `${encounter.subtitle || rank} · Round ${root.querySelector('.m3-battle-log header span:last-child')?.textContent?.replace('Round ', '') || '1'}`;
+      const liveRound = root.querySelector('.m3-log-title span')?.textContent || 'Round 1';
+      setText(subheading, `${encounter.subtitle || rank} · ${liveRound}`);
     }
   }
 
@@ -36,16 +41,16 @@ function updateMissionCombatChrome(encounter) {
   const copy = outcome.querySelector('h2 + p');
   const buttons = [...outcome.querySelectorAll('button')];
   const replay = buttons.find(button => /replay encounter/i.test(button.textContent || ''));
-  const returnButton = buttons.find(button => /return to game/i.test(button.textContent || ''));
+  const returnButton = buttons.find(button => /return to game|return to mission/i.test(button.textContent || ''));
 
-  if (eyebrow) eyebrow.textContent = 'Mission Combat Complete';
+  setText(eyebrow, 'Mission Combat Complete');
   if (copy) {
-    copy.textContent = encounter.dangerous
+    setText(copy, encounter.dangerous
       ? 'The dangerous mission engagement is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.'
-      : 'The expected mission contact is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.';
+      : 'The expected mission contact is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.');
   }
-  if (replay) replay.style.display = 'none';
-  if (returnButton) returnButton.textContent = 'Return to Mission';
+  if (replay && replay.style.display !== 'none') replay.style.display = 'none';
+  setText(returnButton, 'Return to Mission');
 }
 
 export default function MissionAwareCombatSandbox(props) {
