@@ -23,8 +23,7 @@ function routineOppositionCleared(mission) {
 }
 
 function suppressionOppositionCleared(mission) {
-  return mission?.archetype === 'suppression'
-    && (routineOppositionCleared(mission) || dangerousThreatResolved(mission));
+  return mission?.archetype === 'suppression' && routineOppositionCleared(mission);
 }
 
 function patchSuppressionChoices(run, choices) {
