@@ -144,7 +144,9 @@ function supplyDisplay(actor) {
 }
 
 function targetMatches(actor, target, targetType, commandId = null) {
-  if (!actor || !target || target.hp <= 0 || !targetType) return false;
+  if (!actor || !target || !targetType) return false;
+  const koStabilize = commandId === 'stabilizing-salve' && targetType === 'ally' && target.side === actor.side;
+  if (target.hp <= 0 && !koStabilize) return false;
   if (targetType === 'enemy') return target.side !== actor.side;
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
@@ -357,7 +359,7 @@ export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplet
     return getTimelineEntries(battle, selectedAction?.id || null, current?.id || null, 11);
   }, [battle, selectedAction?.id, current?.id]);
 
-  const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId && actor.hp > 0) || null;
+  const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
   const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId);
 
   const keepTargetIfValid = (targetType, commandId = null) => {
@@ -588,7 +590,8 @@ export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplet
   const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
 
   let targetingInstruction = 'Select a fighter first, or choose an action first.';
-  if (activeCommand?.targetType === 'self') targetingInstruction = 'Self action selected · click the acting ninja or selected action again to commit.';
+  if (activeCommand?.id === 'stabilizing-salve') targetingInstruction = 'Select a conscious ally to cleanse, or a knocked-out ally to stabilize.';
+  else if (activeCommand?.targetType === 'self') targetingInstruction = 'Self action selected · click the acting ninja or selected action again to commit.';
   else if (focusedTarget && commandTargetValid) targetingInstruction = `Target held: ${focusedTarget.name} · compare compatible actions or click again to commit.`;
   else if (activeCommand?.targetType === 'ally') targetingInstruction = 'Select a valid ally once to preview · click target or action again to commit.';
   else if (activeCommand?.targetType === 'enemy') targetingInstruction = 'Select a valid enemy once to preview · click target or action again to commit.';
@@ -615,14 +618,14 @@ export default function CombatSandbox({ run, onClose, onAnalyze, onCombatComplet
           <section className="m3-battlefield">
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
 
             <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row allies">
-              {allies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id && actor.hp > 0} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {allies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
           </section>
 
