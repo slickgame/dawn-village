@@ -3,7 +3,7 @@ import AppM2 from './AppM2.jsx';
 import CombatSandbox from './MissionAwareCombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
 import BingoBook from './BingoBook.jsx';
-import MasteryTraining from './MasteryTraining.jsx';
+import UnifiedTraining from './UnifiedTraining.jsx';
 import NinjaDevelopment from './NinjaDevelopment.jsx';
 import MissionBoard from './MissionBoard.jsx';
 import SquadBonds from './SquadBonds.jsx';
@@ -24,6 +24,7 @@ import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.j
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import {
   clearCombatCheckpoint,
+  combatCheckpointStatus,
   loadCombatCheckpoint,
   saveCombatCheckpoint
 } from './combatCheckpoint.js';
@@ -44,6 +45,7 @@ import './m4-0d.css';
 import './m4-1a.css';
 import './m4-1b.css';
 import './m4-2a.css';
+import './m4-final-cleanup.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
@@ -89,35 +91,58 @@ function persistRun(run) {
   }
 }
 
+function initialResumeStatus() {
+  const run = loadSavedRun();
+  return run ? combatCheckpointStatus(run) : null;
+}
+
 export default function AppM3() {
   const [m2Revision, setM2Revision] = useState(0);
   const [combatOpen, setCombatOpen] = useState(false);
   const [combatRun, setCombatRun] = useState(null);
   const [combatCheckpoint, setCombatCheckpoint] = useState(null);
+  const [resumeStatus, setResumeStatus] = useState(initialResumeStatus);
   const [missionCombatOpen, setMissionCombatOpen] = useState(false);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
   const [equipmentRun, setEquipmentRun] = useState(null);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [bingoRun, setBingoRun] = useState(null);
-  const [masteryOpen, setMasteryOpen] = useState(false);
-  const [masteryRun, setMasteryRun] = useState(null);
+  const [trainingOpen, setTrainingOpen] = useState(false);
+  const [trainingRun, setTrainingRun] = useState(null);
   const [developmentOpen, setDevelopmentOpen] = useState(false);
   const [developmentRun, setDevelopmentRun] = useState(null);
   const [missionOpen, setMissionOpen] = useState(false);
   const [missionRun, setMissionRun] = useState(null);
   const [bondsOpen, setBondsOpen] = useState(false);
   const [bondsRun, setBondsRun] = useState(null);
+  const [devOpen, setDevOpen] = useState(false);
 
   const openCombat = () => {
     const savedRun = loadSavedRun();
+    const checkpoint = savedRun ? loadCombatCheckpoint(savedRun) : null;
     setCombatRun(savedRun);
-    setCombatCheckpoint(savedRun ? loadCombatCheckpoint(savedRun) : null);
-    setMissionCombatOpen(false);
+    setCombatCheckpoint(checkpoint);
+    setMissionCombatOpen(!!checkpoint?.battle?.missionEncounter);
     setCombatOpen(true);
   };
+
+  const resumeBattle = () => {
+    const savedRun = loadSavedRun();
+    const checkpoint = savedRun ? loadCombatCheckpoint(savedRun) : null;
+    if (!savedRun || !checkpoint) {
+      setResumeStatus(null);
+      return;
+    }
+    setCombatRun(savedRun);
+    setCombatCheckpoint(checkpoint);
+    setMissionCombatOpen(!!checkpoint.battle?.missionEncounter);
+    setMissionOpen(false);
+    setCombatOpen(true);
+  };
+
   const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentOpen(true); };
   const openBingoBook = () => { setBingoRun(loadSavedRun()); setBingoOpen(true); };
-  const openMasteryTraining = () => { setMasteryRun(loadSavedRun()); setMasteryOpen(true); };
+  const openTraining = () => { setTrainingRun(loadSavedRun()); setTrainingOpen(true); };
   const openDevelopment = () => { setDevelopmentRun(loadSavedRun()); setDevelopmentOpen(true); };
   const openMissionBoard = () => { setMissionRun(loadSavedRun()); setMissionOpen(true); };
   const openBonds = () => { setBondsRun(loadSavedRun()); setBondsOpen(true); };
@@ -126,38 +151,44 @@ export default function AppM3() {
     setCombatRun(updated);
     setEquipmentRun(current => current ? updated : current);
     setBingoRun(current => current ? updated : current);
-    setMasteryRun(current => current ? updated : current);
+    setTrainingRun(current => current ? updated : current);
     setDevelopmentRun(current => current ? updated : current);
     setMissionRun(current => current ? updated : current);
     setBondsRun(current => current ? updated : current);
   };
 
+  const refreshResumeFor = run => setResumeStatus(run ? combatCheckpointStatus(run) : null);
+
   const updateEquipment = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
-    setEquipmentRun(hydrated); setCombatRun(hydrated);
-    setBingoRun(current => current ? hydrated : current);
-    setMasteryRun(current => current ? hydrated : current);
-    setDevelopmentRun(current => current ? hydrated : current);
-    setMissionRun(current => current ? hydrated : current);
-    setBondsRun(current => current ? hydrated : current);
     persistRun(hydrated);
+    syncRunCopies(hydrated);
+    refreshResumeFor(hydrated);
   };
 
-  const updateMasteryTraining = nextRun => {
+  const updateTraining = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
-    persistRun(hydrated); syncRunCopies(hydrated); setM2Revision(value => value + 1);
+    persistRun(hydrated);
+    syncRunCopies(hydrated);
+    refreshResumeFor(hydrated);
+    setM2Revision(value => value + 1);
   };
 
   const updateMissionState = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
-    persistRun(hydrated); syncRunCopies(hydrated); setM2Revision(value => value + 1);
+    persistRun(hydrated);
+    syncRunCopies(hydrated);
+    refreshResumeFor(hydrated);
+    setM2Revision(value => value + 1);
   };
 
   const openMissionCombat = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
     persistRun(hydrated);
     syncRunCopies(hydrated);
-    setCombatCheckpoint(loadCombatCheckpoint(hydrated));
+    const checkpoint = loadCombatCheckpoint(hydrated);
+    setCombatCheckpoint(checkpoint);
+    setResumeStatus(checkpoint ? combatCheckpointStatus(hydrated) : null);
     setMissionOpen(false);
     setMissionCombatOpen(true);
     setCombatRun(hydrated);
@@ -167,8 +198,9 @@ export default function AppM3() {
   const closeCombat = () => {
     setCombatOpen(false);
     setCombatCheckpoint(null);
-    if (!missionCombatOpen) return;
     const latest = loadSavedRun() || combatRun;
+    refreshResumeFor(latest);
+    if (!missionCombatOpen) return;
     setMissionCombatOpen(false);
     if (latest) {
       setMissionRun(latest);
@@ -180,19 +212,28 @@ export default function AppM3() {
     const baseRun = loadSavedRun() || combatRun;
     if (!baseRun || !snapshot) return;
     const updated = hydrateM3Run(recordBingoBookAnalysis(baseRun, snapshot));
-    persistRun(updated); syncRunCopies(updated);
+    persistRun(updated);
+    syncRunCopies(updated);
   };
 
   const checkpointCombat = snapshot => {
     const baseRun = combatRun || loadSavedRun();
     if (!baseRun || !snapshot?.battle || snapshot.battle.winner) return;
-    saveCombatCheckpoint(baseRun, snapshot);
+    const saved = saveCombatCheckpoint(baseRun, snapshot);
+    if (saved) {
+      setResumeStatus({
+        round: Number(snapshot.battle.round || 1),
+        missionEncounter: snapshot.battle.missionEncounter || null,
+        savedAt: new Date().toISOString()
+      });
+    }
   };
 
   const clearCurrentCombatCheckpoint = () => {
     const baseRun = combatRun || loadSavedRun();
     clearCombatCheckpoint(baseRun || null);
     setCombatCheckpoint(null);
+    setResumeStatus(null);
   };
 
   const recordCombatResult = report => {
@@ -220,26 +261,44 @@ export default function AppM3() {
     }
 
     const updated = hydrateM3Run(withMissionResult);
-    persistRun(updated); syncRunCopies(updated);
+    persistRun(updated);
+    syncRunCopies(updated);
     clearCombatCheckpoint(baseRun);
     setCombatCheckpoint(null);
+    setResumeStatus(null);
     if (result.applied) setM2Revision(value => value + 1);
     return result.summary;
   };
 
+  const resumeLabel = resumeStatus?.missionEncounter?.title || 'Combat in Progress';
+
   return (
     <>
       <AppM2 key={m2Revision} />
-      <button className="m40a-launcher" onClick={openMissionBoard} type="button"><span>M4.1B</span>Mission Board</button>
-      <button className="m42a-launcher" onClick={openBonds} type="button"><span>M4.2B</span>Squad Bonds</button>
-      <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button"><span>M3.2F</span>Bingo Book</button>
-      <button className="m32d-launcher" onClick={openEquipment} type="button"><span>M3.2D</span>Equipment</button>
-      <button className="m33d-training-launcher" onClick={openMasteryTraining} type="button"><span>M3.3D</span>Mastery Training</button>
-      <button className="m33e-development-launcher" onClick={openDevelopment} type="button"><span>M3.3E</span>Development Records</button>
-      <button className="m3-launcher" onClick={openCombat} type="button"><span>M3.3C</span>Combat Test</button>
+
+      {resumeStatus && <button className="m4-resume-battle" type="button" onClick={resumeBattle}>
+        <span>Autosave available · Round {resumeStatus.round}</span>
+        <b>Resume {resumeLabel}</b>
+      </button>}
+
+      <nav className="m4-player-nav" aria-label="Prototype game navigation">
+        <button type="button" onClick={openMissionBoard}>Mission Board</button>
+        <button type="button" onClick={openTraining}>Training</button>
+        <button type="button" onClick={openBonds}>Squad Bonds</button>
+        <button type="button" onClick={openEquipment}>Equipment</button>
+        <button type="button" onClick={openDevelopment}>Development</button>
+        <button type="button" onClick={openBingoBook}>Bingo Book</button>
+      </nav>
+
+      <button className="m4-dev-toggle" type="button" onClick={() => setDevOpen(value => !value)}>DEV</button>
+      {devOpen && <aside className="m4-dev-panel">
+        <small>Prototype shortcuts kept separate from player-facing navigation.</small>
+        <button type="button" onClick={openCombat}>Combat Test</button>
+      </aside>}
+
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
-      {masteryOpen && masteryRun && <MasteryTraining run={masteryRun} onChange={updateMasteryTraining} onClose={() => setMasteryOpen(false)} />}
+      {trainingOpen && trainingRun && <UnifiedTraining run={trainingRun} onChange={updateTraining} onClose={() => setTrainingOpen(false)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
