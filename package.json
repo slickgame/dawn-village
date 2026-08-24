@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:genin-pool": "node scripts/test-genin-pool.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
