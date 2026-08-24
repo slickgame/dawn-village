@@ -11,7 +11,7 @@ const ART_SET_POOL = [
     folder: 'Toma',
     gender: 'Boy',
     marker: 18,
-    portraitAsset: '/Toma/Toma_Renamed/portraits/toma_portrait_neutral.png'
+    portraitAsset: '/Toma/Toma_Game_Ready_Assets/Toma_Game_Ready_Assets/portraits/toma_portrait_neutral.png'
   },
   {
     id: 'minori',
