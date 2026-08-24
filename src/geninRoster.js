@@ -34,10 +34,34 @@ const ART_SET_POOL = [
     marker: 136,
     portraitAsset: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/portraits/kohana_portrait_neutral.png'
   },
-  { id: 'nobu', folder: 'Nobu', gender: 'Boy', marker: 184 },
-  { id: 'kiko', folder: 'Kiko', gender: 'Girl', marker: 226 },
-  { id: 'ren', folder: 'Ren', gender: 'Boy', marker: 272 },
-  { id: 'sade', folder: 'Sade', gender: 'Girl', marker: 310 }
+  {
+    id: 'nobu',
+    folder: 'Nobu',
+    gender: 'Boy',
+    marker: 184,
+    portraitAsset: '/Nobu/Nobu_Game_Ready_Assets/portraits/nobu_portrait_neutral.png'
+  },
+  {
+    id: 'kiko',
+    folder: 'Kiko',
+    gender: 'Girl',
+    marker: 226,
+    portraitAsset: '/Kiko/Kiko_Game_Ready_Assets/portraits/kiko_portrait_neutral.png'
+  },
+  {
+    id: 'ren',
+    folder: 'Ren',
+    gender: 'Boy',
+    marker: 272,
+    portraitAsset: '/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png'
+  },
+  {
+    id: 'sade',
+    folder: 'Sade',
+    gender: 'Girl',
+    marker: 310,
+    portraitAsset: '/Sade/Sade_Game_Ready_Assets/portraits/portrait_neutral.png'
+  }
 ];
 
 export const GENIN_ART_POOL = Object.freeze(ART_SET_POOL.map(entry => Object.freeze({ ...entry })));
