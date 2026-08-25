@@ -89,10 +89,10 @@ export default function CombatVisualDirector({ run }) {
       const transient = transients.get(name);
       if (transient && transient.until <= now) transients.delete(name);
 
+      const activeTransient = transients.get(name);
       const winnerPose = root.querySelector('.m3-outcome.victory') && !fighter.classList.contains('ko');
-      const desired = winnerPose
-        ? 'victory'
-        : transients.get(name)?.pose || basePoseFor(root, fighter);
+      const desired = activeTransient?.pose
+        || (winnerPose ? 'victory' : basePoseFor(root, fighter));
       const src = getGeninAsset(student, 'battle', desired)
         || getGeninAsset(student, 'battle', 'idle');
 
