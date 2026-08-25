@@ -5,6 +5,7 @@ import {
 } from './gameData.js';
 import { generateSquad, makeSeed } from './generator.js';
 import { assignGeninArtSets } from './geninRoster.js';
+import BattleArtPreview from './BattleArtPreview.jsx';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 const MILESTONE = 'M1.1';
@@ -275,7 +276,7 @@ function StudentDetail({ student, onClose, dev }) {
   );
 }
 
-function SquadScreen({ run, onTitle }) {
+function SquadScreen({ run, onTitle, onBattlePreview }) {
   const [selected, setSelected] = useState(null);
   const [dev, setDev] = useState(false);
   return (
@@ -283,6 +284,7 @@ function SquadScreen({ run, onTitle }) {
       <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
       <section className="squad-heading"><div><p className="eyebrow">Active Assignment · {MILESTONE}</p><h1>Squad {run.squadNumber}</h1><p>Three Academy graduates. One Jonin. No known field history.</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
       <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</span></div></section>
+      <div className="squad-actions"><button className="primary" onClick={onBattlePreview}>Open Combat Art Preview</button></div>
       <section className="squad-grid">
         {run.squad.map((student, i) => <button className="student-card" key={student.id} onClick={()=>setSelected(student)}>
           <div className="card-number">0{i+1}</div><StudentAvatar student={student}/><h2>{student.name}</h2><p>Age {student.age} · Genin</p>
@@ -320,6 +322,7 @@ export default function App() {
 
   if (screen === 'creator') return <JoninCreator onComplete={completeCreator} onBack={()=>setScreen('title')}/>;
   if (screen === 'reveal' && run) return <Reveal run={run} onAccept={accept}/>;
-  if (screen === 'squad' && run) return <SquadScreen run={run} onTitle={()=>setScreen('title')}/>;
+  if (screen === 'battle-preview' && run) return <BattleArtPreview run={run} onBack={()=>setScreen('squad')}/>;
+  if (screen === 'squad' && run) return <SquadScreen run={run} onTitle={()=>setScreen('title')} onBattlePreview={()=>setScreen('battle-preview')}/>;
   return <TitleScreen onNew={startNew} onContinue={continueRun} hasSave={!!existing?.run || !!loadGame()?.run}/>;
 }
