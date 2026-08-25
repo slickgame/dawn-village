@@ -14,6 +14,7 @@ import './m4-battlefield-themes.css';
 import './m4-art-first-combat.css';
 import './m4-combat-polish-a.css';
 import './m4-combat-polish-b.css';
+import './m4-combat-polish-c.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
