@@ -3,6 +3,7 @@ import CombatSandbox from './CombatSandbox.jsx';
 import CombatVisualDirector from './CombatVisualDirector.jsx';
 import CombatChromeDirector from './CombatChromeDirector.jsx';
 import CombatFeedbackDirector from './CombatFeedbackDirector.jsx';
+import CombatEffectsDirector from './CombatEffectsDirector.jsx';
 import { activeMissionCombatSpec } from './combat.js';
 
 function missionEncounterFromRun(run) {
@@ -122,6 +123,7 @@ export default function MissionAwareCombatSandbox(props) {
       <CombatVisualDirector run={props.run}/>
       <CombatChromeDirector/>
       <CombatFeedbackDirector/>
+      <CombatEffectsDirector/>
       <MissionInfoOverlay encounter={encounter} mission={mission}/>
     </>
   );
