@@ -1,148 +1,76 @@
-/* Strong temporary battlefield scenes driven by mission terrain.
+/* Production battlefield background sockets driven by mission terrain.
    The combat composition stays locked; only the scenery layer changes.
-   These classes are also the future sockets for painted background art. */
+   Images live in Vite public/ so they resolve from /images/backgrounds/*.png. */
 
 .m3-battlefield[class*="m4-terrain-"] {
   isolation: isolate;
-  transition: background .35s ease;
-  background-color: #c8bda7;
+  background-color: #b7aa91;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center 50%;
+  transition: background-image .25s ease, background-position .25s ease;
 }
 
+/* A very light readability veil keeps fighter cards and labels legible without
+   flattening the illustrated environment underneath. */
 .m3-battlefield[class*="m4-terrain-"]::before,
 .m3-battlefield[class*="m4-terrain-"]::after {
   content: "";
   position: absolute;
+  inset: 0;
   pointer-events: none;
   z-index: 0;
 }
 
-/* OPEN ROAD — bright sky, distant hills and a broad perspective road. */
+.m3-battlefield[class*="m4-terrain-"]::before {
+  background: linear-gradient(
+    180deg,
+    rgba(25, 21, 30, .035) 0%,
+    rgba(255, 249, 238, .025) 42%,
+    rgba(35, 28, 30, .07) 100%
+  );
+}
+
+.m3-battlefield[class*="m4-terrain-"]::after {
+  box-shadow:
+    inset 0 28px 58px rgba(27, 22, 28, .045),
+    inset 0 -42px 72px rgba(27, 22, 28, .075);
+}
+
+/* OPEN ROAD — exposed travel route, broad earth lane, distant hills. */
 .m3-battlefield.m4-terrain-open-road {
-  background:
-    radial-gradient(circle at 78% 8%, rgba(255,244,190,.95) 0 5%, rgba(255,232,164,.45) 13%, transparent 28%),
-    linear-gradient(180deg, #a8c8d0 0 28%, #d8d7ae 28% 37%, #a8a06f 37% 43%, #b89c71 43% 100%);
-}
-.m3-battlefield.m4-terrain-open-road::before {
-  inset: 21% 0 auto 0;
-  height: 25%;
-  background: #6f8064;
-  opacity: .72;
-  clip-path: polygon(0 72%,8% 46%,16% 64%,25% 31%,36% 63%,46% 40%,57% 68%,68% 29%,79% 61%,90% 38%,100% 67%,100% 100%,0 100%);
-}
-.m3-battlefield.m4-terrain-open-road::after {
-  left: 22%;
-  right: 22%;
-  top: 36%;
-  bottom: -12%;
-  background: linear-gradient(180deg, #cdb98f, #ae8d63 58%, #96704f);
-  opacity: .88;
-  clip-path: polygon(43% 0,57% 0,100% 100%,0 100%);
-  box-shadow: 0 0 0 9999px rgba(118,126,83,.13);
+  background-image: url('/images/backgrounds/battlefield_open_road.png');
+  background-position: center 48%;
 }
 
-/* WOODLAND — obvious tree wall with a warm dirt clearing. */
+/* WOODLAND — bright forest-edge clearing with dappled light. */
 .m3-battlefield.m4-terrain-woodland {
-  background:
-    radial-gradient(circle at 72% 8%, rgba(245,226,156,.68), transparent 24%),
-    linear-gradient(180deg, #9fba91 0 22%, #607d58 22% 43%, #78664f 43% 58%, #9b855f 58% 100%);
-}
-.m3-battlefield.m4-terrain-woodland::before {
-  inset: 5% 0 37% 0;
-  opacity: .86;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 5.5%, #40543a 5.5% 7%, transparent 7% 12%),
-    linear-gradient(180deg, #3f603b 0 38%, transparent 39%);
-}
-.m3-battlefield.m4-terrain-woodland::after {
-  inset: 20% 0 auto 0;
-  height: 29%;
-  background: #355331;
-  opacity: .74;
-  clip-path: polygon(0 68%,4% 31%,9% 62%,14% 18%,20% 65%,27% 27%,34% 69%,42% 12%,49% 61%,57% 25%,64% 72%,72% 18%,80% 64%,88% 29%,94% 70%,100% 20%,100% 100%,0 100%);
+  background-image: url('/images/backgrounds/battlefield_woodland.png');
+  background-position: center 50%;
 }
 
-/* DEEP FOREST — much darker canopy and dense trunks. */
+/* DEEP FOREST — enclosed canopy, moss, roots and cool shadow. */
 .m3-battlefield.m4-terrain-deep-forest {
-  background:
-    radial-gradient(circle at 72% 7%, rgba(198,199,125,.22), transparent 20%),
-    linear-gradient(180deg, #506b50 0 22%, #304a36 22% 44%, #51493c 44% 58%, #716650 58% 100%);
-}
-.m3-battlefield.m4-terrain-deep-forest::before {
-  inset: 0 0 34% 0;
-  opacity: .9;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 3.5%, #263d2b 3.5% 5.2%, transparent 5.2% 9%),
-    linear-gradient(180deg, rgba(25,47,31,.94) 0 32%, transparent 33%);
-}
-.m3-battlefield.m4-terrain-deep-forest::after {
-  inset: 12% 0 auto 0;
-  height: 38%;
-  background: #1f3c28;
-  opacity: .84;
-  clip-path: polygon(0 78%,3% 22%,7% 66%,11% 8%,16% 72%,21% 17%,26% 61%,31% 3%,36% 71%,42% 13%,48% 65%,54% 5%,60% 74%,66% 18%,72% 61%,79% 7%,85% 73%,91% 14%,96% 63%,100% 4%,100% 100%,0 100%);
+  background-image: url('/images/backgrounds/battlefield_deep_forest.png');
+  background-position: center 51%;
 }
 
-/* RIVERLAND — a large blue river divides the scene with green banks. */
+/* RIVERLAND — clear river crossing with open banks and distant hills. */
 .m3-battlefield.m4-terrain-riverland {
-  background:
-    radial-gradient(circle at 76% 8%, rgba(255,239,184,.82), transparent 25%),
-    linear-gradient(180deg, #abc8cf 0 27%, #789a78 27% 38%, #668870 38% 43%, #6ca7b4 43% 67%, #87977a 67% 76%, #b2a784 76% 100%);
-}
-.m3-battlefield.m4-terrain-riverland::before {
-  inset: 42% 0 32% 0;
-  opacity: .75;
-  background: repeating-linear-gradient(175deg, rgba(236,250,250,.45) 0 2px, transparent 3px 24px);
-}
-.m3-battlefield.m4-terrain-riverland::after {
-  inset: 25% 0 auto 0;
-  height: 17%;
-  background: #476f55;
-  opacity: .66;
-  clip-path: polygon(0 78%,7% 42%,15% 71%,24% 34%,34% 70%,45% 45%,55% 74%,67% 30%,78% 68%,89% 39%,100% 63%,100% 100%,0 100%);
+  background-image: url('/images/backgrounds/battlefield_riverland.png');
+  background-position: center 48%;
 }
 
-/* WETLANDS — shallow water, mud bars and dense reeds. */
+/* WETLANDS — muddy marsh, shallow pools, reeds and low mist. */
 .m3-battlefield.m4-terrain-wetlands {
-  background:
-    radial-gradient(circle at 73% 8%, rgba(244,227,173,.64), transparent 27%),
-    linear-gradient(180deg, #9eb9ae 0 26%, #677e67 26% 39%, #65755c 39% 46%, #6f9692 46% 68%, #827b5d 68% 78%, #a99a76 78% 100%);
-}
-.m3-battlefield.m4-terrain-wetlands::before {
-  inset: 28% 0 36% 0;
-  opacity: .88;
-  background: repeating-linear-gradient(88deg, transparent 0 27px, #425b3d 28px 31px, transparent 32px 43px);
-}
-.m3-battlefield.m4-terrain-wetlands::after {
-  inset: 48% 4% 16% 4%;
-  opacity: .58;
-  background:
-    radial-gradient(ellipse at 18% 38%, #a69a6d 0 7%, transparent 8%),
-    radial-gradient(ellipse at 50% 60%, #a69a6d 0 10%, transparent 11%),
-    radial-gradient(ellipse at 82% 32%, #a69a6d 0 8%, transparent 9%),
-    repeating-linear-gradient(178deg, rgba(220,240,235,.28) 0 2px, transparent 3px 21px);
+  background-image: url('/images/backgrounds/battlefield_wetlands.png');
+  background-position: center 48%;
 }
 
-/* ROCKY HILLS — large mountain silhouettes and broken stone foreground. */
+/* ROCKY HILLS — exposed stone shelf, crags and mountain distance. */
 .m3-battlefield.m4-terrain-rocky-hills {
-  background:
-    radial-gradient(circle at 78% 8%, rgba(250,224,168,.76), transparent 25%),
-    linear-gradient(180deg, #b8c3c3 0 25%, #8d8a7b 25% 41%, #75685f 41% 57%, #9b8169 57% 100%);
-}
-.m3-battlefield.m4-terrain-rocky-hills::before {
-  inset: 17% 0 auto 0;
-  height: 34%;
-  background: #695e59;
-  opacity: .83;
-  clip-path: polygon(0 82%,9% 55%,17% 68%,27% 18%,36% 62%,46% 38%,55% 75%,65% 23%,75% 61%,84% 37%,92% 66%,100% 30%,100% 100%,0 100%);
-}
-.m3-battlefield.m4-terrain-rocky-hills::after {
-  inset: 58% 0 0 0;
-  opacity: .42;
-  background:
-    radial-gradient(ellipse at 12% 62%, #5f5049 0 5%, transparent 6%),
-    radial-gradient(ellipse at 34% 42%, #695850 0 7%, transparent 8%),
-    radial-gradient(ellipse at 70% 70%, #5d4d47 0 6%, transparent 7%),
-    radial-gradient(ellipse at 88% 38%, #6b5b52 0 5%, transparent 6%);
+  background-image: url('/images/backgrounds/battlefield_rocky_hills.png');
+  background-position: center 49%;
 }
 
 /* Give the current CSS fallback enemies stronger role silhouettes until the
@@ -212,5 +140,7 @@
 }
 
 @media (max-width: 780px) {
-  .m3-battlefield[class*="m4-terrain-"]::after { opacity: .5; }
+  .m3-battlefield[class*="m4-terrain-"] {
+    background-position: center 50%;
+  }
 }
