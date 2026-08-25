@@ -2,6 +2,11 @@ import * as relationships from './combatRelationships.js';
 import { itemById } from './fieldInventory.js';
 
 const KO_STABILIZE_RATIO = 0.12;
+const JONIN_EARLY_BALANCE = {
+  hpMultiplier: 1.12,
+  chakraMultiplier: 1.15,
+  offensiveBasePowerBonus: 2
+};
 
 function clamp(value, min = 0, max = 9999) {
   return Math.max(min, Math.min(max, Number(value || 0)));
@@ -33,12 +38,48 @@ function balanceAction(action) {
   };
 }
 
+function balanceJoninAction(action) {
+  if (!action || action._joninEarlyBalanceV1) return action;
+  if (action.menu !== 'Fight' || action.targetType !== 'enemy' || Number(action.basePower || 0) <= 0) return action;
+  return {
+    ...action,
+    basePower: Number(action.basePower || 0) + JONIN_EARLY_BALANCE.offensiveBasePowerBonus,
+    _joninEarlyBalanceV1: true,
+    joninBasePowerBonus: JONIN_EARLY_BALANCE.offensiveBasePowerBonus
+  };
+}
+
+function balanceJonin(actor) {
+  if (!actor || actor.kind !== 'jonin') return actor;
+  const actions = (actor.actions || []).map(balanceJoninAction);
+  if (actor._joninEarlyBalanceV1) return { ...actor, actions };
+
+  const oldMaxHp = Math.max(1, Number(actor.maxHp || 1));
+  const oldMaxChakra = Math.max(1, Number(actor.maxChakra || 1));
+  const hpRatio = clamp(Number(actor.hp || 0) / oldMaxHp, 0, 1);
+  const chakraRatio = clamp(Number(actor.chakra || 0) / oldMaxChakra, 0, 1);
+  const maxHp = Math.round(oldMaxHp * JONIN_EARLY_BALANCE.hpMultiplier);
+  const maxChakra = Math.round(oldMaxChakra * JONIN_EARLY_BALANCE.chakraMultiplier);
+
+  return {
+    ...actor,
+    actions,
+    maxHp,
+    hp: Math.round(maxHp * hpRatio),
+    maxChakra,
+    chakra: Math.round(maxChakra * chakraRatio),
+    _joninEarlyBalanceV1: true,
+    earlyGameBalance: { ...JONIN_EARLY_BALANCE }
+  };
+}
+
 function balanceActor(actor) {
   if (!actor) return actor;
-  return {
+  const withWeaponBalance = {
     ...actor,
     actions: (actor.actions || []).map(balanceAction)
   };
+  return balanceJonin(withWeaponBalance);
 }
 
 export function applyPlaytestCombatFixes(state) {
