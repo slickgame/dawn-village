@@ -18,6 +18,16 @@ const ART_META = {
   sade:   { sourceName: 'Sade',   presentation: 'female', allowedGenders: ['Girl', 'Nonbinary'] }
 };
 
+const RESERVED_ART_NAMES = new Set(Object.values(ART_META).map(meta => meta.sourceName.toLowerCase()));
+const SAFE_REPLACEMENT_NAMES = [
+  'Asha', 'Mira', 'Taro', 'Nia', 'Kellan', 'Imani', 'Rin', 'Daichi', 'Aya', 'Noel',
+  'Hana', 'Kiran', 'Mei', 'Jalen', 'Amara', 'Ravi', 'Lena', 'Orin', 'Yuna', 'Marek',
+  'Tala', 'Eli', 'Nari', 'Zhen', 'Mina', 'Riku', 'Akira', 'Kaede', 'Hibiki', 'Sumi',
+  'Kaito', 'Miyo', 'Aiko', 'Jun', 'Samira', 'Niko', 'Liora', 'Sena', 'Rei', 'Yori',
+  'Hachi', 'Nozomi', 'Misaki', 'Rika', 'Hotaru', 'Daigo', 'Suiren', 'Tsubaki', 'Yuzu',
+  'Haru', 'Emi', 'Kenta', 'Naori', 'Itsu'
+];
+
 export const PROTOTYPE_VISUAL_ORDER = Object.freeze(Object.keys(ART_META));
 
 export const GENIN_VISUAL_LIBRARY = Object.freeze(Object.fromEntries(
@@ -55,6 +65,36 @@ function seededShuffle(values, seedText) {
 
 function firstName(student) {
   return String(student?.name || '').trim().split(/\s+/)[0].toLowerCase();
+}
+
+function replaceReservedArtNames(run) {
+  const squad = run?.squad || [];
+  const used = new Set(
+    squad
+      .map(student => firstName(student))
+      .filter(name => name && !RESERVED_ART_NAMES.has(name))
+  );
+
+  let changed = false;
+  const nextSquad = squad.map((student, index) => {
+    const parts = String(student?.name || '').trim().split(/\s+/).filter(Boolean);
+    const originalFirst = (parts[0] || '').toLowerCase();
+    if (!RESERVED_ART_NAMES.has(originalFirst)) return student;
+
+    const candidates = seededShuffle(
+      SAFE_REPLACEMENT_NAMES,
+      `${run.seed || 'legacy'}|${student.id || student.name}|${index}|reserved-art-name-v1`
+    );
+    const replacement = candidates.find(name => !used.has(name.toLowerCase()) && !RESERVED_ART_NAMES.has(name.toLowerCase()))
+      || `Student${1000 + (hashString(`${run.seed || 'legacy'}|${index}|fallback-name`) % 9000)}`;
+
+    used.add(replacement.toLowerCase());
+    parts[0] = replacement;
+    changed = true;
+    return { ...student, name: parts.join(' ') };
+  });
+
+  return changed ? { ...run, squad: nextSquad } : run;
 }
 
 function setIsCompatible(student, id) {
@@ -99,11 +139,12 @@ function chooseVisualAssignment(run) {
 
 export function ensurePrototypeVisuals(run) {
   if (!run?.squad?.length) return run;
-  const ids = chooseVisualAssignment(run);
+  const sanitizedRun = replaceReservedArtNames(run);
+  const ids = chooseVisualAssignment(sanitizedRun);
 
   return {
-    ...run,
-    squad: run.squad.map((student, index) => {
+    ...sanitizedRun,
+    squad: sanitizedRun.squad.map((student, index) => {
       const id = ids[index];
       const meta = id ? ART_META[id] : null;
       return {
