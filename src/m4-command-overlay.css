@@ -1,0 +1,73 @@
+/* Reclaim the lower battlefield as command-deck space without losing the scene.
+   The deck grows upward into the quiet ground area, while the battlefield remains
+   behind it so a translucent command surface still shows the encounter backdrop. */
+
+@media (min-width: 1101px) {
+  /* Leave the battlefield at its current fitted height; overlap the command deck
+     upward instead of shortening the scene. */
+  .m31-shell .m31-command-panel {
+    position: relative;
+    z-index: 20;
+    height: 302px;
+    min-height: 302px;
+    max-height: 302px;
+    margin-top: -64px;
+    padding: 8px;
+    overflow: hidden;
+    border-color: rgba(73, 56, 82, .18);
+    background: rgba(248, 244, 237, .76);
+    -webkit-backdrop-filter: blur(12px) saturate(1.08);
+    backdrop-filter: blur(12px) saturate(1.08);
+    box-shadow: 0 -10px 28px rgba(31, 23, 37, .11), 0 10px 24px rgba(31, 23, 37, .08);
+  }
+
+  /* The log should end where the overlaid command deck begins rather than being
+     hidden behind it. */
+  .m31-shell .m3-log-panel,
+  .m31-shell .m3-log-panel.collapsed {
+    align-self: start;
+    height: calc(100% - 72px);
+    max-height: calc(100% - 72px);
+  }
+
+  .m31-shell .m3-log {
+    min-height: 0;
+    max-height: none;
+  }
+
+  /* Use the reclaimed height for more readable internal scrolling. */
+  .m31-shell .m31-active-unit,
+  .m31-shell .m31-preview-panel,
+  .m31-shell .m31-command-center {
+    max-height: 284px;
+  }
+
+  /* Let a little of the battlefield remain visible through the command UI while
+     preserving enough contrast for combat text. */
+  .m31-shell .m31-active-unit {
+    background: rgba(38, 27, 51, .90);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .m31-shell .m31-drawer,
+  .m31-shell .m31-simple-drawer {
+    background: rgba(36, 26, 48, .90);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .m31-shell .m31-preview-panel {
+    background: rgba(251, 247, 241, .82);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .m31-shell .m31-main-nav button {
+    background: rgba(238, 231, 223, .82);
+  }
+
+  .m31-shell .m31-main-nav button.active {
+    background: rgba(45, 34, 57, .92);
+  }
+}
