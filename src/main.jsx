@@ -11,6 +11,7 @@ import './m4-center-offset.css';
 import './m4-mission-combat-context.css';
 import './m4-combat-outcome-overlay.css';
 import './m4-battlefield-themes.css';
+import './m4-art-first-combat.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
