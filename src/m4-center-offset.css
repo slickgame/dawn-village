@@ -1,10 +1,10 @@
 /* Fine-tune the player formation depth without changing the overall layout.
-   Move the Jonin card left as a unit, and nudge only the center Genin artwork
-   right so the two silhouettes overlap less while keeping the intended camera depth. */
+   Move the Jonin card farther left as a unit, and keep the center Genin artwork
+   nudged right so the two silhouettes overlap less while preserving the intended camera depth. */
 
 @media (min-width: 1101px) {
   .m31-shell .m3-fighter-row.allies > .m3-fighter:nth-child(1) {
-    left: -56px;
+    left: -84px;
   }
 
   .m31-shell .m3-fighter-row.allies > .m3-fighter:nth-child(3) .m3-character-img {
