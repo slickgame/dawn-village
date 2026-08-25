@@ -75,6 +75,13 @@
     padding: 6px 8px;
   }
 
+  /* Fight rows show the resource cost of the move, not the amount carried.
+     Prefixing the value prevents "1 Kunai" from reading like inventory stock. */
+  .m31-shell .m31-drawer > .m31-subtabs + .m31-drawer-body .m31-action-list button em::before {
+    content: 'Cost ';
+    opacity: .62;
+  }
+
   .m31-shell .m31-action-detail {
     padding: 9px 10px;
   }
