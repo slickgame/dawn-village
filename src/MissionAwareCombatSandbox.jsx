@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import CombatSandbox from './CombatSandbox.jsx';
 import CombatVisualDirector from './CombatVisualDirector.jsx';
 import CombatChromeDirector from './CombatChromeDirector.jsx';
+import CombatFeedbackDirector from './CombatFeedbackDirector.jsx';
 import { activeMissionCombatSpec } from './combat.js';
 
 function missionEncounterFromRun(run) {
@@ -120,6 +121,7 @@ export default function MissionAwareCombatSandbox(props) {
       <CombatSandbox {...props}/>
       <CombatVisualDirector run={props.run}/>
       <CombatChromeDirector/>
+      <CombatFeedbackDirector/>
       <MissionInfoOverlay encounter={encounter} mission={mission}/>
     </>
   );
