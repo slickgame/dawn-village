@@ -6,6 +6,7 @@ import './m4-genin-integration.css';
 import './m4-turnrail-left.css';
 import './m4-command-scroll.css';
 import './m4-combat-fullscreen.css';
+import './m4-command-overlay.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
