@@ -35,7 +35,7 @@ function ResourceRow({ row }) {
       <div><b>{row.name}</b><span>{row.condition}</span></div>
       <div><small>HP</small><b>{row.hpPercent}%</b></div>
       <div><small>Chakra</small><b>{row.chakraPercent}%</b></div>
-      <div><small>Field supply</small><b>{supplies || 'No projectile stock'}</b></div>
+      <div><small>Field supply remaining</small><b>{supplies || 'No projectile stock'}</b></div>
     </div>
   );
 }
@@ -81,6 +81,47 @@ function ConsequencePanel({ run, report, finalized }) {
       <p className="m40d-resolution-note">Combat XP, technique usage, proficiency growth, and combat relationship events are recorded when each fight resolves. Filing the report commits the mission-level reward, reputation, fatigue, teamwork, mission history, field-development evidence, objective result, and relationship memory.</p>
     </section>
   );
+}
+
+function TechniqueProgressPanel({ run }) {
+  const progress = run?.combatGrowth?.lastResult?.techniqueProgress || [];
+  if (!progress.length) return null;
+  return (
+    <section className="m40d-report-section m40d-combat-development">
+      <div className="m40d-section-title">
+        <div><p className="m40d-eyebrow">Combat Development</p><h2>Latest encounter progress</h2></div>
+        <span>{progress.length} technique track{progress.length === 1 ? '' : 's'}</span>
+      </div>
+      <div className="m40d-technique-progress-list">
+        {progress.map(row => {
+          const hasProficiency = row.proficiencyAfter != null;
+          const before = hasProficiency ? row.proficiencyBefore : row.usesBefore;
+          const after = hasProficiency ? row.proficiencyAfter : row.usesAfter;
+          const percent = hasProficiency ? clamp(after) : clamp(Math.min(100, row.usesAfter * 5));
+          const delta = hasProficiency ? Number(row.proficiencyDelta || 0) : Number(row.usesGained || 0);
+          return <div key={`${row.actorId}-${row.techniqueLabel}`} className="m40d-technique-progress-row">
+            <div className="m40d-technique-progress-head">
+              <span><b>{row.actorName}</b><small>{row.techniqueLabel} · {row.category}</small></span>
+              <span><b>{hasProficiency ? `${row.tierAfter || 'Proficiency'} ${after}%` : `${row.usesAfter} recorded use${row.usesAfter === 1 ? '' : 's'}`}</b><small>{before} → {after}{delta > 0 ? ` · +${delta}` : ''}</small></span>
+            </div>
+            <div className="m40d-progress-track"><span style={{ width: `${percent}%` }}/></div>
+          </div>;
+        })}
+      </div>
+      <p className="m40d-muted">Jutsu bars show numerical proficiency. Techniques without a jutsu-proficiency score still show recorded field uses, which feed later mastery and related-technique discovery.</p>
+    </section>
+  );
+}
+
+function fieldEvidenceRead(run, report, entry, finalized) {
+  if (!entry?.actorId || entry.actorId === 'player-jonin' || !entry.capability) return null;
+  const student = (run?.squad || []).find(candidate => candidate.id === entry.actorId);
+  if (!student) return null;
+  const sameMissionUses = (report.contributions || []).filter(item => item.actorId === entry.actorId && item.capability === entry.capability).length;
+  const stored = Number(student.development?.fieldEvidence?.[entry.capability] || 0);
+  const after = finalized ? stored : stored + sameMissionUses;
+  const shown = Math.min(3, Math.max(0, after));
+  return { shown, percent: Math.round((shown / 3) * 100), confirmed: after >= 3 };
 }
 
 export default function MissionReport({ run, onChange, onClose }) {
@@ -134,6 +175,7 @@ export default function MissionReport({ run, onChange, onClose }) {
       </div>
 
       <ConsequencePanel run={run} report={report} finalized={finalized}/>
+      <TechniqueProgressPanel run={run}/>
 
       {objective && <section className={`m41b-debrief-objective ${objective.result.toLowerCase()}`}>
         <div className="m41b-objective-head"><div><p className="m41b-eyebrow">Objective Outcome</p><h2>{objective.title}</h2></div><span>{objective.result}</span></div>
@@ -166,8 +208,11 @@ export default function MissionReport({ run, onChange, onClose }) {
 
       <section className="m40d-report-section">
         <div className="m40d-section-title"><div><p className="m40d-eyebrow">Field Development</p><h2>Notable applications</h2></div><span>{report.contributions.length} utility contribution{report.contributions.length === 1 ? '' : 's'}</span></div>
-        {report.contributions.length ? <div className="m40d-contributions">{report.contributions.map((entry, index) => <div key={`${entry.actorId}-${entry.node}-${index}`}><b>{entry.actorName}</b><span>{entry.source}</span><small>{entry.node} · {String(entry.capability || 'field').replaceAll('-', ' ')}</small></div>)}</div> : <p className="m40d-muted">The squad completed the mission without a documented specialized field-technique contribution.</p>}
-        <p className="m40d-muted">Repeated Genin field applications become development evidence. Three observations confirm that field capability; raw hidden aptitude values remain hidden.</p>
+        {report.contributions.length ? <div className="m40d-contributions">{report.contributions.map((entry, index) => {
+          const evidence = fieldEvidenceRead(run, report, entry, finalized);
+          return <div key={`${entry.actorId}-${entry.node}-${index}`}><b>{entry.actorName}</b><span>{entry.source}</span><small>{entry.node} · {String(entry.capability || 'field').replaceAll('-', ' ')}</small>{evidence && <><div className="m40d-progress-track field"><span style={{ width: `${evidence.percent}%` }}/></div><small>{evidence.confirmed ? 'Field capability confirmed' : `Field evidence ${evidence.shown}/3`}</small></>}</div>;
+        })}</div> : <p className="m40d-muted">The squad completed the mission without a documented specialized field-technique contribution.</p>}
+        <p className="m40d-muted">Repeated Genin field applications become development evidence. Three observations confirm that field capability; raw hidden aptitude values remain hidden. Jonin utility is logged but does not use the Genin discovery track.</p>
       </section>
 
       {hooks.length > 0 && <section className="m40d-report-section m41b-relationship-section">
