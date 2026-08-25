@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 
 const POLL_MS = 70;
 const POPUP_LIFETIME_MS = 900;
+const HIT_REACTION_MS = 360;
+const HEAL_REACTION_MS = 430;
 
 function fighterName(fighter) {
   return fighter?.querySelector('h3')?.textContent?.trim() || null;
@@ -32,10 +34,34 @@ function spawnPopup(fighter, amount, kind, timers) {
   timers.add(timer);
 }
 
+function triggerReaction(fighter, className, duration, timers, reactionTimers) {
+  if (!fighter) return;
+
+  const previousTimer = reactionTimers.get(fighter);
+  if (previousTimer) {
+    window.clearTimeout(previousTimer);
+    timers.delete(previousTimer);
+  }
+
+  fighter.classList.remove('m4-hit-reacting', 'm4-heal-reacting');
+  // Force a style flush so repeated hits restart the short CSS animation.
+  void fighter.offsetWidth;
+  fighter.classList.add(className);
+
+  const timer = window.setTimeout(() => {
+    timers.delete(timer);
+    reactionTimers.delete(fighter);
+    fighter.classList.remove(className);
+  }, duration);
+  reactionTimers.set(fighter, timer);
+  timers.add(timer);
+}
+
 export default function CombatFeedbackDirector() {
   useEffect(() => {
     const previousHp = new Map();
     const timers = new Set();
+    const reactionTimers = new Map();
     let disposed = false;
 
     const tick = () => {
@@ -61,8 +87,13 @@ export default function CombatFeedbackDirector() {
         }
 
         const before = previousHp.get(key);
-        if (hp < before) spawnPopup(fighter, before - hp, 'damage', timers);
-        else if (hp > before) spawnPopup(fighter, hp - before, 'heal', timers);
+        if (hp < before) {
+          spawnPopup(fighter, before - hp, 'damage', timers);
+          triggerReaction(fighter, 'm4-hit-reacting', HIT_REACTION_MS, timers, reactionTimers);
+        } else if (hp > before) {
+          spawnPopup(fighter, hp - before, 'heal', timers);
+          triggerReaction(fighter, 'm4-heal-reacting', HEAL_REACTION_MS, timers, reactionTimers);
+        }
         previousHp.set(key, hp);
       });
 
@@ -79,7 +110,11 @@ export default function CombatFeedbackDirector() {
       window.clearInterval(interval);
       timers.forEach(timer => window.clearTimeout(timer));
       timers.clear();
+      reactionTimers.clear();
       document.querySelectorAll('.m4-combat-popup').forEach(node => node.remove());
+      document.querySelectorAll('.m4-hit-reacting, .m4-heal-reacting').forEach(node => {
+        node.classList.remove('m4-hit-reacting', 'm4-heal-reacting');
+      });
     };
   }, []);
 
