@@ -1,0 +1,15 @@
+/* M2A battlefield depth correction.
+   Keep the existing formation positions, but render the center Genin in front
+   of the Jonin so the overlap reads correctly from the camera perspective. */
+
+.genin-back-line > .combat-ally {
+  z-index: 1;
+}
+
+.jonin-front-position {
+  z-index: 3;
+}
+
+.genin-back-line > .combat-ally:nth-child(2) {
+  z-index: 4;
+}
