@@ -1,0 +1,112 @@
+/* Compact combat command deck.
+   Keep the battlefield + decision UI visible together on desktop by constraining
+   the bottom deck and scrolling long move/item/tactic content inside it. */
+
+@media (min-width: 1101px) {
+  .m31-shell .m31-command-panel {
+    height: 224px;
+    min-height: 224px;
+    max-height: 224px;
+    overflow: hidden;
+    align-items: stretch;
+  }
+
+  .m31-shell .m31-active-unit,
+  .m31-shell .m31-preview-panel,
+  .m31-shell .m31-command-center {
+    min-height: 0;
+    max-height: 204px;
+  }
+
+  .m31-shell .m31-active-unit,
+  .m31-shell .m31-preview-panel {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .m31-shell .m31-command-center {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .m31-shell .m31-main-nav {
+    flex: 0 0 auto;
+  }
+
+  .m31-shell .m31-drawer,
+  .m31-shell .m31-simple-drawer {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 5px;
+  }
+
+  .m31-shell .m31-drawer {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .m31-shell .m31-subtabs {
+    flex: 0 0 auto;
+  }
+
+  .m31-shell .m31-drawer-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) 205px;
+  }
+
+  .m31-shell .m31-action-list,
+  .m31-shell .m31-action-detail {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .m31-shell .m31-action-list {
+    padding: 5px 6px;
+  }
+
+  .m31-shell .m31-action-list button {
+    margin-bottom: 3px;
+    padding: 6px 8px;
+  }
+
+  .m31-shell .m31-action-detail {
+    padding: 9px 10px;
+  }
+
+  .m31-shell .m31-action-detail h3 {
+    margin: 3px 0 4px;
+    font-size: 15px;
+  }
+
+  .m31-shell .m31-simple-drawer {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding: 10px;
+  }
+
+  .m31-shell .m31-tactic-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 7px;
+  }
+
+  .m31-shell .m31-tactic-actions button {
+    padding: 7px 8px;
+  }
+
+  /* Keep scrollbars subtle but discoverable in the dark command surfaces. */
+  .m31-shell .m31-action-list,
+  .m31-shell .m31-action-detail,
+  .m31-shell .m31-simple-drawer,
+  .m31-shell .m31-active-unit,
+  .m31-shell .m31-preview-panel {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(216,185,223,.5) rgba(255,255,255,.05);
+  }
+}
