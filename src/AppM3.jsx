@@ -7,16 +7,27 @@ import { ensureRunDevelopment } from './training.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
 import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
+import { applyCombatGrowth, ensureCombatGrowthState } from './combatGrowth.js';
 import './m3.css';
 import './m3-1.css';
 import './m3-2.css';
 import './m3-2d.css';
 import './m3-2f.css';
+import './m3-3a.css';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 
 function hydrateM3Run(run) {
-  return run ? ensureBingoBookState(ensurePrototypeVisuals(ensureEquipmentState(ensureRunDevelopment(run)))) : null;
+  if (!run) return null;
+  return ensureCombatGrowthState(
+    ensureBingoBookState(
+      ensurePrototypeVisuals(
+        ensureEquipmentState(
+          ensureRunDevelopment(run)
+        )
+      )
+    )
+  );
 }
 
 function loadSavedRun() {
@@ -38,6 +49,7 @@ function persistRun(run) {
 }
 
 export default function AppM3() {
+  const [m2Revision, setM2Revision] = useState(0);
   const [combatOpen, setCombatOpen] = useState(false);
   const [combatRun, setCombatRun] = useState(null);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
@@ -60,27 +72,43 @@ export default function AppM3() {
     setBingoOpen(true);
   };
 
+  const syncRunCopies = updated => {
+    setCombatRun(updated);
+    setEquipmentRun(current => current ? updated : current);
+    setBingoRun(current => current ? updated : current);
+  };
+
   const updateEquipment = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
     setEquipmentRun(hydrated);
     setCombatRun(hydrated);
-    setBingoRun(hydrated);
+    setBingoRun(current => current ? hydrated : current);
     persistRun(hydrated);
   };
 
   const recordAnalysis = snapshot => {
     const baseRun = loadSavedRun() || combatRun;
     if (!baseRun || !snapshot) return;
-    const updated = recordBingoBookAnalysis(baseRun, snapshot);
+    const updated = hydrateM3Run(recordBingoBookAnalysis(baseRun, snapshot));
     persistRun(updated);
-    setCombatRun(updated);
-    setEquipmentRun(current => current ? updated : current);
-    setBingoRun(updated);
+    syncRunCopies(updated);
+  };
+
+  const recordCombatResult = report => {
+    const baseRun = loadSavedRun() || combatRun;
+    if (!baseRun || !report) return null;
+
+    const result = applyCombatGrowth(baseRun, report, { day: baseRun.day });
+    const updated = hydrateM3Run(result.run);
+    persistRun(updated);
+    syncRunCopies(updated);
+    if (result.applied) setM2Revision(value => value + 1);
+    return result.summary;
   };
 
   return (
     <>
-      <AppM2 />
+      <AppM2 key={m2Revision} />
       <button className="m32f-bingo-launcher" onClick={openBingoBook} type="button">
         <span>M3.2F</span>
         Bingo Book
@@ -90,12 +118,12 @@ export default function AppM3() {
         Equipment
       </button>
       <button className="m3-launcher" onClick={openCombat} type="button">
-        <span>M3</span>
+        <span>M3.3A</span>
         Combat Test
       </button>
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
-      {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onClose={() => setCombatOpen(false)} />}
+      {combatOpen && <CombatSandbox run={combatRun} onAnalyze={recordAnalysis} onCombatComplete={recordCombatResult} onClose={() => setCombatOpen(false)} />}
     </>
   );
 }
