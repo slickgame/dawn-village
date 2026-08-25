@@ -4,6 +4,19 @@ import path from 'node:path';
 import { GENIN_ASSETS } from '../src/geninAssets.js';
 
 const EXPECTED_ART_SETS = ['kaori', 'toma', 'minori', 'sora', 'kohana', 'nobu', 'kiko', 'ren', 'sade'];
+const EXPECTED_REAR_STATES = [
+  'idle',
+  'attack',
+  'dodge',
+  'guard',
+  'handSign',
+  'hitLight',
+  'hitHeavy',
+  'exhausted',
+  'knockedDown',
+  'ko',
+  'victory'
+];
 const publicRoot = path.join(process.cwd(), 'Genin');
 
 assert.ok(fs.existsSync(publicRoot), `Genin public asset directory not found: ${publicRoot}`);
@@ -36,10 +49,20 @@ for (const artSetId of EXPECTED_ART_SETS) {
     assert.ok(fs.existsSync(localFile), `${artSetId}.${key} points to a missing file: ${localFile}`);
   }
 
-  const front = Object.values(assets.battle?.front || {}).filter(Boolean).length;
-  const rear = Object.values(assets.battle?.rear || {}).filter(Boolean).length;
+  const frontAssets = assets.battle?.front || {};
+  const rearAssets = assets.battle?.rear || {};
+  const missingRearStates = EXPECTED_REAR_STATES.filter(state => !rearAssets[state]);
+  assert.deepEqual(
+    missingRearStates,
+    [],
+    `${artSetId} is missing required rear combat states: ${missingRearStates.join(', ')}`
+  );
+
+  const front = Object.values(frontAssets).filter(Boolean).length;
+  const rear = Object.values(rearAssets).filter(Boolean).length;
   const portraits = Object.values(assets.portraits || {}).filter(Boolean).length;
+  assert.equal(rear, EXPECTED_REAR_STATES.length, `${artSetId} must have exactly ${EXPECTED_REAR_STATES.length} mapped rear combat states.`);
   console.log(`${artSetId.padEnd(8)} portraits=${String(portraits).padStart(2)} front=${String(front).padStart(2)} rear=${String(rear).padStart(2)}`);
 }
 
-console.log(`Genin asset registry test passed with ${totalMapped} mapped files.`);
+console.log(`Genin asset registry test passed with ${totalMapped} mapped files and complete rear combat coverage for all nine curated Genin.`);
