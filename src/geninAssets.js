@@ -153,8 +153,11 @@ export function getGeninAsset(student, kind = 'portrait', state = 'neutral') {
   }
 
   const battleState = LEGACY_BATTLE_STATE[state] || 'idle';
-  if (kind === 'fullBody' || kind === 'battle') {
+  if (kind === 'fullBody') {
     return publicAssetPath(getCuratedBattleAsset(id, 'front', battleState));
+  }
+  if (kind === 'battle') {
+    return publicAssetPath(getCuratedBattleAsset(id, 'rear', battleState));
   }
 
   return null;
