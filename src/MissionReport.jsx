@@ -9,6 +9,22 @@ function outcomeClass(outcome) {
   return String(outcome || 'Incomplete').toLowerCase();
 }
 
+function clamp(value, min = 0, max = 100) {
+  return Math.max(min, Math.min(max, Number(value || 0)));
+}
+
+function teamworkChange(report) {
+  if (report?.outcome !== 'Success') return 0;
+  return (report.dangerous ? 2 : 1) + (report.objectiveResult?.result === 'Excellent' ? 1 : 0);
+}
+
+function missionFatigueGain(report, row) {
+  return 5
+    + Number(report?.elapsedDays || 0)
+    + (report?.dangerous ? 4 : 0)
+    + (row?.hpPercent <= 0 ? 8 : row?.hpPercent < 40 ? 4 : 0);
+}
+
 function ResourceRow({ row }) {
   const supplies = Object.entries(row.supplies || {})
     .filter(([, amount]) => Number(amount) > 0)
@@ -21,6 +37,49 @@ function ResourceRow({ row }) {
       <div><small>Chakra</small><b>{row.chakraPercent}%</b></div>
       <div><small>Field supply</small><b>{supplies || 'No projectile stock'}</b></div>
     </div>
+  );
+}
+
+function ConsequencePanel({ run, report, finalized }) {
+  const teamwork = teamworkChange(report);
+  const squadById = new Map((run?.squad || []).map(student => [student.id, student]));
+  const fatigueRows = (report.resources || [])
+    .filter(row => row.id !== 'player-jonin')
+    .map(row => {
+      const student = squadById.get(row.id);
+      const gain = missionFatigueGain(report, row);
+      const stored = Number(student?.development?.fatigue || 0);
+      const before = finalized ? clamp(stored - gain) : stored;
+      const after = finalized ? stored : clamp(stored + gain);
+      return { ...row, gain, before: Math.round(before), after: Math.round(after) };
+    });
+
+  return (
+    <section className={`m40d-resolution ${finalized ? 'applied' : 'pending'}`}>
+      <div className="m40d-section-title">
+        <div>
+          <p className="m40d-eyebrow">Persistent Consequences</p>
+          <h2>{finalized ? 'Filed to the village record' : 'Applied when this report is filed'}</h2>
+        </div>
+        <span>{finalized ? 'Saved' : 'Pending confirmation'}</span>
+      </div>
+
+      <div className="m40d-resolution-grid">
+        <div><small>Village time</small><b>Day {report.completedDay}</b><span>+{report.elapsedDays} day{report.elapsedDays === 1 ? '' : 's'}</span></div>
+        <div><small>Ryō</small><b>{report.reward.total > 0 ? '+' : ''}{report.reward.total.toLocaleString()}</b><span>{report.outcome === 'Success' ? 'Mission payout' : 'No mission payout'}</span></div>
+        <div><small>Reputation</small><b>{report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</b><span>Dawn standing</span></div>
+        <div><small>Teamwork</small><b>{teamwork > 0 ? `+${teamwork}` : '—'}</b><span>Squad cohesion</span></div>
+      </div>
+
+      {fatigueRows.length > 0 && <div className="m40d-fatigue-list">
+        {fatigueRows.map(row => <div key={row.id}>
+          <span><b>{row.name}</b><small>{row.condition}</small></span>
+          <span className="m40d-fatigue-values"><small>Fatigue</small><b>{row.before} → {row.after}</b><em>+{row.gain}</em></span>
+        </div>)}
+      </div>}
+
+      <p className="m40d-resolution-note">Combat XP, technique usage, proficiency growth, and combat relationship events are recorded when each fight resolves. Filing the report commits the mission-level reward, reputation, fatigue, teamwork, mission history, field-development evidence, objective result, and relationship memory.</p>
+    </section>
   );
 }
 
@@ -48,11 +107,17 @@ export default function MissionReport({ run, onChange, onClose }) {
     onChange?.(updated);
   };
 
+  const returnToVillage = () => {
+    const updated = acknowledgeMissionReport(run);
+    onChange?.(updated);
+    onClose?.();
+  };
+
   return (
     <section className={`m40d-report ${outcomeClass(report.outcome)}`}>
       <header className="m40d-report-header">
         <div>
-          <p className="m40d-eyebrow">M4.1B · Mission Debrief</p>
+          <p className="m40d-eyebrow">Mission Debrief</p>
           <h1>{report.title}</h1>
           <p>{report.objective}</p>
         </div>
@@ -67,6 +132,8 @@ export default function MissionReport({ run, onChange, onClose }) {
         <div><span>Reward</span><b>{report.reward.total.toLocaleString()} ryō</b></div>
         <div><span>Reputation</span><b>{report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</b></div>
       </div>
+
+      <ConsequencePanel run={run} report={report} finalized={finalized}/>
 
       {objective && <section className={`m41b-debrief-objective ${objective.result.toLowerCase()}`}>
         <div className="m41b-objective-head"><div><p className="m41b-eyebrow">Objective Outcome</p><h2>{objective.title}</h2></div><span>{objective.result}</span></div>
@@ -92,7 +159,7 @@ export default function MissionReport({ run, onChange, onClose }) {
       </div>}
 
       <section className="m40d-report-section">
-        <div className="m40d-section-title"><div><p className="m40d-eyebrow">Squad Condition</p><h2>Return state</h2></div><span>Permanent injury/death disabled</span></div>
+        <div className="m40d-section-title"><div><p className="m40d-eyebrow">Squad Condition</p><h2>Return state</h2></div><span>Persistent fatigue active · permanent injury/death not yet enabled</span></div>
         <div className="m40d-condition-list">{report.resources.map(row => <ResourceRow key={row.id} row={row}/>)}</div>
         {report.injuryNotes.length > 0 && <div className="m40d-injury-notes">{report.injuryNotes.map(note => <p key={note.actorId}><b>{note.actorName}:</b> {note.note}</p>)}</div>}
       </section>
@@ -104,9 +171,9 @@ export default function MissionReport({ run, onChange, onClose }) {
       </section>
 
       {hooks.length > 0 && <section className="m40d-report-section m41b-relationship-section">
-        <div className="m40d-section-title"><div><p className="m41b-eyebrow">Relationship Memory</p><h2>Squad moments to carry forward</h2></div><span>{hooks.length} seed{hooks.length === 1 ? '' : 's'} for M4.2</span></div>
+        <div className="m40d-section-title"><div><p className="m41b-eyebrow">Relationship Memory</p><h2>Squad moments carried forward</h2></div><span>{hooks.length} persistent memory seed{hooks.length === 1 ? '' : 's'}</span></div>
         <div className="m41b-hook-list">{hooks.map(hook => <div key={hook.id}><b>{hook.fromName} → {hook.towardName}</b><span>{hook.note}</span><small>{hook.type.replaceAll('-', ' ')} · intensity {hook.intensity}</small></div>)}</div>
-        <p className="m40d-muted">M4.1B records these events but does not yet convert them into trust/rivalry bonuses. M4.2 will consume this history for relationship state and combat reactions.</p>
+        <p className="m40d-muted">These mission memories feed the squad's persistent relationship state and can influence later trust, rivalry, friction, protective reactions, and combat behavior.</p>
       </section>}
 
       {report.warnings.length > 0 && <section className="m40d-report-section"><p className="m40d-eyebrow">Intelligence Warnings</p>{report.warnings.map((warning, index) => <p className="m40d-warning" key={`${warning}-${index}`}>⚠ {warning}</p>)}</section>}
@@ -114,13 +181,14 @@ export default function MissionReport({ run, onChange, onClose }) {
       {error && <p className="m40d-error">{error}</p>}
       <footer className="m40d-report-actions">
         {!finalized ? <>
-          <div><b>Debrief not yet filed.</b><span>Finalizing advances village time and applies reward, reputation, fatigue, teamwork, mission records, field-development evidence, objective results, and relationship-memory seeds.</span></div>
+          <div><b>Debrief not yet filed.</b><span>Review the consequences above, then commit the mission result to the persistent run.</span></div>
           <button type="button" onClick={finalize}>File Mission Report</button>
+          {onClose && <button className="secondary" type="button" onClick={onClose}>Leave Debrief</button>}
         </> : <>
           <div><b>Mission record saved.</b><span>Day {report.completedDay} · {report.reward.total.toLocaleString()} ryō recorded · reputation {report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</span></div>
-          <button type="button" onClick={acknowledge}>Return to Mission Board</button>
+          <button type="button" onClick={returnToVillage}>Return to Village</button>
+          <button className="secondary" type="button" onClick={acknowledge}>Mission Board</button>
         </>}
-        {onClose && <button className="secondary" type="button" onClick={onClose}>Close</button>}
       </footer>
     </section>
   );
