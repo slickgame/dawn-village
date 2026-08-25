@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './AppM3.jsx';
 import './styles.css';
 import './m4-genin-integration.css';
+import './m4-turnrail-left.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
