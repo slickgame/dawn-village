@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import CombatSandbox from './CombatSandbox.jsx';
 import { activeMissionCombatSpec } from './combat.js';
 
@@ -16,48 +16,9 @@ function setText(node, value) {
   if (node && node.textContent !== value) node.textContent = value;
 }
 
-function ensureMissionContext(root, encounter, mission) {
-  const battlefield = root.querySelector('.m3-battlefield');
-  if (!battlefield) return;
-
-  let context = battlefield.querySelector('.m4-mission-combat-context');
-  if (!context) {
-    context = document.createElement('aside');
-    context.className = 'm4-mission-combat-context';
-    context.innerHTML = '<span></span><b></b><small></small>';
-    battlefield.prepend(context);
-  }
-
-  const rank = mission?.rank || encounter.trueThreatRank || 'D';
-  const type = mission?.archetypeLabel || (encounter.dangerous ? 'Dangerous Escalation' : 'Field Contact');
-  const title = encounter.title || mission?.title || 'Mission Engagement';
-  const objective = mission?.objective || encounter.subtitle || '';
-
-  setText(context.querySelector('span'), `${rank}-RANK · ${type}`);
-  setText(context.querySelector('b'), title);
-  setText(context.querySelector('small'), objective);
-  context.classList.toggle('dangerous', !!encounter.dangerous);
-}
-
 function updateMissionCombatChrome(encounter, mission) {
   const root = document.querySelector('.m3-backdrop');
   if (!root || !encounter) return;
-
-  ensureMissionContext(root, encounter, mission);
-
-  const brand = root.querySelector('.m3-brand > div');
-  if (brand) {
-    const eyebrow = brand.querySelector('.m3-eyebrow');
-    const heading = brand.querySelector('h1');
-    const subheading = brand.querySelector('p:last-child');
-    setText(eyebrow, encounter.dangerous ? 'MISSION COMBAT · DANGEROUS ESCALATION' : 'MISSION COMBAT · EXPECTED CONTACT');
-    setText(heading, encounter.title || mission?.title || 'Mission Engagement');
-    if (subheading) {
-      const rank = encounter.trueThreatRank ? `${encounter.trueThreatRank}-rank opposition` : `${mission?.rank || 'D'}-rank mission opposition`;
-      const liveRound = root.querySelector('.m3-log-title span')?.textContent || 'Round 1';
-      setText(subheading, `${encounter.subtitle || rank} · ${liveRound}`);
-    }
-  }
 
   const outcome = root.querySelector('.m3-outcome');
   if (!outcome) return;
@@ -78,6 +39,63 @@ function updateMissionCombatChrome(encounter, mission) {
   setText(returnButton, 'Return to Mission');
 }
 
+function MissionInfoOverlay({ encounter, mission }) {
+  const [introVisible, setIntroVisible] = useState(true);
+  const [infoOpen, setInfoOpen] = useState(false);
+
+  useEffect(() => {
+    setIntroVisible(true);
+    setInfoOpen(false);
+    const timer = window.setTimeout(() => setIntroVisible(false), 2800);
+    return () => window.clearTimeout(timer);
+  }, [encounter?.id, mission?.id]);
+
+  if (!encounter) return null;
+
+  const rank = mission?.rank || encounter.trueThreatRank || 'D';
+  const type = mission?.archetypeLabel || (encounter.dangerous ? 'Dangerous Escalation' : 'Field Contact');
+  const title = encounter.title || mission?.title || 'Mission Engagement';
+  const objective = mission?.objective || encounter.subtitle || 'Mission opposition detected.';
+  const contactType = encounter.dangerous ? 'Dangerous Escalation' : 'Expected Contact';
+  const threat = encounter.trueThreatRank || mission?.rank || 'D';
+
+  return (
+    <>
+      <section className={`m4-mission-combat-context ${encounter.dangerous ? 'dangerous' : ''} ${introVisible ? 'visible' : 'hidden'}`} aria-hidden={!introVisible}>
+        <span>{rank}-RANK · {type}</span>
+        <b>{title}</b>
+        <small>{objective}</small>
+      </section>
+
+      <button
+        type="button"
+        className={`m4-mission-info-button ${introVisible ? '' : 'visible'}`}
+        onClick={() => setInfoOpen(true)}
+        aria-label="Show mission combat information"
+        title="Mission information"
+      >
+        i
+      </button>
+
+      {infoOpen && <div className="m4-mission-info-backdrop" role="presentation" onClick={() => setInfoOpen(false)}>
+        <section className={`m4-mission-info-popover ${encounter.dangerous ? 'dangerous' : ''}`} role="dialog" aria-modal="true" aria-label="Mission combat information" onClick={event => event.stopPropagation()}>
+          <button type="button" className="m4-mission-info-close" onClick={() => setInfoOpen(false)} aria-label="Close mission information">×</button>
+          <p className="m4-mission-info-eyebrow">{rank}-RANK · {type}</p>
+          <h2>{title}</h2>
+          <p className="m4-mission-info-objective">{objective}</p>
+          <div className="m4-mission-info-grid">
+            <div><span>Contact</span><b>{contactType}</b></div>
+            <div><span>Threat</span><b>{threat}-Rank</b></div>
+            {mission?.destination && <div><span>Location</span><b>{mission.destination}</b></div>}
+            {mission?.terrain && <div><span>Terrain</span><b>{mission.terrain}</b></div>}
+          </div>
+          {encounter.subtitle && encounter.subtitle !== objective && <p className="m4-mission-info-note">{encounter.subtitle}</p>}
+        </section>
+      </div>}
+    </>
+  );
+}
+
 export default function MissionAwareCombatSandbox(props) {
   const encounterRef = useRef(missionEncounterFromRun(props.run));
   const missionRef = useRef(props.run?.missions?.activeMission || null);
@@ -95,5 +113,10 @@ export default function MissionAwareCombatSandbox(props) {
     return () => observer.disconnect();
   }, [encounter, mission]);
 
-  return <CombatSandbox {...props}/>;
+  return (
+    <>
+      <CombatSandbox {...props}/>
+      <MissionInfoOverlay encounter={encounter} mission={mission}/>
+    </>
+  );
 }
