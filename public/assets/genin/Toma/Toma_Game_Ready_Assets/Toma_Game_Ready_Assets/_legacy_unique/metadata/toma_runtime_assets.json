@@ -1,0 +1,25 @@
+{
+  "character": "toma",
+  "battle": {
+    "idle": "battle/toma_battle_idle.png",
+    "ninjutsu_handsign": "battle/toma_battle_ninjutsu_handsign.png",
+    "taijutsu_attack": "battle/toma_battle_taijutsu_attack.png",
+    "ranged_throw": "battle/toma_battle_ranged_throw.png",
+    "hit_light": "battle/toma_battle_hit_light.png",
+    "hit_heavy": "battle/toma_battle_hit_heavy.png",
+    "dodge": "battle/toma_battle_dodge.png",
+    "exhausted": "battle/toma_battle_exhausted.png",
+    "knocked_down": "battle/toma_battle_knocked_down.png",
+    "ko_final": "battle/toma_battle_ko_final.png"
+  },
+  "portraits": {
+    "neutral": "portraits/toma_portrait_neutral.png",
+    "neutral_masked": "portraits/toma_portrait_neutral_masked.png",
+    "confident": "portraits/toma_portrait_confident.png",
+    "happy": "portraits/toma_portrait_happy.png",
+    "focused": "portraits/toma_portrait_focused_masked.png",
+    "angry": "portraits/toma_portrait_angry.png",
+    "injured": "portraits/toma_portrait_injured.png"
+  },
+  "victory_recovery": "poses/toma_pose_victory_recovery.png"
+}

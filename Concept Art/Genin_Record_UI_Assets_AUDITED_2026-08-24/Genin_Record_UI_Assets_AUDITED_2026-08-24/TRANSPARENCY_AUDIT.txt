@@ -1,0 +1,24 @@
+Genin Record PNG transparency audit
+
+00_Reference/genin_record_concept_kaori_noren.png | 1672x941 | RGB | transparency=False
+01_Structural_UI/genin_affinity_role_traits_panel.png | 1448x1086 | RGBA | transparency=True
+01_Structural_UI/genin_condition_status_panel.png | 1122x1402 | RGBA | transparency=True
+01_Structural_UI/genin_development_summary_shell.png | 1672x941 | RGBA | transparency=True
+01_Structural_UI/genin_featured_jutsu_card_shell.png | 1122x1402 | RGBA | transparency=True
+01_Structural_UI/genin_mentor_notes_parchment.png | 1448x1086 | RGBA | transparency=True
+01_Structural_UI/genin_portrait_profile_frame.png | 1122x1402 | RGBA | transparency=True
+01_Structural_UI/genin_record_tab_strip.png | 2172x724 | RGBA | transparency=True
+01_Structural_UI/genin_roster_row_shell.png | 2172x724 | RGBA | transparency=True
+02_Icon_Library/icon_agility.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_chakra.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_control.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_elemental_affinity.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_perception.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_resolve.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_role.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_strength.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_trait_personality.png | 1254x1254 | RGBA | transparency=True
+02_Icon_Library/icon_vitality.png | 1254x1254 | RGBA | transparency=True
+03_Shared_Reused/empty_progress_bar_track.png | 2172x724 | RGBA | transparency=True
+03_Shared_Reused/empty_status_bar_track.png | 2172x724 | RGBA | transparency=True
+03_Shared_Reused/resource_cluster_three_slot_shell.png | 2172x724 | RGBA | transparency=True
