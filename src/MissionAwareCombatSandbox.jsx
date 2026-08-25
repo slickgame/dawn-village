@@ -16,9 +16,34 @@ function setText(node, value) {
   if (node && node.textContent !== value) node.textContent = value;
 }
 
-function updateMissionCombatChrome(encounter) {
+function ensureMissionContext(root, encounter, mission) {
+  const battlefield = root.querySelector('.m3-battlefield');
+  if (!battlefield) return;
+
+  let context = battlefield.querySelector('.m4-mission-combat-context');
+  if (!context) {
+    context = document.createElement('aside');
+    context.className = 'm4-mission-combat-context';
+    context.innerHTML = '<span></span><b></b><small></small>';
+    battlefield.prepend(context);
+  }
+
+  const rank = mission?.rank || encounter.trueThreatRank || 'D';
+  const type = mission?.archetypeLabel || (encounter.dangerous ? 'Dangerous Escalation' : 'Field Contact');
+  const title = encounter.title || mission?.title || 'Mission Engagement';
+  const objective = mission?.objective || encounter.subtitle || '';
+
+  setText(context.querySelector('span'), `${rank}-RANK · ${type}`);
+  setText(context.querySelector('b'), title);
+  setText(context.querySelector('small'), objective);
+  context.classList.toggle('dangerous', !!encounter.dangerous);
+}
+
+function updateMissionCombatChrome(encounter, mission) {
   const root = document.querySelector('.m3-backdrop');
   if (!root || !encounter) return;
+
+  ensureMissionContext(root, encounter, mission);
 
   const brand = root.querySelector('.m3-brand > div');
   if (brand) {
@@ -26,9 +51,9 @@ function updateMissionCombatChrome(encounter) {
     const heading = brand.querySelector('h1');
     const subheading = brand.querySelector('p:last-child');
     setText(eyebrow, encounter.dangerous ? 'MISSION COMBAT · DANGEROUS ESCALATION' : 'MISSION COMBAT · EXPECTED CONTACT');
-    setText(heading, encounter.title || 'Mission Engagement');
+    setText(heading, encounter.title || mission?.title || 'Mission Engagement');
     if (subheading) {
-      const rank = encounter.trueThreatRank ? `${encounter.trueThreatRank}-rank opposition` : 'mission opposition';
+      const rank = encounter.trueThreatRank ? `${encounter.trueThreatRank}-rank opposition` : `${mission?.rank || 'D'}-rank mission opposition`;
       const liveRound = root.querySelector('.m3-log-title span')?.textContent || 'Round 1';
       setText(subheading, `${encounter.subtitle || rank} · ${liveRound}`);
     }
@@ -43,7 +68,7 @@ function updateMissionCombatChrome(encounter) {
   const replay = buttons.find(button => /replay encounter/i.test(button.textContent || ''));
   const returnButton = buttons.find(button => /return to game|return to mission/i.test(button.textContent || ''));
 
-  setText(eyebrow, 'Mission Combat Complete');
+  setText(eyebrow, mission?.title ? `${mission.title} · Combat Complete` : 'Mission Combat Complete');
   if (copy) {
     setText(copy, encounter.dangerous
       ? 'The dangerous mission engagement is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.'
@@ -55,18 +80,20 @@ function updateMissionCombatChrome(encounter) {
 
 export default function MissionAwareCombatSandbox(props) {
   const encounterRef = useRef(missionEncounterFromRun(props.run));
+  const missionRef = useRef(props.run?.missions?.activeMission || null);
   const encounter = encounterRef.current;
+  const mission = missionRef.current;
 
   useEffect(() => {
     if (!encounter) return undefined;
 
-    const apply = () => updateMissionCombatChrome(encounter);
+    const apply = () => updateMissionCombatChrome(encounter, mission);
     apply();
 
     const observer = new MutationObserver(apply);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
-  }, [encounter]);
+  }, [encounter, mission]);
 
   return <CombatSandbox {...props}/>;
 }
