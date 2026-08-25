@@ -4,6 +4,8 @@ import {
   getGeninBattleAsset as getCuratedBattleAsset
 } from './geninAssetsCurated.js';
 
+export { GENIN_ASSETS };
+
 const ART_META = {
   kaori:  { sourceName: 'Kaori',  presentation: 'female', allowedGenders: ['Girl', 'Nonbinary'] },
   toma:   { sourceName: 'Toma',   presentation: 'male',   allowedGenders: ['Boy', 'Nonbinary'] },
@@ -64,6 +66,10 @@ function setIsCompatible(student, id) {
 
 function existingArtId(student) {
   return student?.visualProfile?.artSetId || student?.visualProfile?.libraryAssetId || null;
+}
+
+function resolveArtId(subject) {
+  return typeof subject === 'string' ? subject : existingArtId(subject);
 }
 
 function assignmentIsValid(squad, ids) {
@@ -139,7 +145,7 @@ const LEGACY_BATTLE_STATE = {
 };
 
 export function getGeninAsset(student, kind = 'portrait', state = 'neutral') {
-  const id = existingArtId(student);
+  const id = resolveArtId(student);
   if (!id || !GENIN_ASSETS[id]) return null;
 
   if (kind === 'portrait') {
@@ -154,17 +160,17 @@ export function getGeninAsset(student, kind = 'portrait', state = 'neutral') {
   return null;
 }
 
-export function getGeninBattleAsset(student, perspective = 'rear', state = 'idle') {
-  const id = existingArtId(student);
+export function getGeninBattleAsset(subject, perspective = 'rear', state = 'idle') {
+  const id = resolveArtId(subject);
   return id ? publicAssetPath(getCuratedBattleAsset(id, perspective, LEGACY_BATTLE_STATE[state] || state)) : null;
 }
 
-export function getGeninPortrait(student, expression = 'neutral') {
-  const id = existingArtId(student);
+export function getGeninPortrait(subject, expression = 'neutral') {
+  const id = resolveArtId(subject);
   return id ? publicAssetPath(getCuratedPortrait(id, expression)) : null;
 }
 
 export function getPrototypeVisualLabel(student) {
-  const id = existingArtId(student);
+  const id = resolveArtId(student);
   return id ? GENIN_VISUAL_LIBRARY[id]?.label || id : null;
 }
