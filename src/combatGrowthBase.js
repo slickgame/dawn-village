@@ -5,6 +5,10 @@ import {
   recordJoninTechniqueUse,
   recordStudentTechniqueUse
 } from './techniqueLearning.js';
+import {
+  proficiencyScoreForActor,
+  proficiencyTier
+} from './jutsuProficiency.js';
 
 const MAX_HISTORY = 20;
 const MAX_APPLIED_IDS = 40;
@@ -258,7 +262,58 @@ function projectileTotals(report) {
   return totals;
 }
 
-function compactHistoryEntry(report, discoveries) {
+function joninProficiencyActor(jonin) {
+  return {
+    id: 'player-jonin',
+    kind: 'jonin',
+    side: 'ally',
+    jonin,
+    affinity: jonin?.affinity || null
+  };
+}
+
+function studentProficiencyActor(student) {
+  return {
+    id: student?.id,
+    kind: 'genin',
+    side: 'ally',
+    sourceStudent: student,
+    affinity: student?.hidden?.affinity || null
+  };
+}
+
+function scoreRead(actor, technique) {
+  const score = technique ? proficiencyScoreForActor(actor, technique) : null;
+  if (score == null) return { score: null, tier: null };
+  return { score, tier: proficiencyTier(score).label };
+}
+
+function aggregateTechniqueProgress(events = []) {
+  const map = new Map();
+  for (const event of events) {
+    const key = `${event.actorId}|${event.techniqueLabel}`;
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, { ...event, usesGained: 1 });
+      continue;
+    }
+    map.set(key, {
+      ...existing,
+      usesAfter: event.usesAfter,
+      proficiencyAfter: event.proficiencyAfter,
+      tierAfter: event.tierAfter,
+      usesGained: existing.usesGained + 1
+    });
+  }
+  return [...map.values()].map(row => ({
+    ...row,
+    proficiencyDelta: row.proficiencyBefore == null || row.proficiencyAfter == null
+      ? null
+      : row.proficiencyAfter - row.proficiencyBefore
+  }));
+}
+
+function compactHistoryEntry(report, discoveries, techniqueProgress) {
   return {
     id: report.id,
     day: report.day ?? null,
@@ -268,6 +323,16 @@ function compactHistoryEntry(report, discoveries) {
     itemUses: report.itemUses?.length || 0,
     tacticUses: report.tacticUses?.length || 0,
     projectileSpent: projectileTotals(report),
+    techniqueProgress: techniqueProgress.map(row => ({
+      actorId: row.actorId,
+      actorName: row.actorName,
+      techniqueLabel: row.techniqueLabel,
+      usesBefore: row.usesBefore,
+      usesAfter: row.usesAfter,
+      proficiencyBefore: row.proficiencyBefore,
+      proficiencyAfter: row.proficiencyAfter,
+      tierAfter: row.tierAfter
+    })),
     discoveries: discoveries.map(item => ({ actorName: item.actorName, to: item.to, progress: item.progress, learned: item.learned }))
   };
 }
@@ -280,21 +345,57 @@ export function applyCombatGrowth(runInput, report, context = {}) {
   }
 
   const discoveries = [];
+  const progressEvents = [];
   for (const use of report.techniqueUses || []) {
     if (!use.actualLabel) continue;
+    const technique = techniqueByLabel(use.actualLabel);
+
     if (use.actorKind === 'jonin' || use.actorId === 'player-jonin') {
+      const beforeUses = Number(run.jonin?.techniqueUsage?.[use.actualLabel] || 0);
+      const before = scoreRead(joninProficiencyActor(run.jonin), technique);
       const result = recordJoninTechniqueUse(run.jonin, use.actualLabel, { day: context.day ?? report.day ?? run.day });
       run = { ...run, jonin: result.jonin };
+      const after = scoreRead(joninProficiencyActor(run.jonin), technique);
+      progressEvents.push({
+        actorId: use.actorId,
+        actorName: use.actorName,
+        actorKind: 'jonin',
+        techniqueLabel: use.actualLabel,
+        category: technique?.category || use.actualCategory || 'Technique',
+        usesBefore: beforeUses,
+        usesAfter: Number(result.usage || beforeUses + 1),
+        proficiencyBefore: before.score,
+        proficiencyAfter: after.score,
+        tierBefore: before.tier,
+        tierAfter: after.tier
+      });
       for (const discovery of result.discoveries || []) discoveries.push({ actorId: use.actorId, actorName: use.actorName, ...discovery });
       continue;
     }
 
     const index = run.squad.findIndex(student => student.id === use.actorId);
     if (index < 0) continue;
-    const result = recordStudentTechniqueUse(run.squad[index], use.actualLabel, { day: context.day ?? report.day ?? run.day });
+    const beforeStudent = run.squad[index];
+    const beforeUses = Number(beforeStudent.development?.techniqueUsage?.[use.actualLabel] || 0);
+    const before = scoreRead(studentProficiencyActor(beforeStudent), technique);
+    const result = recordStudentTechniqueUse(beforeStudent, use.actualLabel, { day: context.day ?? report.day ?? run.day });
     const squad = [...run.squad];
     squad[index] = result.student;
     run = { ...run, squad };
+    const after = scoreRead(studentProficiencyActor(result.student), technique);
+    progressEvents.push({
+      actorId: use.actorId,
+      actorName: use.actorName,
+      actorKind: 'genin',
+      techniqueLabel: use.actualLabel,
+      category: technique?.category || use.actualCategory || 'Technique',
+      usesBefore: beforeUses,
+      usesAfter: Number(result.usage || beforeUses + 1),
+      proficiencyBefore: before.score,
+      proficiencyAfter: after.score,
+      tierBefore: before.tier,
+      tierAfter: after.tier
+    });
     for (const discovery of result.discoveries || []) discoveries.push({ actorId: use.actorId, actorName: use.actorName, ...discovery });
   }
 
@@ -315,6 +416,7 @@ export function applyCombatGrowth(runInput, report, context = {}) {
 
   const projectiles = projectileTotals(report);
   const previousGrowth = run.combatGrowth;
+  const techniqueProgress = aggregateTechniqueProgress(progressEvents);
   const summary = {
     result: report.winner === 'ally' ? 'Victory' : 'Defeat',
     techniqueUses: report.techniqueUses?.length || 0,
@@ -322,6 +424,7 @@ export function applyCombatGrowth(runInput, report, context = {}) {
     tacticUses: report.tacticUses?.length || 0,
     projectileSpent: projectiles,
     projectileSpentTotal: sumObjectValues(projectiles),
+    techniqueProgress,
     discoveries
   };
 
@@ -337,7 +440,7 @@ export function applyCombatGrowth(runInput, report, context = {}) {
       tacticUses: previousGrowth.tacticUses + summary.tacticUses,
       projectileSpent: Object.entries(projectiles).reduce((totals, [kind, amount]) => addCount(totals, kind, amount), previousGrowth.projectileSpent),
       appliedReportIds: [...previousGrowth.appliedReportIds, report.id].slice(-MAX_APPLIED_IDS),
-      history: [...previousGrowth.history, compactHistoryEntry(report, discoveries)].slice(-MAX_HISTORY),
+      history: [...previousGrowth.history, compactHistoryEntry(report, discoveries, techniqueProgress)].slice(-MAX_HISTORY),
       lastResult: summary
     }
   };
