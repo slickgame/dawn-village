@@ -8,6 +8,9 @@ export const JUTSU_PROFICIENCY_TIERS = [
   { id: 'mastered', label: 'Mastered', min: 90, handSigns: 'Minimal' }
 ];
 
+const JONIN_STARTING_PROFICIENCY = 100;
+const JONIN_NEW_TECHNIQUE_PROFICIENCY = 25;
+
 function clamp(value, min = 0, max = 100) {
   return Math.max(min, Math.min(max, value));
 }
@@ -42,8 +45,14 @@ function learnedThroughProgression(actor, label) {
 }
 
 function baselineForActor(actor, label) {
-  if (learnedThroughProgression(actor, label)) return actor?.kind === 'jonin' ? 12 : 8;
-  if (actor?.kind === 'jonin') return 70;
+  if (actor?.kind === 'jonin') {
+    // A Jonin's initial kit represents techniques mastered before the game begins.
+    // Techniques acquired during play remain a progression system and begin at Practiced.
+    return learnedThroughProgression(actor, label)
+      ? JONIN_NEW_TECHNIQUE_PROFICIENCY
+      : JONIN_STARTING_PROFICIENCY;
+  }
+  if (learnedThroughProgression(actor, label)) return 8;
   if (actor?.kind === 'enemy') return 45;
   return 20;
 }
