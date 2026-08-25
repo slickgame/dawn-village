@@ -5,12 +5,12 @@
 
 @media (min-width: 1101px) {
   .m31-shell .m3-fighter-row.allies > .m3-fighter:nth-child(1) {
-    left: -160px;
+    left: -176px;
   }
 
   .m31-shell .m3-fighter-row.allies > .m3-fighter:nth-child(1) .m3-jonin-art {
     position: relative;
-    left: 18px;
+    left: 28px;
   }
 
   .m31-shell .m3-fighter-row.allies > .m3-fighter:nth-child(3) .m3-character-img {
