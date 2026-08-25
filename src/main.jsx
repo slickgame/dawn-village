@@ -4,6 +4,7 @@ import App from './AppM3.jsx';
 import './styles.css';
 import './m4-genin-integration.css';
 import './m4-turnrail-left.css';
+import './m4-command-scroll.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
