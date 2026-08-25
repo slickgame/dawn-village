@@ -16,7 +16,7 @@
   /* Jonin and placeholder enemies do not yet have full pose registries, but a
      slight breathing motion stops them reading as cardboard cut-outs. */
   .m31-shell .m3-fighter:not(.ko):not(.m4-hit-reacting) .m3-jonin-art,
-  .m31-shell .m3-fighter.enemy:not(.ko):not(.m4-hit-reacting) .m3-enemy-art {
+  .m31-shell .m3-fighter-row.enemies > .m3-fighter:not(.ko):not(.m4-hit-reacting) .m3-enemy-art {
     transform-origin: 50% 100%;
     animation: m4-idle-bob 2.75s ease-in-out infinite;
   }
