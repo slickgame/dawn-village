@@ -1,70 +1,23 @@
+import { getGeninPortrait } from './geninAssets.js';
+
 const ART_SET_POOL = [
-  {
-    id: 'kaori',
-    folder: 'Kaori',
-    gender: 'Girl',
-    marker: 338,
-    portraitAsset: '/Kaori/Kaori_Renamed_Game_Assets/portraits/kaori_portrait_neutral.png'
-  },
-  {
-    id: 'toma',
-    folder: 'Toma',
-    gender: 'Boy',
-    marker: 18,
-    portraitAsset: '/Toma/Toma_Game_Ready_Assets/Toma_Game_Ready_Assets/portraits/toma_portrait_neutral.png'
-  },
-  {
-    id: 'minori',
-    folder: 'Minori',
-    gender: 'Girl',
-    marker: 52,
-    portraitAsset: '/Minori/Minori_Renamed_Game_Assets/28_minori_portrait_neutral.png'
-  },
-  {
-    id: 'sora',
-    folder: 'Sora',
-    gender: 'Boy',
-    marker: 92,
-    portraitAsset: '/Sora/Sora_Game_Ready_Assets/Sora_Game_Ready_Assets/portraits/sora_portrait_neutral.png'
-  },
-  {
-    id: 'kohana',
-    folder: 'Kohana',
-    gender: 'Girl',
-    marker: 136,
-    portraitAsset: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/portraits/kohana_portrait_neutral.png'
-  },
-  {
-    id: 'nobu',
-    folder: 'Nobu',
-    gender: 'Boy',
-    marker: 184,
-    portraitAsset: '/Nobu/Nobu_Game_Ready_Assets/portraits/nobu_portrait_neutral.png'
-  },
-  {
-    id: 'kiko',
-    folder: 'Kiko',
-    gender: 'Girl',
-    marker: 226,
-    portraitAsset: '/Kiko/Kiko_Game_Ready_Assets/portraits/kiko_portrait_neutral.png'
-  },
-  {
-    id: 'ren',
-    folder: 'Ren',
-    gender: 'Boy',
-    marker: 272,
-    portraitAsset: '/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png'
-  },
-  {
-    id: 'sade',
-    folder: 'Sade',
-    gender: 'Girl',
-    marker: 310,
-    portraitAsset: '/Sade/Sade_Game_Ready_Assets/portraits/portrait_neutral.png'
-  }
+  { id: 'kaori', folder: 'Kaori', gender: 'Girl', marker: 338 },
+  { id: 'toma', folder: 'Toma', gender: 'Boy', marker: 18 },
+  { id: 'minori', folder: 'Minori', gender: 'Girl', marker: 52 },
+  { id: 'sora', folder: 'Sora', gender: 'Boy', marker: 92 },
+  { id: 'kohana', folder: 'Kohana', gender: 'Girl', marker: 136 },
+  { id: 'nobu', folder: 'Nobu', gender: 'Boy', marker: 184 },
+  { id: 'kiko', folder: 'Kiko', gender: 'Girl', marker: 226 },
+  { id: 'ren', folder: 'Ren', gender: 'Boy', marker: 272 },
+  { id: 'sade', folder: 'Sade', gender: 'Girl', marker: 310 }
 ];
 
-export const GENIN_ART_POOL = Object.freeze(ART_SET_POOL.map(entry => Object.freeze({ ...entry })));
+export const GENIN_ART_POOL = Object.freeze(
+  ART_SET_POOL.map(entry => Object.freeze({
+    ...entry,
+    portraitAsset: getGeninPortrait(entry.id)
+  }))
+);
 export const RESERVED_ART_NAMES = Object.freeze(GENIN_ART_POOL.map(entry => entry.folder.toLowerCase()));
 
 const safeReplacementFirstNames = [
@@ -167,7 +120,7 @@ export function assignGeninArtSets(seed, generatedSquad) {
         source: 'curated-roster',
         artSetId: artSet.id,
         assetFolder: artSet.folder,
-        portraitAsset: artSet.portraitAsset || `/${artSet.folder}/portrait_neutral.png`,
+        portraitAsset: artSet.portraitAsset,
         designStatus: 'curated-art-set',
         marker: artSet.marker,
         build: null,
