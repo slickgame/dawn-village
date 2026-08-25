@@ -274,7 +274,7 @@ export default function AppM3() {
 
   return (
     <>
-      <AppM2 key={m2Revision} />
+      <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} />
 
       {resumeStatus && <button className="m4-resume-battle" type="button" onClick={resumeBattle}>
         <span>Autosave available · Round {resumeStatus.round}</span>
