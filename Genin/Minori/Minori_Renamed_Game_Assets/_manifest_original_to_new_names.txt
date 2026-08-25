@@ -1,0 +1,48 @@
+Minori renamed game asset manifest
+
+ChatGPT Image Aug 18, 2026, 12_01_57 AM (3).png -> 00_minori_master_reference_sheet.png
+ChatGPT Image Aug 18, 2026, 06_13_09 PM (1).png -> 01_minori_front_relaxed_fullbody.png
+ChatGPT Image Aug 18, 2026, 06_13_09 PM (2).png -> 02_minori_front_combat_ready_pose.png
+ChatGPT Image Aug 18, 2026, 06_13_09 PM (3).png -> 03_minori_front_hand_sign_pose.png
+ChatGPT Image Aug 18, 2026, 06_13_09 PM (4).png -> 04_minori_front_reaching_strike_pose.png
+ChatGPT Image Aug 18, 2026, 06_13_10 PM (10).png -> 05_minori_landing_crouch_pose.png
+ChatGPT Image Aug 18, 2026, 06_13_10 PM (5).png -> 06_minori_side_profile_fullbody.png
+ChatGPT Image Aug 18, 2026, 06_13_10 PM (6).png -> 07_minori_side_combat_idle_pose.png
+ChatGPT Image Aug 18, 2026, 06_13_10 PM (7).png -> 08_minori_side_hand_sign_pose.png
+ChatGPT Image Aug 18, 2026, 06_13_10 PM (8).png -> 09_minori_side_palm_strike_pose.png
+ChatGPT Image Aug 18, 2026, 06_13_10 PM (9).png -> 10_minori_exhausted_standing_dirty.png
+ChatGPT Image Aug 18, 2026, 06_22_48 PM (1).png -> 11_minori_midair_attack_pose.png
+ChatGPT Image Aug 18, 2026, 06_22_48 PM (2).png -> 12_minori_hit_reaction_standing.png
+ChatGPT Image Aug 18, 2026, 06_22_48 PM (3).png -> 13_minori_hit_reaction_heavy_airborne_dirty.png
+ChatGPT Image Aug 18, 2026, 06_22_49 PM (4).png -> 14_minori_dodge_midair_pose.png
+ChatGPT Image Aug 18, 2026, 06_22_49 PM (5).png -> 15_minori_exhausted_standing_battle_worn_alt.png
+ChatGPT Image Aug 18, 2026, 06_22_49 PM (6).png -> 16_minori_knocked_down_prone_recovery_dirty.png
+ChatGPT Image Aug 18, 2026, 06_22_49 PM (7).png -> 17_minori_ko_side_dirty.png
+ChatGPT Image Aug 18, 2026, 06_22_49 PM (8).png -> 18_minori_victory_pose.png
+ChatGPT Image Aug 18, 2026, 06_22_50 PM (9).png -> 19_minori_back_view_fullbody.png
+ChatGPT Image Aug 18, 2026, 06_22_50 PM (10).png -> 20_minori_three_quarter_rear_fullbody.png
+ChatGPT Image Aug 18, 2026, 06_49_09 PM (1).png -> 21_minori_hit_reaction_heavy_clean.png
+ChatGPT Image Aug 18, 2026, 06_49_09 PM (3).png -> 22_minori_knocked_down_crawl_clean.png
+ChatGPT Image Aug 18, 2026, 06_49_10 PM (4).png -> 23_minori_ko_side_clean.png
+ChatGPT Image Aug 18, 2026, 06_55_11 PM (1).png -> 24_minori_hit_reaction_heavy_clean_alt.png
+ChatGPT Image Aug 18, 2026, 06_55_12 PM (2).png -> 25_minori_exhausted_standing_clean.png
+ChatGPT Image Aug 18, 2026, 06_55_12 PM (3).png -> 26_minori_knocked_down_kneel_clean.png
+ChatGPT Image Aug 18, 2026, 06_55_12 PM (4).png -> 27_minori_ko_prone_clean.png
+ChatGPT Image Aug 18, 2026, 06_55_12 PM (5).png -> 28_minori_portrait_neutral.png
+ChatGPT Image Aug 18, 2026, 06_55_13 PM (6).png -> 29_minori_portrait_confident.png
+ChatGPT Image Aug 18, 2026, 06_55_14 PM (7).png -> 30_minori_portrait_happy.png
+ChatGPT Image Aug 18, 2026, 06_55_14 PM (8).png -> 31_minori_portrait_focused.png
+ChatGPT Image Aug 18, 2026, 06_55_14 PM (9).png -> 32_minori_portrait_angry.png
+ChatGPT Image Aug 18, 2026, 06_55_14 PM (10).png -> 33_minori_portrait_injured.png
+ChatGPT Image Aug 18, 2026, 07_09_47 PM.png -> 34_minori_portrait_exhausted.png
+
+Inspection summary
+------------------
+Total image files inspected: 35
+Exact duplicate images found: 0
+
+Notes:
+- No exact duplicates were found in the archive.
+- Several images are intentional alternates/variants rather than duplicates, especially around hit, exhausted, knocked-down, and KO poses.
+- Both dirty/battle-worn and clean-outfit versions are present for some combat-damage states.
+- The master reference sheet is included as a normal RGB PNG; most other assets are RGBA PNGs.

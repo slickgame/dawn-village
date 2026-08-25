@@ -1,0 +1,22 @@
+Kaori Rear Asset QA
+===================
+
+Files inspected: 10
+Exact duplicate images: 0
+
+Intentional / near-overlap variants:
+- kaori_battle_rear_hit_reaction_alt.png and kaori_battle_rear_hit_reaction.png
+- kaori_battle_rear_exhausted_clean_alt.png and kaori_battle_rear_low_hp_exhausted_battle_worn_alt.png
+
+Important game-use notes:
+1. The first six generated images (jutsu, hit-reaction alt, exhausted clean alt, victory, guard, dodge)
+   contain a faint semi-transparent glow / vignette around the character. They are RGBA PNGs, but the
+   glow will render over the combat background. For a perfectly clean game sprite, these should be
+   regenerated or masked to character-only transparency.
+2. kaori_battle_rear_knocked_down_battle_worn.png contains visible battle dirt / wear. If Kaori's
+   standard runtime outfit should remain clean in normal battles, generate a clean-outfit rear knocked-down
+   replacement and keep this one as an alternate damaged asset.
+3. kaori_battle_rear_low_hp_exhausted_battle_worn_alt.png is intentionally battle-worn. The cleaner
+   exhausted alternative is already included as kaori_battle_rear_exhausted_clean_alt.png.
+4. kaori_battle_rear_ko_final.png and kaori_battle_rear_hit_reaction.png are suitable as primary rear
+   state assets from a pose/content standpoint.
