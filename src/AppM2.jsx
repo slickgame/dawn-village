@@ -213,43 +213,22 @@ function StudentDetail({ student, onClose, dev }) {
         <button className="modal-close" onClick={onClose}>×</button>
         <div className="detail-top"><StudentAvatar student={student} large/><div><p className="eyebrow">Genin Record</p><h1>{student.name}</h1><p>{student.age} years old · {student.gender} · {student.rank}</p><div className="chip-row"><span>{student.background}</span><span>Affinity: {student.visible.affinity}</span><span>Fatigue: {Math.round(student.development?.fatigue ?? 0)}</span></div><div className="first-impression compact"><b>First impression</b><span>{getFirstImpression(student)}</span></div></div></div>
         <div className="detail-grid">
-          <section><h3>Academy Evaluation</h3><p className="academy-quote">“{student.academyRecord}”</p><RatingList values={student.visible.disciplines}/></section>
-          <section><h3>Known Attributes</h3><RatingList values={student.visible.attributes}/></section>
-          <section><h3>Known Techniques</h3><ul className="tech-list">{student.visible.techniques.map(t=><li key={t}>{t}</li>)}</ul></section>
-          <section><h3>Technique Development</h3><TechniqueProgressList student={student}/></section>
-          <section><h3>Training Discoveries</h3><DiscoveryList student={student}/></section>
-          <section><h3>Background</h3><p>{student.backgroundNote}</p><p className="muted record-note">Academy records are starting points. Repeated training can confirm or challenge them.</p></section>
+          <section><p className="eyebrow">Visible Record</p><h3>Disciplines</h3><RatingList values={student.visible.disciplines}/><h3>Known Techniques</h3><div className="technique-list">{student.visible.techniques.map(t=><span key={t}>{t}</span>)}</div><h3>Learning Progress</h3><TechniqueProgressList student={student}/><h3>Discoveries</h3><DiscoveryList student={student}/></section>
+          <section><p className="eyebrow">Appearance</p><h3>{getPrototypeVisualLabel(student)}</h3><p>{visual.designStatus}</p><dl className="appearance-list"><div><dt>Build</dt><dd>{visual.build}</dd></div><div><dt>Palette</dt><dd>{visual.palette}</dd></div><div><dt>Headband</dt><dd>{visual.headbandPlacement || visual.headband}</dd></div></dl></section>
+          {dev && <section className="dev-panel"><p className="eyebrow">DEV · Hidden Truth</p><h3>Attributes</h3><RatingList values={student.hidden.attributes} raw/><h3>Discipline Aptitudes</h3><RatingList values={student.hidden.disciplineAptitudes} raw/><h3>Specialty Aptitudes</h3><RatingList values={student.hidden.specialtyAptitudes} raw/><h3>Personality</h3><p>{student.hidden.coreTrait} · {student.hidden.socialStyle} · {student.hidden.risk}</p><h3>True Affinity</h3><p>{student.hidden.affinity}</p></section>}
         </div>
-        {dev && <section className="dev-panel">
-          <p className="eyebrow">DEV INSPECT — Not Player Knowledge</p><p className="dev-explainer">Complete generator truth for checking whether discoveries feel earned and coherent.</p>
-          <div className="dev-grid four">
-            <div><h4>Hidden Identity</h4><p><b>Affinity:</b> {student.hidden.affinity}</p><p><b>Core Trait:</b> {student.hidden.coreTrait}</p><p><b>Secondary:</b> {student.hidden.secondaryTrait}</p><p><b>Rare Trait:</b> {student.hidden.rareTrait}</p><p className="dev-subtle">{student.hidden.rareTraitDescription}</p><p><b>Goal:</b> {student.hidden.goal}</p><p><b>Fear:</b> {student.hidden.fear || 'None generated'}</p></div>
-            <div><h4>Current Attributes</h4><RatingList values={student.hidden.attributes || {}} raw/><h4>Growth Aptitudes</h4><RatingList values={student.hidden.growth || {}} raw/></div>
-            <div><h4>Discipline Aptitudes</h4><RatingList values={student.hidden.disciplineAptitudes || {}} raw/><h4>Specialty Aptitudes</h4><RatingList values={student.hidden.specialtyAptitudes || {}} raw/></div>
-            <div><h4>Tool Familiarity</h4><RatingList values={student.hidden.toolFamiliarity || {}} raw/><h4>Visual Profile</h4><p><b>Status:</b> {visual.designStatus}</p><p><b>Prototype set:</b> {getPrototypeVisualLabel(student) || 'None'}</p><p><b>Art seed:</b> <code>{visual.artSeed}</code></p><p><b>Build:</b> {visual.build || 'Unknown'}</p><p><b>Skin:</b> {visual.skinTone || 'Not stored'}</p><p><b>Hair:</b> {visual.hairShape || 'Not stored'}{visual.hairColor ? ` · ${visual.hairColor}` : ''}</p><p><b>Eyes:</b> {visual.eyeColor || 'Not stored'}</p><p><b>Palette:</b> {visual.palette || 'Unknown'}</p><p><b>Silhouette:</b> {visual.outfitSilhouette || 'Not stored'}</p><p><b>Crest:</b> {visual.headbandPlacement || 'Unknown'}</p><p><b>Accessory:</b> {visual.accessory || 'Not stored'}</p></div>
-          </div>
-        </section>}
       </article>
     </div>
   );
 }
 
 function SquadScreen({ run, onTitle, onTrain }) {
-  const [selected, setSelected] = useState(null);
-  const [dev, setDev] = useState(false);
-  const joninTechniqueCount = getJoninKnownTechniqueLabels(run.jonin).length;
+  const [selected, setSelected] = useState(null); const [dev,setDev]=useState(false);
   return (
     <main className="shell squad-page">
-      <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
-      <section className="squad-heading"><div><p className="eyebrow">Active Assignment · {MILESTONE}</p><h1>Squad {run.squadNumber}</h1><p>Day {run.day} · Training Block {run.trainingBlock} · Teamwork {run.teamwork}</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
-      <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor · {joninTechniqueCount} known combat techniques</span></div><button className="primary training-cta" onClick={onTrain}>Plan 5-Day Training</button></section>
-      <section className="squad-grid">
-        {run.squad.map((student, i) => <button className="student-card" key={student.id} onClick={()=>setSelected(student)}>
-          <div className="card-number">0{i+1}</div><StudentAvatar student={student}/><h2>{student.name}</h2><p>Age {student.age} · Genin</p>
-          <div className="card-line"><span>Affinity</span><b>{student.visible.affinity}</b></div><div className="card-line"><span>Background</span><b>{student.background}</b></div><div className="card-line"><span>Academy Read</span><b>{getBestAcademyRead(student)}</b></div><div className="card-line"><span>Fatigue</span><b>{Math.round(student.development?.fatigue ?? 0)} / 100</b></div><div className="card-line"><span>Discoveries</span><b>{getDiscoveryRows(student).length}</b></div>
-          <span className="view-record">View full record →</span>
-        </button>)}
-      </section>
+      <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><div className="top-actions"><button className="dev-toggle" onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button><span className="prototype-pill">Day {run.day}</span></div></header>
+      <section className="squad-hero"><div><p className="eyebrow">Squad {run.squadNumber}</p><h1>Your Genin</h1><p>Observe, train, and develop the three students you were assigned. Their hidden talent remains hidden until you earn enough evidence.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
+      <section className="squad-grid">{run.squad.map(student=><button className="student-card" key={student.id} onClick={()=>setSelected(student)}><StudentAvatar student={student}/><div><p className="eyebrow">Genin</p><h2>{student.name}</h2><p>{student.age} · {student.background}</p><div className="card-tags"><span>Affinity: {student.visible.affinity}</span><span>Fatigue: {Math.round(student.development?.fatigue ?? 0)}</span></div><p className="impression-preview">{getFirstImpression(student)}</p><span className="view-record">View full record →</span></div></button>)}</section>
       <section className="m1-note"><h3>M2 Playtest Target</h3><p>Train the squad for several blocks. Do discoveries feel like observations you earned, rather than hidden numbers being dumped on you? Does fatigue create enough pressure to vary training without becoming busywork?</p></section>
       {selected && <StudentDetail student={selected} onClose={()=>setSelected(null)} dev={dev}/>} 
     </main>
@@ -315,9 +294,9 @@ function TrainingResults({ run, report, onContinue }) {
   );
 }
 
-export default function App() {
+export default function App({ initialScreen = 'title' }) {
   const existing = loadGame();
-  const [screen, setScreen] = useState('title');
+  const [screen, setScreen] = useState(initialScreen);
   const [run, setRun] = useState(existing?.run ? hydrateRun(existing.run) : null);
   const [trainingReport, setTrainingReport] = useState(existing?.report || null);
 
