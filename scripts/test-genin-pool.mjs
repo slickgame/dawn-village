@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { assignGeninArtSets, GENIN_ART_POOL, RESERVED_ART_NAMES } from '../src/geninRoster.js';
 
-const expectedGender = new Map(GENIN_ART_POOL.map(entry => [entry.id, entry.gender]));
+const expectedArtSet = new Map(GENIN_ART_POOL.map(entry => [entry.id, entry]));
 const counts = new Map(GENIN_ART_POOL.map(entry => [entry.id, 0]));
 const reserved = new Set(RESERVED_ART_NAMES);
 const RUNS = 5000;
@@ -30,10 +30,16 @@ for (let i = 0; i < RUNS; i++) {
 
   for (const student of squad) {
     const artId = student.visualProfile.artSetId;
-    assert.ok(expectedGender.has(artId), `Unknown art set ${artId}.`);
-    assert.equal(student.gender, expectedGender.get(artId), `Gender mismatch for ${artId}.`);
+    const artSet = expectedArtSet.get(artId);
+    assert.ok(artSet, `Unknown art set ${artId}.`);
+    assert.equal(student.gender, artSet.gender, `Gender mismatch for ${artId}.`);
     assert.equal(student.visualProfile.designStatus, 'curated-art-set');
-    assert.ok(student.visualProfile.portraitAsset.endsWith('/portrait_neutral.png'));
+    assert.ok(artSet.portraitAsset, `Art set ${artId} has no neutral portrait registered.`);
+    assert.equal(
+      student.visualProfile.portraitAsset,
+      artSet.portraitAsset,
+      `Portrait mapping mismatch for ${artId}.`
+    );
 
     const generatedFirstName = student.name.split(/\s+/)[0].toLowerCase();
     assert.ok(!reserved.has(generatedFirstName), `Reserved art-set name leaked into student name: ${student.name}`);
