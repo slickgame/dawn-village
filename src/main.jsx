@@ -13,6 +13,7 @@ import './m4-combat-outcome-overlay.css';
 import './m4-battlefield-themes.css';
 import './m4-art-first-combat.css';
 import './m4-combat-polish-a.css';
+import './m4-combat-polish-b.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
