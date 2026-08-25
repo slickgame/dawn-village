@@ -85,7 +85,10 @@ function loadSavedRun() {
 function persistRun(run) {
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, run }));
+    // Any M3/M4 player-facing flow happens after an assignment exists. Persist the
+    // underlying M2 screen as the squad hub so closing missions/training/combat does
+    // not strand the player back on the title screen.
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, screen: 'squad', run }));
   } catch {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ screen: 'squad', run }));
   }
