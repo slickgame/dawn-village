@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CombatSandbox from './CombatSandbox.jsx';
 import CombatVisualDirector from './CombatVisualDirector.jsx';
+import EnemyVisualDirector from './EnemyVisualDirector.jsx';
 import CombatChromeDirector from './CombatChromeDirector.jsx';
 import CombatFeedbackDirector from './CombatFeedbackDirector.jsx';
 import CombatEffectsDirector from './CombatEffectsDirector.jsx';
@@ -121,6 +122,7 @@ export default function MissionAwareCombatSandbox(props) {
     <>
       <CombatSandbox {...props}/>
       <CombatVisualDirector run={props.run}/>
+      <EnemyVisualDirector/>
       <CombatChromeDirector/>
       <CombatFeedbackDirector/>
       <CombatEffectsDirector/>
