@@ -1,0 +1,25 @@
+{
+  "id": "roadside-scout",
+  "family": "bandit",
+  "role": "Scout",
+  "status": "locked",
+  "runtimeBase": "/assets/enemies/bandits/roadside_scout/",
+  "poses": {
+    "idle": "roadside_scout_idle.png",
+    "attack": "roadside_scout_attack.png",
+    "dodge": "roadside_scout_dodge.png",
+    "guard": "roadside_scout_guard.png",
+    "jutsu": "roadside_scout_jutsu.png",
+    "light_hit": "roadside_scout_light_hit.png",
+    "heavy_hit": "roadside_scout_heavy_hit.png",
+    "exhausted": "roadside_scout_exhausted.png",
+    "knocked_down": "roadside_scout_knocked_down.png",
+    "ko": "roadside_scout_ko.png",
+    "victory": "roadside_scout_victory.png"
+  },
+  "rules": [
+    "Opaque red-brown face mask; no visible mouth, lips, or teeth.",
+    "Corrected Knocked Down pose has exactly two legs.",
+    "One standalone image per pose; no sprite sheets, collages, grids, or contact sheets."
+  ]
+}
