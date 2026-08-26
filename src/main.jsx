@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './AppM3.jsx';
+import GeninCombatArtTest from './GeninCombatArtTest.jsx';
 import './styles.css';
 import './m4-genin-integration.css';
 import './m4-turnrail-left.css';
@@ -19,5 +20,6 @@ import './m4-combat-polish-c.css';
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
+    <GeninCombatArtTest />
   </React.StrictMode>
 );
