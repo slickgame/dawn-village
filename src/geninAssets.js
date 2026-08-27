@@ -102,17 +102,17 @@ const GENIN_ASSET_REGISTRY = {
         victory: '/Minori/Minori_Renamed_Game_Assets/18_minori_victory_pose.png'
       },
       rear: {
-        idle: null,
-        attack: null,
-        dodge: null,
-        guard: null,
-        handSign: null,
-        hitLight: null,
+        idle: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_idle.png',
+        attack: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_attack_strike.png',
+        dodge: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_dodge.png',
+        guard: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_guard.png',
+        handSign: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_ninjutsu_hand_sign.png',
+        hitLight: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_hit_reaction.png',
         hitHeavy: null,
-        exhausted: null,
-        knockedDown: null,
-        ko: null,
-        victory: null
+        exhausted: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_exhausted_low_hp.png',
+        knockedDown: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_knocked_down.png',
+        ko: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_ko_final.png',
+        victory: '/Minori/Minori_Game_Ready_Assets/battle_rear/minori_battle_rear_victory.png'
       }
     }
   },
