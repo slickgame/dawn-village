@@ -12,8 +12,13 @@ const ROADSIDE_BRUISER_NAMES = new Set([
   'Armed Raider'
 ]);
 
+const ROADSIDE_TRICKSTER_NAMES = new Set([
+  'Roadside Trickster'
+]);
+
 const ROADSIDE_SCOUT_BASE = '/assets/enemies/bandits/roadside_scout';
 const ROADSIDE_BRUISER_BASE = '/assets/enemies/bandits/roadside_bruiser';
+const ROADSIDE_TRICKSTER_BASE = '/assets/enemies/bandits/roadside_trickster';
 
 const ROADSIDE_SCOUT_POSES = {
   idle: `${ROADSIDE_SCOUT_BASE}/roadside_scout_idle.png`,
@@ -43,6 +48,20 @@ const ROADSIDE_BRUISER_POSES = {
   victory: `${ROADSIDE_BRUISER_BASE}/roadside_bruiser_victory.png`
 };
 
+const ROADSIDE_TRICKSTER_POSES = {
+  idle: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_idle.png`,
+  attack: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_attack.png`,
+  dodge: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_dodge.png`,
+  guard: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_guard.png`,
+  jutsu: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_jutsu.png`,
+  lightHit: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_light_hit.png`,
+  heavyHit: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_heavy_hit.png`,
+  exhausted: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_exhausted.png`,
+  knockedDown: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_knocked_down.png`,
+  ko: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_ko.png`,
+  victory: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_victory.png`
+};
+
 const POSE_ALIASES = {
   handSign: 'jutsu',
   handsign: 'jutsu',
@@ -59,7 +78,8 @@ const POSE_ALIASES = {
 
 const ENEMY_POSE_SETS = Object.freeze({
   'roadside-scout': ROADSIDE_SCOUT_POSES,
-  'roadside-bruiser': ROADSIDE_BRUISER_POSES
+  'roadside-bruiser': ROADSIDE_BRUISER_POSES,
+  'roadside-trickster': ROADSIDE_TRICKSTER_POSES
 });
 
 export function getEnemyVisualId(enemy) {
@@ -69,6 +89,7 @@ export function getEnemyVisualId(enemy) {
 
   if (role === 'scout' && ROADSIDE_SCOUT_NAMES.has(name)) return 'roadside-scout';
   if (role === 'bruiser' && ROADSIDE_BRUISER_NAMES.has(name)) return 'roadside-bruiser';
+  if (role === 'trickster' && ROADSIDE_TRICKSTER_NAMES.has(name)) return 'roadside-trickster';
   return null;
 }
 
@@ -89,5 +110,6 @@ export function getEnemyAssetSet(enemy) {
 
 export const ENEMY_VISUAL_IDS = Object.freeze({
   ROADSIDE_SCOUT: 'roadside-scout',
-  ROADSIDE_BRUISER: 'roadside-bruiser'
+  ROADSIDE_BRUISER: 'roadside-bruiser',
+  ROADSIDE_TRICKSTER: 'roadside-trickster'
 });
