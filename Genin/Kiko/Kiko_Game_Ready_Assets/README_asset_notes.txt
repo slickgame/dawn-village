@@ -45,7 +45,7 @@ The verified core rear folder uses the corrected plain-wrap sash for:
 - clean prone KO-final
 - victory
 
-Two older rear poses (hit reaction and weapon leap) still show legacy rear sash tails. They are deliberately kept only in optional_alternates/ and are NOT labeled as canonical production rear sprites. A corrected rear hit reaction and corrected rear dodge would be the only remaining polish assets needed for perfect parity with the most complete character packs.
+The canonical rear combat set now includes corrected hit reaction, defensive guard, and dodge assets using the approved plain rear sash wrap. Older legacy-sash rear poses remain only in optional_alternates/ for reference and should not be used as production sprites. A separate hitHeavy rear reaction remains intentionally unassigned for now.
 
 Implementation note
 -------------------

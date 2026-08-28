@@ -1,8 +1,8 @@
 {
   "character": "Kiko",
-  "production_asset_count": 35,
+  "production_asset_count": 38,
   "optional_alternate_count": 10,
-  "total_png_count": 45,
+  "total_png_count": 48,
   "folders": [
     "reference",
     "portraits",
@@ -16,8 +16,8 @@
     "hair_face_body_clothing_consistency": "pass with minor normal pose-to-pose stylization drift",
     "portrait_distinctness": "pass; confident smirk is distinct from happy smile",
     "rear_sash_canonical_core": "pass for all files in battle_rear/",
-    "rear_hit_reaction_corrected": "not yet; legacy version retained only as optional alternate",
-    "rear_dodge_corrected": "not yet generated as a canonical plain-wrap rear asset"
+    "rear_hit_reaction_corrected": "pass; corrected canonical rear hit reaction added",
+    "rear_dodge_corrected": "pass; corrected canonical plain-wrap rear dodge added"
   },
   "assets": [
     {
@@ -616,6 +616,56 @@
       "notes": "Corrected rear victory; plain rear sash wrap."
     },
     {
+      "asset": "battle_rear/kiko_battle_rear_hit_reaction.png",
+      "source": "approved ChatGPT generation 2026-08-27",
+      "sha256": "4e8279a1abc45befbb74687dae7ed679e76b1fa811c56f06c8bf97f364b73073",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 64.73
+      },
+      "notes": "Approved corrected canonical rear hit reaction; current Kiko design and plain rear sash wrap."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_guard.png",
+      "source": "approved ChatGPT generation 2026-08-27",
+      "sha256": "9ab3783350428524c5f45d1e35a09b5422fdaf1e471a630d064d3c6c67f29a0b",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 69.52
+      },
+      "notes": "Approved canonical rear defensive guard; current Kiko design and plain rear sash wrap."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_dodge.png",
+      "source": "approved ChatGPT generation 2026-08-27",
+      "sha256": "086816ef966e991c5c777669f22065f6b00b0e2c52767923c48503c7bc7cb00e",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 68.33
+      },
+      "notes": "Approved corrected canonical rear dodge; current Kiko design and plain rear sash wrap."
+    },    {
       "asset": "optional_alternates/kiko_alt_front_exhausted_battle_worn.png",
       "source": "exhausted_dawn_village_shinobi.png",
       "sha256": "8be7f1d43772921b8f5b00b7c3610b7a4dadba7efecf379653d84d2640b4caca",

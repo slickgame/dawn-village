@@ -260,10 +260,10 @@ const GENIN_ASSET_REGISTRY = {
       rear: {
         idle: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_idle.png',
         attack: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_attack_strike.png',
-        dodge: null,
-        guard: null,
+        dodge: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_dodge.png',
+        guard: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_guard.png',
         handSign: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_ninjutsu_hand_sign.png',
-        hitLight: null,
+        hitLight: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_hit_reaction.png',
         hitHeavy: null,
         exhausted: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_exhausted_low_hp_clean.png',
         knockedDown: '/Kiko/Kiko_Game_Ready_Assets/battle_rear/kiko_battle_rear_knocked_down_clean.png',
