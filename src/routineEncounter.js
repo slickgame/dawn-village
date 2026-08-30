@@ -4,7 +4,8 @@ const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 const ROUTINE_NAMES = {
   Scout: ['Roadside Lookout', 'Bandit Scout', 'Hired Watcher', 'Trail Runner'],
   Bruiser: ['Roadside Enforcer', 'Bandit Heavy', 'Armed Raider', 'Hired Muscle'],
-  Trickster: ['Rogue Initiate', 'Bandit Tactician', 'Hired Shinobi', 'Roadside Schemer']
+  Trickster: ['Rogue Initiate', 'Bandit Tactician', 'Hired Shinobi', 'Roadside Schemer'],
+  Leader: ['Bandit Leader']
 };
 
 const ARCHETYPE_CHANCE = {
@@ -31,16 +32,25 @@ function unique(list) {
 function roleStats(rank, role, veteran = false) {
   const base = rank === 'C' ? 59 : 49;
   const veteranBonus = veteran ? 5 : 0;
-  const adjust = role === 'Scout'
-    ? { Vitality: -4, Strength: -4, Agility: 8, Chakra: 0, Control: 2, Perception: 8, Resolve: -1 }
-    : role === 'Bruiser'
-      ? { Vitality: 8, Strength: 9, Agility: -5, Chakra: -5, Control: -3, Perception: -2, Resolve: 6 }
-      : { Vitality: 0, Strength: -3, Agility: 3, Chakra: 7, Control: 8, Perception: 4, Resolve: 2 };
-  return Object.fromEntries(Object.entries(adjust).map(([key, delta]) => [key, clamp(base + veteranBonus + delta, 34, 76)]));
+  const adjust = role === 'Leader'
+    ? { Vitality: 8, Strength: 8, Agility: 5, Chakra: 6, Control: 7, Perception: 8, Resolve: 10 }
+    : role === 'Scout'
+      ? { Vitality: -4, Strength: -4, Agility: 8, Chakra: 0, Control: 2, Perception: 8, Resolve: -1 }
+      : role === 'Bruiser'
+        ? { Vitality: 8, Strength: 9, Agility: -5, Chakra: -5, Control: -3, Perception: -2, Resolve: 6 }
+        : { Vitality: 0, Strength: -3, Agility: 3, Chakra: 7, Control: 8, Perception: 4, Resolve: 2 };
+  return Object.fromEntries(Object.entries(adjust).map(([key, delta]) => [key, clamp(base + veteranBonus + delta, 34, role === 'Leader' ? 84 : 76)]));
 }
 
 function roleDisciplines(rank, role, veteran = false) {
   const base = (rank === 'C' ? 60 : 50) + (veteran ? 5 : 0);
+  if (role === 'Leader') {
+    return {
+      Ninjutsu: clamp(base + 5, 35, 84),
+      Taijutsu: clamp(base + 8, 35, 84),
+      Genjutsu: clamp(base + 2, 30, 84)
+    };
+  }
   return {
     Ninjutsu: clamp(base + (role === 'Trickster' ? 7 : role === 'Scout' ? 2 : -8), 35, 78),
     Taijutsu: clamp(base + (role === 'Bruiser' ? 9 : role === 'Scout' ? 2 : -5), 35, 78),
@@ -49,6 +59,7 @@ function roleDisciplines(rank, role, veteran = false) {
 }
 
 function enemyTemplate(rng, rank, role, index, veteran = false) {
+  const leader = role === 'Leader';
   return {
     id: `routine-${role.toLowerCase()}-${index}`,
     name: pick(rng, ROUTINE_NAMES[role] || ROUTINE_NAMES.Scout),
@@ -56,10 +67,10 @@ function enemyTemplate(rng, rank, role, index, veteran = false) {
     affinity: pick(rng, AFFINITIES),
     stats: roleStats(rank, role, veteran),
     disciplines: roleDisciplines(rank, role, veteran),
-    tool: clamp((rank === 'C' ? 62 : 52) + (role === 'Scout' ? 8 : 0) + (veteran ? 5 : 0), 38, 78),
-    hpMultiplier: veteran ? 1.08 : 1,
-    chakraMultiplier: veteran ? 1.08 : 1,
-    elite: false
+    tool: clamp((rank === 'C' ? 62 : 52) + (role === 'Scout' ? 8 : 0) + (leader ? 12 : 0) + (veteran ? 5 : 0), 38, leader ? 86 : 78),
+    hpMultiplier: leader ? 1.22 : veteran ? 1.08 : 1,
+    chakraMultiplier: leader ? 1.16 : veteran ? 1.08 : 1,
+    elite: leader
   };
 }
 
@@ -163,7 +174,8 @@ export function checkForRoutineEncounter(runInput) {
   };
 }
 
-function encounterRoles(rank, rng) {
+function encounterRoles(rank, rng, leaderFight = false) {
+  if (leaderFight) return ['Scout', 'Bruiser', 'Leader'];
   if (rank === 'C') {
     const third = rng() < 0.55 ? 'Trickster' : 'Bruiser';
     return ['Scout', 'Bruiser', third];
@@ -175,24 +187,29 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
   if (!mission || !active) return null;
   const rank = mission.rank === 'C' ? 'C' : 'D';
   const rng = rngFromSeed(`${active.seed || active.id}|m41a|routine-combat`);
-  const roles = encounterRoles(rank, rng);
-  const enemies = roles.map((role, index) => enemyTemplate(rng, rank, role, index, rank === 'C' && index === roles.length - 1));
   const objectiveFight = active.mandatory || active.reason === 'mission-objective';
+  const leaderFight = rank === 'C' && objectiveFight && mission?.archetype === 'suppression';
+  const roles = encounterRoles(rank, rng, leaderFight);
+  const enemies = roles.map((role, index) => enemyTemplate(rng, rank, role, index, leaderFight || (rank === 'C' && index === roles.length - 1)));
   return {
     id: active.id,
     missionId: mission.id,
     kind: 'routine',
-    title: objectiveFight ? 'Mission Opposition' : 'Routine Hostile Contact',
-    subtitle: `${mission.rank}-rank mission · opposition consistent with the posting`,
+    title: leaderFight ? 'Bandit Leader Confrontation' : objectiveFight ? 'Mission Opposition' : 'Routine Hostile Contact',
+    subtitle: leaderFight
+      ? `${mission.rank}-rank suppression · a veteran bandit captain commands the final resistance`
+      : `${mission.rank}-rank mission · opposition consistent with the posting`,
     trueThreatRank: rank,
     enemyCount: enemies.length,
     enemies,
     preparation,
     powerGap: 'baseline',
     dangerous: false,
-    initialLog: [objectiveFight
-      ? 'The squad reaches armed opposition tied directly to the mission objective. This is the kind of fight the posting warned about.'
-      : 'Armed opposition moves onto the route. The threat appears consistent with the mission briefing; this is a chance for the Genin to work under Jonin supervision.']
+    initialLog: [leaderFight
+      ? 'The squad reaches the heart of the bandit operation. A veteran captain steps forward with two hardened subordinates, turning the mission objective into an elite confrontation.'
+      : objectiveFight
+        ? 'The squad reaches armed opposition tied directly to the mission objective. This is the kind of fight the posting warned about.'
+        : 'Armed opposition moves onto the route. The threat appears consistent with the mission briefing; this is a chance for the Genin to work under Jonin supervision.']
   };
 }
 
@@ -211,7 +228,7 @@ export function beginRoutineEncounter(runInput, preparation = 'standard') {
     status: 'routine-combat',
     routineEncounters: { ...state, active: nextActive }
   };
-  return { ok: true, spec, run: { ...ensured, missions: { ...ensured.missions, activeMission: nextMission } } };
+  return { ok: true, spec, run: { ...ensured, missions: { ...ensured.missions, activeMission: nextMission } };
 }
 
 export function avoidRoutineEncounter(runInput) {
