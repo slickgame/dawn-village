@@ -16,9 +16,17 @@ const ROADSIDE_TRICKSTER_NAMES = new Set([
   'Roadside Trickster'
 ]);
 
+const BANDIT_LEADER_NAMES = new Set([
+  'Bandit Leader',
+  'Bandit Captain',
+  'Roadside Captain',
+  'Roadside Bandit Leader'
+]);
+
 const ROADSIDE_SCOUT_BASE = '/assets/enemies/bandits/roadside_scout';
 const ROADSIDE_BRUISER_BASE = '/assets/enemies/bandits/roadside_bruiser';
 const ROADSIDE_TRICKSTER_BASE = '/assets/enemies/bandits/roadside_trickster';
+const BANDIT_LEADER_BASE = '/assets/enemies/bandits/bandit_leader';
 
 const ROADSIDE_SCOUT_POSES = {
   idle: `${ROADSIDE_SCOUT_BASE}/roadside_scout_idle.png`,
@@ -62,6 +70,20 @@ const ROADSIDE_TRICKSTER_POSES = {
   victory: `${ROADSIDE_TRICKSTER_BASE}/roadside_trickster_victory.png`
 };
 
+const BANDIT_LEADER_POSES = {
+  idle: `${BANDIT_LEADER_BASE}/bandit_leader_idle.png`,
+  attack: `${BANDIT_LEADER_BASE}/bandit_leader_attack.png`,
+  dodge: `${BANDIT_LEADER_BASE}/bandit_leader_dodge.png`,
+  guard: `${BANDIT_LEADER_BASE}/bandit_leader_guard.png`,
+  jutsu: `${BANDIT_LEADER_BASE}/bandit_leader_jutsu.png`,
+  lightHit: `${BANDIT_LEADER_BASE}/bandit_leader_light_hit.png`,
+  heavyHit: `${BANDIT_LEADER_BASE}/bandit_leader_heavy_hit.png`,
+  exhausted: `${BANDIT_LEADER_BASE}/bandit_leader_exhausted.png`,
+  knockedDown: `${BANDIT_LEADER_BASE}/bandit_leader_knocked_down.png`,
+  ko: `${BANDIT_LEADER_BASE}/bandit_leader_ko.png`,
+  victory: `${BANDIT_LEADER_BASE}/bandit_leader_victory.png`
+};
+
 const POSE_ALIASES = {
   handSign: 'jutsu',
   handsign: 'jutsu',
@@ -79,7 +101,8 @@ const POSE_ALIASES = {
 const ENEMY_POSE_SETS = Object.freeze({
   'roadside-scout': ROADSIDE_SCOUT_POSES,
   'roadside-bruiser': ROADSIDE_BRUISER_POSES,
-  'roadside-trickster': ROADSIDE_TRICKSTER_POSES
+  'roadside-trickster': ROADSIDE_TRICKSTER_POSES,
+  'bandit-leader': BANDIT_LEADER_POSES
 });
 
 export function getEnemyVisualId(enemy) {
@@ -87,6 +110,7 @@ export function getEnemyVisualId(enemy) {
   const name = String(enemy.name || '').trim();
   const role = String(enemy.role || '').trim().toLowerCase();
 
+  if (BANDIT_LEADER_NAMES.has(name)) return 'bandit-leader';
   if (role === 'scout' && ROADSIDE_SCOUT_NAMES.has(name)) return 'roadside-scout';
   if (role === 'bruiser' && ROADSIDE_BRUISER_NAMES.has(name)) return 'roadside-bruiser';
   if (role === 'trickster' && ROADSIDE_TRICKSTER_NAMES.has(name)) return 'roadside-trickster';
@@ -111,5 +135,6 @@ export function getEnemyAssetSet(enemy) {
 export const ENEMY_VISUAL_IDS = Object.freeze({
   ROADSIDE_SCOUT: 'roadside-scout',
   ROADSIDE_BRUISER: 'roadside-bruiser',
-  ROADSIDE_TRICKSTER: 'roadside-trickster'
+  ROADSIDE_TRICKSTER: 'roadside-trickster',
+  BANDIT_LEADER: 'bandit-leader'
 });
