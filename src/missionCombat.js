@@ -50,7 +50,11 @@ function enemyFromTemplate(actor, template, index) {
   const chakraBase = Math.round(20 + Number(stats.Chakra || 50) * 0.95);
   const maxHp = Math.round(hpBase * Number(template.hpMultiplier || 1));
   const maxChakra = Math.round(chakraBase * Number(template.chakraMultiplier || 1));
-  const combatProfile = buildEnemyCombatProfile(role, affinity);
+  // Until the dedicated Leader kenjutsu AI lands, the Bandit Leader uses the
+  // existing Scout combat package (kunai + elemental technique) while keeping
+  // the distinct Leader role for stats, UI, and visual asset selection.
+  const combatRole = role === 'Leader' ? 'Scout' : role;
+  const combatProfile = buildEnemyCombatProfile(combatRole, affinity);
   return {
     ...actor,
     id: template.id || `mission-enemy-${index}`,
