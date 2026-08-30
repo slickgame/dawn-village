@@ -228,7 +228,7 @@ export function beginRoutineEncounter(runInput, preparation = 'standard') {
     status: 'routine-combat',
     routineEncounters: { ...state, active: nextActive }
   };
-  return { ok: true, spec, run: { ...ensured, missions: { ...ensured.missions, activeMission: nextMission } };
+  return { ok: true, spec, run: { ...ensured, missions: { ...ensured.missions, activeMission: nextMission } } };
 }
 
 export function avoidRoutineEncounter(runInput) {
