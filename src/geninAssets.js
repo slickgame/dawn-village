@@ -298,9 +298,9 @@ const GENIN_ASSET_REGISTRY = {
       },
       rear: {
         idle: '/Ren/Ren_Game_Ready_Assets/battle_rear/battle_rear_idle.png',
-        attack: null,
+        attack: '/Ren/Ren_Game_Ready_Assets/battle_rear/battle_rear_attack_strike.png',
         dodge: '/Ren/Ren_Game_Ready_Assets/battle_rear/battle_rear_dodge.png',
-        guard: null,
+        guard: '/Ren/Ren_Game_Ready_Assets/battle_rear/battle_rear_defensive_guard.png',
         handSign: '/Ren/Ren_Game_Ready_Assets/battle_rear/battle_rear_ninjutsu_hand_sign.png',
         hitLight: '/Ren/Ren_Game_Ready_Assets/battle_rear/battle_rear_hit_reaction.png',
         hitHeavy: null,

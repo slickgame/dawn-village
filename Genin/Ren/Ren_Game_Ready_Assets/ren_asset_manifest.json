@@ -1,466 +1,492 @@
 {
-  "character": "Ren",
-  "project": "Dawn Village",
-  "package_version": "1.0",
-  "canonical_asset_folders": [
-    "reference",
-    "portraits",
-    "battle_front",
-    "battle_rear",
-    "general_gameplay"
-  ],
-  "optional_folder": "optional_alternates",
-  "qa": {
-    "exact_duplicate_groups": [],
-    "production_assets_have_alpha_transparency": true,
-    "known_issue": "optional_alternates/needs_regeneration/rear_attack_headband_plate_error.png incorrectly places the metal forehead plate on the rear of the headband; it is excluded from the canonical battle_rear set.",
-    "near_duplicate_note": "The clean and battle-damaged rear exhausted poses are intentionally very similar; the clean version is canonical.",
-    "visual_consistency": "Hair color/shape, glasses, slim build, cream tunic/lavender trim, purple waist wrap, dark cropped pants, white wraps, navy sandals, and cylindrical hip case are consistent across the canonical set."
-  },
-  "assets": [
-    {
-      "path": "battle_front/battle_defensive_guard.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "c41bfa38d9143bb29ab84c5fcb722d5541cfcdbff4cc806098b7bc37f76b7201"
-    },
-    {
-      "path": "battle_front/battle_exhausted_low_hp_clean.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "4b76c3c053665d8736a642a857de5f07594e3eb986ca533e7097bc835668b423"
-    },
-    {
-      "path": "battle_front/battle_forward_jutsu.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "271f2adddc0a7e08bc87d0b340defe6b4095f8b5a75c72625f3d85d5e8792e8a"
-    },
-    {
-      "path": "battle_front/battle_hit_heavy.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "844510ac5a44ff93c0bd09258187792d96ffe7eaf46e513982e36db9547d316a"
-    },
-    {
-      "path": "battle_front/battle_idle.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "bb7de7e07d608fcd983477c165c04023c40b5a9c9f75081456a72e5ae2346df3"
-    },
-    {
-      "path": "battle_front/battle_jutsu_ready.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "23753117adf9e352a7c6cfb45ef36af762172356bfdbfd3b2dd021361dfb789b"
-    },
-    {
-      "path": "battle_front/battle_knocked_down_clean.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "6006d2d405c215944ba26242d1b195c967474556ae98b527e9990e82d5b6c934"
-    },
-    {
-      "path": "battle_front/battle_ko_final_clean.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "a8dc391b1bfc405cd3cac1c7cb607d91f1d326e4c387470418a6ca852c6a8d47"
-    },
-    {
-      "path": "battle_front/battle_landing_crouch.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "f32d4da21d34d955b515efffb72da941228f0d1e582635e84058aec60aaeeeb4"
-    },
-    {
-      "path": "battle_front/battle_ninjutsu_hand_sign.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "22573d3c33ce6a1d7ea95e2e55b0ba118fb1c6878d6553a5e2fee6b4d66e9e4d"
-    },
-    {
-      "path": "battle_rear/battle_rear_dodge.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "bcd5b88c12443bdb453c548097edef75fb7447402a2d2b41952b65f70de82128"
-    },
-    {
-      "path": "battle_rear/battle_rear_exhausted_low_hp_clean.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "5c36ae4e2585deea256dbaebb778c534a8bed8cc848994673f0c8faf07f067a3"
-    },
-    {
-      "path": "battle_rear/battle_rear_hit_reaction.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "8817919b6fdcac4f607be8d30f36b30a397c588587017f444e1968e0674bd3db"
-    },
-    {
-      "path": "battle_rear/battle_rear_idle.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "178d04795932e692745c01c267c7308a9fe1ee59d1f083274b74eea316ec3add"
-    },
-    {
-      "path": "battle_rear/battle_rear_knocked_down_clean.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "f746d869ed7a2e31cbbce886ca3b042369f0485666f9857a60ecef5422ce0caf"
-    },
-    {
-      "path": "battle_rear/battle_rear_ko_final_clean.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "dfe81527155ef373b50ccfef9b269e58022c57b22da912eaff657d30816beabd"
-    },
-    {
-      "path": "battle_rear/battle_rear_ninjutsu_hand_sign.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "ce7c252f14c4855aadbaab8ffd18f07b0af8e40e77d1db3f1f949670735eac99"
-    },
-    {
-      "path": "battle_rear/battle_rear_recovery_crouch.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "cfc13f3a70c4a05a96e8ea47016268590a6cb55221aa315edb6593dd0bf48649"
-    },
-    {
-      "path": "battle_rear/battle_rear_victory.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "d27e09f64b00aa612cc0e37b30d729f66d0fc3e1d6553eab2d30ea796906cfe0"
-    },
-    {
-      "path": "general_gameplay/general_notes_writing_kneel.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "114b50aa7fdc0ea4b2c7b0c1f61f97f56a4dd1f1c00d45bbefbd5b3bf85337dc"
-    },
-    {
-      "path": "optional_alternates/legacy_battle_damage/rear_exhausted_battle_damaged.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "4209057bd04b312ad78a8f8b04c9c618a9f258d07d17987d1b04d68a34c20634"
-    },
-    {
-      "path": "optional_alternates/legacy_battle_damage/rear_fallen_battle_damaged.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "29819f97ff7c748fade1cb94856a9827f9edb0f888d59c87869d6d8dc2fba59d"
-    },
-    {
-      "path": "optional_alternates/legacy_battle_damage/rear_knockback_battle_damaged.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "d46b852cb75202e2083e9069a7fdec853f817c5163cd0121c22e5776d62d6acc"
-    },
-    {
-      "path": "optional_alternates/needs_regeneration/rear_attack_headband_plate_error.png",
-      "size": [
-        1086,
-        1448
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "657829e5de70e0a8aeef9962b348a5d2da8494397d2d09e7411b79d031e7e95c"
-    },
-    {
-      "path": "optional_alternates/portrait_neutral_alternate.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "86fac5d64798dfecd229c6007fb9cf5971d4cb0e9710601203b994f069aca497"
-    },
-    {
-      "path": "portraits/portrait_angry.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "bd08e87f389b9011cf57fb59f5a1c35542dc4ceb7f8fc99a56b3b3c79afec448"
-    },
-    {
-      "path": "portraits/portrait_confident.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "77dbbf17c485919c20d5c19bbb329c3c1aaba97150487fbd67eb182a069c4b40"
-    },
-    {
-      "path": "portraits/portrait_exhausted.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "cab221d4ba7493e581b60adbe92806e57b10ccd7586e595798351c26411011d6"
-    },
-    {
-      "path": "portraits/portrait_focused.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "269418e93bfe1ac432c81405b8ce18f41360295fc7c2ed003ee9f880e061458d"
-    },
-    {
-      "path": "portraits/portrait_happy.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "4dd7c45e53db95357071443d816bfbf8bebaeb1736c44435e407a7d766a66b1a"
-    },
-    {
-      "path": "portraits/portrait_injured.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "d75cea04b9a8277bf7b025b424b8cd03799959b6abb7e9d6cda2d2dc6789c3db"
-    },
-    {
-      "path": "portraits/portrait_neutral.png",
-      "size": [
-        1254,
-        1254
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 255,
-      "sha256": "4e51ed08add39f418f9c78aae991cfa409b4cde71089f3226c655160dc7f0f61"
-    },
-    {
-      "path": "reference/reference_back_fullbody.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "f00a7afbafdb41ac827f20a13c06a06172a4eb93a040ed9603ef93e411b845a0"
-    },
-    {
-      "path": "reference/reference_front_fullbody.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "f9cc556a1f52633d2d39043f315066edbf3eb5a4147ab75488d55eb2c08a4fe6"
-    },
-    {
-      "path": "reference/reference_side_fullbody.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "3da5cc702a01ac935349c04e5a9cacfb8164c4a570bbb314409b36573770b9ae"
-    },
-    {
-      "path": "reference/reference_three_quarter_rear_fullbody.png",
-      "size": [
-        1024,
-        1536
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 0,
-      "alpha_max": 254,
-      "sha256": "1a40495b0ac8721f637ade6d0fff4b44fb68aa1a8ff4cca650476f3731f3bdd8"
-    },
-    {
-      "path": "reference/ren_master_reference_sheet.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "alpha": true,
-      "alpha_min": 255,
-      "alpha_max": 255,
-      "sha256": "8b54bb76d83bc42f599f45f5a241dfe47193f75a549f676be946ff9b6316de54"
-    }
-  ]
+    "character":  "Ren",
+    "project":  "Dawn Village",
+    "package_version":  "1.1",
+    "canonical_asset_folders":  [
+                                    "reference",
+                                    "portraits",
+                                    "battle_front",
+                                    "battle_rear",
+                                    "general_gameplay"
+                                ],
+    "optional_folder":  "optional_alternates",
+    "qa":  {
+               "exact_duplicate_groups":  [
+
+                                          ],
+               "production_assets_have_alpha_transparency":  true,
+               "known_issue":  "The legacy optional_alternates/needs_regeneration/rear_attack_headband_plate_error.png remains excluded; a corrected canonical rear attack is now present in battle_rear/.",
+               "near_duplicate_note":  "The clean and battle-damaged rear exhausted poses are intentionally very similar; the clean version is canonical.",
+               "visual_consistency":  "Hair color/shape, glasses, slim build, cream tunic/lavender trim, purple plain rear waist wrap, dark cropped pants, white wraps, navy sandals, cylindrical hip case, and rear headband cloth/tie are consistent across the canonical set."
+           },
+    "assets":  [
+                   {
+                       "path":  "battle_front/battle_defensive_guard.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "c41bfa38d9143bb29ab84c5fcb722d5541cfcdbff4cc806098b7bc37f76b7201"
+                   },
+                   {
+                       "path":  "battle_front/battle_exhausted_low_hp_clean.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "4b76c3c053665d8736a642a857de5f07594e3eb986ca533e7097bc835668b423"
+                   },
+                   {
+                       "path":  "battle_front/battle_forward_jutsu.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "271f2adddc0a7e08bc87d0b340defe6b4095f8b5a75c72625f3d85d5e8792e8a"
+                   },
+                   {
+                       "path":  "battle_front/battle_hit_heavy.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "844510ac5a44ff93c0bd09258187792d96ffe7eaf46e513982e36db9547d316a"
+                   },
+                   {
+                       "path":  "battle_front/battle_idle.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "bb7de7e07d608fcd983477c165c04023c40b5a9c9f75081456a72e5ae2346df3"
+                   },
+                   {
+                       "path":  "battle_front/battle_jutsu_ready.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "23753117adf9e352a7c6cfb45ef36af762172356bfdbfd3b2dd021361dfb789b"
+                   },
+                   {
+                       "path":  "battle_front/battle_knocked_down_clean.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "6006d2d405c215944ba26242d1b195c967474556ae98b527e9990e82d5b6c934"
+                   },
+                   {
+                       "path":  "battle_front/battle_ko_final_clean.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "a8dc391b1bfc405cd3cac1c7cb607d91f1d326e4c387470418a6ca852c6a8d47"
+                   },
+                   {
+                       "path":  "battle_front/battle_landing_crouch.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "f32d4da21d34d955b515efffb72da941228f0d1e582635e84058aec60aaeeeb4"
+                   },
+                   {
+                       "path":  "battle_front/battle_ninjutsu_hand_sign.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "22573d3c33ce6a1d7ea95e2e55b0ba118fb1c6878d6553a5e2fee6b4d66e9e4d"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_dodge.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "bcd5b88c12443bdb453c548097edef75fb7447402a2d2b41952b65f70de82128"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_exhausted_low_hp_clean.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "5c36ae4e2585deea256dbaebb778c534a8bed8cc848994673f0c8faf07f067a3"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_hit_reaction.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "8817919b6fdcac4f607be8d30f36b30a397c588587017f444e1968e0674bd3db"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_knocked_down_clean.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "f746d869ed7a2e31cbbce886ca3b042369f0485666f9857a60ecef5422ce0caf"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_ko_final_clean.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "dfe81527155ef373b50ccfef9b269e58022c57b22da912eaff657d30816beabd"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_ninjutsu_hand_sign.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "ce7c252f14c4855aadbaab8ffd18f07b0af8e40e77d1db3f1f949670735eac99"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_recovery_crouch.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "cfc13f3a70c4a05a96e8ea47016268590a6cb55221aa315edb6593dd0bf48649"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_victory.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "d27e09f64b00aa612cc0e37b30d729f66d0fc3e1d6553eab2d30ea796906cfe0"
+                   },
+                   {
+                       "path":  "general_gameplay/general_notes_writing_kneel.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "114b50aa7fdc0ea4b2c7b0c1f61f97f56a4dd1f1c00d45bbefbd5b3bf85337dc"
+                   },
+                   {
+                       "path":  "optional_alternates/legacy_battle_damage/rear_exhausted_battle_damaged.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "4209057bd04b312ad78a8f8b04c9c618a9f258d07d17987d1b04d68a34c20634"
+                   },
+                   {
+                       "path":  "optional_alternates/legacy_battle_damage/rear_fallen_battle_damaged.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "29819f97ff7c748fade1cb94856a9827f9edb0f888d59c87869d6d8dc2fba59d"
+                   },
+                   {
+                       "path":  "optional_alternates/legacy_battle_damage/rear_knockback_battle_damaged.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "d46b852cb75202e2083e9069a7fdec853f817c5163cd0121c22e5776d62d6acc"
+                   },
+                   {
+                       "path":  "optional_alternates/needs_regeneration/rear_attack_headband_plate_error.png",
+                       "size":  [
+                                    1086,
+                                    1448
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "657829e5de70e0a8aeef9962b348a5d2da8494397d2d09e7411b79d031e7e95c"
+                   },
+                   {
+                       "path":  "optional_alternates/portrait_neutral_alternate.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "86fac5d64798dfecd229c6007fb9cf5971d4cb0e9710601203b994f069aca497"
+                   },
+                   {
+                       "path":  "portraits/portrait_angry.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "bd08e87f389b9011cf57fb59f5a1c35542dc4ceb7f8fc99a56b3b3c79afec448"
+                   },
+                   {
+                       "path":  "portraits/portrait_confident.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "77dbbf17c485919c20d5c19bbb329c3c1aaba97150487fbd67eb182a069c4b40"
+                   },
+                   {
+                       "path":  "portraits/portrait_exhausted.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "cab221d4ba7493e581b60adbe92806e57b10ccd7586e595798351c26411011d6"
+                   },
+                   {
+                       "path":  "portraits/portrait_focused.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "269418e93bfe1ac432c81405b8ce18f41360295fc7c2ed003ee9f880e061458d"
+                   },
+                   {
+                       "path":  "portraits/portrait_happy.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "4dd7c45e53db95357071443d816bfbf8bebaeb1736c44435e407a7d766a66b1a"
+                   },
+                   {
+                       "path":  "portraits/portrait_injured.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "d75cea04b9a8277bf7b025b424b8cd03799959b6abb7e9d6cda2d2dc6789c3db"
+                   },
+                   {
+                       "path":  "portraits/portrait_neutral.png",
+                       "size":  [
+                                    1254,
+                                    1254
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  255,
+                       "sha256":  "4e51ed08add39f418f9c78aae991cfa409b4cde71089f3226c655160dc7f0f61"
+                   },
+                   {
+                       "path":  "reference/reference_back_fullbody.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "f00a7afbafdb41ac827f20a13c06a06172a4eb93a040ed9603ef93e411b845a0"
+                   },
+                   {
+                       "path":  "reference/reference_front_fullbody.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "f9cc556a1f52633d2d39043f315066edbf3eb5a4147ab75488d55eb2c08a4fe6"
+                   },
+                   {
+                       "path":  "reference/reference_side_fullbody.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "3da5cc702a01ac935349c04e5a9cacfb8164c4a570bbb314409b36573770b9ae"
+                   },
+                   {
+                       "path":  "reference/reference_three_quarter_rear_fullbody.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "1a40495b0ac8721f637ade6d0fff4b44fb68aa1a8ff4cca650476f3731f3bdd8"
+                   },
+                   {
+                       "path":  "reference/ren_master_reference_sheet.png",
+                       "size":  [
+                                    1448,
+                                    1086
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  255,
+                       "alpha_max":  255,
+                       "sha256":  "8b54bb76d83bc42f599f45f5a241dfe47193f75a549f676be946ff9b6316de54"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_idle.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "f0a95a409787c9d6fcf3219ced3acbdd92e09445f7efb809695b477acd5bdef9"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_attack_strike.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "b38866b005a8b4779f5b674e3b72d8399cf1dcbeae610f73ff6d8faef01c3549"
+                   },
+                   {
+                       "path":  "battle_rear/battle_rear_defensive_guard.png",
+                       "size":  [
+                                    1024,
+                                    1536
+                                ],
+                       "mode":  "RGBA",
+                       "alpha":  true,
+                       "alpha_min":  0,
+                       "alpha_max":  254,
+                       "sha256":  "cbb45b4168960e7fbbd9f180e6082568a8d1667492f793a17db159558bda9c0d"
+                   }
+               ]
 }

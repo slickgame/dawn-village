@@ -1,4 +1,4 @@
-REN — GAME-READY ASSET NOTES
+REN â€” GAME-READY ASSET NOTES
 
 Canonical design lock:
 - Pale lavender tousled hair
@@ -20,5 +20,7 @@ Folder usage:
 QA result:
 - No exact duplicate PNG files in the package.
 - Canonical gameplay PNGs contain an alpha channel / transparency.
-- One rear attack image was excluded from production because it incorrectly places the metal forehead-protector plate on the back of Ren's head. It is retained under optional_alternates/needs_regeneration for reference only.
+- A corrected canonical rear attack is now in battle_rear/; the old version with the incorrect metal forehead-protector plate on the back of Ren's head remains only under optional_alternates/needs_regeneration for reference.
+- The rear idle has been replaced with the newly approved relaxed neutral stance, visually distinct from the defensive guard.
+- A canonical rear defensive guard has been added.
 - Clean exhausted/knocked-down/KO images are the canonical gameplay states; battle-damaged equivalents are optional alternates.
