@@ -144,7 +144,7 @@ const GENIN_ASSET_REGISTRY = {
         idle: '/Sora/Sora_Game_Ready_Assets/Sora_Game_Ready_Assets/battle_rear/sora_battle_rear_idle.png',
         attack: '/Sora/Sora_Game_Ready_Assets/Sora_Game_Ready_Assets/battle_rear/sora_battle_rear_attack_strike.png',
         dodge: '/Sora/Sora_Game_Ready_Assets/Sora_Game_Ready_Assets/battle_rear/sora_battle_rear_dodge.png',
-        guard: null,
+        guard: '/Sora/Sora_Game_Ready_Assets/Sora_Game_Ready_Assets/battle_rear/sora_battle_rear_guard.png',
         handSign: '/Sora/Sora_Game_Ready_Assets/Sora_Game_Ready_Assets/battle_rear/sora_battle_rear_ninjutsu_hand_sign.png',
         hitLight: '/Sora/Sora_Game_Ready_Assets/Sora_Game_Ready_Assets/battle_rear/sora_battle_rear_hit_reaction.png',
         hitHeavy: null,

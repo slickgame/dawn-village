@@ -13,6 +13,8 @@ Recommended naming / use:
 
 Notes:
 - The pack follows the same organization pattern used for the other game-ready folders.
-- Rear-view combat includes idle, hand-sign, strike, hit reaction, dodge, exhausted, knocked-down, KO, and victory poses.
+- Rear-view combat includes idle, hand-sign, strike, guard, hit reaction, dodge, exhausted, knocked-down, KO, and victory poses.
 - A rear recovery crouch pose is also included as an extra optional gameplay asset.
 - Clean front knocked-down / KO versions were preferred over dirtier alternates for the main pack.
+
+- Canonical rear guard added 2026-09-05 as battle_rear/sora_battle_rear_guard.png.
