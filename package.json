@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test:genin-pool": "node scripts/test-genin-pool.mjs",
     "test:genin-assets": "node scripts/test-genin-assets.mjs",
-    "test:genin": "npm run test:genin-pool && npm run test:genin-assets"
+    "test:genin": "npm run test:genin-pool && npm run test:genin-assets",
+    "test:m2": "node scripts/test-training.mjs",
+    "test:all": "npm run test:genin && npm run test:m2"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
