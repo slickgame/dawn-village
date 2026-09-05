@@ -11,10 +11,17 @@
 }
 
 .m2-art-panel {
+  /*
+   * Production UI art is decorative, not a stretchable skin.
+   * Preserve each PNG's native aspect ratio and let the CSS surface fill
+   * any remaining space instead of distorting the artwork.
+   */
   background-image: var(--panel-art), linear-gradient(145deg, rgba(27,29,39,.94), rgba(15,17,25,.96));
   background-repeat: no-repeat;
   background-position: center;
-  background-size: 100% 100%, auto;
+  background-size: var(--m2-art-size, contain), 100% 100%;
+  border: 1px solid rgba(190, 163, 104, .12);
+  image-rendering: auto;
 }
 
 .m2-kicker {
@@ -120,15 +127,15 @@
   width: min(1440px, 100%);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 285px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 18px;
 }
 
 .m2-home-main { display: grid; gap: 16px; }
 
 .m2-mentor-panel {
-  min-height: 118px;
-  padding: 21px 28px;
+  min-height: 154px;
+  padding: 28px 34px;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -166,12 +173,13 @@
 
 .m2-genin-card {
   min-width: 0;
-  min-height: 250px;
+  aspect-ratio: 4 / 5;
+  min-height: 0;
   border: 0;
   color: var(--m2-ink);
   padding: 18px 15px 20px;
   display: grid;
-  grid-template-rows: 150px 1fr;
+  grid-template-rows: minmax(205px, 58%) 1fr;
   justify-items: center;
   text-align: center;
   transition: transform .16s ease, filter .16s ease;
@@ -183,8 +191,8 @@
 }
 
 .m2-student-portrait {
-  width: 145px;
-  height: 150px;
+  width: min(185px, 82%);
+  height: 210px;
   display: grid;
   place-items: end center;
   overflow: hidden;
@@ -236,7 +244,18 @@
 .m2-overview,
 .m2-directive,
 .m2-status-strip {
-  padding: 21px 28px;
+  padding: 26px 30px;
+}
+
+.m2-overview {
+  min-height: 176px;
+  display: grid;
+  align-content: center;
+}
+
+.m2-status-strip {
+  min-height: 86px;
+  align-items: center;
 }
 
 .m2-section-title {
@@ -277,7 +296,7 @@
 .m2-overview-grid strong { color: #ead9b7; font-size: 1.25rem; }
 
 .m2-directive {
-  min-height: 150px;
+  min-height: 188px;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 24px;
@@ -311,8 +330,8 @@
 .m2-status-strip b { color: #dfccaa; }
 
 .m2-right-menu {
-  min-height: 650px;
-  padding: 24px 18px;
+  min-height: 760px;
+  padding: 28px 22px;
   display: flex;
   flex-direction: column;
 }
@@ -340,7 +359,7 @@
 }
 
 .m2-menu-button {
-  min-height: 67px;
+  min-height: 82px;
   border: 0;
   color: var(--m2-ink);
   padding: 10px 15px;
@@ -427,8 +446,9 @@
 .m2-training-shell {
   width: min(1440px, 100%);
   margin: 0 auto;
-  padding: clamp(24px, 4vw, 52px);
-  min-height: 760px;
+  padding: clamp(34px, 4vw, 58px);
+  min-height: 820px;
+  --m2-art-size: contain;
 }
 
 .m2-training-title {
@@ -479,7 +499,7 @@
 .m2-training-students { display: grid; gap: 13px; }
 
 .m2-training-student {
-  min-height: 205px;
+  min-height: 238px;
   padding: 18px 21px;
   display: grid;
   grid-template-columns: minmax(250px, .8fr) minmax(250px, 1.2fr);
@@ -771,4 +791,40 @@
   .m2-confirm-training { min-width: 0; }
   .m2-result-card { grid-template-columns: 1fr; }
   .m2-result-card .m2-student-portrait { margin: 0 auto; }
+}
+
+
+/* M2A art-fit pass: never force concept PNGs to 100% x 100%. */
+.m2-home-header,
+.m2-resource-cluster,
+.m2-mentor-panel,
+.m2-overview,
+.m2-directive,
+.m2-status-strip,
+.m2-village-map,
+.m2-day-selector,
+.m2-training-focus,
+.m2-training-insights,
+.m2-squad-drill,
+.m2-confirm-training {
+  --m2-art-size: contain;
+}
+
+.m2-genin-card,
+.m2-right-menu,
+.m2-menu-button,
+.m2-training-student,
+.m2-training-shell {
+  --m2-art-size: contain;
+}
+
+/* The frame art already carries its own painterly texture. Avoid browser
+   interpolation artifacts caused by oversized synthetic backgrounds. */
+.m2-home-header,
+.m2-mentor-panel,
+.m2-overview,
+.m2-directive,
+.m2-right-menu,
+.m2-genin-card {
+  background-color: #171922;
 }
