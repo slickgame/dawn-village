@@ -1,4 +1,4 @@
-SADE — GAME READY ASSET PACK
+SADE â€” GAME READY ASSET PACK
 Dawn Village
 
 CANONICAL DESIGN
@@ -32,3 +32,5 @@ QA SUMMARY
 PACK COUNTS
 - Production assets: 29
 - Optional alternates: 3
+
+- Rear exhausted / knocked-down / KO runtime art replaced 2026-09-05 after battle-scale QA to match Sade's current canonical design.
