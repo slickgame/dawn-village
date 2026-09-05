@@ -1157,6 +1157,7 @@
 .genin-back-line.rear-qa-active {
   grid-template-columns: minmax(0,1fr);
   justify-items: center;
+  z-index: 5;
 }
 
 .rear-qa-figure {
