@@ -176,20 +176,20 @@ const GENIN_ASSET_REGISTRY = {
         hitHeavy: null,
         exhausted: null,
         knockedDown: null,
-        ko: null,
+        ko: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_ko_final.png',
         victory: null
       },
       rear: {
         idle: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_idle.png',
         attack: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_attack_strike.png',
         dodge: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_dodge.png',
-        guard: null,
+        guard: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_guard.png',
         handSign: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_ninjutsu_hand_sign.png',
         hitLight: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_hit_reaction.png',
         hitHeavy: null,
         exhausted: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_exhausted_low_hp.png',
         knockedDown: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_knocked_down_recovery.png',
-        ko: null,
+        ko: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_ko_final.png',
         victory: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_victory.png'
       }
     }
