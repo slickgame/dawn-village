@@ -370,7 +370,7 @@ export default function BattleArtPreview({ run, onBack }) {
           </div>
           <div className="combat-distance-marker"><span>ENGAGEMENT ZONE</span></div>
           <div className="ally-formation">
-            <div className="jonin-front-position"><JoninFigure unit={allies[0]} stats={partyStats[allies[0].id]} state={visualState(partyStats[allies[0].id], poses[allies[0].id])} active={active?.id === allies[0].id} targetable={!!canTargetAlly} selected={targetId === allies[0].id} onClick={() => clickAlly(allies[0].id)} /></div>
+            {!rearQaOpen && <div className="jonin-front-position"><JoninFigure unit={allies[0]} stats={partyStats[allies[0].id]} state={visualState(partyStats[allies[0].id], poses[allies[0].id])} active={active?.id === allies[0].id} targetable={!!canTargetAlly} selected={targetId === allies[0].id} onClick={() => clickAlly(allies[0].id)} /></div>}
             <div className={`genin-back-line ${rearQaOpen ? 'rear-qa-active' : ''}`}>
               {rearQaOpen
                 ? <RearQaFigure artSetId={rearQaArtSetId} state={rearQaState} />
