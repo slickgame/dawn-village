@@ -29,3 +29,7 @@ QA note
 A distinct fully prone rear KO-final Kohana PNG was not present among the final verified transparent Kohana-specific files in this session. I did NOT substitute another character's prone KO art or mislabel a transition pose. If you want absolute one-to-one parity with Toma/Sora later, that is the only remaining optional cleanup asset I would add.
 
 - 2026-09-04: Canonical rear guard and rear KO final approved and integrated.
+
+QA update 2026-09-04:
+- Rear guard and rear KO final are canonical and integrated.
+- Rear hitHeavy remains intentionally unassigned.

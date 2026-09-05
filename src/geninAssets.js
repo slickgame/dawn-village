@@ -176,7 +176,7 @@ const GENIN_ASSET_REGISTRY = {
         hitHeavy: null,
         exhausted: null,
         knockedDown: null,
-        ko: '/Kohana/Kohana_Game_Ready_Assets/Kohana_Game_Ready_Assets/battle_rear/kohana_battle_rear_ko_final.png',
+        ko: null,
         victory: null
       },
       rear: {
