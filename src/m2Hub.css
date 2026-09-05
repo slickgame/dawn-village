@@ -828,3 +828,240 @@
 .m2-genin-card {
   background-color: #171922;
 }
+
+
+/* M2A desktop dashboard calibration
+   Fill the viewport without scrolling while preserving each PNG's aspect ratio.
+   Decorative shells are allowed to crop slightly; they are never stretched. */
+@media (min-width: 1051px) {
+  .m2-home {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 10px clamp(12px, 2vw, 28px);
+    display: grid;
+    grid-template-rows: 80px minmax(0, 1fr) 40px;
+    gap: 10px;
+  }
+
+  .m2-home-header {
+    height: 80px;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 10px 20px;
+    --m2-art-size: 100% auto;
+  }
+
+  .m2-resource-cluster {
+    min-width: 330px;
+    padding: 9px 16px;
+    --m2-art-size: 100% auto;
+  }
+
+  .m2-home-layout {
+    height: 100%;
+    min-height: 0;
+    margin: 0 auto;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 12px;
+  }
+
+  .m2-home-main {
+    min-height: 0;
+    display: grid;
+    grid-template-rows: 86px minmax(265px, 1fr) 96px 108px 42px;
+    gap: 8px;
+  }
+
+  .m2-mentor-panel {
+    min-height: 0;
+    height: 86px;
+    padding: 12px 24px;
+    --m2-art-size: 100% auto;
+  }
+
+  .m2-mentor-mark {
+    width: 54px;
+    height: 54px;
+  }
+
+  .m2-mentor-panel h2 {
+    font-size: 1.25rem;
+    margin: 2px 0 3px;
+  }
+
+  .m2-mentor-panel p {
+    font-size: .78rem;
+  }
+
+  .m2-genin-row {
+    min-height: 0;
+    height: 100%;
+    gap: 10px;
+  }
+
+  .m2-genin-card {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: 10px 12px 12px;
+    grid-template-rows: minmax(175px, 58%) 1fr;
+    overflow: hidden;
+    --m2-art-size: auto 100%;
+  }
+
+  .m2-student-portrait {
+    width: min(175px, 78%);
+    height: 100%;
+    min-height: 170px;
+  }
+
+  .m2-genin-card-copy h3 {
+    font-size: 1rem;
+    margin: 2px 0;
+  }
+
+  .m2-genin-card-copy p {
+    margin-bottom: 5px;
+    font-size: .62rem;
+  }
+
+  .m2-card-stats {
+    gap: 8px;
+    font-size: .58rem;
+  }
+
+  .m2-overview {
+    min-height: 0;
+    height: 96px;
+    padding: 13px 24px;
+    --m2-art-size: 100% auto;
+  }
+
+  .m2-section-title {
+    margin-bottom: 7px;
+  }
+
+  .m2-overview-grid > div {
+    padding: 3px 8px;
+  }
+
+  .m2-overview-grid span {
+    font-size: .55rem;
+  }
+
+  .m2-overview-grid strong {
+    font-size: 1rem;
+  }
+
+  .m2-directive {
+    min-height: 0;
+    height: 108px;
+    padding: 14px 24px;
+    gap: 18px;
+    --m2-art-size: 100% auto;
+  }
+
+  .m2-directive h2 {
+    font-size: 1.25rem;
+    margin: 2px 0 3px;
+  }
+
+  .m2-directive p {
+    font-size: .72rem;
+  }
+
+  .m2-primary-action {
+    padding: 9px 14px;
+    font-size: .75rem;
+  }
+
+  .m2-status-strip {
+    min-height: 0;
+    height: 42px;
+    padding: 7px 18px;
+    font-size: .58rem;
+    --m2-art-size: 100% auto;
+  }
+
+  .m2-right-menu {
+    height: 100%;
+    min-height: 0;
+    padding: 18px 16px;
+    --m2-art-size: auto 100%;
+  }
+
+  .m2-right-menu-title {
+    margin: 4px 6px 10px;
+  }
+
+  .m2-right-menu-title b {
+    font-size: 1.05rem;
+  }
+
+  .m2-menu-list {
+    gap: 6px;
+  }
+
+  .m2-menu-button {
+    min-height: 0;
+    height: 58px;
+    padding: 7px 12px;
+    --m2-art-size: 100% auto;
+    background-position: center;
+  }
+
+  .m2-menu-button strong {
+    font-size: .86rem;
+  }
+
+  .m2-menu-button span {
+    font-size: .56rem;
+  }
+
+  .m2-dev-combat {
+    padding: 8px 10px;
+    font-size: .68rem;
+  }
+
+  .m2-village-map {
+    height: 40px;
+    width: min(420px, 42vw);
+    margin: 0 auto;
+    padding: 5px 16px;
+    --m2-art-size: 100% auto;
+    font-size: .78rem;
+  }
+
+  .m2-village-map span {
+    font-size: .5rem;
+  }
+}
+
+/* Keep the larger concept artwork crisp: fill one axis, crop excess,
+   and never distort the source aspect ratio. */
+.m2-home-header,
+.m2-resource-cluster,
+.m2-mentor-panel,
+.m2-overview,
+.m2-directive,
+.m2-status-strip,
+.m2-village-map,
+.m2-day-selector,
+.m2-training-focus,
+.m2-training-insights,
+.m2-squad-drill,
+.m2-confirm-training {
+  background-size: var(--m2-art-size, 100% auto), 100% 100%;
+}
+
+.m2-genin-card,
+.m2-right-menu,
+.m2-training-student,
+.m2-training-shell {
+  background-size: var(--m2-art-size, auto 100%), 100% 100%;
+}
+
+.m2-menu-button {
+  background-size: var(--m2-art-size, 100% auto), 100% 100%;
+}
