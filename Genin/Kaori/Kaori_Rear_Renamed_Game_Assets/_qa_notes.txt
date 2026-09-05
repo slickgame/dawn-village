@@ -18,7 +18,8 @@ Important game-use notes:
    replacement and keep this one as an alternate damaged asset.
 3. kaori_battle_rear_low_hp_exhausted_battle_worn_alt.png is intentionally battle-worn. The cleaner
    exhausted alternative is already included as kaori_battle_rear_exhausted_clean_alt.png.
-4. kaori_battle_rear_ko_final.png and kaori_battle_rear_hit_reaction.png are suitable as primary rear
-   state assets from a pose/content standpoint.
+4. kaori_battle_rear_hit_reaction.png remains suitable as the primary rear hit state.
 
 5. Canonical rear straight-punch attack added 2026-09-05 as kaori_battle_rear_attack_strike.png.
+
+6. Canonical rear KO replaced 2026-09-05 after battle-scale QA with the approved flipped fallen pose.
