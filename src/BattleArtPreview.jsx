@@ -1,10 +1,35 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getGeninBattleAsset, getGeninPortrait } from './geninAssets.js';
+import { getGeninAssets, getGeninBattleAsset, getGeninPortrait } from './geninAssets.js';
 import './battlePreview.css';
 
 const ITEMS = [
   { id: 'medicine', label: 'Field Medicine', detail: 'Restore 30 HP', kind: 'heal', amount: 30 },
   { id: 'chakra', label: 'Chakra Pill', detail: 'Restore 25 Chakra', kind: 'chakra', amount: 25 }
+];
+
+const REAR_QA_GENIN = [
+  { id: 'kaori', label: 'Kaori' },
+  { id: 'toma', label: 'Toma' },
+  { id: 'minori', label: 'Minori' },
+  { id: 'sora', label: 'Sora' },
+  { id: 'kohana', label: 'Kohana' },
+  { id: 'nobu', label: 'Nobu' },
+  { id: 'kiko', label: 'Kiko' },
+  { id: 'ren', label: 'Ren' },
+  { id: 'sade', label: 'Sade' }
+];
+
+const REAR_QA_STATES = [
+  { id: 'idle', label: 'Idle' },
+  { id: 'attack', label: 'Attack' },
+  { id: 'dodge', label: 'Dodge' },
+  { id: 'guard', label: 'Guard' },
+  { id: 'handSign', label: 'Hand Sign' },
+  { id: 'hitLight', label: 'Hit' },
+  { id: 'exhausted', label: 'Exhausted' },
+  { id: 'knockedDown', label: 'Knocked Down' },
+  { id: 'ko', label: 'KO' },
+  { id: 'victory', label: 'Victory' }
 ];
 
 const cloneStats = stats => Object.fromEntries(Object.entries(stats).map(([id, value]) => [id, { ...value }]));
@@ -122,6 +147,24 @@ function EnemyFigure({ unit, stats, state, active, targetable, selected, onClick
   );
 }
 
+function RearQaFigure({ artSetId, state }) {
+  const character = REAR_QA_GENIN.find(entry => entry.id === artSetId);
+  const stateLabel = REAR_QA_STATES.find(entry => entry.id === state)?.label || state;
+  const art = getGeninAssets(artSetId)?.battle?.rear?.[state] || null;
+
+  return (
+    <div className="combat-ally genin rear-qa-figure">
+      <div className="combat-character-art">
+        {art ? <img src={art} alt="" draggable="false" /> : <div className="combat-no-art">MISSING REAR ART</div>}
+      </div>
+      <div className="combat-nameplate">
+        <strong>{character?.label || artSetId}</strong>
+        <span>QA · {stateLabel}</span>
+      </div>
+    </div>
+  );
+}
+
 function ActivePortrait({ unit }) {
   if (!unit) return <div className="active-portrait"><span>—</span></div>;
   if (unit.type === 'jonin') {
@@ -162,6 +205,9 @@ export default function BattleArtPreview({ run, onBack }) {
     'Your Jonin moves to the front while the Genin take formation.'
   ]);
   const [outcome, setOutcome] = useState(null);
+  const [rearQaOpen, setRearQaOpen] = useState(false);
+  const [rearQaArtSetId, setRearQaArtSetId] = useState('kaori');
+  const [rearQaState, setRearQaState] = useState('idle');
 
   const active = unitById[turnOrder[turnIndex]];
   const activeStats = active?.faction === 'ally' ? partyStats[active.id] : enemyStats[active?.id];
@@ -302,6 +348,7 @@ export default function BattleArtPreview({ run, onBack }) {
   const item = ITEMS.find(entry => entry.id === itemId);
   const canTargetEnemy = playerTurn && !busy && (command === 'attack' || (command === 'jutsu' && technique));
   const canTargetAlly = playerTurn && !busy && command === 'item' && itemId;
+  const rearQaAssetPath = getGeninAssets(rearQaArtSetId)?.battle?.rear?.[rearQaState] || null;
 
   return (
     <main className="shell combat-page">
@@ -324,8 +371,10 @@ export default function BattleArtPreview({ run, onBack }) {
           <div className="combat-distance-marker"><span>ENGAGEMENT ZONE</span></div>
           <div className="ally-formation">
             <div className="jonin-front-position"><JoninFigure unit={allies[0]} stats={partyStats[allies[0].id]} state={visualState(partyStats[allies[0].id], poses[allies[0].id])} active={active?.id === allies[0].id} targetable={!!canTargetAlly} selected={targetId === allies[0].id} onClick={() => clickAlly(allies[0].id)} /></div>
-            <div className="genin-back-line">
-              {allies.slice(1).map(unit => <GeninFigure key={unit.id} unit={unit} stats={partyStats[unit.id]} state={visualState(partyStats[unit.id], poses[unit.id])} active={active?.id === unit.id} targetable={!!canTargetAlly} selected={targetId === unit.id} onClick={() => clickAlly(unit.id)} />)}
+            <div className={`genin-back-line ${rearQaOpen ? 'rear-qa-active' : ''}`}>
+              {rearQaOpen
+                ? <RearQaFigure artSetId={rearQaArtSetId} state={rearQaState} />
+                : allies.slice(1).map(unit => <GeninFigure key={unit.id} unit={unit} stats={partyStats[unit.id]} state={visualState(partyStats[unit.id], poses[unit.id])} active={active?.id === unit.id} targetable={!!canTargetAlly} selected={targetId === unit.id} onClick={() => clickAlly(unit.id)} />)}
             </div>
           </div>
           {outcome && <div className={`combat-outcome ${outcome}`}><span>{outcome === 'victory' ? 'ENCOUNTER CLEARED' : 'SQUAD DEFEATED'}</span><strong>{outcome === 'victory' ? 'Road Secured' : 'Mission Failed'}</strong><button onClick={reset}>Replay Prototype</button></div>}
@@ -338,6 +387,45 @@ export default function BattleArtPreview({ run, onBack }) {
             return <div key={id} className={`turn-chip ${unit.faction} ${index === turnIndex ? 'active' : ''} ${stats.hp <= 0 ? 'ko' : ''}`}><b>{unit.shortName}</b><span>{unit.faction === 'ally' ? unit.rank : 'Enemy'}</span></div>;
           })}</div>
         </div>
+      </section>
+
+      <section className={`rear-qa-panel ${rearQaOpen ? 'open' : ''}`}>
+        <div className="rear-qa-header">
+          <div>
+            <p className="combat-panel-label">DEV · REAR ART QA</p>
+            <strong>{rearQaOpen ? 'Inspect one Genin at battle scale.' : 'Rear-pose inspection controls'}</strong>
+            <span>QA mode reads the exact rear mapping with no idle or front fallback.</span>
+          </div>
+          <button type="button" onClick={() => setRearQaOpen(value => !value)}>
+            {rearQaOpen ? 'Return to Combat View' : 'Open Rear Art QA'}
+          </button>
+        </div>
+        {rearQaOpen && (
+          <div className="rear-qa-controls">
+            <label>
+              <span>Character</span>
+              <select value={rearQaArtSetId} onChange={event => setRearQaArtSetId(event.target.value)}>
+                {REAR_QA_GENIN.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+              </select>
+            </label>
+            <div className="rear-qa-state-grid">
+              {REAR_QA_STATES.map(entry => (
+                <button
+                  type="button"
+                  key={entry.id}
+                  className={rearQaState === entry.id ? 'selected' : ''}
+                  onClick={() => setRearQaState(entry.id)}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            <div className={`rear-qa-path ${rearQaAssetPath ? 'mapped' : 'missing'}`}>
+              <span>{rearQaAssetPath ? 'Mapped file' : 'Missing mapping'}</span>
+              <code>{rearQaAssetPath || `No exact rear asset registered for ${rearQaState}`}</code>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="combat-command-deck">
