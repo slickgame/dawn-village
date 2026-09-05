@@ -4,7 +4,7 @@ Nobu Game-Ready Asset Pack
 Status
 ------
 - Reorganized to match the Kohana game-ready pack structure.
-- 35 named production assets are included.
+- 36 named production assets are included.
 - Exact duplicate check: none found.
 
 Folders
@@ -23,8 +23,10 @@ Design consistency
 
 Current rear-combat coverage
 ----------------------------
-Idle, hand-sign/jutsu, attack, dodge, hit reaction, low-HP/exhausted, knocked down, KO final, and victory are covered.
+Idle, hand-sign/jutsu, attack, dodge, guard, hit reaction, low-HP/exhausted, knocked down, KO final, and victory are covered.
 
 QA note
 -------
 This pack preserves the final approved Nobu images and reorganizes/renames them for game use; no image content was altered during this organization pass.
+
+- Canonical rear defensive guard added 2026-09-05 as battle_rear/nobu_battle_rear_guard.png.

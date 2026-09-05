@@ -222,7 +222,7 @@ const GENIN_ASSET_REGISTRY = {
         idle: '/Nobu/Nobu_Game_Ready_Assets/battle_rear/nobu_battle_rear_idle.png',
         attack: '/Nobu/Nobu_Game_Ready_Assets/battle_rear/nobu_battle_rear_attack_strike.png',
         dodge: '/Nobu/Nobu_Game_Ready_Assets/battle_rear/nobu_battle_rear_dodge.png',
-        guard: null,
+        guard: '/Nobu/Nobu_Game_Ready_Assets/battle_rear/nobu_battle_rear_guard.png',
         handSign: '/Nobu/Nobu_Game_Ready_Assets/battle_rear/nobu_battle_rear_ninjutsu_hand_sign.png',
         hitLight: '/Nobu/Nobu_Game_Ready_Assets/battle_rear/nobu_battle_rear_hit_reaction.png',
         hitHeavy: null,

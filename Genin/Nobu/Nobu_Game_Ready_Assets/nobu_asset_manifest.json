@@ -1,189 +1,199 @@
 {
-  "character": "Nobu",
-  "asset_count": 35,
-  "folders": [
-    "reference",
-    "portraits",
-    "battle_front",
-    "battle_rear"
-  ],
-  "exact_duplicates": [],
-  "assets": [
-    {
-      "asset": "reference/00_nobu_master_reference_sheet.png",
-      "source": "00_nobu_master_reference_sheet.png",
-      "sha256": "5e828a7bd3eceddea234df20dbcb7cf4d6faf157266e38ba4cbae014e83af394"
-    },
-    {
-      "asset": "reference/01_nobu_side_profile_fullbody.png",
-      "source": "06_nobu_side_profile_fullbody.png",
-      "sha256": "1c5d953b57bf07363f14c4a3a7c7ed43a49d027d75747a1d447c461d443ebcf6"
-    },
-    {
-      "asset": "reference/02_nobu_back_view_fullbody.png",
-      "source": "17_nobu_back_view_fullbody.png",
-      "sha256": "e3630c5f709d8d18d49d869a5e2df78b60030c2997c23b02811b5ae5e7a19600"
-    },
-    {
-      "asset": "reference/03_nobu_three_quarter_rear_fullbody.png",
-      "source": "18_nobu_three_quarter_rear_fullbody.png",
-      "sha256": "31b6b804646dc1aa91be73ae98c882cb6a619e3d8d58e3735f6c5080f0cb0a4f"
-    },
-    {
-      "asset": "portraits/nobu_portrait_neutral.png",
-      "source": "28_nobu_portrait_neutral.png",
-      "sha256": "155744fc273403b7cfb7173af62c41f5d118690134f5d384a16b09f90420dbc5"
-    },
-    {
-      "asset": "portraits/nobu_portrait_confident.png",
-      "source": "29_nobu_portrait_confident.png",
-      "sha256": "bb9519afd232d3edb921c66f47b5af65d5fb25b3eefaacec006ccb5e074e98c6"
-    },
-    {
-      "asset": "portraits/nobu_portrait_happy.png",
-      "source": "30_nobu_portrait_happy.png",
-      "sha256": "338f19e40f5b14acebe9dca6604af0c1df28012c6b5891353041f7ad8ced26ea"
-    },
-    {
-      "asset": "portraits/nobu_portrait_focused.png",
-      "source": "31_nobu_portrait_focused.png",
-      "sha256": "c84e80dd0a465c19b6cb9294b3b7a588eda07998ee0280c1aee3a5cb976a96e8"
-    },
-    {
-      "asset": "portraits/nobu_portrait_angry.png",
-      "source": "32_nobu_portrait_angry.png",
-      "sha256": "e1f5ced8e18d8b8addd6b3a132cc7b33e3f3d17b87966323a7dc86eaeb5f672c"
-    },
-    {
-      "asset": "portraits/nobu_portrait_injured.png",
-      "source": "33_nobu_portrait_injured.png",
-      "sha256": "0373d21fc0e154a76c2b793ae353584961d4feaf6c53bb2b67ecdd4dbd00fadf"
-    },
-    {
-      "asset": "portraits/nobu_portrait_exhausted.png",
-      "source": "34_nobu_portrait_exhausted.png",
-      "sha256": "ccb0d345c9bd5ddae60aff0dfb5091d0c95af785fa4e408158b43a26142ae664"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_relaxed_fullbody.png",
-      "source": "01_nobu_front_relaxed_fullbody.png",
-      "sha256": "63c5e49178bac672517c386131d098904e0082ace8dca28d192f9222e35922bf"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_combat_ready.png",
-      "source": "02_nobu_front_combat_ready_pose.png",
-      "sha256": "8892baf2f7f0cc706864ce609056e855e4e4e3b5bf799e98830aeeec1238ba76"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_ninjutsu_hand_sign.png",
-      "source": "03_nobu_front_hand_sign_pose.png",
-      "sha256": "853b60aef21a62838ee97d29e49dca8dd75a00cd971f723aff58e93f085e2793"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_forward_strike.png",
-      "source": "04_nobu_front_forward_strike_pose.png",
-      "sha256": "f267fd7c0892dbb05a1aada5c21f6da1170403311169d447dd31e0783b0e1dee"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_landing_crouch.png",
-      "source": "05_nobu_landing_crouch_pose.png",
-      "sha256": "32abe0e1164b2b41f2e56f123cb870233bcefa0a5ddded145265ef82852a7a2c"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_side_combat_idle.png",
-      "source": "07_nobu_side_combat_idle_pose.png",
-      "sha256": "ee35ce5a8e9dbceda52ce2c6738110d82f0a427f8c56212be1b72502f4a99887"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_side_hand_sign.png",
-      "source": "08_nobu_side_hand_sign_pose.png",
-      "sha256": "af589112ed4286c864c742ccf67caef46a0502b175a75aeb3f22f6e82fc998d1"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_side_strike.png",
-      "source": "09_nobu_side_strike_pose.png",
-      "sha256": "7f6d9e1737716a3fef52d388a41c9b9c5e45f6086e9246e48563abac2f4971c4"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_hit_reaction_light.png",
-      "source": "10_nobu_hit_reaction_light.png",
-      "sha256": "1278c3129d922f95975e4c6e9f33cbede72805f1c67331d96b271c048ba88a62"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_hit_reaction_heavy.png",
-      "source": "11_nobu_hit_reaction_heavy.png",
-      "sha256": "b888620ce55679a5f9eba546be7df713b7fb35621d50378ff28632e10be0460e"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_dodge_midair.png",
-      "source": "12_nobu_dodge_midair_pose.png",
-      "sha256": "07cdcdb0f01afc037ba7571916b1ef20e4b1af86bfd95090649e4dd566c56494"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_exhausted_low_hp.png",
-      "source": "13_nobu_exhausted_standing_low_hp.png",
-      "sha256": "09d420de4ce1e8282b65a3f05d071eb887f14c80d3c595baf67753b333a0fb8f"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_knocked_down_recovery.png",
-      "source": "14_nobu_knocked_down_recovery.png",
-      "sha256": "101b542553792baecd08fa8127677b99bf2aaa0df3ffa260a55fc252f28bf642"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_ko_final.png",
-      "source": "15_nobu_ko_fallen.png",
-      "sha256": "9d205b9a348f9d3fed1f05ba2bbe43e03c938470cea742ceb683dab9b1d328a2"
-    },
-    {
-      "asset": "battle_front/nobu_battle_front_victory.png",
-      "source": "16_nobu_victory_pose.png",
-      "sha256": "7994453a36580cf3270b97b53456dabb39fd164ee6cb1e9ff67b86ffef501232"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_idle.png",
-      "source": "19_nobu_rear_combat_stance.png",
-      "sha256": "b7f95fbe2daa93b83ab65683f9e7610ecddac7a6ccf8f9ae4a1759bbcede89d0"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_ninjutsu_hand_sign.png",
-      "source": "20_nobu_rear_jutsu_hand_sign.png",
-      "sha256": "ac3a19a447ee8ad5709b5dcadce8b6c92715f939ed63e5ef436a2bf95cbb242b"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_attack_strike.png",
-      "source": "21_nobu_rear_strike_pose.png",
-      "sha256": "52e17e66eb5976b417816dc8081e02969eb9b8589996a92e719a14ff27c1e256"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_hit_reaction.png",
-      "source": "22_nobu_rear_hit_reaction.png",
-      "sha256": "c3009b522e8ee317b87845ca7ba41673ba9746f489f39f998a2a6766647e11cf"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_dodge.png",
-      "source": "23_nobu_rear_dodge_pose.png",
-      "sha256": "ac34ffed72373d6b93cba4e024521839fe7b034f663b66cdff46d512facd0d7f"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_exhausted_low_hp.png",
-      "source": "24_nobu_rear_exhausted_low_hp.png",
-      "sha256": "74db7b6b535db1f60d49211ae8a7377ba0e2a9619422bd617fda50af7633a735"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_knocked_down.png",
-      "source": "25_nobu_rear_knocked_down.png",
-      "sha256": "ac186a1cd6ac492a95e0e145bb08b710ae60be6ad00e4d37ea53da7a2f3f4074"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_ko_final.png",
-      "source": "26_nobu_rear_ko_final.png",
-      "sha256": "18caa08637e9f566ab73bec9ed893229572079772b42c838256709ad6f5889b3"
-    },
-    {
-      "asset": "battle_rear/nobu_battle_rear_victory.png",
-      "source": "27_nobu_rear_victory_pose.png",
-      "sha256": "bf0a34f7b4dd823496bf1ddd852ebcaadb940965abb45ebd9156de0b39ff96d5"
-    }
-  ],
-  "missing_or_optional": []
+    "character":  "Nobu",
+    "asset_count":  36,
+    "folders":  [
+                    "reference",
+                    "portraits",
+                    "battle_front",
+                    "battle_rear"
+                ],
+    "exact_duplicates":  [
+
+                         ],
+    "assets":  [
+                   {
+                       "asset":  "reference/00_nobu_master_reference_sheet.png",
+                       "source":  "00_nobu_master_reference_sheet.png",
+                       "sha256":  "5e828a7bd3eceddea234df20dbcb7cf4d6faf157266e38ba4cbae014e83af394"
+                   },
+                   {
+                       "asset":  "reference/01_nobu_side_profile_fullbody.png",
+                       "source":  "06_nobu_side_profile_fullbody.png",
+                       "sha256":  "1c5d953b57bf07363f14c4a3a7c7ed43a49d027d75747a1d447c461d443ebcf6"
+                   },
+                   {
+                       "asset":  "reference/02_nobu_back_view_fullbody.png",
+                       "source":  "17_nobu_back_view_fullbody.png",
+                       "sha256":  "e3630c5f709d8d18d49d869a5e2df78b60030c2997c23b02811b5ae5e7a19600"
+                   },
+                   {
+                       "asset":  "reference/03_nobu_three_quarter_rear_fullbody.png",
+                       "source":  "18_nobu_three_quarter_rear_fullbody.png",
+                       "sha256":  "31b6b804646dc1aa91be73ae98c882cb6a619e3d8d58e3735f6c5080f0cb0a4f"
+                   },
+                   {
+                       "asset":  "portraits/nobu_portrait_neutral.png",
+                       "source":  "28_nobu_portrait_neutral.png",
+                       "sha256":  "155744fc273403b7cfb7173af62c41f5d118690134f5d384a16b09f90420dbc5"
+                   },
+                   {
+                       "asset":  "portraits/nobu_portrait_confident.png",
+                       "source":  "29_nobu_portrait_confident.png",
+                       "sha256":  "bb9519afd232d3edb921c66f47b5af65d5fb25b3eefaacec006ccb5e074e98c6"
+                   },
+                   {
+                       "asset":  "portraits/nobu_portrait_happy.png",
+                       "source":  "30_nobu_portrait_happy.png",
+                       "sha256":  "338f19e40f5b14acebe9dca6604af0c1df28012c6b5891353041f7ad8ced26ea"
+                   },
+                   {
+                       "asset":  "portraits/nobu_portrait_focused.png",
+                       "source":  "31_nobu_portrait_focused.png",
+                       "sha256":  "c84e80dd0a465c19b6cb9294b3b7a588eda07998ee0280c1aee3a5cb976a96e8"
+                   },
+                   {
+                       "asset":  "portraits/nobu_portrait_angry.png",
+                       "source":  "32_nobu_portrait_angry.png",
+                       "sha256":  "e1f5ced8e18d8b8addd6b3a132cc7b33e3f3d17b87966323a7dc86eaeb5f672c"
+                   },
+                   {
+                       "asset":  "portraits/nobu_portrait_injured.png",
+                       "source":  "33_nobu_portrait_injured.png",
+                       "sha256":  "0373d21fc0e154a76c2b793ae353584961d4feaf6c53bb2b67ecdd4dbd00fadf"
+                   },
+                   {
+                       "asset":  "portraits/nobu_portrait_exhausted.png",
+                       "source":  "34_nobu_portrait_exhausted.png",
+                       "sha256":  "ccb0d345c9bd5ddae60aff0dfb5091d0c95af785fa4e408158b43a26142ae664"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_relaxed_fullbody.png",
+                       "source":  "01_nobu_front_relaxed_fullbody.png",
+                       "sha256":  "63c5e49178bac672517c386131d098904e0082ace8dca28d192f9222e35922bf"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_combat_ready.png",
+                       "source":  "02_nobu_front_combat_ready_pose.png",
+                       "sha256":  "8892baf2f7f0cc706864ce609056e855e4e4e3b5bf799e98830aeeec1238ba76"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_ninjutsu_hand_sign.png",
+                       "source":  "03_nobu_front_hand_sign_pose.png",
+                       "sha256":  "853b60aef21a62838ee97d29e49dca8dd75a00cd971f723aff58e93f085e2793"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_forward_strike.png",
+                       "source":  "04_nobu_front_forward_strike_pose.png",
+                       "sha256":  "f267fd7c0892dbb05a1aada5c21f6da1170403311169d447dd31e0783b0e1dee"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_landing_crouch.png",
+                       "source":  "05_nobu_landing_crouch_pose.png",
+                       "sha256":  "32abe0e1164b2b41f2e56f123cb870233bcefa0a5ddded145265ef82852a7a2c"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_side_combat_idle.png",
+                       "source":  "07_nobu_side_combat_idle_pose.png",
+                       "sha256":  "ee35ce5a8e9dbceda52ce2c6738110d82f0a427f8c56212be1b72502f4a99887"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_side_hand_sign.png",
+                       "source":  "08_nobu_side_hand_sign_pose.png",
+                       "sha256":  "af589112ed4286c864c742ccf67caef46a0502b175a75aeb3f22f6e82fc998d1"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_side_strike.png",
+                       "source":  "09_nobu_side_strike_pose.png",
+                       "sha256":  "7f6d9e1737716a3fef52d388a41c9b9c5e45f6086e9246e48563abac2f4971c4"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_hit_reaction_light.png",
+                       "source":  "10_nobu_hit_reaction_light.png",
+                       "sha256":  "1278c3129d922f95975e4c6e9f33cbede72805f1c67331d96b271c048ba88a62"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_hit_reaction_heavy.png",
+                       "source":  "11_nobu_hit_reaction_heavy.png",
+                       "sha256":  "b888620ce55679a5f9eba546be7df713b7fb35621d50378ff28632e10be0460e"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_dodge_midair.png",
+                       "source":  "12_nobu_dodge_midair_pose.png",
+                       "sha256":  "07cdcdb0f01afc037ba7571916b1ef20e4b1af86bfd95090649e4dd566c56494"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_exhausted_low_hp.png",
+                       "source":  "13_nobu_exhausted_standing_low_hp.png",
+                       "sha256":  "09d420de4ce1e8282b65a3f05d071eb887f14c80d3c595baf67753b333a0fb8f"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_knocked_down_recovery.png",
+                       "source":  "14_nobu_knocked_down_recovery.png",
+                       "sha256":  "101b542553792baecd08fa8127677b99bf2aaa0df3ffa260a55fc252f28bf642"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_ko_final.png",
+                       "source":  "15_nobu_ko_fallen.png",
+                       "sha256":  "9d205b9a348f9d3fed1f05ba2bbe43e03c938470cea742ceb683dab9b1d328a2"
+                   },
+                   {
+                       "asset":  "battle_front/nobu_battle_front_victory.png",
+                       "source":  "16_nobu_victory_pose.png",
+                       "sha256":  "7994453a36580cf3270b97b53456dabb39fd164ee6cb1e9ff67b86ffef501232"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_idle.png",
+                       "source":  "19_nobu_rear_combat_stance.png",
+                       "sha256":  "b7f95fbe2daa93b83ab65683f9e7610ecddac7a6ccf8f9ae4a1759bbcede89d0"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_ninjutsu_hand_sign.png",
+                       "source":  "20_nobu_rear_jutsu_hand_sign.png",
+                       "sha256":  "ac3a19a447ee8ad5709b5dcadce8b6c92715f939ed63e5ef436a2bf95cbb242b"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_attack_strike.png",
+                       "source":  "21_nobu_rear_strike_pose.png",
+                       "sha256":  "52e17e66eb5976b417816dc8081e02969eb9b8589996a92e719a14ff27c1e256"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_hit_reaction.png",
+                       "source":  "22_nobu_rear_hit_reaction.png",
+                       "sha256":  "c3009b522e8ee317b87845ca7ba41673ba9746f489f39f998a2a6766647e11cf"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_dodge.png",
+                       "source":  "23_nobu_rear_dodge_pose.png",
+                       "sha256":  "ac34ffed72373d6b93cba4e024521839fe7b034f663b66cdff46d512facd0d7f"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_exhausted_low_hp.png",
+                       "source":  "24_nobu_rear_exhausted_low_hp.png",
+                       "sha256":  "74db7b6b535db1f60d49211ae8a7377ba0e2a9619422bd617fda50af7633a735"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_knocked_down.png",
+                       "source":  "25_nobu_rear_knocked_down.png",
+                       "sha256":  "ac186a1cd6ac492a95e0e145bb08b710ae60be6ad00e4d37ea53da7a2f3f4074"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_ko_final.png",
+                       "source":  "26_nobu_rear_ko_final.png",
+                       "sha256":  "18caa08637e9f566ab73bec9ed893229572079772b42c838256709ad6f5889b3"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_victory.png",
+                       "source":  "27_nobu_rear_victory_pose.png",
+                       "sha256":  "bf0a34f7b4dd823496bf1ddd852ebcaadb940965abb45ebd9156de0b39ff96d5"
+                   },
+                   {
+                       "asset":  "battle_rear/nobu_battle_rear_guard.png",
+                       "source":  "approved ChatGPT generation 2026-09-05",
+                       "sha256":  "fd81015442ce574ba0b98a24132519b1779e526ad572105fb6158f2a83a1fe7f",
+                       "notes":  "Canonical rear defensive guard / shielding pose; rope belt remains a continuous rear wrap with no rear knot."
+                   }
+               ],
+    "missing_or_optional":  [
+
+                            ]
 }
