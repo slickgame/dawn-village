@@ -4,6 +4,8 @@ import {
   DOCTRINES, MENTOR_STYLES, DOCTRINE_COPY, MENTOR_COPY, SPECIALTY_COPY, ATTRIBUTE_COPY
 } from './gameData.js';
 import { generateSquad, makeSeed } from './generator.js';
+import { assignGeninArtSets } from './geninRoster.js';
+import BattleArtPreview from './BattleArtPreview.jsx';
 
 const SAVE_KEY = 'dawn-village-m1-save';
 const MILESTONE = 'M1.1';
@@ -188,10 +190,22 @@ function JoninCreator({ onComplete, onBack }) {
 }
 
 function StudentAvatar({ student, large=false }) {
+  const [imageFailed, setImageFailed] = useState(false);
   const hue = student.visualProfile?.marker ?? student.appearance?.marker ?? 260;
+  const portrait = student.visualProfile?.portraitAsset;
   return (
     <div className={`student-avatar ${large ? 'large' : ''}`} style={{'--h': hue}}>
-      <div className="avatar-hair"></div><div className="avatar-face"></div><div className="avatar-band"><Crest size={large?26:20}/></div><div className="avatar-body"></div>
+      {portrait && !imageFailed ? (
+        <img
+          src={portrait}
+          alt=""
+          draggable="false"
+          onError={() => setImageFailed(true)}
+          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+        />
+      ) : (
+        <><div className="avatar-hair"></div><div className="avatar-face"></div><div className="avatar-band"><Crest size={large?26:20}/></div><div className="avatar-body"></div></>
+      )}
     </div>
   );
 }
@@ -254,7 +268,7 @@ function StudentDetail({ student, onClose, dev }) {
             <div><h4>Hidden Identity</h4><p><b>Affinity:</b> {student.hidden.affinity}</p><p><b>Core Trait:</b> {student.hidden.coreTrait}</p><p><b>Secondary:</b> {student.hidden.secondaryTrait}</p><p><b>Rare Trait:</b> {student.hidden.rareTrait}</p><p className="dev-subtle">{student.hidden.rareTraitDescription}</p><p><b>Goal:</b> {student.hidden.goal}</p><p><b>Fear:</b> {student.hidden.fear || 'None generated'}</p></div>
             <div><h4>Current Attributes</h4><RatingList values={student.hidden.attributes || {}} raw/><h4>Growth Aptitudes</h4><RatingList values={student.hidden.growth || {}} raw/></div>
             <div><h4>Discipline Aptitudes</h4><RatingList values={student.hidden.disciplineAptitudes || {}} raw/><h4>Specialty Aptitudes</h4><RatingList values={student.hidden.specialtyAptitudes || {}} raw/></div>
-            <div><h4>Tool Familiarity</h4><RatingList values={student.hidden.toolFamiliarity || {}} raw/><h4>Visual Profile</h4><p><b>Status:</b> {visual.designStatus}</p><p><b>Art seed:</b> <code>{visual.artSeed}</code></p><p><b>Build:</b> {visual.build || 'Unknown'}</p><p><b>Skin:</b> {visual.skinTone || 'Not stored'}</p><p><b>Hair:</b> {visual.hairShape || 'Not stored'}{visual.hairColor ? ` · ${visual.hairColor}` : ''}</p><p><b>Eyes:</b> {visual.eyeColor || 'Not stored'}</p><p><b>Palette:</b> {visual.palette || 'Unknown'}</p><p><b>Silhouette:</b> {visual.outfitSilhouette || 'Not stored'}</p><p><b>Crest:</b> {visual.headbandPlacement || 'Unknown'}</p><p><b>Accessory:</b> {visual.accessory || 'Not stored'}</p></div>
+            <div><h4>Tool Familiarity</h4><RatingList values={student.hidden.toolFamiliarity || {}} raw/><h4>Visual Profile</h4><p><b>Status:</b> {visual.designStatus}</p><p><b>Art set:</b> {visual.assetFolder || 'Procedural placeholder'}</p><p><b>Art seed:</b> <code>{visual.artSeed}</code></p><p><b>Build:</b> {visual.build || 'Unknown'}</p><p><b>Skin:</b> {visual.skinTone || 'Not stored'}</p><p><b>Hair:</b> {visual.hairShape || 'Not stored'}{visual.hairColor ? ` · ${visual.hairColor}` : ''}</p><p><b>Eyes:</b> {visual.eyeColor || 'Not stored'}</p><p><b>Palette:</b> {visual.palette || 'Unknown'}</p><p><b>Silhouette:</b> {visual.outfitSilhouette || 'Not stored'}</p><p><b>Crest:</b> {visual.headbandPlacement || 'Unknown'}</p><p><b>Accessory:</b> {visual.accessory || 'Not stored'}</p></div>
           </div>
         </section>}
       </article>
@@ -262,7 +276,7 @@ function StudentDetail({ student, onClose, dev }) {
   );
 }
 
-function SquadScreen({ run, onTitle }) {
+function SquadScreen({ run, onTitle, onBattlePreview }) {
   const [selected, setSelected] = useState(null);
   const [dev, setDev] = useState(false);
   return (
@@ -270,6 +284,7 @@ function SquadScreen({ run, onTitle }) {
       <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
       <section className="squad-heading"><div><p className="eyebrow">Active Assignment · {MILESTONE}</p><h1>Squad {run.squadNumber}</h1><p>Three Academy graduates. One Jonin. No known field history.</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
       <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</span></div></section>
+      <div className="squad-actions"><button className="primary" onClick={onBattlePreview}>Open Combat Art Preview</button></div>
       <section className="squad-grid">
         {run.squad.map((student, i) => <button className="student-card" key={student.id} onClick={()=>setSelected(student)}>
           <div className="card-number">0{i+1}</div><StudentAvatar student={student}/><h2>{student.name}</h2><p>Age {student.age} · Genin</p>
@@ -294,7 +309,8 @@ export default function App() {
   const startNew = () => { setRun(null); setScreen('creator'); };
   const completeCreator = jonin => {
     const seed = makeSeed();
-    const newRun = { version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, squad: generateSquad(seed), createdAt: new Date().toISOString() };
+    const squad = assignGeninArtSets(seed, generateSquad(seed));
+    const newRun = { version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, squad, createdAt: new Date().toISOString() };
     setRun(newRun); setScreen('reveal'); saveGame({screen:'reveal', run:newRun});
   };
   const accept = () => { setScreen('squad'); saveGame({screen:'squad', run}); };
@@ -306,6 +322,7 @@ export default function App() {
 
   if (screen === 'creator') return <JoninCreator onComplete={completeCreator} onBack={()=>setScreen('title')}/>;
   if (screen === 'reveal' && run) return <Reveal run={run} onAccept={accept}/>;
-  if (screen === 'squad' && run) return <SquadScreen run={run} onTitle={()=>setScreen('title')}/>;
+  if (screen === 'battle-preview' && run) return <BattleArtPreview run={run} onBack={()=>setScreen('squad')}/>;
+  if (screen === 'squad' && run) return <SquadScreen run={run} onTitle={()=>setScreen('title')} onBattlePreview={()=>setScreen('battle-preview')}/>;
   return <TitleScreen onNew={startNew} onContinue={continueRun} hasSave={!!existing?.run || !!loadGame()?.run}/>;
 }

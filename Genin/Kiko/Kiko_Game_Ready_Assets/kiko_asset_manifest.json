@@ -1,0 +1,839 @@
+{
+  "character": "Kiko",
+  "production_asset_count": 38,
+  "optional_alternate_count": 10,
+  "total_png_count": 48,
+  "folders": [
+    "reference",
+    "portraits",
+    "battle_front",
+    "battle_rear",
+    "optional_alternates"
+  ],
+  "exact_duplicates": [],
+  "core_transparency_issues": [],
+  "qa_summary": {
+    "hair_face_body_clothing_consistency": "pass with minor normal pose-to-pose stylization drift",
+    "portrait_distinctness": "pass; confident smirk is distinct from happy smile",
+    "rear_sash_canonical_core": "pass for all files in battle_rear/",
+    "rear_hit_reaction_corrected": "pass; corrected canonical rear hit reaction added",
+    "rear_dodge_corrected": "pass; corrected canonical plain-wrap rear dodge added"
+  },
+  "assets": [
+    {
+      "asset": "reference/00_kiko_master_reference_sheet.png",
+      "source": "ChatGPT Image Aug 17, 2026, 10_00_04 PM(1).png",
+      "sha256": "7ec3bf96deba59f8d5a517a7053523448e047386bb1f1c4072f2c97e9f817e20",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": false,
+      "alpha": {
+        "min": 255,
+        "max": 255,
+        "transparent_pixel_pct": 0.0
+      },
+      "notes": "Canonical user-supplied character sheet; intentionally not a transparent gameplay cutout."
+    },
+    {
+      "asset": "reference/01_kiko_side_profile_fullbody.png",
+      "source": "kiko_s_ninja_profile_portrait.png",
+      "sha256": "6f10015ac5b470f919781766d6a73f0d8bf312d2a5cc4c363d2b5b1ec2098878",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 84.77
+      },
+      "notes": "Clean right-facing side-profile full-body reference."
+    },
+    {
+      "asset": "reference/02_kiko_back_view_fullbody.png",
+      "source": "kiko_s_back_view_shinobi_reference.png",
+      "sha256": "e369bd6d4e76cff8903a04040be90b438760f706e509aaaf863ce8120ff68186",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 77.05
+      },
+      "notes": "Clean neutral straight back reference; sash reads as a plain rear wrap."
+    },
+    {
+      "asset": "reference/03_kiko_three_quarter_rear_fullbody.png",
+      "source": "kiko_confident_shinobi_standalone.png",
+      "sha256": "874f5403fa9ade44866bcfc62246a6b545ac461a182541f21155e6e1c1bc46a3",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 75.98
+      },
+      "notes": "Clean 3/4 rear turnaround reference; face visible only in profile/away from rear combat camera."
+    },
+    {
+      "asset": "portraits/kiko_portrait_neutral.png",
+      "source": "kiko_dawn_village_ninja_portrait.png",
+      "sha256": "c4caf8fc658a012bbd2d07203b7dc642d04d829e5536127262ca0089c14bf8c3",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 40.89
+      },
+      "notes": "Neutral/soft expression."
+    },
+    {
+      "asset": "portraits/kiko_portrait_confident.png",
+      "source": "kiko_s_confident_amber_eyed_smirk.png",
+      "sha256": "3d9d64195403820fc753d96ee1b0d4ff828039f5dc1114777f432a0bed95ad37",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 38.07
+      },
+      "notes": "Distinct closed-mouth confident smirk; replaces the earlier near-duplicate smiling portrait."
+    },
+    {
+      "asset": "portraits/kiko_portrait_happy.png",
+      "source": "freckled_anime_ninja_portrait.png",
+      "sha256": "7893b426567ef5b64c14065b44821c152168e635ff4e841ae6986bdf8fcfe7fe",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 42.59
+      },
+      "notes": "Open cheerful smile."
+    },
+    {
+      "asset": "portraits/kiko_portrait_focused.png",
+      "source": "kiko_s_determined_ninja_portrait.png",
+      "sha256": "34dc89cf051906be79736f05a63f783d911b618b3a0059eda29961e13960e0d6",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 42.07
+      },
+      "notes": "Focused/determined expression."
+    },
+    {
+      "asset": "portraits/kiko_portrait_angry.png",
+      "source": "fierce_freckled_ninja_portrait.png",
+      "sha256": "30daac2bd34e3280570d1ad89b4728cc90877b601627aa21a3fb0dd363427839",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 34.89
+      },
+      "notes": "Angry/fierce expression."
+    },
+    {
+      "asset": "portraits/kiko_portrait_injured.png",
+      "source": "battle_worn_amber_eyed_ninja_portrait.png",
+      "sha256": "ee6367dede062821257b2140df106ef71667f30e0ed5822af9c05241f3f5854c",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 34.64
+      },
+      "notes": "Battle-worn injured portrait."
+    },
+    {
+      "asset": "portraits/kiko_portrait_exhausted.png",
+      "source": "exhausted_shinobi_portrait_of_kiko.png",
+      "sha256": "41ea4f194e34d3a334e7181d83df6b863092ecfc8bc9d2900c15f91b654652f7",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 35.27
+      },
+      "notes": "Exhausted/low-energy portrait."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_relaxed_fullbody.png",
+      "source": "freckled_auburn_ninja_character_sprite.png",
+      "sha256": "bcca4e9777c44ce2fc2f448a2697bcdf6c4b2fa999d9189887f53b3c9e22ea37",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 75.82
+      },
+      "notes": "Relaxed full-body gameplay pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_combat_ready.png",
+      "source": "kiko_s_combat_ready_ninja_stance.png",
+      "sha256": "82ebede0d906bb4f36aafb96a4dfcc53cc94dcbe1518bba661e28abca0151a86",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 73.4
+      },
+      "notes": "Front combat-ready stance."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_ninjutsu_hand_sign.png",
+      "source": "kiko_dawn_seal_ninja.png",
+      "sha256": "cb438432e7a97d56c358f412d8e675a3869be3253d7bb3450c02497def8c4514",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 77.15
+      },
+      "notes": "Front hand-sign/ninjutsu pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_open_palm_guard.png",
+      "source": "kiko_s_dynamic_shinobi_strike.png",
+      "sha256": "b6e072683674d24c687ac21d03ed9738d559be1d7b775fbd5f6d7422ff736b6f",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 70.3
+      },
+      "notes": "Dynamic open-palm combat pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_landing_crouch.png",
+      "source": "dynamic_ninja_kiko_character_cutout.png",
+      "sha256": "45595cf0d7f1e457af5f8e6369691668046a73a2f407c764177f6386ce1a6430",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 64.36
+      },
+      "notes": "Low landing/crouch pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_side_idle.png",
+      "source": "kiko_ninja_battle_stance.png",
+      "sha256": "8cd9111731352eab5cb419b9fb222ef448e8184f9b2d3fcc06d68784c4f49484",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 74.26
+      },
+      "notes": "Side/3-quarter combat idle."
+    },
+    {
+      "asset": "battle_front/kiko_battle_side_ninjutsu_hand_sign.png",
+      "source": "kiko_s_shinobi_jutsu_stance.png",
+      "sha256": "056eff93b2d6f71c7bbe973fdfe8859d2ecd3729c8e755ece8b7d2606456b53e",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 74.07
+      },
+      "notes": "Side-profile hand-sign pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_side_strike.png",
+      "source": "dynamic_ninja_lunge_attack.png",
+      "sha256": "1a6402fee1d38492ac33de640e2a14b74bace3f56c9fab99a86f8b396a9c2dda",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 75.67
+      },
+      "notes": "Side/3-quarter forward strike."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_hit_light.png",
+      "source": "kiko_s_staggered_hit_reaction.png",
+      "sha256": "1cc715710a8ed842df764da425be35f740a6df45fc6a25baa9d747803aab16c8",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 71.34
+      },
+      "notes": "Light hit reaction."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_hit_heavy.png",
+      "source": "kiko_s_heavy_hit_recoil_pose.png",
+      "sha256": "9d4b5b2104f1dd689ee733ea5a38b1bb43ff984d3d6a41c998c0b36dc2005d51",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 71.07
+      },
+      "notes": "Heavy hit reaction."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_dodge.png",
+      "source": "kiko_s_dynamic_shinobi_dodge.png",
+      "sha256": "5a96895e8d9b6fa7d8c37da5b198121e668649546e2ce5016a09a733878b2c09",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 75.7
+      },
+      "notes": "Dodge/evasion pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_exhausted_low_hp_clean.png",
+      "source": "pristine_exhausted_ninja_kiko_sprite.png",
+      "sha256": "b55fbdb3fe55ea090286d5a3e6adca00e3be2519ef8c75034a9c01605614f6cf",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 70.93
+      },
+      "notes": "Clean-clothing low-HP/exhausted pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_knocked_down_recovery_clean.png",
+      "source": "kiko_rising_determined_shinobi_pose.png",
+      "sha256": "cf8e9f568ec4749d9e14752cce45216e1e59630f8ec0cc3047751204b5776bd1",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 59.76
+      },
+      "notes": "Clean-clothing knocked-down/recovery pose; face remains readable for front/general combat use."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_ko_final_clean.png",
+      "source": "collapsed_shinobi_girl_sprite.png",
+      "sha256": "66daf4e690dc4d428da7cbaf254d9cf3d676a97fc4dede156069630a1b8d5467",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 84.44
+      },
+      "notes": "Clean-clothing final KO pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_victory.png",
+      "source": "kiko_s_triumphant_victory_pose.png",
+      "sha256": "c49120b4da54c6dc16deca9d73f2ae79cc9928f2a294472944ae30de5b9d32d1",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 76.51
+      },
+      "notes": "Victory/recovery pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_defensive_guard.png",
+      "source": "kiko_s_defensive_dawn_stance.png",
+      "sha256": "0bc240e86ff262037864801a1c3d39924544cf84e8fae8702558926f0da51a2b",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 73.02
+      },
+      "notes": "Defensive guard pose."
+    },
+    {
+      "asset": "battle_front/kiko_battle_front_throw_motion_no_weapon.png",
+      "source": "dynamic_anime_ninja_in_action.png",
+      "sha256": "766857e50575f29e6613392af871f0e20aa77ab23a06147c2194f69b777f7197",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 71.51
+      },
+      "notes": "Throw/attack motion with no visible weapon."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_idle.png",
+      "source": "rear_view_ninja_fighter_in_combat_stance.png",
+      "sha256": "62e50d533bd47812519a69bb7c0915548413841a633d28f19606d03d9404243b",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 75.45
+      },
+      "notes": "Corrected rear combat idle; sash is a plain wrap from behind and Kiko faces upfield."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_ninjutsu_hand_sign.png",
+      "source": "kiko_s_dynamic_ninja_stance.png",
+      "sha256": "069b20db606422b01db1208822c4f343aca248af69d2d32958642aa7891f9049",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 76.68
+      },
+      "notes": "Corrected rear hand-sign pose; plain rear sash wrap."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_attack_strike.png",
+      "source": "dynamic_rear_view_kiko_attack_pose.png",
+      "sha256": "a531904e50e7240e3ef1b62b2ebf44802012b10aef98a353615ad3af0a096cb6",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 75.71
+      },
+      "notes": "Corrected rear attack; plain rear sash wrap."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_exhausted_low_hp_clean.png",
+      "source": "a_clean_high_resolution_anime_style_illustration_1_batch_1.png",
+      "sha256": "432a0f2cd636ab82cfa7f8b81591135989a6fa27073eee735b46c762fb1f3140",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 69.84
+      },
+      "notes": "Final corrected clean rear low-HP/exhausted pose; plain rear sash wrap; alpha transparency verified."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_knocked_down_clean.png",
+      "source": "a_clean_png_style_anime_illustration_on_a_transpar_2_batch_2.png",
+      "sha256": "aeb847bb6d903b4c5c4b36fbd8643926095b8d9a5f8be0d14b1ae3b58b2007a2",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 59.96
+      },
+      "notes": "Final corrected clean rear knocked-down pose; plain rear sash wrap; alpha transparency verified."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_ko_final_clean.png",
+      "source": "a_clean_png_illustration_on_a_transparent_checkerb_3_batch_3.png",
+      "sha256": "8e0b2f24e0125c96126fd023e3c45f1cd882948ded822c04f0fb809f7f51c854",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 68.71
+      },
+      "notes": "Final corrected clean rear prone KO pose; plain rear sash wrap; alpha transparency verified."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_victory.png",
+      "source": "triumphant_ninja_victory_pose.png",
+      "sha256": "adbff12a99c0804ecdc4fb1645d48f2597a3c2c1ed9a188d1d56b9829b33cb12",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 80.08
+      },
+      "notes": "Corrected rear victory; plain rear sash wrap."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_hit_reaction.png",
+      "source": "approved ChatGPT generation 2026-08-27",
+      "sha256": "4e8279a1abc45befbb74687dae7ed679e76b1fa811c56f06c8bf97f364b73073",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 64.73
+      },
+      "notes": "Approved corrected canonical rear hit reaction; current Kiko design and plain rear sash wrap."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_guard.png",
+      "source": "approved ChatGPT generation 2026-08-27",
+      "sha256": "9ab3783350428524c5f45d1e35a09b5422fdaf1e471a630d064d3c6c67f29a0b",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 69.52
+      },
+      "notes": "Approved canonical rear defensive guard; current Kiko design and plain rear sash wrap."
+    },
+    {
+      "asset": "battle_rear/kiko_battle_rear_dodge.png",
+      "source": "approved ChatGPT generation 2026-08-27",
+      "sha256": "086816ef966e991c5c777669f22065f6b00b0e2c52767923c48503c7bc7cb00e",
+      "size": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 254,
+        "transparent_pixel_pct": 68.33
+      },
+      "notes": "Approved corrected canonical rear dodge; current Kiko design and plain rear sash wrap."
+    },    {
+      "asset": "optional_alternates/kiko_alt_front_exhausted_battle_worn.png",
+      "source": "exhausted_dawn_village_shinobi.png",
+      "sha256": "8be7f1d43772921b8f5b00b7c3610b7a4dadba7efecf379653d84d2640b4caca",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 70.85
+      },
+      "notes": "Damaged/battle-worn exhausted variant."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_front_knocked_down_battle_worn.png",
+      "source": "kiko_rising_from_the_dust.png",
+      "sha256": "37a8084a868555ef2e8cfc8d3056571ecd4c973d00ad2738e0d9923c09538a2e",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 66.6
+      },
+      "notes": "Damaged/battle-worn knocked-down variant."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_front_ko_battle_worn.png",
+      "source": "unconscious_ninja_sprite_cutout.png",
+      "sha256": "8dec16705ac3b8e5ab7c04807b944cffe6007421129f114682931c4d194a76a9",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 84.51
+      },
+      "notes": "Damaged/battle-worn KO variant."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_rear_exhausted_battle_worn.png",
+      "source": "exhausted_shinobi_after_battle.png",
+      "sha256": "2519fc62b0c6251da612d04c8a0ee8799afc61cb5057948b29b425aa418ed7c3",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 73.9
+      },
+      "notes": "Earlier rear battle-worn exhausted variant; not preferred for clean core set."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_rear_knocked_down_battle_worn.png",
+      "source": "copper_haired_shinobi_recovery_pose.png",
+      "sha256": "7538d823ed3dead851d56b9be0e0c22e7b2385c9cc64a0c68301c7fd250175ef",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 67.46
+      },
+      "notes": "Earlier rear recovery variant; not preferred for clean core set."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_rear_ko_battle_worn.png",
+      "source": "defeated_shinobi_girl_sprite.png",
+      "sha256": "60895a0d662ebbe0e7c698693bd564d8a2f7bf4fc175514714522c89bac2459c",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 73.33
+      },
+      "notes": "Earlier rear KO variant; not preferred for clean core set."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_rear_hit_reaction_legacy_sash.png",
+      "source": "kiko_s_dynamic_shinobi_recoil.png",
+      "sha256": "5463095eda49da66b5676b8c79db8fc7ede4cdf9453b932938eb2a91aa5ab8b1",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 71.93
+      },
+      "notes": "Legacy rear hit reaction. Sash tails are visible from behind, so do NOT use as the canonical rear sprite without correction."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_rear_weapon_leap_legacy_sash.png",
+      "source": "kiko_s_dynamic_shinobi_leap.png",
+      "sha256": "2632702303ff8d462534ad496c4246e376dc39f5d86c10d185caee564262f6e3",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 75.04
+      },
+      "notes": "Legacy rear weapon leap. Includes visible kunai and rear sash tails; optional only."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_rear_idle_legacy_sash.png",
+      "source": "dynamic_rear_view_shinobi_stance.png",
+      "sha256": "02886e2d77d7c45fefceb727466492e5cee35482d614fd24eeb76064b2248ada",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 73.38
+      },
+      "notes": "Legacy rear idle with sash tails on the back; superseded by corrected rear idle."
+    },
+    {
+      "asset": "optional_alternates/kiko_alt_rear_hand_sign_legacy_sash.png",
+      "source": "auburn_ninja_hand_seal_stance.png",
+      "sha256": "3401c770153e13c01e21f8e46d94e05062302c25c7bacf62799070baf2151c53",
+      "size": [
+        1086,
+        1448
+      ],
+      "mode": "RGBA",
+      "transparent_background_verified": true,
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_pixel_pct": 76.46
+      },
+      "notes": "Legacy rear hand-sign with sash tails on the back; superseded by corrected rear hand-sign."
+    }
+  ]
+}

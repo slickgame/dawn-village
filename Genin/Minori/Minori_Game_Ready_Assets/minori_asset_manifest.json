@@ -1,0 +1,147 @@
+{
+  "character": "Minori",
+  "asset_count": 35,
+  "assets": [
+    {
+      "asset": "reference/00_minori_master_reference_sheet.png",
+      "source": "00_minori_master_reference_sheet.png"
+    },
+    {
+      "asset": "reference/01_minori_back_view_fullbody.png",
+      "source": "19_minori_back_view_fullbody.png"
+    },
+    {
+      "asset": "reference/02_minori_three_quarter_rear_fullbody.png",
+      "source": "20_minori_three_quarter_rear_fullbody.png"
+    },
+    {
+      "asset": "portraits/minori_portrait_neutral.png",
+      "source": "28_minori_portrait_neutral.png"
+    },
+    {
+      "asset": "portraits/minori_portrait_confident.png",
+      "source": "29_minori_portrait_confident.png"
+    },
+    {
+      "asset": "portraits/minori_portrait_happy.png",
+      "source": "30_minori_portrait_happy.png"
+    },
+    {
+      "asset": "portraits/minori_portrait_focused.png",
+      "source": "31_minori_portrait_focused.png"
+    },
+    {
+      "asset": "portraits/minori_portrait_angry.png",
+      "source": "32_minori_portrait_angry.png"
+    },
+    {
+      "asset": "portraits/minori_portrait_injured.png",
+      "source": "33_minori_portrait_injured.png"
+    },
+    {
+      "asset": "portraits/minori_portrait_exhausted.png",
+      "source": "34_minori_portrait_exhausted.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_relaxed_fullbody.png",
+      "source": "01_minori_front_relaxed_fullbody.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_combat_ready.png",
+      "source": "02_minori_front_combat_ready_pose.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_ninjutsu_hand_sign.png",
+      "source": "03_minori_front_hand_sign_pose.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_recovery_kneel.png",
+      "source": "05_minori_landing_crouch_pose.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_side_profile.png",
+      "source": "06_minori_side_profile_fullbody.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_side_ninjutsu_hand_sign.png",
+      "source": "08_minori_side_hand_sign_pose.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_taijutsu_palm_strike.png",
+      "source": "09_minori_side_palm_strike_pose.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_reaching_strike.png",
+      "source": "04_minori_front_reaching_strike_pose.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_hit_reaction_light.png",
+      "source": "12_minori_hit_reaction_standing.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_hit_reaction_heavy.png",
+      "source": "21_minori_hit_reaction_heavy_clean.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_dodge.png",
+      "source": "14_minori_dodge_midair_pose.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_exhausted_low_hp.png",
+      "source": "25_minori_exhausted_standing_clean.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_knocked_down.png",
+      "source": "26_minori_knocked_down_kneel_clean.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_ko_final.png",
+      "source": "27_minori_ko_prone_clean.png"
+    },
+    {
+      "asset": "battle_front/minori_battle_front_victory_standing.png",
+      "source": "18_minori_victory_pose.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_idle.png",
+      "source": "minori_s_rear_ninja_stance.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_guard.png",
+      "source": "minori_s_rear_guard_stance.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_ninjutsu_hand_sign.png",
+      "source": "minori_s_rear_ninjutsu_stance.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_attack_strike.png",
+      "source": "minori_s_dynamic_rear_attack_pose.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_hit_reaction.png",
+      "source": "minori_s_dynamic_knockback_pose.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_dodge.png",
+      "source": "minori_s_dynamic_rear_dodge.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_exhausted_low_hp.png",
+      "source": "exhausted_minori_rear_view.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_knocked_down.png",
+      "source": "minori_crawling_in_dynamic_rear_view.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_ko_final.png",
+      "source": "minori_s_prone_ko_pose.png"
+    },
+    {
+      "asset": "battle_rear/minori_battle_rear_victory.png",
+      "source": "minori_s_rear_victory_pose.png"
+    }
+  ],
+  "missing": []
+}
