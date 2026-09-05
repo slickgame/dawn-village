@@ -5,10 +5,12 @@ import {
 } from './gameData.js';
 import { generateSquad, makeSeed } from './generator.js';
 import { assignGeninArtSets } from './geninRoster.js';
+import { ensureRunDevelopment, resolveTrainingBlock, getDiscoveryRows } from './training.js';
+import { HomeHub, TrainingPlanScreen, TrainingResultsScreen } from './M2Hub.jsx';
 import BattleArtPreview from './BattleArtPreview.jsx';
 
 const SAVE_KEY = 'dawn-village-m1-save';
-const MILESTONE = 'M1.1';
+const MILESTONE = 'M2A';
 
 function Crest({ size = 36, dark = false }) {
   const stroke = dark ? '#21182e' : '#f3edf7';
@@ -62,9 +64,9 @@ function TitleScreen({ onNew, onContinue, hasSave }) {
     <main className="title-screen shell">
       <div className="title-card">
         <Crest size={72} />
-        <p className="eyebrow">{MILESTONE} · Assignment Polish</p>
+        <p className="eyebrow">{MILESTONE} · Training & Discovery</p>
         <h1>DAWN VILLAGE</h1>
-        <p className="title-copy">You are a newly appointed Jonin of a young hidden village. Define how you fight and mentor, receive three Genin, and live with the squad you are assigned.</p>
+        <p className="title-copy">You are a newly appointed Jonin of a young hidden village. Receive three Genin, train them over time, and learn who they really are through evidence rather than a stat sheet.</p>
         <div className="button-stack">
           <button className="primary big" onClick={onNew}>New Assignment</button>
           <button className="secondary big" onClick={onContinue} disabled={!hasSave}>Continue</button>
@@ -242,6 +244,17 @@ function RatingList({ values, raw = false }) {
   return <div className="rating-list">{Object.entries(values).map(([k,v]) => <div key={k}><span>{k}</span>{raw ? <code>{v}</code> : <strong className={`rating rating-${String(v).replace(/\s/g,'-').toLowerCase()}`}>{v}</strong>}</div>)}</div>;
 }
 
+function DiscoveryList({ student }) {
+  const rows = getDiscoveryRows(student);
+  if (!rows.length) return <p className="muted">No training discoveries yet.</p>;
+  return <div className="discovery-list">{rows.map((row, index) => (
+    <div key={`${row.label}-${index}`}>
+      <span>{row.label}</span>
+      <b className={`discovery-${row.status.toLowerCase()}`}>{row.status}: {row.read}</b>
+    </div>
+  ))}</div>;
+}
+
 function StudentDetail({ student, onClose, dev }) {
   const visual = student.visualProfile || {
     designStatus: 'legacy placeholder',
@@ -254,11 +267,12 @@ function StudentDetail({ student, onClose, dev }) {
     <div className="modal-backdrop" onMouseDown={onClose}>
       <article className="student-detail" onMouseDown={e=>e.stopPropagation()}>
         <button className="modal-close" onClick={onClose}>×</button>
-        <div className="detail-top"><StudentAvatar student={student} large/><div><p className="eyebrow">Genin Record</p><h1>{student.name}</h1><p>{student.age} years old · {student.gender} · {student.rank}</p><div className="chip-row"><span>{student.background}</span><span>Affinity: {student.visible.affinity}</span></div><div className="first-impression compact"><b>First impression</b><span>{getFirstImpression(student)}</span></div></div></div>
+        <div className="detail-top"><StudentAvatar student={student} large/><div><p className="eyebrow">Genin Record</p><h1>{student.name}</h1><p>{student.age} years old · {student.gender} · {student.rank}</p><div className="chip-row"><span>{student.background}</span><span>Affinity: {student.visible.affinity}</span><span>Fatigue: {Math.round(student.development?.fatigue ?? 0)}</span></div><div className="first-impression compact"><b>First impression</b><span>{getFirstImpression(student)}</span></div></div></div>
         <div className="detail-grid">
           <section><h3>Academy Evaluation</h3><p className="academy-quote">“{student.academyRecord}”</p><RatingList values={student.visible.disciplines}/></section>
           <section><h3>Known Attributes</h3><RatingList values={student.visible.attributes}/></section>
           <section><h3>Known Techniques</h3><ul className="tech-list">{student.visible.techniques.map(t=><li key={t}>{t}</li>)}</ul></section>
+          <section><h3>Training Discoveries</h3><DiscoveryList student={student}/></section>
           <section><h3>Background</h3><p>{student.backgroundNote}</p><p className="muted record-note">The Academy record is incomplete by design. Training and missions will confirm or challenge these early impressions.</p></section>
         </div>
         {dev && <section className="dev-panel">
@@ -276,13 +290,13 @@ function StudentDetail({ student, onClose, dev }) {
   );
 }
 
-function SquadScreen({ run, onTitle, onBattlePreview }) {
+function SquadScreen({ run, onBack, onBattlePreview }) {
   const [selected, setSelected] = useState(null);
   const [dev, setDev] = useState(false);
   return (
     <main className="shell squad-page">
-      <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
-      <section className="squad-heading"><div><p className="eyebrow">Active Assignment · {MILESTONE}</p><h1>Squad {run.squadNumber}</h1><p>Three Academy graduates. One Jonin. No known field history.</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
+      <header className="topbar"><button className="ghost" onClick={onBack}>← Hub</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
+      <section className="squad-heading"><div><p className="eyebrow">Active Assignment · {MILESTONE}</p><h1>Squad {run.squadNumber}</h1><p>Day {run.day} · Training Block {run.trainingBlock} · Teamwork {run.teamwork}</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
       <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</span></div></section>
       <div className="squad-actions"><button className="primary" onClick={onBattlePreview}>Open Combat Art Preview</button></div>
       <section className="squad-grid">
@@ -292,10 +306,12 @@ function SquadScreen({ run, onTitle, onBattlePreview }) {
           <div className="card-line"><span>Background</span><b>{student.background}</b></div>
           <div className="card-line"><span>Academy Read</span><b>{getBestAcademyRead(student)}</b></div>
           <div className="card-line"><span>First Impression</span><b>{getFirstImpression(student)}</b></div>
+          <div className="card-line"><span>Fatigue</span><b>{Math.round(student.development?.fatigue ?? 0)} / 100</b></div>
+          <div className="card-line"><span>Discoveries</span><b>{getDiscoveryRows(student).length}</b></div>
           <span className="view-record">View full record →</span>
         </button>)}
       </section>
-      <section className="m1-note"><h3>M1.1 Playtest Target</h3><p>Do the Academy notes and first impressions make these three students feel like distinct people without exposing their hidden builds? Turn <b>DEV ON</b>, open each record, and compare what you initially inferred with the generator truth.</p></section>
+      <section className="m1-note"><h3>M2A Playtest Target</h3><p>Use Training from the Squad Hub for several blocks. Discoveries should feel like observations you earned rather than hidden numbers being dumped on you. DEV INSPECT remains available for comparison.</p></section>
       {selected && <StudentDetail student={selected} onClose={()=>setSelected(null)} dev={dev}/>} 
     </main>
   );
@@ -304,25 +320,81 @@ function SquadScreen({ run, onTitle, onBattlePreview }) {
 export default function App() {
   const existing = loadGame();
   const [screen, setScreen] = useState('title');
-  const [run, setRun] = useState(existing?.run || null);
+  const [run, setRun] = useState(existing?.run ? { ...ensureRunDevelopment(existing.run), version: MILESTONE } : null);
+  const [trainingReport, setTrainingReport] = useState(existing?.report || null);
 
-  const startNew = () => { setRun(null); setScreen('creator'); };
+  const startNew = () => { setRun(null); setTrainingReport(null); setScreen('creator'); };
   const completeCreator = jonin => {
     const seed = makeSeed();
     const squad = assignGeninArtSets(seed, generateSquad(seed));
-    const newRun = { version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, squad, createdAt: new Date().toISOString() };
-    setRun(newRun); setScreen('reveal'); saveGame({screen:'reveal', run:newRun});
+    const newRun = ensureRunDevelopment({
+      version: MILESTONE,
+      seed,
+      squadNumber: Math.floor(Math.random()*90)+10,
+      jonin,
+      squad,
+      createdAt: new Date().toISOString()
+    });
+    setRun(newRun);
+    setScreen('reveal');
+    saveGame({screen:'reveal', run:newRun});
   };
-  const accept = () => { setScreen('squad'); saveGame({screen:'squad', run}); };
+
+  const accept = () => {
+    setScreen('hub');
+    saveGame({screen:'hub', run});
+  };
+
   const continueRun = () => {
     const saved = loadGame();
     if (!saved?.run) return;
-    setRun(saved.run); setScreen(saved.screen || 'squad');
+    const upgraded = { ...ensureRunDevelopment(saved.run), version: MILESTONE };
+    setRun(upgraded);
+    setTrainingReport(saved.report || null);
+    if (saved.screen === 'training-results' && saved.report) setScreen('training-results');
+    else if (saved.screen === 'training') setScreen('training');
+    else if (saved.screen === 'reveal') setScreen('reveal');
+    else setScreen('hub');
+  };
+
+  const openHub = () => {
+    setScreen('hub');
+    saveGame({screen:'hub', run});
+  };
+
+  const openTraining = () => {
+    setScreen('training');
+    saveGame({screen:'training', run});
+  };
+
+  const completeTraining = (plans, squadActivity) => {
+    const resolved = resolveTrainingBlock(run, plans, squadActivity);
+    setRun(resolved.run);
+    setTrainingReport(resolved.report);
+    setScreen('training-results');
+    saveGame({screen:'training-results', run:resolved.run, report:resolved.report});
+  };
+
+  const finishTrainingResults = () => {
+    setTrainingReport(null);
+    setScreen('hub');
+    saveGame({screen:'hub', run});
   };
 
   if (screen === 'creator') return <JoninCreator onComplete={completeCreator} onBack={()=>setScreen('title')}/>;
   if (screen === 'reveal' && run) return <Reveal run={run} onAccept={accept}/>;
-  if (screen === 'battle-preview' && run) return <BattleArtPreview run={run} onBack={()=>setScreen('squad')}/>;
-  if (screen === 'squad' && run) return <SquadScreen run={run} onTitle={()=>setScreen('title')} onBattlePreview={()=>setScreen('battle-preview')}/>;
+  if (screen === 'training' && run) return <TrainingPlanScreen run={run} onBack={openHub} onComplete={completeTraining}/>;
+  if (screen === 'training-results' && run && trainingReport) return <TrainingResultsScreen run={run} report={trainingReport} onContinue={finishTrainingResults}/>;
+  if (screen === 'battle-preview' && run) return <BattleArtPreview run={run} onBack={openHub}/>;
+  if (screen === 'squad' && run) return <SquadScreen run={run} onBack={openHub} onBattlePreview={()=>setScreen('battle-preview')}/>;
+  if (screen === 'hub' && run) return (
+    <HomeHub
+      run={run}
+      onTraining={openTraining}
+      onSquad={()=>setScreen('squad')}
+      onBattlePreview={()=>setScreen('battle-preview')}
+      onTitle={()=>setScreen('title')}
+    />
+  );
   return <TitleScreen onNew={startNew} onContinue={continueRun} hasSave={!!existing?.run || !!loadGame()?.run}/>;
 }
