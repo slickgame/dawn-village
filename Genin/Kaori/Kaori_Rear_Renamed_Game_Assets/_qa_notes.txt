@@ -20,3 +20,5 @@ Important game-use notes:
    exhausted alternative is already included as kaori_battle_rear_exhausted_clean_alt.png.
 4. kaori_battle_rear_ko_final.png and kaori_battle_rear_hit_reaction.png are suitable as primary rear
    state assets from a pose/content standpoint.
+
+5. Canonical rear straight-punch attack added 2026-09-05 as kaori_battle_rear_attack_strike.png.

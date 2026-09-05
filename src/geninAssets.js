@@ -25,7 +25,7 @@ const GENIN_ASSET_REGISTRY = {
       },
       rear: {
         idle: '/Kaori/Kaori_Rear_Renamed_Game_Assets/kaori_battle_rear_combat_idle_clean.png',
-        attack: null,
+        attack: '/Kaori/Kaori_Rear_Renamed_Game_Assets/kaori_battle_rear_attack_strike.png',
         dodge: '/Kaori/Kaori_Rear_Renamed_Game_Assets/kaori_battle_rear_dodge.png',
         guard: '/Kaori/Kaori_Rear_Renamed_Game_Assets/kaori_battle_rear_guard.png',
         handSign: '/Kaori/Kaori_Rear_Renamed_Game_Assets/kaori_battle_rear_jutsu_hand_sign.png',
