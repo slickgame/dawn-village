@@ -1065,3 +1065,294 @@
 .m2-menu-button {
   background-size: var(--m2-art-size, 100% auto), 100% 100%;
 }
+
+
+/* M2A visual polish: layered translucency + in-frame text alignment.
+   Keep the approved PNGs intact; opacity is controlled in CSS only. */
+.m2-art-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: none;
+  background-color: var(--m2-surface, rgba(18, 20, 29, .84));
+}
+
+.m2-art-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--panel-art);
+  background-repeat: no-repeat;
+  background-position: var(--m2-art-position, center);
+  background-size: var(--m2-art-size, contain);
+  opacity: var(--m2-art-opacity, .92);
+}
+
+.m2-art-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Preserve direct button text above the decorative ::before layer. */
+button.m2-art-panel {
+  z-index: 0;
+}
+
+/* Let more of the village environment show through broad structural panels. */
+.m2-home-header {
+  --m2-surface: rgba(18, 20, 29, .80);
+  --m2-art-opacity: .90;
+}
+
+.m2-mentor-panel {
+  --m2-surface: rgba(19, 21, 30, .76);
+  --m2-art-opacity: .86;
+}
+
+.m2-overview {
+  --m2-surface: rgba(19, 21, 30, .74);
+  --m2-art-opacity: .86;
+}
+
+.m2-directive {
+  --m2-surface: rgba(19, 21, 30, .72);
+  --m2-art-opacity: .84;
+}
+
+.m2-status-strip {
+  --m2-surface: rgba(18, 20, 28, .66);
+  --m2-art-opacity: .78;
+}
+
+.m2-right-menu {
+  --m2-surface: rgba(17, 19, 27, .68);
+  --m2-art-opacity: .76;
+}
+
+.m2-resource-cluster {
+  --m2-surface: rgba(17, 19, 27, .88);
+  --m2-art-opacity: .94;
+}
+
+.m2-genin-card {
+  --m2-surface: rgba(17, 19, 27, .91);
+  --m2-art-opacity: .97;
+}
+
+.m2-menu-button {
+  --m2-surface: rgba(19, 20, 27, .88);
+  --m2-art-opacity: .95;
+}
+
+.m2-village-map {
+  --m2-surface: rgba(17, 19, 27, .60);
+  --m2-art-opacity: .78;
+}
+
+/* Remove the earlier opaque overrides now that each panel has a tuned surface alpha. */
+.m2-home-header,
+.m2-mentor-panel,
+.m2-overview,
+.m2-directive,
+.m2-right-menu,
+.m2-genin-card {
+  background-color: var(--m2-surface);
+}
+
+@media (min-width: 1051px) {
+  /* Header text sits inside the intended left title area. */
+  .m2-brand {
+    padding-left: 30px;
+  }
+
+  .m2-brand strong {
+    font-size: 1.28rem;
+    line-height: 1.05;
+  }
+
+  .m2-brand span {
+    font-size: .58rem;
+    line-height: 1.1;
+  }
+
+  /* Mentor copy belongs in the readable left-center field, clear of ornament. */
+  .m2-mentor-panel {
+    padding-left: 26px;
+  }
+
+  .m2-mentor-panel > div:last-child {
+    margin-left: 4px;
+    max-width: 560px;
+  }
+
+  .m2-mentor-panel h2 {
+    font-size: 1.18rem;
+    line-height: 1.05;
+  }
+
+  .m2-mentor-panel p {
+    max-width: 520px;
+    font-size: .72rem;
+    line-height: 1.25;
+  }
+
+  /* Genin labels: keep names and status rows centered in the carved sockets. */
+  .m2-genin-card-copy {
+    width: min(88%, 245px);
+    align-self: start;
+    display: grid;
+    justify-items: center;
+  }
+
+  .m2-genin-card-copy .m2-kicker {
+    font-size: .53rem;
+    line-height: 1;
+  }
+
+  .m2-genin-card-copy h3 {
+    width: 100%;
+    margin: 1px 0 2px;
+    font-size: .92rem;
+    line-height: 1.05;
+    text-align: center;
+  }
+
+  .m2-genin-card-copy p {
+    width: 100%;
+    margin: 0 0 4px;
+    font-size: .56rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .m2-card-stats {
+    width: 100%;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    font-size: .52rem;
+    line-height: 1;
+  }
+
+  /* Overview labels now sit in the five visible ornamental lanes. */
+  .m2-overview {
+    padding-left: 88px;
+    padding-right: 76px;
+  }
+
+  .m2-section-title {
+    margin-left: -66px;
+    margin-right: -54px;
+    margin-bottom: 5px;
+  }
+
+  .m2-section-title span {
+    font-size: .96rem;
+  }
+
+  .m2-section-title small {
+    font-size: .49rem;
+  }
+
+  .m2-overview-grid {
+    align-items: center;
+  }
+
+  .m2-overview-grid > div {
+    min-height: 36px;
+    align-content: center;
+  }
+
+  .m2-overview-grid span {
+    font-size: .50rem;
+    line-height: 1;
+  }
+
+  .m2-overview-grid strong {
+    margin-top: 2px;
+    font-size: .94rem;
+    line-height: 1;
+  }
+
+  /* Directive content is inset from the ornamental corner and lower border. */
+  .m2-directive {
+    padding-left: 24px;
+    padding-right: 22px;
+  }
+
+  .m2-directive > div:first-child {
+    padding-left: 2px;
+    max-width: 650px;
+  }
+
+  .m2-directive .m2-kicker {
+    font-size: .52rem;
+  }
+
+  .m2-directive h2 {
+    font-size: 1.12rem;
+    line-height: 1.04;
+    margin: 2px 0 3px;
+  }
+
+  .m2-directive p {
+    font-size: .63rem;
+    line-height: 1.25;
+    max-width: 630px;
+  }
+
+  .m2-directive .m2-primary-action {
+    min-width: 108px;
+    text-align: center;
+    margin-right: 2px;
+  }
+
+  /* Command menu: vertically center labels within the illustrated button cavities. */
+  .m2-menu-button {
+    display: grid;
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-items: start;
+    gap: 1px;
+    padding: 5px 16px 5px 18px;
+  }
+
+  .m2-menu-button strong {
+    margin: 0;
+    font-size: .80rem;
+    line-height: 1.05;
+  }
+
+  .m2-menu-button span {
+    margin: 0;
+    font-size: .50rem;
+    line-height: 1.05;
+  }
+
+  .m2-right-menu-title {
+    padding-left: 4px;
+  }
+
+  .m2-right-menu-title span {
+    font-size: .52rem;
+  }
+
+  .m2-right-menu-title b {
+    font-size: .98rem;
+  }
+
+  /* A little more background breathing room without changing the one-screen grid. */
+  .m2-home-layout {
+    gap: 14px;
+  }
+
+  .m2-home-main {
+    gap: 9px;
+  }
+
+  .m2-genin-row {
+    gap: 14px;
+  }
+}
