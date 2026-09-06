@@ -28,10 +28,10 @@ function CrestMark({ size = 34 }) {
   );
 }
 
-function JoninPortrait() {
+function JoninPortrait(props) {
   const portrait = getPlayerJoninPortrait();
   return (
-    <div className="m2-jonin-portrait" aria-label="Jonin mentor portrait">
+    <div className="m2-jonin-portrait" aria-label="Jonin mentor portrait" {...props}>
       {portrait ? <img src={portrait} alt="" draggable="false" /> : null}
     </div>
   );
@@ -73,7 +73,8 @@ const HUB_EDITOR_TARGETS = [
   ['squadTitle', 'Squad title'],
   ['resources', 'Day / Teamwork / Intel'],
   ['titleButton', 'Title button'],
-  ['mentor', 'Jonin Mentor'],
+  ['mentor', 'Jonin Mentor group'],
+  ['mentorPortrait', 'Jonin portrait'],
   ['geninRow', 'All Genin cards'],
   ['geninName0', 'Genin 1 name'],
   ['geninName1', 'Genin 2 name'],
@@ -81,16 +82,43 @@ const HUB_EDITOR_TARGETS = [
   ['affinity0', 'Genin 1 affinity'],
   ['affinity1', 'Genin 2 affinity'],
   ['affinity2', 'Genin 3 affinity'],
-  ['commandTitle', 'Command Menu heading'],
-  ['menu-training', 'Training menu text'],
-  ['menu-squad', 'Squad Records menu text'],
-  ['menu-missions', 'Mission Board menu text'],
-  ['menu-bingo', 'Bingo Book menu text'],
-  ['menu-relationships', 'Relationships menu text'],
-  ['menu-equipment', 'Equipment menu text'],
+  ['commandTitle', 'Command Menu heading group'],
+  ['commandKicker', 'Command · Dawn Village'],
+  ['commandHeading', 'Command · Command Menu'],
+  ['menu-training', 'Training menu group'],
+  ['menu-training-label', 'Training label'],
+  ['menu-training-sub', 'Training subtext'],
+  ['menu-squad', 'Squad Records menu group'],
+  ['menu-squad-label', 'Squad Records label'],
+  ['menu-squad-sub', 'Squad Records subtext'],
+  ['menu-missions', 'Mission Board menu group'],
+  ['menu-missions-label', 'Mission Board label'],
+  ['menu-missions-sub', 'Mission Board subtext'],
+  ['menu-bingo', 'Bingo Book menu group'],
+  ['menu-bingo-label', 'Bingo Book label'],
+  ['menu-bingo-sub', 'Bingo Book subtext'],
+  ['menu-relationships', 'Relationships menu group'],
+  ['menu-relationships-label', 'Relationships label'],
+  ['menu-relationships-sub', 'Relationships subtext'],
+  ['menu-equipment', 'Equipment menu group'],
+  ['menu-equipment-label', 'Equipment label'],
+  ['menu-equipment-sub', 'Equipment subtext'],
   ['overviewTitle', 'Squad Overview title'],
-  ['overviewStats', 'Squad Overview stats'],
-  ['directiveCopy', 'Current Directive copy'],
+  ['overviewStats', 'Squad Overview stats group'],
+  ['overviewDayLabel', 'Overview · Day label'],
+  ['overviewDayValue', 'Overview · Day number'],
+  ['overviewTrainingLabel', 'Overview · Training Blocks label'],
+  ['overviewTrainingValue', 'Overview · Training Blocks number'],
+  ['overviewTeamworkLabel', 'Overview · Teamwork label'],
+  ['overviewTeamworkValue', 'Overview · Teamwork number'],
+  ['overviewFatigueLabel', 'Overview · Avg. Fatigue label'],
+  ['overviewFatigueValue', 'Overview · Avg. Fatigue number'],
+  ['overviewDiscoveriesLabel', 'Overview · Discoveries label'],
+  ['overviewDiscoveriesValue', 'Overview · Discoveries number'],
+  ['directiveCopy', 'Current Directive group'],
+  ['directiveKicker', 'Directive · Current Directive'],
+  ['directiveTitle', 'Directive · Main title'],
+  ['directiveBody', 'Directive · Description'],
   ['planTraining', 'Plan Training button'],
   ['devCombat', 'DEV Combat Test button']
 ];
@@ -101,6 +129,7 @@ function makeDefaultHubLayout() {
     resources: { x: 17.85649126710424, y: -5.952163755701413, scale: 1 },
     titleButton: { x: 40.67311899729299, y: -1.9840545852338043, scale: 1 },
     mentor: { x: -33.72892794897467, y: 142.85193013683391, scale: 1 },
+    mentorPortrait: { x: 0, y: 0, scale: 1 },
     geninRow: { x: 0, y: 0, scale: 1 },
     geninName0: { x: -3, y: 20, scale: 1 },
     geninName1: { x: -3, y: 20, scale: 1 },
@@ -109,15 +138,42 @@ function makeDefaultHubLayout() {
     affinity1: { x: 4, y: 7, scale: 1 },
     affinity2: { x: 4, y: 7, scale: 1 },
     commandTitle: { x: 0, y: 0, scale: 1 },
+    commandKicker: { x: 0, y: 0, scale: 1 },
+    commandHeading: { x: 0, y: 0, scale: 1 },
     'menu-training': { x: 52, y: 0, scale: 1 },
+    'menu-training-label': { x: 0, y: 0, scale: 1 },
+    'menu-training-sub': { x: 0, y: 0, scale: 1 },
     'menu-squad': { x: 52, y: -1.9840545852338043, scale: 1 },
+    'menu-squad-label': { x: 0, y: 0, scale: 1 },
+    'menu-squad-sub': { x: 0, y: 0, scale: 1 },
     'menu-missions': { x: 52, y: -4, scale: 1 },
+    'menu-missions-label': { x: 0, y: 0, scale: 1 },
+    'menu-missions-sub': { x: 0, y: 0, scale: 1 },
     'menu-bingo': { x: 52, y: -5.952163755701413, scale: 1 },
+    'menu-bingo-label': { x: 0, y: 0, scale: 1 },
+    'menu-bingo-sub': { x: 0, y: 0, scale: 1 },
     'menu-relationships': { x: 52, y: -10, scale: 1 },
+    'menu-relationships-label': { x: 0, y: 0, scale: 1 },
+    'menu-relationships-sub': { x: 0, y: 0, scale: 1 },
     'menu-equipment': { x: 52, y: -14.9, scale: 1 },
+    'menu-equipment-label': { x: 0, y: 0, scale: 1 },
+    'menu-equipment-sub': { x: 0, y: 0, scale: 1 },
     overviewTitle: { x: 9.920272926169021, y: 12.896354804019728, scale: 1.16 },
     overviewStats: { x: -13.88838209663663, y: 12.896354804019728, scale: 1.08 },
+    overviewDayLabel: { x: 0, y: 0, scale: 1 },
+    overviewDayValue: { x: 0, y: 0, scale: 1 },
+    overviewTrainingLabel: { x: 0, y: 0, scale: 1 },
+    overviewTrainingValue: { x: 0, y: 0, scale: 1 },
+    overviewTeamworkLabel: { x: 0, y: 0, scale: 1 },
+    overviewTeamworkValue: { x: 0, y: 0, scale: 1 },
+    overviewFatigueLabel: { x: 0, y: 0, scale: 1 },
+    overviewFatigueValue: { x: 0, y: 0, scale: 1 },
+    overviewDiscoveriesLabel: { x: 0, y: 0, scale: 1 },
+    overviewDiscoveriesValue: { x: 0, y: 0, scale: 1 },
     directiveCopy: { x: 0, y: 6, scale: 1 },
+    directiveKicker: { x: 0, y: 0, scale: 1 },
+    directiveTitle: { x: 0, y: 0, scale: 1 },
+    directiveBody: { x: 0, y: 0, scale: 1 },
     planTraining: { x: 42.657173582526795, y: 7.936218340935217, scale: 1 },
     devCombat: { x: 0, y: 0, scale: 1 }
   };
@@ -426,7 +482,11 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
           data-layout-label="Jonin Mentor"
           style={layoutStyle('mentor')}
         >
-          <JoninPortrait />
+          <JoninPortrait
+            data-layout-key="mentorPortrait"
+            data-layout-label="Jonin portrait"
+            style={layoutStyle('mentorPortrait')}
+          />
           <span className="m2-kicker">JONIN MENTOR</span>
           <h2>{run.jonin.name?.trim() || 'Unnamed Jonin'}</h2>
           <p>{run.jonin.primary} · {run.jonin.specialty}</p>
@@ -490,8 +550,20 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
             data-layout-label="Command Menu heading"
             style={layoutStyle('commandTitle')}
           >
-            <span>DAWN VILLAGE</span>
-            <strong>COMMAND MENU</strong>
+            <span
+              data-layout-key="commandKicker"
+              data-layout-label="Command · Dawn Village"
+              style={layoutStyle('commandKicker')}
+            >
+              DAWN VILLAGE
+            </span>
+            <strong
+              data-layout-key="commandHeading"
+              data-layout-label="Command · Command Menu"
+              style={layoutStyle('commandHeading')}
+            >
+              COMMAND MENU
+            </strong>
           </div>
           <div className="m2-v2-menu-list">
             {HUB_MENU.map(item => (
@@ -505,8 +577,20 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
                 data-layout-label={item.label}
                 style={layoutStyle(`menu-${item.id}`)}
               >
-                <strong>{item.label}</strong>
-                <span>{item.sub}</span>
+                <strong
+                  data-layout-key={`menu-${item.id}-label`}
+                  data-layout-label={`${item.label} label`}
+                  style={layoutStyle(`menu-${item.id}-label`)}
+                >
+                  {item.label}
+                </strong>
+                <span
+                  data-layout-key={`menu-${item.id}-sub`}
+                  data-layout-label={`${item.label} subtext`}
+                  style={layoutStyle(`menu-${item.id}-sub`)}
+                >
+                  {item.sub}
+                </span>
               </button>
             ))}
           </div>
@@ -525,11 +609,26 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
             data-layout-label="Squad Overview stats"
             style={layoutStyle('overviewStats')}
           >
-            <span>Day <b>{run.day}</b></span>
-            <span>Training Blocks <b>{run.trainingBlock}</b></span>
-            <span>Teamwork <b>{run.teamwork}</b></span>
-            <span>Avg. Fatigue <b>{fatigue}</b></span>
-            <span>Discoveries <b>{discoveries}</b></span>
+            <div className="m2-v2-overview-stat">
+              <span data-layout-key="overviewDayLabel" data-layout-label="Overview · Day label" style={layoutStyle('overviewDayLabel')}>Day</span>
+              <b data-layout-key="overviewDayValue" data-layout-label="Overview · Day number" style={layoutStyle('overviewDayValue')}>{run.day}</b>
+            </div>
+            <div className="m2-v2-overview-stat">
+              <span data-layout-key="overviewTrainingLabel" data-layout-label="Overview · Training Blocks label" style={layoutStyle('overviewTrainingLabel')}>Training Blocks</span>
+              <b data-layout-key="overviewTrainingValue" data-layout-label="Overview · Training Blocks number" style={layoutStyle('overviewTrainingValue')}>{run.trainingBlock}</b>
+            </div>
+            <div className="m2-v2-overview-stat">
+              <span data-layout-key="overviewTeamworkLabel" data-layout-label="Overview · Teamwork label" style={layoutStyle('overviewTeamworkLabel')}>Teamwork</span>
+              <b data-layout-key="overviewTeamworkValue" data-layout-label="Overview · Teamwork number" style={layoutStyle('overviewTeamworkValue')}>{run.teamwork}</b>
+            </div>
+            <div className="m2-v2-overview-stat">
+              <span data-layout-key="overviewFatigueLabel" data-layout-label="Overview · Avg. Fatigue label" style={layoutStyle('overviewFatigueLabel')}>Avg. Fatigue</span>
+              <b data-layout-key="overviewFatigueValue" data-layout-label="Overview · Avg. Fatigue number" style={layoutStyle('overviewFatigueValue')}>{fatigue}</b>
+            </div>
+            <div className="m2-v2-overview-stat">
+              <span data-layout-key="overviewDiscoveriesLabel" data-layout-label="Overview · Discoveries label" style={layoutStyle('overviewDiscoveriesLabel')}>Discoveries</span>
+              <b data-layout-key="overviewDiscoveriesValue" data-layout-label="Overview · Discoveries number" style={layoutStyle('overviewDiscoveriesValue')}>{discoveries}</b>
+            </div>
           </div>
         </section>
 
@@ -539,9 +638,28 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
             data-layout-label="Current Directive copy"
             style={layoutStyle('directiveCopy')}
           >
-            <span className="m2-kicker">{currentDirective.kicker}</span>
-            <h2>{currentDirective.title}</h2>
-            <p>{currentDirective.body}</p>
+            <span
+              className="m2-kicker"
+              data-layout-key="directiveKicker"
+              data-layout-label="Directive · Current Directive"
+              style={layoutStyle('directiveKicker')}
+            >
+              {currentDirective.kicker}
+            </span>
+            <h2
+              data-layout-key="directiveTitle"
+              data-layout-label="Directive · Main title"
+              style={layoutStyle('directiveTitle')}
+            >
+              {currentDirective.title}
+            </h2>
+            <p
+              data-layout-key="directiveBody"
+              data-layout-label="Directive · Description"
+              style={layoutStyle('directiveBody')}
+            >
+              {currentDirective.body}
+            </p>
           </div>
           <button
             type="button"
