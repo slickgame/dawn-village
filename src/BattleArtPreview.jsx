@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getGeninAssets, getGeninBattleAsset, getGeninPortrait } from './geninAssets.js';
+import { getJoninBattleAsset, getJoninExactRearAsset, getJoninPortrait } from './joninAssets.js';
 import './battlePreview.css';
 
 const ITEMS = [
@@ -8,6 +9,7 @@ const ITEMS = [
 ];
 
 const REAR_QA_GENIN = [
+  { id: 'jonin', label: 'Player Jonin' },
   { id: 'kaori', label: 'Kaori' },
   { id: 'toma', label: 'Toma' },
   { id: 'minori', label: 'Minori' },
@@ -36,7 +38,7 @@ const cloneStats = stats => Object.fromEntries(Object.entries(stats).map(([id, v
 
 function makeAllies(run) {
   return [
-    { id: 'jonin-player', faction: 'ally', type: 'jonin', name: 'Jonin (You)', shortName: 'Jonin', rank: 'Jonin' },
+    { id: 'jonin-player', faction: 'ally', type: 'jonin', name: run.jonin.name?.trim() || 'Jonin (You)', shortName: (run.jonin.name?.trim() || 'Jonin').split(/\s+/)[0], rank: 'Jonin' },
     ...run.squad.map(student => ({
       id: student.id,
       faction: 'ally',
@@ -115,6 +117,7 @@ function GeninFigure({ unit, stats, state, active, targetable, selected, onClick
 }
 
 function JoninFigure({ unit, stats, state, active, targetable, selected, onClick }) {
+  const art = getJoninBattleAsset('rear', state);
   return (
     <button
       type="button"
@@ -123,10 +126,9 @@ function JoninFigure({ unit, stats, state, active, targetable, selected, onClick
       disabled={stats.hp <= 0}
     >
       <div className="combat-jonin-art">
-        <div className="combat-jonin-head"><div className="combat-jonin-band" /></div>
-        <div className="combat-jonin-body" />
+        {art ? <img src={art} alt="" draggable="false" /> : <div className="combat-no-art">ART PENDING</div>}
       </div>
-      <div className="combat-nameplate"><strong>Jonin</strong><span>Squad Leader</span></div>
+      <div className="combat-nameplate"><strong>{unit.shortName}</strong><span>Jonin · Squad Leader</span></div>
     </button>
   );
 }
@@ -150,7 +152,9 @@ function EnemyFigure({ unit, stats, state, active, targetable, selected, onClick
 function RearQaFigure({ artSetId, state }) {
   const character = REAR_QA_GENIN.find(entry => entry.id === artSetId);
   const stateLabel = REAR_QA_STATES.find(entry => entry.id === state)?.label || state;
-  const art = getGeninAssets(artSetId)?.battle?.rear?.[state] || null;
+  const art = artSetId === 'jonin'
+    ? getJoninExactRearAsset(state)
+    : getGeninAssets(artSetId)?.battle?.rear?.[state] || null;
 
   return (
     <div className="combat-ally genin rear-qa-figure">
@@ -168,11 +172,8 @@ function RearQaFigure({ artSetId, state }) {
 function ActivePortrait({ unit }) {
   if (!unit) return <div className="active-portrait"><span>—</span></div>;
   if (unit.type === 'jonin') {
-    return (
-      <div className="active-portrait jonin-portrait">
-        <div className="portrait-jonin-head"><div /></div><div className="portrait-jonin-body" />
-      </div>
-    );
+    const portrait = getJoninPortrait();
+    return <div className="active-portrait jonin-portrait">{portrait ? <img src={portrait} alt="" draggable="false" /> : <span>?</span>}</div>;
   }
   const portrait = getGeninPortrait(unit.student.visualProfile?.artSetId, 'focused');
   return <div className="active-portrait">{portrait ? <img src={portrait} alt="" draggable="false" /> : <span>?</span>}</div>;
@@ -206,7 +207,7 @@ export default function BattleArtPreview({ run, onBack }) {
   ]);
   const [outcome, setOutcome] = useState(null);
   const [rearQaOpen, setRearQaOpen] = useState(false);
-  const [rearQaArtSetId, setRearQaArtSetId] = useState('kaori');
+  const [rearQaArtSetId, setRearQaArtSetId] = useState('jonin');
   const [rearQaState, setRearQaState] = useState('idle');
 
   const active = unitById[turnOrder[turnIndex]];
@@ -348,7 +349,7 @@ export default function BattleArtPreview({ run, onBack }) {
   const item = ITEMS.find(entry => entry.id === itemId);
   const canTargetEnemy = playerTurn && !busy && (command === 'attack' || (command === 'jutsu' && technique));
   const canTargetAlly = playerTurn && !busy && command === 'item' && itemId;
-  const rearQaAssetPath = getGeninAssets(rearQaArtSetId)?.battle?.rear?.[rearQaState] || null;
+  const rearQaAssetPath = rearQaArtSetId === 'jonin' ? getJoninExactRearAsset(rearQaState) : getGeninAssets(rearQaArtSetId)?.battle?.rear?.[rearQaState] || null;
 
   return (
     <main className="shell combat-page">
@@ -393,7 +394,7 @@ export default function BattleArtPreview({ run, onBack }) {
         <div className="rear-qa-header">
           <div>
             <p className="combat-panel-label">DEV · REAR ART QA</p>
-            <strong>{rearQaOpen ? 'Inspect one Genin at battle scale.' : 'Rear-pose inspection controls'}</strong>
+            <strong>{rearQaOpen ? 'Inspect one shinobi at battle scale.' : 'Rear-pose inspection controls'}</strong>
             <span>QA mode reads the exact rear mapping with no idle or front fallback.</span>
           </div>
           <button type="button" onClick={() => setRearQaOpen(value => !value)}>
