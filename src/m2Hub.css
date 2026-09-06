@@ -2119,3 +2119,84 @@ button.m2-art-panel {
     max-height: none;
   }
 }
+
+
+/* M2A final Hub readability pass */
+.m2-v2-mentor {
+  left: 3.7%;
+  width: 14.4%;
+  padding-left: 5.5%;
+  padding-right: 5.5%;
+}
+
+.m2-v2-mentor .m2-kicker {
+  font-size: clamp(8px, .53vw, 11px);
+  letter-spacing: .13em;
+}
+
+.m2-v2-mentor h2 {
+  margin: 4.5% 0 7%;
+  font-size: clamp(14px, 1.05vw, 22px);
+}
+
+.m2-v2-mentor p {
+  width: 100%;
+  margin: 1.2% 0;
+  font-size: clamp(8px, .52vw, 10px);
+  line-height: 1.22;
+  white-space: nowrap;
+}
+
+.m2-v2-resources span {
+  font-size: clamp(8px, .54vw, 11px);
+}
+
+.m2-v2-resources b {
+  font-size: clamp(14px, 1.05vw, 22px);
+}
+
+.m2-v2-genin-copy p {
+  font-size: clamp(7px, .47vw, 10px);
+}
+
+.m2-v2-card-stats {
+  margin-top: 3.6%;
+  font-size: clamp(7px, .45vw, 9px);
+}
+
+.m2-v2-insight-list > div.empty i,
+.m2-v2-insight-list > div.empty span {
+  visibility: hidden;
+}
+
+.m2-v2-insight-list > div.filled {
+  font-size: clamp(7px, .44vw, 9px);
+}
+
+.m2-v2-menu-list button strong {
+  font-size: clamp(10px, .74vw, 15px);
+}
+
+.m2-v2-menu-list button span {
+  font-size: clamp(7px, .44vw, 9px);
+}
+
+.m2-v2-menu-list button.locked {
+  opacity: .52;
+}
+
+.m2-v2-menu-list button:not(.locked) strong {
+  color: #f4e4c7;
+}
+
+.m2-v2-menu-list button:not(.locked) span {
+  color: #d2c2a7;
+}
+
+.m2-v2-command-title span {
+  font-size: clamp(7px, .46vw, 10px);
+}
+
+.m2-v2-command-title strong {
+  font-size: clamp(13px, .98vw, 20px);
+}
