@@ -1070,6 +1070,89 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
 }
 
 export function TrainingResultsScreen({ run, report, onContinue }) {
+  const dayReports = report.dayReports?.length
+    ? report.dayReports
+    : [{ day: report.completedDay, squadActivity: report.squadActivity, squadNote: report.squadNote, results: report.results || [] }];
+
+  return (
+    <main className="m2-results-page">
+      <header className="m2-results-header">
+        <CrestMark size={46} />
+        <div><span>TRAINING REPORT</span><h1>Five Days Later</h1></div>
+      </header>
+
+      <section className="m2-results-summary">
+        <span>Completed Day {report.completedDay}</span>
+        <b>{report.squadActivity || 'Five-Day Development Plan'}</b>
+        <p>{report.squadNote || 'The squad completed the planned development block.'}</p>
+      </section>
+
+      <div className="m2-results-days">
+        {dayReports.map((dayReport, dayIndex) => (
+          <section key={dayIndex} className="m2-results-day">
+            <header>
+              <div>
+                <span className="m2-kicker">DAY {dayIndex + 1}</span>
+                <h2>{dayReport.squadActivity || 'Individual Training'}</h2>
+              </div>
+              <b>Calendar Day {dayReport.day ?? (report.completedDay - 5 + dayIndex)}</b>
+            </header>
+
+            {dayReport.results?.length ? (
+              <div className="m2-results-grid">
+                {dayReport.results.map((result, resultIndex) => {
+                  const student = run.squad.find(entry => entry.id === result.studentId);
+                  if (!student) return null;
+                  const growthLabels = (result.focusGains || []).map(gain => gain.key);
+                  return (
+                    <article key={`${result.studentId}-${dayIndex}-${resultIndex}`} className="m2-result-card">
+                      <StudentPortrait student={student} expression={result.discoveries.length ? 'confident' : 'focused'} />
+                      <div>
+                        <span className="m2-kicker">{result.activity}</span>
+                        <h2>{student.name}</h2>
+                        <p>{result.narrative}</p>
+                        <div className="m2-result-meta">
+                          <span>{result.method || 'Solo'} · {result.intensity || 'Standard'}</span>
+                          <b>Fatigue {result.fatigue}/100 · {result.fatigueState || ''}</b>
+                        </div>
+                        {growthLabels.length > 0 && (
+                          <div className="m2-result-growth">
+                            <span>Development</span>
+                            <strong>{growthLabels.join(' · ')} ↑</strong>
+                          </div>
+                        )}
+                        {result.injury && <div className="m2-result-injury">⚠ {result.injury}</div>}
+                        {result.discoveries.length > 0 && (
+                          <div className="m2-result-discoveries">
+                            {result.discoveries.map((discovery, index) => (
+                              <div key={`${discovery.key}-${index}`}>
+                                <span>{discovery.label}</span>
+                                <strong>{discovery.status}: {discovery.read}</strong>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="m2-result-squad-note">
+                <strong>{dayReport.squadActivity}</strong>
+                <span>{dayReport.squadNote || 'The squad trained together for the full development block.'}</span>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <button type="button" className="m2-primary-action m2-results-continue" onClick={onContinue}>
+        Return to Squad Hub
+      </button>
+    </main>
+  );
+}) {
   return (
     <main className="m2-results-page">
       <header className="m2-results-header">
