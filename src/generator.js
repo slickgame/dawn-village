@@ -272,7 +272,7 @@ function applyBackgroundBias(background, attributes, growth, disciplines, specia
       nudge(growth, 'Perception', int(rng, 3, 8));
       break;
     case 'Shinobi Family':
-      nudge(specialty, 'Stealth & Infiltration', int(rng, 3, 8));
+      nudge(specialty, pick(rng, Object.keys(specialty)), int(rng, 3, 8));
       Object.keys(disciplines).forEach(key => nudge(disciplines, key, int(rng, 0, 3)));
       break;
     case 'Founding Family':
@@ -284,7 +284,6 @@ function applyBackgroundBias(background, attributes, growth, disciplines, specia
       break;
     case 'Merchant Family':
       nudge(growth, 'Perception', int(rng, 2, 6));
-      nudge(specialty, 'Stealth & Infiltration', int(rng, 2, 6));
       break;
     default:
       break;
