@@ -1016,6 +1016,8 @@ const TRAINING_LAYOUT_TARGETS = [
   ['dayHeadingKicker', 'Selected day · Label'],
   ['dayHeadingTitle', 'Selected day · Title'],
   ['validationBadge', 'Plan validity badge'],
+  ['trainingGrid', 'Training content grid'],
+  ['trainingStudents', 'All Genin training cards'],
   ...Array.from({ length: 3 }, (_, index) => [`studentCard${index}`, `Genin ${index + 1} card`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentPortrait${index}`, `Genin ${index + 1} portrait`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentIdentity${index}`, `Genin ${index + 1} identity`]),
@@ -1032,9 +1034,11 @@ const TRAINING_LAYOUT_TARGETS = [
   ['joninMeta', 'Jonin panel · Details'],
   ['squadPanel', 'Squad Drill panel'],
   ['squadKicker', 'Squad Drill · Label'],
+  ['drillList', 'Squad Drill list'],
   ...Array.from({ length: SQUAD_ACTIVITIES.length }, (_, index) => [`squadDrill${index}`, `Squad drill ${index + 1}`]),
   ['projectionPanel', 'Five-day projection panel'],
   ['projectionHeader', 'Projection · Header'],
+  ['projectionStudents', 'Projection · All Genin'],
   ...Array.from({ length: 3 }, (_, index) => [`projectionStudent${index}`, `Projection · Genin ${index + 1}`]),
   ['trainingActions', 'Bottom action bar'],
   ['trainingCancel', 'Cancel button'],
@@ -1044,18 +1048,23 @@ const TRAINING_LAYOUT_TARGETS = [
 const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
   ['assignmentModal', 'Assignment popup'],
   ['assignmentHeader', 'Popup header group'],
+  ['assignmentStudentGroup', 'Popup · Genin header group'],
   ['assignmentPortrait', 'Popup · Genin portrait'],
   ['assignmentHeaderCopy', 'Popup · Genin information'],
   ['assignmentDone', 'Popup · Done button'],
   ['focusPanel', 'Primary Focus panel'],
   ['focusKicker', 'Primary Focus label'],
+  ['activityGrid', 'Primary Focus activity grid'],
   ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityTile${index}`, `Training activity ${index + 1}`]),
   ['techniquePanel', 'Technique Mastery target'],
+  ['methodIntensityRow', 'Method + Intensity row'],
   ['methodPanel', 'Training Method panel'],
   ['methodKicker', 'Training Method label'],
+  ['methodList', 'Training Method options'],
   ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => [`methodTile${index}`, `Training method ${index + 1}`]),
   ['intensityPanel', 'Intensity panel'],
   ['intensityKicker', 'Intensity label'],
+  ['intensityList', 'Intensity options'],
   ...Array.from({ length: TRAINING_INTENSITIES.length }, (_, index) => [`intensityTile${index}`, `Intensity ${index + 1}`]),
   ['assignmentProjection', 'Session summary'],
   ['projectionFocus', 'Session summary · Focus'],
@@ -1111,7 +1120,12 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
           data-layout-label="Assignment popup header"
           style={visual.styleFor('assignmentHeader')}
         >
-          <div className="m2-training-modal-student">
+          <div
+            className="m2-training-modal-student"
+            data-layout-key="assignmentStudentGroup"
+            data-layout-label="Genin header group"
+            style={visual.styleFor('assignmentStudentGroup')}
+          >
             <div
               data-layout-key="assignmentPortrait"
               data-layout-label="Genin portrait"
@@ -1155,7 +1169,12 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
           >
             PRIMARY FOCUS
           </span>
-          <div className="m2-training-activity-grid">
+          <div
+            className="m2-training-activity-grid"
+            data-layout-key="activityGrid"
+            data-layout-label="Primary Focus activity grid"
+            style={visual.styleFor('activityGrid')}
+          >
             {TRAINING_ACTIVITIES.map((option, index) => (
               <button
                 type="button"
@@ -1191,7 +1210,12 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
           </section>
         )}
 
-        <div className="m2-training-modal-two-col">
+        <div
+          className="m2-training-modal-two-col"
+          data-layout-key="methodIntensityRow"
+          data-layout-label="Method and Intensity row"
+          style={visual.styleFor('methodIntensityRow')}
+        >
           <section
             className="m2-training-method"
             data-layout-key="methodPanel"
@@ -1206,7 +1230,11 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
             >
               TRAINING METHOD
             </span>
-            <div>
+            <div
+              data-layout-key="methodList"
+              data-layout-label="Training Method options"
+              style={visual.styleFor('methodList')}
+            >
               {TRAINING_METHODS.map((method, index) => {
                 const disabled = method.id === 'trainer' && !(run.trainers || []).length;
                 return (
@@ -1242,7 +1270,11 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
             >
               INTENSITY
             </span>
-            <div>
+            <div
+              data-layout-key="intensityList"
+              data-layout-label="Intensity options"
+              style={visual.styleFor('intensityList')}
+            >
               {TRAINING_INTENSITIES.map((intensity, index) => (
                 <button
                   type="button"
@@ -1590,8 +1622,18 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
             </div>
           </div>
 
-          <div className="m2-training-grid">
-            <div className="m2-training-students">
+          <div
+            className="m2-training-grid"
+            data-layout-key="trainingGrid"
+            data-layout-label="Training content grid"
+            style={visual.styleFor('trainingGrid')}
+          >
+            <div
+              className="m2-training-students"
+              data-layout-key="trainingStudents"
+              data-layout-label="All Genin training cards"
+              style={visual.styleFor('trainingStudents')}
+            >
               {run.squad.map((student, index) => (
                 <TrainingDayStudentCard
                   key={student.id}
@@ -1669,7 +1711,12 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
                 >
                   DAY TYPE / SQUAD DRILL
                 </span>
-                <div className="m2-drill-list">
+                <div
+                  className="m2-drill-list"
+                  data-layout-key="drillList"
+                  data-layout-label="Squad Drill list"
+                  style={visual.styleFor('drillList')}
+                >
                   {SQUAD_ACTIVITIES.map((activity, index) => (
                     <button
                       type="button"
@@ -1709,7 +1756,12 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
               <div><span>Teamwork</span><b>+{projection.teamworkGain}</b></div>
             </div>
 
-            <div className="m2-training-projection-students">
+            <div
+              className="m2-training-projection-students"
+              data-layout-key="projectionStudents"
+              data-layout-label="Projection all Genin"
+              style={visual.styleFor('projectionStudents')}
+            >
               {run.squad.map((student, index) => {
                 const finalFatigue = projection.fatigueByStudent[student.id];
                 const state = projection.fatigueStateByStudent[student.id];
