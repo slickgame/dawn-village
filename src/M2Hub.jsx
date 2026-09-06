@@ -57,7 +57,7 @@ const HUB_MENU = [
   { id: 'equipment', label: 'Equipment', sub: 'Loadouts & tools', active: false }
 ];
 
-const HUB_LAYOUT_STORAGE_KEY = 'dawnVillage.m2HubLayout.v1';
+const HUB_LAYOUT_STORAGE_KEY = 'dawnVillage.m2HubLayout.v2';
 const HUB_MASTER_WIDTH = 1672;
 const HUB_EDITOR_TARGETS = [
   ['squadTitle', 'Squad title'],
@@ -86,7 +86,31 @@ const HUB_EDITOR_TARGETS = [
 ];
 
 function makeDefaultHubLayout() {
-  return Object.fromEntries(HUB_EDITOR_TARGETS.map(([key]) => [key, { x: 0, y: 0, scale: 1 }]));
+  return {
+    squadTitle: { x: -2.9760818778507065, y: -16.864463974487336, scale: 1 },
+    resources: { x: 17.85649126710424, y: -5.952163755701413, scale: 1 },
+    titleButton: { x: 40.67311899729299, y: -1.9840545852338043, scale: 1 },
+    mentor: { x: -33.72892794897467, y: 142.85193013683391, scale: 1 },
+    geninRow: { x: 0, y: 0, scale: 1 },
+    geninName0: { x: -3, y: 20, scale: 1 },
+    geninName1: { x: -3, y: 20, scale: 1 },
+    geninName2: { x: -3, y: 20, scale: 1 },
+    affinity0: { x: 4, y: 7, scale: 1 },
+    affinity1: { x: 4, y: 7, scale: 1 },
+    affinity2: { x: 4, y: 7, scale: 1 },
+    commandTitle: { x: 0, y: 0, scale: 1 },
+    'menu-training': { x: 52, y: 0, scale: 1 },
+    'menu-squad': { x: 52, y: -1.9840545852338043, scale: 1 },
+    'menu-missions': { x: 52, y: -4, scale: 1 },
+    'menu-bingo': { x: 52, y: -5.952163755701413, scale: 1 },
+    'menu-relationships': { x: 52, y: -10, scale: 1 },
+    'menu-equipment': { x: 52, y: -14.9, scale: 1 },
+    overviewTitle: { x: 9.920272926169021, y: 12.896354804019728, scale: 1.16 },
+    overviewStats: { x: -13.88838209663663, y: 12.896354804019728, scale: 1.08 },
+    directiveCopy: { x: 0, y: 6, scale: 1 },
+    planTraining: { x: 42.657173582526795, y: 7.936218340935217, scale: 1 },
+    devCombat: { x: 0, y: 0, scale: 1 }
+  };
 }
 
 function loadHubLayout() {
