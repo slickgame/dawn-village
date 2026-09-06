@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getGeninPortrait } from './geninAssets.js';
 import { TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, getDiscoveryRows } from './training.js';
 import './m2Hub.css';
@@ -57,6 +57,122 @@ const HUB_MENU = [
   { id: 'equipment', label: 'Equipment', sub: 'Loadouts & tools', active: false }
 ];
 
+const HUB_LAYOUT_STORAGE_KEY = 'dawnVillage.m2HubLayout.v1';
+const HUB_MASTER_WIDTH = 1672;
+const HUB_EDITOR_TARGETS = [
+  ['squadTitle', 'Squad title'],
+  ['resources', 'Day / Teamwork / Intel'],
+  ['titleButton', 'Title button'],
+  ['mentor', 'Jonin Mentor'],
+  ['geninRow', 'All Genin cards'],
+  ['geninName0', 'Genin 1 name'],
+  ['geninName1', 'Genin 2 name'],
+  ['geninName2', 'Genin 3 name'],
+  ['affinity0', 'Genin 1 affinity'],
+  ['affinity1', 'Genin 2 affinity'],
+  ['affinity2', 'Genin 3 affinity'],
+  ['commandTitle', 'Command Menu heading'],
+  ['menu-training', 'Training menu text'],
+  ['menu-squad', 'Squad Records menu text'],
+  ['menu-missions', 'Mission Board menu text'],
+  ['menu-bingo', 'Bingo Book menu text'],
+  ['menu-relationships', 'Relationships menu text'],
+  ['menu-equipment', 'Equipment menu text'],
+  ['overviewTitle', 'Squad Overview title'],
+  ['overviewStats', 'Squad Overview stats'],
+  ['directiveCopy', 'Current Directive copy'],
+  ['planTraining', 'Plan Training button'],
+  ['devCombat', 'DEV Combat Test button']
+];
+
+function makeDefaultHubLayout() {
+  return Object.fromEntries(HUB_EDITOR_TARGETS.map(([key]) => [key, { x: 0, y: 0, scale: 1 }]));
+}
+
+function loadHubLayout() {
+  const defaults = makeDefaultHubLayout();
+  try {
+    const stored = JSON.parse(localStorage.getItem(HUB_LAYOUT_STORAGE_KEY) || '{}');
+    for (const key of Object.keys(defaults)) {
+      const item = stored?.[key];
+      if (!item) continue;
+      defaults[key] = {
+        x: Number.isFinite(Number(item.x)) ? Number(item.x) : 0,
+        y: Number.isFinite(Number(item.y)) ? Number(item.y) : 0,
+        scale: Number.isFinite(Number(item.scale)) ? Number(item.scale) : 1
+      };
+    }
+  } catch {}
+  return defaults;
+}
+
+function HubLayoutEditor({ layout, selected, onSelect, onChange, onSave, onReset, onExport, onClose, status }) {
+  const current = layout[selected] || { x: 0, y: 0, scale: 1 };
+  const patch = values => onChange(selected, values);
+
+  return (
+    <aside className="m2-layout-editor" onPointerDown={event => event.stopPropagation()}>
+      <div className="m2-layout-editor-head">
+        <div>
+          <span>DEV TOOL</span>
+          <strong>Hub Layout Editor</strong>
+        </div>
+        <button type="button" onClick={onClose}>Done</button>
+      </div>
+
+      <label className="m2-layout-editor-select">
+        <span>Selected element</span>
+        <select value={selected} onChange={event => onSelect(event.target.value)}>
+          {HUB_EDITOR_TARGETS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+
+      <p className="m2-layout-editor-help">
+        Drag outlined elements. Arrow keys nudge 1px; Shift + Arrow nudges 10px. [ and ] resize.
+      </p>
+
+      <div className="m2-layout-editor-fields">
+        <label>
+          <span>X</span>
+          <input
+            type="number"
+            step="1"
+            value={Math.round(current.x * 10) / 10}
+            onChange={event => patch({ x: Number(event.target.value) || 0 })}
+          />
+        </label>
+        <label>
+          <span>Y</span>
+          <input
+            type="number"
+            step="1"
+            value={Math.round(current.y * 10) / 10}
+            onChange={event => patch({ y: Number(event.target.value) || 0 })}
+          />
+        </label>
+        <label>
+          <span>Scale</span>
+          <input
+            type="number"
+            min=".5"
+            max="2"
+            step=".02"
+            value={Math.round(current.scale * 100) / 100}
+            onChange={event => patch({ scale: Math.max(.5, Math.min(2, Number(event.target.value) || 1)) })}
+          />
+        </label>
+      </div>
+
+      <div className="m2-layout-editor-actions">
+        <button type="button" onClick={onSave}>Save Layout</button>
+        <button type="button" onClick={onExport}>Export JSON</button>
+        <button type="button" className="danger" onClick={onReset}>Reset</button>
+      </div>
+      {status && <div className="m2-layout-editor-status">{status}</div>}
+    </aside>
+  );
+}
+
 function getCardInsights(student) {
   const rows = getDiscoveryRows(student).slice(0, 3);
   return Array.from({ length: 3 }, (_, index) => rows[index] || null);
@@ -74,6 +190,14 @@ function AffinityBadge({ affinity }) {
 export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) {
   const discoveries = countDiscoveries(run);
   const fatigue = averageFatigue(run);
+  const stageRef = useRef(null);
+  const dragRef = useRef(null);
+  const [stageScale, setStageScale] = useState(1);
+  const [layout, setLayout] = useState(loadHubLayout);
+  const [layoutEditing, setLayoutEditing] = useState(false);
+  const [selectedLayoutKey, setSelectedLayoutKey] = useState('squadTitle');
+  const [editorStatus, setEditorStatus] = useState('');
+
   const currentDirective = run.trainingBlock > 0
     ? {
         kicker: 'Current Directive',
@@ -86,28 +210,184 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
         body: 'Plan the first five-day training block and begin turning Academy impressions into evidence.'
       };
 
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    const updateScale = () => {
+      const width = stage.getBoundingClientRect().width;
+      setStageScale(width > 0 ? width / HUB_MASTER_WIDTH : 1);
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  const updateLayoutItem = (key, patch) => {
+    setLayout(current => ({
+      ...current,
+      [key]: {
+        ...(current[key] || { x: 0, y: 0, scale: 1 }),
+        ...patch
+      }
+    }));
+  };
+
+  const layoutStyle = key => {
+    const item = layout[key] || { x: 0, y: 0, scale: 1 };
+    return {
+      translate: `${item.x * stageScale}px ${item.y * stageScale}px`,
+      scale: item.scale
+    };
+  };
+
+  useEffect(() => {
+    if (!layoutEditing) return undefined;
+    const onKeyDown = event => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      const step = event.shiftKey ? 10 : 1;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); updateLayoutItem(selectedLayoutKey, { x: (layout[selectedLayoutKey]?.x || 0) - step }); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); updateLayoutItem(selectedLayoutKey, { x: (layout[selectedLayoutKey]?.x || 0) + step }); }
+      if (event.key === 'ArrowUp') { event.preventDefault(); updateLayoutItem(selectedLayoutKey, { y: (layout[selectedLayoutKey]?.y || 0) - step }); }
+      if (event.key === 'ArrowDown') { event.preventDefault(); updateLayoutItem(selectedLayoutKey, { y: (layout[selectedLayoutKey]?.y || 0) + step }); }
+      if (event.key === '[') {
+        event.preventDefault();
+        updateLayoutItem(selectedLayoutKey, { scale: Math.max(.5, (layout[selectedLayoutKey]?.scale || 1) - .02) });
+      }
+      if (event.key === ']') {
+        event.preventDefault();
+        updateLayoutItem(selectedLayoutKey, { scale: Math.min(2, (layout[selectedLayoutKey]?.scale || 1) + .02) });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [layoutEditing, selectedLayoutKey, layout]);
+
+  const beginLayoutDrag = event => {
+    if (!layoutEditing) return;
+    const target = event.target.closest('[data-layout-key]');
+    if (!target || !stageRef.current?.contains(target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const key = target.dataset.layoutKey;
+    setSelectedLayoutKey(key);
+    const item = layout[key] || { x: 0, y: 0, scale: 1 };
+    dragRef.current = {
+      pointerId: event.pointerId,
+      key,
+      startX: event.clientX,
+      startY: event.clientY,
+      layoutX: item.x,
+      layoutY: item.y
+    };
+    stageRef.current.setPointerCapture?.(event.pointerId);
+  };
+
+  const moveLayoutDrag = event => {
+    const drag = dragRef.current;
+    if (!layoutEditing || !drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const scale = stageScale || 1;
+    updateLayoutItem(drag.key, {
+      x: drag.layoutX + (event.clientX - drag.startX) / scale,
+      y: drag.layoutY + (event.clientY - drag.startY) / scale
+    });
+  };
+
+  const endLayoutDrag = event => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    stageRef.current?.releasePointerCapture?.(event.pointerId);
+    dragRef.current = null;
+  };
+
+  const saveLayout = () => {
+    localStorage.setItem(HUB_LAYOUT_STORAGE_KEY, JSON.stringify(layout));
+    setEditorStatus('Saved locally.');
+  };
+
+  const resetLayout = () => {
+    const defaults = makeDefaultHubLayout();
+    setLayout(defaults);
+    localStorage.removeItem(HUB_LAYOUT_STORAGE_KEY);
+    setEditorStatus('Reset to checked-in layout.');
+  };
+
+  const exportLayout = async () => {
+    const json = JSON.stringify(layout, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      setEditorStatus('Layout JSON copied to clipboard.');
+    } catch {
+      window.prompt('Copy Hub layout JSON:', json);
+      setEditorStatus('Layout JSON ready to copy.');
+    }
+  };
+
   const handleMenu = id => {
+    if (layoutEditing) return;
     if (id === 'training') onTraining();
     if (id === 'squad') onSquad();
   };
 
+  const blockClickWhileEditing = event => {
+    if (!layoutEditing) return;
+    if (event.target.closest('.m2-layout-editor') || event.target.closest('.m2-layout-edit-toggle')) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   return (
     <main className="m2-home-v2">
-      <section className="m2-v2-stage" style={{ '--m2-hub-bg': `url("${hubBackgroundV2}")` }}>
-        <header className="m2-v2-title">
+      <section
+        ref={stageRef}
+        className={`m2-v2-stage ${layoutEditing ? 'm2-layout-editing' : ''}`}
+        style={{ '--m2-hub-bg': `url("${hubBackgroundV2}")` }}
+        onPointerDown={beginLayoutDrag}
+        onPointerMove={moveLayoutDrag}
+        onPointerUp={endLayoutDrag}
+        onPointerCancel={endLayoutDrag}
+        onClickCapture={blockClickWhileEditing}
+      >
+        <header
+          className="m2-v2-title"
+          data-layout-key="squadTitle"
+          data-layout-label="Squad title"
+          style={layoutStyle('squadTitle')}
+        >
           <span>VILLAGE HIDDEN IN THE DAWN</span>
           <strong>Squad {run.squadNumber}</strong>
         </header>
 
-        <section className="m2-v2-resources" aria-label="Squad resources">
+        <section
+          className="m2-v2-resources"
+          aria-label="Squad resources"
+          data-layout-key="resources"
+          data-layout-label="Resource HUD"
+          style={layoutStyle('resources')}
+        >
           <div><span>DAY</span><b>{run.day}</b></div>
           <div><span>TEAMWORK</span><b>{run.teamwork}</b></div>
           <div><span>INTEL</span><b>{discoveries}</b></div>
         </section>
 
-        <button type="button" className="m2-v2-title-button" onClick={onTitle}>Title</button>
+        <button
+          type="button"
+          className="m2-v2-title-button"
+          onClick={onTitle}
+          data-layout-key="titleButton"
+          data-layout-label="Title button"
+          style={layoutStyle('titleButton')}
+        >
+          Title
+        </button>
 
-        <aside className="m2-v2-mentor">
+        <aside
+          className="m2-v2-mentor"
+          data-layout-key="mentor"
+          data-layout-label="Jonin Mentor"
+          style={layoutStyle('mentor')}
+        >
           <CrestMark size={42} />
           <span className="m2-kicker">JONIN MENTOR</span>
           <h2>Faceless Jonin</h2>
@@ -115,8 +395,13 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
           <p>{run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</p>
         </aside>
 
-        <section className="m2-v2-genin-row">
-          {run.squad.map(student => {
+        <section
+          className="m2-v2-genin-row"
+          data-layout-key="geninRow"
+          data-layout-label="All Genin cards"
+          style={layoutStyle('geninRow')}
+        >
+          {run.squad.map((student, index) => {
             const insights = getCardInsights(student);
             return (
               <button
@@ -129,14 +414,25 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
                 aria-label={`Open ${student.name}'s Genin record`}
               >
                 <StudentPortrait student={student} expression="focused" />
-                <AffinityBadge affinity={student.visible.affinity} />
-                <div className="m2-v2-genin-copy">
+                <span
+                  data-layout-key={`affinity${index}`}
+                  data-layout-label={`Genin ${index + 1} affinity`}
+                  style={layoutStyle(`affinity${index}`)}
+                >
+                  <AffinityBadge affinity={student.visible.affinity} />
+                </span>
+                <div
+                  className="m2-v2-genin-copy"
+                  data-layout-key={`geninName${index}`}
+                  data-layout-label={`Genin ${index + 1} name`}
+                  style={layoutStyle(`geninName${index}`)}
+                >
                   <h3>{student.name}</h3>
                 </div>
                 <div className="m2-v2-insight-list" aria-label="Key insights">
-                  {insights.map((insight, index) => (
+                  {insights.map((insight, insightIndex) => (
                     <div
-                      key={index}
+                      key={insightIndex}
                       className={insight ? `filled ${insight.status.toLowerCase()}` : 'empty'}
                       aria-label={insight ? `${insight.status}: ${insight.label}, ${insight.read}` : 'Empty insight slot'}
                     >
@@ -151,7 +447,12 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
         </section>
 
         <aside className="m2-v2-command">
-          <div className="m2-v2-command-title">
+          <div
+            className="m2-v2-command-title"
+            data-layout-key="commandTitle"
+            data-layout-label="Command Menu heading"
+            style={layoutStyle('commandTitle')}
+          >
             <span>DAWN VILLAGE</span>
             <strong>COMMAND MENU</strong>
           </div>
@@ -161,8 +462,11 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
                 type="button"
                 key={item.id}
                 className={item.active ? '' : 'locked'}
-                disabled={!item.active}
+                disabled={!item.active && !layoutEditing}
                 onClick={() => handleMenu(item.id)}
+                data-layout-key={`menu-${item.id}`}
+                data-layout-label={item.label}
+                style={layoutStyle(`menu-${item.id}`)}
               >
                 <strong>{item.label}</strong>
                 <span>{item.sub}</span>
@@ -172,8 +476,18 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
         </aside>
 
         <section className="m2-v2-overview">
-          <h2>Squad Overview</h2>
-          <div>
+          <h2
+            data-layout-key="overviewTitle"
+            data-layout-label="Squad Overview title"
+            style={layoutStyle('overviewTitle')}
+          >
+            Squad Overview
+          </h2>
+          <div
+            data-layout-key="overviewStats"
+            data-layout-label="Squad Overview stats"
+            style={layoutStyle('overviewStats')}
+          >
             <span>Day <b>{run.day}</b></span>
             <span>Training Blocks <b>{run.trainingBlock}</b></span>
             <span>Teamwork <b>{run.teamwork}</b></span>
@@ -183,16 +497,62 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
         </section>
 
         <section className="m2-v2-directive">
-          <div>
+          <div
+            data-layout-key="directiveCopy"
+            data-layout-label="Current Directive copy"
+            style={layoutStyle('directiveCopy')}
+          >
             <span className="m2-kicker">{currentDirective.kicker}</span>
             <h2>{currentDirective.title}</h2>
             <p>{currentDirective.body}</p>
           </div>
-          <button type="button" onClick={onTraining}>Plan Training</button>
+          <button
+            type="button"
+            onClick={onTraining}
+            data-layout-key="planTraining"
+            data-layout-label="Plan Training button"
+            style={layoutStyle('planTraining')}
+          >
+            Plan Training
+          </button>
         </section>
 
-        <button type="button" className="m2-v2-dev" onClick={onBattlePreview}>DEV · Combat Test</button>
+        <button
+          type="button"
+          className="m2-v2-dev"
+          onClick={onBattlePreview}
+          data-layout-key="devCombat"
+          data-layout-label="DEV Combat Test"
+          style={layoutStyle('devCombat')}
+        >
+          DEV · Combat Test
+        </button>
+
+        <button
+          type="button"
+          className={`m2-layout-edit-toggle ${layoutEditing ? 'active' : ''}`}
+          onClick={() => {
+            setLayoutEditing(value => !value);
+            setEditorStatus('');
+          }}
+        >
+          {layoutEditing ? 'Editing Layout' : 'DEV · Edit Layout'}
+        </button>
       </section>
+
+      {layoutEditing && (
+        <HubLayoutEditor
+          layout={layout}
+          selected={selectedLayoutKey}
+          onSelect={setSelectedLayoutKey}
+          onChange={updateLayoutItem}
+          onSave={saveLayout}
+          onReset={resetLayout}
+          onExport={exportLayout}
+          onClose={() => setLayoutEditing(false)}
+          status={editorStatus}
+        />
+      )}
     </main>
   );
 }
