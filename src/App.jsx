@@ -5,7 +5,7 @@ import {
 } from './gameData.js';
 import { generateSquad, makeSeed } from './generator.js';
 import { assignGeninArtSets } from './geninRoster.js';
-import { ensureRunDevelopment, resolveTrainingBlock, getDiscoveryRows } from './training.js';
+import { ensureRunDevelopment, resolveTrainingSchedule, getDiscoveryRows } from './training.js';
 import { HomeHub, TrainingPlanScreen, TrainingResultsScreen } from './M2Hub.jsx';
 import BattleArtPreview from './BattleArtPreview.jsx';
 
@@ -384,8 +384,8 @@ export default function App() {
     saveGame({screen:'training', run});
   };
 
-  const completeTraining = (plans, squadActivity) => {
-    const resolved = resolveTrainingBlock(run, plans, squadActivity);
+  const completeTraining = schedule => {
+    const resolved = resolveTrainingSchedule(run, schedule);
     setRun(resolved.run);
     setTrainingReport(resolved.report);
     setScreen('training-results');
