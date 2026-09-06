@@ -2570,3 +2570,18 @@ button.m2-art-panel {
   margin-top: 4.5%;
   margin-bottom: 7%;
 }
+
+
+/* PLAYER JONIN PORTRAIT ASSET */
+.m2-jonin-portrait {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.m2-jonin-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
