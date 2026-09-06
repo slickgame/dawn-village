@@ -178,10 +178,14 @@ function getCardInsights(student) {
   return Array.from({ length: 3 }, (_, index) => rows[index] || null);
 }
 
-function AffinityBadge({ affinity }) {
+function AffinityBadge({ affinity, ...props }) {
   const known = affinity && affinity !== 'Untested';
   return (
-    <span className={`m2-v2-affinity ${known ? 'known' : 'unknown'}`} aria-label={known ? `${affinity} affinity` : 'Affinity untested'}>
+    <span
+      className={`m2-v2-affinity ${known ? 'known' : 'unknown'}`}
+      aria-label={known ? `${affinity} affinity` : 'Affinity untested'}
+      {...props}
+    >
       {known ? affinity.slice(0, 1).toUpperCase() : '?'}
     </span>
   );
@@ -414,13 +418,12 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
                 aria-label={`Open ${student.name}'s Genin record`}
               >
                 <StudentPortrait student={student} expression="focused" />
-                <span
+                <AffinityBadge
+                  affinity={student.visible.affinity}
                   data-layout-key={`affinity${index}`}
                   data-layout-label={`Genin ${index + 1} affinity`}
                   style={layoutStyle(`affinity${index}`)}
-                >
-                  <AffinityBadge affinity={student.visible.affinity} />
-                </span>
+                />
                 <div
                   className="m2-v2-genin-copy"
                   data-layout-key={`geninName${index}`}
