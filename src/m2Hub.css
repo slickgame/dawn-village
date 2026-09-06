@@ -2631,15 +2631,14 @@ button.m2-art-panel {
   line-height: 1;
 }
 
-/* Nested editor targets should remain draggable even inside buttons/groups. */
-.m2-layout-editing [data-layout-key] [data-layout-key] {
+/* Nested layout targets use the SAME positioning model in normal and edit
+   modes. Previously position:relative was applied only while editing, which
+   made the Hub jump when the editor was closed. Keep it global so DEV Edit
+   Layout is a true WYSIWYG view of the production Hub. */
+.m2-v2-stage [data-layout-key] [data-layout-key] {
   position: relative;
   z-index: 2;
 }
 
 
-/* The portrait is nested inside the editable mentor group; keep its intended
-   absolute anchoring while the editor outlines nested targets. */
-.m2-layout-editing .m2-jonin-portrait {
-  position: absolute;
-}
+
