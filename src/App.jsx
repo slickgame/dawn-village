@@ -40,6 +40,7 @@ const defaultPriorities = {
 
 function makeJonin() {
   return {
+    name: '',
     priorities: { ...defaultPriorities },
     primary: 'Ninjutsu', secondary: 'Taijutsu', specialty: 'Sensory Arts',
     affinity: 'Wind', doctrine: 'Tactical', mentorStyle: 'Protective'
@@ -120,7 +121,10 @@ function OptionCards({ options, value, onChange, descriptions = {} }) {
 function JoninCreator({ onComplete, onBack }) {
   const [jonin, setJonin] = useState(makeJonin);
   const counts = useMemo(() => Object.values(jonin.priorities).reduce((a,p)=>(a[p]=(a[p]||0)+1,a),{}), [jonin.priorities]);
-  const valid = Object.entries(PRIORITY_LIMITS).every(([p,n]) => counts[p] === n);
+  const prioritiesValid = Object.entries(PRIORITY_LIMITS).every(([p,n]) => counts[p] === n);
+  const name = jonin.name.trim();
+  const nameValid = name.length >= 2 && name.length <= 24;
+  const valid = prioritiesValid && nameValid;
   const secondaryChoices = DISCIPLINES.filter(d => d !== jonin.primary);
   const secondary = secondaryChoices.includes(jonin.secondary) ? jonin.secondary : secondaryChoices[0];
 
@@ -141,6 +145,18 @@ function JoninCreator({ onComplete, onBack }) {
           <p className="eyebrow">Jonin Registration</p>
           <h1>Define your sensei.</h1>
           <p>Your Jonin is intentionally visually generic. The Genin are the stars; your build determines how you fight, teach, and protect them.</p>
+          <label className="jonin-name-field">
+            <span>Jonin Name</span>
+            <input
+              type="text"
+              value={jonin.name}
+              maxLength={24}
+              autoComplete="off"
+              placeholder="Enter your Jonin's name"
+              onChange={event => setJonin({ ...jonin, name: event.target.value })}
+            />
+            <small>{nameValid || !jonin.name ? '2–24 characters' : 'Enter at least 2 characters.'}</small>
+          </label>
         </div>
       </section>
 
@@ -182,10 +198,11 @@ function JoninCreator({ onComplete, onBack }) {
 
       <section className="evaluation-card">
         <p className="eyebrow">Jonin Evaluation</p>
-        <h2>{jonin.primary} / {jonin.specialty} Specialist</h2>
+        <h2>{name || 'Unnamed Jonin'} · {jonin.primary} / {jonin.specialty}</h2>
         <p>A {jonin.doctrine.toLowerCase()} {jonin.primary.toLowerCase()} specialist with a natural {jonin.affinity} affinity and secondary training in {secondary.toLowerCase()}. Their {jonin.mentorStyle.toLowerCase()} mentoring style will shape how they approach student development.</p>
         <div className="chip-row"><span>{jonin.affinity}</span><span>{jonin.primary}</span><span>{secondary}</span><span>{jonin.specialty}</span><span>{jonin.doctrine}</span><span>{jonin.mentorStyle}</span></div>
-        <button className="primary big" disabled={!valid} onClick={() => onComplete({...jonin, secondary})}>Begin Assignment</button>
+        {!nameValid && <p className="creator-validation-note">Choose a Jonin name before beginning the assignment.</p>}
+        <button className="primary big" disabled={!valid} onClick={() => onComplete({...jonin, name, secondary})}>Begin Assignment</button>
       </section>
     </main>
   );
@@ -297,7 +314,7 @@ function SquadScreen({ run, onBack, onBattlePreview }) {
     <main className="shell squad-page">
       <header className="topbar"><button className="ghost" onClick={onBack}>← Hub</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><button className={`dev-toggle ${dev?'active':''}`} onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button></header>
       <section className="squad-heading"><div><p className="eyebrow">Active Assignment · {MILESTONE}</p><h1>Squad {run.squadNumber}</h1><p>Day {run.day} · Training Block {run.trainingBlock} · Teamwork {run.teamwork}</p></div><div className="seed-box"><span>Run Seed</span><code>{run.seed}</code></div></section>
-      <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>Faceless Jonin</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</span></div></section>
+      <section className="sensei-summary"><div className="mini-jonin"><Crest size={28}/></div><div><strong>{run.jonin.name?.trim() || 'Unnamed Jonin'}</strong><span>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</span></div></section>
       <div className="squad-actions"><button className="primary" onClick={onBattlePreview}>Open Combat Art Preview</button></div>
       <section className="squad-grid">
         {run.squad.map((student, i) => <button className="student-card" key={student.id} onClick={()=>setSelected(student)}>
