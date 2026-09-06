@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getGeninPortrait } from './geninAssets.js';
+import { getJoninPortrait as getPlayerJoninPortrait } from './joninAssets.js';
 import { TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, getDiscoveryRows } from './training.js';
 import './m2Hub.css';
 
@@ -28,29 +29,10 @@ function CrestMark({ size = 34 }) {
 }
 
 function JoninPortrait() {
+  const portrait = getPlayerJoninPortrait();
   return (
     <div className="m2-jonin-portrait" aria-label="Jonin mentor portrait">
-      <svg viewBox="0 0 120 140" role="img" aria-hidden="true">
-        <defs>
-          <linearGradient id="jonin-portrait-bg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#2d2637" />
-            <stop offset="1" stopColor="#12141b" />
-          </linearGradient>
-        </defs>
-        <rect x="2" y="2" width="116" height="136" rx="12" fill="url(#jonin-portrait-bg)" stroke="#a98a52" strokeWidth="3" />
-        <path d="M20 132c4-31 19-48 40-48s36 17 40 48" fill="#17141d" stroke="#6e587c" strokeWidth="4" />
-        <path d="M42 84c-4 8-11 14-20 18 8 7 18 11 27 12h22c10-1 19-5 27-12-9-4-16-10-20-18z" fill="#27202f" />
-        <ellipse cx="60" cy="57" rx="25" ry="31" fill="#15131a" />
-        <path d="M34 53c4-25 13-37 27-37 15 0 24 12 27 37-8-8-18-12-27-12-10 0-19 4-27 12z" fill="#25202b" />
-        <rect x="32" y="45" width="56" height="17" rx="5" fill="#b8b1ad" stroke="#211b27" strokeWidth="5" />
-        <g transform="translate(44 47)" fill="none" stroke="#2b2233" strokeWidth="3" strokeLinecap="round">
-          <line x1="1" y1="10" x2="31" y2="10" />
-          <line x1="16" y1="6" x2="16" y2="0" />
-          <line x1="9" y1="7" x2="5" y2="2" />
-          <line x1="23" y1="7" x2="27" y2="2" />
-        </g>
-        <path d="M43 72c10 7 24 7 34 0" fill="none" stroke="#51465a" strokeWidth="2" opacity=".55" />
-      </svg>
+      {portrait ? <img src={portrait} alt="" draggable="false" /> : null}
     </div>
   );
 }
