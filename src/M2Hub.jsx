@@ -125,17 +125,13 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
                 style={{ '--panel-art': `url("${geninCardShell}")` }}
                 onClick={onSquad}
                 type="button"
+                title={`${student.name} · ${student.visible.affinity} affinity · ${student.background} · Fatigue ${Math.round(student.development?.fatigue ?? 0)} · ${getDiscoveryRows(student).length} insights`}
+                aria-label={`Open ${student.name}'s Genin record`}
               >
                 <StudentPortrait student={student} expression="focused" />
                 <AffinityBadge affinity={student.visible.affinity} />
                 <div className="m2-v2-genin-copy">
-                  <span className="m2-kicker">GENIN</span>
                   <h3>{student.name}</h3>
-                  <p>{student.visible.affinity} · {student.background}</p>
-                  <div className="m2-v2-card-stats">
-                    <span>Fatigue <b>{Math.round(student.development?.fatigue ?? 0)}</b></span>
-                    <span>Insights <b>{getDiscoveryRows(student).length}</b></span>
-                  </div>
                 </div>
                 <div className="m2-v2-insight-list" aria-label="Key insights">
                   {insights.map((insight, index) => (
