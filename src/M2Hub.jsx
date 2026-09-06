@@ -111,7 +111,7 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
           <CrestMark size={42} />
           <span className="m2-kicker">JONIN MENTOR</span>
           <h2>Faceless Jonin</h2>
-          <p>{run.jonin.primary} / {run.jonin.specialty}</p>
+          <p>{run.jonin.primary} · {run.jonin.specialty}</p>
           <p>{run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</p>
         </aside>
 
@@ -139,9 +139,13 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
                 </div>
                 <div className="m2-v2-insight-list" aria-label="Key insights">
                   {insights.map((insight, index) => (
-                    <div key={index} className={insight ? `filled ${insight.status.toLowerCase()}` : 'empty'}>
-                      <i aria-hidden="true">{insight ? (insight.status === 'Confirmed' ? '◆' : '◇') : '◇'}</i>
-                      <span>{insight ? `${insight.label} · ${insight.read}` : 'Undiscovered'}</span>
+                    <div
+                      key={index}
+                      className={insight ? `filled ${insight.status.toLowerCase()}` : 'empty'}
+                      aria-label={insight ? `${insight.status}: ${insight.label}, ${insight.read}` : 'Empty insight slot'}
+                    >
+                      <i aria-hidden="true">{insight ? (insight.status === 'Confirmed' ? '◆' : '◇') : ''}</i>
+                      <span>{insight ? `${insight.label} · ${insight.read}` : ''}</span>
                     </div>
                   ))}
                 </div>
