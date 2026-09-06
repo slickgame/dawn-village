@@ -3,7 +3,7 @@ export const PRIORITIES = ['Exceptional', 'Strong', 'Standard', 'Weak'];
 export const PRIORITY_LIMITS = { Exceptional: 2, Strong: 2, Standard: 2, Weak: 1 };
 
 export const DISCIPLINES = ['Ninjutsu', 'Taijutsu', 'Genjutsu'];
-export const SPECIALTIES = ['Ninja Tools', 'Summoning', 'Medical Arts', 'Sensory Arts', 'Sealing Arts', 'Generalist'];
+export const SPECIALTIES = ['Sensory Arts', 'Medical Arts', 'Sealing Arts', 'Summoning', 'Weapon Arts', 'Puppetry', 'Barrier Arts', 'Stealth & Infiltration'];
 export const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 export const DOCTRINES = ['Aggressive', 'Defensive', 'Tactical', 'Adaptive', 'Precision', 'Attrition'];
 export const MENTOR_STYLES = ['Protective', 'Demanding', 'Patient', 'Independent', 'Adaptive'];
@@ -26,12 +26,14 @@ export const MENTOR_COPY = {
 };
 
 export const SPECIALTY_COPY = {
-  'Ninja Tools': 'Turn weapons, wire, tags, and battlefield equipment into a true fighting style.',
-  Summoning: 'Fight beside contracted creatures and gain scouting or support options.',
+  'Sensory Arts': 'Detect threats, read chakra signatures, track targets, and improve mission intelligence.',
   'Medical Arts': 'Stabilize the wounded, treat status effects, and reduce lasting injuries.',
-  'Sensory Arts': 'Detect threats, read chakra signatures, and improve mission intelligence.',
-  'Sealing Arts': 'Prepare barriers, bindings, suppression effects, and capture tools.',
-  Generalist: 'Trade a specialty ceiling for broader competence and flexible instruction.'
+  'Sealing Arts': 'Create bindings, storage seals, suppression effects, and capture tools.',
+  Summoning: 'Fight beside contracted creatures and gain scouting, support, or utility options.',
+  'Weapon Arts': 'Turn blades, staffs, projectiles, wire, tags, and battlefield equipment into a true fighting style.',
+  Puppetry: 'Control remote weapons and puppets through chakra threads for pressure, traps, and battlefield control.',
+  'Barrier Arts': 'Create protective fields, detection zones, containment barriers, and area defenses.',
+  'Stealth & Infiltration': 'Improve concealment, silent movement, reconnaissance, ambush setup, and escape.'
 };
 
 export const ATTRIBUTE_COPY = {
