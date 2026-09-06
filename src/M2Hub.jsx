@@ -997,32 +997,166 @@ function makeDefaultTrainingSchedule(run) {
   }));
 }
 
+const TRAINING_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingPlannerLayout.v1';
+const TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingAssignmentLayout.v1';
+
+const TRAINING_LAYOUT_TARGETS = [
+  ['trainingHeader', 'Header group'],
+  ['trainingBack', 'Header · Hub button'],
+  ['trainingHeaderCopy', 'Header · Dawn Village / Training Plan'],
+  ['trainingBlockLabel', 'Header · Block number'],
+  ['trainingShell', 'Training shell'],
+  ['trainingTitleGroup', 'Intro group'],
+  ['trainingKicker', 'Intro · Five-day label'],
+  ['trainingTitle', 'Intro · Main heading'],
+  ['trainingSubtitle', 'Intro · Description'],
+  ['daySelector', 'Five-day selector'],
+  ...Array.from({ length: 5 }, (_, index) => [`dayTab${index}`, `Day ${index + 1} tab`]),
+  ['dayHeading', 'Selected day heading group'],
+  ['dayHeadingKicker', 'Selected day · Label'],
+  ['dayHeadingTitle', 'Selected day · Title'],
+  ['validationBadge', 'Plan validity badge'],
+  ...Array.from({ length: 3 }, (_, index) => [`studentCard${index}`, `Genin ${index + 1} card`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentPortrait${index}`, `Genin ${index + 1} portrait`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentIdentity${index}`, `Genin ${index + 1} identity`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentFocus${index}`, `Genin ${index + 1} focus`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentMethod${index}`, `Genin ${index + 1} method`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentIntensity${index}`, `Genin ${index + 1} intensity`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentFatigue${index}`, `Genin ${index + 1} fatigue`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentEdit${index}`, `Genin ${index + 1} Edit button`]),
+  ['trainingSide', 'Right-side column'],
+  ['joninPanel', 'Jonin Assignment panel'],
+  ['joninKicker', 'Jonin panel · Label'],
+  ['joninTitle', 'Jonin panel · Status'],
+  ['joninBody', 'Jonin panel · Description'],
+  ['joninMeta', 'Jonin panel · Details'],
+  ['squadPanel', 'Squad Drill panel'],
+  ['squadKicker', 'Squad Drill · Label'],
+  ...Array.from({ length: SQUAD_ACTIVITIES.length }, (_, index) => [`squadDrill${index}`, `Squad drill ${index + 1}`]),
+  ['projectionPanel', 'Five-day projection panel'],
+  ['projectionHeader', 'Projection · Header'],
+  ...Array.from({ length: 3 }, (_, index) => [`projectionStudent${index}`, `Projection · Genin ${index + 1}`]),
+  ['trainingActions', 'Bottom action bar'],
+  ['trainingCancel', 'Cancel button'],
+  ['trainingConfirm', 'Confirm Training button']
+];
+
+const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
+  ['assignmentModal', 'Assignment popup'],
+  ['assignmentHeader', 'Popup header group'],
+  ['assignmentPortrait', 'Popup · Genin portrait'],
+  ['assignmentHeaderCopy', 'Popup · Genin information'],
+  ['assignmentDone', 'Popup · Done button'],
+  ['focusPanel', 'Primary Focus panel'],
+  ['focusKicker', 'Primary Focus label'],
+  ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityTile${index}`, `Training activity ${index + 1}`]),
+  ['techniquePanel', 'Technique Mastery target'],
+  ['methodPanel', 'Training Method panel'],
+  ['methodKicker', 'Training Method label'],
+  ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => [`methodTile${index}`, `Training method ${index + 1}`]),
+  ['intensityPanel', 'Intensity panel'],
+  ['intensityKicker', 'Intensity label'],
+  ...Array.from({ length: TRAINING_INTENSITIES.length }, (_, index) => [`intensityTile${index}`, `Intensity ${index + 1}`]),
+  ['assignmentProjection', 'Session summary'],
+  ['projectionFocus', 'Session summary · Focus'],
+  ['projectionFatigue', 'Session summary · Fatigue'],
+  ['projectionCondition', 'Session summary · Condition'],
+  ['projectionWarning', 'Session summary · Warning']
+];
+
+function makeDefaultTrainingVisualLayout() {
+  return makeZeroLayout(TRAINING_LAYOUT_TARGETS);
+}
+
+function makeDefaultTrainingAssignmentVisualLayout() {
+  return makeZeroLayout(TRAINING_ASSIGNMENT_LAYOUT_TARGETS);
+}
+
 function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }) {
   const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment.activityId) || TRAINING_ACTIVITIES[0];
   const projection = getTrainingProjection(run, student.id, assignment);
   const knownTechniques = student.visible?.techniques || [];
+  const visual = useVisualLayoutEditor({
+    storageKey: TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY,
+    targets: TRAINING_ASSIGNMENT_LAYOUT_TARGETS,
+    defaultLayout: makeDefaultTrainingAssignmentVisualLayout(),
+    initialSelected: 'assignmentModal',
+    masterWidth: 1180
+  });
 
   const patch = values => onChange({ ...assignment, ...values });
 
   return (
-    <div className="m2-training-modal-backdrop" onMouseDown={onClose}>
-      <section className="m2-training-modal" onMouseDown={event => event.stopPropagation()}>
-        <header>
+    <div
+      className="m2-training-modal-backdrop"
+      onMouseDown={() => {
+        if (!visual.editing) onClose();
+      }}
+    >
+      <section
+        ref={visual.stageRef}
+        className={`m2-training-modal ${visual.editing ? 'm2-visual-layout-editing' : ''}`}
+        data-layout-key="assignmentModal"
+        data-layout-label="Assignment popup"
+        style={visual.styleFor('assignmentModal')}
+        onMouseDown={event => event.stopPropagation()}
+        onPointerDown={visual.beginDrag}
+        onPointerMove={visual.moveDrag}
+        onPointerUp={visual.endDrag}
+        onPointerCancel={visual.endDrag}
+        onClickCapture={visual.blockClick}
+      >
+        <header
+          data-layout-key="assignmentHeader"
+          data-layout-label="Assignment popup header"
+          style={visual.styleFor('assignmentHeader')}
+        >
           <div className="m2-training-modal-student">
-            <StudentPortrait student={student} expression="focused" />
-            <div>
+            <div
+              data-layout-key="assignmentPortrait"
+              data-layout-label="Genin portrait"
+              style={visual.styleFor('assignmentPortrait')}
+            >
+              <StudentPortrait student={student} expression="focused" />
+            </div>
+            <div
+              data-layout-key="assignmentHeaderCopy"
+              data-layout-label="Genin information"
+              style={visual.styleFor('assignmentHeaderCopy')}
+            >
               <span className="m2-kicker">INDIVIDUAL TRAINING</span>
               <h2>{student.name}</h2>
               <p>Fatigue {Math.round(student.development?.fatigue ?? 0)}/100 · {student.visible.affinity} affinity</p>
             </div>
           </div>
-          <button type="button" className="ghost" onClick={onClose}>Done</button>
+          <button
+            type="button"
+            className="ghost"
+            onClick={onClose}
+            data-layout-key="assignmentDone"
+            data-layout-label="Done button"
+            style={visual.styleFor('assignmentDone')}
+          >
+            Done
+          </button>
         </header>
 
-        <section className="m2-training-modal-section m2-art-panel" style={{ '--panel-art': `url("${trainingFocusCard}")` }}>
-          <span className="m2-kicker">PRIMARY FOCUS</span>
+        <section
+          className="m2-training-modal-section"
+          data-layout-key="focusPanel"
+          data-layout-label="Primary Focus panel"
+          style={visual.styleFor('focusPanel')}
+        >
+          <span
+            className="m2-kicker"
+            data-layout-key="focusKicker"
+            data-layout-label="Primary Focus label"
+            style={visual.styleFor('focusKicker')}
+          >
+            PRIMARY FOCUS
+          </span>
           <div className="m2-training-activity-grid">
-            {TRAINING_ACTIVITIES.map(option => (
+            {TRAINING_ACTIVITIES.map((option, index) => (
               <button
                 type="button"
                 key={option.id}
@@ -1031,6 +1165,9 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                   activityId: option.id,
                   target: option.requiresTarget ? (assignment.target || knownTechniques[0] || null) : assignment.target
                 })}
+                data-layout-key={`activityTile${index}`}
+                data-layout-label={option.label}
+                style={visual.styleFor(`activityTile${index}`)}
               >
                 <strong>{option.label}</strong>
                 <span>{option.description}</span>
@@ -1040,7 +1177,12 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
         </section>
 
         {activity.requiresTarget && (
-          <section className="m2-training-technique m2-art-panel" style={{ '--panel-art': `url("${trainingTechniquePanel}")` }}>
+          <section
+            className="m2-training-technique"
+            data-layout-key="techniquePanel"
+            data-layout-label="Technique Mastery target"
+            style={visual.styleFor('techniquePanel')}
+          >
             <span className="m2-kicker">TECHNIQUE MASTERY TARGET</span>
             <select value={assignment.target || ''} onChange={event => patch({ target: event.target.value })}>
               <option value="" disabled>Select a known technique</option>
@@ -1050,10 +1192,22 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
         )}
 
         <div className="m2-training-modal-two-col">
-          <section className="m2-training-method m2-art-panel" style={{ '--panel-art': `url("${trainingMethodCard}")` }}>
-            <span className="m2-kicker">TRAINING METHOD</span>
+          <section
+            className="m2-training-method"
+            data-layout-key="methodPanel"
+            data-layout-label="Training Method panel"
+            style={visual.styleFor('methodPanel')}
+          >
+            <span
+              className="m2-kicker"
+              data-layout-key="methodKicker"
+              data-layout-label="Training Method label"
+              style={visual.styleFor('methodKicker')}
+            >
+              TRAINING METHOD
+            </span>
             <div>
-              {TRAINING_METHODS.map(method => {
+              {TRAINING_METHODS.map((method, index) => {
                 const disabled = method.id === 'trainer' && !(run.trainers || []).length;
                 return (
                   <button
@@ -1062,6 +1216,9 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                     disabled={disabled}
                     className={assignment.method === method.id ? 'selected' : ''}
                     onClick={() => patch({ method: method.id })}
+                    data-layout-key={`methodTile${index}`}
+                    data-layout-label={method.label}
+                    style={visual.styleFor(`methodTile${index}`)}
                   >
                     <strong>{method.label}</strong>
                     <span>{disabled ? 'No trainer available yet.' : method.description}</span>
@@ -1071,15 +1228,30 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
             </div>
           </section>
 
-          <section className="m2-training-intensity m2-art-panel" style={{ '--panel-art': `url("${trainingIntensityControl}")` }}>
-            <span className="m2-kicker">INTENSITY</span>
+          <section
+            className="m2-training-intensity"
+            data-layout-key="intensityPanel"
+            data-layout-label="Intensity panel"
+            style={visual.styleFor('intensityPanel')}
+          >
+            <span
+              className="m2-kicker"
+              data-layout-key="intensityKicker"
+              data-layout-label="Intensity label"
+              style={visual.styleFor('intensityKicker')}
+            >
+              INTENSITY
+            </span>
             <div>
-              {TRAINING_INTENSITIES.map(intensity => (
+              {TRAINING_INTENSITIES.map((intensity, index) => (
                 <button
                   type="button"
                   key={intensity.id}
                   className={assignment.intensity === intensity.id ? 'selected' : ''}
                   onClick={() => patch({ intensity: intensity.id })}
+                  data-layout-key={`intensityTile${index}`}
+                  data-layout-label={intensity.label}
+                  style={visual.styleFor(`intensityTile${index}`)}
                 >
                   <strong>{intensity.label}</strong>
                   <span>{intensity.description}</span>
@@ -1090,56 +1262,155 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
         </div>
 
         {projection && (
-          <section className="m2-training-modal-projection">
-            <div><span>Focus</span><b>{projection.focus.length ? projection.focus.join(' · ') : activity.label}</b></div>
-            <div><span>Projected fatigue</span><b>{projection.currentFatigue} → {projection.projectedFatigue}</b></div>
-            <div><span>Condition</span><b>{projection.projectedFatigueState}</b></div>
-            {projection.warning && <p>⚠ {projection.warning}</p>}
+          <section
+            className="m2-training-modal-projection"
+            data-layout-key="assignmentProjection"
+            data-layout-label="Session summary"
+            style={visual.styleFor('assignmentProjection')}
+          >
+            <div data-layout-key="projectionFocus" data-layout-label="Session focus" style={visual.styleFor('projectionFocus')}>
+              <span>Focus</span><b>{projection.focus.length ? projection.focus.join(' · ') : activity.label}</b>
+            </div>
+            <div data-layout-key="projectionFatigue" data-layout-label="Projected fatigue" style={visual.styleFor('projectionFatigue')}>
+              <span>Projected fatigue</span><b>{projection.currentFatigue} → {projection.projectedFatigue}</b>
+            </div>
+            <div data-layout-key="projectionCondition" data-layout-label="Projected condition" style={visual.styleFor('projectionCondition')}>
+              <span>Condition</span><b>{projection.projectedFatigueState}</b>
+            </div>
+            {projection.warning && (
+              <p data-layout-key="projectionWarning" data-layout-label="Projection warning" style={visual.styleFor('projectionWarning')}>
+                ⚠ {projection.warning}
+              </p>
+            )}
           </section>
         )}
+
+        <button
+          type="button"
+          className={`m2-visual-layout-toggle m2-training-modal-layout-toggle ${visual.editing ? 'active' : ''}`}
+          onMouseDown={event => event.stopPropagation()}
+          onClick={() => {
+            visual.setEditing(value => !value);
+            visual.setStatus('');
+          }}
+        >
+          {visual.editing ? 'Editing Assignment Layout' : 'DEV · Edit Assignment Layout'}
+        </button>
       </section>
+
+      {visual.editing && (
+        <VisualLayoutEditor
+          title="Training Assignment Layout"
+          targets={TRAINING_ASSIGNMENT_LAYOUT_TARGETS}
+          layout={visual.layout}
+          selected={visual.selected}
+          onSelect={visual.setSelected}
+          onChange={visual.updateItem}
+          onSave={visual.save}
+          onReset={visual.reset}
+          onExport={visual.exportJson}
+          onClose={() => visual.setEditing(false)}
+          status={visual.status}
+        />
+      )}
     </div>
   );
 }
 
-function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadActivity }) {
+function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadActivity, index, visual }) {
   const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment?.activityId);
   const squadMode = squadActivity && squadActivity.id !== 'none';
+  const methodLabel = assignment?.method === 'jonin'
+    ? 'Jonin Supervised'
+    : assignment?.method === 'trainer'
+      ? 'External Trainer'
+      : 'Solo';
+  const intensityLabel = assignment?.intensity
+    ? assignment.intensity.charAt(0).toUpperCase() + assignment.intensity.slice(1)
+    : 'Standard';
 
   return (
-    <article className="m2-training-student m2-art-panel" style={{ '--panel-art': `url("${trainingStudentCard}")` }}>
+    <article
+      className="m2-training-student"
+      data-layout-key={`studentCard${index}`}
+      data-layout-label={`Genin ${index + 1} card`}
+      style={visual.styleFor(`studentCard${index}`)}
+    >
       <div className="m2-training-student-top">
-        <StudentPortrait student={student} expression="focused" />
-        <div>
+        <div
+          data-layout-key={`studentPortrait${index}`}
+          data-layout-label={`Genin ${index + 1} portrait`}
+          style={visual.styleFor(`studentPortrait${index}`)}
+        >
+          <StudentPortrait student={student} expression="focused" />
+        </div>
+        <div
+          data-layout-key={`studentIdentity${index}`}
+          data-layout-label={`Genin ${index + 1} identity`}
+          style={visual.styleFor(`studentIdentity${index}`)}
+        >
           <span className="m2-kicker">GENIN TRAINING PLAN</span>
           <h2>{student.name}</h2>
-          <p>Fatigue {Math.round(student.development?.fatigue ?? 0)} · Affinity {student.visible.affinity}</p>
+          <p>Fatigue {Math.round(student.development?.fatigue ?? 0)}/100 · Affinity {student.visible.affinity}</p>
         </div>
       </div>
 
-      <div className="m2-training-focus m2-art-panel" style={{ '--panel-art': `url("${trainingFocusCard}")` }}>
-        {squadMode ? (
-          <>
-            <span className="m2-kicker">SQUAD ASSIGNMENT</span>
-            <h3>{squadActivity.label}</h3>
-            <p>{squadActivity.description}</p>
-          </>
-        ) : (
-          <>
-            <span className="m2-kicker">PRIMARY FOCUS</span>
-            <h3>{activity?.label || 'Unassigned'}</h3>
-            <p>{assignment?.method === 'jonin' ? 'Jonin Supervised' : assignment?.method === 'trainer' ? 'External Trainer' : 'Solo'} · {assignment?.intensity || 'standard'} intensity</p>
-            <button type="button" onClick={onEdit}>Edit Assignment</button>
-          </>
-        )}
+      <div
+        className="m2-training-card-cell"
+        data-layout-key={`studentFocus${index}`}
+        data-layout-label={`Genin ${index + 1} focus`}
+        style={visual.styleFor(`studentFocus${index}`)}
+      >
+        <span>PRIMARY FOCUS</span>
+        <strong>{squadMode ? squadActivity.label : activity?.label || 'Unassigned'}</strong>
+        <small>{squadMode ? squadActivity.description : activity?.description}</small>
+      </div>
+
+      <div
+        className="m2-training-card-cell"
+        data-layout-key={`studentMethod${index}`}
+        data-layout-label={`Genin ${index + 1} method`}
+        style={visual.styleFor(`studentMethod${index}`)}
+      >
+        <span>TRAINING METHOD</span>
+        <strong>{squadMode ? 'Squad Drill' : methodLabel}</strong>
+        <small>{squadMode ? 'Full-squad development block.' : 'Session supervision.'}</small>
+      </div>
+
+      <div
+        className="m2-training-card-cell"
+        data-layout-key={`studentIntensity${index}`}
+        data-layout-label={`Genin ${index + 1} intensity`}
+        style={visual.styleFor(`studentIntensity${index}`)}
+      >
+        <span>INTENSITY</span>
+        <strong>{squadMode ? 'Team' : intensityLabel}</strong>
       </div>
 
       {dayEntry && (
-        <div className={`m2-training-fatigue-preview ${dayEntry.after >= 70 ? 'danger' : dayEntry.after >= 50 ? 'warn' : ''}`}>
-          <span>Projected fatigue</span>
-          <b>{dayEntry.before} → {dayEntry.after}</b>
+        <div
+          className={`m2-training-card-cell m2-training-fatigue-preview ${dayEntry.after >= 70 ? 'danger' : dayEntry.after >= 50 ? 'warn' : ''}`}
+          data-layout-key={`studentFatigue${index}`}
+          data-layout-label={`Genin ${index + 1} fatigue`}
+          style={visual.styleFor(`studentFatigue${index}`)}
+        >
+          <span>PROJECTED FATIGUE</span>
+          <strong>{dayEntry.before} → {dayEntry.after}</strong>
           <small>{dayEntry.state}</small>
         </div>
+      )}
+
+      {!squadMode && (
+        <button
+          type="button"
+          className="m2-training-edit-assignment"
+          onClick={onEdit}
+          data-layout-key={`studentEdit${index}`}
+          data-layout-label={`Genin ${index + 1} Edit button`}
+          style={visual.styleFor(`studentEdit${index}`)}
+        >
+          Edit Assignment
+        </button>
       )}
     </article>
   );
@@ -1149,6 +1420,13 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
   const [schedule, setSchedule] = useState(() => makeDefaultTrainingSchedule(run));
   const [selectedDay, setSelectedDay] = useState(0);
   const [editingStudentId, setEditingStudentId] = useState(null);
+  const visual = useVisualLayoutEditor({
+    storageKey: TRAINING_LAYOUT_STORAGE_KEY,
+    targets: TRAINING_LAYOUT_TARGETS,
+    defaultLayout: makeDefaultTrainingVisualLayout(),
+    initialSelected: 'trainingTitleGroup',
+    masterWidth: 1728
+  });
 
   const projection = useMemo(() => getTrainingScheduleProjection(run, schedule), [run, schedule]);
   const day = schedule[selectedDay];
@@ -1174,135 +1452,341 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
     : null;
 
   return (
-    <main className="m2-training-page m2-training-planner-v2">
-      <header className="m2-training-header">
-        <button type="button" className="m2-back-button" onClick={onBack}>← Hub</button>
-        <div><span>DAWN VILLAGE</span><b>TRAINING PLAN</b></div>
-        <span>Block {run.trainingBlock + 1}</span>
-      </header>
-
-      <section className="m2-training-shell m2-art-panel" style={{ '--panel-art': `url("${trainingMainShell}")` }}>
-        <div className="m2-training-title">
-          <span className="m2-kicker">FIVE-DAY DEVELOPMENT BLOCK</span>
-          <h1>Plan each day.</h1>
-          <p>Choose safe targeted development, Jonin supervision, team drills, or recovery. Every choice consumes in-world time.</p>
-        </div>
-
-        <div className="m2-day-selector m2-art-panel" style={{ '--panel-art': `url("${trainingDaySelector}")` }}>
-          {schedule.map((entry, index) => {
-            const dayNumber = run.day + index;
-            const squad = SQUAD_ACTIVITIES.find(option => option.id === entry.squadActivityId);
-            return (
-              <button
-                type="button"
-                key={index}
-                className={selectedDay === index ? 'active' : ''}
-                onClick={() => setSelectedDay(index)}
-              >
-                <span>DAY {index + 1}</span>
-                <b>{dayNumber}</b>
-                <small>{squad?.consumesDay ? 'Squad Drill' : 'Individual'}</small>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="m2-training-day-heading">
-          <div>
-            <span className="m2-kicker">DAY {selectedDay + 1} · CALENDAR DAY {run.day + selectedDay}</span>
-            <h2>{squadActivity?.consumesDay ? squadActivity.label : 'Individual Development'}</h2>
+    <>
+      <main
+        ref={visual.stageRef}
+        className={`m2-training-page m2-training-planner-v2 ${visual.editing ? 'm2-visual-layout-editing' : ''}`}
+        onPointerDown={visual.beginDrag}
+        onPointerMove={visual.moveDrag}
+        onPointerUp={visual.endDrag}
+        onPointerCancel={visual.endDrag}
+        onClickCapture={visual.blockClick}
+      >
+        <header
+          className="m2-training-header"
+          data-layout-key="trainingHeader"
+          data-layout-label="Training header"
+          style={visual.styleFor('trainingHeader')}
+        >
+          <button
+            type="button"
+            className="m2-back-button"
+            onClick={onBack}
+            data-layout-key="trainingBack"
+            data-layout-label="Hub button"
+            style={visual.styleFor('trainingBack')}
+          >
+            ← Hub
+          </button>
+          <div
+            data-layout-key="trainingHeaderCopy"
+            data-layout-label="Training Plan header copy"
+            style={visual.styleFor('trainingHeaderCopy')}
+          >
+            <span>DAWN VILLAGE</span><b>TRAINING PLAN</b>
           </div>
-          <div className={validation.valid ? 'valid' : 'invalid'}>
-            {validation.valid ? 'Plan valid' : validation.errors[0]}
-          </div>
-        </div>
+          <span
+            data-layout-key="trainingBlockLabel"
+            data-layout-label="Block number"
+            style={visual.styleFor('trainingBlockLabel')}
+          >
+            Block {run.trainingBlock + 1}
+          </span>
+        </header>
 
-        <div className="m2-training-grid">
-          <div className="m2-training-students">
-            {run.squad.map(student => (
-              <TrainingDayStudentCard
-                key={student.id}
-                student={student}
-                assignment={day.assignments?.[student.id]}
-                squadActivity={squadActivity}
-                dayEntry={selectedDayProjection?.entries.find(entry => entry.studentId === student.id)}
-                onEdit={() => setEditingStudentId(student.id)}
-              />
-            ))}
-          </div>
-
-          <aside className="m2-training-side">
-            <section className="m2-training-insights m2-art-panel" style={{ '--panel-art': `url("${trainingInsights}")` }}>
-              <span className="m2-kicker">JONIN ASSIGNMENT</span>
-              <h3>{day.squadActivityId !== 'none' ? 'Leading Squad Drill' : supervisedStudent ? `Supervising ${supervisedStudent.name}` : 'Available'}</h3>
-              <p>
-                {day.squadActivityId !== 'none'
-                  ? 'Your Jonin leads the whole squad for this development block.'
-                  : supervisedStudent
-                    ? 'Direct instruction improves growth and evidence, but only one Genin can receive it today.'
-                    : 'No individual session is using the Jonin today.'}
-              </p>
-              <div><span>Mentor style</span><b>{run.jonin.mentorStyle}</b></div>
-              <div><span>Five-day supervision</span><b>{projection.joninDays}/5 days</b></div>
-            </section>
-
-            <section className="m2-squad-drill m2-art-panel" style={{ '--panel-art': `url("${trainingSquadDrill}")` }}>
-              <span className="m2-kicker">DAY TYPE / SQUAD DRILL</span>
-              <div className="m2-drill-list">
-                {SQUAD_ACTIVITIES.map(activity => (
-                  <button
-                    type="button"
-                    key={activity.id}
-                    className={day.squadActivityId === activity.id ? 'selected' : ''}
-                    onClick={() => updateDay({ squadActivityId: activity.id })}
-                  >
-                    <b>{activity.label}</b>
-                    <span>{activity.description}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          </aside>
-        </div>
-
-        <section className="m2-training-block-projection">
-          <div className="m2-training-block-projection-head">
-            <div>
-              <span className="m2-kicker">5-DAY PROJECTION</span>
-              <h2>Before you commit</h2>
-            </div>
-            <div><span>Time</span><b>Day {projection.startDay} → {projection.endDay}</b></div>
-            <div><span>Teamwork</span><b>+{projection.teamworkGain}</b></div>
+        <section
+          className="m2-training-shell"
+          data-layout-key="trainingShell"
+          data-layout-label="Training shell"
+          style={visual.styleFor('trainingShell')}
+        >
+          <div
+            className="m2-training-title"
+            data-layout-key="trainingTitleGroup"
+            data-layout-label="Training intro group"
+            style={visual.styleFor('trainingTitleGroup')}
+          >
+            <span
+              className="m2-kicker"
+              data-layout-key="trainingKicker"
+              data-layout-label="Five-day development label"
+              style={visual.styleFor('trainingKicker')}
+            >
+              FIVE-DAY DEVELOPMENT BLOCK
+            </span>
+            <h1
+              data-layout-key="trainingTitle"
+              data-layout-label="Training main heading"
+              style={visual.styleFor('trainingTitle')}
+            >
+              Build the training block
+            </h1>
+            <p
+              data-layout-key="trainingSubtitle"
+              data-layout-label="Training description"
+              style={visual.styleFor('trainingSubtitle')}
+            >
+              Assign each day of the five-day block with focused training, recovery, or squad drills.
+            </p>
           </div>
 
-          <div className="m2-training-projection-students">
-            {run.squad.map(student => {
-              const finalFatigue = projection.fatigueByStudent[student.id];
-              const state = projection.fatigueStateByStudent[student.id];
+          <div
+            className="m2-day-selector"
+            data-layout-key="daySelector"
+            data-layout-label="Five-day selector"
+            style={visual.styleFor('daySelector')}
+          >
+            {schedule.map((entry, index) => {
+              const dayNumber = run.day + index;
+              const squad = SQUAD_ACTIVITIES.find(option => option.id === entry.squadActivityId);
               return (
-                <div key={student.id} className={finalFatigue >= 70 ? 'danger' : finalFatigue >= 50 ? 'warn' : ''}>
-                  <strong>{student.name}</strong>
-                  <span>Fatigue {Math.round(student.development?.fatigue ?? 0)} → {finalFatigue}</span>
-                  <b>{state}</b>
-                </div>
+                <button
+                  type="button"
+                  key={index}
+                  className={selectedDay === index ? 'active' : ''}
+                  onClick={() => setSelectedDay(index)}
+                  data-layout-key={`dayTab${index}`}
+                  data-layout-label={`Day ${index + 1} tab`}
+                  style={visual.styleFor(`dayTab${index}`)}
+                >
+                  <span>DAY {index + 1}</span>
+                  <b>{dayNumber}</b>
+                  <small>{squad?.consumesDay ? 'Squad Drill' : 'Individual'}</small>
+                </button>
               );
             })}
           </div>
+
+          <div
+            className="m2-training-day-heading"
+            data-layout-key="dayHeading"
+            data-layout-label="Selected day heading"
+            style={visual.styleFor('dayHeading')}
+          >
+            <div>
+              <span
+                className="m2-kicker"
+                data-layout-key="dayHeadingKicker"
+                data-layout-label="Selected day label"
+                style={visual.styleFor('dayHeadingKicker')}
+              >
+                DAY {selectedDay + 1} · CALENDAR DAY {run.day + selectedDay}
+              </span>
+              <h2
+                data-layout-key="dayHeadingTitle"
+                data-layout-label="Selected day title"
+                style={visual.styleFor('dayHeadingTitle')}
+              >
+                {squadActivity?.consumesDay ? squadActivity.label : 'Individual Development'}
+              </h2>
+            </div>
+            <div
+              className={validation.valid ? 'valid' : 'invalid'}
+              data-layout-key="validationBadge"
+              data-layout-label="Plan validity badge"
+              style={visual.styleFor('validationBadge')}
+            >
+              {validation.valid ? 'Plan valid' : validation.errors[0]}
+            </div>
+          </div>
+
+          <div className="m2-training-grid">
+            <div className="m2-training-students">
+              {run.squad.map((student, index) => (
+                <TrainingDayStudentCard
+                  key={student.id}
+                  student={student}
+                  assignment={day.assignments?.[student.id]}
+                  squadActivity={squadActivity}
+                  dayEntry={selectedDayProjection?.entries.find(entry => entry.studentId === student.id)}
+                  onEdit={() => setEditingStudentId(student.id)}
+                  index={index}
+                  visual={visual}
+                />
+              ))}
+            </div>
+
+            <aside
+              className="m2-training-side"
+              data-layout-key="trainingSide"
+              data-layout-label="Right-side column"
+              style={visual.styleFor('trainingSide')}
+            >
+              <section
+                className="m2-training-insights"
+                data-layout-key="joninPanel"
+                data-layout-label="Jonin Assignment panel"
+                style={visual.styleFor('joninPanel')}
+              >
+                <span
+                  className="m2-kicker"
+                  data-layout-key="joninKicker"
+                  data-layout-label="Jonin Assignment label"
+                  style={visual.styleFor('joninKicker')}
+                >
+                  JONIN ASSIGNMENT
+                </span>
+                <h3
+                  data-layout-key="joninTitle"
+                  data-layout-label="Jonin Assignment status"
+                  style={visual.styleFor('joninTitle')}
+                >
+                  {day.squadActivityId !== 'none' ? 'Leading Squad Drill' : supervisedStudent ? `Supervising ${supervisedStudent.name}` : 'Available'}
+                </h3>
+                <p
+                  data-layout-key="joninBody"
+                  data-layout-label="Jonin Assignment description"
+                  style={visual.styleFor('joninBody')}
+                >
+                  {day.squadActivityId !== 'none'
+                    ? 'Your Jonin leads the whole squad for this development block.'
+                    : supervisedStudent
+                      ? 'Direct instruction improves growth and evidence, but only one Genin can receive it today.'
+                      : 'No individual session is using the Jonin today.'}
+                </p>
+                <div
+                  className="m2-jonin-training-meta"
+                  data-layout-key="joninMeta"
+                  data-layout-label="Jonin Assignment details"
+                  style={visual.styleFor('joninMeta')}
+                >
+                  <div><span>Mentor style</span><b>{run.jonin.mentorStyle}</b></div>
+                  <div><span>Five-day supervision</span><b>{projection.joninDays}/5 days</b></div>
+                </div>
+              </section>
+
+              <section
+                className="m2-squad-drill"
+                data-layout-key="squadPanel"
+                data-layout-label="Squad Drill panel"
+                style={visual.styleFor('squadPanel')}
+              >
+                <span
+                  className="m2-kicker"
+                  data-layout-key="squadKicker"
+                  data-layout-label="Squad Drill label"
+                  style={visual.styleFor('squadKicker')}
+                >
+                  DAY TYPE / SQUAD DRILL
+                </span>
+                <div className="m2-drill-list">
+                  {SQUAD_ACTIVITIES.map((activity, index) => (
+                    <button
+                      type="button"
+                      key={activity.id}
+                      className={day.squadActivityId === activity.id ? 'selected' : ''}
+                      onClick={() => updateDay({ squadActivityId: activity.id })}
+                      data-layout-key={`squadDrill${index}`}
+                      data-layout-label={activity.label}
+                      style={visual.styleFor(`squadDrill${index}`)}
+                    >
+                      <b>{activity.label}</b>
+                      <span>{activity.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          <section
+            className="m2-training-block-projection"
+            data-layout-key="projectionPanel"
+            data-layout-label="Five-day projection panel"
+            style={visual.styleFor('projectionPanel')}
+          >
+            <div
+              className="m2-training-block-projection-head"
+              data-layout-key="projectionHeader"
+              data-layout-label="Projection header"
+              style={visual.styleFor('projectionHeader')}
+            >
+              <div>
+                <span className="m2-kicker">5-DAY PROJECTION</span>
+                <h2>Before you commit</h2>
+              </div>
+              <div><span>Time</span><b>Day {projection.startDay} → {projection.endDay}</b></div>
+              <div><span>Teamwork</span><b>+{projection.teamworkGain}</b></div>
+            </div>
+
+            <div className="m2-training-projection-students">
+              {run.squad.map((student, index) => {
+                const finalFatigue = projection.fatigueByStudent[student.id];
+                const state = projection.fatigueStateByStudent[student.id];
+                return (
+                  <div
+                    key={student.id}
+                    className={finalFatigue >= 70 ? 'danger' : finalFatigue >= 50 ? 'warn' : ''}
+                    data-layout-key={`projectionStudent${index}`}
+                    data-layout-label={`Projection ${student.name}`}
+                    style={visual.styleFor(`projectionStudent${index}`)}
+                  >
+                    <strong>{student.name}</strong>
+                    <span>Fatigue {Math.round(student.development?.fatigue ?? 0)} → {finalFatigue}</span>
+                    <b>{state}</b>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <div
+            className="m2-training-actions"
+            data-layout-key="trainingActions"
+            data-layout-label="Training action bar"
+            style={visual.styleFor('trainingActions')}
+          >
+            <button
+              type="button"
+              className="m2-secondary-action"
+              onClick={onBack}
+              data-layout-key="trainingCancel"
+              data-layout-label="Cancel button"
+              style={visual.styleFor('trainingCancel')}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="m2-confirm-training"
+              disabled={!allDaysValid}
+              onClick={() => onComplete(schedule)}
+              data-layout-key="trainingConfirm"
+              data-layout-label="Confirm Training button"
+              style={visual.styleFor('trainingConfirm')}
+            >
+              Confirm Plan · Advance 5 Days
+            </button>
+          </div>
         </section>
 
-        <div className="m2-training-actions">
-          <button type="button" className="m2-secondary-action" onClick={onBack}>Cancel</button>
-          <button
-            type="button"
-            className="m2-confirm-training m2-art-panel"
-            style={{ '--panel-art': `url("${trainingConfirm}")` }}
-            disabled={!allDaysValid}
-            onClick={() => onComplete(schedule)}
-          >
-            Confirm Plan · Advance 5 Days
-          </button>
-        </div>
-      </section>
+        <button
+          type="button"
+          className={`m2-visual-layout-toggle m2-training-layout-toggle ${visual.editing ? 'active' : ''}`}
+          onClick={() => {
+            visual.setEditing(value => !value);
+            visual.setStatus('');
+          }}
+        >
+          {visual.editing ? 'Editing Training Layout' : 'DEV · Edit Training Layout'}
+        </button>
+      </main>
+
+      {visual.editing && (
+        <VisualLayoutEditor
+          title="Training Planner Layout"
+          targets={TRAINING_LAYOUT_TARGETS}
+          layout={visual.layout}
+          selected={visual.selected}
+          onSelect={visual.setSelected}
+          onChange={visual.updateItem}
+          onSave={visual.save}
+          onReset={visual.reset}
+          onExport={visual.exportJson}
+          onClose={() => visual.setEditing(false)}
+          status={visual.status}
+        />
+      )}
 
       {editingStudent && (
         <TrainingAssignmentModal
@@ -1313,7 +1797,7 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
           onClose={() => setEditingStudentId(null)}
         />
       )}
-    </main>
+    </>
   );
 }
 
