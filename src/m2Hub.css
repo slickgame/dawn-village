@@ -2636,3 +2636,10 @@ button.m2-art-panel {
   position: relative;
   z-index: 2;
 }
+
+
+/* The portrait is nested inside the editable mentor group; keep its intended
+   absolute anchoring while the editor outlines nested targets. */
+.m2-layout-editing .m2-jonin-portrait {
+  position: absolute;
+}
