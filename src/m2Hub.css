@@ -3070,3 +3070,80 @@ button.m2-art-panel {
     grid-column: auto;
   }
 }
+
+
+/* TRAINING RESULTS V2 */
+.m2-results-days {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+}
+
+.m2-results-day {
+  border: 1px solid rgba(190,163,104,.18);
+  border-radius: 11px;
+  background: rgba(18,20,28,.72);
+  padding: 14px;
+}
+
+.m2-results-day > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  padding: 2px 4px 10px;
+}
+
+.m2-results-day > header h2 {
+  margin: 3px 0 0;
+  font-family: Georgia, serif;
+  font-size: 1.2rem;
+}
+
+.m2-results-day > header > b {
+  color: #9f927f;
+  font-size: .62rem;
+}
+
+.m2-results-day .m2-results-grid {
+  width: 100%;
+}
+
+.m2-result-growth {
+  margin-top: 9px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  color: #9f927f;
+  font-size: .62rem;
+}
+
+.m2-result-growth strong {
+  color: #cbd5a9;
+}
+
+.m2-result-injury {
+  margin-top: 8px;
+  color: #df9a8d;
+  font-size: .65rem;
+  font-weight: 800;
+}
+
+.m2-result-squad-note {
+  border: 1px solid rgba(190,163,104,.16);
+  border-radius: 8px;
+  background: rgba(0,0,0,.16);
+  padding: 13px 15px;
+  display: grid;
+  gap: 3px;
+}
+
+.m2-result-squad-note strong {
+  color: #dfc99e;
+}
+
+.m2-result-squad-note span {
+  color: #9e9282;
+  font-size: .68rem;
+}
