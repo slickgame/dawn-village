@@ -2327,3 +2327,186 @@ button.m2-art-panel {
   display: grid;
   place-items: center;
 }
+
+
+/* DEV · visual Hub layout editor */
+.m2-layout-edit-toggle {
+  position: absolute;
+  left: 4.2%;
+  bottom: 4.3%;
+  width: 13.2%;
+  height: 4.5%;
+  z-index: 40;
+  border: 1px solid rgba(126,101,144,.45);
+  border-radius: 6px;
+  background: rgba(18,18,28,.82);
+  color: #b596c7;
+  font-weight: 850;
+  font-size: clamp(7px, .5vw, 10px);
+  box-shadow: 0 4px 12px rgba(0,0,0,.28);
+}
+
+.m2-layout-edit-toggle:hover,
+.m2-layout-edit-toggle.active {
+  color: #e7caef;
+  border-color: rgba(181,141,201,.72);
+  background: rgba(46,35,56,.94);
+}
+
+.m2-layout-editing [data-layout-key] {
+  outline: 1px dashed rgba(229, 195, 109, .48);
+  outline-offset: 2px;
+  cursor: move !important;
+  touch-action: none;
+}
+
+.m2-layout-editing [data-layout-key]:hover {
+  outline: 2px solid rgba(244, 209, 121, .95);
+  outline-offset: 3px;
+  filter: brightness(1.1);
+}
+
+.m2-layout-editing .m2-v2-genin-card:hover {
+  transform: none;
+}
+
+.m2-layout-editor {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 5000;
+  width: min(330px, calc(100vw - 28px));
+  padding: 14px;
+  border: 1px solid rgba(205, 173, 106, .54);
+  border-radius: 10px;
+  background: rgba(13, 15, 22, .96);
+  color: #eee2cc;
+  box-shadow: 0 14px 38px rgba(0,0,0,.5);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  text-shadow: none;
+}
+
+.m2-layout-editor button,
+.m2-layout-editor input,
+.m2-layout-editor select {
+  font: inherit;
+}
+
+.m2-layout-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.m2-layout-editor-head > div {
+  display: grid;
+  gap: 2px;
+}
+
+.m2-layout-editor-head span {
+  color: #b69a62;
+  font-size: 10px;
+  font-weight: 950;
+  letter-spacing: .14em;
+}
+
+.m2-layout-editor-head strong {
+  font-family: Georgia, serif;
+  font-size: 17px;
+}
+
+.m2-layout-editor-head button,
+.m2-layout-editor-actions button {
+  border: 1px solid rgba(190,163,104,.35);
+  border-radius: 6px;
+  background: #23232d;
+  color: #e6dac4;
+  padding: 7px 9px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.m2-layout-editor-head button:hover,
+.m2-layout-editor-actions button:hover {
+  background: #34313d;
+  border-color: rgba(219,184,111,.65);
+}
+
+.m2-layout-editor-select {
+  display: grid;
+  gap: 5px;
+}
+
+.m2-layout-editor-select > span,
+.m2-layout-editor-fields label > span {
+  color: #bbae99;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.m2-layout-editor select,
+.m2-layout-editor input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(190,163,104,.3);
+  border-radius: 5px;
+  background: #151720;
+  color: #f0e2ca;
+  padding: 7px 8px;
+  outline: none;
+}
+
+.m2-layout-editor select:focus,
+.m2-layout-editor input:focus {
+  border-color: #c9a766;
+  box-shadow: 0 0 0 2px rgba(201,167,102,.15);
+}
+
+.m2-layout-editor-help {
+  margin: 9px 0;
+  color: #9f9585;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.m2-layout-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.m2-layout-editor-fields label {
+  display: grid;
+  gap: 4px;
+}
+
+.m2-layout-editor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+}
+
+.m2-layout-editor-actions button.danger {
+  color: #e1ada5;
+  border-color: rgba(171,90,78,.44);
+}
+
+.m2-layout-editor-status {
+  margin-top: 8px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  background: rgba(181,151,88,.12);
+  color: #d9c295;
+  font-size: 10px;
+}
+
+@media (max-width: 720px) {
+  .m2-layout-editor {
+    right: 8px;
+    bottom: 8px;
+    width: calc(100vw - 16px);
+  }
+}
