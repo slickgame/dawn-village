@@ -3,17 +3,8 @@ import { getGeninPortrait } from './geninAssets.js';
 import { TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, getDiscoveryRows } from './training.js';
 import './m2Hub.css';
 
-import homeBackground from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/01_Background/home_squad_hub_background_environment.png';
-import homeHeaderShell from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/02_Header/home_squad_header_outer_shell.png';
-import resourceShell from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/02_Header/resource_cluster_three_slot_shell.png';
-import mentorPanel from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/03_Mentor/mentor_profile_panel.png';
+import hubBackgroundV2 from '../Concept Art/UI/Home Squad Hub/dawn_village_hub_background_m2a_master.png';
 import geninCardShell from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/04_Genin/genin_character_card_shell.png';
-import squadStatusPanel from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/05_Squad_Status/squad_status_panel.png';
-import rightMenuPanel from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/06_Right_Menu/right_side_menu_panel.png';
-import menuButtonShell from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/06_Right_Menu/menu_button_shell.png';
-import overviewShell from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/08_Current_Directive/home_squad_overview_outer_shell.png';
-import directiveShell from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/08_Current_Directive/current_directive_outer_shell.png';
-import villageMapCta from '../Concept Art/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/Home_Squad_Hub_UI_Assets_AUDITED_2026-08-23/09_Footer/go_to_village_map_cta_shell.png';
 
 import trainingMainShell from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_main_shell.png';
 import trainingDaySelector from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_day_week_selector.png';
@@ -66,6 +57,20 @@ const HUB_MENU = [
   { id: 'equipment', label: 'Equipment', sub: 'Loadouts & tools', active: false }
 ];
 
+function getCardInsights(student) {
+  const rows = getDiscoveryRows(student).slice(0, 3);
+  return Array.from({ length: 3 }, (_, index) => rows[index] || null);
+}
+
+function AffinityBadge({ affinity }) {
+  const known = affinity && affinity !== 'Untested';
+  return (
+    <span className={`m2-v2-affinity ${known ? 'known' : 'unknown'}`} aria-label={known ? `${affinity} affinity` : 'Affinity untested'}>
+      {known ? affinity.slice(0, 1).toUpperCase() : '?'}
+    </span>
+  );
+}
+
 export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) {
   const discoveries = countDiscoveries(run);
   const fatigue = averageFatigue(run);
@@ -87,95 +92,75 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
   };
 
   return (
-    <main className="m2-home" style={{ '--m2-home-bg': `url("${homeBackground}")` }}>
-      <header className="m2-home-header m2-art-panel" style={{ '--panel-art': `url("${homeHeaderShell}")` }}>
-        <div className="m2-brand">
-          <CrestMark size={42} />
-          <div>
-            <span>VILLAGE HIDDEN IN THE DAWN</span>
-            <strong>Squad {run.squadNumber}</strong>
-          </div>
-        </div>
-        <div className="m2-resource-cluster m2-art-panel" style={{ '--panel-art': `url("${resourceShell}")` }}>
+    <main className="m2-home-v2">
+      <section className="m2-v2-stage" style={{ '--m2-hub-bg': `url("${hubBackgroundV2}")` }}>
+        <header className="m2-v2-title">
+          <span>VILLAGE HIDDEN IN THE DAWN</span>
+          <strong>Squad {run.squadNumber}</strong>
+        </header>
+
+        <section className="m2-v2-resources" aria-label="Squad resources">
           <div><span>DAY</span><b>{run.day}</b></div>
           <div><span>TEAMWORK</span><b>{run.teamwork}</b></div>
           <div><span>INTEL</span><b>{discoveries}</b></div>
-        </div>
-        <button className="m2-small-action" onClick={onTitle}>Title</button>
-      </header>
+        </section>
 
-      <div className="m2-home-layout">
-        <section className="m2-home-main">
-          <article className="m2-mentor-panel m2-art-panel" style={{ '--panel-art': `url("${mentorPanel}")` }}>
-            <div className="m2-mentor-mark"><CrestMark size={46} /></div>
-            <div>
-              <span className="m2-kicker">JONIN MENTOR</span>
-              <h2>Faceless Jonin</h2>
-              <p>{run.jonin.primary} / {run.jonin.specialty} · {run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</p>
-            </div>
-          </article>
+        <button type="button" className="m2-v2-title-button" onClick={onTitle}>Title</button>
 
-          <section className="m2-genin-row">
-            {run.squad.map(student => (
+        <aside className="m2-v2-mentor">
+          <CrestMark size={42} />
+          <span className="m2-kicker">JONIN MENTOR</span>
+          <h2>Faceless Jonin</h2>
+          <p>{run.jonin.primary} / {run.jonin.specialty}</p>
+          <p>{run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</p>
+        </aside>
+
+        <section className="m2-v2-genin-row">
+          {run.squad.map(student => {
+            const insights = getCardInsights(student);
+            return (
               <button
                 key={student.id}
-                className="m2-genin-card m2-art-panel"
+                className="m2-v2-genin-card m2-art-panel"
                 style={{ '--panel-art': `url("${geninCardShell}")` }}
                 onClick={onSquad}
                 type="button"
               >
                 <StudentPortrait student={student} expression="focused" />
-                <div className="m2-genin-card-copy">
+                <AffinityBadge affinity={student.visible.affinity} />
+                <div className="m2-v2-genin-copy">
                   <span className="m2-kicker">GENIN</span>
                   <h3>{student.name}</h3>
                   <p>{student.visible.affinity} · {student.background}</p>
-                  <div className="m2-card-stats">
+                  <div className="m2-v2-card-stats">
                     <span>Fatigue <b>{Math.round(student.development?.fatigue ?? 0)}</b></span>
                     <span>Insights <b>{getDiscoveryRows(student).length}</b></span>
                   </div>
                 </div>
+                <div className="m2-v2-insight-list" aria-label="Key insights">
+                  {insights.map((insight, index) => (
+                    <div key={index} className={insight ? `filled ${insight.status.toLowerCase()}` : 'empty'}>
+                      <i aria-hidden="true">{insight ? (insight.status === 'Confirmed' ? '◆' : '◇') : '◇'}</i>
+                      <span>{insight ? `${insight.label} · ${insight.read}` : 'Undiscovered'}</span>
+                    </div>
+                  ))}
+                </div>
               </button>
-            ))}
-          </section>
-
-          <section className="m2-overview m2-art-panel" style={{ '--panel-art': `url("${overviewShell}")` }}>
-            <div className="m2-section-title"><span>Squad Overview</span><small>LIVE STATUS</small></div>
-            <div className="m2-overview-grid">
-              <div><span>Day</span><strong>{run.day}</strong></div>
-              <div><span>Training Blocks</span><strong>{run.trainingBlock}</strong></div>
-              <div><span>Teamwork</span><strong>{run.teamwork}</strong></div>
-              <div><span>Avg. Fatigue</span><strong>{fatigue}</strong></div>
-              <div><span>Discoveries</span><strong>{discoveries}</strong></div>
-            </div>
-          </section>
-
-          <section className="m2-directive m2-art-panel" style={{ '--panel-art': `url("${directiveShell}")` }}>
-            <div>
-              <span className="m2-kicker">{currentDirective.kicker}</span>
-              <h2>{currentDirective.title}</h2>
-              <p>{currentDirective.body}</p>
-            </div>
-            <button className="m2-primary-action" type="button" onClick={onTraining}>
-              Plan Training
-            </button>
-          </section>
-
-          <section className="m2-status-strip m2-art-panel" style={{ '--panel-art': `url("${squadStatusPanel}")` }}>
-            <span>Assignment Active</span>
-            <b>Squad {run.squadNumber}</b>
-            <span>No field casualties · Training available</span>
-          </section>
+            );
+          })}
         </section>
 
-        <aside className="m2-right-menu m2-art-panel" style={{ '--panel-art': `url("${rightMenuPanel}")` }}>
-          <div className="m2-right-menu-title"><span>DAWN VILLAGE</span><b>COMMAND MENU</b></div>
-          <div className="m2-menu-list">
+        <aside className="m2-v2-command">
+          <div className="m2-v2-command-title">
+            <span>DAWN VILLAGE</span>
+            <strong>COMMAND MENU</strong>
+          </div>
+          <div className="m2-v2-menu-list">
             {HUB_MENU.map(item => (
               <button
                 type="button"
                 key={item.id}
-                className={`m2-menu-button m2-art-panel ${item.active ? '' : 'locked'}`}
-                style={{ '--panel-art': `url("${menuButtonShell}")` }}
+                className={item.active ? '' : 'locked'}
                 disabled={!item.active}
                 onClick={() => handleMenu(item.id)}
               >
@@ -184,18 +169,30 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
               </button>
             ))}
           </div>
-          <button type="button" className="m2-dev-combat" onClick={onBattlePreview}>DEV · Combat Test</button>
         </aside>
-      </div>
 
-      <button
-        type="button"
-        className="m2-village-map m2-art-panel"
-        style={{ '--panel-art': `url("${villageMapCta}")` }}
-        disabled
-      >
-        Village Map <span>coming in a later milestone</span>
-      </button>
+        <section className="m2-v2-overview">
+          <h2>Squad Overview</h2>
+          <div>
+            <span>Day <b>{run.day}</b></span>
+            <span>Training Blocks <b>{run.trainingBlock}</b></span>
+            <span>Teamwork <b>{run.teamwork}</b></span>
+            <span>Avg. Fatigue <b>{fatigue}</b></span>
+            <span>Discoveries <b>{discoveries}</b></span>
+          </div>
+        </section>
+
+        <section className="m2-v2-directive">
+          <div>
+            <span className="m2-kicker">{currentDirective.kicker}</span>
+            <h2>{currentDirective.title}</h2>
+            <p>{currentDirective.body}</p>
+          </div>
+          <button type="button" onClick={onTraining}>Plan Training</button>
+        </section>
+
+        <button type="button" className="m2-v2-dev" onClick={onBattlePreview}>DEV · Combat Test</button>
+      </section>
     </main>
   );
 }
