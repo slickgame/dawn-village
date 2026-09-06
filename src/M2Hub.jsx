@@ -283,6 +283,254 @@ function HubLayoutEditor({ layout, selected, onSelect, onChange, onSave, onReset
   );
 }
 
+
+function makeZeroLayout(targets) {
+  return Object.fromEntries(targets.map(([key]) => [key, { x: 0, y: 0, scale: 1 }]));
+}
+
+function loadVisualLayout(storageKey, defaults) {
+  const layout = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, { ...value }]));
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    for (const key of Object.keys(layout)) {
+      const item = stored?.[key];
+      if (!item) continue;
+      layout[key] = {
+        x: Number.isFinite(Number(item.x)) ? Number(item.x) : layout[key].x,
+        y: Number.isFinite(Number(item.y)) ? Number(item.y) : layout[key].y,
+        scale: Number.isFinite(Number(item.scale)) ? Number(item.scale) : layout[key].scale
+      };
+    }
+  } catch {}
+  return layout;
+}
+
+function VisualLayoutEditor({ title, targets, layout, selected, onSelect, onChange, onSave, onReset, onExport, onClose, status }) {
+  const current = layout[selected] || { x: 0, y: 0, scale: 1 };
+  const patch = values => onChange(selected, values);
+
+  return (
+    <aside
+      className="m2-layout-editor m2-visual-layout-editor"
+      onPointerDown={event => event.stopPropagation()}
+      onMouseDown={event => event.stopPropagation()}
+    >
+      <div className="m2-layout-editor-head">
+        <div>
+          <span>DEV TOOL</span>
+          <strong>{title}</strong>
+        </div>
+        <button type="button" onClick={onClose}>Done</button>
+      </div>
+
+      <label className="m2-layout-editor-select">
+        <span>Selected element</span>
+        <select value={selected} onChange={event => onSelect(event.target.value)}>
+          {targets.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+
+      <p className="m2-layout-editor-help">
+        Drag outlined elements. Arrow keys nudge 1px; Shift + Arrow nudges 10px. [ and ] resize.
+      </p>
+
+      <div className="m2-layout-editor-fields">
+        <label>
+          <span>X</span>
+          <input type="number" step="1" value={Math.round(current.x * 10) / 10} onChange={event => patch({ x: Number(event.target.value) || 0 })} />
+        </label>
+        <label>
+          <span>Y</span>
+          <input type="number" step="1" value={Math.round(current.y * 10) / 10} onChange={event => patch({ y: Number(event.target.value) || 0 })} />
+        </label>
+        <label>
+          <span>Scale</span>
+          <input
+            type="number"
+            min=".5"
+            max="2"
+            step=".02"
+            value={Math.round(current.scale * 100) / 100}
+            onChange={event => patch({ scale: Math.max(.5, Math.min(2, Number(event.target.value) || 1)) })}
+          />
+        </label>
+      </div>
+
+      <div className="m2-layout-editor-actions">
+        <button type="button" onClick={onSave}>Save Layout</button>
+        <button type="button" onClick={onExport}>Export JSON</button>
+        <button type="button" className="danger" onClick={onReset}>Reset</button>
+      </div>
+      {status && <div className="m2-layout-editor-status">{status}</div>}
+    </aside>
+  );
+}
+
+function useVisualLayoutEditor({ storageKey, targets, defaultLayout, initialSelected, masterWidth }) {
+  const stageRef = useRef(null);
+  const dragRef = useRef(null);
+  const [layout, setLayout] = useState(() => loadVisualLayout(storageKey, defaultLayout));
+  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState(initialSelected || targets[0]?.[0]);
+  const [status, setStatus] = useState('');
+  const [stageScale, setStageScale] = useState(1);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    const updateScale = () => {
+      const width = stage.getBoundingClientRect().width;
+      setStageScale(masterWidth && width > 0 ? width / masterWidth : 1);
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [masterWidth]);
+
+  const updateItem = (key, patch) => {
+    setLayout(current => ({
+      ...current,
+      [key]: {
+        ...(current[key] || { x: 0, y: 0, scale: 1 }),
+        ...patch
+      }
+    }));
+  };
+
+  const nudgeSelected = (dx, dy) => {
+    setLayout(current => {
+      const item = current[selected] || { x: 0, y: 0, scale: 1 };
+      return {
+        ...current,
+        [selected]: { ...item, x: item.x + dx, y: item.y + dy }
+      };
+    });
+  };
+
+  const resizeSelected = delta => {
+    setLayout(current => {
+      const item = current[selected] || { x: 0, y: 0, scale: 1 };
+      return {
+        ...current,
+        [selected]: { ...item, scale: Math.max(.5, Math.min(2, item.scale + delta)) }
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (!editing) return undefined;
+    const onKeyDown = event => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      const step = event.shiftKey ? 10 : 1;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); nudgeSelected(-step, 0); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); nudgeSelected(step, 0); }
+      if (event.key === 'ArrowUp') { event.preventDefault(); nudgeSelected(0, -step); }
+      if (event.key === 'ArrowDown') { event.preventDefault(); nudgeSelected(0, step); }
+      if (event.key === '[') { event.preventDefault(); resizeSelected(-.02); }
+      if (event.key === ']') { event.preventDefault(); resizeSelected(.02); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editing, selected]);
+
+  const styleFor = key => {
+    const item = layout[key] || { x: 0, y: 0, scale: 1 };
+    return {
+      translate: `${item.x * stageScale}px ${item.y * stageScale}px`,
+      scale: item.scale
+    };
+  };
+
+  const beginDrag = event => {
+    if (!editing) return;
+    const target = event.target.closest('[data-layout-key]');
+    if (!target || !stageRef.current?.contains(target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const key = target.dataset.layoutKey;
+    setSelected(key);
+    const item = layout[key] || { x: 0, y: 0, scale: 1 };
+    dragRef.current = {
+      pointerId: event.pointerId,
+      key,
+      startX: event.clientX,
+      startY: event.clientY,
+      layoutX: item.x,
+      layoutY: item.y
+    };
+    stageRef.current.setPointerCapture?.(event.pointerId);
+  };
+
+  const moveDrag = event => {
+    const drag = dragRef.current;
+    if (!editing || !drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const scale = stageScale || 1;
+    updateItem(drag.key, {
+      x: drag.layoutX + (event.clientX - drag.startX) / scale,
+      y: drag.layoutY + (event.clientY - drag.startY) / scale
+    });
+  };
+
+  const endDrag = event => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    stageRef.current?.releasePointerCapture?.(event.pointerId);
+    dragRef.current = null;
+  };
+
+  const blockClick = event => {
+    if (!editing) return;
+    if (event.target.closest('.m2-visual-layout-editor') || event.target.closest('.m2-visual-layout-toggle')) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const save = () => {
+    localStorage.setItem(storageKey, JSON.stringify(layout));
+    setStatus('Saved locally.');
+  };
+
+  const reset = () => {
+    const next = Object.fromEntries(Object.entries(defaultLayout).map(([key, value]) => [key, { ...value }]));
+    setLayout(next);
+    localStorage.removeItem(storageKey);
+    setStatus('Reset to checked-in layout.');
+  };
+
+  const exportJson = async () => {
+    const json = JSON.stringify(layout, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      setStatus('Layout JSON copied to clipboard.');
+    } catch {
+      window.prompt('Copy layout JSON:', json);
+      setStatus('Layout JSON ready to copy.');
+    }
+  };
+
+  return {
+    stageRef,
+    layout,
+    editing,
+    setEditing,
+    selected,
+    setSelected,
+    status,
+    setStatus,
+    updateItem,
+    styleFor,
+    beginDrag,
+    moveDrag,
+    endDrag,
+    blockClick,
+    save,
+    reset,
+    exportJson
+  };
+}
+
 function getCardInsights(student) {
   const rows = getDiscoveryRows(student).slice(0, 3);
   return Array.from({ length: 3 }, (_, index) => rows[index] || null);
