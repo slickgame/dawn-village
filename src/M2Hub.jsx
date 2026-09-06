@@ -379,7 +379,7 @@ function useVisualLayoutEditor({ storageKey, targets, defaultLayout, initialSele
     const stage = stageRef.current;
     if (!stage) return undefined;
     const updateScale = () => {
-      const width = stage.getBoundingClientRect().width;
+      const width = stage.offsetWidth || stage.getBoundingClientRect().width;
       setStageScale(masterWidth && width > 0 ? width / masterWidth : 1);
     };
     updateScale();
