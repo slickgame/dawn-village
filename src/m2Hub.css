@@ -2585,3 +2585,54 @@ button.m2-art-panel {
   object-fit: cover;
   object-position: 50% 18%;
 }
+
+
+/* Hub editor expansion + approved Jonin portrait sizing */
+.m2-jonin-portrait {
+  left: 50%;
+  top: -36%;
+  width: 82%;
+  max-width: 132px;
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+}
+
+.m2-jonin-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+}
+
+/* Keep overview grid structure intact while allowing every label/value
+   to be independently dragged/scaled inside the visual editor. */
+.m2-v2-overview > div > .m2-v2-overview-stat {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.m2-v2-overview > div > .m2-v2-overview-stat > span {
+  display: block;
+  color: #bfae92;
+  font-size: clamp(6px, .4vw, 8px);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.m2-v2-overview > div > .m2-v2-overview-stat > b {
+  display: block;
+  color: #f0d9aa;
+  font-size: clamp(10px, .75vw, 15px);
+  line-height: 1;
+}
+
+/* Nested editor targets should remain draggable even inside buttons/groups. */
+.m2-layout-editing [data-layout-key] [data-layout-key] {
+  position: relative;
+  z-index: 2;
+}
