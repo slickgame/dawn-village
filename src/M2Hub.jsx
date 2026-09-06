@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getGeninPortrait } from './geninAssets.js';
 import { getJoninPortrait as getPlayerJoninPortrait } from './joninAssets.js';
-import { TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, getDiscoveryRows } from './training.js';
+import {
+  TRAINING_ACTIVITIES, TRAINING_METHODS, TRAINING_INTENSITIES, SQUAD_ACTIVITIES,
+  getTrainingProjection, getTrainingScheduleProjection, validateTrainingDay, getDiscoveryRows
+} from './training.js';
 import './m2Hub.css';
 
 import hubBackgroundV2 from '../Concept Art/UI/Home Squad Hub/dawn_village_hub_background_m2a_master.png';
@@ -11,6 +14,9 @@ import trainingMainShell from '../Concept Art/Training_Plan_UI_Assets_AUDITED_20
 import trainingDaySelector from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_day_week_selector.png';
 import trainingStudentCard from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_student_card.png';
 import trainingFocusCard from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_focus_option_card.png';
+import trainingMethodCard from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_method_option_card.png';
+import trainingIntensityControl from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_intensity_control.png';
+import trainingTechniquePanel from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_technique_learning_panel.png';
 import trainingSquadDrill from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_squad_drill_selector.png';
 import trainingInsights from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_insights_panel.png';
 import trainingConfirm from '../Concept Art/Training_Plan_UI_Assets_AUDITED_2026-08-24/Training_Plan_UI_Assets_AUDITED_2026-08-24/01_Production/training_confirm_cta_shell.png';
@@ -726,8 +732,132 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle }) 
   );
 }
 
-function TrainingStudentCard({ student, plan, setPlan }) {
-  const activity = TRAINING_ACTIVITIES.find(entry => entry.id === plan) || TRAINING_ACTIVITIES[0];
+function defaultAssignmentFor(student, dayIndex) {
+  const needsAffinity = student.visible.affinity === 'Untested' && dayIndex === 0;
+  return {
+    activityId: needsAffinity ? 'affinity' : 'control',
+    method: 'solo',
+    intensity: 'standard',
+    target: student.visible?.techniques?.[0] || null
+  };
+}
+
+function makeDefaultTrainingSchedule(run) {
+  return Array.from({ length: 5 }, (_, dayIndex) => ({
+    squadActivityId: dayIndex === 4 ? 'formation' : 'none',
+    assignments: Object.fromEntries(run.squad.map(student => [student.id, defaultAssignmentFor(student, dayIndex)]))
+  }));
+}
+
+function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }) {
+  const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment.activityId) || TRAINING_ACTIVITIES[0];
+  const projection = getTrainingProjection(run, student.id, assignment);
+  const knownTechniques = student.visible?.techniques || [];
+
+  const patch = values => onChange({ ...assignment, ...values });
+
+  return (
+    <div className="m2-training-modal-backdrop" onMouseDown={onClose}>
+      <section className="m2-training-modal" onMouseDown={event => event.stopPropagation()}>
+        <header>
+          <div className="m2-training-modal-student">
+            <StudentPortrait student={student} expression="focused" />
+            <div>
+              <span className="m2-kicker">INDIVIDUAL TRAINING</span>
+              <h2>{student.name}</h2>
+              <p>Fatigue {Math.round(student.development?.fatigue ?? 0)}/100 · {student.visible.affinity} affinity</p>
+            </div>
+          </div>
+          <button type="button" className="ghost" onClick={onClose}>Done</button>
+        </header>
+
+        <section className="m2-training-modal-section m2-art-panel" style={{ '--panel-art': `url("${trainingFocusCard}")` }}>
+          <span className="m2-kicker">PRIMARY FOCUS</span>
+          <div className="m2-training-activity-grid">
+            {TRAINING_ACTIVITIES.map(option => (
+              <button
+                type="button"
+                key={option.id}
+                className={assignment.activityId === option.id ? 'selected' : ''}
+                onClick={() => patch({
+                  activityId: option.id,
+                  target: option.requiresTarget ? (assignment.target || knownTechniques[0] || null) : assignment.target
+                })}
+              >
+                <strong>{option.label}</strong>
+                <span>{option.description}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {activity.requiresTarget && (
+          <section className="m2-training-technique m2-art-panel" style={{ '--panel-art': `url("${trainingTechniquePanel}")` }}>
+            <span className="m2-kicker">TECHNIQUE MASTERY TARGET</span>
+            <select value={assignment.target || ''} onChange={event => patch({ target: event.target.value })}>
+              <option value="" disabled>Select a known technique</option>
+              {knownTechniques.map(technique => <option key={technique} value={technique}>{technique}</option>)}
+            </select>
+          </section>
+        )}
+
+        <div className="m2-training-modal-two-col">
+          <section className="m2-training-method m2-art-panel" style={{ '--panel-art': `url("${trainingMethodCard}")` }}>
+            <span className="m2-kicker">TRAINING METHOD</span>
+            <div>
+              {TRAINING_METHODS.map(method => {
+                const disabled = method.id === 'trainer' && !(run.trainers || []).length;
+                return (
+                  <button
+                    type="button"
+                    key={method.id}
+                    disabled={disabled}
+                    className={assignment.method === method.id ? 'selected' : ''}
+                    onClick={() => patch({ method: method.id })}
+                  >
+                    <strong>{method.label}</strong>
+                    <span>{disabled ? 'No trainer available yet.' : method.description}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="m2-training-intensity m2-art-panel" style={{ '--panel-art': `url("${trainingIntensityControl}")` }}>
+            <span className="m2-kicker">INTENSITY</span>
+            <div>
+              {TRAINING_INTENSITIES.map(intensity => (
+                <button
+                  type="button"
+                  key={intensity.id}
+                  className={assignment.intensity === intensity.id ? 'selected' : ''}
+                  onClick={() => patch({ intensity: intensity.id })}
+                >
+                  <strong>{intensity.label}</strong>
+                  <span>{intensity.description}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {projection && (
+          <section className="m2-training-modal-projection">
+            <div><span>Focus</span><b>{projection.focus.length ? projection.focus.join(' · ') : activity.label}</b></div>
+            <div><span>Projected fatigue</span><b>{projection.currentFatigue} → {projection.projectedFatigue}</b></div>
+            <div><span>Condition</span><b>{projection.projectedFatigueState}</b></div>
+            {projection.warning && <p>⚠ {projection.warning}</p>}
+          </section>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadActivity }) {
+  const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment?.activityId);
+  const squadMode = squadActivity && squadActivity.id !== 'none';
+
   return (
     <article className="m2-training-student m2-art-panel" style={{ '--panel-art': `url("${trainingStudentCard}")` }}>
       <div className="m2-training-student-top">
@@ -738,30 +868,65 @@ function TrainingStudentCard({ student, plan, setPlan }) {
           <p>Fatigue {Math.round(student.development?.fatigue ?? 0)} · Affinity {student.visible.affinity}</p>
         </div>
       </div>
+
       <div className="m2-training-focus m2-art-panel" style={{ '--panel-art': `url("${trainingFocusCard}")` }}>
-        <label>
-          <span>Primary Focus</span>
-          <select value={plan} onChange={event => setPlan(student.id, event.target.value)}>
-            {TRAINING_ACTIVITIES.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-          </select>
-        </label>
-        <p>{activity.description}</p>
+        {squadMode ? (
+          <>
+            <span className="m2-kicker">SQUAD ASSIGNMENT</span>
+            <h3>{squadActivity.label}</h3>
+            <p>{squadActivity.description}</p>
+          </>
+        ) : (
+          <>
+            <span className="m2-kicker">PRIMARY FOCUS</span>
+            <h3>{activity?.label || 'Unassigned'}</h3>
+            <p>{assignment?.method === 'jonin' ? 'Jonin Supervised' : assignment?.method === 'trainer' ? 'External Trainer' : 'Solo'} · {assignment?.intensity || 'standard'} intensity</p>
+            <button type="button" onClick={onEdit}>Edit Assignment</button>
+          </>
+        )}
       </div>
+
+      {dayEntry && (
+        <div className={`m2-training-fatigue-preview ${dayEntry.after >= 70 ? 'danger' : dayEntry.after >= 50 ? 'warn' : ''}`}>
+          <span>Projected fatigue</span>
+          <b>{dayEntry.before} → {dayEntry.after}</b>
+          <small>{dayEntry.state}</small>
+        </div>
+      )}
     </article>
   );
 }
 
 export function TrainingPlanScreen({ run, onBack, onComplete }) {
-  const [plans, setPlans] = useState(() => Object.fromEntries(
-    run.squad.map(student => [student.id, student.visible.affinity === 'Untested' ? 'affinity' : 'control'])
-  ));
-  const [squadActivity, setSquadActivity] = useState('formation');
-  const setPlan = (studentId, activityId) => setPlans(current => ({ ...current, [studentId]: activityId }));
-  const fatigue = averageFatigue(run);
-  const days = useMemo(() => Array.from({ length: 7 }, (_, index) => run.day + index), [run.day]);
+  const [schedule, setSchedule] = useState(() => makeDefaultTrainingSchedule(run));
+  const [selectedDay, setSelectedDay] = useState(0);
+  const [editingStudentId, setEditingStudentId] = useState(null);
+
+  const projection = useMemo(() => getTrainingScheduleProjection(run, schedule), [run, schedule]);
+  const day = schedule[selectedDay];
+  const squadActivity = SQUAD_ACTIVITIES.find(entry => entry.id === day.squadActivityId) || SQUAD_ACTIVITIES.find(entry => entry.id === 'none');
+  const validation = validateTrainingDay(run, day.assignments, day.squadActivityId);
+  const allDaysValid = schedule.every(entry => validateTrainingDay(run, entry.assignments, entry.squadActivityId).valid);
+  const editingStudent = run.squad.find(student => student.id === editingStudentId) || null;
+
+  const updateDay = patch => {
+    setSchedule(current => current.map((entry, index) => index === selectedDay ? { ...entry, ...patch } : entry));
+  };
+
+  const updateAssignment = (studentId, nextAssignment) => {
+    setSchedule(current => current.map((entry, index) => index === selectedDay
+      ? { ...entry, assignments: { ...entry.assignments, [studentId]: nextAssignment } }
+      : entry
+    ));
+  };
+
+  const selectedDayProjection = projection.daily[selectedDay];
+  const supervisedStudent = day.squadActivityId === 'none'
+    ? run.squad.find(student => day.assignments?.[student.id]?.method === 'jonin')
+    : null;
 
   return (
-    <main className="m2-training-page">
+    <main className="m2-training-page m2-training-planner-v2">
       <header className="m2-training-header">
         <button type="button" className="m2-back-button" onClick={onBack}>← Hub</button>
         <div><span>DAWN VILLAGE</span><b>TRAINING PLAN</b></div>
@@ -771,50 +936,77 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
       <section className="m2-training-shell m2-art-panel" style={{ '--panel-art': `url("${trainingMainShell}")` }}>
         <div className="m2-training-title">
           <span className="m2-kicker">FIVE-DAY DEVELOPMENT BLOCK</span>
-          <h1>Plan the week.</h1>
-          <p>Assign one primary focus to each Genin. Results reveal evidence gradually instead of exposing hidden numbers.</p>
+          <h1>Plan each day.</h1>
+          <p>Choose safe targeted development, Jonin supervision, team drills, or recovery. Every choice consumes in-world time.</p>
         </div>
 
         <div className="m2-day-selector m2-art-panel" style={{ '--panel-art': `url("${trainingDaySelector}")` }}>
-          {days.map((day, index) => (
-            <div key={day} className={index < 5 ? 'active' : 'recovery'}>
-              <span>{index < 5 ? `DAY ${index + 1}` : 'OPEN'}</span>
-              <b>{day}</b>
-            </div>
-          ))}
+          {schedule.map((entry, index) => {
+            const dayNumber = run.day + index;
+            const squad = SQUAD_ACTIVITIES.find(option => option.id === entry.squadActivityId);
+            return (
+              <button
+                type="button"
+                key={index}
+                className={selectedDay === index ? 'active' : ''}
+                onClick={() => setSelectedDay(index)}
+              >
+                <span>DAY {index + 1}</span>
+                <b>{dayNumber}</b>
+                <small>{squad?.consumesDay ? 'Squad Drill' : 'Individual'}</small>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="m2-training-day-heading">
+          <div>
+            <span className="m2-kicker">DAY {selectedDay + 1} · CALENDAR DAY {run.day + selectedDay}</span>
+            <h2>{squadActivity?.consumesDay ? squadActivity.label : 'Individual Development'}</h2>
+          </div>
+          <div className={validation.valid ? 'valid' : 'invalid'}>
+            {validation.valid ? 'Plan valid' : validation.errors[0]}
+          </div>
         </div>
 
         <div className="m2-training-grid">
           <div className="m2-training-students">
             {run.squad.map(student => (
-              <TrainingStudentCard
+              <TrainingDayStudentCard
                 key={student.id}
                 student={student}
-                plan={plans[student.id]}
-                setPlan={setPlan}
+                assignment={day.assignments?.[student.id]}
+                squadActivity={squadActivity}
+                dayEntry={selectedDayProjection?.entries.find(entry => entry.studentId === student.id)}
+                onEdit={() => setEditingStudentId(student.id)}
               />
             ))}
           </div>
 
           <aside className="m2-training-side">
             <section className="m2-training-insights m2-art-panel" style={{ '--panel-art': `url("${trainingInsights}")` }}>
-              <span className="m2-kicker">TRAINING INSIGHTS</span>
-              <h3>Squad Readiness</h3>
-              <div><span>Average fatigue</span><b>{fatigue}/100</b></div>
-              <div><span>Teamwork</span><b>{run.teamwork}</b></div>
-              <div><span>Known discoveries</span><b>{countDiscoveries(run)}</b></div>
-              <p>Standard intensity is locked for M2A. Method and intensity controls can be layered in after the core discovery loop is proven.</p>
+              <span className="m2-kicker">JONIN ASSIGNMENT</span>
+              <h3>{day.squadActivityId !== 'none' ? 'Leading Squad Drill' : supervisedStudent ? `Supervising ${supervisedStudent.name}` : 'Available'}</h3>
+              <p>
+                {day.squadActivityId !== 'none'
+                  ? 'Your Jonin leads the whole squad for this development block.'
+                  : supervisedStudent
+                    ? 'Direct instruction improves growth and evidence, but only one Genin can receive it today.'
+                    : 'No individual session is using the Jonin today.'}
+              </p>
+              <div><span>Mentor style</span><b>{run.jonin.mentorStyle}</b></div>
+              <div><span>Five-day supervision</span><b>{projection.joninDays}/5 days</b></div>
             </section>
 
             <section className="m2-squad-drill m2-art-panel" style={{ '--panel-art': `url("${trainingSquadDrill}")` }}>
-              <span className="m2-kicker">SQUAD DRILL</span>
+              <span className="m2-kicker">DAY TYPE / SQUAD DRILL</span>
               <div className="m2-drill-list">
                 {SQUAD_ACTIVITIES.map(activity => (
                   <button
                     type="button"
                     key={activity.id}
-                    className={squadActivity === activity.id ? 'selected' : ''}
-                    onClick={() => setSquadActivity(activity.id)}
+                    className={day.squadActivityId === activity.id ? 'selected' : ''}
+                    onClick={() => updateDay({ squadActivityId: activity.id })}
                   >
                     <b>{activity.label}</b>
                     <span>{activity.description}</span>
@@ -825,18 +1017,54 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
           </aside>
         </div>
 
+        <section className="m2-training-block-projection">
+          <div className="m2-training-block-projection-head">
+            <div>
+              <span className="m2-kicker">5-DAY PROJECTION</span>
+              <h2>Before you commit</h2>
+            </div>
+            <div><span>Time</span><b>Day {projection.startDay} → {projection.endDay}</b></div>
+            <div><span>Teamwork</span><b>+{projection.teamworkGain}</b></div>
+          </div>
+
+          <div className="m2-training-projection-students">
+            {run.squad.map(student => {
+              const finalFatigue = projection.fatigueByStudent[student.id];
+              const state = projection.fatigueStateByStudent[student.id];
+              return (
+                <div key={student.id} className={finalFatigue >= 70 ? 'danger' : finalFatigue >= 50 ? 'warn' : ''}>
+                  <strong>{student.name}</strong>
+                  <span>Fatigue {Math.round(student.development?.fatigue ?? 0)} → {finalFatigue}</span>
+                  <b>{state}</b>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         <div className="m2-training-actions">
           <button type="button" className="m2-secondary-action" onClick={onBack}>Cancel</button>
           <button
             type="button"
             className="m2-confirm-training m2-art-panel"
             style={{ '--panel-art': `url("${trainingConfirm}")` }}
-            onClick={() => onComplete(plans, squadActivity)}
+            disabled={!allDaysValid}
+            onClick={() => onComplete(schedule)}
           >
             Confirm Plan · Advance 5 Days
           </button>
         </div>
       </section>
+
+      {editingStudent && (
+        <TrainingAssignmentModal
+          run={run}
+          student={editingStudent}
+          assignment={day.assignments[editingStudent.id]}
+          onChange={next => updateAssignment(editingStudent.id, next)}
+          onClose={() => setEditingStudentId(null)}
+        />
+      )}
     </main>
   );
 }
