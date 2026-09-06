@@ -561,6 +561,80 @@ export function getTrainingProjection(runInput, studentId, assignment = {}) {
   };
 }
 
+export function getTrainingScheduleProjection(runInput, schedule = []) {
+  const run = ensureRunDevelopment(runInput);
+  const fatigueByStudent = Object.fromEntries(run.squad.map(student => [student.id, student.development.fatigue]));
+  const daily = [];
+  let teamworkGain = 0;
+  let joninDays = 0;
+
+  for (let index = 0; index < 5; index += 1) {
+    const day = schedule[index] || {};
+    const squadActivity = SQUAD_ACTIVITIES.find(entry => entry.id === (day.squadActivityId || 'none')) || SQUAD_ACTIVITIES.at(-1);
+    const entries = [];
+
+    if (squadActivity.consumesDay) {
+      const mentorBonus = run.jonin.mentorStyle === 'Adaptive' || run.jonin.mentorStyle === 'Patient' ? 1 : 0;
+      teamworkGain += squadActivity.teamwork + mentorBonus;
+      for (const student of run.squad) {
+        const before = fatigueByStudent[student.id];
+        const after = clamp(before + squadActivity.fatigue, 0, 100);
+        fatigueByStudent[student.id] = after;
+        entries.push({
+          studentId: student.id,
+          activity: squadActivity.label,
+          before: Math.round(before),
+          after: Math.round(after),
+          state: getFatigueState(after)
+        });
+      }
+    } else {
+      for (const student of run.squad) {
+        const assignment = day.assignments?.[student.id];
+        if (!assignment) continue;
+        const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment.activityId) || TRAINING_ACTIVITIES[0];
+        const method = getMethod(assignment.method || 'solo');
+        const intensity = getIntensity(assignment.intensity || 'standard');
+        const mentor = mentorModifier(run.jonin, activity, method.id);
+        if (method.id === 'jonin') joninDays += 1;
+
+        const before = fatigueByStudent[student.id];
+        const delta = activity.id === 'rest'
+          ? activity.fatigue
+          : Math.max(0, activity.fatigue) * method.fatigue * intensity.fatigue * mentor.fatigue;
+        const after = clamp(before + delta, 0, 100);
+        fatigueByStudent[student.id] = after;
+        entries.push({
+          studentId: student.id,
+          activity: activity.label,
+          method: method.label,
+          intensity: intensity.label,
+          before: Math.round(before),
+          after: Math.round(after),
+          state: getFatigueState(after)
+        });
+      }
+    }
+
+    daily.push({
+      index,
+      day: run.day + index,
+      squadActivity: squadActivity.consumesDay ? squadActivity.label : null,
+      entries
+    });
+  }
+
+  return {
+    startDay: run.day,
+    endDay: run.day + 5,
+    teamworkGain,
+    joninDays,
+    fatigueByStudent: Object.fromEntries(Object.entries(fatigueByStudent).map(([id, value]) => [id, Math.round(value)])),
+    fatigueStateByStudent: Object.fromEntries(Object.entries(fatigueByStudent).map(([id, value]) => [id, getFatigueState(value)])),
+    daily
+  };
+}
+
 export function validateTrainingDay(runInput, assignments = {}, squadActivityId = 'none') {
   const run = ensureRunDevelopment(runInput);
   const squadActivity = SQUAD_ACTIVITIES.find(entry => entry.id === squadActivityId) || SQUAD_ACTIVITIES.at(-1);
