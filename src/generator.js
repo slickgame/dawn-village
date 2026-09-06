@@ -216,12 +216,14 @@ function disciplineAptitudes(rng) {
 
 function specialtyAptitudes(rng) {
   return {
-    'Ninja Tools': int(rng, 30, 90),
-    Summoning: int(rng, 25, 86),
-    'Medical Arts': int(rng, 25, 90),
     'Sensory Arts': int(rng, 25, 92),
+    'Medical Arts': int(rng, 25, 90),
     'Sealing Arts': int(rng, 25, 90),
-    Generalist: int(rng, 35, 85)
+    Summoning: int(rng, 25, 86),
+    'Weapon Arts': int(rng, 30, 90),
+    Puppetry: int(rng, 22, 88),
+    'Barrier Arts': int(rng, 22, 90),
+    'Stealth & Infiltration': int(rng, 28, 90)
   };
 }
 
@@ -243,11 +245,11 @@ function applyBackgroundBias(background, attributes, growth, disciplines, specia
       nudge(growth, 'Control', int(rng, 2, 6));
       break;
     case 'Weaponsmith Household':
-      nudge(specialty, 'Ninja Tools', int(rng, 7, 14));
+      nudge(specialty, 'Weapon Arts', int(rng, 7, 14));
       nudge(tools, pick(rng, ['Kunai', 'Shuriken', 'Blade', 'Staff']), int(rng, 8, 16));
       break;
     case 'Craft Family':
-      nudge(specialty, 'Ninja Tools', int(rng, 3, 8));
+      nudge(specialty, 'Weapon Arts', int(rng, 3, 8));
       nudge(growth, 'Control', int(rng, 3, 7));
       break;
     case 'Courier Family':
@@ -270,7 +272,7 @@ function applyBackgroundBias(background, attributes, growth, disciplines, specia
       nudge(growth, 'Perception', int(rng, 3, 8));
       break;
     case 'Shinobi Family':
-      nudge(specialty, 'Generalist', int(rng, 3, 8));
+      nudge(specialty, 'Stealth & Infiltration', int(rng, 3, 8));
       Object.keys(disciplines).forEach(key => nudge(disciplines, key, int(rng, 0, 3)));
       break;
     case 'Founding Family':
@@ -282,7 +284,7 @@ function applyBackgroundBias(background, attributes, growth, disciplines, specia
       break;
     case 'Merchant Family':
       nudge(growth, 'Perception', int(rng, 2, 6));
-      nudge(specialty, 'Generalist', int(rng, 2, 6));
+      nudge(specialty, 'Stealth & Infiltration', int(rng, 2, 6));
       break;
     default:
       break;
@@ -326,7 +328,7 @@ function applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, 
       attributes.Vitality = Math.min(attributes.Vitality, int(rng, 42, 54));
       break;
     case 'Weapon Prodigy': {
-      raiseTo(specialty, 'Ninja Tools', 84, rng, 12);
+      raiseTo(specialty, 'Weapon Arts', 84, rng, 12);
       const favorite = Object.entries(tools).sort((a, b) => b[1] - a[1])[0][0];
       tools[favorite] = Math.max(tools[favorite], int(rng, 40, 55));
       break;
