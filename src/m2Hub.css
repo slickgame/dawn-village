@@ -2510,3 +2510,34 @@ button.m2-art-panel {
     width: calc(100vw - 16px);
   }
 }
+
+
+/* Generic faceless Jonin portrait used until/if full player-avatar art is added. */
+.m2-jonin-portrait {
+  width: 58%;
+  max-width: 86px;
+  aspect-ratio: 6 / 7;
+  margin: 0 auto 7%;
+  filter: drop-shadow(0 5px 10px rgba(0,0,0,.35));
+}
+
+.m2-jonin-portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.m2-v2-mentor {
+  align-content: center;
+  padding-top: 3.5%;
+  padding-bottom: 3%;
+}
+
+.m2-v2-mentor .m2-kicker {
+  margin-top: 0;
+}
+
+.m2-v2-mentor h2 {
+  margin-top: 3%;
+  margin-bottom: 5%;
+}
