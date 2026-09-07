@@ -81,6 +81,20 @@ function TrainingFrameAsset({ src, className = '', ...props }) {
   );
 }
 
+function TrainingHoverTooltip({ icon, title, description, detail = null }) {
+  if (!description && !detail) return null;
+  return (
+    <span className="m2-training-hover-tooltip" role="tooltip">
+      {icon && <TrainingIcon src={icon} className="m2-training-tooltip-icon" />}
+      <span className="m2-training-tooltip-copy">
+        <strong>{title}</strong>
+        {description && <span>{description}</span>}
+        {detail && <small>{detail}</small>}
+      </span>
+    </span>
+  );
+}
+
 const TRAINING_ACTIVITY_PAGES = [
   {
     id: 'development',
@@ -413,6 +427,7 @@ function VisualLayoutEditor({ title, targets, layout, selected, onSelect, onChan
 function useVisualLayoutEditor({ storageKey, targets, defaultLayout, initialSelected, masterWidth }) {
   const stageRef = useRef(null);
   const dragRef = useRef(null);
+  const editableKeys = useMemo(() => new Set(targets.map(([key]) => key)), [targets]);
   const [layout, setLayout] = useState(() => loadVisualLayout(storageKey, defaultLayout));
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState(initialSelected || targets[0]?.[0]);
@@ -488,7 +503,10 @@ function useVisualLayoutEditor({ storageKey, targets, defaultLayout, initialSele
 
   const beginDrag = event => {
     if (!editing) return;
-    const target = event.target.closest('[data-layout-key]');
+    let target = event.target.closest('[data-layout-key]');
+    while (target && stageRef.current?.contains(target) && !editableKeys.has(target.dataset.layoutKey)) {
+      target = target.parentElement?.closest('[data-layout-key]') || null;
+    }
     if (!target || !stageRef.current?.contains(target)) return;
     event.preventDefault();
     event.stopPropagation();
@@ -1041,8 +1059,8 @@ function makeDefaultTrainingSchedule(run) {
   }));
 }
 
-const TRAINING_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingPlannerLayout.v2';
-const TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingAssignmentLayout.v2';
+const TRAINING_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingPlannerLayout.v3';
+const TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingAssignmentLayout.v3';
 
 const TRAINING_LAYOUT_TARGETS = [
   ['trainingHeader', 'Header group'],
@@ -1070,11 +1088,14 @@ const TRAINING_LAYOUT_TARGETS = [
   ...Array.from({ length: 3 }, (_, index) => [`studentIdentity${index}`, `Genin ${index + 1} identity`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentFocus${index}`, `Genin ${index + 1} focus`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentFocusIcon${index}`, `Genin ${index + 1} focus icon`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentFocusText${index}`, `Genin ${index + 1} focus text`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentMethod${index}`, `Genin ${index + 1} method`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentMethodIcon${index}`, `Genin ${index + 1} method icon`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentMethodText${index}`, `Genin ${index + 1} method text`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentIntensity${index}`, `Genin ${index + 1} intensity`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentFatigue${index}`, `Genin ${index + 1} fatigue`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentFatigueIcon${index}`, `Genin ${index + 1} fatigue icon`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentFatigueText${index}`, `Genin ${index + 1} fatigue text`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentEdit${index}`, `Genin ${index + 1} Edit button`]),
   ['trainingSide', 'Right-side column'],
   ['joninPanel', 'Jonin Assignment panel'],
@@ -1119,6 +1140,7 @@ const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
   ['activityGrid', 'Primary Focus activity grid'],
   ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityTile${index}`, `Training activity ${index + 1}`]),
   ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityIcon${index}`, `Training activity ${index + 1} icon`]),
+  ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityCopy${index}`, `Training activity ${index + 1} text`]),
   ['techniquePanel', 'Technique Mastery target'],
   ['techniqueFrame', 'Technique Mastery · decorative frame'],
   ['methodIntensityRow', 'Method + Intensity row'],
@@ -1128,21 +1150,50 @@ const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
   ['methodList', 'Training Method options'],
   ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => [`methodTile${index}`, `Training method ${index + 1}`]),
   ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => [`methodIcon${index}`, `Training method ${index + 1} icon`]),
+  ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => [`methodCopy${index}`, `Training method ${index + 1} text`]),
   ['intensityPanel', 'Intensity panel'],
   ['intensityFrame', 'Intensity · decorative frame'],
   ['intensityKicker', 'Intensity label'],
   ['intensityList', 'Intensity options'],
   ...Array.from({ length: TRAINING_INTENSITIES.length }, (_, index) => [`intensityTile${index}`, `Intensity ${index + 1}`]),
+  ...Array.from({ length: TRAINING_INTENSITIES.length }, (_, index) => [`intensityCopy${index}`, `Intensity ${index + 1} text`]),
   ['assignmentProjection', 'Session summary'],
   ['projectionFocus', 'Session summary · Focus'],
   ['projectionFocusIcon', 'Session summary · Focus icon'],
+  ['projectionFocusText', 'Session summary · Focus text'],
   ['projectionFatigue', 'Session summary · Fatigue'],
   ['projectionFatigueIcon', 'Session summary · Fatigue icon'],
+  ['projectionFatigueText', 'Session summary · Fatigue text'],
   ['projectionCondition', 'Session summary · Condition'],
   ['projectionConditionIcon', 'Session summary · Condition icon'],
+  ['projectionConditionText', 'Session summary · Condition text'],
   ['projectionWarning', 'Session summary · Warning'],
   ['projectionWarningIcon', 'Session summary · Warning icon']
 ];
+
+const TRAINING_LAYOUT_GROUP_KEYS = new Set([
+  'trainingHeader', 'trainingShell', 'trainingShellFrame', 'trainingTitleGroup',
+  'daySelector', 'daySelectorFrame', 'dayHeading', 'trainingGrid', 'trainingStudents',
+  'studentCard0', 'studentCard1', 'studentCard2',
+  'studentFocus0', 'studentFocus1', 'studentFocus2',
+  'studentMethod0', 'studentMethod1', 'studentMethod2',
+  'studentFatigue0', 'studentFatigue1', 'studentFatigue2',
+  'trainingSide', 'joninPanel', 'joninFrame', 'squadPanel', 'squadFrame', 'drillList',
+  'projectionPanel', 'projectionFrame', 'projectionHeader', 'projectionStudents',
+  'trainingActions', 'trainingConfirmFrame'
+]);
+const TRAINING_EDITOR_TARGETS = TRAINING_LAYOUT_TARGETS.filter(([key]) => !TRAINING_LAYOUT_GROUP_KEYS.has(key));
+
+const TRAINING_ASSIGNMENT_GROUP_KEYS = new Set([
+  'assignmentModal', 'assignmentModalFrame', 'assignmentHeader', 'assignmentStudentGroup',
+  'focusPanel', 'focusFrame', 'activityPageControls', 'activityGrid',
+  ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => `activityTile${index}`),
+  'techniqueFrame', 'methodIntensityRow', 'methodPanel', 'methodFrame', 'methodList',
+  ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => `methodTile${index}`),
+  'intensityPanel', 'intensityFrame', 'intensityList',
+  'assignmentProjection', 'projectionFocus', 'projectionFatigue', 'projectionCondition'
+]);
+const TRAINING_ASSIGNMENT_EDITOR_TARGETS = TRAINING_ASSIGNMENT_LAYOUT_TARGETS.filter(([key]) => !TRAINING_ASSIGNMENT_GROUP_KEYS.has(key));
 
 function makeDefaultTrainingVisualLayout() {
   return makeZeroLayout(TRAINING_LAYOUT_TARGETS);
@@ -1163,9 +1214,9 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
     .filter(Boolean);
   const visual = useVisualLayoutEditor({
     storageKey: TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY,
-    targets: TRAINING_ASSIGNMENT_LAYOUT_TARGETS,
+    targets: TRAINING_ASSIGNMENT_EDITOR_TARGETS,
     defaultLayout: makeDefaultTrainingAssignmentVisualLayout(),
-    initialSelected: 'assignmentModal',
+    initialSelected: 'assignmentPortrait',
     masterWidth: 1180
   });
 
@@ -1333,10 +1384,19 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                   data-layout-label={`${option.label} icon`}
                   style={visual.styleFor(`activityIcon${index}`)}
                 />
-                <span className="m2-training-option-copy">
+                <span
+                  className="m2-training-option-copy"
+                  data-layout-key={`activityCopy${index}`}
+                  data-layout-label={`${option.label} text`}
+                  style={visual.styleFor(`activityCopy${index}`)}
+                >
                   <strong>{option.label}</strong>
-                  <span>{option.description}</span>
                 </span>
+                <TrainingHoverTooltip
+                  icon={getTrainingActivityIcon(option.id)}
+                  title={option.label}
+                  description={option.description}
+                />
               </button>
               );
             })}
@@ -1417,10 +1477,19 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                       data-layout-label={`${method.label} icon`}
                       style={visual.styleFor(`methodIcon${index}`)}
                     />
-                    <span className="m2-training-option-copy">
+                    <span
+                      className="m2-training-option-copy"
+                      data-layout-key={`methodCopy${index}`}
+                      data-layout-label={`${method.label} text`}
+                      style={visual.styleFor(`methodCopy${index}`)}
+                    >
                       <strong>{method.label}</strong>
-                      <span>{disabled ? 'No trainer available yet.' : method.description}</span>
                     </span>
+                    <TrainingHoverTooltip
+                      icon={getTrainingMethodIcon(method.id)}
+                      title={method.label}
+                      description={disabled ? 'No trainer available yet.' : method.description}
+                    />
                   </button>
                 );
               })}
@@ -1463,8 +1532,19 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                   data-layout-label={intensity.label}
                   style={visual.styleFor(`intensityTile${index}`)}
                 >
-                  <strong>{intensity.label}</strong>
-                  <span>{intensity.description}</span>
+                  <span
+                    className="m2-training-intensity-copy"
+                    data-layout-key={`intensityCopy${index}`}
+                    data-layout-label={`${intensity.label} text`}
+                    style={visual.styleFor(`intensityCopy${index}`)}
+                  >
+                    <strong>{intensity.label}</strong>
+                  </span>
+                  <TrainingHoverTooltip
+                    icon={TRAINING_ICONS.fatigue}
+                    title={intensity.label}
+                    description={intensity.description}
+                  />
                 </button>
               ))}
             </div>
@@ -1486,7 +1566,14 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                 data-layout-label="Session focus icon"
                 style={visual.styleFor('projectionFocusIcon')}
               />
-              <span>Focus</span><b>{projection.focus.length ? projection.focus.join(' · ') : activity.label}</b>
+              <span
+                className="m2-training-summary-copy"
+                data-layout-key="projectionFocusText"
+                data-layout-label="Session focus text"
+                style={visual.styleFor('projectionFocusText')}
+              >
+                <span>Focus</span><b>{projection.focus.length ? projection.focus.join(' · ') : activity.label}</b>
+              </span>
             </div>
             <div data-layout-key="projectionFatigue" data-layout-label="Projected fatigue" style={visual.styleFor('projectionFatigue')}>
               <TrainingIcon
@@ -1496,7 +1583,14 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                 data-layout-label="Projected fatigue icon"
                 style={visual.styleFor('projectionFatigueIcon')}
               />
-              <span>Projected fatigue</span><b>{projection.currentFatigue} → {projection.projectedFatigue}</b>
+              <span
+                className="m2-training-summary-copy"
+                data-layout-key="projectionFatigueText"
+                data-layout-label="Projected fatigue text"
+                style={visual.styleFor('projectionFatigueText')}
+              >
+                <span>Projected fatigue</span><b>{projection.currentFatigue} → {projection.projectedFatigue}</b>
+              </span>
             </div>
             <div data-layout-key="projectionCondition" data-layout-label="Projected condition" style={visual.styleFor('projectionCondition')}>
               <TrainingIcon
@@ -1506,7 +1600,14 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                 data-layout-label="Projected condition icon"
                 style={visual.styleFor('projectionConditionIcon')}
               />
-              <span>Condition</span><b>{projection.projectedFatigueState}</b>
+              <span
+                className="m2-training-summary-copy"
+                data-layout-key="projectionConditionText"
+                data-layout-label="Projected condition text"
+                style={visual.styleFor('projectionConditionText')}
+              >
+                <span>Condition</span><b>{projection.projectedFatigueState}</b>
+              </span>
             </div>
             {projection.warning && (
               <p data-layout-key="projectionWarning" data-layout-label="Projection warning" style={visual.styleFor('projectionWarning')}>
@@ -1539,7 +1640,7 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
       {visual.editing && (
         <VisualLayoutEditor
           title="Training Assignment Layout"
-          targets={TRAINING_ASSIGNMENT_LAYOUT_TARGETS}
+          targets={TRAINING_ASSIGNMENT_EDITOR_TARGETS}
           layout={visual.layout}
           selected={visual.selected}
           onSelect={visual.setSelected}
@@ -1558,14 +1659,10 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
 function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadActivity, index, visual }) {
   const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment?.activityId);
   const squadMode = squadActivity && squadActivity.id !== 'none';
-  const methodLabel = assignment?.method === 'jonin'
-    ? 'Jonin Supervised'
-    : assignment?.method === 'trainer'
-      ? 'External Trainer'
-      : 'Solo';
-  const intensityLabel = assignment?.intensity
-    ? assignment.intensity.charAt(0).toUpperCase() + assignment.intensity.slice(1)
-    : 'Standard';
+  const method = TRAINING_METHODS.find(entry => entry.id === assignment?.method) || TRAINING_METHODS[0];
+  const methodLabel = squadMode ? 'Squad Drill' : method.label;
+  const intensity = TRAINING_INTENSITIES.find(entry => entry.id === assignment?.intensity) || TRAINING_INTENSITIES[1];
+  const intensityLabel = squadMode ? 'Team' : intensity.label;
 
   return (
     <article
@@ -1615,10 +1712,18 @@ function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadAc
             data-layout-label={`Genin ${index + 1} focus icon`}
             style={visual.styleFor(`studentFocusIcon${index}`)}
           />
-          <span>
+          <span
+            data-layout-key={`studentFocusText${index}`}
+            data-layout-label={`Genin ${index + 1} focus text`}
+            style={visual.styleFor(`studentFocusText${index}`)}
+          >
             <strong>{squadMode ? squadActivity.label : activity?.label || 'Unassigned'}</strong>
-            <small>{squadMode ? squadActivity.description : activity?.description}</small>
           </span>
+          <TrainingHoverTooltip
+            icon={squadMode ? getSquadTrainingIcon() : getTrainingActivityIcon(activity?.id)}
+            title={squadMode ? squadActivity.label : activity?.label || 'Unassigned'}
+            description={squadMode ? squadActivity.description : activity?.description}
+          />
         </div>
       </div>
 
@@ -1637,10 +1742,18 @@ function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadAc
             data-layout-label={`Genin ${index + 1} method icon`}
             style={visual.styleFor(`studentMethodIcon${index}`)}
           />
-          <span>
-            <strong>{squadMode ? 'Squad Drill' : methodLabel}</strong>
-            <small>{squadMode ? 'Full-squad development block.' : 'Session supervision.'}</small>
+          <span
+            data-layout-key={`studentMethodText${index}`}
+            data-layout-label={`Genin ${index + 1} method text`}
+            style={visual.styleFor(`studentMethodText${index}`)}
+          >
+            <strong>{methodLabel}</strong>
           </span>
+          <TrainingHoverTooltip
+            icon={squadMode ? getSquadTrainingIcon() : getTrainingMethodIcon(assignment?.method)}
+            title={methodLabel}
+            description={squadMode ? 'Full-squad development block.' : method.description}
+          />
         </div>
       </div>
 
@@ -1651,7 +1764,7 @@ function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadAc
         style={visual.styleFor(`studentIntensity${index}`)}
       >
         <span>INTENSITY</span>
-        <strong>{squadMode ? 'Team' : intensityLabel}</strong>
+        <strong>{intensityLabel}</strong>
       </div>
 
       {dayEntry && (
@@ -1670,7 +1783,11 @@ function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadAc
               data-layout-label={`Genin ${index + 1} fatigue icon`}
               style={visual.styleFor(`studentFatigueIcon${index}`)}
             />
-            <span>
+            <span
+              data-layout-key={`studentFatigueText${index}`}
+              data-layout-label={`Genin ${index + 1} fatigue text`}
+              style={visual.styleFor(`studentFatigueText${index}`)}
+            >
               <strong>{dayEntry.before} → {dayEntry.after}</strong>
               <small>{dayEntry.state}</small>
             </span>
@@ -1700,9 +1817,9 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
   const [editingStudentId, setEditingStudentId] = useState(null);
   const visual = useVisualLayoutEditor({
     storageKey: TRAINING_LAYOUT_STORAGE_KEY,
-    targets: TRAINING_LAYOUT_TARGETS,
+    targets: TRAINING_EDITOR_TARGETS,
     defaultLayout: makeDefaultTrainingVisualLayout(),
-    initialSelected: 'trainingTitleGroup',
+    initialSelected: 'trainingTitle',
     masterWidth: 1728
   });
 
@@ -2133,7 +2250,7 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
       {visual.editing && (
         <VisualLayoutEditor
           title="Training Planner Layout"
-          targets={TRAINING_LAYOUT_TARGETS}
+          targets={TRAINING_EDITOR_TARGETS}
           layout={visual.layout}
           selected={visual.selected}
           onSelect={visual.setSelected}
