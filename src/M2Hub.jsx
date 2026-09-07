@@ -1129,10 +1129,14 @@ const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
   ['assignmentStudentGroup', 'Popup · Genin header group'],
   ['assignmentPortrait', 'Popup · Genin portrait'],
   ['assignmentHeaderCopy', 'Popup · Genin information'],
+  ['assignmentKicker', 'Popup · Individual Training label'],
+  ['assignmentName', 'Popup · Genin name'],
+  ['assignmentMeta', 'Popup · Genin fatigue / affinity'],
   ['assignmentDone', 'Popup · Done button'],
   ['focusPanel', 'Primary Focus panel'],
   ['focusFrame', 'Primary Focus · decorative frame'],
   ['focusKicker', 'Primary Focus label'],
+  ['focusSubtitle', 'Primary Focus description'],
   ['activityPageControls', 'Training focus page controls'],
   ['activityPagePrev', 'Training focus · previous page'],
   ['activityPageLabel', 'Training focus · page label'],
@@ -1143,6 +1147,8 @@ const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
   ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityCopy${index}`, `Training activity ${index + 1} text`]),
   ['techniquePanel', 'Technique Mastery target'],
   ['techniqueFrame', 'Technique Mastery · decorative frame'],
+  ['techniqueKicker', 'Technique Mastery · label'],
+  ['techniqueSelect', 'Technique Mastery · technique selector'],
   ['methodIntensityRow', 'Method + Intensity row'],
   ['methodPanel', 'Training Method panel'],
   ['methodFrame', 'Training Method · decorative frame'],
@@ -1168,7 +1174,8 @@ const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
   ['projectionConditionIcon', 'Session summary · Condition icon'],
   ['projectionConditionText', 'Session summary · Condition text'],
   ['projectionWarning', 'Session summary · Warning'],
-  ['projectionWarningIcon', 'Session summary · Warning icon']
+  ['projectionWarningIcon', 'Session summary · Warning icon'],
+  ['projectionWarningText', 'Session summary · Warning text']
 ];
 
 const TRAINING_LAYOUT_GROUP_KEYS = new Set([
@@ -1185,13 +1192,14 @@ const TRAINING_LAYOUT_GROUP_KEYS = new Set([
 const TRAINING_EDITOR_TARGETS = TRAINING_LAYOUT_TARGETS.filter(([key]) => !TRAINING_LAYOUT_GROUP_KEYS.has(key));
 
 const TRAINING_ASSIGNMENT_GROUP_KEYS = new Set([
-  'assignmentModal', 'assignmentModalFrame', 'assignmentHeader', 'assignmentStudentGroup',
+  'assignmentModal', 'assignmentModalFrame', 'assignmentHeader', 'assignmentStudentGroup', 'assignmentHeaderCopy',
   'focusPanel', 'focusFrame', 'activityPageControls', 'activityGrid',
   ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => `activityTile${index}`),
-  'techniqueFrame', 'methodIntensityRow', 'methodPanel', 'methodFrame', 'methodList',
+  'techniquePanel', 'techniqueFrame', 'methodIntensityRow', 'methodPanel', 'methodFrame', 'methodList',
   ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => `methodTile${index}`),
   'intensityPanel', 'intensityFrame', 'intensityList',
-  'assignmentProjection', 'projectionFocus', 'projectionFatigue', 'projectionCondition'
+  ...Array.from({ length: TRAINING_INTENSITIES.length }, (_, index) => `intensityTile${index}`),
+  'assignmentProjection', 'projectionFocus', 'projectionFatigue', 'projectionCondition', 'projectionWarning'
 ]);
 const TRAINING_ASSIGNMENT_EDITOR_TARGETS = TRAINING_ASSIGNMENT_LAYOUT_TARGETS.filter(([key]) => !TRAINING_ASSIGNMENT_GROUP_KEYS.has(key));
 
@@ -1276,9 +1284,28 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
               data-layout-label="Genin information"
               style={visual.styleFor('assignmentHeaderCopy')}
             >
-              <span className="m2-kicker">INDIVIDUAL TRAINING</span>
-              <h2>{student.name}</h2>
-              <p>Fatigue {Math.round(student.development?.fatigue ?? 0)}/100 · {student.visible.affinity} affinity</p>
+              <span
+                className="m2-kicker"
+                data-layout-key="assignmentKicker"
+                data-layout-label="Individual Training label"
+                style={visual.styleFor('assignmentKicker')}
+              >
+                INDIVIDUAL TRAINING
+              </span>
+              <h2
+                data-layout-key="assignmentName"
+                data-layout-label="Genin name"
+                style={visual.styleFor('assignmentName')}
+              >
+                {student.name}
+              </h2>
+              <p
+                data-layout-key="assignmentMeta"
+                data-layout-label="Genin fatigue and affinity"
+                style={visual.styleFor('assignmentMeta')}
+              >
+                Fatigue {Math.round(student.development?.fatigue ?? 0)}/100 · {student.visible.affinity} affinity
+              </p>
             </div>
           </div>
           <button
@@ -1315,7 +1342,14 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
             >
               SELECT TRAINING FOCUS
             </span>
-            <span className="m2-training-focus-subtitle">Choose a training area to focus on this session.</span>
+            <span
+              className="m2-training-focus-subtitle"
+              data-layout-key="focusSubtitle"
+              data-layout-label="Primary Focus description"
+              style={visual.styleFor('focusSubtitle')}
+            >
+              Choose a training area to focus on this session.
+            </span>
           </div>
           <div
             className="m2-training-page-controls"
@@ -1417,8 +1451,21 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
               data-layout-label="Technique Mastery decorative frame"
               style={visual.styleFor('techniqueFrame')}
             />
-            <span className="m2-kicker">TECHNIQUE MASTERY TARGET</span>
-            <select value={assignment.target || ''} onChange={event => patch({ target: event.target.value })}>
+            <span
+              className="m2-kicker"
+              data-layout-key="techniqueKicker"
+              data-layout-label="Technique Mastery label"
+              style={visual.styleFor('techniqueKicker')}
+            >
+              TECHNIQUE MASTERY TARGET
+            </span>
+            <select
+              value={assignment.target || ''}
+              onChange={event => patch({ target: event.target.value })}
+              data-layout-key="techniqueSelect"
+              data-layout-label="Technique selector"
+              style={visual.styleFor('techniqueSelect')}
+            >
               <option value="" disabled>Select a known technique</option>
               {knownTechniques.map(technique => <option key={technique} value={technique}>{technique}</option>)}
             </select>
@@ -1618,7 +1665,13 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                   data-layout-label="Projection warning icon"
                   style={visual.styleFor('projectionWarningIcon')}
                 />
-                <span>{projection.warning}</span>
+                <span
+                  data-layout-key="projectionWarningText"
+                  data-layout-label="Projection warning text"
+                  style={visual.styleFor('projectionWarningText')}
+                >
+                  {projection.warning}
+                </span>
               </p>
             )}
           </section>
