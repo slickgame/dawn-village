@@ -4564,3 +4564,40 @@ button.m2-art-panel {
     height: 68px !important;
   }
 }
+
+
+/* TRAINING LEAF EDITOR POINTER FIX */
+
+/* Icons are non-interactive during gameplay, but must become direct pointer
+   targets in DEV layout mode so clicking the artwork selects the icon itself. */
+.m2-visual-layout-editing .m2-training-icon[data-layout-key] {
+  pointer-events: auto !important;
+}
+
+/* Additional wrappers intentionally removed from the popup editor dropdown
+   should not draw misleading selection boxes. */
+.m2-visual-layout-editing :is(
+  [data-layout-key="assignmentHeaderCopy"],
+  [data-layout-key="techniquePanel"],
+  [data-layout-key^="intensityTile"],
+  [data-layout-key="projectionWarning"]
+) {
+  outline: none !important;
+  cursor: default !important;
+}
+
+/* Lower-row tooltips open upward so the modal edge never clips their large
+   icon preview. */
+.m2-training-modal .m2-training-method .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-intensity .m2-training-hover-tooltip {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 3px);
+}
+
+.m2-training-modal .m2-training-method button:hover > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-method button:focus-visible > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-intensity button:hover > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-intensity button:focus-visible > .m2-training-hover-tooltip {
+  transform: translate(-50%, 0);
+}
