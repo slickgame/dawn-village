@@ -4601,3 +4601,271 @@ button.m2-art-panel {
 .m2-training-modal .m2-training-intensity button:focus-visible > .m2-training-hover-tooltip {
   transform: translate(-50%, 0);
 }
+
+
+/* TRAINING TOOLTIP STACK + SQUAD DRILL MODAL */
+
+/* Hover detail cards must always paint above neighboring training rows/tiles. */
+.m2-training-student {
+  z-index: 1;
+}
+
+.m2-training-student:has(.m2-training-card-icon-copy:hover),
+.m2-training-student:has(.m2-training-card-icon-copy:focus-within) {
+  z-index: 500;
+}
+
+.m2-training-card-icon-copy:hover,
+.m2-training-card-icon-copy:focus-within {
+  z-index: 510 !important;
+}
+
+.m2-training-modal .m2-training-activity-grid button:hover,
+.m2-training-modal .m2-training-activity-grid button:focus-visible,
+.m2-training-modal .m2-training-method button:hover,
+.m2-training-modal .m2-training-method button:focus-visible,
+.m2-training-modal .m2-training-intensity button:hover,
+.m2-training-modal .m2-training-intensity button:focus-visible {
+  z-index: 520 !important;
+}
+
+.m2-training-modal .m2-training-activity-grid,
+.m2-training-modal .m2-training-method,
+.m2-training-modal .m2-training-intensity,
+.m2-training-modal-section {
+  overflow: visible !important;
+}
+
+/* Assignment layout control lives outside the transformed popup so it no
+   longer covers the session-summary strip. */
+.m2-training-modal-layout-toggle {
+  position: fixed !important;
+  left: 16px !important;
+  bottom: 16px !important;
+  z-index: 15950 !important;
+  min-width: 210px;
+}
+
+/* Main right rail now shows only the selected squad drill. Full selection is
+   handled by the roomier two-page modal below. */
+.m2-squad-drill {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+}
+
+.m2-squad-current {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid rgba(190,163,104,.18);
+  border-radius: 8px;
+  background: rgba(5,8,13,.28);
+}
+
+.m2-squad-current-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.m2-squad-current > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.m2-squad-current b {
+  color: #e8d5ae;
+  font-family: Georgia, serif;
+  font-size: .78rem;
+  line-height: 1.05;
+}
+
+.m2-squad-current span {
+  color: #9f9483;
+  font-size: .55rem;
+  line-height: 1.25;
+}
+
+.m2-squad-choose-button {
+  min-height: 36px;
+  border: 1px solid rgba(211,176,105,.56);
+  border-radius: 7px;
+  background: rgba(16,18,25,.88);
+  color: #e5cfaa;
+  font-size: .62rem;
+  font-weight: 900;
+}
+
+.m2-squad-choose-button:hover {
+  border-color: rgba(229,192,114,.9);
+  background: rgba(89,66,39,.62);
+}
+
+/* Squad Drill chooser: four readable choices per page instead of eight tiny
+   rows in the planner rail. */
+.m2-squad-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 13500;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4,5,8,.78);
+  backdrop-filter: blur(5px);
+}
+
+.m2-squad-modal {
+  width: min(920px, 94vw);
+  border: 1px solid rgba(205,173,106,.52);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(24,26,35,.995), rgba(9,12,18,.995));
+  box-shadow: 0 24px 70px rgba(0,0,0,.66);
+  padding: 17px;
+  color: var(--m2-ink);
+}
+
+.m2-squad-modal > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 2px 2px 12px;
+}
+
+.m2-squad-modal > header h2 {
+  margin: 4px 0;
+  color: #ead9b8;
+  font-family: Georgia, serif;
+  font-size: 1.45rem;
+  line-height: 1.05;
+}
+
+.m2-squad-modal > header p {
+  margin: 0;
+  max-width: 650px;
+  color: #9f9483;
+  font-size: .67rem;
+  line-height: 1.35;
+}
+
+.m2-squad-modal > header > button {
+  min-width: 70px;
+  min-height: 40px;
+}
+
+.m2-squad-modal-pages {
+  display: grid;
+  grid-template-columns: 42px minmax(130px, 1fr) 42px;
+  align-items: center;
+  gap: 10px;
+  width: min(310px, 100%);
+  margin: 0 auto 12px;
+}
+
+.m2-squad-modal-pages > button {
+  width: 42px;
+  height: 40px;
+  border: 1px solid rgba(211,176,105,.54);
+  border-radius: 7px;
+  background: rgba(12,15,22,.86);
+  color: #ead8b2;
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.m2-squad-modal-pages > button:disabled {
+  opacity: .3;
+}
+
+.m2-squad-modal-pages > div {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.m2-squad-modal-pages b {
+  color: #ead9b7;
+  font-size: .72rem;
+}
+
+.m2-squad-modal-pages span {
+  color: #9f9483;
+  font-size: .56rem;
+}
+
+.m2-squad-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.m2-squad-modal-grid > button {
+  min-height: 126px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(190,163,104,.22);
+  border-radius: 9px;
+  background: rgba(12,15,22,.82);
+  color: #d9ccb4;
+  text-align: left;
+}
+
+.m2-squad-modal-grid > button:hover,
+.m2-squad-modal-grid > button.selected {
+  border-color: rgba(214,179,106,.76);
+  background: linear-gradient(145deg, rgba(108,78,42,.72), rgba(67,50,32,.72));
+}
+
+.m2-squad-modal-icon {
+  width: 74px;
+  height: 74px;
+}
+
+.m2-squad-modal-grid > button > span {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.m2-squad-modal-grid b {
+  color: #ecd9b3;
+  font-family: Georgia, serif;
+  font-size: .90rem;
+  line-height: 1.08;
+}
+
+.m2-squad-modal-grid span span {
+  color: #b3a794;
+  font-size: .64rem;
+  line-height: 1.32;
+}
+
+.m2-squad-modal-grid small {
+  color: #d1b878;
+  font-size: .56rem;
+  line-height: 1.2;
+}
+
+.m2-visual-layout-editing .m2-squad-modal-backdrop {
+  pointer-events: auto;
+}
+
+@media (max-width: 720px) {
+  .m2-squad-modal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .m2-squad-modal {
+    max-height: 92vh;
+    overflow: auto;
+  }
+}
