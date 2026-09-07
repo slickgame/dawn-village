@@ -4276,3 +4276,291 @@ button.m2-art-panel {
   outline: 1px dashed rgba(224,188,104,.38);
   outline-offset: -2px;
 }
+
+
+/* TRAINING TOOLTIP + LEAF EDITOR CLEANUP */
+
+/* Remove the stretched production-frame artwork for now. Keep the clean CSS
+   panel borders/surfaces, which scale correctly at every viewport size. */
+.m2-training-frame-asset {
+  display: none !important;
+}
+
+/* Descriptions move out of the dense planner/popup layout and into hover/focus
+   cards. This keeps the default screen readable while still exposing the full
+   explanation and a large view of the approved icon artwork. */
+.m2-training-card-icon-copy,
+.m2-training-modal .m2-training-activity-grid button,
+.m2-training-modal .m2-training-method button,
+.m2-training-modal .m2-training-intensity button {
+  position: relative;
+  overflow: visible;
+}
+
+.m2-training-hover-tooltip {
+  position: absolute !important;
+  left: 50%;
+  top: calc(100% + 8px);
+  width: min(310px, 72vw);
+  min-height: 108px;
+  transform: translate(-50%, -3px);
+  z-index: 14000 !important;
+  display: grid !important;
+  grid-template-columns: 92px minmax(0, 1fr) !important;
+  align-items: center;
+  gap: 12px !important;
+  padding: 11px 13px !important;
+  border: 1px solid rgba(224,188,108,.72);
+  border-radius: 9px;
+  background:
+    linear-gradient(145deg, rgba(28,29,39,.995), rgba(9,11,17,.995)) !important;
+  color: #eadcc1 !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.72);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
+  transition: opacity .12s ease, transform .12s ease, visibility .12s ease;
+  text-align: left;
+}
+
+.m2-training-card-icon-copy:hover > .m2-training-hover-tooltip,
+.m2-training-card-icon-copy:focus-within > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-activity-grid button:hover > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-activity-grid button:focus-visible > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-method button:hover > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-method button:focus-visible > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-intensity button:hover > .m2-training-hover-tooltip,
+.m2-training-modal .m2-training-intensity button:focus-visible > .m2-training-hover-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.m2-training-tooltip-icon {
+  width: 88px !important;
+  height: 88px !important;
+  align-self: center;
+}
+
+.m2-training-tooltip-copy {
+  min-width: 0;
+  display: grid !important;
+  gap: 5px !important;
+  color: #d7c8ae !important;
+}
+
+.m2-training-tooltip-copy > strong {
+  color: #f0dfbb !important;
+  font-family: Georgia, serif;
+  font-size: .90rem !important;
+  line-height: 1.05;
+}
+
+.m2-training-tooltip-copy > span {
+  color: #b7aa96 !important;
+  font-size: .67rem !important;
+  line-height: 1.34 !important;
+}
+
+.m2-training-tooltip-copy > small {
+  color: #d1b97f !important;
+  font-size: .59rem !important;
+  line-height: 1.25 !important;
+}
+
+/* Main planner: the icon/title become the readable at-a-glance state.
+   Descriptions are now in tooltips. */
+.m2-training-card-icon-copy {
+  gap: 10px;
+}
+
+.m2-training-card-icon {
+  width: 56px !important;
+  height: 56px !important;
+}
+
+.m2-training-card-icon-copy > span > strong {
+  font-size: .82rem !important;
+  line-height: 1.06;
+}
+
+.m2-training-card-icon-copy > span > small {
+  display: none;
+}
+
+/* Assignment popup: title-only tiles allow larger icons and type without
+   increasing the modal height. */
+.m2-training-modal-section {
+  overflow: visible !important;
+}
+
+.m2-training-modal .m2-training-activity-grid {
+  overflow: visible;
+}
+
+.m2-training-modal .m2-training-activity-grid button {
+  min-height: 88px !important;
+  grid-template-columns: 66px minmax(0, 1fr) !important;
+  column-gap: 10px !important;
+  padding: 9px 11px !important;
+}
+
+.m2-training-option-icon {
+  width: 64px !important;
+  height: 64px !important;
+}
+
+.m2-training-modal .m2-training-activity-grid .m2-training-option-copy > strong {
+  font-size: .80rem !important;
+  line-height: 1.07;
+}
+
+.m2-training-modal .m2-training-method button {
+  min-height: 68px !important;
+  grid-template-columns: 48px minmax(0, 1fr) !important;
+  column-gap: 8px !important;
+}
+
+.m2-training-method-icon {
+  width: 46px !important;
+  height: 46px !important;
+}
+
+.m2-training-modal .m2-training-method .m2-training-option-copy > strong,
+.m2-training-intensity-copy > strong {
+  font-size: .70rem !important;
+}
+
+.m2-training-intensity-copy {
+  display: grid;
+  align-content: center;
+}
+
+/* Summary copy was split into leaf editor targets. */
+.m2-training-summary-copy {
+  min-width: 0;
+  display: grid !important;
+  gap: 2px !important;
+}
+
+.m2-training-summary-copy > span {
+  color: #8f8373;
+  font-size: .58rem;
+}
+
+.m2-training-summary-copy > b {
+  color: #dec493;
+  font-size: .72rem;
+}
+
+.m2-training-modal-projection > div > .m2-training-summary-copy {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+/* The DEV editors now expose leaf assets only. Broad wrapper targets remain in
+   the DOM for stable layout styling, but no longer present selection outlines
+   or capture drag selection. */
+.m2-visual-layout-editing :is(
+  [data-layout-key="trainingHeader"],
+  [data-layout-key="trainingShell"],
+  [data-layout-key="trainingShellFrame"],
+  [data-layout-key="trainingTitleGroup"],
+  [data-layout-key="daySelector"],
+  [data-layout-key="daySelectorFrame"],
+  [data-layout-key="dayHeading"],
+  [data-layout-key="trainingGrid"],
+  [data-layout-key="trainingStudents"],
+  [data-layout-key^="studentCard"],
+  [data-layout-key^="studentFocus"]:not([data-layout-key^="studentFocusIcon"]):not([data-layout-key^="studentFocusText"]),
+  [data-layout-key^="studentMethod"]:not([data-layout-key^="studentMethodIcon"]):not([data-layout-key^="studentMethodText"]),
+  [data-layout-key^="studentFatigue"]:not([data-layout-key^="studentFatigueIcon"]):not([data-layout-key^="studentFatigueText"]),
+  [data-layout-key="trainingSide"],
+  [data-layout-key="joninPanel"],
+  [data-layout-key="joninFrame"],
+  [data-layout-key="squadPanel"],
+  [data-layout-key="squadFrame"],
+  [data-layout-key="drillList"],
+  [data-layout-key="projectionPanel"],
+  [data-layout-key="projectionFrame"],
+  [data-layout-key="projectionHeader"],
+  [data-layout-key="projectionStudents"],
+  [data-layout-key="trainingActions"],
+  [data-layout-key="trainingConfirmFrame"],
+  [data-layout-key="assignmentModal"],
+  [data-layout-key="assignmentModalFrame"],
+  [data-layout-key="assignmentHeader"],
+  [data-layout-key="assignmentStudentGroup"],
+  [data-layout-key="focusPanel"],
+  [data-layout-key="focusFrame"],
+  [data-layout-key="activityPageControls"],
+  [data-layout-key="activityGrid"],
+  [data-layout-key^="activityTile"],
+  [data-layout-key="techniqueFrame"],
+  [data-layout-key="methodIntensityRow"],
+  [data-layout-key="methodPanel"],
+  [data-layout-key="methodFrame"],
+  [data-layout-key="methodList"],
+  [data-layout-key^="methodTile"],
+  [data-layout-key="intensityPanel"],
+  [data-layout-key="intensityFrame"],
+  [data-layout-key="intensityList"],
+  [data-layout-key="assignmentProjection"],
+  [data-layout-key="projectionFocus"],
+  [data-layout-key="projectionFatigue"],
+  [data-layout-key="projectionCondition"]
+) {
+  outline: none !important;
+  cursor: default !important;
+}
+
+/* Tooltips should not pop open while positioning assets in DEV mode. */
+.m2-visual-layout-editing .m2-training-hover-tooltip {
+  display: none !important;
+}
+
+/* Popup editor panel always sits above the modal/backdrop and accepts input. */
+.m2-training-modal-backdrop > .m2-visual-layout-editor {
+  position: fixed;
+  z-index: 16000 !important;
+  pointer-events: auto;
+}
+
+@media (min-width: 1200px) and (min-height: 760px) {
+  .m2-training-card-icon {
+    width: 52px !important;
+    height: 52px !important;
+  }
+
+  .m2-training-modal .m2-training-activity-grid button {
+    min-height: 82px !important;
+    grid-template-columns: 60px minmax(0, 1fr) !important;
+  }
+
+  .m2-training-option-icon {
+    width: 58px !important;
+    height: 58px !important;
+  }
+
+  .m2-training-modal .m2-training-method button {
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+  }
+
+  .m2-training-method-icon {
+    width: 42px !important;
+    height: 42px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .m2-training-hover-tooltip {
+    width: min(280px, 82vw);
+    grid-template-columns: 72px minmax(0,1fr) !important;
+  }
+
+  .m2-training-tooltip-icon {
+    width: 68px !important;
+    height: 68px !important;
+  }
+}
