@@ -4869,3 +4869,36 @@ button.m2-art-panel {
     overflow: auto;
   }
 }
+
+
+/* TRAINING MODAL STACKING + SQUAD DEV CONTROL */
+
+.m2-training-modal-section {
+  z-index: 240;
+}
+
+.m2-training-modal-two-col,
+.m2-training-modal-projection {
+  position: relative;
+  z-index: 120;
+}
+
+.m2-squad-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m2-squad-modal-layout-toggle {
+  position: static !important;
+  left: auto !important;
+  bottom: auto !important;
+  min-width: 150px;
+  padding: 7px 9px;
+  font-size: 10px;
+}
+
+.m2-visual-layout-editor {
+  position: fixed;
+  z-index: 17000 !important;
+}
