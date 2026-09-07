@@ -67,6 +67,38 @@ function TrainingIcon({ src, className = '', ...props }) {
   );
 }
 
+function TrainingFrameAsset({ src, className = '', ...props }) {
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      draggable="false"
+      className={`m2-training-frame-asset ${className}`}
+      {...props}
+    />
+  );
+}
+
+const TRAINING_ACTIVITY_PAGES = [
+  {
+    id: 'development',
+    label: 'Core Development',
+    activityIds: ['affinity', 'vitality', 'strength', 'agility', 'chakra', 'control', 'perception', 'resolve']
+  },
+  {
+    id: 'skills',
+    label: 'Shinobi Skills',
+    activityIds: ['handSigns', 'guard', 'evasion', 'ninjutsu', 'taijutsu', 'genjutsu', 'weapons', 'jutsuMastery', 'rest']
+  }
+];
+
+function trainingActivityPageIndex(activityId) {
+  const index = TRAINING_ACTIVITY_PAGES.findIndex(page => page.activityIds.includes(activityId));
+  return index >= 0 ? index : 0;
+}
+
 function countDiscoveries(run) {
   return run.squad.reduce((sum, student) => sum + getDiscoveryRows(student).length, 0);
 }
@@ -1018,11 +1050,13 @@ const TRAINING_LAYOUT_TARGETS = [
   ['trainingHeaderCopy', 'Header · Dawn Village / Training Plan'],
   ['trainingBlockLabel', 'Header · Block number'],
   ['trainingShell', 'Training shell'],
+  ['trainingShellFrame', 'Training shell · decorative frame'],
   ['trainingTitleGroup', 'Intro group'],
   ['trainingKicker', 'Intro · Five-day label'],
   ['trainingTitle', 'Intro · Main heading'],
   ['trainingSubtitle', 'Intro · Description'],
   ['daySelector', 'Five-day selector'],
+  ['daySelectorFrame', 'Five-day selector · decorative frame'],
   ...Array.from({ length: 5 }, (_, index) => [`dayTab${index}`, `Day ${index + 1} tab`]),
   ['dayHeading', 'Selected day heading group'],
   ['dayHeadingKicker', 'Selected day · Label'],
@@ -1031,6 +1065,7 @@ const TRAINING_LAYOUT_TARGETS = [
   ['trainingGrid', 'Training content grid'],
   ['trainingStudents', 'All Genin training cards'],
   ...Array.from({ length: 3 }, (_, index) => [`studentCard${index}`, `Genin ${index + 1} card`]),
+  ...Array.from({ length: 3 }, (_, index) => [`studentFrame${index}`, `Genin ${index + 1} decorative frame`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentPortrait${index}`, `Genin ${index + 1} portrait`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentIdentity${index}`, `Genin ${index + 1} identity`]),
   ...Array.from({ length: 3 }, (_, index) => [`studentFocus${index}`, `Genin ${index + 1} focus`]),
@@ -1043,17 +1078,18 @@ const TRAINING_LAYOUT_TARGETS = [
   ...Array.from({ length: 3 }, (_, index) => [`studentEdit${index}`, `Genin ${index + 1} Edit button`]),
   ['trainingSide', 'Right-side column'],
   ['joninPanel', 'Jonin Assignment panel'],
-  ['joninIcon', 'Jonin Assignment icon'],
+  ['joninFrame', 'Jonin Assignment · decorative frame'],
   ['joninKicker', 'Jonin panel · Label'],
   ['joninTitle', 'Jonin panel · Status'],
   ['joninBody', 'Jonin panel · Description'],
   ['joninMeta', 'Jonin panel · Details'],
   ['squadPanel', 'Squad Drill panel'],
-  ['squadIcon', 'Squad Drill icon'],
+  ['squadFrame', 'Squad Drill · decorative frame'],
   ['squadKicker', 'Squad Drill · Label'],
   ['drillList', 'Squad Drill list'],
   ...Array.from({ length: SQUAD_ACTIVITIES.length }, (_, index) => [`squadDrill${index}`, `Squad drill ${index + 1}`]),
   ['projectionPanel', 'Five-day projection panel'],
+  ['projectionFrame', 'Five-day projection · decorative frame'],
   ['projectionHeader', 'Projection · Header'],
   ['projectionTimeIcon', 'Projection · Time icon'],
   ['projectionTeamworkIcon', 'Projection · Teamwork icon'],
@@ -1061,29 +1097,39 @@ const TRAINING_LAYOUT_TARGETS = [
   ...Array.from({ length: 3 }, (_, index) => [`projectionStudent${index}`, `Projection · Genin ${index + 1}`]),
   ['trainingActions', 'Bottom action bar'],
   ['trainingCancel', 'Cancel button'],
-  ['trainingConfirm', 'Confirm Training button']
+  ['trainingConfirm', 'Confirm Training button'],
+  ['trainingConfirmFrame', 'Confirm Training · decorative frame']
 ];
 
 const TRAINING_ASSIGNMENT_LAYOUT_TARGETS = [
   ['assignmentModal', 'Assignment popup'],
+  ['assignmentModalFrame', 'Assignment popup · decorative frame'],
   ['assignmentHeader', 'Popup header group'],
   ['assignmentStudentGroup', 'Popup · Genin header group'],
   ['assignmentPortrait', 'Popup · Genin portrait'],
   ['assignmentHeaderCopy', 'Popup · Genin information'],
   ['assignmentDone', 'Popup · Done button'],
   ['focusPanel', 'Primary Focus panel'],
+  ['focusFrame', 'Primary Focus · decorative frame'],
   ['focusKicker', 'Primary Focus label'],
+  ['activityPageControls', 'Training focus page controls'],
+  ['activityPagePrev', 'Training focus · previous page'],
+  ['activityPageLabel', 'Training focus · page label'],
+  ['activityPageNext', 'Training focus · next page'],
   ['activityGrid', 'Primary Focus activity grid'],
   ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityTile${index}`, `Training activity ${index + 1}`]),
   ...Array.from({ length: TRAINING_ACTIVITIES.length }, (_, index) => [`activityIcon${index}`, `Training activity ${index + 1} icon`]),
   ['techniquePanel', 'Technique Mastery target'],
+  ['techniqueFrame', 'Technique Mastery · decorative frame'],
   ['methodIntensityRow', 'Method + Intensity row'],
   ['methodPanel', 'Training Method panel'],
+  ['methodFrame', 'Training Method · decorative frame'],
   ['methodKicker', 'Training Method label'],
   ['methodList', 'Training Method options'],
   ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => [`methodTile${index}`, `Training method ${index + 1}`]),
   ...Array.from({ length: TRAINING_METHODS.length }, (_, index) => [`methodIcon${index}`, `Training method ${index + 1} icon`]),
   ['intensityPanel', 'Intensity panel'],
+  ['intensityFrame', 'Intensity · decorative frame'],
   ['intensityKicker', 'Intensity label'],
   ['intensityList', 'Intensity options'],
   ...Array.from({ length: TRAINING_INTENSITIES.length }, (_, index) => [`intensityTile${index}`, `Intensity ${index + 1}`]),
@@ -1110,6 +1156,11 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
   const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment.activityId) || TRAINING_ACTIVITIES[0];
   const projection = getTrainingProjection(run, student.id, assignment);
   const knownTechniques = student.visible?.techniques || [];
+  const [activityPage, setActivityPage] = useState(() => trainingActivityPageIndex(assignment.activityId));
+  const pageDefinition = TRAINING_ACTIVITY_PAGES[activityPage] || TRAINING_ACTIVITY_PAGES[0];
+  const pageActivities = pageDefinition.activityIds
+    .map(id => TRAINING_ACTIVITIES.find(entry => entry.id === id))
+    .filter(Boolean);
   const visual = useVisualLayoutEditor({
     storageKey: TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY,
     targets: TRAINING_ASSIGNMENT_LAYOUT_TARGETS,
@@ -1117,6 +1168,10 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
     initialSelected: 'assignmentModal',
     masterWidth: 1180
   });
+
+  useEffect(() => {
+    setActivityPage(trainingActivityPageIndex(assignment.activityId));
+  }, [student.id]);
 
   const patch = values => onChange({ ...assignment, ...values });
 
@@ -1140,6 +1195,13 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
         onPointerCancel={visual.endDrag}
         onClickCapture={visual.blockClick}
       >
+        <TrainingFrameAsset
+          src={trainingMainShell}
+          className="m2-training-frame-modal"
+          data-layout-key="assignmentModalFrame"
+          data-layout-label="Assignment popup decorative frame"
+          style={visual.styleFor('assignmentModalFrame')}
+        />
         <header
           data-layout-key="assignmentHeader"
           data-layout-label="Assignment popup header"
@@ -1186,21 +1248,72 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
           data-layout-label="Primary Focus panel"
           style={visual.styleFor('focusPanel')}
         >
-          <span
-            className="m2-kicker"
-            data-layout-key="focusKicker"
-            data-layout-label="Primary Focus label"
-            style={visual.styleFor('focusKicker')}
+          <TrainingFrameAsset
+            src={trainingFocusCard}
+            className="m2-training-frame-section m2-training-frame-focus"
+            data-layout-key="focusFrame"
+            data-layout-label="Primary Focus decorative frame"
+            style={visual.styleFor('focusFrame')}
+          />
+          <div className="m2-training-focus-heading">
+            <span
+              className="m2-kicker"
+              data-layout-key="focusKicker"
+              data-layout-label="Primary Focus label"
+              style={visual.styleFor('focusKicker')}
+            >
+              SELECT TRAINING FOCUS
+            </span>
+            <span className="m2-training-focus-subtitle">Choose a training area to focus on this session.</span>
+          </div>
+          <div
+            className="m2-training-page-controls"
+            data-layout-key="activityPageControls"
+            data-layout-label="Training focus page controls"
+            style={visual.styleFor('activityPageControls')}
           >
-            PRIMARY FOCUS
-          </span>
+            <button
+              type="button"
+              className="m2-training-page-arrow"
+              disabled={activityPage === 0}
+              onClick={() => setActivityPage(page => Math.max(0, page - 1))}
+              data-layout-key="activityPagePrev"
+              data-layout-label="Previous training focus page"
+              style={visual.styleFor('activityPagePrev')}
+              aria-label="Previous training focus page"
+            >
+              ‹
+            </button>
+            <div
+              data-layout-key="activityPageLabel"
+              data-layout-label="Training focus page label"
+              style={visual.styleFor('activityPageLabel')}
+            >
+              <b>Page {activityPage + 1} of {TRAINING_ACTIVITY_PAGES.length}</b>
+              <span>{pageDefinition.label}</span>
+            </div>
+            <button
+              type="button"
+              className="m2-training-page-arrow"
+              disabled={activityPage === TRAINING_ACTIVITY_PAGES.length - 1}
+              onClick={() => setActivityPage(page => Math.min(TRAINING_ACTIVITY_PAGES.length - 1, page + 1))}
+              data-layout-key="activityPageNext"
+              data-layout-label="Next training focus page"
+              style={visual.styleFor('activityPageNext')}
+              aria-label="Next training focus page"
+            >
+              ›
+            </button>
+          </div>
           <div
             className="m2-training-activity-grid"
             data-layout-key="activityGrid"
             data-layout-label="Primary Focus activity grid"
             style={visual.styleFor('activityGrid')}
           >
-            {TRAINING_ACTIVITIES.map((option, index) => (
+            {pageActivities.map(option => {
+              const index = TRAINING_ACTIVITIES.findIndex(entry => entry.id === option.id);
+              return (
               <button
                 type="button"
                 key={option.id}
@@ -1225,7 +1338,8 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
                   <span>{option.description}</span>
                 </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -1236,6 +1350,13 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
             data-layout-label="Technique Mastery target"
             style={visual.styleFor('techniquePanel')}
           >
+            <TrainingFrameAsset
+              src={trainingTechniquePanel}
+              className="m2-training-frame-section m2-training-frame-technique"
+              data-layout-key="techniqueFrame"
+              data-layout-label="Technique Mastery decorative frame"
+              style={visual.styleFor('techniqueFrame')}
+            />
             <span className="m2-kicker">TECHNIQUE MASTERY TARGET</span>
             <select value={assignment.target || ''} onChange={event => patch({ target: event.target.value })}>
               <option value="" disabled>Select a known technique</option>
@@ -1256,6 +1377,13 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
             data-layout-label="Training Method panel"
             style={visual.styleFor('methodPanel')}
           >
+            <TrainingFrameAsset
+              src={trainingMethodCard}
+              className="m2-training-frame-section m2-training-frame-method"
+              data-layout-key="methodFrame"
+              data-layout-label="Training Method decorative frame"
+              style={visual.styleFor('methodFrame')}
+            />
             <span
               className="m2-kicker"
               data-layout-key="methodKicker"
@@ -1305,6 +1433,13 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
             data-layout-label="Intensity panel"
             style={visual.styleFor('intensityPanel')}
           >
+            <TrainingFrameAsset
+              src={trainingIntensityControl}
+              className="m2-training-frame-section m2-training-frame-intensity"
+              data-layout-key="intensityFrame"
+              data-layout-label="Intensity decorative frame"
+              style={visual.styleFor('intensityFrame')}
+            />
             <span
               className="m2-kicker"
               data-layout-key="intensityKicker"
@@ -1439,6 +1574,13 @@ function TrainingDayStudentCard({ student, assignment, dayEntry, onEdit, squadAc
       data-layout-label={`Genin ${index + 1} card`}
       style={visual.styleFor(`studentCard${index}`)}
     >
+      <TrainingFrameAsset
+        src={trainingStudentCard}
+        className="m2-training-frame-student"
+        data-layout-key={`studentFrame${index}`}
+        data-layout-label={`Genin ${index + 1} decorative frame`}
+        style={visual.styleFor(`studentFrame${index}`)}
+      />
       <div className="m2-training-student-top">
         <div
           data-layout-key={`studentPortrait${index}`}
@@ -1636,6 +1778,13 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
           data-layout-label="Training shell"
           style={visual.styleFor('trainingShell')}
         >
+          <TrainingFrameAsset
+            src={trainingMainShell}
+            className="m2-training-frame-main"
+            data-layout-key="trainingShellFrame"
+            data-layout-label="Training shell decorative frame"
+            style={visual.styleFor('trainingShellFrame')}
+          />
           <div
             className="m2-training-title"
             data-layout-key="trainingTitleGroup"
@@ -1672,6 +1821,13 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
             data-layout-label="Five-day selector"
             style={visual.styleFor('daySelector')}
           >
+            <TrainingFrameAsset
+              src={trainingDaySelector}
+              className="m2-training-frame-day-selector"
+              data-layout-key="daySelectorFrame"
+              data-layout-label="Five-day selector decorative frame"
+              style={visual.styleFor('daySelectorFrame')}
+            />
             {schedule.map((entry, index) => {
               const dayNumber = run.day + index;
               const squad = SQUAD_ACTIVITIES.find(option => option.id === entry.squadActivityId);
@@ -1764,12 +1920,12 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
                 data-layout-label="Jonin Assignment panel"
                 style={visual.styleFor('joninPanel')}
               >
-                <TrainingIcon
-                  src={TRAINING_ICONS.joninSupervision}
-                  className="m2-training-panel-icon"
-                  data-layout-key="joninIcon"
-                  data-layout-label="Jonin Assignment icon"
-                  style={visual.styleFor('joninIcon')}
+                <TrainingFrameAsset
+                  src={trainingInsights}
+                  className="m2-training-frame-side m2-training-frame-jonin"
+                  data-layout-key="joninFrame"
+                  data-layout-label="Jonin Assignment decorative frame"
+                  style={visual.styleFor('joninFrame')}
                 />
                 <span
                   className="m2-kicker"
@@ -1814,12 +1970,12 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
                 data-layout-label="Squad Drill panel"
                 style={visual.styleFor('squadPanel')}
               >
-                <TrainingIcon
-                  src={getSquadTrainingIcon()}
-                  className="m2-training-panel-icon"
-                  data-layout-key="squadIcon"
-                  data-layout-label="Squad Drill icon"
-                  style={visual.styleFor('squadIcon')}
+                <TrainingFrameAsset
+                  src={trainingSquadDrill}
+                  className="m2-training-frame-side m2-training-frame-squad"
+                  data-layout-key="squadFrame"
+                  data-layout-label="Squad Drill decorative frame"
+                  style={visual.styleFor('squadFrame')}
                 />
                 <span
                   className="m2-kicker"
@@ -1860,6 +2016,13 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
             data-layout-label="Five-day projection panel"
             style={visual.styleFor('projectionPanel')}
           >
+            <TrainingFrameAsset
+              src={trainingInsights}
+              className="m2-training-frame-projection"
+              data-layout-key="projectionFrame"
+              data-layout-label="Five-day projection decorative frame"
+              style={visual.styleFor('projectionFrame')}
+            />
             <div
               className="m2-training-block-projection-head"
               data-layout-key="projectionHeader"
@@ -1943,7 +2106,14 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
               data-layout-label="Confirm Training button"
               style={visual.styleFor('trainingConfirm')}
             >
-              Confirm Plan · Advance 5 Days
+              <TrainingFrameAsset
+                src={trainingConfirm}
+                className="m2-training-frame-confirm"
+                data-layout-key="trainingConfirmFrame"
+                data-layout-label="Confirm Training decorative frame"
+                style={visual.styleFor('trainingConfirmFrame')}
+              />
+              <span>Confirm Plan · Advance 5 Days</span>
             </button>
           </div>
         </section>
