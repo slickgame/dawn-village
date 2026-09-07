@@ -3868,3 +3868,411 @@ button.m2-art-panel {
     padding-right: 48px !important;
   }
 }
+
+
+/* TRAINING HYBRID FRAME + PAGED FOCUS POLISH */
+
+/* Decorative PNGs are now used as low-contrast structural layers rather than
+   as rigid text containers. Live CSS controls spacing; the artwork supplies
+   the Dawn Village border language without recreating the old overlap issues. */
+.m2-training-frame-asset {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0 !important;
+  transform-origin: center;
+}
+
+.m2-training-shell,
+.m2-day-selector,
+.m2-training-student,
+.m2-training-insights,
+.m2-squad-drill,
+.m2-training-block-projection,
+.m2-training-modal,
+.m2-training-modal-section,
+.m2-training-method,
+.m2-training-intensity,
+.m2-training-technique,
+.m2-confirm-training {
+  position: relative;
+  isolation: isolate;
+}
+
+.m2-training-shell > *:not(.m2-training-frame-asset),
+.m2-day-selector > *:not(.m2-training-frame-asset),
+.m2-training-student > *:not(.m2-training-frame-asset),
+.m2-training-insights > *:not(.m2-training-frame-asset),
+.m2-squad-drill > *:not(.m2-training-frame-asset),
+.m2-training-block-projection > *:not(.m2-training-frame-asset),
+.m2-training-modal > *:not(.m2-training-frame-asset),
+.m2-training-modal-section > *:not(.m2-training-frame-asset),
+.m2-training-method > *:not(.m2-training-frame-asset),
+.m2-training-intensity > *:not(.m2-training-frame-asset),
+.m2-training-technique > *:not(.m2-training-frame-asset),
+.m2-confirm-training > *:not(.m2-training-frame-asset) {
+  position: relative;
+  z-index: 1;
+}
+
+.m2-training-frame-main {
+  opacity: .19;
+  filter: saturate(.8) brightness(.74);
+}
+
+.m2-training-frame-day-selector {
+  opacity: .28;
+  filter: saturate(.82) brightness(.76);
+}
+
+.m2-training-frame-student {
+  opacity: .22;
+  filter: saturate(.75) brightness(.68);
+}
+
+.m2-training-frame-side {
+  opacity: .27;
+  filter: saturate(.78) brightness(.72);
+}
+
+.m2-training-frame-projection {
+  opacity: .22;
+  filter: saturate(.72) brightness(.68);
+}
+
+.m2-training-frame-modal {
+  opacity: .18;
+  filter: saturate(.76) brightness(.68);
+}
+
+.m2-training-frame-section {
+  opacity: .20;
+  filter: saturate(.74) brightness(.68);
+}
+
+.m2-training-frame-confirm {
+  opacity: .48;
+  filter: saturate(.88) brightness(.86);
+}
+
+.m2-confirm-training {
+  overflow: hidden;
+}
+
+.m2-confirm-training > span {
+  position: relative;
+  z-index: 2;
+}
+
+/* The right-side Jonin / squad icons were intentionally removed. Their boxes
+   keep the illustrated border treatment, but no floating emblem competes with
+   the status copy. */
+.m2-training-insights {
+  padding-right: 12px !important;
+}
+
+.m2-squad-drill > .m2-kicker {
+  padding-right: 0;
+}
+
+/* Main planner icons are deliberately large enough to read as actual artwork,
+   while their neighboring copy is slightly reduced to preserve the locked row
+   height and avoid collisions. */
+.m2-training-card-icon-copy {
+  gap: 9px;
+}
+
+.m2-training-card-icon {
+  width: 52px;
+  height: 52px;
+}
+
+.m2-training-card-icon-copy strong {
+  font-size: .75rem;
+  line-height: 1.05;
+}
+
+.m2-training-card-icon-copy small {
+  font-size: .50rem;
+  line-height: 1.16;
+}
+
+.m2-training-planner-v2 .m2-training-card-cell > span {
+  font-size: .50rem;
+}
+
+.m2-training-projection-icon {
+  width: 34px;
+  height: 34px;
+}
+
+/* Paged assignment focus: two semantic pages let the training buttons grow
+   without requiring modal scrolling. */
+.m2-training-modal-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  row-gap: 10px;
+  overflow: hidden;
+}
+
+.m2-training-focus-heading {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  min-width: 0;
+}
+
+.m2-training-focus-subtitle {
+  color: #9d9282;
+  font-size: .62rem;
+  line-height: 1.25;
+}
+
+.m2-training-page-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  min-width: 205px;
+}
+
+.m2-training-page-controls > div {
+  min-width: 108px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.m2-training-page-controls b {
+  color: #ead8b2;
+  font-family: Georgia, serif;
+  font-size: .72rem;
+}
+
+.m2-training-page-controls span {
+  color: #9d9282;
+  font-size: .55rem;
+}
+
+.m2-training-page-arrow {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(211,176,105,.55);
+  border-radius: 7px;
+  background: rgba(15,17,24,.86);
+  color: #ecd8af;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-family: Georgia, serif;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.m2-training-page-arrow:hover:not(:disabled) {
+  border-color: rgba(226,192,119,.9);
+  background: rgba(89,66,39,.68);
+}
+
+.m2-training-page-arrow:disabled {
+  opacity: .30;
+}
+
+.m2-training-modal .m2-training-activity-grid {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 0;
+}
+
+.m2-training-modal .m2-training-activity-grid button {
+  min-height: 96px;
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 9px 11px;
+  align-items: center;
+}
+
+.m2-training-option-icon {
+  width: 62px;
+  height: 62px;
+}
+
+.m2-training-modal .m2-training-activity-grid strong {
+  font-size: .70rem;
+  line-height: 1.08;
+}
+
+.m2-training-modal .m2-training-activity-grid .m2-training-option-copy > span {
+  font-size: .51rem;
+  line-height: 1.2;
+}
+
+.m2-training-modal .m2-training-method button {
+  min-height: 72px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 7px;
+}
+
+.m2-training-method-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.m2-training-modal .m2-training-method strong,
+.m2-training-modal .m2-training-intensity strong {
+  font-size: .62rem;
+}
+
+.m2-training-modal .m2-training-method .m2-training-option-copy > span,
+.m2-training-modal .m2-training-intensity button > span {
+  font-size: .48rem;
+  line-height: 1.16;
+}
+
+.m2-training-summary-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.m2-training-modal-projection > div {
+  grid-template-columns: 36px minmax(0, 1fr);
+}
+
+/* Desktop composition preserves the approved one-screen planner while making
+   room for the larger row icons. */
+@media (min-width: 1200px) and (min-height: 760px) {
+  .m2-training-planner-v2 .m2-training-student {
+    grid-template-columns:
+      minmax(190px, .94fr)
+      minmax(190px, 1.12fr)
+      minmax(155px, .88fr)
+      minmax(78px, .43fr)
+      minmax(145px, .78fr)
+      112px;
+  }
+
+  .m2-training-planner-v2 .m2-training-card-cell {
+    padding: 3px 7px;
+  }
+
+  .m2-training-card-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .m2-training-card-icon-copy {
+    gap: 7px;
+  }
+
+  .m2-training-projection-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .m2-training-modal {
+    width: min(1210px, 96vw);
+  }
+
+  .m2-training-modal-section {
+    padding: 10px 11px;
+  }
+
+  .m2-training-modal .m2-training-activity-grid {
+    gap: 6px;
+  }
+
+  .m2-training-modal .m2-training-activity-grid button {
+    min-height: 86px;
+    grid-template-columns: 55px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 7px 9px;
+  }
+
+  .m2-training-option-icon {
+    width: 54px;
+    height: 54px;
+  }
+
+  .m2-training-modal .m2-training-activity-grid strong {
+    font-size: .66rem;
+  }
+
+  .m2-training-modal .m2-training-activity-grid .m2-training-option-copy > span {
+    font-size: .48rem;
+  }
+
+  .m2-training-page-arrow {
+    width: 36px;
+    height: 36px;
+    font-size: 1.55rem;
+  }
+
+  .m2-training-page-controls {
+    min-width: 196px;
+  }
+
+  .m2-training-modal .m2-training-method button {
+    min-height: 62px;
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+
+  .m2-training-method-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .m2-training-summary-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .m2-training-modal-projection > div {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .m2-training-insights {
+    padding-right: 12px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .m2-training-modal-section {
+    grid-template-columns: 1fr;
+  }
+
+  .m2-training-page-controls {
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .m2-training-modal .m2-training-activity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .m2-training-card-icon {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 680px) {
+  .m2-training-modal .m2-training-activity-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Frame assets are dropdown-selectable in both DEV editors. They remain
+   pointer-transparent so choosing a decorative shell can never block access to
+   the live control nested above it. */
+.m2-visual-layout-editing .m2-training-frame-asset {
+  outline: 1px dashed rgba(224,188,104,.38);
+  outline-offset: -2px;
+}
