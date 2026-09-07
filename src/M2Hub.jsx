@@ -113,6 +113,24 @@ function trainingActivityPageIndex(activityId) {
   return index >= 0 ? index : 0;
 }
 
+const SQUAD_ACTIVITY_PAGES = [
+  {
+    id: 'coordination',
+    label: 'Coordination',
+    activityIds: ['formation', 'defensive', 'combination', 'cover']
+  },
+  {
+    id: 'field',
+    label: 'Field Readiness',
+    activityIds: ['rescue', 'survival', 'sparring', 'none']
+  }
+];
+
+function squadActivityPageIndex(activityId) {
+  const index = SQUAD_ACTIVITY_PAGES.findIndex(page => page.activityIds.includes(activityId));
+  return index >= 0 ? index : 0;
+}
+
 function countDiscoveries(run) {
   return run.squad.reduce((sum, student) => sum + getDiscoveryRows(student).length, 0);
 }
@@ -1107,8 +1125,17 @@ const TRAINING_LAYOUT_TARGETS = [
   ['squadPanel', 'Squad Drill panel'],
   ['squadFrame', 'Squad Drill · decorative frame'],
   ['squadKicker', 'Squad Drill · Label'],
-  ['drillList', 'Squad Drill list'],
-  ...Array.from({ length: SQUAD_ACTIVITIES.length }, (_, index) => [`squadDrill${index}`, `Squad drill ${index + 1}`]),
+  ['squadSelectedTitle', 'Squad Drill · selected drill title'],
+  ['squadSelectedBody', 'Squad Drill · selected drill description'],
+  ['squadChooseButton', 'Squad Drill · Choose Drill button'],
+  ['squadModalTitle', 'Squad Drill popup · title'],
+  ['squadModalBody', 'Squad Drill popup · description'],
+  ['squadModalPrev', 'Squad Drill popup · previous page'],
+  ['squadModalPage', 'Squad Drill popup · page label'],
+  ['squadModalNext', 'Squad Drill popup · next page'],
+  ['squadModalDone', 'Squad Drill popup · Done button'],
+  ...Array.from({ length: SQUAD_ACTIVITIES.length }, (_, index) => [`squadOptionTitle${index}`, `Squad drill option ${index + 1} title`]),
+  ...Array.from({ length: SQUAD_ACTIVITIES.length }, (_, index) => [`squadOptionBody${index}`, `Squad drill option ${index + 1} description`]),
   ['projectionPanel', 'Five-day projection panel'],
   ['projectionFrame', 'Five-day projection · decorative frame'],
   ['projectionHeader', 'Projection · Header'],
@@ -1185,7 +1212,7 @@ const TRAINING_LAYOUT_GROUP_KEYS = new Set([
   'studentFocus0', 'studentFocus1', 'studentFocus2',
   'studentMethod0', 'studentMethod1', 'studentMethod2',
   'studentFatigue0', 'studentFatigue1', 'studentFatigue2',
-  'trainingSide', 'joninPanel', 'joninFrame', 'squadPanel', 'squadFrame', 'drillList',
+  'trainingSide', 'joninPanel', 'joninFrame', 'squadPanel', 'squadFrame',
   'projectionPanel', 'projectionFrame', 'projectionHeader', 'projectionStudents',
   'trainingActions', 'trainingConfirmFrame'
 ]);
@@ -1677,18 +1704,19 @@ function TrainingAssignmentModal({ run, student, assignment, onChange, onClose }
           </section>
         )}
 
-        <button
-          type="button"
-          className={`m2-visual-layout-toggle m2-training-modal-layout-toggle ${visual.editing ? 'active' : ''}`}
-          onMouseDown={event => event.stopPropagation()}
-          onClick={() => {
-            visual.setEditing(value => !value);
-            visual.setStatus('');
-          }}
-        >
-          {visual.editing ? 'Editing Assignment Layout' : 'DEV · Edit Assignment Layout'}
-        </button>
       </section>
+
+      <button
+        type="button"
+        className={`m2-visual-layout-toggle m2-training-modal-layout-toggle ${visual.editing ? 'active' : ''}`}
+        onMouseDown={event => event.stopPropagation()}
+        onClick={() => {
+          visual.setEditing(value => !value);
+          visual.setStatus('');
+        }}
+      >
+        {visual.editing ? 'Editing Assignment Layout' : 'DEV · Edit Assignment Layout'}
+      </button>
 
       {visual.editing && (
         <VisualLayoutEditor
@@ -1868,6 +1896,8 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
   const [schedule, setSchedule] = useState(() => makeDefaultTrainingSchedule(run));
   const [selectedDay, setSelectedDay] = useState(0);
   const [editingStudentId, setEditingStudentId] = useState(null);
+  const [squadModalOpen, setSquadModalOpen] = useState(false);
+  const [squadPage, setSquadPage] = useState(0);
   const visual = useVisualLayoutEditor({
     storageKey: TRAINING_LAYOUT_STORAGE_KEY,
     targets: TRAINING_EDITOR_TARGETS,
@@ -1882,6 +1912,10 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
   const validation = validateTrainingDay(run, day.assignments, day.squadActivityId);
   const allDaysValid = schedule.every(entry => validateTrainingDay(run, entry.assignments, entry.squadActivityId).valid);
   const editingStudent = run.squad.find(student => student.id === editingStudentId) || null;
+  const squadPageDefinition = SQUAD_ACTIVITY_PAGES[squadPage] || SQUAD_ACTIVITY_PAGES[0];
+  const squadPageActivities = squadPageDefinition.activityIds
+    .map(id => SQUAD_ACTIVITIES.find(entry => entry.id === id))
+    .filter(Boolean);
 
   const updateDay = patch => {
     setSchedule(current => current.map((entry, index) => index === selectedDay ? { ...entry, ...patch } : entry));
@@ -2155,27 +2189,38 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
                 >
                   DAY TYPE / SQUAD DRILL
                 </span>
-                <div
-                  className="m2-drill-list"
-                  data-layout-key="drillList"
-                  data-layout-label="Squad Drill list"
-                  style={visual.styleFor('drillList')}
-                >
-                  {SQUAD_ACTIVITIES.map((activity, index) => (
-                    <button
-                      type="button"
-                      key={activity.id}
-                      className={day.squadActivityId === activity.id ? 'selected' : ''}
-                      onClick={() => updateDay({ squadActivityId: activity.id })}
-                      data-layout-key={`squadDrill${index}`}
-                      data-layout-label={activity.label}
-                      style={visual.styleFor(`squadDrill${index}`)}
+                <div className="m2-squad-current">
+                  <TrainingIcon src={getSquadTrainingIcon()} className="m2-squad-current-icon" />
+                  <div>
+                    <b
+                      data-layout-key="squadSelectedTitle"
+                      data-layout-label="Selected squad drill title"
+                      style={visual.styleFor('squadSelectedTitle')}
                     >
-                      <b>{activity.label}</b>
-                      <span>{activity.description}</span>
-                    </button>
-                  ))}
+                      {squadActivity.label}
+                    </b>
+                    <span
+                      data-layout-key="squadSelectedBody"
+                      data-layout-label="Selected squad drill description"
+                      style={visual.styleFor('squadSelectedBody')}
+                    >
+                      {squadActivity.description}
+                    </span>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  className="m2-squad-choose-button"
+                  onClick={() => {
+                    setSquadPage(squadActivityPageIndex(day.squadActivityId));
+                    setSquadModalOpen(true);
+                  }}
+                  data-layout-key="squadChooseButton"
+                  data-layout-label="Choose Squad Drill button"
+                  style={visual.styleFor('squadChooseButton')}
+                >
+                  Choose Squad Drill
+                </button>
               </section>
             </aside>
           </div>
@@ -2287,6 +2332,117 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
             </button>
           </div>
         </section>
+
+        {squadModalOpen && (
+          <div
+            className="m2-squad-modal-backdrop"
+            onMouseDown={() => {
+              if (!visual.editing) setSquadModalOpen(false);
+            }}
+          >
+            <section
+              className="m2-squad-modal"
+              onMouseDown={event => event.stopPropagation()}
+            >
+              <header>
+                <div>
+                  <span className="m2-kicker">SQUAD TRAINING</span>
+                  <h2
+                    data-layout-key="squadModalTitle"
+                    data-layout-label="Squad Drill popup title"
+                    style={visual.styleFor('squadModalTitle')}
+                  >
+                    Choose the day’s squad drill
+                  </h2>
+                  <p
+                    data-layout-key="squadModalBody"
+                    data-layout-label="Squad Drill popup description"
+                    style={visual.styleFor('squadModalBody')}
+                  >
+                    Squad drills consume the day and improve teamwork, coordination, and battlefield habits.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => setSquadModalOpen(false)}
+                  data-layout-key="squadModalDone"
+                  data-layout-label="Squad Drill popup Done button"
+                  style={visual.styleFor('squadModalDone')}
+                >
+                  Done
+                </button>
+              </header>
+
+              <div className="m2-squad-modal-pages">
+                <button
+                  type="button"
+                  disabled={squadPage === 0}
+                  onClick={() => setSquadPage(page => Math.max(0, page - 1))}
+                  data-layout-key="squadModalPrev"
+                  data-layout-label="Previous squad drill page"
+                  style={visual.styleFor('squadModalPrev')}
+                >
+                  ‹
+                </button>
+                <div
+                  data-layout-key="squadModalPage"
+                  data-layout-label="Squad Drill popup page label"
+                  style={visual.styleFor('squadModalPage')}
+                >
+                  <b>Page {squadPage + 1} of {SQUAD_ACTIVITY_PAGES.length}</b>
+                  <span>{squadPageDefinition.label}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={squadPage === SQUAD_ACTIVITY_PAGES.length - 1}
+                  onClick={() => setSquadPage(page => Math.min(SQUAD_ACTIVITY_PAGES.length - 1, page + 1))}
+                  data-layout-key="squadModalNext"
+                  data-layout-label="Next squad drill page"
+                  style={visual.styleFor('squadModalNext')}
+                >
+                  ›
+                </button>
+              </div>
+
+              <div className="m2-squad-modal-grid">
+                {squadPageActivities.map(activity => {
+                  const index = SQUAD_ACTIVITIES.findIndex(entry => entry.id === activity.id);
+                  return (
+                    <button
+                      type="button"
+                      key={activity.id}
+                      className={day.squadActivityId === activity.id ? 'selected' : ''}
+                      onClick={() => {
+                        updateDay({ squadActivityId: activity.id });
+                        setSquadModalOpen(false);
+                      }}
+                    >
+                      <TrainingIcon src={getSquadTrainingIcon()} className="m2-squad-modal-icon" />
+                      <span>
+                        <b
+                          data-layout-key={`squadOptionTitle${index}`}
+                          data-layout-label={`${activity.label} title`}
+                          style={visual.styleFor(`squadOptionTitle${index}`)}
+                        >
+                          {activity.label}
+                        </b>
+                        <span
+                          data-layout-key={`squadOptionBody${index}`}
+                          data-layout-label={`${activity.label} description`}
+                          style={visual.styleFor(`squadOptionBody${index}`)}
+                        >
+                          {activity.description}
+                        </span>
+                        <small>{activity.consumesDay ? `Teamwork +${activity.teamwork} · Fatigue +${activity.fatigue}` : 'Individual training day'}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
 
         <button
           type="button"
