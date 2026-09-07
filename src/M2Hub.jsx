@@ -1041,8 +1041,8 @@ function makeDefaultTrainingSchedule(run) {
   }));
 }
 
-const TRAINING_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingPlannerLayout.v1';
-const TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingAssignmentLayout.v1';
+const TRAINING_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingPlannerLayout.v2';
+const TRAINING_ASSIGNMENT_LAYOUT_STORAGE_KEY = 'dawnVillage.trainingAssignmentLayout.v2';
 
 const TRAINING_LAYOUT_TARGETS = [
   ['trainingHeader', 'Header group'],
