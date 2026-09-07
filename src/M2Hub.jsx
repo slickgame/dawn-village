@@ -2362,16 +2362,28 @@ export function TrainingPlanScreen({ run, onBack, onComplete }) {
                     Squad drills consume the day and improve teamwork, coordination, and battlefield habits.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => setSquadModalOpen(false)}
-                  data-layout-key="squadModalDone"
-                  data-layout-label="Squad Drill popup Done button"
-                  style={visual.styleFor('squadModalDone')}
-                >
-                  Done
-                </button>
+                <div className="m2-squad-modal-header-actions">
+                  <button
+                    type="button"
+                    className={`m2-visual-layout-toggle m2-squad-modal-layout-toggle ${visual.editing ? 'active' : ''}`}
+                    onClick={() => {
+                      visual.setEditing(value => !value);
+                      visual.setStatus('');
+                    }}
+                  >
+                    {visual.editing ? 'Editing Squad Layout' : 'DEV · Edit Squad Layout'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => setSquadModalOpen(false)}
+                    data-layout-key="squadModalDone"
+                    data-layout-label="Squad Drill popup Done button"
+                    style={visual.styleFor('squadModalDone')}
+                  >
+                    Done
+                  </button>
+                </div>
               </header>
 
               <div className="m2-squad-modal-pages">
