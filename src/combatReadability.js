@@ -1,0 +1,42 @@
+export function outcomeLabels(beat) {
+  if (!beat) return [];
+  const labels = [];
+  if (beat.type === 'miss') labels.push('MISS');
+  if (beat.type === 'heal') labels.push('HEALED');
+  if (beat.defense) labels.push(beat.defense.label);
+  if (beat.elementRelation === 'advantage') labels.push('ELEMENTAL ADVANTAGE');
+  if (beat.elementRelation === 'resisted') labels.push('ELEMENT RESISTED');
+  if (beat.interrupted) labels.push('INTERRUPTED');
+  if (beat.failed) labels.push('JUTSU DISSIPATES');
+  return labels;
+}
+
+export function actionReadout(beat, actors = [], phase) {
+  if (!beat) return null;
+  const actor = actors.find(a => a.id === beat.actorId);
+  const target = actors.find(a => a.id === beat.targetId);
+  const resolved = ['impact', 'recover'].includes(phase);
+  const action = beat.action || (beat.type === 'heal' ? 'Recovery' : 'Damage');
+  const labels = resolved ? outcomeLabels(beat) : [];
+  const amount = resolved && beat.damage != null ? `${beat.damage} damage`
+    : resolved && beat.type === 'heal' ? `+${beat.amount} HP` : '';
+  return {
+    actor: actor?.name || target?.name || 'Combat', action,
+    target: target && target.id !== actor?.id ? target.name : '',
+    side: actor?.side || target?.side || 'neutral',
+    phase: ({ windup: 'Preparing', release: 'Executing', impact: 'Resolved', recover: 'Recovering' })[phase] || '',
+    detail: [beat.instinct ? 'INSTINCT' : '', ...labels, amount].filter(Boolean).join(' · ')
+  };
+}
+
+export function castingReadout(actor, resolving = false) {
+  if (!actor?.casting || actor.hp <= 0) return null;
+  const cast = actor.casting;
+  // Visual beats are not engine timeline steps. Show exact counts at command
+  // boundaries, and forming-signs feedback while a resolved sequence plays.
+  const remaining = Number.isFinite(cast.remainingSteps) ? Math.max(0, cast.remainingSteps) : null;
+  const text = !resolving && remaining != null
+    ? remaining === 0 ? 'Jutsu ready' : `${remaining} step${remaining === 1 ? '' : 's'} remaining`
+    : 'Forming hand signs';
+  return { label: cast.label, text, remaining: resolving ? null : remaining };
+}

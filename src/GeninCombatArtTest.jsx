@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   GENIN_VISUAL_LIBRARY,
@@ -45,7 +45,10 @@ function LauncherButton({ onOpen }) {
 }
 
 function ArtTestOverlay({ onClose }) {
-  const [artIndex, setArtIndex] = useState(0);
+  const [artIndex, setArtIndex] = useState(2);
+  const [playing, setPlaying] = useState(false);
+  const [motion, setMotion] = useState(true);
+  const sequenceTimer = useRef(null);
   const [stateIndex, setStateIndex] = useState(0);
   const [scale, setScale] = useState(100);
   const [showGuides, setShowGuides] = useState(true);
@@ -64,7 +67,24 @@ function ArtTestOverlay({ onClose }) {
   }, [asset]);
 
   useEffect(() => {
+    if (!playing) return;
+    // A single pass, one pose file at a time. Starts with breathing and ends at rest.
+    const sequence = [['idle', 1800], ['attack', 900], ['idle', 600], ['handSign', 1400], ['guard', 850], ['hitLight', 650], ['dodge', 650], ['hitHeavy', 700], ['exhausted', 1400], ['knockedDown', 650], ['ko', 1300], ['idle', 600]];
+    let index = 0;
+    const step = () => {
+      if (index === sequence.length) { setPlaying(false); return; }
+      const [pose, duration] = sequence[index++];
+      setStateIndex(REAR_STATES.findIndex(([id]) => id === pose));
+      sequenceTimer.current = setTimeout(step, duration);
+    };
+    step();
+    return () => clearTimeout(sequenceTimer.current);
+  }, [playing, artIndex]);
+
+  useEffect(() => {
     const onKey = event => {
+      if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target.tagName) && event.key !== 'Escape') return;
+      if (event.key.startsWith('Arrow')) { event.preventDefault(); setPlaying(false); }
       if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowLeft') setStateIndex(index => nextIndex(index, -1, REAR_STATES.length));
       if (event.key === 'ArrowRight') setStateIndex(index => nextIndex(index, 1, REAR_STATES.length));
@@ -105,7 +125,7 @@ function ArtTestOverlay({ onClose }) {
                 key={id}
                 type="button"
                 className={index === artIndex ? 'active' : ''}
-                onClick={() => setArtIndex(index)}
+                onClick={() => { setPlaying(false); setArtIndex(index); }}
               >
                 {thumb && <img src={thumb} alt="" />}
                 <span>{name}</span>
@@ -131,6 +151,7 @@ function ArtTestOverlay({ onClose }) {
               <div className="m4-arttest-enemy enemy-b"><i /></div>
               <div className="m4-arttest-enemy enemy-c"><i /></div>
               <div className="m4-arttest-player-slot">
+                <div key={`${artId}-${state}-${motion}`} className="m4-motion" data-enabled={motion} data-pose={state} data-motion="preview">
                 {!failed && asset
                   ? <img
                       key={asset}
@@ -140,6 +161,7 @@ function ArtTestOverlay({ onClose }) {
                       onError={() => setFailed(true)}
                     />
                   : <div className="m4-arttest-error">Asset failed to load</div>}
+                </div>
               </div>
               {showGuides && <>
                 <div className="m4-arttest-safe safe-player">PLAYER SAFE AREA</div>
@@ -153,7 +175,7 @@ function ArtTestOverlay({ onClose }) {
                   key={id}
                   type="button"
                   className={index === stateIndex ? 'active' : ''}
-                  onClick={() => setStateIndex(index)}
+                  onClick={() => { setPlaying(false); setStateIndex(index); }}
                 >
                   <span>{String(index + 1).padStart(2, '0')}</span>{label}
                 </button>
@@ -172,6 +194,11 @@ function ArtTestOverlay({ onClose }) {
             </section>
 
             <section>
+              <p>ANIMATION REVIEW</p>
+              <div className="m4-arttest-motion-controls">
+                <button type="button" onClick={() => setPlaying(value => !value)}>{playing ? 'Stop sequence' : 'Play sequence'}</button>
+                <button type="button" aria-pressed={motion} onClick={() => setMotion(value => !value)}>{motion ? 'Motion on' : 'Motion off'}</button>
+              </div>
               <p>DISPLAY CHECKS</p>
               <label>
                 Combat scale
@@ -204,8 +231,8 @@ function ArtTestOverlay({ onClose }) {
             </section>
 
             <div className="m4-arttest-cycle">
-              <button type="button" onClick={() => setStateIndex(index => nextIndex(index, -1, REAR_STATES.length))}>← Previous Pose</button>
-              <button type="button" onClick={() => setStateIndex(index => nextIndex(index, 1, REAR_STATES.length))}>Next Pose →</button>
+              <button type="button" onClick={() => { setPlaying(false); setStateIndex(index => nextIndex(index, -1, REAR_STATES.length)); }}>← Previous Pose</button>
+              <button type="button" onClick={() => { setPlaying(false); setStateIndex(index => nextIndex(index, 1, REAR_STATES.length)); }}>Next Pose →</button>
             </div>
           </aside>
         </div>
@@ -222,3 +249,4 @@ export default function GeninCombatArtTest() {
     {open && <ArtTestOverlay onClose={() => setOpen(false)} />}
   </>;
 }
+

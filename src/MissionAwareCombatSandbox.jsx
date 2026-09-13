@@ -1,10 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { OPENING_MS } from './combatPresentation.js';
 import CombatSandbox from './CombatSandbox.jsx';
 import CombatVisualDirector from './CombatVisualDirector.jsx';
-import EnemyVisualDirector from './EnemyVisualDirector.jsx';
 import CombatChromeDirector from './CombatChromeDirector.jsx';
-import CombatFeedbackDirector from './CombatFeedbackDirector.jsx';
-import CombatEffectsDirector from './CombatEffectsDirector.jsx';
 import { activeMissionCombatSpec } from './combat.js';
 
 function missionEncounterFromRun(run) {
@@ -44,16 +42,16 @@ function updateMissionCombatChrome(encounter, mission) {
   setText(returnButton, 'Return to Mission');
 }
 
-function MissionInfoOverlay({ encounter, mission }) {
-  const [introVisible, setIntroVisible] = useState(true);
+function MissionInfoOverlay({ encounter, mission, restored }) {
+  const [introVisible, setIntroVisible] = useState(!restored);
   const [infoOpen, setInfoOpen] = useState(false);
 
   useEffect(() => {
-    setIntroVisible(true);
+    setIntroVisible(!restored);
     setInfoOpen(false);
-    const timer = window.setTimeout(() => setIntroVisible(false), 2800);
+    const timer = window.setTimeout(() => setIntroVisible(false), OPENING_MS);
     return () => window.clearTimeout(timer);
-  }, [encounter?.id, mission?.id]);
+  }, [encounter?.id, mission?.id, restored]);
 
   if (!encounter) return null;
 
@@ -122,11 +120,9 @@ export default function MissionAwareCombatSandbox(props) {
     <>
       <CombatSandbox {...props}/>
       <CombatVisualDirector run={props.run}/>
-      <EnemyVisualDirector/>
       <CombatChromeDirector/>
-      <CombatFeedbackDirector/>
-      <CombatEffectsDirector/>
-      <MissionInfoOverlay encounter={encounter} mission={mission}/>
+      <MissionInfoOverlay encounter={encounter} mission={mission} restored={!!props.initialCheckpoint?.battle}/>
     </>
   );
 }
+

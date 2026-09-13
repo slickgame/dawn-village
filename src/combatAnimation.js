@@ -1,0 +1,103 @@
+import { addCombatReactions } from './combatReactions.js';
+import { TECHNIQUE_LIBRARY } from './techniques.js';
+import { effectKind, effectDelivery } from './combatEffectProfiles.js';
+export { effectKind } from './combatEffectProfiles.js';
+
+// Presentation only. Never roll combat RNG or mutate the resolved battle here.
+export const BEAT_MS = 820;
+export const IMPACT_MS = 340;
+
+export function appendedLogs(before = [], after = []) {
+  for (let n = Math.min(before.length, after.length); n >= 0; n--) {
+    if (before.slice(before.length - n).every((line, i) => line === after[i])) return after.slice(n);
+  }
+  return after;
+}
+
+export function restingPose(actor, winner) {
+  if (actor.hp <= 0) return 'ko';
+  if (winner === actor.side) return 'victory';
+  if (actor.casting) return 'handSign';
+  if (actor.guarding) return 'guard';
+  if (actor.hp / Math.max(1, actor.maxHp) <= .35) return 'exhausted';
+  return 'idle';
+}
+
+export function animationBeats(before, after) {
+  const actors = after?.combatants || [];
+  // Resolve exact names only; ambiguous names get the HP-delta fallback below.
+  const find = name => {
+    const matches = actors.filter(actor => actor.name === name);
+    return matches.length === 1 ? matches[0].id : null;
+  };
+  const beats = [];
+  const damageShown = new Set();
+  const healingShown = new Set();
+  let itemUse = null;
+  const lines = appendedLogs(before?.log, after?.log);
+  let logIndex = 0;
+  const add = beat => beats.push({ ...beat, logIndex });
+  for (const line of lines) {
+    let m;
+    if ((m = line.match(/^(.+?) uses (.+?) on (.+?) for (\d+) damage\.$/))) {
+      const actorId = find(m[1]), targetId = find(m[3]);
+      if (actorId && targetId) {
+        add({ type: 'attack', actorId, targetId, action: m[2], kind: effectKind(m[2]), damage: +m[4] });
+        damageShown.add(targetId);
+      }
+    } else if ((m = line.match(/^(.+?) uses (.+?) on (.+?), but the attack misses\.$/))) {
+      const actorId = find(m[1]), targetId = find(m[3]);
+      if (actorId && targetId) add({ type: 'miss', actorId, targetId, action: m[2], kind: effectKind(m[2]) });
+    } else if ((m = line.match(/^(.+?) uses (.+?), beginning \d+ hand signs?/))) {
+      const actorId = find(m[1]);
+      if (actorId) add({ type: 'cast', actorId, beginsCast: true, action: m[2], kind: effectKind(m[2]) });
+    } else if ((m = line.match(/^(.+?) recovers (\d+) HP\.$/))) {
+      const targetId = find(m[1]);
+      if (targetId) {
+        const item = itemUse?.targetId === targetId && itemUse.logIndex === logIndex - 1 ? itemUse : null;
+        add({ type: 'heal', actorId: item?.actorId || targetId, targetId, ...(item ? { action: item.action } : {}), amount: +m[2], kind: 'heal' });
+        healingShown.add(targetId); itemUse = null;
+      }
+    } else if ((m = line.match(/^(.+?) uses (.+?) on (.+?)\.$/))) {
+      itemUse = { actorId: find(m[1]), action: m[2], targetId: find(m[3]), logIndex };
+    } else if ((m = line.match(/^(.+?) deals (\d+) damage to (.+?)\.$/))) {
+      const targetId = find(m[3]);
+      if (targetId) {
+        add({ type: 'attack', actorId: itemUse?.actorId || targetId, targetId, action: m[1], kind: effectKind(m[1]), damage: +m[2] });
+        damageShown.add(targetId);
+      }
+    } else if ((m = line.match(/^(.+?) uses (.+?) and braces/))) {
+      const actorId = find(m[1]);
+      if (actorId) add({ type: 'guard', actorId, kind: 'guard', action: m[2] });
+    } else if ((m = line.match(/^(.+?) uses (.+?), making the next clean hit harder to land\.$/))) {
+      const actorId = find(m[1]);
+      if (actorId) add({ type: 'guard', actorId, action: m[2], kind: effectKind(m[2]) });
+    } else if ((m = line.match(/^(.+?)(?: charges Chakra| uses Chakra Focus| prepares a Substitution response)/))) {
+      const actorId = find(m[1]);
+      if (actorId) add({ type: 'cast', actorId, kind: /Substitution/.test(line) ? 'smoke' : 'chakra', action: /Substitution/.test(line) ? 'Substitution' : 'Chakra Focus' });
+    }
+    logIndex++;
+  }
+  addCombatReactions(beats, before, after, lines);
+  // Combat logs are capped. Preserve feedback for changes whose lines rolled off,
+  // damage-over-time, and future actions not yet recognized above.
+  for (const actor of actors) {
+    const old = before?.combatants?.find(a => a.id === actor.id);
+    if (!old) continue;
+    if (actor.hp < old.hp && !damageShown.has(actor.id)) beats.push({ type: 'hit', targetId: actor.id, damage: old.hp - actor.hp, kind: 'melee' });
+    if (actor.hp > old.hp && !healingShown.has(actor.id)) beats.push({ type: 'heal', actorId: actor.id, targetId: actor.id, amount: actor.hp - old.hp, kind: 'heal' });
+  }
+  return beats.map(({ logIndex, ...beat }) => {
+    if (!beat.action) return beat;
+    const actor = actors.find(candidate => candidate.id === beat.actorId);
+    const action = actor?.actions?.find(candidate => candidate.label === beat.action)
+      || TECHNIQUE_LIBRARY[beat.action] || {};
+    const kind = beat.type === 'heal' ? 'heal' : effectKind(beat.action, action);
+    const delivery = effectDelivery(kind, action);
+    const actorPose = beat.type === 'protective' ? 'idle'
+      : ['guard', 'protect'].includes(beat.type) ? 'guard'
+      : beat.type === 'interrupt' ? 'hitLight'
+      : ['cast', 'heal'].includes(beat.type) || !['weapon', 'melee'].includes(kind) ? 'handSign' : 'attack';
+    return { ...beat, kind, delivery, actorPose };
+  });
+}

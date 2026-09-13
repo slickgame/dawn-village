@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import AppM2 from './AppM2.jsx';
 import CombatSandbox from './MissionAwareCombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
 import BingoBook from './BingoBook.jsx';
-import UnifiedTraining from './UnifiedTraining.jsx';
+import IntegratedTraining from './IntegratedTraining.jsx';
+import { ensureIntegratedRun } from './trainingIntegration.js';
 import NinjaDevelopment from './NinjaDevelopment.jsx';
 import MissionBoard from './MissionBoard.jsx';
 import SquadBonds from './SquadBonds.jsx';
-import { ensureRunDevelopment } from './training.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
 import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
@@ -58,7 +58,7 @@ function hydrateM3Run(run) {
           ensureBingoBookState(
             ensurePrototypeVisuals(
               ensureEquipmentState(
-                ensureRunDevelopment(run)
+                ensureIntegratedRun(run)
               )
             )
           )
@@ -75,7 +75,11 @@ function hydrateM3Run(run) {
 
 function loadSavedRun() {
   try {
-    const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const raw = localStorage.getItem(SAVE_KEY);
+    try {
+      if (raw && !localStorage.getItem('dawn-village-pre-integration-v6-save')) localStorage.setItem('dawn-village-pre-integration-v6-save', raw);
+    } catch { /* A full storage quota must not prevent loading an existing save. */ }
+    const save = JSON.parse(raw);
     return save?.run ? hydrateM3Run(save.run) : null;
   } catch {
     return null;
@@ -101,6 +105,7 @@ function initialResumeStatus() {
 
 export default function AppM3() {
   const [m2Revision, setM2Revision] = useState(0);
+  const [hubScreen, setHubScreen] = useState('title');
   const [combatOpen, setCombatOpen] = useState(false);
   const [combatRun, setCombatRun] = useState(null);
   const [combatCheckpoint, setCombatCheckpoint] = useState(null);
@@ -167,6 +172,7 @@ export default function AppM3() {
     persistRun(hydrated);
     syncRunCopies(hydrated);
     refreshResumeFor(hydrated);
+    setM2Revision(value => value + 1);
   };
 
   const updateTraining = nextRun => {
@@ -219,7 +225,7 @@ export default function AppM3() {
     syncRunCopies(updated);
   };
 
-  const checkpointCombat = snapshot => {
+  const checkpointCombat = useCallback(snapshot => {
     const baseRun = combatRun || loadSavedRun();
     if (!baseRun || !snapshot?.battle || snapshot.battle.winner) return;
     const saved = saveCombatCheckpoint(baseRun, snapshot);
@@ -230,14 +236,14 @@ export default function AppM3() {
         savedAt: new Date().toISOString()
       });
     }
-  };
+  }, [combatRun]);
 
-  const clearCurrentCombatCheckpoint = () => {
+  const clearCurrentCombatCheckpoint = useCallback(() => {
     const baseRun = combatRun || loadSavedRun();
     clearCombatCheckpoint(baseRun || null);
     setCombatCheckpoint(null);
     setResumeStatus(null);
-  };
+  }, [combatRun]);
 
   const recordCombatResult = report => {
     const baseRun = loadSavedRun() || combatRun;
@@ -277,31 +283,18 @@ export default function AppM3() {
 
   return (
     <>
-      <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} />
+      <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={setHubScreen}
+        onTraining={openTraining} onCombat={openCombat} onDevelopment={openDevelopment}
+        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment }}/>
 
-      {resumeStatus && <button className="m4-resume-battle" type="button" onClick={resumeBattle}>
+      {resumeStatus && hubScreen === 'squad' && !combatOpen && !trainingOpen && !missionOpen && !equipmentOpen && !bingoOpen && !developmentOpen && !bondsOpen && <button className="m4-resume-battle" type="button" onClick={resumeBattle}>
         <span>Autosave available · Round {resumeStatus.round}</span>
         <b>Resume {resumeLabel}</b>
       </button>}
 
-      <nav className="m4-player-nav" aria-label="Prototype game navigation">
-        <button type="button" onClick={openMissionBoard}>Mission Board</button>
-        <button type="button" onClick={openTraining}>Training</button>
-        <button type="button" onClick={openBonds}>Squad Bonds</button>
-        <button type="button" onClick={openEquipment}>Equipment</button>
-        <button type="button" onClick={openDevelopment}>Development</button>
-        <button type="button" onClick={openBingoBook}>Bingo Book</button>
-      </nav>
-
-      <button className="m4-dev-toggle" type="button" onClick={() => setDevOpen(value => !value)}>DEV</button>
-      {devOpen && <aside className="m4-dev-panel">
-        <small>Prototype shortcuts kept separate from player-facing navigation.</small>
-        <button type="button" onClick={openCombat}>Combat Test</button>
-      </aside>}
-
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
-      {trainingOpen && trainingRun && <UnifiedTraining run={trainingRun} onChange={updateTraining} onClose={() => setTrainingOpen(false)} />}
+      {trainingOpen && trainingRun && <IntegratedTraining run={trainingRun} onChange={updateTraining} onClose={() => setTrainingOpen(false)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}

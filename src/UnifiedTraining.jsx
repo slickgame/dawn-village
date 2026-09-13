@@ -181,8 +181,8 @@ function ResultCard({ result, student }) {
   );
 }
 
-export default function UnifiedTraining({ run, onChange, onClose }) {
-  const [mode, setMode] = useState('general');
+export default function UnifiedTraining({ run, onChange, onClose, initialMode = 'general' }) {
+  const [mode, setMode] = useState(initialMode);
   const [report, setReport] = useState(null);
   const [generalPlans, setGeneralPlans] = useState(() => Object.fromEntries((run?.squad || []).map(student => [student.id, student.visible.affinity === 'Untested' ? 'affinity' : 'control'])));
   const [instructions, setInstructions] = useState(() => Object.fromEntries((run?.squad || []).map(student => {
@@ -250,3 +250,4 @@ export default function UnifiedTraining({ run, onChange, onClose }) {
     </div>
   );
 }
+

@@ -1,4 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { presentationMessage } from './combatPresentation.js';
+import CombatActionBanner from './CombatActionBanner.jsx';
+import { outcomeLabels, castingReadout } from './combatReadability.js';
+import { reactionLabel } from './combatReactions.js';
+import { getJoninBattleAsset, getJoninPortrait } from './joninAssets.js';
+import useCombatAnimation from './useCombatAnimation.js';
+import CombatAnimationEffects from './CombatAnimationEffects.jsx';
+import { getEnemyAsset } from './enemyAssets.js';
 import { getGeninAsset } from './geninAssets.js';
 import { equipmentLabels } from './equipment.js';
 import {
@@ -40,25 +48,29 @@ function Crest({ size = 30 }) {
 }
 
 function BattleArt({ actor }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const art = actor.kind === 'jonin' ? getJoninBattleAsset('rear', actor.pose || 'idle') : actor.kind === 'enemy' ? getEnemyAsset(actor, actor.pose || 'idle') : getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle');
+  const failed = failedSrc === art;
   if (actor.kind === 'jonin') {
+    if (art && !failed) return <img className="m3-character-img m6-jonin-character-img" src={art} alt={actor.name} onError={() => setFailedSrc(art)}/>;
     return <div className="m3-jonin-art"><div className="m3-jonin-head"><span><Crest size={18}/></span></div><div className="m3-jonin-body"/></div>;
   }
   if (actor.kind === 'enemy') {
+    if (art && !failed) return <img className="m3-character-img m4-enemy-character-img" src={art} alt={actor.name} onError={() => setFailedSrc(art)} />;
     return <div className={`m3-enemy-art role-${actor.role.toLowerCase()}`}><div className="m3-enemy-head"/><div className="m3-enemy-mask"/><div className="m3-enemy-body"/></div>;
   }
 
-  const art = getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle') || getGeninAsset(actor.sourceStudent, 'battle', 'idle');
-  if (art && !failed) return <img className="m3-character-img" src={art} alt={actor.name} onError={() => setFailed(true)} />;
+  if (art && !failed) return <img className="m3-character-img" src={art} alt={actor.name} onError={() => setFailedSrc(art)} />;
 
   const portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
-  if (portrait && !failed) return <img className="m3-character-img fallback" src={portrait} alt={actor.name} onError={() => setFailed(true)} />;
+  if (portrait && !failed) return <img className="m3-character-img fallback" src={portrait} alt={actor.name} onError={() => setFailedSrc(art)} />;
 
   return <div className="m3-placeholder-art"><span>{actor.name.slice(0, 1)}</span></div>;
 }
 
 function ActivePortrait({ actor }) {
   if (!actor) return null;
+  if (actor.kind === 'jonin') return <img src={getJoninPortrait()} alt="" className="m31-active-portrait-img"/>;
   if (actor.kind === 'genin') {
     const portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
     if (portrait) return <img src={portrait} alt="" className="m31-active-portrait-img"/>;
@@ -66,37 +78,48 @@ function ActivePortrait({ actor }) {
   return <div className="m31-active-portrait-fallback"><BattleArt actor={actor}/></div>;
 }
 
-function Meter({ label, value, max, kind }) {
+function Meter({ label, value, max, kind, animate = false }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
-  return <div className={`m3-meter ${kind}`}><div className="m3-meter-label"><span>{label}</span><b>{Math.round(value)} / {Math.round(max)}</b></div><div className="m3-meter-track"><span style={{ width: `${pct}%` }}/></div></div>;
+  return <div className={`m3-meter ${kind}`} data-animate={animate}><div className="m3-meter-label"><span>{label}</span><b>{Math.round(value)} / {Math.round(max)}</b></div><div className="m3-meter-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Math.max(1, max)} aria-valuenow={Math.max(0, Math.min(value, max))}>{kind === 'hp' && <span className="m4-hp-trail" style={{ width: `${pct}%` }}/>}<span className="m4-meter-fill" style={{ width: `${pct}%` }}/></div></div>;
 }
 
-function FighterCard({ actor, current, selected, focusable, validTarget, onTarget }) {
-  const ko = actor.hp <= 0;
+function FighterCard({ actor, current, selected, focusable, validTarget, onTarget, frame, entryIndex }) {
+  const ko = actor.hp <= 0 && actor.pose !== 'knockedDown';
+  const acting = frame?.beat.actorId === actor.id;
+  const impacted = ['impact', 'recover'].includes(frame?.phase) && frame.beat.targetId === actor.id;
+  const outcomes = impacted ? outcomeLabels(frame.beat).filter(label => label !== 'MISS') : [];
+  const cast = castingReadout(actor, !!frame);
+  const reaction = outcomes.length ? outcomes.join(' · ') : reactionLabel(frame?.beat, actor.id, frame?.phase);
+  const motion = acting && ['attack', 'miss', 'cast', 'heal'].includes(frame.beat.type) ? (actor.pose === 'handSign' ? 'channel' : frame.phase === 'impact' ? 'follow-through' : frame.phase) : '';
+  const popup = impacted ? frame.beat.type === 'miss' ? 'MISS' : frame.beat.type === 'heal' ? `+${frame.beat.amount}` : frame.beat.damage > 0 ? `-${frame.beat.damage}` : null : null;
   return (
     <button
       type="button"
       className={`m3-fighter ${actor.side} ${current ? 'current' : ''} ${selected ? 'selected-target' : ''} ${focusable ? 'focusable' : ''} ${validTarget ? 'targetable' : ''} ${actor.casting ? 'casting' : ''} ${ko ? 'ko' : ''}`}
+      data-actor-id={actor.id}
+      style={{ '--entry-delay': `${Math.min(entryIndex || 0, 4) * 45 + (actor.side === 'ally' ? 140 : 0)}ms` }}
       onClick={() => focusable && onTarget?.(actor.id)}
       disabled={!focusable}
     >
       <div className="m3-fighter-art">
-        <BattleArt actor={actor}/>
+        <div className="m4-motion" data-pose={actor.pose} data-motion={motion}><BattleArt actor={actor}/></div>
+        {popup && <span key={frame.beat.eventId} className={`m4-combat-popup ${frame.beat.type === 'heal' ? 'heal' : 'damage'}`} aria-hidden="true">{popup}</span>}
+        {reaction && <span className="m4-reaction-cue" aria-hidden="true">{reaction}</span>}
         {current && <span className="m3-turn-tag">TURN</span>}
         {selected && <span className="m3-target-tag">TARGET</span>}
-        {actor.casting && <span className="m33c-casting-tag">CASTING</span>}
+        {cast && <span className="m33c-casting-tag m4-cast-readout" title={`${cast.label}: ${cast.text}`}><b>{cast.label}</b><small>{cast.text}</small></span>}
         {actor.side === 'enemy' && actor.bingoKnown && <span className="m32f-known-tag">BOOK</span>}
       </div>
       <div className="m3-fighter-copy">
         <p className="m3-role">{actor.role}</p>
         <h3>{actor.name}</h3>
         {ko ? <p className="m3-ko-label">Knocked Out</p> : <>
-          <Meter label="HP" value={actor.hp} max={actor.maxHp} kind="hp"/>
+          <Meter label="HP" value={actor.hp} max={actor.maxHp} kind="hp" animate={impacted}/>
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
             {actor.guarding && <span>Guarding</span>}
             {actor.weakened > 0 && <span>{actor.weakenedLabel || 'Disrupted'}</span>}
-            {actor.casting && <span className="m33c-cast-status">Casting {actor.casting.label} · {actor.casting.remainingSteps} step{actor.casting.remainingSteps === 1 ? '' : 's'}</span>}
+            {cast && <span className="m33c-cast-status">{cast.text}</span>}
             {actor.reservedChakra > 0 && <span className="m33c-reserved">{actor.reservedChakra} Chakra reserved</span>}
             {actor.bingoKnown && <span>Known Profile</span>}
           </div>
@@ -118,10 +141,10 @@ function TimelineToken({ entry, active, index }) {
   }
 
   const actor = entry.actor;
-  let portrait = null;
+  let portrait = actor.kind === 'jonin' ? getJoninPortrait() : null;
   if (actor.kind === 'genin') portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
   return (
-    <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''} ${entry.casting ? 'casting' : ''}`} title={entry.casting ? `${actor.name} is casting ${entry.label}` : actor.name}>
+    <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''} ${entry.casting ? 'casting' : ''}`} aria-current={active ? 'step' : undefined} title={entry.casting ? `${actor.name} is casting ${entry.label}` : actor.name}>
       {portrait ? <img src={portrait} alt=""/> : <span>{actor.kind === 'jonin' ? 'J' : actor.role.slice(0, 1)}</span>}
       <small>{index + 1}</small>
     </div>
@@ -323,6 +346,8 @@ export default function CombatSandbox({
     if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(initialCheckpoint.battle, run);
     return applyBingoKnowledgeToBattle(restartCombat(run), run);
   });
+  const animation = useCombatAnimation(battle, { opening: !resumedFromCheckpoint });
+  const stageRef = useRef(null);
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
   const [selectedActionId, setSelectedActionId] = useState(null);
@@ -368,9 +393,9 @@ export default function CombatSandbox({
     : null;
 
   const timelineEntries = useMemo(() => {
-    if (!battle) return [];
-    return getTimelineEntries(battle, selectedAction?.id || null, current?.id || null, 11);
-  }, [battle, selectedAction?.id, current?.id]);
+    if (!animation.timelineBattle) return [];
+    return getTimelineEntries(animation.timelineBattle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11);
+  }, [animation.timelineBattle, animation.busy, selectedAction?.id, current?.id]);
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
   const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId);
@@ -424,20 +449,21 @@ export default function CombatSandbox({
   };
 
   const executeAction = (actionId, targetId = null) => {
-    if (!battle || !current || current.side !== 'ally' || battle.winner) return;
+    if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const beforeState = battle;
     const actor = current;
     const command = actions.find(action => action.id === actionId) || selectedAction;
     if (!command) return;
     const nextState = playerAct(beforeState, actionId, targetId);
     recordResolution('fight', beforeState, nextState, actor, command, targetId);
+    animation.play(beforeState, nextState);
     setBattle(nextState);
     setPreviewTargetId(null);
     setCastWarning(null);
   };
 
   const act = (actionId, targetId = null, skipWarning = false) => {
-    if (!battle || !current || current.side !== 'ally' || battle.winner) return;
+    if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const command = actions.find(action => action.id === actionId) || selectedAction;
     if (!command) return;
     const projection = getCastProjection(battle, current.id, actionId);
@@ -449,19 +475,20 @@ export default function CombatSandbox({
   };
 
   const useItem = (itemId, targetId) => {
-    if (!battle || !current || current.side !== 'ally' || battle.winner) return;
+    if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const beforeState = battle;
     const actor = current;
     const command = items.find(item => item.id === itemId) || selectedItem;
     if (!command) return;
     const nextState = playerUseItem(beforeState, itemId, targetId);
     recordResolution('item', beforeState, nextState, actor, command, targetId);
+    animation.play(beforeState, nextState);
     setBattle(nextState);
     setPreviewTargetId(null);
   };
 
   const useTactic = (actionId, targetId = null) => {
-    if (!battle || !current || current.side !== 'ally' || battle.winner) return;
+    if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const beforeState = battle;
     const actor = current;
     const command = tacticActions.find(action => action.id === actionId) || selectedTactic;
@@ -469,6 +496,7 @@ export default function CombatSandbox({
     const result = resolveTacticAction(beforeState, run, actionId, targetId, { day: run?.day });
     if (result.analysis) onAnalyze?.(result.analysis);
     recordResolution('tactic', beforeState, result.state, actor, command, targetId);
+    animation.play(beforeState, result.state);
     setBattle(result.state);
     setPreviewTargetId(null);
   };
@@ -582,6 +610,7 @@ export default function CombatSandbox({
   };
 
   const replay = () => {
+    animation.reset();
     if (!run) return;
     onCheckpointClear?.();
     const nextBattle = applyBingoKnowledgeToBattle(restartCombat(run), run);
@@ -595,6 +624,7 @@ export default function CombatSandbox({
     setWritebackDone(false);
     setCastWarning(null);
     setTelemetry(createCombatTelemetry(run, nextBattle));
+    animation.open(nextBattle);
     setBattle(nextBattle);
   };
 
@@ -602,7 +632,10 @@ export default function CombatSandbox({
     return <div className="m3-backdrop"><section className="m3-shell m3-empty"><button className="m3-close" onClick={onClose}>×</button><p className="m3-eyebrow">M3 Combat Sandbox</p><h1>No active squad found.</h1><p>Create or continue a Dawn Village assignment first, then open the combat sandbox again.</p><button className="primary big" onClick={onClose}>Return</button></section></div>;
   }
 
-  const canFocusBattlefield = !battle.winner && current?.side === 'ally';
+  const displayedActorId = animation.frame?.beat.actorId || (!animation.busy && !battle.winner ? current?.id : null);
+  const highlightedTurn = timelineEntries.findIndex(entry => entry.type === 'actor' && entry.actor.id === displayedActorId);
+  const stageMessage = presentationMessage(animation.stage, battle.winner, current);
+  const canFocusBattlefield = !animation.busy && !battle.winner && current?.side === 'ally';
   const focusedTarget = targetById(previewTargetId);
   const commandTargetValid = activeCommand && previewTargetId
     ? targetIsValid(previewTargetId, activeCommand.targetType, activeCommand.id)
@@ -621,7 +654,7 @@ export default function CombatSandbox({
 
   return (
     <div className="m3-backdrop">
-      <main className="m3-shell m31-shell">
+      <main className="m3-shell m31-shell m4-animated" data-battle-stage={animation.stage}>
         <header className="m3-header">
           <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.3C · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS{resumedFromCheckpoint ? ' · AUTOSAVE RESTORED' : ''}</span><button className="m3-close" onClick={onClose}>×</button></div>
@@ -629,24 +662,26 @@ export default function CombatSandbox({
 
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
           <span>Action Timeline</span>
-          <div>{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={index === 0 && entry.type === 'actor'} index={index}/>)}</div>
+          <div>{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={index === highlightedTurn} index={index}/>)}</div>
         </section>
 
         <section className="m3-playtest-banner"><b>M3.3C:</b> jutsu with longer hand-sign sequences now reserve Chakra and execute later on the action timeline. Enemy turns before completion create interruption risk; once committed, casting cannot be voluntarily cancelled.</section>
 
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
-          <section className="m3-battlefield">
+          <section className="m3-battlefield" ref={stageRef} aria-busy={animation.busy}>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {enemies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
 
             <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row allies">
-              {allies.map(actor => <FighterCard key={actor.id} actor={actor} current={current?.id === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {allies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
+            <CombatAnimationEffects frame={animation.frame} stageRef={stageRef} reduced={animation.reduced}/>
+            <CombatActionBanner frame={animation.frame} actors={battle.combatants} stageMessage={stageMessage}/>
           </section>
 
           <aside className={`m3-log-panel ${logCollapsed ? 'collapsed' : ''}`}>
@@ -656,7 +691,7 @@ export default function CombatSandbox({
           </aside>
         </div>
 
-        {!battle.winner && current?.side === 'ally' && <section className="m31-command-panel">
+        {!animation.busy && !battle.winner && current?.side === 'ally' && <section className="m31-command-panel">
           <aside className="m31-active-unit">
             <ActivePortrait actor={current}/>
             <div>
@@ -734,7 +769,7 @@ export default function CombatSandbox({
           }
         </section>}
 
-        {battle.winner && <section className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Combat growth is saved; HP, chakra depletion, injuries, and actual supply depletion are still sandbox-only.' : 'The squad is overwhelmed. Combat growth from the completed encounter is still recorded, while injury/death consequences remain disabled.'}</p><CombatGrowthSummary summary={growthSummary}/><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
+        {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Combat growth is saved; HP, chakra depletion, injuries, and actual supply depletion are still sandbox-only.' : 'The squad is overwhelmed. Combat growth from the completed encounter is still recorded, while injury/death consequences remain disabled.'}</p><CombatGrowthSummary summary={growthSummary}/><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
       </main>
 
       <CastWarning

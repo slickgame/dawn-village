@@ -16,6 +16,10 @@ import './m4-art-first-combat.css';
 import './m4-combat-polish-a.css';
 import './m4-combat-polish-b.css';
 import './m4-combat-polish-c.css';
+import './m4-combat-animation.css';
+import './m4-jutsu-effects.css';
+import './m4-encounter-transitions.css';
+import './m4-combat-readability.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -23,3 +27,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <GeninCombatArtTest />
   </React.StrictMode>
 );
+
+
+import './m6-integration.css';

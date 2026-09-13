@@ -1,3 +1,4 @@
+import { trainingCombatBonuses } from './trainingIntegration.js';
 import {
   buildEnemyCombatProfile,
   buildGeninCombatProfile,
@@ -58,7 +59,8 @@ function maxTool(student) {
 
 function makeAllyFromStudent(student) {
   const stats = { ...(student.hidden?.attributes || {}) };
-  const disciplines = { ...(student.hidden?.disciplineAptitudes || {}) };
+  const training = trainingCombatBonuses(student);
+  const disciplines = Object.fromEntries(Object.entries(student.hidden?.disciplineAptitudes || {}).map(([key, value]) => [key, Math.min(100, value + (training.disciplines[key] || 0))]));
   const maxHp = Math.round(70 + (stats.Vitality || 48) * 1.7);
   const maxChakra = Math.round(25 + (stats.Chakra || 48) * 1.1);
   const combatProfile = buildGeninCombatProfile(student);
@@ -72,7 +74,8 @@ function makeAllyFromStudent(student) {
     sourceStudent: student,
     stats,
     disciplines,
-    tool: maxTool(student),
+    tool: Math.min(100, maxTool(student) + training.weapons),
+    training,
     equipment: combatProfile.equipment,
     supplies: defaultProjectileSupplies(combatProfile.equipment),
     actions: combatProfile.actions,
@@ -101,7 +104,7 @@ function makeJonin(jonin) {
   const maxChakra = Math.round(35 + stats.Chakra * 1.2);
   const combatProfile = buildJoninCombatProfile(jonin);
   return {
-    id: 'player-jonin', side: 'ally', kind: 'jonin', name: 'Faceless Jonin', role: `${jonin?.primary || 'Ninja'} Sensei`,
+    id: 'player-jonin', side: 'ally', kind: 'jonin', name: jonin?.name?.trim() || 'Jonin (You)', role: `${jonin?.primary || 'Ninja'} Sensei`,
     jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
     equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
     affinity: jonin?.affinity || null, affinityKnown: true,
@@ -251,7 +254,7 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
   if (action?.formula === 'weapon') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
-  return Math.round(clamp(chance, 60, 99));
+  return Math.round(clamp(chance - (target.training?.evasion || 0), 60, 99));
 }
 
 function debuffChance(actor, target, action) {
@@ -277,7 +280,7 @@ function baseDamageRange(actor, target, action) {
   if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
   let base = attackValue(actor, action);
   if (actor.weakened > 0) base *= 0.7;
-  if (target.guarding) base *= 0.5;
+  if (target.guarding) base *= 0.5 - (target.training?.guardReduction || 0);
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
@@ -535,7 +538,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         nextActor.weakenedLabel = null;
       }
       if (nextTarget.guarding) {
-        damage *= 0.5;
+        damage *= 0.5 - (nextTarget.training?.guardReduction || 0);
         nextTarget.guarding = false;
         logs.push(`${nextTarget.name}'s defense absorbs part of the attack.`);
       }
@@ -617,7 +620,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     } else {
       let damage = item.amount || 0;
       if (nextTarget.guarding) {
-        damage *= 0.5;
+        damage *= 0.5 - (nextTarget.training?.guardReduction || 0);
         nextTarget.guarding = false;
       }
       damage = Math.max(1, Math.round(damage));
@@ -691,3 +694,4 @@ export function playerUseItem(inputState, itemId, targetId) {
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
+
