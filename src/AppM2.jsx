@@ -3,7 +3,7 @@ import {
   ATTRIBUTES, PRIORITIES, PRIORITY_LIMITS, DISCIPLINES, SPECIALTIES, AFFINITIES,
   DOCTRINES, MENTOR_STYLES, DOCTRINE_COPY, MENTOR_COPY, SPECIALTY_COPY, ATTRIBUTE_COPY
 } from './gameData.js';
-import { generateSquad, makeSeed } from './generator.js';
+import { generateSquad, makeSeed, ensureAdultGeninRun } from './generator.js';
 import {
   TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, ensureRunDevelopment,
   resolveTrainingBlock, getDiscoveryRows
@@ -35,7 +35,7 @@ function Crest({ size = 36, dark = false }) {
 
 function saveGame(data) { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }
 function loadGame() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
-function hydrateRun(run) { return run ? ensurePrototypeVisuals(ensureRunDevelopment(run)) : null; }
+function hydrateRun(run) { return run ? ensurePrototypeVisuals(ensureRunDevelopment(ensureAdultGeninRun(run))) : null; }
 
 const defaultPriorities = {
   Vitality: 'Standard', Strength: 'Weak', Agility: 'Exceptional', Chakra: 'Strong',
@@ -70,7 +70,7 @@ function TitleScreen({ onNew, onContinue, hasSave }) {
         <Crest size={72} />
         <p className="eyebrow">{MILESTONE} · Training & Discovery</p>
         <h1>DAWN VILLAGE</h1>
-        <p className="title-copy">Receive three Genin, train them over time, and learn who they really are instead of seeing their future as a stat sheet.</p>
+        <p className="title-copy">Receive three adult Genin, train them over time, and learn who they really are instead of seeing their future as a stat sheet.</p>
         <div className="button-stack">
           <button className="primary big" onClick={onNew}>New Assignment</button>
           <button className="secondary big" onClick={onContinue} disabled={!hasSave}>Continue</button>
@@ -148,7 +148,7 @@ function JoninCreator({ onComplete, onBack }) {
       <section className="creator-section"><div className="section-heading"><div><p className="step">7</p><h2>Mentor Style</h2></div></div><OptionCards options={MENTOR_STYLES} value={jonin.mentorStyle} onChange={mentorStyle => setJonin({...jonin, mentorStyle})} descriptions={MENTOR_COPY}/></section>
       <section className="evaluation-card">
         <p className="eyebrow">Jonin Evaluation</p><h2>{jonin.primary} / {jonin.specialty} Specialist</h2>
-        <p>A {jonin.doctrine.toLowerCase()} {jonin.primary.toLowerCase()} specialist with a natural {jonin.affinity} affinity and secondary training in {secondary.toLowerCase()}. Their {jonin.mentorStyle.toLowerCase()} mentoring style will shape student development.</p>
+        <p>A {jonin.doctrine.toLowerCase()} {jonin.primary.toLowerCase()} specialist with a natural {jonin.affinity} affinity and secondary training in {secondary.toLowerCase()}. Their {jonin.mentorStyle.toLowerCase()} mentoring style will shape Genin development.</p>
         <div className="chip-row"><span>{jonin.affinity}</span><span>{jonin.primary}</span><span>{secondary}</span><span>{jonin.specialty}</span><span>{jonin.doctrine}</span><span>{jonin.mentorStyle}</span></div>
         <button className="primary big" disabled={!valid} onClick={() => onComplete({...jonin, secondary})}>Begin Assignment</button>
       </section>
@@ -177,13 +177,13 @@ function Reveal({ run, onAccept }) {
   return (
     <main className="shell reveal-page">
       <header className="assignment-header"><Crest size={48}/><div><p className="eyebrow">Dawn Command Headquarters</p><h1>Squad Assignment Approved</h1></div></header>
-      <div className="commander-line">“Your students are waiting outside. Learn who they are before deciding what they should become.”</div>
+      <div className="commander-line">“Your Genin are waiting outside. Learn who they are before deciding what they should become.”</div>
       <div className="reveal-progress">{run.squad.map((s,i)=><span key={s.id} className={i<=revealed?'lit':''}>{i+1}</span>)}</div>
       <section className="reveal-card" key={current.id}>
-        <StudentAvatar student={current} large fullBody/><p className="eyebrow">Academy Graduate · Student {revealed+1} of 3</p><h2>{current.name}</h2><p className="student-meta">Age {current.age} · {current.gender} · Genin</p>
+        <StudentAvatar student={current} large fullBody/><p className="eyebrow">Academy Graduate · Genin {revealed+1} of 3</p><h2>{current.name}</h2><p className="student-meta">Age {current.age} · {current.gender} · Genin</p>
         <p className="academy-quote">“{current.academyRecord}”</p><div className="first-impression"><b>First impression</b><span>{getFirstImpression(current)}</span></div>
         <div className="mini-facts"><span><b>Background</b>{current.background}</span><span><b>Affinity</b>{current.visible.affinity}</span><span><b>Best Academy Read</b>{getBestAcademyRead(current)}</span></div>
-        <button className="primary big" onClick={() => done ? onAccept() : setRevealed(revealed+1)}>{done ? 'Accept Assignment' : 'Meet Next Student'}</button>
+        <button className="primary big" onClick={() => done ? onAccept() : setRevealed(revealed+1)}>{done ? 'Accept Assignment' : 'Meet Next Genin'}</button>
       </section><p className="no-reroll">There is no reroll option. This squad is now part of this run.</p>
     </main>
   );
@@ -227,7 +227,7 @@ function SquadScreen({ run, onTitle, onTrain }) {
   return (
     <main className="shell squad-page">
       <header className="topbar"><button className="ghost" onClick={onTitle}>← Title</button><div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div><div className="top-actions"><button className="dev-toggle" onClick={()=>setDev(!dev)}>DEV {dev?'ON':'OFF'}</button><span className="prototype-pill">Day {run.day}</span></div></header>
-      <section className="squad-hero"><div><p className="eyebrow">Squad {run.squadNumber}</p><h1>Your Genin</h1><p>Observe, train, and develop the three students you were assigned. Their hidden talent remains hidden until you earn enough evidence.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
+      <section className="squad-hero"><div><p className="eyebrow">Squad {run.squadNumber}</p><h1>Your Genin</h1><p>Observe, train, and develop the three adult Genin you were assigned. Their hidden talent remains hidden until you earn enough evidence.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
       <section className="squad-grid">{run.squad.map(student=><button className="student-card" key={student.id} onClick={()=>setSelected(student)}><StudentAvatar student={student}/><div><p className="eyebrow">Genin</p><h2>{student.name}</h2><p>{student.age} · {student.background}</p><div className="card-tags"><span>Affinity: {student.visible.affinity}</span><span>Fatigue: {Math.round(student.development?.fatigue ?? 0)}</span></div><p className="impression-preview">{getFirstImpression(student)}</p><span className="view-record">View full record →</span></div></button>)}</section>
       <section className="m1-note"><h3>M2 Playtest Target</h3><p>Train the squad for several blocks. Do discoveries feel like observations you earned, rather than hidden numbers being dumped on you? Does fatigue create enough pressure to vary training without becoming busywork?</p></section>
       {selected && <StudentDetail student={selected} onClose={()=>setSelected(null)} dev={dev}/>} 
@@ -253,7 +253,7 @@ function TrainingScreen({ run, onCancel, onComplete }) {
   return (
     <main className="shell m2-training-page">
       <header className="topbar"><button className="ghost" onClick={onCancel}>← Squad</button><div className="brand"><Crest size={34}/><span>TRAINING PLAN</span></div><span className="prototype-pill">Days {run.day}–{run.day+4}</span></header>
-      <section className="training-hero"><div><p className="eyebrow">Five-Day Training Block</p><h1>What do you work on?</h1><p>Each student receives one primary focus. Technique Instruction is limited to techniques your player Jonin personally knows; other jutsu will eventually come from outside mentors, quests, scrolls, and field discovery.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
+      <section className="training-hero"><div><p className="eyebrow">Five-Day Training Block</p><h1>What do you work on?</h1><p>Each Genin receives one primary focus. Technique Instruction is limited to techniques your player Jonin personally knows; other jutsu will eventually come from outside mentors, quests, scrolls, and field discovery.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
       <section className="training-plan-grid">
         {run.squad.map(student => {
           const teachable = getTeachableTechniquesForStudent(run.jonin, student);
@@ -284,7 +284,7 @@ function TrainingResults({ run, report, onContinue }) {
   return (
     <main className="shell results-page">
       <header className="assignment-header"><Crest size={48}/><div><p className="eyebrow">Training Report · Day {report.completedDay}</p><h1>Five Days Later</h1></div></header>
-      <div className="commander-line">“Training does not tell you what a student will become. It gives you evidence.”</div>
+      <div className="commander-line">“Training does not tell you what a Genin will become. It gives you evidence.”</div>
       <section className="results-grid">
         {report.results.map(result => { const student = run.squad.find(s=>s.id===result.studentId); return <article className="result-card" key={result.studentId}><StudentAvatar student={student}/><div><p className="eyebrow">{result.activity}</p><h2>{student.name}</h2><p>{result.narrative}</p>{result.techniqueProgress && <div className={`technique-progress-result ${result.techniqueProgress.learned ? 'learned' : ''}`}><span>{result.techniqueProgress.label}</span><b>{result.techniqueProgress.learned ? 'Learned' : `${result.techniqueProgress.progress}% · +${result.techniqueProgress.gained}`}</b></div>}<p className="fatigue-result">Fatigue: {result.fatigue} / 100</p>{result.discoveries.length>0 && <div className="new-discoveries">{result.discoveries.map((d,i)=><div key={i}><span>{d.label}</span><b>{d.status}: {d.read}</b></div>)}</div>}</div></article>; })}
       </section>
@@ -309,7 +309,7 @@ export default function App({ initialScreen = 'title' }) {
   const accept = () => { setScreen('squad'); saveGame({screen:'squad', run}); };
   const continueRun = () => {
     const saved = loadGame(); if (!saved?.run) return;
-    const upgraded = hydrateRun(saved.run); setRun(upgraded); setTrainingReport(saved.report || null);
+    const upgraded = hydrateRun(saved.run); setRun(upgraded); setTrainingReport(saved.report || null); saveGame({ ...saved, run: upgraded });
     setScreen(saved.screen === 'training-results' && saved.report ? 'training-results' : saved.screen === 'training' ? 'training' : saved.screen === 'reveal' ? 'reveal' : 'squad');
   };
   const completeTraining = (plans, squadActivity, instructions) => {
