@@ -9,6 +9,7 @@ import MissionBoard from './MissionBoard.jsx';
 import SquadBonds from './SquadBonds.jsx';
 import { ensureRunDevelopment } from './training.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
+import { ensureAdultGeninRun } from './generator.js';
 import { ensureEquipmentState } from './equipment.js';
 import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
 import { applyCombatGrowth, ensureCombatGrowthState } from './combatGrowth.js';
@@ -58,7 +59,7 @@ function hydrateM3Run(run) {
           ensureBingoBookState(
             ensurePrototypeVisuals(
               ensureEquipmentState(
-                ensureRunDevelopment(run)
+                ensureRunDevelopment(ensureAdultGeninRun(run))
               )
             )
           )
@@ -76,7 +77,10 @@ function hydrateM3Run(run) {
 function loadSavedRun() {
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return save?.run ? hydrateM3Run(save.run) : null;
+    if (!save?.run) return null;
+    const hydrated = hydrateM3Run(save.run);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, run: hydrated }));
+    return hydrated;
   } catch {
     return null;
   }
