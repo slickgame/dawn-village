@@ -1,5 +1,9 @@
 import { AFFINITIES, DISCIPLINES } from './gameData.js';
 
+export const GENIN_MIN_AGE = 18;
+export const GENIN_MAX_STARTING_AGE = 24;
+export const ADULT_GENIN_POLICY_VERSION = 1;
+
 function xmur3(str) {
   let h = 1779033703 ^ str.length;
   for (let i = 0; i < str.length; i++) {
@@ -389,7 +393,7 @@ function makeVisualProfile(rng, index) {
   return {
     version: 1,
     artSeed: `genin-art-${index}-${int(rng, 100000, 999999)}`,
-    ageStage: 'young-genin',
+    ageStage: 'adult-genin',
     portraitAsset: null,
     fullBodyAsset: null,
     battleAssetSet: null,
@@ -450,7 +454,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
   return {
     id: `genin-${index}-${Math.floor(rng() * 1e9)}`,
     name,
-    age: int(rng, 12, 15),
+    age: int(rng, GENIN_MIN_AGE, GENIN_MAX_STARTING_AGE),
     gender: pick(rng, genders),
     rank: 'Genin',
     academyRecord: buildAcademyRecord(rng, attributes, disciplines, core),
@@ -518,6 +522,38 @@ function texturePass(rng, squad) {
   }
 
   return squad;
+}
+
+
+function migrateLegacyGeninAge(age) {
+  const numeric = Number(age);
+  if (!Number.isFinite(numeric)) return GENIN_MIN_AGE;
+  const rounded = Math.round(numeric);
+  if (rounded >= GENIN_MIN_AGE) return rounded;
+  // Preserve the relative age spread from legacy 12–17 saves while moving every
+  // Genin into the adult range. 12→18, 13→19, …, 17→23.
+  return Math.min(GENIN_MAX_STARTING_AGE, GENIN_MIN_AGE + Math.max(0, rounded - 12));
+}
+
+export function ensureAdultGeninRun(run) {
+  if (!run?.squad?.length) return run;
+
+  let changed = run.adultGeninPolicyVersion !== ADULT_GENIN_POLICY_VERSION;
+  const squad = run.squad.map(genin => {
+    const age = migrateLegacyGeninAge(genin.age);
+    const visualProfile = {
+      ...(genin.visualProfile || {}),
+      ageStage: 'adult-genin'
+    };
+    const needsUpdate = age !== genin.age || genin.visualProfile?.ageStage !== 'adult-genin';
+    if (!needsUpdate) return genin;
+    changed = true;
+    return { ...genin, age, visualProfile };
+  });
+
+  return changed
+    ? { ...run, adultGeninPolicyVersion: ADULT_GENIN_POLICY_VERSION, squad }
+    : run;
 }
 
 export function generateSquad(seed) {
