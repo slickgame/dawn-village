@@ -17,7 +17,7 @@ This pass keeps the tested M1/M1.1 flow and makes the hidden Genin generator int
 - Six specialties
 - Natural elemental affinity
 - Combat Doctrine + Mentor Style
-- Seeded procedural generation of three permanent Genin
+- Seeded procedural generation of three permanent adult Genin (starting ages 18–24)
 - No rerolls
 - Expanded name and household/background pools
 - Unique surnames within a starting squad unless intentional family relationships are added later
@@ -26,6 +26,14 @@ This pass keeps the tested M1/M1.1 flow and makes the hidden Genin generator int
 - Persistent `visualProfile` metadata for future generated portraits/full-body/battle art
 - Expanded DEV INSPECT panel containing the complete generator truth
 - Local save/continue using `localStorage`
+
+### Adult Genin policy
+
+- **Genin is an entry-level professional shinobi rank, not a child age category.**
+- All newly generated Genin start at ages **18–24**.
+- Legacy saves with Genin younger than 18 are migrated deterministically into the adult range when loaded.
+- The Academy is treated as an adult training/licensing institution; graduation does not occur before age 18.
+- Internal code may still use `student` as a mentor/training role label, but player-facing copy should prefer Genin, trainee, squad member, or Academy graduate where appropriate.
 
 ### M1.2 coherence rules
 
