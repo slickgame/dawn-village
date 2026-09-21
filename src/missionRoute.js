@@ -32,6 +32,7 @@ export function routeStatus(route,node){
 const bad=(run,reason)=>({ok:false,run,reason});
 const routeOf=run=>routeFieldState(run)?.routeMap;
 export function enterRouteNode(run,id){
+ if(routeFieldState(run)?.pendingFinds?.length)return bad(run,'Collect or leave the pending find first.');
  const route=routeOf(run),node=route?.nodes.find(n=>n.id===id);
  if(!node||route.active||route.outcome||routeStatus(route,node)!=='Reachable')return bad(run,'Choose a reachable node on the next stage.');
  const next=structuredClone(run),s=routeFieldState(next);s.routeMap.active=id;
@@ -46,6 +47,7 @@ export function enterRouteNode(run,id){
 export function availableRouteElement(run){return Object.keys(ELEMENT_EXERCISES).filter(element=>fieldLearners(run,element).some(a=>['nature','learn'].some(mode=>previewFieldPractice(run,{mode,element,actorId:a.id}).ok)||practiceTechniques(run,a.id,element).some(t=>previewFieldPractice(run,{mode:'known',element,actorId:a.id,technique:t.label}).ok)));}
 function finish(run,outcome){const s=routeFieldState(run),r=s.routeMap;r.visited.push(r.active);r.active=null;r.outcome=outcome;s.step++;routeLog(run,s,outcome.text);return {ok:true,run};}
 export function resolveRouteNode(run,choice,expectedNode){
+ if(routeFieldState(run)?.pendingFinds?.length)return bad(run,'Collect or leave the pending find first.');
  const r=routeOf(run),node=r?.nodes.find(n=>n.id===r.active);
  if(!node||r.active!==expectedNode||r.outcome||['finale','herbFinale'].includes(node.event))return bad(run,'This route decision has already changed.');
  if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event))return finish(structuredClone(run),{text:'The squad continues without practicing or gathering supplies.'});
@@ -95,8 +97,9 @@ export function resolveRouteNode(run,choice,expectedNode){
  }
  return bad(run,'Unknown route event.');
 }
-export function dismissRouteOutcome(run){const r=routeOf(run);if(!r?.outcome)return bad(run,'No outcome to dismiss.');const next=structuredClone(run);routeFieldState(next).routeMap.outcome=null;return {ok:true,run:next};}
+export function dismissRouteOutcome(run){if(routeFieldState(run)?.pendingFinds?.length)return bad(run,'Collect or leave the pending find first.');const r=routeOf(run);if(!r?.outcome)return bad(run,'No outcome to dismiss.');const next=structuredClone(run);routeFieldState(next).routeMap.outcome=null;return {ok:true,run:next};}
 export function withdrawRoute(run){
+ if(routeFieldState(run)?.pendingFinds?.length)return bad(run,'Collect or leave the pending find first.');
  const r=routeOf(run);if(!r||routeFieldState(run).stage!=='route')return bad(run,'This mission is no longer on the route.');
  const next=structuredClone(run),s=routeFieldState(next);s.stage='return';s.withdrawn=true;s.aborted=true;s.resolution='abort';s.step++;routeLog(next,s,'The squad withdraws from the route. Earned progress and carried finds are retained; no completion pay is claimed.');return {ok:true,run:next};
 }

@@ -7,6 +7,7 @@ export const SEARCH_APPROACHES=[{id:'witness',title:'Question the shopkeeper',sk
 export function actCatSearch(run,id,leadId,key){
  const m=run.missions?.activeMission,s0=m?.cat,p=s0?.searchPlan;
  const bad=reason=>({ok:false,run,reason});
+ if(s0?.pendingFinds?.length)return bad('Collect or leave the pending find first.');
  if(!p||!['search','deduction'].includes(s0.stage)||key!==`${s0.stage}:${s0.step}`)return bad('This search decision has already changed.');
  let s=structuredClone(s0);const q=s.searchPlan;
  if(id==='deduce'){s.stage='deduction';}

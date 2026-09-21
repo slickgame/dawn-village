@@ -1,3 +1,4 @@
+import {reconcileCarriedSupplies} from './carriedSupplies.js';
 import {catCloneCasters,attemptCatClone} from './catClone.js';
 // Authored field actions: immutable, stage-gated and safe to reload.
 export function catFieldChoices(run){
@@ -23,7 +24,7 @@ export function applyCatFieldChoice(run,id,key,casterId){
  if(id==='screen'){next.minutes+=5;next.inventory['smoke-bomb']--;text='A smoke bomb obscures the approach behind the cordon. Unable to judge the distance cleanly, the cat will land her first successful strike with reduced force. The bomb is spent now.';}
  if(id==='investigate'){next.minutes+=20;next.contaminationLead={id:`${m.id}:drain-seal`,title:'Damaged seal at the irrigation drain',location:'Market service lane',evidence:'A cracked seal plate and chakra-stained pawprints beside the drain.',status:'Reported · specialist inspection needed'};text='Chakra-stained pawprints lead to a cracked seal plate beside the irrigation drain. The squad marks the location and keeps civilians away without touching the seal. Dawn now has a specific site to inspect; the cause of the leak is still unconfirmed.';}
  next.fieldOutcome={id,art:c.art,text};next.log.push({action:id,text});
- return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,cat:next}}}};
+ return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,cat:reconcileCarriedSupplies(next)}}}};
 }
 export function applyCatPreparation(run,battle){
  const s=run.missions?.activeMission?.cat;if(!s||battle.missionEncounter?.kind!=='mutant-cat')return battle;

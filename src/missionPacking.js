@@ -3,7 +3,8 @@ import {createCombatItemInventory, FIELD_ITEM_LIBRARY} from './fieldInventory.js
 
 // Provisional preparation balance: each consumable unit occupies one slot.
 // Weapon ammunition and equipped gear retain their existing separate systems.
-export const PACK_SLOTS = {jonin: 8, genin: 6};
+import {PACK_SLOTS} from './carriedSupplies.js';
+export {PACK_SLOTS};
 export const packSize = items => Object.values(items || {}).reduce((n, value) => n + value, 0);
 export const packingActors = run => createCombat(run).combatants
   .filter(a => a.side === 'ally' && a.hp > 0)

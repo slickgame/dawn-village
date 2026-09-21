@@ -27,7 +27,7 @@ jobs:
       - name: Install game and browser dependencies
         run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Focused gameplay checks
-        run: node --test scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs
+        run: node --test scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs
       - name: Full game production build
         run: npm run build
       - name: Full game navigation, portraits and saved outcomes
@@ -44,6 +44,8 @@ jobs:
         run: node scripts/visual-review/check-loot.mjs
       - name: Mission supply preparation
         run: node scripts/visual-review/check-packing.mjs
+      - name: Carried supplies and loot decisions
+        run: node scripts/visual-review/check-carried.mjs
       - name: Save review evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -59,3 +61,4 @@ jobs:
             docs/visual-review-v38/**
             docs/visual-review-v39/**
             docs/visual-review-v40/**
+            docs/visual-review-v41/**

@@ -1,3 +1,4 @@
+import {offerFieldFind} from './carriedSupplies.js';
 import {rngFromSeed} from './generator.js';
 import {FIELD_ITEM_LIBRARY,createCombatItemInventory} from './fieldInventory.js';
 export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
@@ -23,6 +24,7 @@ export function rollDrop(missionId,key,channel,{catBoss=false,roll,pick}={}){
 export function grantFieldDrop(state,missionId,key,channel='field',catBoss=false){
  if((state.loot||[]).some(x=>x.id===missionId+':'+key))return state;
  const drop=rollDrop(missionId,key,channel,{catBoss});
+ const offered=offerFieldFind(state,drop);if(offered)return offered;
  const inventory={...state.inventory};for(const [id,n] of Object.entries(drop.items))inventory[id]=(inventory[id]||0)+n;
  return {...state,inventory,loot:[...(state.loot||[]),drop]};
 }

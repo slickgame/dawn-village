@@ -20,7 +20,7 @@ export function deployCat(run,{branching=false}={}){
  const b=createCombat(run),actors=b.combatants.filter(a=>a.side==='ally').map(a=>({id:a.id,name:a.name,hp:a.hp,maxHp:a.maxHp,chakra:a.chakra,maxChakra:a.maxChakra,stats:a.stats,supplies:{...a.supplies},techniques:a.actions.map(x=>x.label),fieldSkills:a.id==='player-jonin'?run.jonin?.fieldSkills||{}:skillProfile(run.squad.find(s=>s.id===a.id),run.seed)}));
  if(!actors.some(a=>a.id!=='player-jonin'&&a.hp>0))return {ok:false,run,reason:'Select an available student first.'};
  const packed=deploymentSupplies(run,actors,b.inventory);if(!packed.ok)return {...packed,run};
- return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,status:'deployed',cat:{searchPlan:newCatSearch(m.id),mutation:m.variant==='relocation'||catMutationFor(m.id),stage:branching?'route':'search',...(branching?{routeMap:createMissionRoute(m.id)}:{}),step:0,minutes:0,actors,inventory:packed.inventory,...(packed.villageReserve?{villageReserve:packed.villageReserve,departurePacks:packed.departurePacks}:{}),log:[],gains:{},used:[],recovered:false,damaged:false}}}}};
+ return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,status:'deployed',cat:{searchPlan:newCatSearch(m.id),mutation:m.variant==='relocation'||catMutationFor(m.id),stage:branching?'route':'search',...(branching?{routeMap:createMissionRoute(m.id)}:{}),step:0,minutes:0,actors,inventory:packed.inventory,...(packed.villageReserve?{villageReserve:packed.villageReserve,departurePacks:packed.departurePacks,carriedPacks:structuredClone(packed.departurePacks)}:{}),log:[],gains:{},used:[],recovered:false,damaged:false}}}}};
 }
 export const catKey=s=>`${s.stage}:${s.step}`;
 export function catChoices(run){
@@ -44,6 +44,7 @@ export function catChoices(run){
  return choices;
 }
 export function actCat(run,id,leadId,key,casterId){
+ if(run.missions?.activeMission?.cat?.pendingFinds?.length)return {ok:false,run,reason:'Collect or leave the pending find first.'};
  if(run.missions?.activeMission?.cat?.searchPlan&&['search','deduction'].includes(run.missions.activeMission.cat.stage)&&id!=='withdraw')return actCatSearch(run,id,leadId,key);
  const m=run.missions?.activeMission,s0=m?.cat,bad=reason=>({ok:false,run,reason});
  if(m?.engine!==CAT_TYPE||!s0||!['search','deduction','recovery'].includes(s0.stage)||key!==catKey(s0))return bad('This decision has already changed.');
@@ -74,7 +75,7 @@ export function actCat(run,id,leadId,key,casterId){
 export function catReport(run){const m=run.missions?.activeMission,s=m?.cat;if(!s)return run.lastMissionReport;
  const gross=s.recovered?(s.mutation?330:110):s.justified?55:0,repair=s.damaged?30:0;
  return {id:`report-${m.id}`,engine:CAT_TYPE,missionId:m.id,title:m.title,postedRank:m.rank,actualRank:s.mutation&&(!s.searchPlan||s.searchPlan.found)?'C':m.rank,mutated:!!s.mutation&&(!s.searchPlan||s.searchPlan.found),relocation:m.variant==='relocation',justified:!!s.justified,defeated:!!s.defeated,outcome:s.recovered?'Success':s.justified?'Justified Withdrawal':(s.defeated||s.searchFailed)?'Failure':'Withdrawn',recovered:s.recovered,repair,minutes:s.minutes+repair,elapsedDays:1,...(s.routeMap?{routeMap:{...s.routeMap,visited:[...new Set([...s.routeMap.visited,...(s.routeMap.active==='12:0'?['12:0']:[])])]}}:{}),reward:{gross,squad:Math.round(gross*.7),dawn:gross-Math.round(gross*.7)},loot:s.loot||[],successfulFieldCast:!!s.cloneAttempt?.success,foundRyo:s.foundRyo||0,foundScrolls:s.foundScrolls||[],relationshipHooks:s.relationshipHooks||[],searchPlan:s.searchPlan||null,contaminationLead:s.contaminationLead||null,fieldChoices:[...(s.fieldChoices||[])],inventory:{...s.inventory},actors:s.actors,gains:s.gains,log:[...s.log,...(repair?[{text:'The squad replaces the cracked tiles before returning. Property restored; 30 extra minutes.'}]:[])],finalized:false,acknowledged:false};}
-function fileCatBase(run){const m=run.missions?.activeMission;if(m?.engine!==CAT_TYPE||m.cat?.stage!=='return')return {ok:false,run,reason:'Complete the recovery or withdraw first.'};
+function fileCatBase(run){const m=run.missions?.activeMission;if(m?.cat?.pendingFinds?.length)return {ok:false,run,reason:'Collect or leave the pending find first.'};if(m?.engine!==CAT_TYPE||m.cat?.stage!=='return')return {ok:false,run,reason:'Complete the recovery or withdraw first.'};
  const report={...catReport(run),finalized:true,completedDay:Number(run.day||1)+1};
  run=report.relationshipHooks.length?applyMissionRelationshipReport(run,report):run;
  const squad=(run.squad||[]).map(s=>{const a=report.actors.find(a=>a.id===s.id);return a?{...s,fieldSkills:addPractice(a.fieldSkills,report.gains[s.id]),development:{...s.development,fatigue:Math.min(100,Number(s.development?.fatigue||0)+2),history:[...(s.development?.history||[]),{type:'Mission',day:report.completedDay,mission:report.title,outcome:report.outcome}]}}:s;});
