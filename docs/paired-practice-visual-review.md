@@ -1,5 +1,7 @@
 # Sparring and instruction visual review
 
+Later checkpoint: [full-game review with original portraits](full-game-visual-review.md) resolves the LFS/build limitation described in this historical pass. Original captures below are retained as the earlier comparison.
+
 2026-09-21 · draft PR #38 · `feature/mission-routes-v33` · continuation from `4bb2ebb03a0ddb3150a13892ea5049ea8c7f8eb6`. No merge.
 
 The current [mission-node plan](https://drive.google.com/file/d/1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz/view), especially sections 5 and 36, and the approved shared picker/outcome references guide this pass. This is a visual restoration of existing technical sparring and instruction. Existing provisional numerical calibration is retained.

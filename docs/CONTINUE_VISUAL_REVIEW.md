@@ -1,6 +1,6 @@
 # Dawn Village continuation handoff
 
-Current work: restore implemented screens to approved concept art before adding further mission systems. User requested a fresh chat because the conversation reached its length limit.
+Current work: continue the approved concept-art review, then finish the remaining practice choices before loot/chest/key expansion.
 
 ## Repository
 - slickgame/dawn-village
@@ -16,15 +16,19 @@ Current work: restore implemented screens to approved concept art before adding 
 5. Sparring and instruction now reuse the approved courtyard and navy/gold field-practice presentation: two blank slots, searchable eligible participants, dependent lesson validation, separate gains/costs and saved outcome cards. Instruction distinguishes known-technique improvement, learning progress, and actual completion.
 6. Browser checked hand-sign, Water, sparring and instruction selection/outcomes, reload, cancellation, keyboard, duplicate exclusion, dependent lesson invalidation, route return and widths 1366/768/390. Long-roster scrolling checked in the shared hand-sign picker. 35 focused regressions and isolated route build pass.
 
+7. Full-game review now runs with original Git LFS artwork in GitHub Actions. The complete app builds; normal localStorage reload, real selected portraits, costs, route/hub return and visible squad HUD are checked. Corrected the hand-sign image tracking rule, inherited heading/progress colours, duplicate mission header and clipped HUD.
+
+Latest full-game evidence: [full-game-visual-review.md](full-game-visual-review.md).
+
 Latest paired-screen evidence: [paired-practice-visual-review.md](paired-practice-visual-review.md).
 
 See [field-practice-visual-review.md](field-practice-visual-review.md) for exact provisional balance, source references, screenshots, validation and limitations. Reproducible fixture: `scripts/visual-review/`.
 
 ## Next
-1. Restore the existing LFS artwork and verify real portraits and the full game. This checkout lacks the existing portrait and imported Home/Squad UI binaries. Screenshots currently show initials in portrait circles; this is not a completed portrait visual pass. Full-game build remains blocked by those pre-existing missing assets.
-2. Compare the new sparring/instruction captures with the shared references and real portraits once available. The courtyard is reused approved environment art, not a newly approved dedicated field-event concept. Harder/coached sparring, justified sparring rivalry/rapport and eligible breakthrough choices remain separate gameplay work; do not claim the full specification is implemented.
-3. Check HUD integration and normal game save/reload after the full-app build is available. Browser fixture uses generated data and sessionStorage; pure logic tests cover hydration, filing, withdrawal and duplicate guards.
-4. Only after visual checks resume loot/chest/key and other gameplay additions. Do not merge without authorization.
+1. Finish the remaining Friendly Bout choices: harder sparring, qualified Jōnin coaching, and justified rivalry/rapport. Preserve disclosed costs/risks and existing persistent gains. Exact breakthrough technique pool and thresholds remain deferred in the Drive plan; do not treat example technique names as finalized moves.
+2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
+3. Then develop loot, chests and keys. Matching rules, key consumption, tier contents and other deferred rules still need a concrete design before implementation.
+4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.
 
 ## Drive references
 Planning folder: 1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk

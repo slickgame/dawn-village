@@ -14,3 +14,18 @@ The runner starts and closes Vite on port 5194 and launches Chromium in the same
 For manual inspection, run the development server and visit `/scripts/visual-review/index.html?event=hands` or `?event=element`. Do not confuse illustrative fixture members with a user's actual save. The test checks honest previews and persisted reducer outcomes; it does not substitute for the full-app save/reload and HUD pass.
 
 Sparring/instruction continuation: run `NODE_PATH=/tmp/dawn-visual-browser/node_modules node scripts/visual-review/check-paired.cjs`. This uses port 5195 and writes captures under `docs/visual-review-v35/`. Query `?event=spar` uses the generated squad; `?event=teach` explicitly seeds a Water Jōnin, a qualified Fire peer and eligible learners for deterministic UI review. Add `&lesson=known` or `&lesson=complete` to check improvement and learning completion. Those overrides are confined to the fixture.
+
+## Full-game review with original artwork
+
+The `Dawn Village visual review` Actions workflow checks out the draft branch with Git LFS image data, checks image signatures and LFS integrity, runs the focused gameplay tests, builds the entire game, and captures both the actual app and the comparison fixtures. It uses read-only repository permissions and does not deploy or merge anything.
+
+In an authenticated local checkout with Git LFS and game/browser dependencies installed:
+
+```sh
+git lfs pull
+node scripts/check-review-assets.mjs
+npm run build
+node scripts/visual-review/check-full-game.mjs
+```
+
+The full-game runner uses a fresh browser context and a generated mission save. It opens the actual `src/main.jsx` app, resolves practice through the normal UI, checks loaded roster portraits and live fatigue meters, reloads the normal localStorage save, and returns to the route and hub. It writes screenshots and a machine-readable result under `docs/visual-review-v36/`. It does not read or overwrite a player's browser save. The artwork report differentiates missing files, unexpanded LFS pointers and invalid image signatures. The Actions artifact contains review evidence for 14 days; reviewed captures are committed separately for durable comparison.

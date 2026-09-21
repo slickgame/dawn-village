@@ -1,5 +1,7 @@
 # Field practice implementation and visual review
 
+Later checkpoint: [full-game review with original portraits](full-game-visual-review.md) resolves the LFS/build limitation described in this historical pass. Original captures below are retained as the earlier comparison.
+
 Review date: 2026-09-21. Draft PR #38, `feature/mission-routes-v33`. Based on head `9dc710b98968e43fcfd339c1f7354ab36510f8df`; no merge.
 
 The latest [mission-node planning checkpoint](https://drive.google.com/file/d/1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz/view), especially sections 24–36, governs this pass. Numerical calibration below is provisional, not a claim of approved balance.
