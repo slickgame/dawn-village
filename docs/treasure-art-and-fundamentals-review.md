@@ -1,5 +1,7 @@
 # Illustrated treasure and simple field practice
 
+Latest follow-up: [D-rank balance and basic techniques](d-rank-balance-review.md) adds version-45 loot tables, attribute ceilings, and usable elemental/medical/throwing learning. This document records the earlier baseline.
+
 Draft PR #38 on `feature/mission-routes-v33`. Nothing merged.
 
 ## References consulted

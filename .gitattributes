@@ -26,3 +26,5 @@ docs/visual-review-v42/*.webp -filter -diff -merge -text
 public/images/treasure/*.webp -filter -diff -merge -text
 docs/visual-review-v43/*.webp -filter -diff -merge -text
 docs/visual-review-v44/*.webp -filter -diff -merge -text
+
+docs/visual-review-v45/*.webp -filter -diff -merge -text

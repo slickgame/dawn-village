@@ -1,5 +1,7 @@
 # Live chest and key review
 
+Latest follow-up: [D-rank balance and basic techniques](d-rank-balance-review.md) adds version-45 loot tables, attribute ceilings, and usable elemental/medical/throwing learning. This document records the earlier baseline.
+
 **Current follow-up:** [Illustrated treasure and simple field practice](treasure-art-and-fundamentals-review.md) integrates all six individual chest/key illustrations and records the newer captures. The rules and validation below describe the original live-treasure pass and remain the behavioral baseline.
 
 Draft PR #38, unmerged. Continues [carried supplies](carried-supplies-review.md) and the [chest proposal](loot-chest-design-review.md). Source: [Drive mission-node planning](https://drive.google.com/file/d/1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz/view), sections 2, 10 and 11, read again for this pass.
