@@ -269,3 +269,29 @@ test('sparring rapport and rivalry require grounded causes, preserve tension and
  }
  assert.ok(rival>0&&rapport>0);
 });
+
+test('field breakthrough pool reuses real D-rank prerequisites and excludes known, ongoing and unavailable learning',async()=>{
+ const {eligibleFieldBreakthroughs}=await import('../src/fieldBreakthroughs.js');const r=fresh('breakthrough-eligibility'),s=r.squad[0];s.visible.techniques=[];state(r).actors.find(a=>a.id===s.id).techniques=['Straight Punch'];s.hidden.disciplineAptitudes.Taijutsu=60;s.development.techniqueUsage={'Straight Punch':19,'Sweeping Kick':14};
+ assert.deepEqual(eligibleFieldBreakthroughs(r,s.id),[]);s.development.techniqueUsage['Straight Punch']=20;assert.deepEqual(eligibleFieldBreakthroughs(r,s.id).map(x=>x.technique),['Driving Strike']);
+ s.visible.techniques=['Sweeping Kick'];assert.deepEqual(eligibleFieldBreakthroughs(r,s.id).map(x=>x.technique),['Driving Strike','Guard Break']);s.hidden.disciplineAptitudes.Taijutsu=54;assert.deepEqual(eligibleFieldBreakthroughs(r,s.id).map(x=>x.technique),['Driving Strike']);
+ s.hidden.disciplineAptitudes.Taijutsu=60;s.development.techniqueProgress={'Driving Strike':1};s.visible.techniques.push('Guard Break');assert.deepEqual(eligibleFieldBreakthroughs(r,s.id),[]);
+ s.development.techniqueProgress={};s.development.injury='Sprain';assert.deepEqual(eligibleFieldBreakthroughs(r,s.id),[]);s.development.injury=null;state(r).actors=state(r).actors.filter(a=>a.id!==s.id);assert.deepEqual(eligibleFieldBreakthroughs(r,s.id),[]);assert.deepEqual(eligibleFieldBreakthroughs(r,'player-jonin'),[]);
+});
+test('field breakthroughs begin learning alongside normal rewards, save once, survive withdrawal and never reroll by exercise or slot',async()=>{
+ const {previewPairedPractice}=await import('../src/pairedFieldPractice.js');let found=0,misses=0;
+ for(let i=0;i<150;i++){
+  let r=fresh('discovery'+i);for(const s of r.squad){s.visible.techniques=[];state(r).actors.find(a=>a.id===s.id).techniques=['Straight Punch'];s.hidden.disciplineAptitudes.Taijutsu=60;s.development.techniqueUsage={'Straight Punch':20};}
+  state(r).routeMap.nodes[0].event='spar';r=enterRouteNode(r,'1:0').run;
+  const c={mode:'spar',exercise:'technical',actorId:r.squad[0].id,partnerId:r.squad[1].id},original=JSON.stringify(r),p=previewPairedPractice(r,c);assert.equal(p.breakthroughPreview.length,2);assert.equal(p.breakthroughPreview[0].chance,.05);
+  const x=resolveRouteNode(r,c,'1:0'),d=state(x.run).routeMap.outcome.discoveries;assert.equal(JSON.stringify(r),original);assert.deepEqual(resolveRouteNode(JSON.parse(original),c,'1:0'),x);assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
+  assert.deepEqual(resolveRouteNode(r,{...c,exercise:'hard'},'1:0').run.missions.activeMission.cat.routeMap.outcome.discoveries,d);
+  assert.deepEqual(resolveRouteNode(r,{...c,actorId:c.partnerId,partnerId:c.actorId},'1:0').run.missions.activeMission.cat.routeMap.outcome.discoveries.map(x=>x.id).sort(),d.map(x=>x.id).sort());
+  if(!d.length)misses++;for(const item of d){found++;assert.equal(item.before,0);assert.equal(item.after,28);const s=x.run.squad.find(s=>s.id===item.id);assert.equal(s.development.techniqueProgress['Driving Strike'],28);assert.ok(!s.visible.techniques.includes('Driving Strike'));assert.ok(!state(x.run).actors.find(a=>a.id===s.id).techniques.includes('Driving Strike'));assert.equal(s.development.techniqueSources['Driving Strike'].length,1);assert.equal(s.development.combatTrainingGains.Taijutsu,2);const filed=fileCat(withdrawRoute(JSON.parse(JSON.stringify(x.run))).run).run;assert.equal(filed.squad.find(s=>s.id===item.id).development.techniqueProgress['Driving Strike'],28);}
+  assert.equal(x.run.squad[2].development.techniqueProgress['Driving Strike'],undefined);
+ }
+ assert.ok(found>0&&misses>0);
+});
+test('skipping has no discovery and coached practice only offers its actual learner a breakthrough',async()=>{
+ const {previewPairedPractice}=await import('../src/pairedFieldPractice.js');let r=fresh('coach-discovery');for(const s of r.squad){s.visible.techniques=[];state(r).actors.find(a=>a.id===s.id).techniques=['Straight Punch'];s.hidden.disciplineAptitudes.Taijutsu=60;s.development.techniqueUsage={'Straight Punch':20};}state(r).routeMap.nodes[0].event='spar';r=enterRouteNode(r,'1:0').run;
+ const c={mode:'spar',exercise:'coached',actorId:'player-jonin',partnerId:r.squad[0].id};const p=previewPairedPractice(r,c);assert.deepEqual(p.breakthroughPreview.map(x=>x.id),[c.partnerId]);const skipped=resolveRouteNode(r,{mode:'skip'},'1:0');assert.deepEqual(skipped.run.squad.map(s=>s.development),r.squad.map(s=>s.development));
+});

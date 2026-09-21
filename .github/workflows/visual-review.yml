@@ -35,6 +35,7 @@ jobs:
           node scripts/visual-review/check-full-game.mjs
           SPAR_EXERCISE=hard node scripts/visual-review/check-full-game.mjs
           SPAR_EXERCISE=coached node scripts/visual-review/check-full-game.mjs
+          BREAKTHROUGH_REVIEW=1 node scripts/visual-review/check-full-game.mjs
       - name: Shared field practice comparisons
         run: |
           node scripts/visual-review/check.cjs
@@ -51,3 +52,4 @@ jobs:
             docs/visual-review-v35/*.png
             docs/visual-review-v36/*
             docs/visual-review-v37/**
+            docs/visual-review-v38/**

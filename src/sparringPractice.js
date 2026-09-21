@@ -1,3 +1,4 @@
+import {previewFieldBreakthroughs} from './fieldBreakthroughs.js';
 import {fieldLearners} from './fieldPractice.js';
 import {routeFieldState} from './routeFieldState.js';
 import {rngFromSeed} from './generator.js';
@@ -27,7 +28,7 @@ export function previewSparring(r,c){
  if(costs.some(x=>x.hpRisk&&x.hpBefore<=x.hpRisk))return fail('A student needs more HP than the possible glancing hit costs. Choose safe practice or recover.');
  const changes=(coached?[b]:[a,b]).map(x=>{const before=proficiency(r,x.id);return {id:x.id,name:x.name,label:'Taijutsu proficiency',before,after:Math.min(100,before+spec.gain[1]),afterMin:Math.min(100,before+spec.gain[0])};});
  if(changes.every(x=>x.before===x.after))return fail('No further progress is available from this exercise.');
- return {ok:true,exercise,changes,costs,text:coached?`${a.name} demonstrates the footwork, then corrects ${b.name} through a controlled exchange.`:`${a.name} and ${b.name} take turns attacking slowly and correcting their footing. They finish without injury.`};
+ return {ok:true,exercise,changes,costs,breakthroughPreview:previewFieldBreakthroughs(r,changes.map(x=>x.id)),text:coached?`${a.name} demonstrates the footwork, then corrects ${b.name} through a controlled exchange.`:`${a.name} and ${b.name} take turns attacking slowly and correcting their footing. They finish without injury.`};
 }
 export function rollSparring(r,p){
  const key=r.missions.activeMission.id+':'+routeFieldState(r).routeMap.active+':spar:'+p.exercise;

@@ -1,3 +1,4 @@
+import {resolveFieldBreakthroughs} from './fieldBreakthroughs.js';
 import {previewSparring,rollSparring,sparringRelationships,SPARRING_EXERCISES} from './sparringPractice.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
@@ -65,5 +66,7 @@ export function resolvePairedPractice(input,c){
   d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;if(cost.hpLoss)actor.hp-=cost.hpLoss;actor.techniques=[...new Set([...(actor.techniques||[]),...known(run,cost.id)])];
   d.history=[...(d.history||[]),{type:'Field Practice',day:run.day,text:preview.text,changes:preview.changes.filter(x=>x.id===cost.id)}];
  }
- return {ok:true,run,outcome:{kind:'paired',mode:c.mode,exercise:preview.exercise||null,relationships,technique:c.technique||null,changes:preview.changes,costs:preview.costs,text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learned?' (technique learned)':x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
+ let discoveries=[];
+ if(c.mode==='spar'){const result=resolveFieldBreakthroughs(run,preview.changes.map(x=>x.id));run=result.run;discoveries=result.discoveries;}
+ return {ok:true,run,outcome:{kind:'paired',discoveries,mode:c.mode,exercise:preview.exercise||null,relationships,technique:c.technique||null,changes:preview.changes,costs:preview.costs,text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learned?' (technique learned)':x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
 }

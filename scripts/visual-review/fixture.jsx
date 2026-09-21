@@ -11,6 +11,7 @@ if(event==='teach'){
  if(params.get('lesson')==='known')initial.squad[1].visible.techniques=['Water Bullet'];
  if(params.get('lesson')==='complete')initial.squad[1].development.techniqueProgress={'Water Bullet':95};
 }
+if(params.has('breakthrough'))for(const s of initial.squad){s.visible.techniques=[];s.development.techniqueUsage={'Straight Punch':20};s.hidden.disciplineAptitudes.Taijutsu=60;initial.missions.activeMission.cat.actors.find(a=>a.id===s.id).techniques=['Straight Punch'];}
 initial=enterRouteNode(initial,'1:0').run;
 if(params.has('roster')){for(let i=0;i<12;i++){const s=structuredClone(initial.squad[i%3]),a=structuredClone(initial.missions.activeMission.cat.actors[i%3]);s.id='extra'+i;s.name='Reserve '+i;a.id=s.id;a.name=s.name;initial.squad.push(s);initial.missions.activeMission.cat.actors.push(a);}}
 function App(){const[r,set]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(location.search))||initial}catch{return initial}});window.routeState=r;return <MissionRoute run={r} onChange={x=>{sessionStorage.setItem(location.search,JSON.stringify(x));set(x)}} onClose={()=>{}}/>}createRoot(document.getElementById('root')).render(<App/>);
