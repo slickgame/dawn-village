@@ -427,7 +427,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
   const secondary = pick(rng, secondaryTraits);
   const hidden = pick(rng, hiddenTraits);
   const affinity = pick(rng, AFFINITIES);
-  const knownAffinity = rng() < 0.22;
+  rng(); // Preserve seed sequencing; primary affinity is known on joining.
 
   applyBackgroundBias(backgroundEntry, attributes, growth, disciplines, specialty, tools, rng);
   applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, tools, rng);
@@ -467,7 +467,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
     visible: {
       attributes: visibleAttributes,
       disciplines: discVisible,
-      affinity: knownAffinity ? affinity : 'Untested',
+      affinity,
       techniques
     },
     hidden: {

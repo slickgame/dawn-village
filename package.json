@@ -16,7 +16,8 @@
     "test:combat-growth": "node scripts/test-combat-growth-progress.mjs",
     "test:combat-animation": "node --test scripts/test-combat-animation.mjs",
     "test:integration": "node --test scripts/test-integration.mjs",
-    "test:integration-ui": "node scripts/check-integration-ui.mjs"
+    "test:integration-ui": "node scripts/check-integration-ui.mjs",
+    "test:mission-routes": "node --test scripts/test-mission-route-v33.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",

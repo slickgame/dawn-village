@@ -7,7 +7,7 @@ import {TRAINING_ICONS, getTrainingActivityIcon, getTrainingMethodIcon, getSquad
 import './v10-training.css';
 
 const GROUPS = [
- {label:'Core Development', ids:['affinity','vitality','strength','agility','chakra','control','perception','resolve']},
+ {label:'Core Development', ids:['vitality','strength','agility','chakra','control','perception','resolve']},
  {label:'Shinobi Skills', ids:['handSigns','guard','evasion','ninjutsu','taijutsu','genjutsu','weapons','jutsuMastery','rest']}
 ];
 export function makeTrainingPlan(run) {

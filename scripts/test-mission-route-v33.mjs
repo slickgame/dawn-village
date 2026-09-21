@@ -1,0 +1,73 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateSquad} from '../src/generator.js';
+import {ensureIntegratedRun} from '../src/trainingIntegration.js';
+import {ensureMissionState} from '../src/missionGeneration.js';
+import {acceptCat,deployCat,fileCat,catReport} from '../src/catMission.js';
+import {createMissionRoute,routeStatus,enterRouteNode,resolveRouteNode,dismissRouteOutcome,withdrawRoute} from '../src/missionRoute.js';
+import {previewFieldPractice,resolveFieldPractice,fieldLearners} from '../src/fieldPractice.js';
+import {actCatSearch,CAT_LOCATIONS} from '../src/catSearch.js';
+import {beginCatContainment} from '../src/catEscalation.js';
+const fresh=(seed='route33')=>deployCat(acceptCat(ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)}))).run,{branching:true}).run;
+const state=r=>r.missions.activeMission.cat;
+function enter(r,event){const s=state(r),n=s.routeMap.nodes.find(n=>routeStatus(s.routeMap,n)==='Reachable'&&(!event||n.event===event));assert.ok(n);const x=enterRouteNode(r,n.id);assert.ok(x.ok);return x.run;}
+function skip(r){const x=resolveRouteNode(r,{mode:'skip'},state(r).routeMap.active);assert.ok(x.ok);return dismissRouteOutcome(x.run).run;}
+function toMid(r){for(let i=0;i<5;i++)r=skip(enter(r));return enter(r);}
+function toFinal(r){for(let i=0;i<5;i++)r=skip(enter(r));return enter(r);}
+test('routes have twelve visited stages, cross-lane links, mandatory midpoint and no shortcuts across many seeds',()=>{
+ for(let i=0;i<80;i++){const r=createMissionRoute('seed'+i);assert.equal(r.nodes.length,32);const paths=n=>{if(!n.next.length){assert.equal(n.stage,12);return;}for(const id of n.next){const next=r.nodes.find(x=>x.id===id);assert.equal(next.stage,n.stage+1);}};r.nodes.forEach(paths);assert.equal(r.nodes.filter(n=>n.stage===6).length,1);assert.equal(r.nodes.filter(n=>n.stage===12).length,1);assert.deepEqual(r,createMissionRoute('seed'+i));}
+ const r=createMissionRoute('status');r.visited=['1:0'];assert.equal(routeStatus(r,r.nodes.find(n=>n.id==='2:2')),'Unreachable');assert.equal(routeStatus(r,r.nodes.find(n=>n.id==='3:2')),'Future');assert.equal(routeStatus(r,r.nodes[0]),'You are here');
+});
+test('reopening, invalid IDs, wrong exercise, stale confirmation and skipping cannot duplicate costs or development',()=>{
+ let r=fresh();r=enter(r,'hands');const old=JSON.stringify(r),id=state(r).routeMap.active,actorId=r.squad[0].id;
+ const choice={mode:'hands',actorId};assert.equal(resolveRouteNode(r,{mode:'rest'},id).ok,false);assert.equal(resolveRouteNode(r,choice,'bad').ok,false);
+ const x=resolveRouteNode(r,choice,id);assert.ok(x.ok);assert.equal(JSON.stringify(r),old);assert.equal(resolveRouteNode(x.run,choice,id).ok,false);assert.deepEqual(resolveRouteNode(JSON.parse(old),choice,id),x);
+ const d=x.run.squad[0].development;assert.equal(d.handSignSpeed,r.squad[0].development.handSignSpeed+1);assert.equal(state(x.run).actors[0].chakra,state(r).actors[0].chakra);
+ const hydrated=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.equal(hydrated.squad[0].development.handSignSpeed,d.handSignSpeed);assert.ok(state(hydrated).routeMap.outcome);
+ const after=dismissRouteOutcome(hydrated).run;assert.equal(enterRouteNode(after,id).ok,false);assert.equal(enterRouteNode(after,'12:0').ok,false);
+});
+test('eligibility and costs use actual deployed participants; nature and learning remain separate and survive filing',()=>{
+ let r=fresh();const id=r.squad[0].id,nature=r.squad[0].hidden.affinity;r.squad[0].development.natureProficiencies={[nature]:14};
+ assert.equal(previewFieldPractice(r,{mode:'nature',actorId:id,element:'not-an-element'}).ok,false);
+ const p=previewFieldPractice(r,{mode:'nature',actorId:id,element:nature});assert.ok(p.ok);assert.equal(p.before,14);assert.equal(p.after,16);
+ let x=resolveFieldPractice(r,{mode:'nature',actorId:id,element:nature});assert.ok(x.ok);assert.equal(state(x.run).actors.find(a=>a.id===id).chakra,state(r).actors.find(a=>a.id===id).chakra-6);assert.equal(x.run.squad[0].development.natureProficiencies[nature],16);
+ state(r).actors.find(a=>a.id===id).hp=0;assert.equal(previewFieldPractice(r,{mode:'hands',actorId:id}).ok,false);assert.ok(!fieldLearners(r).some(a=>a.id===id));
+ const done=fileCat(withdrawRoute(x.run).run);assert.ok(done.ok);assert.equal(done.run.squad[0].development.natureProficiencies[nature],16);assert.equal(fileCat(done.run).ok,false);
+});
+test('midpoint clues survive the next five stages; correct finale enters existing recovery or containment',()=>{
+ let r=toMid(fresh('midpoint33'));const s=state(r),id=r.squad[0].id;
+ s.actors[0].stats={...s.actors[0].stats,Resolve:100,Perception:100,Control:100};
+ for(const mode of ['witness','prints','survey']){const x=resolveRouteNode(r,{mode,actorId:id},'6:0');assert.ok(x.ok);r=x.run;assert.equal(state(r).stage,'route');}
+ assert.ok(state(r).searchPlan.clues.length);assert.equal(resolveRouteNode(r,{mode:'witness',actorId:id},'6:0').ok,false);
+ r=dismissRouteOutcome(resolveRouteNode(r,{mode:'leave'},'6:0').run).run;assert.equal(state(r).routeMap.visited.length,6);assert.equal(state(r).fish,true);
+ r=toFinal(r);assert.equal(state(r).stage,'deduction');assert.equal(state(r).routeMap.visited.length,11);
+ const key=`deduction:${state(r).step}`,answer=state(r).searchPlan.location;
+ state(r).mutation=true;const x=actCatSearch(r,'location:'+answer,id,key);assert.ok(x.ok);assert.equal(state(x.run).stage,'warning');assert.equal(beginCatContainment(x.run).ok,true);
+ assert.equal(catReport(x.run).routeMap.visited.length,12);
+ const wrong=CAT_LOCATIONS.find(l=>l.id!==answer);const failed=actCatSearch(r,'location:'+wrong.id,id,key);assert.equal(catReport(failed.run).outcome,'Failure');assert.equal(fileCat(failed.run).run.lastMissionReport.routeMap.visited.length,12);
+});
+test('no evidence fails even for the correct answer; skipped opportunities are not repeatable',()=>{
+ let r=toMid(fresh('no-clue'));r=dismissRouteOutcome(resolveRouteNode(r,{mode:'leave'},'6:0').run).run;r=toFinal(r);
+ const x=actCatSearch(r,'location:'+state(r).searchPlan.location,r.squad[0].id,`deduction:${state(r).step}`);assert.equal(state(x.run).stage,'return');assert.equal(state(x.run).searchFailed,true);
+});
+test('Water Jet research continues after reload without granting an undefined combat move',()=>{
+ let r=fresh();const id='player-jonin',choice={mode:'learn',element:'Water',actorId:id};
+ const p=previewFieldPractice(r,choice);assert.equal(p.ok,true);assert.equal(p.after,10);
+ const x=resolveFieldPractice(r,choice);assert.equal(x.run.jonin.techniqueProgress['Water Jet'],10);assert.ok(!x.run.jonin.knownTechniques.includes('Water Jet'));
+ r=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.equal(previewFieldPractice(r,choice).before,10);assert.equal(previewFieldPractice(r,choice).after,20);
+});
+test('primary affinity is visible on generation and hydration without changing seeds or awarding progress',()=>{
+ const squad=generateSquad('known');for(const s of squad)assert.equal(s.visible.affinity,s.hidden.affinity);
+ let r=fresh();r.squad[0].visible.affinity='Untested';const affinity=r.squad[0].hidden.affinity;const restored=ensureIntegratedRun(r);assert.equal(restored.squad[0].hidden.affinity,affinity);assert.equal(restored.squad[0].visible.affinity,affinity);assert.equal(restored.squad[0].development.handSignSpeed,r.squad[0].development.handSignSpeed);
+});
+test('known jutsu practice feeds combat proficiency without duplicate unlocks or changing known techniques',()=>{
+ let r=fresh();const id='player-jonin';r.jonin.techniqueSources={'Water Bullet':[{type:'Scroll'}]};r.jonin.knownTechniques=['Water Bullet'];
+ const p=previewFieldPractice(r,{mode:'known',actorId:id,element:'Water',technique:'Water Bullet'});assert.ok(p.ok);assert.ok(p.after>p.before);
+ const x=resolveFieldPractice(r,{mode:'known',actorId:id,element:'Water',technique:'Water Bullet'});assert.equal(x.run.jonin.techniquePracticeXp['Water Bullet'],3);assert.deepEqual(x.run.jonin.knownTechniques,['Water Bullet']);
+ assert.equal(previewFieldPractice(r,{mode:'known',actorId:id,element:'Fire',technique:'Water Bullet'}).ok,false);
+});
+test('depleted squad gets recovery instead of an unusable practice event',()=>{
+ let r=fresh();r.jonin.fatigue=100;for(const n of r.squad)n.development.fatigue=100;
+ r=enter(r,'hands');const s=state(r),node=s.routeMap.nodes.find(n=>n.id===s.routeMap.active);assert.equal(node.event,'rest');assert.equal(node.adapted,true);
+ const x=resolveRouteNode(r,{mode:'rest'},node.id);assert.ok(x.ok);assert.equal(x.run.squad[0].development.fatigue,95);
+});

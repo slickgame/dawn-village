@@ -3,7 +3,9 @@ import { ensureRunDevelopment as ensureDiscoveryDevelopment, resolveTrainingSche
 import { ensureMasteryTrainingState } from './masteryTraining.js';
 
 export function ensureIntegratedRun(run) {
-  return run ? ensureDiscoveryDevelopment(ensureMasteryTrainingState(ensureCombatDevelopment(run))) : null;
+  if (!run) return null;
+  const known = {...run, squad: (run.squad || []).map(s => ({...s, visible: {...s.visible, affinity: s.hidden?.affinity || s.visible?.affinity}}))};
+  return ensureDiscoveryDevelopment(ensureMasteryTrainingState(ensureCombatDevelopment(known)));
 }
 
 // Bridge earned planner progress into the fields consumed by the combat engine.
