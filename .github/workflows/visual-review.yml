@@ -32,14 +32,14 @@ jobs:
         run: node scripts/audit-d-rank-loot.mjs
       - name: Full game production build
         run: npm run build
-      - name: Live chest and key encounters
-        run: node scripts/visual-review/check-treasure.mjs
-      - name: Simple field practice events
-        run: node scripts/visual-review/check-fundamentals.mjs
       - name: D-rank lessons and elemental unlocks
         run: |
           node scripts/visual-review/check-balance-events.mjs
           node scripts/visual-review/check-element-unlocks.mjs
+      - name: Live chest and key encounters
+        run: node scripts/visual-review/check-treasure.mjs
+      - name: Simple field practice events
+        run: node scripts/visual-review/check-fundamentals.mjs
       - name: Full game navigation, portraits and saved outcomes
         run: |
           node scripts/visual-review/check-full-game.mjs
