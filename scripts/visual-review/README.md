@@ -37,3 +37,9 @@ The full-game runner also accepts `SPAR_EXERCISE=hard` and `SPAR_EXERCISE=coache
 ### Field breakthrough
 
 `BREAKTHROUGH_REVIEW=1 node scripts/visual-review/check-full-game.mjs` loads a generated eligible squad with a generated seed selected for an ordinary successful production roll (recorded in the check JSON). Its production 5% roll succeeds; no success override is added to game code. Checks cover the separate learning-started panel, a single source record, no combat unlock, normal reload and responsive controls. Captures go to `docs/visual-review-v38/`. The isolated fixture accepts `?event=spar&breakthrough=1&seed=breakthrough-review30` for eligibility preview data; the chance may miss for that generated roster.
+
+### Supply searches and chest design review
+
+`node scripts/visual-review/check-loot.mjs` uses port 5197 and writes evidence under `docs/visual-review-v39/`. It checks real cat found/empty and herb found flows, original finder portraits, inventory snapshots, normal save/reload, route return and responsive HUD/overflow. Fixtures select deterministic production drop seeds without overriding drop behavior.
+
+The same runner checks the isolated `/scripts/visual-review/chest-review.html` prototype. The default URL shows a matching key; `?missing` shows a missing key and `?full` shows the proposed full-pack swap. Sample capacity and inventory are explicitly labelled. Its own sessionStorage survives reload but never touches game saves. No live chest/key drops or carrying system are implied.

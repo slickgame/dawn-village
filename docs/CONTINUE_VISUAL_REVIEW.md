@@ -1,6 +1,6 @@
 # Dawn Village continuation handoff
 
-Current work: review the initial field breakthrough pool, then design loot/chest/key rules; continue concept comparisons with each new screen.
+Current work: implement per-ninja carrying and capacity before integrating chests; continue concept comparisons with each new screen.
 
 ## Repository
 - slickgame/dawn-village
@@ -22,6 +22,10 @@ Current work: review the initial field breakthrough pool, then design loot/chest
 
 9. Friendly Bout now has an initial eligible D-rank breakthrough pool: Driving Strike and Guard Break, reusing their existing foundation/use-count/aptitude rules. One deterministic 5% chance per participating learner begins learning, grants no combat unlock, and is saved with ordinary practice rewards. Known, ongoing and unavailable targets are excluded. All 41 focused tests and the full-game/original-portrait browser workflow pass, including the genuine discovery outcome and normal save reload. Full curriculum and final balance remain provisional. See [field breakthrough review](field-breakthrough-review.md).
 
+10. All 43 focused tests, full build and browser checks pass. Cat/herb supply searches now use the shared visual direction, actual finder portraits, item descriptions, quantities, rarity and shared inventory before/after, including empty finds. Chest matching, opening, missing-key and full-pack choices are an isolated design-review prototype with proposed rules, not live chest gameplay. See [loot/chest review](loot-chest-design-review.md).
+
+Latest supply/chest evidence: [loot-chest-design-review.md](loot-chest-design-review.md).
+
 Latest breakthrough evidence: [field-breakthrough-review.md](field-breakthrough-review.md).
 
 Earlier full-game evidence: [full-game-visual-review.md](full-game-visual-review.md).
@@ -33,7 +37,7 @@ See [field-practice-visual-review.md](field-practice-visual-review.md) for exact
 ## Next
 1. Review the initial two-technique Taijutsu breakthrough pool through play. Expand Ninjutsu/Genjutsu pools only with their corresponding events and existing combat prerequisites. Do not treat example technique names as finalized moves. Continue comparing discovery outcomes against the approved art.
 2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
-3. Then develop loot, chests and keys. Matching rules, key consumption, tier contents and other deferred rules still need a concrete design before implementation.
+3. Implement per-ninja inventory allocation/capacity consistently with the Supplies page, then connect the proposed chest flow to real stacks and deterministic, once-only saves. The current live route still uses shared inventory. Matching/key consumption and full-pack behavior have a concrete review proposal in `loot-chest-design-review.md`; they are not final approved rules. Tier distributions remain deferred. Review the flow before commissioning individual chest/key art.
 4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.
 
 ## Drive references

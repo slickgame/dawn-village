@@ -31,6 +31,27 @@ The prototype demonstrates matching-key opening, missing-key refusal (including 
 
 Implement per-ninja inventory allocation/capacity as a shared contract with the Supplies page, then integrate this chest flow with real item stacks, deterministic encounters and one-time saves. Finalize the proposed matching/carrying behavior and tier contents through review. Commission individual chest/key assets only after the flow and silhouette direction are settled. Continue comparison against the approved participant/outcome framing; this prototype is not approved chest concept art.
 
+## Visual comparison
+
+Compared the real supply outcome with the approved outcome reference (`1YnSieR4Rk28TL1VbBopEoTan-u_9Ssvk`): navy panel, thin gold framing, cream serif title, green before/after values and one gold continue action. The supply card uses its real finder portrait and inventory data instead of practice-stat rows. Existing location artwork remains visible around the card.
+
+Desktop spacing and item descriptions are readable. The phone layout stacks item totals and scrolls the result above the fixed squad HUD; its continue action remains accessible by scrolling. The chest proposal follows the same palette and action hierarchy, with an explicit sample/review banner and stacked phone actions. It still needs dedicated chest/key artwork and a real carrier picker when capacity is integrated. This is a shared-style comparison, not approval of a dedicated loot/chest concept.
+
 ## Validation
 
-Gameplay, browser and visual inspection results will be added after the checks finish.
+All steps passed in [Actions run 35565250007](https://github.com/slickgame/dawn-village/actions/runs/35565250007), testing code commit `bf13962b67e3611ca93c90f0a2068ef4e08e048a`. The subsequent evidence commit changes only documentation, captures and scoped image tracking.
+
+- 43 focused tests pass, including supply finder/snapshots, found and empty drops, no input mutation, replay prevention, reload, withdrawal, invalid mode and unavailable participant.
+- Full production build and original-LFS integrity checks pass; earlier practice browser checks pass.
+- New actual-app checks pass for cat found/empty and herb found, real finder portraits, search, normal save/reload, route return, and HUD/overflow at desktop/tablet/phone widths.
+- Isolated chest checks pass for missing/matching keys, explicit full-pack swap and reload after opening/collection. No browser page errors or failed game responses.
+- Initial review run hit a Chromium single-process context-lifecycle failure. The runner now omits that flag and guards save initialization by origin; the complete rerun passes.
+
+Reviewed captures are format-compressed browser screenshots. The herb mission label sits higher than the cat label in the existing shell; normalize that shared header alignment in the next visual pass. No dedicated chest art, live key drops, per-ninja allocation or capacity enforcement is claimed.
+
+![Playable supply result](visual-review-v39/cat-find-outcome.webp)
+![Empty find](visual-review-v39/cat-empty-outcome.webp)
+![Herb supply result](visual-review-v39/herb-find-outcome.webp)
+![Chest design proposal](visual-review-v39/chest-matching.webp)
+![Missing-key proposal](visual-review-v39/chest-missing.webp)
+![Full-pack proposal on phone](visual-review-v39/chest-full-pack-mobile.webp)
