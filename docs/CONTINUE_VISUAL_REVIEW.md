@@ -1,6 +1,7 @@
 # Dawn Village continuation handoff
 
-Current work: new packed cat/herb routes now include persistent key/chest encounters and saved carrier/swap/leave collection. Refined treasure panels follow the approved framing. Next: individual chest/key illustrations, then another comparison of the illustrated flow. Matching, key carrying and recovery-only tier distributions remain provisional.
+Current work: six individual chest/key illustrations are integrated, and the three simple field-event families are playable. See [illustrated treasure and fundamentals review](treasure-art-and-fundamentals-review.md) for current validation, captures, provisional numbers and scope boundaries. Chest matching and balance remain draft. No merge.
+
 
 ## Repository
 - slickgame/dawn-village
@@ -48,10 +49,12 @@ Latest carried-supplies validation: 58 focused tests, production build, original
 
 13. New packed cat/herb routes now include live key/chest encounters. Keys persist between missions; opening consumes one matching key separately from collecting fixed contents. Full packs use explicit carrier/swap/leave decisions. All 66 focused tests, production build, original-art integrity and browser checks pass. Final picker, outcome, chest, missing-key, swap and leave captures have been inspected against the approved references. Draft matching, key-ring carrying and recovery-only tier distributions remain provisional. See [live treasure review](live-treasure-review.md).
 
+14. Individual Bronze/Silver/Gold chest/key art now supports live encounters, counts and spent-key feedback. Actual-game capture review caught and corrected narrow intro text, offscreen art and enlarged compact keys. The Target Still Stands, One More Step and ordinary first aid now reuse the route/picker/outcome flow with real eligibility, costs, persistent development and replay guards. Throwing/control use existing student progress; qualified Jōnin/peers can coach Control. First aid consumes a packed kit and does not unlock a medical technique. New packed routes use version 44 without replacing saved routes. See [current review](treasure-art-and-fundamentals-review.md).
+
 ## Next
 1. Review the initial two-technique Taijutsu breakthrough pool through play. Expand Ninjutsu/Genjutsu pools only with their corresponding events and existing combat prerequisites. Do not treat example technique names as finalized moves. Continue comparing discovery outcomes against the approved art.
 2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
-3. Review the live chest/key captures, then produce individual chest/key illustrations in the approved early-anime icon style, one asset per image. Compare the illustrated screens with the picker/outcome references. Matching rules, key carrying, exact tier distributions and consumable limits remain draft review decisions. Expand to equipment/scrolls only once their behavior is defined. Preserve legacy saves and once-only gains. See `live-treasure-review.md`.
+3. The illustrated treasure pass and simple throwing/control/ordinary-first-aid events are implemented. Continue play review and concept comparisons using the current review above. Medical-jutsu and throwing-breakthrough branches still need defined eligible techniques. Keep chest rules, event mix and numerical calibration provisional; equipment/scroll rewards remain undefined.
 4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.
 
 ## Drive references
@@ -79,10 +82,10 @@ Water learning outcome: 1Zi6YJlgvyVHBQUoir0kVVfzU2fj5FdMX
 - No merge without authorization; draft PR is the review location.
 
 ## Existing gameplay in PR
-Cat/herb branching routes, hand signs, elemental practice/research, sparring, peer/Jonin teaching, supplies, recovery, personality/history-shaped relationship events. Live chest/key encounters are implemented for new packed missions with provisional recovery-only contents; broader loot tiers, equipment/scroll rewards and dedicated artwork remain open. Tests passing do not substitute for concept-art checks.
+Cat/herb branching routes, hand signs, elemental practice/research, sparring, peer/Jonin teaching, supplies, recovery, personality/history-shaped relationship events. Live chest/key encounters are implemented for new packed missions with provisional recovery-only contents; broader loot tiers and equipment/scroll rewards remain open. Dedicated chest/key artwork and simple throwing, chakra-control and ordinary-first-aid events are now integrated. Tests passing do not substitute for concept-art checks.
 
 ## Local workspace if retained
-/workspace/scratch/9285b93d486c/dawn-current
+/workspace/scratch/49851ad68e8a/dawn-current
 Browser harness: scripts/visual-review/index.html and fixture.jsx (development only, not linked from the app).
 Browser runtime: /tmp/dawn-visual-browser, playwright-core and @sparticuz/chromium, executable /tmp/chromium.
 Launch Vite inside the browser test process; standalone tool sessions did not persist reliably.

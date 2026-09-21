@@ -1,31 +1,33 @@
-# Continue Dawn Village in the next chat
+# Continue Dawn Village
 
 Repository: `slickgame/dawn-village`
 Branch: `feature/mission-routes-v33`
-Draft PR: [#38](https://github.com/slickgame/dawn-village/pull/38). Keep draft and unmerged. Start from its latest head, not the old integrated-v31 checkpoint.
+Draft PR: [#38](https://github.com/slickgame/dawn-village/pull/38). Keep draft and unmerged. Start from its latest head.
 
-Read `docs/CONTINUE_VISUAL_REVIEW.md` and `docs/live-treasure-review.md`, then consult their linked Google Drive planning and approved-art references.
+Read `docs/CONTINUE_VISUAL_REVIEW.md`, `docs/treasure-art-and-fundamentals-review.md` and `docs/live-treasure-review.md`. Consult their current Drive planning and approved-art references.
 
-## Completed
+## Completed in this continuation
 
-Approved hand-sign exercises, elemental/paired practice, Friendly Bout and the initial Taijutsu learning breakthrough pool; original-art full-game comparisons; mission departure packing; carried consumable tracking; explicit collect/swap/leave; live discoverable keys/chests on new packed cat/herb routes.
+- Six separate transparent Bronze/Silver/Gold chest and key illustrations, integrated into encounters, key counts and spent-key feedback. One asset per file; no sheets. Production assets: `public/images/treasure/`.
+- Actual-game desktop/phone comparison against the approved picker/outcome concepts. Corrected intro layout and key icon sizing, then refined fundamental results into framed participant cards with a centered Continue action.
+- The Target Still Stands: accuracy, alternating throws and friendly contest. Actual carried tools required and retrieved, student tool familiarity developed, real fatigue costs.
+- One More Step: safe edge, shallow crossing and qualified coaching. Existing student Control attribute, real chakra/fatigue, no arbitrary injury. Qualified Jōnin or peers can coach.
+- A Small Wound, a Steady Hand: ordinary first aid on an actually wounded conscious teammate. One packed First Aid Kit consumed, actual HP restored, existing Field Medicine practice developed. No medical-jutsu unlock.
+- Existing inventory, key spending, fixed chest contents, carrier/swap/leave, return accounting, legacy saves and once-only gains preserved. New packed routes use version 44; existing deployed routes keep their nodes.
 
-Treasure contents are fixed on entry. One matching key is consumed at opening, separately from collection. Unspent keys and collected gains persist across withdrawal/failure and subsequent missions. New panels use inset navy/gold framing, real portraits, cream headings, green gains and amber costs. Picker background and primary hover/placement inheritance issues were fixed and visually verified. Legacy deployed routes remain compatible.
+Final validation and capture links are recorded in `docs/treasure-art-and-fundamentals-review.md`. Reproducible new checks: `scripts/test-fundamental-practice.mjs`, `scripts/visual-review/check-fundamentals.mjs`; illustrated treasure checks: `scripts/visual-review/check-treasure.mjs`.
 
-All 66 focused tests, original-art integrity, full production build and every browser step passed in [run 35625344641](https://github.com/slickgame/dawn-village/actions/runs/35625344641), source `2a49dcaa6191dff01ac9bed40afa05c0edebb17f`. Following evidence commit contains documentation/captures only. Verified captures are in `docs/visual-review-v42/`.
+## Next
 
-## Next work
+1. Continue actual-game concept comparisons and play review of the new simple events. Keep the training hub simple. Use original artwork and inspect phone captures, not tests alone.
+2. Review the provisional calibration and event mix. Throwing/control currently develop students; the Jōnin can coach Control or provide first aid. No automatic relationship reward is granted by a friendly target contest.
+3. Define an eligible throwing-breakthrough target before adding Multi-Shuriken discovery. Existing combat technique evolution is unchanged. Medical jutsu require actual combat definitions and medical prerequisites before adding known-technique practice or supervised learning.
+4. Continue the initial Taijutsu learning-pool review. Expand Ninjutsu/Genjutsu pools only alongside their corresponding events and existing prerequisites. Herb shared-header alignment remains an earlier polish item.
 
-1. Create individual Bronze/Silver/Gold chest and key illustrations in the approved early Naruto anime icon style: bold readable silhouettes, clean line art and flatter cel shading. One distinct asset per image/file; no sprite sheets, grids or collages. Read the relevant image-generation skill and existing art references first.
-2. Integrate the artwork into the live encounter and compare the complete illustrated flow against the approved picker/outcome concepts, including phone layouts. Preserve the verified inventory behavior.
-3. After this art pass, continue simple throwing-practice, chakra-control and first-aid events from the Drive plan. Avoid adding complexity to the existing training hub.
+## Preserve
 
-Matching, higher-tier substitution, key-ring carrying, encounter rates, recovery-only tier contents and 6/8 consumable capacities remain provisional draft choices, not finalized balance. Equipment effects and scroll contents remain undefined. Do not invent instant jutsu unlocks or loss of acquired gains.
-
-## Working notes
-
-Local copy, if retained: `/workspace/scratch/9285b93d486c/dawn-current`. It is not a git checkout and may lack LFS originals. GitHub is authoritative. The Actions workflow hydrates original artwork and performs the full browser review; its complete run takes several minutes. Do not abandon manual concept-art checks after tests pass.
+Matching tiers, higher-tier substitution, key carrying, encounter frequency, recovery-only loot distribution, capacities and new training numbers remain provisional. Do not invent equipment effects, scroll contents, instant jutsu unlocks, forfeiture of gains, or mission timers. No merge and no original-character regeneration.
 
 Google Drive mission plan: `1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz`. Planning folder: `1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk`. Approved art folder: `1xg-pJad0YcbCNCUWvcT3pHZ-i7XR3oYv`. Exact picker/outcome links are in the review.
 
-Continue autonomously with reversible work. Do not merge or regenerate original character art.
+Local working copy if retained: `/workspace/scratch/49851ad68e8a/dawn-current`. This is not a git checkout and lacks some original LFS binaries; GitHub is authoritative. Source files were checked against the starting head. GitHub Actions hydrates original art and performs the full-game browser review. Continue using that workflow where local originals are missing.
