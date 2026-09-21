@@ -1,3 +1,4 @@
+import {handSignCandidates,HAND_EXERCISES} from './handSignFieldPractice.js';
 import {createFieldMoment,resolveFieldMoment} from './fieldRelationships.js';
 import {actHerb,herbKey} from './herbMission.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
@@ -35,7 +36,7 @@ export function enterRouteNode(run,id){
  if(!node||route.active||route.outcome||routeStatus(route,node)!=='Reachable')return bad(run,'Choose a reachable node on the next stage.');
  const next=structuredClone(run),s=routeFieldState(next);s.routeMap.active=id;
  const entered=s.routeMap.nodes.find(n=>n.id===id);
- if(node.event==='hands'&&!fieldLearners(run).some(a=>previewFieldPractice(run,{mode:'hands',actorId:a.id}).ok)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
+ if(node.event==='hands'&&!Object.entries(HAND_EXERCISES).some(([kind,spec])=>handSignCandidates(run,kind).length>=spec.count)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
  if(['spar','teach'].includes(node.event)&&!pairedChoices(run,node.event).length){entered.event='rest';entered.adapted=true;}
  if(node.event==='relationship'){const moment=createFieldMoment(run,id);if(moment)s.routeMap.moment=moment;else {entered.event='rest';entered.adapted=true;}}
  if(node.event==='finale')s.stage='deduction';

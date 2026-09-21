@@ -1,0 +1,14 @@
+# Field practice browser fixture
+
+This development-only entry renders the real MissionRoute component with generated fixture saves. It is not a production game entry and is not linked from the app. `?event=hands` and `?event=element` select the first event; `?element=Fire` (or another nature) changes the fixture Jōnin affinity to inspect that scene. `?roster=large` adds explicit test members to check scrolling. Fixture progress uses sessionStorage, separate from the game's saves.
+
+Install the game's dependencies, plus optional browser tools in a temporary directory:
+
+```sh
+npm install --prefix /tmp/dawn-visual-browser playwright-core @sparticuz/chromium
+NODE_PATH=/tmp/dawn-visual-browser/node_modules node scripts/visual-review/check.cjs
+```
+
+The runner starts and closes Vite on port 5194 and launches Chromium in the same process. Set `BROWSER_EXECUTABLE_PATH` to use an existing compatible browser. It captures PNG screenshots under `docs/visual-review-v34/`; the committed WebP copies are format-compressed browser captures. These scripts do not install or replace missing LFS assets. Hydrate those for portrait/full-app checks.
+
+For manual inspection, run the development server and visit `/scripts/visual-review/index.html?event=hands` or `?event=element`. Do not confuse illustrative fixture members with a user's actual save. The test checks honest previews and persisted reducer outcomes; it does not substitute for the full-app save/reload and HUD pass.

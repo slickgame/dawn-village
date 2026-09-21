@@ -9,17 +9,19 @@ Current work: restore implemented screens to approved concept art before adding 
 - Nothing merged. Use the latest PR head; do not restart from the old integrated-v31 checkpoint.
 
 ## Completed visual passes
-1. Route map restored toward approved H: original overhead scene, circular pictograms, upward 12-stage navigation, gold reachable paths, grey unreachable nodes, blue onward previews, illustrated sidebar, live squad meters.
-2. Between the Drops: approved rain-shelter illustration and choice art restored using SVG views of the original approved PNG. Live HTML controls and text. Steady practice now opens a blank participant slot, searchable eligible roster, actual gains/fatigue preview, and saved outcome panel.
-- Faster and paired hand-sign choices are visibly disabled and labelled Not yet available. Their gameplay was never implemented. Do not claim the full three-choice event is complete.
-- Existing steady practice still adds capped hand-sign speed +1 and fatigue +3, no chakra cost. Participant preview reflects actual caps.
-- Browser checked selection, empty search, confirmation gating, outcome, return to map; no horizontal overflow at 1366x768. Isolated route build passes. Full app visual validation/build remains pending.
+1. Route map: approved H overhead scene, circular pictograms, upward 12-stage navigation and live squad meters. Return from practice checked.
+2. Between the Drops: all three choices now implemented. Steady +1 speed/+3 fatigue; demanding +0.5–3 speed/+4–6 fatigue; paired +0.5 speed/+2 fatigue each. These numbers are provisional calibration, not approved final balance. No chakra charge. Honest ranges, deterministic outcomes, conditional personality/history-based rapport, capped persistent gains, no rerolls or duplicate rewards.
+3. Hand-sign UI: blank one/two-participant slots, searchable full eligible deployed roster, duplicate exclusion, actual portrait paths, pinned actions, before/after rows and genuine relationship changes only.
+4. Elemental UI: approved selection scene and icons plus all five element-specific exercise scenes/illustrations restored. Water blank learning preview, neutral requirements, actual costs, learning/progress outcome and amber chakra cost restored. Known-jutsu selection and existing learning are eligibility-gated. Existing elemental balance retained.
+5. Browser checked hand-sign and Water selection/outcomes, reload, cancellation, keyboard, scrolling, duplicate exclusion, route return and widths 1366/768/390. 35 focused regressions and isolated route build pass.
+
+See [field-practice-visual-review.md](field-practice-visual-review.md) for exact provisional balance, source references, screenshots, validation and limitations. Reproducible fixture: `scripts/visual-review/`.
 
 ## Next
-1. Finish approved hand-sign exercises: faster sequence and two-person practice, with previewed costs, real persistent outcomes, no rerolls or duplicate rewards. Consult planning before choosing balance or relationship behavior.
-2. Browser-check each against approved artwork, including modal scrolling and keyboard interaction. Present actual screenshots to the user.
-3. Correct elemental selection, Water options, participant preview, and outcome using approved references. Then remaining paired-practice visuals.
-4. Only after visual checks resume loot/chest/key and other gameplay additions.
+1. Restore the existing LFS artwork and verify real portraits and the full game. This checkout lacks the existing portrait and imported Home/Squad UI binaries. Screenshots currently show initials in portrait circles; this is not a completed portrait visual pass. Full-game build remains blocked by those pre-existing missing assets.
+2. Continue sparring and instruction concept-art comparison. Their existing `PairedFieldPractice` still uses flat participant slots and generic outcome paragraphs. Apply the approved shared preview/outcome presentation; do not claim harder/coached sparring or the full instruction specification is already implemented.
+3. Check HUD integration and normal game save/reload after the full-app build is available. Browser fixture uses generated data and sessionStorage; pure logic tests cover hydration, filing, withdrawal and duplicate guards.
+4. Only after visual checks resume loot/chest/key and other gameplay additions. Do not merge without authorization.
 
 ## Drive references
 Planning folder: 1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk
@@ -49,7 +51,7 @@ Cat/herb branching routes, hand signs, elemental practice/research, sparring, pe
 
 ## Local workspace if retained
 /workspace/scratch/9285b93d486c/dawn-current
-Browser harness: route-dev.html / route-dev.jsx (local only, not published).
+Browser harness: scripts/visual-review/index.html and fixture.jsx (development only, not linked from the app).
 Browser runtime: /tmp/dawn-visual-browser, playwright-core and @sparticuz/chromium, executable /tmp/chromium.
 Launch Vite inside the browser test process; standalone tool sessions did not persist reliably.
 Isolated build script: /tmp/dawn-route-build.mjs.

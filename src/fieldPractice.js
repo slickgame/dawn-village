@@ -1,3 +1,4 @@
+import {previewHandSigns,resolveHandSigns} from './handSignFieldPractice.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
 import {getJoninKnownTechniqueLabels, grantStudentTechniqueProgress} from './techniqueLearning.js';
@@ -20,21 +21,21 @@ export const affinityFor=(run,id)=>id==='player-jonin'?run.jonin?.affinity:entit
 const labels=(run,id)=>id==='player-jonin'?getJoninKnownTechniqueLabels(run.jonin):entity(run,id)?.visible?.techniques||[];
 const score=(run,id,label)=>proficiencyScoreForActor(id==='player-jonin'?{kind:'jonin',jonin:run.jonin,affinity:affinityFor(run,id)}:{kind:'genin',sourceStudent:entity(run,id),affinity:affinityFor(run,id)},label);
 export function fieldLearners(run,element=null){
- return (routeFieldState(run)?.actors||[]).filter(a=>a.hp>0&&entity(run,a.id)&&!entity(run,a.id)?.development?.injury&&(!element||affinityFor(run,a.id)===element)).map(a=>({...a,affinity:affinityFor(run,a.id),fatigue:Number(dev(run,a.id)?.fatigue||0),handSigns:Number(dev(run,a.id)?.handSignSpeed||50),nature:Number(dev(run,a.id)?.natureProficiencies?.[element]||0)}));
+ return (routeFieldState(run)?.actors||[]).filter(a=>a.hp>0&&entity(run,a.id)&&!dev(run,a.id)?.injury&&(!element||affinityFor(run,a.id)===element)).map(a=>({...a,affinity:affinityFor(run,a.id),fatigue:Number(dev(run,a.id)?.fatigue||0),handSigns:Number(dev(run,a.id)?.handSignSpeed||50),nature:Number(dev(run,a.id)?.natureProficiencies?.[element]||0)}));
 }
 export function practiceTechniques(run,id,element){return labels(run,id).filter(label=>techniqueByLabel(label)?.element===element).map(label=>({label,score:score(run,id,label)}));}
 export function previewFieldPractice(runInput,choice){
+ if(choice.mode==='hands')return previewHandSigns(runInput,choice);
  const run=ensureIntegratedRun(runInput),{mode,element,actorId,technique}=choice,b=FIELD_PRACTICE_BALANCE;
- const actor=fieldLearners(run,mode==='hands'?null:element).find(a=>a.id===actorId);
+ const actor=fieldLearners(run,element).find(a=>a.id===actorId);
  const fail=reason=>({ok:false,reason});
- if(!['hands','nature','known','learn'].includes(mode))return fail('Choose an exercise.');
- if(mode!=='hands'&&!ELEMENT_EXERCISES[element])return fail('Choose an element.');
+ if(!['nature','known','learn'].includes(mode))return fail('Choose an exercise.');
+ if(!ELEMENT_EXERCISES[element])return fail('Choose an element.');
  if(!actor)return fail('Choose an available deployed ninja with the required affinity.');
- const d=dev(run,actorId),chakra=mode==='hands'?0:b.chakra,fatigue=mode==='hands'?b.handFatigue:b.fatigue;
+ const d=dev(run,actorId),chakra=b.chakra,fatigue=b.fatigue;
  if(actor.chakra<chakra)return fail('Not enough chakra for this exercise.');
  if(actor.fatigue+fatigue>100)return fail('This ninja needs rest before practicing.');
  let label,before,after;
- if(mode==='hands'){label='Hand-sign speed';before=actor.handSigns;after=cap(before+b.handSigns);}
  if(mode==='nature'){label=element+' nature proficiency';before=actor.nature;after=cap(before+b.nature);}
  if(mode==='known'){
   if(!practiceTechniques(run,actorId,element).some(t=>t.label===technique))return fail('Choose a compatible known jutsu.');
@@ -53,13 +54,10 @@ export function previewFieldPractice(runInput,choice){
  return {ok:true,actorId,name:actor.name,label,before,after,chakra,fatigue,chakraBefore:actor.chakra,fatigueBefore:actor.fatigue,learning:mode==='learn',research:mode==='learn'&&!techniqueByLabel(ELEMENT_EXERCISES[element].technique)};
 }
 export function resolveFieldPractice(runInput,choice){
+ if(choice.mode==='hands')return resolveHandSigns(runInput,choice);
  const preview=previewFieldPractice(runInput,choice);if(!preview.ok)return {ok:false,run:runInput,reason:preview.reason};
  let run=structuredClone(ensureIntegratedRun(runInput));const {actorId,mode,element,technique}=choice,b=FIELD_PRACTICE_BALANCE,d=dev(run,actorId);
  d.fatigue=preview.fatigueBefore+preview.fatigue;
- if(mode==='hands'){
-  d.handSignSpeed=preview.after;d.handSignTrainingXp=Number(d.handSignTrainingXp||0)+(preview.after-preview.before);
-  if(actorId!=='player-jonin')d.proficiencies={...d.proficiencies,'Hand Signs':cap(Number(d.proficiencies?.['Hand Signs']||0)+preview.after-preview.before)};
- }
  if(mode==='nature')d.natureProficiencies={...d.natureProficiencies,[element]:preview.after};
  if(mode==='known')d.techniquePracticeXp={...d.techniquePracticeXp,[technique]:Number(d.techniquePracticeXp?.[technique]||0)+b.practiceXp};
  if(mode==='learn'){
@@ -74,7 +72,7 @@ export function resolveFieldPractice(runInput,choice){
   }
  }
  const s=routeFieldState(run),a=s.actors.find(a=>a.id===actorId);a.chakra-=preview.chakra;a.techniques=[...new Set([...(a.techniques||[]),...labels(run,actorId)])];
- const text=mode==='hands'?`${a.name} slows the difficult transitions and finishes the sequence more cleanly.`:mode==='nature'?`${a.name} repeats the exercise until the chakra flow becomes steadier.`:mode==='known'?`${a.name} practices ${technique}, improving the control of its release.`:`${a.name} experiments with ${ELEMENT_EXERCISES[element].technique}. Further practice is needed.`;
+ const text=mode==='nature'?`${a.name} repeats the exercise until the chakra flow becomes steadier.`:mode==='known'?`${a.name} practices ${technique}, improving the control of its release.`:`${a.name} experiments with ${ELEMENT_EXERCISES[element].technique}. Further practice is needed.`;
  const updated=dev(run,actorId);updated.history=[...(updated.history||[]),{type:'Field Practice',day:run.day,mission:run.missions.activeMission.title,text,development:preview.label,gain:preview.after-preview.before}];
- return {ok:true,run,outcome:{...preview,text}};
+ return {ok:true,run,outcome:{...preview,element,mode,text}};
 }

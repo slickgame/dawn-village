@@ -176,3 +176,55 @@ test('competitive personality and prior trust turn disagreement into rivalry ins
  const edge=Object.values(r.relationships.edges).find(e=>e.fromId===m.fromId&&e.towardId===m.towardId);edge.trust=60;
  const x=resolveRouteNode(r,{mode:'natural'},'1:0');assert.ok(x.ok);assert.ok(relationshipEdge(x.run,m.fromId,m.towardId).rivalry>edge.rivalry);assert.match((state(x.run).routeMap.outcome.text),/challenges/);
 });
+
+test('faster hand signs preview honest ranges and resolve deterministically, atomically and once',()=>{
+ for(let i=0;i<16;i++){
+  let r=fresh('push'+i);state(r).routeMap.nodes[0].event='hands';r=enterRouteNode(r,'1:0').run;
+  const c={mode:'hands',exercise:'push',actorId:r.squad[0].id},p=previewFieldPractice(r,c),before=JSON.stringify(r);
+  assert.ok(p.ok);assert.equal(p.afterMin-p.before,.5);assert.equal(p.after-p.before,3);assert.equal(p.fatigueMin,4);assert.equal(p.fatigue,6);
+  const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(JSON.stringify(r),before);
+  assert.deepEqual(resolveRouteNode(JSON.parse(before),c,'1:0'),x);
+  const o=state(x.run).routeMap.outcome;assert.ok(o.after>=p.afterMin&&o.after<=p.after);assert.ok(o.fatigue>=4&&o.fatigue<=6);
+  assert.equal(state(x.run).actors[0].chakra,state(r).actors[0].chakra);
+  assert.equal(resolveRouteNode(JSON.parse(JSON.stringify(x.run)),c,'1:0').ok,false);
+  const saved=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.equal(saved.squad[0].development.handSignSpeed,o.after);
+  assert.equal(fileCat(withdrawRoute(saved).run).run.squad[0].development.handSignSpeed,o.after);
+ }
+});
+test('paired hand signs use two distinct available participants, capped smaller gains, no chakra and saved outcome rows',()=>{
+ let r=fresh('pairhands');state(r).routeMap.nodes[0].event='hands';r=enterRouteNode(r,'1:0').run;
+ const c={mode:'hands',exercise:'pair',actorId:'player-jonin',partnerId:r.squad[0].id};r.jonin.handSignSpeed=99.75;
+ const p=previewFieldPractice(r,c);assert.ok(p.ok);assert.equal(p.participants.length,2);assert.equal(p.participants[0].after,100);assert.equal(p.participants[1].after-p.participants[1].before,.5);
+ assert.equal(previewFieldPractice(r,{...c,partnerId:c.actorId}).ok,false);
+ const old=JSON.stringify(r),x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(JSON.stringify(r),old);
+ for(const cost of p.participants){const d=cost.actorId==='player-jonin'?x.run.jonin:x.run.squad.find(s=>s.id===cost.actorId).development;assert.equal(d.handSignSpeed,cost.after);assert.equal(d.fatigue,cost.fatigueBefore+2);assert.equal(state(x.run).actors.find(a=>a.id===cost.actorId).chakra,cost.chakraBefore);}
+ assert.equal(state(x.run).routeMap.outcome.participants.length,2);assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
+ assert.deepEqual(resolveRouteNode(JSON.parse(old),c,'1:0'),x);
+ r.squad[0].development.fatigue=99;assert.equal(resolveRouteNode(r,c,'1:0').ok,false);
+ r.squad[0].development.fatigue=0;state(r).actors.find(a=>a.id===c.partnerId).hp=0;assert.equal(resolveRouteNode(r,c,'1:0').ok,false);
+ assert.equal(previewFieldPractice(r,{...c,exercise:'invalid'}).ok,false);
+});
+test('paired rapport is conditional, uses actual relationship changes and persists once',async()=>{
+ const {relationshipEdge,applyFieldRelationshipEvent}=await import('../src/relationships.js');
+ let changed=false,unchanged=false;
+ for(let i=0;i<20;i++){
+  let r=fresh('bond'+i);state(r).routeMap.nodes[0].event='hands';r=enterRouteNode(r,'1:0').run;
+  const c={mode:'hands',exercise:'pair',actorId:r.squad[0].id,partnerId:r.squad[1].id};
+  const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);const o=state(x.run).routeMap.outcome;
+  if(o.relationships.length){changed=true;assert.ok(relationshipEdge(x.run,c.actorId,c.partnerId).trust>=relationshipEdge(r,c.actorId,c.partnerId).trust);const filed=fileCat(withdrawRoute(x.run).run);assert.ok(filed.ok);assert.deepEqual(relationshipEdge(filed.run,c.actorId,c.partnerId).memories,relationshipEdge(x.run,c.actorId,c.partnerId).memories);}
+  else unchanged=true;
+  r=applyFieldRelationshipEvent(r,[{id:'tension',type:'field-disagreement',intensity:20,positive:false,fromId:c.actorId,towardId:c.partnerId}]);
+  const tense=resolveRouteNode(r,c,'1:0');assert.ok(tense.ok);assert.equal(state(tense.run).routeMap.outcome.relationships.length,0);assert.match(state(tense.run).routeMap.outcome.text,/tension/);
+ }
+ assert.ok(changed);assert.ok(unchanged);
+});
+
+test('hand-sign entry preserves an eligible low-fatigue pair and checks resources again at confirmation',()=>{
+ let r=fresh('tired-pair');r.jonin.fatigue=98;for(const s of r.squad)s.development.fatigue=98;
+ state(r).routeMap.nodes[0].event='hands';r=enterRouteNode(r,'1:0').run;
+ assert.equal(state(r).routeMap.nodes[0].event,'hands');
+ const c={mode:'hands',exercise:'pair',actorId:'player-jonin',partnerId:r.squad[0].id};assert.ok(previewFieldPractice(r,c).ok);
+ assert.equal(previewFieldPractice(r,{...c,exercise:'steady'}).ok,false);
+ r.jonin.fatigue=99;const before=JSON.stringify(r);assert.equal(resolveRouteNode(r,c,'1:0').ok,false);assert.equal(JSON.stringify(r),before);
+ r.jonin.fatigue=98;const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(x.run.jonin.fatigue,100);
+});
