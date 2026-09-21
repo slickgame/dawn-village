@@ -1,3 +1,4 @@
+import {deploymentSupplies, returnedSupplies} from './missionPacking.js';
 import {createMissionRoute} from './missionRoute.js';
 import {repeatContractId,grantFieldDrop,settleMissionRewards} from './missionRewards.js';
 import {newCatSearch,actCatSearch} from './catSearch.js';
@@ -18,7 +19,8 @@ export function deployCat(run,{branching=false}={}){
  const m=run.missions?.activeMission;if(m?.engine!==CAT_TYPE)return {ok:false,run,reason:'No cat recovery accepted.'};if(m.cat)return {ok:true,run};
  const b=createCombat(run),actors=b.combatants.filter(a=>a.side==='ally').map(a=>({id:a.id,name:a.name,hp:a.hp,maxHp:a.maxHp,chakra:a.chakra,maxChakra:a.maxChakra,stats:a.stats,supplies:{...a.supplies},techniques:a.actions.map(x=>x.label),fieldSkills:a.id==='player-jonin'?run.jonin?.fieldSkills||{}:skillProfile(run.squad.find(s=>s.id===a.id),run.seed)}));
  if(!actors.some(a=>a.id!=='player-jonin'&&a.hp>0))return {ok:false,run,reason:'Select an available student first.'};
- return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,status:'deployed',cat:{searchPlan:newCatSearch(m.id),mutation:m.variant==='relocation'||catMutationFor(m.id),stage:branching?'route':'search',...(branching?{routeMap:createMissionRoute(m.id)}:{}),step:0,minutes:0,actors,inventory:{...b.inventory},log:[],gains:{},used:[],recovered:false,damaged:false}}}}};
+ const packed=deploymentSupplies(run,actors,b.inventory);if(!packed.ok)return {...packed,run};
+ return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,status:'deployed',cat:{searchPlan:newCatSearch(m.id),mutation:m.variant==='relocation'||catMutationFor(m.id),stage:branching?'route':'search',...(branching?{routeMap:createMissionRoute(m.id)}:{}),step:0,minutes:0,actors,inventory:packed.inventory,...(packed.villageReserve?{villageReserve:packed.villageReserve,departurePacks:packed.departurePacks}:{}),log:[],gains:{},used:[],recovered:false,damaged:false}}}}};
 }
 export const catKey=s=>`${s.stage}:${s.step}`;
 export function catChoices(run){
@@ -76,7 +78,7 @@ function fileCatBase(run){const m=run.missions?.activeMission;if(m?.engine!==CAT
  const report={...catReport(run),finalized:true,completedDay:Number(run.day||1)+1};
  run=report.relationshipHooks.length?applyMissionRelationshipReport(run,report):run;
  const squad=(run.squad||[]).map(s=>{const a=report.actors.find(a=>a.id===s.id);return a?{...s,fieldSkills:addPractice(a.fieldSkills,report.gains[s.id]),development:{...s.development,fatigue:Math.min(100,Number(s.development?.fatigue||0)+2),history:[...(s.development?.history||[]),{type:'Mission',day:report.completedDay,mission:report.title,outcome:report.outcome}]}}:s;});
- return {ok:true,run:{...run,squad,worldLeads:report.contaminationLead?{...run.worldLeads,[report.contaminationLead.id]:{...report.contaminationLead,missionId:report.missionId,reportedDay:report.completedDay}}:run.worldLeads,fieldInventory:{...run.fieldInventory,items:{...report.inventory}},day:report.completedDay,collectedScrolls:[...(run.collectedScrolls||[]),...report.foundScrolls],ryo:Number(run.ryo||0)+report.reward.squad+report.foundRyo,villageTreasury:Number(run.villageTreasury||0)+report.reward.dawn,lastMissionReport:report,missions:{...run.missions,activeMission:null,history:[...(run.missions.history||[]),report]}}};
+ return {ok:true,run:{...run,squad,worldLeads:report.contaminationLead?{...run.worldLeads,[report.contaminationLead.id]:{...report.contaminationLead,missionId:report.missionId,reportedDay:report.completedDay}}:run.worldLeads,fieldInventory:{...run.fieldInventory,items:returnedSupplies(m.cat,report.inventory)},day:report.completedDay,collectedScrolls:[...(run.collectedScrolls||[]),...report.foundScrolls],ryo:Number(run.ryo||0)+report.reward.squad+report.foundRyo,villageTreasury:Number(run.villageTreasury||0)+report.reward.dawn,lastMissionReport:report,missions:{...run.missions,activeMission:null,history:[...(run.missions.history||[]),report]}}};
 }
 
 export function fileCat(...args){const result=fileCatBase(...args);if(!result.ok)return result;const run=settleMissionRewards(result.run);return {...result,run,...(result.report?{report:run.lastMissionReport}:{})};}
