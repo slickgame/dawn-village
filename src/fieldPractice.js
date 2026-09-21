@@ -1,3 +1,4 @@
+import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
 import {getJoninKnownTechniqueLabels, grantStudentTechniqueProgress} from './techniqueLearning.js';
 import {techniqueByLabel} from './techniques.js';
@@ -19,7 +20,7 @@ export const affinityFor=(run,id)=>id==='player-jonin'?run.jonin?.affinity:entit
 const labels=(run,id)=>id==='player-jonin'?getJoninKnownTechniqueLabels(run.jonin):entity(run,id)?.visible?.techniques||[];
 const score=(run,id,label)=>proficiencyScoreForActor(id==='player-jonin'?{kind:'jonin',jonin:run.jonin,affinity:affinityFor(run,id)}:{kind:'genin',sourceStudent:entity(run,id),affinity:affinityFor(run,id)},label);
 export function fieldLearners(run,element=null){
- return (run.missions?.activeMission?.cat?.actors||[]).filter(a=>a.hp>0&&entity(run,a.id)&&!entity(run,a.id)?.development?.injury&&(!element||affinityFor(run,a.id)===element)).map(a=>({...a,affinity:affinityFor(run,a.id),fatigue:Number(dev(run,a.id)?.fatigue||0),handSigns:Number(dev(run,a.id)?.handSignSpeed||50),nature:Number(dev(run,a.id)?.natureProficiencies?.[element]||0)}));
+ return (routeFieldState(run)?.actors||[]).filter(a=>a.hp>0&&entity(run,a.id)&&!entity(run,a.id)?.development?.injury&&(!element||affinityFor(run,a.id)===element)).map(a=>({...a,affinity:affinityFor(run,a.id),fatigue:Number(dev(run,a.id)?.fatigue||0),handSigns:Number(dev(run,a.id)?.handSignSpeed||50),nature:Number(dev(run,a.id)?.natureProficiencies?.[element]||0)}));
 }
 export function practiceTechniques(run,id,element){return labels(run,id).filter(label=>techniqueByLabel(label)?.element===element).map(label=>({label,score:score(run,id,label)}));}
 export function previewFieldPractice(runInput,choice){
@@ -72,7 +73,7 @@ export function resolveFieldPractice(runInput,choice){
    if(preview.after===100&&actorId==='player-jonin')run.jonin.knownTechniques=[...new Set([...labels(run,actorId),target])];
   }
  }
- const s=run.missions.activeMission.cat,a=s.actors.find(a=>a.id===actorId);a.chakra-=preview.chakra;a.techniques=[...new Set([...a.techniques,...labels(run,actorId)])];
+ const s=routeFieldState(run),a=s.actors.find(a=>a.id===actorId);a.chakra-=preview.chakra;a.techniques=[...new Set([...(a.techniques||[]),...labels(run,actorId)])];
  const text=mode==='hands'?`${a.name} slows the difficult transitions and finishes the sequence more cleanly.`:mode==='nature'?`${a.name} repeats the exercise until the chakra flow becomes steadier.`:mode==='known'?`${a.name} practices ${technique}, improving the control of its release.`:`${a.name} experiments with ${ELEMENT_EXERCISES[element].technique}. Further practice is needed.`;
  const updated=dev(run,actorId);updated.history=[...(updated.history||[]),{type:'Field Practice',day:run.day,mission:run.missions.activeMission.title,text,development:preview.label,gain:preview.after-preview.before}];
  return {ok:true,run,outcome:{...preview,text}};

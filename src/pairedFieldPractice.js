@@ -1,3 +1,4 @@
+import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
 import {fieldLearners,affinityFor} from './fieldPractice.js';
 import {getJoninKnownTechniqueLabels,grantStudentTechniqueProgress} from './techniqueLearning.js';
@@ -61,8 +62,8 @@ export function resolvePairedPractice(input,c){
   }else d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};
  }
  for(const cost of preview.costs){
-  const d=development(run,cost.id),actor=run.missions.activeMission.cat.actors.find(a=>a.id===cost.id);
-  d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;actor.techniques=[...new Set([...actor.techniques,...known(run,cost.id)])];
+  const d=development(run,cost.id),actor=routeFieldState(run).actors.find(a=>a.id===cost.id);
+  d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;actor.techniques=[...new Set([...(actor.techniques||[]),...known(run,cost.id)])];
   d.history=[...(d.history||[]),{type:'Field Practice',day:run.day,text:preview.text,changes:preview.changes.filter(x=>x.id===cost.id)}];
  }
  return {ok:true,run,outcome:{text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};

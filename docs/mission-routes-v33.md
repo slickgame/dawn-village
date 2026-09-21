@@ -28,3 +28,10 @@ New routes now include A Friendly Bout and Show Me How You Do That. Existing sto
 - Unknown techniques gain up to 10 learning progress; shared techniques gain 3 practice XP. Completed learning updates both the student and the deployed actor's techniques. Participant histories record the lesson.
 - Blank slots open a searchable eligible roster. Unavailable paired nodes provide recovery instead. No automatic relationship bonus, personality override, harder sparring or 5% discovery roll is added yet; those need the agreed event rules and D-rank pool.
 - 29 focused tests and the isolated route production build pass after this follow-up. Full-game and browser visual checks retain the limitations above.
+
+## Herb route follow-up
+New herb deployments now use twelve stages with the shared practice, paired lessons, recovery and supply systems. Stage six guarantees the existing three survey opportunities. Findings and investigator progression survive the remaining stages; Nao appears only at stage twelve. The finale retains chart identification, root-preserving harvest, sharing, giving, safe threat withdrawal and explicitly confirmed combat. Existing Nao retirement checks remain in force. Older deployed herb saves keep their old stages.
+
+Herb route supplies use a gathering shelter rather than cat scenery or text. Journal entries remain strings for herb reports; the cat journal format is preserved. The shared state accessor does not copy one mission into the other's save slot. New herb UI shows stages instead of legacy minutes. Current deployment still uses the existing routine D / Nao C encounter logic; this does not add unfinished B/A/S enemies.
+
+Validation: 40 focused route, herb, cat-search, mutant-cat and Nao tests passed, plus the isolated route production build. Browser visual and complete game build verification remain pending as described above. Next: personality-aware relationship events, then expanded loot choices and reward pools.

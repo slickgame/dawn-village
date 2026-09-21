@@ -1,3 +1,5 @@
+import {actHerb,herbKey} from './herbMission.js';
+import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {pairedChoices,resolvePairedPractice} from './pairedFieldPractice.js';
 import {rngFromSeed} from './generator.js';
 import {resolveFieldPractice,fieldLearners,ELEMENT_EXERCISES,previewFieldPractice,practiceTechniques} from './fieldPractice.js';
@@ -5,16 +7,17 @@ import {actCatSearch} from './catSearch.js';
 import {grantFieldDrop} from './missionRewards.js';
 
 export const ROUTE_STAGES=12;
-export const ROUTE_EVENTS={spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'Show Me How You Do That',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
+export const ROUTE_EVENTS={herbSurvey:{title:'Silver Veins Beneath the Leaves',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'Show Me How You Do That',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
 const pool=['hands','element','rest','supplies','spar','teach'];
-export function createMissionRoute(id){
+export function createMissionRoute(id,kind='cat'){
  const rng=rngFromSeed(id+':route-v33'),nodes=[];
  for(let stage=1;stage<=12;stage++){
   const count=stage===6||stage===12?1:3,offset=Math.floor(rng()*pool.length);
   for(let lane=0;lane<count;lane++)nodes.push({id:`${stage}:${lane}`,stage,lane,event:stage===6?'midpoint':stage===12?'finale':pool[(offset+lane)%pool.length],next:[]});
  }
  for(const n of nodes)n.next=nodes.filter(x=>x.stage===n.stage+1&&(x.stage===6||x.stage===12||n.stage===6||Math.abs(n.lane-x.lane)<=1)).map(x=>x.id);
- return {version:33,nodes,visited:[],active:null,outcome:null};
+ if(kind==='herb')for(const n of nodes)n.event=({midpoint:'herbSurvey',finale:'herbFinale',supplies:'herbSupplies'})[n.event]||n.event;
+ return {version:33,kind,nodes,visited:[],active:null,outcome:null};
 }
 export function routeStatus(route,node){
  if(route.visited.includes(node.id))return node.id===route.visited.at(-1)?'You are here':'Completed';
@@ -25,23 +28,24 @@ export function routeStatus(route,node){
  return !previous||previous.next.includes(node.id)?'Reachable':'Unreachable';
 }
 const bad=(run,reason)=>({ok:false,run,reason});
-const routeOf=run=>run.missions?.activeMission?.cat?.routeMap;
+const routeOf=run=>routeFieldState(run)?.routeMap;
 export function enterRouteNode(run,id){
  const route=routeOf(run),node=route?.nodes.find(n=>n.id===id);
  if(!node||route.active||route.outcome||routeStatus(route,node)!=='Reachable')return bad(run,'Choose a reachable node on the next stage.');
- const next=structuredClone(run),s=next.missions.activeMission.cat;s.routeMap.active=id;
+ const next=structuredClone(run),s=routeFieldState(next);s.routeMap.active=id;
  const entered=s.routeMap.nodes.find(n=>n.id===id);
  if(node.event==='hands'&&!fieldLearners(run).some(a=>previewFieldPractice(run,{mode:'hands',actorId:a.id}).ok)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
  if(['spar','teach'].includes(node.event)&&!pairedChoices(run,node.event).length){entered.event='rest';entered.adapted=true;}
  if(node.event==='finale')s.stage='deduction';
+ if(node.event==='herbFinale'){s.stage='survey';return actHerb(next,'finish',null,herbKey(s));}
  return {ok:true,run:next};
 }
 export function availableRouteElement(run){return Object.keys(ELEMENT_EXERCISES).filter(element=>fieldLearners(run,element).some(a=>['nature','learn'].some(mode=>previewFieldPractice(run,{mode,element,actorId:a.id}).ok)||practiceTechniques(run,a.id,element).some(t=>previewFieldPractice(run,{mode:'known',element,actorId:a.id,technique:t.label}).ok)));}
-function finish(run,outcome){const s=run.missions.activeMission.cat,r=s.routeMap;r.visited.push(r.active);r.active=null;r.outcome=outcome;s.step++;s.log.push({text:outcome.text,routeStage:r.visited.length});return {ok:true,run};}
+function finish(run,outcome){const s=routeFieldState(run),r=s.routeMap;r.visited.push(r.active);r.active=null;r.outcome=outcome;s.step++;routeLog(run,s,outcome.text);return {ok:true,run};}
 export function resolveRouteNode(run,choice,expectedNode){
  const r=routeOf(run),node=r?.nodes.find(n=>n.id===r.active);
- if(!node||r.active!==expectedNode||r.outcome||node.event==='finale')return bad(run,'This route decision has already changed.');
- if(choice.mode==='skip'&&node.event!=='midpoint')return finish(structuredClone(run),{text:'The squad continues without practicing or gathering supplies.'});
+ if(!node||r.active!==expectedNode||r.outcome||['finale','herbFinale'].includes(node.event))return bad(run,'This route decision has already changed.');
+ if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event))return finish(structuredClone(run),{text:'The squad continues without practicing or gathering supplies.'});
  if(['spar','teach'].includes(node.event)){
   if(choice.mode!==node.event)return bad(run,'Choose the paired exercise offered here.');
   const result=resolvePairedPractice(run,choice);return result.ok?finish(result.run,result.outcome):result;
@@ -50,17 +54,26 @@ export function resolveRouteNode(run,choice,expectedNode){
   if(node.event==='hands'?choice.mode!=='hands':!['nature','known','learn'].includes(choice.mode))return bad(run,'Choose an exercise offered here.');
   const result=resolveFieldPractice(run,choice);return result.ok?finish(result.run,result.outcome):result;
  }
+ if(node.event==='herbSurvey'){
+  if(choice.mode==='leave')return finish(structuredClone(run),{text:'The squad packs the clinic chart and records its findings. The final patch can still be verified before cutting the leaves.'});
+  if(!['leaves','soil','tracks'].includes(choice.mode))return bad(run,'Choose a survey activity.');
+  const input=structuredClone(run),s=routeFieldState(input);s.stage='survey';const minutes=s.minutes;
+  const result=actHerb(input,choice.mode,choice.actorId,herbKey(s));if(!result.ok)return result;
+  const updated=routeFieldState(result.run);updated.stage='route';updated.minutes=minutes;updated.threatRevealed=false;
+  if(updated.log.at(-1)?.includes('A woman steps between'))updated.log[updated.log.length-1]=updated.log.at(-1).split(' A woman steps between')[0];
+  updated.routeMap.investigation=updated.log.at(-1);return result;
+ }
  if(node.event==='midpoint'){
-  const s=run.missions.activeMission.cat;
-  if(choice.mode==='leave'){const next=structuredClone(run);next.missions.activeMission.cat.fish=true;return finish(next,{text:'The shopkeeper lends the squad a little fish and describes the cat’s feeding call. The recorded clues remain available for the final search.'});}
+  const s=routeFieldState(run);
+  if(choice.mode==='leave'){const next=structuredClone(run);routeFieldState(next).fish=true;return finish(next,{text:'The shopkeeper lends the squad a little fish and describes the cat’s feeding call. The recorded clues remain available for the final search.'});}
   if(!['witness','prints','survey'].includes(choice.mode))return bad(run,'Choose an investigation.');
-  const input=structuredClone(run);input.missions.activeMission.cat.stage='search';
+  const input=structuredClone(run);routeFieldState(input).stage='search';
   const x=actCatSearch(input,choice.mode,choice.actorId,`search:${s.step}`);if(!x.ok)return bad(run,x.reason);
-  const result=x.run.missions.activeMission.cat;result.stage='route';result.minutes=s.minutes;
+  const result=routeFieldState(x.run);result.stage='route';result.minutes=s.minutes;
   result.routeMap.investigation=result.log.slice(s.log.length).map(e=>e.text).join(' ');
   return {ok:true,run:x.run};
  }
- const next=structuredClone(run),s=next.missions.activeMission.cat;
+ const next=structuredClone(run),s=routeFieldState(next);
  if(node.event==='rest'){
   const rows=[];for(const a of s.actors.filter(a=>a.hp>0)){
    const d=a.id==='player-jonin'?next.jonin:next.squad.find(n=>n.id===a.id)?.development;
@@ -70,15 +83,15 @@ export function resolveRouteNode(run,choice,expectedNode){
   }
   return finish(next,{text:'The squad rests in the shade, checks their supplies and gets ready to move on.',rows});
  }
- if(node.event==='supplies'){
+ if(['supplies','herbSupplies'].includes(node.event)){
   const finder=fieldLearners(next).find(a=>a.id===choice.actorId);if(!finder)return bad(run,'Choose an available ninja to search.');
-  const updated=grantFieldDrop(s,next.missions.activeMission.id,'route:'+node.id);next.missions.activeMission.cat=updated;
-  const drop=updated.loot.at(-1);return finish(next,{text:drop.rarity==='None'?`${finder.name} checks beneath the old target. The useful supplies have already been collected.`:`${finder.name} finds ${drop.label} beneath the old target. Added to carried supplies.`,drop});
+  const updated=grantFieldDrop(s,next.missions.activeMission.id,'route:'+node.id);next.missions.activeMission[routeFieldKey(next)]=updated;
+  const drop=updated.loot.at(-1),place=node.event==='herbSupplies'?'inside the gathering shelter':'beneath the old target';return finish(next,{text:drop.rarity==='None'?`${finder.name} checks ${place}. The useful supplies have already been collected.`:`${finder.name} finds ${drop.label} ${place}. Added to carried supplies.`,drop});
  }
  return bad(run,'Unknown route event.');
 }
-export function dismissRouteOutcome(run){const r=routeOf(run);if(!r?.outcome)return bad(run,'No outcome to dismiss.');const next=structuredClone(run);next.missions.activeMission.cat.routeMap.outcome=null;return {ok:true,run:next};}
+export function dismissRouteOutcome(run){const r=routeOf(run);if(!r?.outcome)return bad(run,'No outcome to dismiss.');const next=structuredClone(run);routeFieldState(next).routeMap.outcome=null;return {ok:true,run:next};}
 export function withdrawRoute(run){
- const r=routeOf(run);if(!r||run.missions.activeMission.cat.stage!=='route')return bad(run,'This mission is no longer on the route.');
- const next=structuredClone(run),s=next.missions.activeMission.cat;s.stage='return';s.withdrawn=true;s.step++;s.log.push({text:'The squad withdraws from the route. Earned progress and carried finds are retained; no completion pay is claimed.'});return {ok:true,run:next};
+ const r=routeOf(run);if(!r||routeFieldState(run).stage!=='route')return bad(run,'This mission is no longer on the route.');
+ const next=structuredClone(run),s=routeFieldState(next);s.stage='return';s.withdrawn=true;s.aborted=true;s.resolution='abort';s.step++;routeLog(next,s,'The squad withdraws from the route. Earned progress and carried finds are retained; no completion pay is claimed.');return {ok:true,run:next};
 }

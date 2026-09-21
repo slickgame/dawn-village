@@ -108,3 +108,45 @@ test('qualified peer can finish instruction, unqualified or undeployed teachers 
 test('unavailable teaching changes to recovery without changing older saved routes',()=>{
  let r=fresh('no-teacher');r.jonin.knownTechniques=['Straight Punch'];for(const s of r.squad)s.visible.techniques=['Straight Punch'];state(r).routeMap.nodes[0].event='teach';const old=JSON.stringify(r);const x=enterRouteNode(r,'1:0');assert.ok(x.ok);assert.equal(state(x.run).routeMap.nodes[0].event,'rest');assert.equal(JSON.stringify(r),old);
 });
+
+import {acceptHerb,deployHerb,actHerb,herbKey,herbReport,fileHerb,applyHerbCombatResult} from '../src/herbMission.js';
+const hs=r=>r.missions.activeMission.herb;
+function herbRun(rank='D'){
+ const base=ensureMissionState(ensureIntegratedRun({seed:'herb-route',day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad('herb-route')}));
+ const r=deployHerb(acceptHerb(base).run,{branching:true}).run;hs(r).rank=rank;return r;
+}
+function herbEnter(r){const route=hs(r).routeMap,n=route.nodes.find(n=>routeStatus(route,n)==='Reachable');const x=enterRouteNode(r,n.id);assert.ok(x.ok,x.reason);return x.run;}
+function herbSkip(r){r=herbEnter(r);const x=resolveRouteNode(r,{mode:'skip'},hs(r).routeMap.active);assert.ok(x.ok,x.reason);return dismissRouteOutcome(x.run).run;}
+function herbMid(r){for(let i=0;i<5;i++)r=herbSkip(r);return herbEnter(r);}
+function herbFinal(r){for(let i=0;i<5;i++)r=herbSkip(r);return herbEnter(r);}
+const herbAct=(r,id)=>{const x=actHerb(r,id,null,herbKey(hs(r)));assert.ok(x.ok,x.reason);return x.run;};
+test('herb route enforces twelve stages, midpoint survey and an ordinary verified harvest',()=>{
+ let r=herbMid(herbRun());assert.equal(hs(r).routeMap.nodes.find(n=>n.id==='6:0').event,'herbSurvey');
+ assert.equal(enterRouteNode(r,'12:0').ok,false);
+ const id=r.squad[0].id,x=resolveRouteNode(r,{mode:'leaves',actorId:id},'6:0');assert.ok(x.ok);r=x.run;
+ assert.equal(hs(r).stage,'route');assert.equal(hs(r).minutes,0);assert.equal(resolveRouteNode(r,{mode:'leaves',actorId:id},'6:0').ok,false);
+ r=dismissRouteOutcome(resolveRouteNode(r,{mode:'leave'},'6:0').run).run;r=herbFinal(JSON.parse(JSON.stringify(r)));
+ assert.equal(hs(r).stage,'harvest');if(!hs(r).identified)r=herbAct(r,'chart');r=herbAct(r,'pluck');
+ assert.equal(herbReport(r).routeMap.visited.length,12);const filed=fileHerb(r);assert.ok(filed.ok);assert.equal(filed.run.lastMissionReport.leaves,4);assert.equal(fileHerb(filed.run).ok,false);
+});
+test('herb Nao threat stays at finale; sharing preserves quantities and story memory',()=>{
+ let r=herbMid(herbRun('C'));
+ for(const mode of ['leaves','soil','tracks']){const x=resolveRouteNode(r,{mode,actorId:r.squad[0].id},'6:0');assert.ok(x.ok);r=x.run;assert.equal(hs(r).stage,'route');assert.equal(hs(r).threatRevealed,false);}
+ r=dismissRouteOutcome(resolveRouteNode(r,{mode:'leave'},'6:0').run).run;r=herbFinal(r);
+ assert.equal(hs(r).stage,'claimant');assert.equal(hs(r).threatRevealed,true);r=herbAct(herbAct(r,'listen'),'share');
+ const filed=fileHerb(r).run;assert.equal(filed.lastMissionReport.leaves,2);assert.equal(filed.lastMissionReport.naoLeaves,2);assert.equal(filed.missionContacts.nao.helped,true);assert.equal(filed.lastMissionReport.routeMap.visited.length,12);
+});
+test('herb practice, finds and string journal survive withdrawal without a cat save slot',()=>{
+ let r=herbRun();hs(r).routeMap.nodes[0].event='hands';r=herbEnter(r);const id=r.squad[0].id,before=r.squad[0].development.handSignSpeed;
+ const x=resolveRouteNode(r,{mode:'hands',actorId:id},'1:0');assert.ok(x.ok);r=dismissRouteOutcome(x.run).run;
+ hs(r).routeMap.nodes.find(n=>n.id==='2:0').event='herbSupplies';r=herbEnter(r);r=resolveRouteNode(r,{mode:'search',actorId:id},'2:0').run;
+ assert.ok(hs(r).log.every(t=>typeof t==='string'));assert.equal(r.missions.activeMission.cat,undefined);
+ const filed=fileHerb(withdrawRoute(r).run).run;assert.equal(filed.squad[0].development.handSignSpeed,before+1);assert.equal(filed.lastMissionReport.outcome,'Withdrawn');assert.equal(filed.lastMissionReport.reward.gross,0);assert.ok(filed.lastMissionReport.loot.length);
+});
+test('herb finale combat retains practice costs and settled Nao stays out of new deployments',()=>{
+ let r=herbRun('C');hs(r).actors[0].chakra-=6;const chakra=hs(r).actors[0].chakra;
+ r=herbMid(r);r=dismissRouteOutcome(resolveRouteNode(r,{mode:'leave'},'6:0').run).run;r=herbFinal(r);
+ r=herbAct(herbAct(herbAct(r,'listen'),'fight'),'engage');const m=r.missions.activeMission;assert.equal(m.resources.allies[hs(r).actors[0].id].chakra,chakra);
+ r=applyHerbCombatResult(r,{missionId:m.id,missionEncounterId:m.encounterState.spec.id,winner:'enemy',endingState:{allies:hs(r).actors,inventory:hs(r).inventory}});assert.equal(hs(r).stage,'return');assert.equal(herbReport(r).routeMap.visited.length,12);
+ const base=fileHerb(r).run;base.missionContacts.nao={residence:'Dawn',brotherResidence:'Dawn',brotherHealed:true,encounterRetired:true};const next=deployHerb(acceptHerb(base).run,{branching:true}).run;assert.equal(hs(next).rank,'D');
+});
