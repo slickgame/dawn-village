@@ -9,3 +9,5 @@ docs/visual-review-v34/*.webp -filter -diff -merge -text
 docs/visual-review-v35/*.webp -filter -diff -merge -text
 public/images/ui/hand_signs_approved.png -filter -diff -merge -text
 docs/visual-review-v36/*.webp -filter -diff -merge -text
+
+docs/visual-review-v37/*.webp -filter -diff -merge -text

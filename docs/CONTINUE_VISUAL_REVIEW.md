@@ -1,6 +1,6 @@
 # Dawn Village continuation handoff
 
-Current work: continue the approved concept-art review, then finish the remaining practice choices before loot/chest/key expansion.
+Current work: define eligible breakthrough rules before loot/chest/key expansion; continue concept comparisons with each new screen.
 
 ## Repository
 - slickgame/dawn-village
@@ -18,6 +18,8 @@ Current work: continue the approved concept-art review, then finish the remainin
 
 7. Full-game review now runs with original Git LFS artwork in GitHub Actions. The complete app builds; normal localStorage reload, real selected portraits, costs, route/hub return and visible squad HUD are checked. Corrected the hand-sign image tracking rule, inherited heading/progress colours, duplicate mission header and clipped HUD.
 
+8. Friendly Bout now has technical, harder and qualified Jōnin-coached choices. Harder practice previews honest capped ranges and a disclosed small HP risk. Coaching uses Coach/Learner slots and checks qualification. Conditional rivalry/rapport records real changes and preserves tension. All 38 focused checks, the full-game build and technical/harder/coached browser flows pass with original portraits. Previews and outcomes were visually compared on desktop/mobile. Numerical calibration remains provisional; breakthrough rewards are still deferred. See [Friendly Bout review](friendly-bout-review.md).
+
 Latest full-game evidence: [full-game-visual-review.md](full-game-visual-review.md).
 
 Latest paired-screen evidence: [paired-practice-visual-review.md](paired-practice-visual-review.md).
@@ -25,7 +27,7 @@ Latest paired-screen evidence: [paired-practice-visual-review.md](paired-practic
 See [field-practice-visual-review.md](field-practice-visual-review.md) for exact provisional balance, source references, screenshots, validation and limitations. Reproducible fixture: `scripts/visual-review/`.
 
 ## Next
-1. Finish the remaining Friendly Bout choices: harder sparring, qualified Jōnin coaching, and justified rivalry/rapport. Preserve disclosed costs/risks and existing persistent gains. Exact breakthrough technique pool and thresholds remain deferred in the Drive plan; do not treat example technique names as finalized moves.
+1. Define the eligible D-rank breakthrough pool and prerequisites against existing combat definitions. The planned 5% opportunity is not yet enabled. Exact pool and thresholds remain deferred in the Drive plan; do not treat example technique names as finalized moves. Then compare any new discovery presentation against the approved outcome art.
 2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
 3. Then develop loot, chests and keys. Matching rules, key consumption, tier contents and other deferred rules still need a concrete design before implementation.
 4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.

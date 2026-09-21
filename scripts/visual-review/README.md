@@ -29,3 +29,7 @@ node scripts/visual-review/check-full-game.mjs
 ```
 
 The full-game runner uses a fresh browser context and a generated mission save. It opens the actual `src/main.jsx` app, resolves practice through the normal UI, checks loaded roster portraits and live fatigue meters, reloads the normal localStorage save, and returns to the route and hub. It writes screenshots and a machine-readable result under `docs/visual-review-v36/`. It does not read or overwrite a player's browser save. The artwork report differentiates missing files, unexpanded LFS pointers and invalid image signatures. The Actions artifact contains review evidence for 14 days; reviewed captures are committed separately for durable comparison.
+
+### Friendly Bout variants
+
+The full-game runner also accepts `SPAR_EXERCISE=hard` and `SPAR_EXERCISE=coached`. Both run in CI and write separate evidence under `docs/visual-review-v37/`. They check real portraits, fatigue/HP costs, normal reload, route/hub return, and preview actions plus the outcome HUD at desktop/tablet/phone widths. Generated names and saves are test fixtures.
