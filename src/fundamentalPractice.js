@@ -103,6 +103,7 @@ export function resolveFundamental(input,c){
   run.missions.activeMission[routeFieldKey(run)]=reconcileCarriedSupplies(state);state=routeFieldState(run);
   text=`${helper.name} cleans and dresses ${patient.name}’s wound. The dressing holds snugly, and the squad packs away the remaining supplies.`;
  }
+ if(p.milestone)text+=' '+p.milestone.text;
  for(const cost of p.costs){const d=dev(run,cost.id),actor=state.actors.find(a=>a.id===cost.id);d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;if(cost.role!=='Patient')d.history=[...(d.history||[]),{type:'Field Practice',day:run.day,mission:run.missions.activeMission.title,text,changes:p.changes.filter(x=>x.id===cost.id)}];}
  return {ok:true,run,outcome:{...p,text}};
 }

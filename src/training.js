@@ -163,7 +163,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier) {
       if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = currentAssessment(hidden.attributes[key]);
     });
 
-    return { student: { ...student, hidden, visible }, gain };
+    return { student: { ...student, hidden, visible }, gain:activity.focus.reduce((n,k)=>n+hidden.attributes[k]-student.hidden.attributes[k],0) };
   }
 
   return { student, gain };

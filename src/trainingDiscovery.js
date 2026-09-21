@@ -300,7 +300,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier, target = null) 
       focusGains.push({ key, gain: activity.aptitude === 'growth' ? hidden.attributes[key]-current : Math.max(0,Math.min(gain,100-current)) });
     }
 
-    return { student: { ...student, hidden, visible }, gain: rawGain, focusGains };
+    return { student: { ...student, hidden, visible }, gain: focusGains.reduce((n,x)=>n+x.gain,0), focusGains };
   }
 
   if (activity.aptitude === 'discipline' || activity.aptitude === 'proficiency') {
