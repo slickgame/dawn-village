@@ -71,3 +71,40 @@ test('depleted squad gets recovery instead of an unusable practice event',()=>{
  r=enter(r,'hands');const s=state(r),node=s.routeMap.nodes.find(n=>n.id===s.routeMap.active);assert.equal(node.event,'rest');assert.equal(node.adapted,true);
  const x=resolveRouteNode(r,{mode:'rest'},node.id);assert.ok(x.ok);assert.equal(x.run.squad[0].development.fatigue,95);
 });
+
+test('sparring applies both previews to real combat development once and survives withdrawal',async()=>{
+ const {previewPairedPractice}=await import('../src/pairedFieldPractice.js');
+ const {trainingCombatBonuses}=await import('../src/trainingIntegration.js');
+ let r=fresh('paired');state(r).routeMap.nodes[0].event='spar';r=enterRouteNode(r,'1:0').run;
+ const c={mode:'spar',actorId:r.squad[0].id,partnerId:r.squad[1].id},p=previewPairedPractice(r,c),before=JSON.stringify(r);
+ assert.ok(p.ok);assert.equal(previewPairedPractice(r,{...c,partnerId:c.actorId}).ok,false);
+ const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(JSON.stringify(r),before);
+ for(const change of p.changes){const s=x.run.squad.find(s=>s.id===change.id);assert.equal(s.development.proficiencies.Taijutsu,change.after);assert.equal(trainingCombatBonuses(s).disciplines.Taijutsu,2);}
+ assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
+ const saved=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.deepEqual(saved.squad[0].development.combatTrainingGains,x.run.squad[0].development.combatTrainingGains);
+ const filed=fileCat(withdrawRoute(saved).run);assert.ok(filed.ok);assert.equal(filed.run.squad[0].development.proficiencies.Taijutsu,p.changes[0].after);
+});
+test('Jonin teaching enforces affinity, control, costs and keeps learning distinct from known moves',async()=>{
+ const {previewPairedPractice}=await import('../src/pairedFieldPractice.js');
+ let r=fresh('teaching'),id=r.squad[0].id;r.jonin.knownTechniques=['Water Bullet'];r.squad[0].hidden.affinity='Water';r.squad[0].visible.techniques=[];
+ state(r).actors.find(a=>a.id===id).stats.Control=50;state(r).routeMap.nodes[0].event='teach';r=enterRouteNode(r,'1:0').run;
+ const c={mode:'teach',actorId:'player-jonin',partnerId:id,technique:'Water Bullet'};assert.ok(previewPairedPractice(r,c).ok);
+ const wrong=structuredClone(r);wrong.squad[0].hidden.affinity='Fire';assert.match(previewPairedPractice(wrong,c).reason,/Water affinity/);
+ const tired=structuredClone(r);tired.jonin.fatigue=99;assert.equal(previewPairedPractice(tired,c).ok,false);
+ assert.equal(previewPairedPractice(r,{...c,technique:'Mutant Cat Form: Swipe'}).ok,false);
+ const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(x.run.squad[0].development.techniqueProgress['Water Bullet'],10);assert.ok(!x.run.squad[0].visible.techniques.includes('Water Bullet'));
+ assert.equal(state(x.run).actors.find(a=>a.id===id).chakra,state(r).actors.find(a=>a.id===id).chakra-4);
+ assert.deepEqual(resolveRouteNode(JSON.parse(JSON.stringify(r)),c,'1:0'),x);assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
+});
+test('qualified peer can finish instruction, unqualified or undeployed teachers cannot',async()=>{
+ const {previewPairedPractice}=await import('../src/pairedFieldPractice.js');
+ let r=fresh('peer'),teacher=r.squad[0],learner=r.squad[1];teacher.visible.techniques=['Water Bullet'];teacher.hidden.affinity='Water';learner.hidden.affinity='Water';learner.visible.techniques=[];
+ state(r).actors.find(a=>a.id===learner.id).stats.Control=50;learner.development.techniqueProgress={'Water Bullet':95};
+ const c={mode:'teach',actorId:teacher.id,partnerId:learner.id,technique:'Water Bullet'};
+ assert.equal(previewPairedPractice(r,c).ok,false);teacher.development.techniquePracticeXp={'Water Bullet':1000};assert.ok(previewPairedPractice(r,c).ok);
+ state(r).routeMap.nodes[0].event='teach';r=enterRouteNode(r,'1:0').run;const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.ok(x.run.squad[1].visible.techniques.includes('Water Bullet'));assert.ok(state(x.run).actors.find(a=>a.id===learner.id).techniques.includes('Water Bullet'));
+ const absent=structuredClone(r);state(absent).actors=state(absent).actors.filter(a=>a.id!==teacher.id);assert.equal(previewPairedPractice(absent,c).ok,false);
+});
+test('unavailable teaching changes to recovery without changing older saved routes',()=>{
+ let r=fresh('no-teacher');r.jonin.knownTechniques=['Straight Punch'];for(const s of r.squad)s.visible.techniques=['Straight Punch'];state(r).routeMap.nodes[0].event='teach';const old=JSON.stringify(r);const x=enterRouteNode(r,'1:0');assert.ok(x.ok);assert.equal(state(x.run).routeMap.nodes[0].event,'rest');assert.equal(JSON.stringify(r),old);
+});

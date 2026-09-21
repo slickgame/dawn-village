@@ -1,11 +1,12 @@
+import {pairedChoices,resolvePairedPractice} from './pairedFieldPractice.js';
 import {rngFromSeed} from './generator.js';
 import {resolveFieldPractice,fieldLearners,ELEMENT_EXERCISES,previewFieldPractice,practiceTechniques} from './fieldPractice.js';
 import {actCatSearch} from './catSearch.js';
 import {grantFieldDrop} from './missionRewards.js';
 
 export const ROUTE_STAGES=12;
-export const ROUTE_EVENTS={hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
-const pool=['hands','element','rest','supplies'];
+export const ROUTE_EVENTS={spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'Show Me How You Do That',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
+const pool=['hands','element','rest','supplies','spar','teach'];
 export function createMissionRoute(id){
  const rng=rngFromSeed(id+':route-v33'),nodes=[];
  for(let stage=1;stage<=12;stage++){
@@ -31,6 +32,7 @@ export function enterRouteNode(run,id){
  const next=structuredClone(run),s=next.missions.activeMission.cat;s.routeMap.active=id;
  const entered=s.routeMap.nodes.find(n=>n.id===id);
  if(node.event==='hands'&&!fieldLearners(run).some(a=>previewFieldPractice(run,{mode:'hands',actorId:a.id}).ok)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
+ if(['spar','teach'].includes(node.event)&&!pairedChoices(run,node.event).length){entered.event='rest';entered.adapted=true;}
  if(node.event==='finale')s.stage='deduction';
  return {ok:true,run:next};
 }
@@ -40,6 +42,10 @@ export function resolveRouteNode(run,choice,expectedNode){
  const r=routeOf(run),node=r?.nodes.find(n=>n.id===r.active);
  if(!node||r.active!==expectedNode||r.outcome||node.event==='finale')return bad(run,'This route decision has already changed.');
  if(choice.mode==='skip'&&node.event!=='midpoint')return finish(structuredClone(run),{text:'The squad continues without practicing or gathering supplies.'});
+ if(['spar','teach'].includes(node.event)){
+  if(choice.mode!==node.event)return bad(run,'Choose the paired exercise offered here.');
+  const result=resolvePairedPractice(run,choice);return result.ok?finish(result.run,result.outcome):result;
+ }
  if(node.event==='hands'||node.event==='element'){
   if(node.event==='hands'?choice.mode!=='hands':!['nature','known','learn'].includes(choice.mode))return bad(run,'Choose an exercise offered here.');
   const result=resolveFieldPractice(run,choice);return result.ok?finish(result.run,result.outcome):result;

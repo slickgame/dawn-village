@@ -20,3 +20,11 @@ First playable integration of the approved branching-route design, based on chec
 25 focused route, cat-search, mutant-cat, and Nao tests passed. The isolated route preview production build passed. Browser visual verification was unavailable because the Chromium download failed. The complete game build could not be validated in the source-only workspace because existing imported LFS artwork was absent; no placeholder art was substituted.
 
 Run `npm run test:mission-routes` for the new regression suite. Begin a new cat mission to enter the twelve-stage flow.
+
+## Paired-practice follow-up
+New routes now include A Friendly Bout and Show Me How You Do That. Existing stored route graphs are retained.
+- Safe technical sparring selects two deployed students, previews up to +2 Taijutsu proficiency each and +4 fatigue each, and feeds the existing combat-training bonuses. No HP injury roll.
+- Teaching selects a qualified deployed peer or Jōnin and a distinct student. A conservative explicit transferable technique list excludes medical, bloodline and specialist techniques until their prerequisite model is ready. Teacher proficiency must reach 70%; shared-technique lessons require a more proficient teacher. Elemental lessons require the learner's matching nature and control 25. Both participants spend 4 chakra and gain 3 fatigue.
+- Unknown techniques gain up to 10 learning progress; shared techniques gain 3 practice XP. Completed learning updates both the student and the deployed actor's techniques. Participant histories record the lesson.
+- Blank slots open a searchable eligible roster. Unavailable paired nodes provide recovery instead. No automatic relationship bonus, personality override, harder sparring or 5% discovery roll is added yet; those need the agreed event rules and D-rank pool.
+- 29 focused tests and the isolated route production build pass after this follow-up. Full-game and browser visual checks retain the limitations above.

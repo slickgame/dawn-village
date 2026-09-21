@@ -1,0 +1,69 @@
+import {ensureIntegratedRun} from './trainingIntegration.js';
+import {fieldLearners,affinityFor} from './fieldPractice.js';
+import {getJoninKnownTechniqueLabels,grantStudentTechniqueProgress} from './techniqueLearning.js';
+import {proficiencyScoreForActor} from './jutsuProficiency.js';
+import {techniqueByLabel} from './techniques.js';
+
+// Conservative transferable pool until the full D-rank curriculum is approved.
+export const FIELD_LESSONS=['Projected Strike','Chakra Burst','Ember Shot','Cinder Veil','Water Bullet','Flowing Guard','Wind Cutter','Gale Step','Stone Spear','Earthen Guard','Spark Needle','Flash Step','False Sound','Distracting Image'];
+const student=(r,id)=>r.squad.find(s=>s.id===id);
+const development=(r,id)=>id==='player-jonin'?r.jonin:student(r,id)?.development;
+const known=(r,id)=>id==='player-jonin'?getJoninKnownTechniqueLabels(r.jonin):student(r,id)?.visible?.techniques||[];
+const score=(r,id,label)=>proficiencyScoreForActor(id==='player-jonin'?{kind:'jonin',jonin:r.jonin,affinity:affinityFor(r,id)}:{kind:'genin',sourceStudent:student(r,id),affinity:affinityFor(r,id)},label);
+export function previewPairedPractice(input,c){
+ const r=ensureIntegratedRun(input),members=fieldLearners(r),a=members.find(x=>x.id===c.actorId),b=members.find(x=>x.id===c.partnerId);
+ const fail=reason=>({ok:false,reason});
+ if(!['spar','teach'].includes(c.mode))return fail('Choose a paired exercise.');
+ if(!a||!b||a.id===b.id)return fail('Choose two different, available deployed ninjas.');
+ if(c.mode==='spar'&&(a.id==='player-jonin'||b.id==='player-jonin'))return fail('Choose two students for technical sparring. The Jōnin can teach a technique instead.');
+ if(c.mode==='teach'&&b.id==='player-jonin')return fail('Choose a student to receive instruction.');
+ const fatigue=c.mode==='spar'?4:3,chakra=c.mode==='spar'?0:4;
+ if([a,b].some(x=>x.fatigue+fatigue>100||x.chakra<chakra))return fail('Both participants need enough chakra and room for the fatigue cost.');
+ let changes=[];
+ if(c.mode==='spar'){
+  changes=[a,b].map(x=>{const before=Number(development(r,x.id).proficiencies?.Taijutsu||0);return {id:x.id,name:x.name,label:'Taijutsu proficiency',before,after:Math.min(100,before+2)};});
+  if(changes.every(x=>x.after===x.before))return fail('Both students have outgrown this basic exercise.');
+ }else{
+  const t=techniqueByLabel(c.technique);
+  if(!FIELD_LESSONS.includes(c.technique)||!t||!known(r,a.id).includes(c.technique))return fail('Choose a transferable technique the teacher knows.');
+  if(score(r,a.id,c.technique)<70)return fail('The teacher needs at least 70% proficiency in this technique.');
+  if(t.element&&affinityFor(r,b.id)!==t.element)return fail(`The learner needs ${t.element} affinity.`);
+  if(Number(b.stats?.Control||0)<25)return fail('The learner needs at least 25 chakra control.');
+  const shared=known(r,b.id).includes(c.technique);
+  if(shared&&score(r,a.id,c.technique)<=score(r,b.id,c.technique))return fail('Choose a teacher more proficient than the learner.');
+  const before=shared?score(r,b.id,c.technique):Number(development(r,b.id).techniqueProgress?.[c.technique]||0);
+  const copy=structuredClone(r),d=development(copy,b.id);d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};
+  const after=shared?score(copy,b.id,c.technique):Math.min(100,before+10);
+  if(after<=before)return fail('No further progress is available from this lesson.');
+  changes=[{id:b.id,name:b.name,label:c.technique+(shared?' proficiency':' learning'),before,after,learning:!shared}];
+ }
+ return {ok:true,changes,costs:[a,b].map(x=>({id:x.id,name:x.name,chakraBefore:x.chakra,chakra,fatigueBefore:x.fatigue,fatigue})),text:c.mode==='spar'?`${a.name} and ${b.name} take turns attacking slowly and correcting their footing. They finish without injury.`:`${a.name} demonstrates ${c.technique}, then watches ${b.name} repeat the difficult step.`};
+}
+export function pairedChoices(run,mode){
+ const members=fieldLearners(run),choices=[];
+ for(const a of members)for(const b of members){
+  if(a.id===b.id)continue;
+  for(const technique of mode==='teach'?FIELD_LESSONS:[null]){const c={mode,actorId:a.id,partnerId:b.id,technique};if(previewPairedPractice(run,c).ok)choices.push(c);}
+ }
+ return choices;
+}
+export function resolvePairedPractice(input,c){
+ const preview=previewPairedPractice(input,c);if(!preview.ok)return {...preview,run:input};
+ let run=structuredClone(ensureIntegratedRun(input));
+ for(const change of preview.changes){
+  const d=development(run,change.id);
+  if(c.mode==='spar'){
+   d.proficiencies={...d.proficiencies,Taijutsu:change.after};
+   d.combatTrainingGains={...d.combatTrainingGains,Taijutsu:Number(d.combatTrainingGains?.Taijutsu||0)+change.after-change.before};
+  }else if(change.learning){
+   const result=grantStudentTechniqueProgress(student(run,change.id),c.technique,change.after-change.before,{type:c.actorId==='player-jonin'?'Jonin Instruction':'Peer Instruction',day:run.day,detail:'Field lesson'});
+   run.squad=run.squad.map(s=>s.id===change.id?result.student:s);
+  }else d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};
+ }
+ for(const cost of preview.costs){
+  const d=development(run,cost.id),actor=run.missions.activeMission.cat.actors.find(a=>a.id===cost.id);
+  d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;actor.techniques=[...new Set([...actor.techniques,...known(run,cost.id)])];
+  d.history=[...(d.history||[]),{type:'Field Practice',day:run.day,text:preview.text,changes:preview.changes.filter(x=>x.id===cost.id)}];
+ }
+ return {ok:true,run,outcome:{text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
+}
