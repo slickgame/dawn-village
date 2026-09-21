@@ -43,3 +43,7 @@ The full-game runner also accepts `SPAR_EXERCISE=hard` and `SPAR_EXERCISE=coache
 `node scripts/visual-review/check-loot.mjs` uses port 5197 and writes evidence under `docs/visual-review-v39/`. It checks real cat found/empty and herb found flows, original finder portraits, inventory snapshots, normal save/reload, route return and responsive HUD/overflow. Fixtures select deterministic production drop seeds without overriding drop behavior.
 
 The same runner checks the isolated `/scripts/visual-review/chest-review.html` prototype. The default URL shows a matching key; `?missing` shows a missing key and `?full` shows the proposed full-pack swap. Sample capacity and inventory are explicitly labelled. Its own sessionStorage survives reload but never touches game saves. No live chest/key drops or carrying system are implied.
+
+### Mission supply preparation
+
+`node scripts/visual-review/check-packing.mjs` uses port 5198 and writes `docs/visual-review-v40/`. It opens the actual game with generated accepted cat/herb saves, checks empty preparation, all four original portraits, per-member limits, add/remove, normal save/reload and deployment carrying only selected stock. Fixtures seed ten existing First Aid Kits to exercise a full Genin pack without inventing a new item. Screenshots include desktop and phone; deploy must be reachable at 768/390 widths. Seven accounting regressions live in `scripts/test-mission-packing.mjs`.
