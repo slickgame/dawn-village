@@ -1,6 +1,6 @@
 # Dawn Village continuation handoff
 
-Current work: carried allocation and saved field find collect/swap/leave are implemented for new packed cat/herb departures; integrate chest/key encounters next. Continue concept comparisons with each new screen.
+Current work: new packed cat/herb routes now include persistent key/chest encounters and saved carrier/swap/leave collection. Refined treasure panels follow the approved framing. Next: individual chest/key illustrations, then another comparison of the illustrated flow. Matching, key carrying and recovery-only tier distributions remain provisional.
 
 ## Repository
 - slickgame/dawn-village
@@ -28,6 +28,8 @@ Current work: carried allocation and saved field find collect/swap/leave are imp
 
 12. New packed cat/herb departures track carried consumables through combat settlement and smoke-screen spending. Field/victory drops wait for a saved conscious-carrier choice; explicit swaps remove named quantities, leave preserves existing inventory, and pending finds survive reload and block progression/report filing. Existing pre-ledger missions keep their former inventory behavior. See [carried supplies review](carried-supplies-review.md).
 
+Latest treasure evidence: [live-treasure-review.md](live-treasure-review.md). Successful [run 35625344641](https://github.com/slickgame/dawn-village/actions/runs/35625344641) tests source `2a49dcaa6191dff01ac9bed40afa05c0edebb17f`; the subsequent evidence commit changes documentation/captures only.
+
 Latest carried-item evidence: [carried-supplies-review.md](carried-supplies-review.md).
 
 Latest preparation evidence: [mission-packing-review.md](mission-packing-review.md).
@@ -44,10 +46,12 @@ See [field-practice-visual-review.md](field-practice-visual-review.md) for exact
 
 Latest carried-supplies validation: 58 focused tests, production build, original-art integrity and all browser checks pass in [run 35619403118](https://github.com/slickgame/dawn-village/actions/runs/35619403118), source `28038e503663891138714311f1bce460c962b1de`. Desktop and phone collection/swap/leave captures inspected; see [review](carried-supplies-review.md).
 
+13. New packed cat/herb routes now include live key/chest encounters. Keys persist between missions; opening consumes one matching key separately from collecting fixed contents. Full packs use explicit carrier/swap/leave decisions. All 66 focused tests, production build, original-art integrity and browser checks pass. Final picker, outcome, chest, missing-key, swap and leave captures have been inspected against the approved references. Draft matching, key-ring carrying and recovery-only tier distributions remain provisional. See [live treasure review](live-treasure-review.md).
+
 ## Next
 1. Review the initial two-technique Taijutsu breakthrough pool through play. Expand Ninjutsu/Genjutsu pools only with their corresponding events and existing combat prerequisites. Do not treat example technique names as finalized moves. Continue comparing discovery outcomes against the approved art.
 2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
-3. Integrate chest/key encounters with the new saved collect/swap/leave operation. Fix contents once, validate the matching key and save key consumption separately from collection. Departure and carried allocation/reserve accounting are implemented for new packed missions. Combat access remains pooled; settlement reconciles carrier quantities deterministically. Existing pre-ledger saves retain prior shared-inventory behavior. Preserve all existing gains and legacy saves. Matching/key consumption and full-pack behavior have a concrete review proposal in `loot-chest-design-review.md`; they are not final approved rules. Tier distributions remain deferred. Review the flow before commissioning individual chest/key art.
+3. Review the live chest/key captures, then produce individual chest/key illustrations in the approved early-anime icon style, one asset per image. Compare the illustrated screens with the picker/outcome references. Matching rules, key carrying, exact tier distributions and consumable limits remain draft review decisions. Expand to equipment/scrolls only once their behavior is defined. Preserve legacy saves and once-only gains. See `live-treasure-review.md`.
 4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.
 
 ## Drive references
@@ -75,7 +79,7 @@ Water learning outcome: 1Zi6YJlgvyVHBQUoir0kVVfzU2fj5FdMX
 - No merge without authorization; draft PR is the review location.
 
 ## Existing gameplay in PR
-Cat/herb branching routes, hand signs, elemental practice/research, sparring, peer/Jonin teaching, supplies, recovery, personality/history-shaped relationship events. Loot tiers and chest/key expansion not yet done. Tests passing do not substitute for concept-art checks.
+Cat/herb branching routes, hand signs, elemental practice/research, sparring, peer/Jonin teaching, supplies, recovery, personality/history-shaped relationship events. Live chest/key encounters are implemented for new packed missions with provisional recovery-only contents; broader loot tiers, equipment/scroll rewards and dedicated artwork remain open. Tests passing do not substitute for concept-art checks.
 
 ## Local workspace if retained
 /workspace/scratch/9285b93d486c/dawn-current
