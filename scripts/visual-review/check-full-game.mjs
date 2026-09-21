@@ -24,11 +24,11 @@ try{
  page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)failedResponses.push({url:r.url(),status:r.status()});});
  const capture=async name=>page.screenshot({path:path.join(dir,name+'.png'),fullPage:await page.locator('dialog[open]').count()===0});
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m1-save')).run);
- const enter=async()=>{await page.goto('http://127.0.0.1:5196/');const c=page.getByRole('button',{name:'Continue',exact:true});if(await c.count())await c.click();await page.getByRole('button',{name:/Mission Board/}).first().click();await page.waitForSelector('.paired-screen');};
+ const enter=async()=>{await page.goto('http://127.0.0.1:5196/');await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:/Mission Board/}).first().click();await page.waitForSelector('.paired-screen');};
  await enter();await capture('full-game-sparring');await page.getByRole('button',{name:'Choose sparring pair'}).click();
  for(let i=0;i<2;i++){await page.locator('.hand-slot').nth(i).press('Space');await page.locator('.hand-picker[open]').waitFor();await page.locator('.hand-roster button').first().click();}
  const portraits=page.locator('.hand-slot .field-portrait img');assert.equal(await portraits.count(),2);
- assert.ok(await portraits.evaluateAll(imgs=>imgs.every(i=>i.complete&&i.naturalWidth>0)),'Both selected roster portraits must decode');await capture('full-game-sparring-preview');
+ await portraits.evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));assert.ok(await portraits.evaluateAll(imgs=>imgs.every(i=>i.complete&&i.naturalWidth>0)),'Both selected roster portraits must decode');await capture('full-game-sparring-preview');
  await page.getByRole('button',{name:'Confirm practice'}).press('Enter');await page.waitForSelector('.paired-result');const after=await saved(),outcome=after.missions.activeMission.cat.routeMap.outcome;assert.equal(outcome.kind,'paired');
  for(const cost of outcome.costs){assert.equal(after.squad.find(s=>s.id===cost.id).development.fatigue,cost.fatigueBefore+cost.fatigue);const row=page.locator('.dv33-member').filter({hasText:cost.name});assert.equal(Number(await row.getByRole('meter',{name:cost.name+' Fatigue'}).getAttribute('value')),cost.fatigueBefore+cost.fatigue);}
  await capture('full-game-sparring-outcome');await enter();await page.waitForSelector('.paired-result');const restored=await saved();assert.deepEqual(restored.missions.activeMission.cat.routeMap.outcome,outcome);assert.deepEqual(restored.squad.map(s=>s.development),after.squad.map(s=>s.development));
