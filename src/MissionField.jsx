@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import {SquadCondition,missionScene} from './missionPresentation.jsx';
 import DangerousEncounter from './DangerousEncounter.jsx';
 import RoutineEncounter from './RoutineEncounter.jsx';
 import MissionReport from './MissionReport.jsx';
@@ -29,10 +30,10 @@ function RouteStrip({ mission }) {
   );
 }
 
-function ChoiceCard({ choice, onChoose }) {
+function ChoiceCard({ choice, onChoose, mission }) {
   return (
     <button type="button" className={`m40b-choice ${choice.requirement ? 'utility' : 'baseline'} ${choice.objectiveAction ? 'm41b-objective-choice' : ''} ${choice.available ? '' : 'locked'}`} disabled={!choice.available} onClick={() => onChoose(choice.id)}>
-      <div className="m40b-choice-head">
+      <div className="dv17-choice-art" style={{backgroundImage:`url("${missionScene(mission)}")`,backgroundSize:'180% auto',backgroundPosition:choice.application?'0% 55%':choice.requirement?'50% 45%':'100% 70%'}} aria-hidden="true"/><div className="m40b-choice-head">
         <b>{choice.label}</b>
         {choice.objectiveAction && <span>{choice.risk} risk</span>}
         {!choice.objectiveAction && choice.requirement && <span>{choice.requirement.replaceAll('-', ' ')}</span>}
@@ -93,8 +94,11 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   const mission = run?.missions?.activeMission;
   const node = useMemo(() => currentFieldNode(run), [run]);
   const choices = useMemo(() => fieldChoicesForCurrentNode(run), [run]);
-  const [lastOutcome, setLastOutcome] = useState(null);
+  const [lastOutcome, setLastOutcome] = useState(run?.missions?.activeMission?.fieldState?.lastConsequence||null);
   const [error, setError] = useState('');
+  const [showAll,setShowAll]=useState(false);
+  const orderedChoices=[...choices.filter(c=>c.id==='v16-cache-collect'),...choices.filter(c=>c.id!=='v16-cache-collect'&&c.available&&!c.requirement),...choices.filter(c=>c.available&&c.application),...choices.filter(c=>c.available&&c.requirement&&!c.application),...choices.filter(c=>!c.available)];
+  const shownChoices=showAll?orderedChoices:orderedChoices.filter(c=>c.available).slice(0,3);
 
   if (!mission?.fieldState) return null;
   const state = mission.fieldState;
@@ -105,7 +109,9 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
     const result = resolveFieldChoice(run, choiceId);
     if (!result.ok) { setError(result.reason || 'Unable to resolve field choice.'); return; }
     setError('');
+    setShowAll(false);
     setLastOutcome(result.outcome);
+    if(result.fieldEvent){onChange?.(result.run);return;}
 
     // Hidden dangerous escalation has priority when both systems would reveal at the same route point.
     const dangerCheck = checkForDangerousEncounter(result.run);
@@ -133,34 +139,14 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
     return <MissionReport run={run} onChange={onChange} onClose={onClose}/>;
   }
 
-  return (
-    <section className="m40b-field">
-      <header className="m40b-field-header">
-        <div><p className="m40b-eyebrow">M4.1B · Field Mission</p><h1>{mission.title}</h1><p>{mission.objective}</p></div>
-        <div className="m40b-field-status"><span>{mission.rank}-Rank</span><b>{mission.route.terrain}</b></div>
-      </header>
-
-      <RouteStrip mission={mission}/>
-
-      <div className="m40b-field-metrics"><div><span>Field Intel</span><b>{state.intel}</b></div><div><span>Readiness</span><b>{state.readiness}</b></div><div><span>Route Time</span><b>{state.timeSpent}</b></div><div><span>Warnings</span><b>{state.warnings.length}</b></div></div>
-
-      <ObjectiveTracker mission={mission}/>
-      <MissionResources run={run}/>
-
-      {lastOutcome && <div className={`m40b-outcome ${lastOutcome.warning ? 'warning' : ''}`}><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.objectiveResult && <small>Objective result: {lastOutcome.objectiveResult} · quality {lastOutcome.objectiveQuality}%</small>}{lastOutcome.relationshipHook && <small>Relationship memory: {lastOutcome.relationshipHook.fromName} → {lastOutcome.relationshipHook.towardName}</small>}{lastOutcome.fieldChakraCost > 0 && <small>Field Chakra spent: {lastOutcome.fieldChakraCost}</small>}{lastOutcome.warning && <strong>⚠ {lastOutcome.warning}</strong>}</div>}
-      {error && <p className="m40b-error">{error}</p>}
-
-      {node && <article className={`m40b-node-card ${node.type === 'objective' ? 'm41b-objective-node' : ''}`}>
-        <p className="m40b-eyebrow">Current Node · {node.type}</p>
-        <h2>{node.type === 'objective' ? mission.objectiveState?.title || node.scenario.title : node.scenario.title}</h2>
-        <p>{node.type === 'objective' ? 'The squad has reached the point where the mission is actually judged. Earlier Intel, Readiness, route choices, and resource decisions now shape how safely and effectively the objective can be completed.' : node.scenario.text}</p>
-        <div className="m40b-choice-grid">{choices.map(choice => <ChoiceCard key={choice.id} choice={choice} onChoose={choose}/>)}</div>
-      </article>}
-
-      <aside className="m40b-log">
-        <p className="m40b-eyebrow">Field Log</p>
-        {state.log.slice().reverse().map((entry, index) => <p key={`${entry}-${index}`}>{entry}</p>)}
-      </aside>
-    </section>
-  );
+  return <section className="dv14-field">
+    <header className="dv14-field-heading"><div><h1>{mission.title}</h1><p>{mission.rank}-Rank · {mission.route.terrain}</p></div><details><summary>Mission Journal</summary><div className="dv14-journal"><h3>Field Log</h3>{state.log.slice().reverse().map((entry,i)=><p key={i}>{entry}</p>)}</div></details><button onClick={onClose}>Pause</button></header>
+    <RouteStrip mission={mission}/>
+    <div className="dv14-field-layout"><div className="dv14-field-main">
+      <div className="dv14-field-scene" style={{backgroundImage:`url("${missionScene(mission)}")`}} role="img" aria-label={mission.route.terrain}/>
+      {lastOutcome&&(lastOutcome.source||lastOutcome.warning||lastOutcome.label==='Roadside pouch recovered'||node?.type==='return')&&<div className="dv14-outcome" role="status"><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.warning&&<strong>{lastOutcome.warning}</strong>}{lastOutcome.fieldChakraCost>0&&<small>Chakra spent: {lastOutcome.fieldChakraCost}</small>}</div>}
+      {error&&<p role="alert">{error}</p>}
+      {node&&<article className="dv14-node"><h2>{node.type==='objective'?mission.objectiveState?.title||node.scenario.title:node.scenario.title}</h2><p>{node.type==='objective'?mission.objective:node.scenario.text}</p><div className="dv14-choices">{shownChoices.map(choice=><ChoiceCard key={choice.id} choice={choice} mission={mission} onChoose={choose}/>)}</div>{orderedChoices.length>3&&<button className="dv17-more" onClick={()=>setShowAll(!showAll)}>{showAll?'Show main approaches':`Other approaches (${orderedChoices.length-shownChoices.length})`}</button>}</article>}
+    </div><div className="dv14-field-side"><SquadCondition run={run}/><section className="dv14-objective"><h2>Mission Objective</h2><p>{mission.objective}</p><div className="dv14-chips">{state.applications?.concealedCargo&&<span>Courier disguise active</span>}{state.applications?.earthSteps&&<span>Earth steps prepared</span>}{state.applications?.guideLine&&<span>Safe footing marked</span>}{state.discoveries?.recipient&&<span>Recipient details recorded</span>}{state.discoveries?.route&&<span>Approach scouted</span>}{state.cache?.status==='spotted'&&<span>Unsearched roadside pouch</span>}</div><details><summary>Route details</summary><p>Intel {state.intel} · Readiness {state.readiness} · Route time {state.timeSpent}</p></details><button onClick={onClose}>Pause & Return to Hub</button><small>Mission progress stays saved.</small></section></div></div>
+  </section>;
 }

@@ -1,3 +1,4 @@
+import {catFormPose} from './catFormPresentation.js';
 import { useEffect, useRef, useState } from 'react';
 import { getJoninBattleAsset } from './joninAssets.js';
 import { getGeninAsset } from './geninAssets.js';
@@ -10,7 +11,7 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
   const artKey = (battle?.combatants || []).map(a => `${a.id}:${a.sourceStudent?.visualProfile?.artSetId || a.name}`).join('|');
   useEffect(() => {
     const images = [];
-    const poses = ['idle', 'attack', 'handSign', 'guard', 'dodge', 'hitLight', 'hitHeavy', 'exhausted', 'knockedDown', 'ko', 'victory'];
+    const poses = ['fieldDressing', 'herbalIrritant', 'sweep', 'pounceReady', 'pounce', 'swipe', 'idle', 'attack', 'handSign', 'guard', 'dodge', 'hitLight', 'hitHeavy', 'exhausted', 'knockedDown', 'ko', 'victory'];
     const sources = new Set();
     for (const actor of battle?.combatants || []) {
       for (const pose of poses) {
@@ -76,7 +77,7 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
     const publish = (beat, phase, poses = {}) => setFrame({
       key: ++serial.current, beat, phase,
       actors: Object.fromEntries(Object.entries(actors).map(([id, actor]) => [id, {
-        ...actor, pose: actor.hp <= 0 ? poses[id] === 'knockedDown' ? 'knockedDown' : 'ko' : poses[id] || restingPose(actor)
+        ...actor, catFormPose:catFormPose(actor,beat,phase), pose: actor.hp <= 0 ? poses[id] === 'knockedDown' ? 'knockedDown' : 'ko' : poses[id] || restingPose(actor)
       }]))
     });
     let elapsed = 0;
@@ -102,7 +103,7 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
           if (beat.defense) target.guarding = false;
           poses[beat.targetId] = target.hp <= 0 ? 'knockedDown' : beat.defense && !beat.interrupted ? 'guard' : beat.damage / Math.max(1, target.maxHp) >= .18 ? 'hitHeavy' : 'hitLight';
         } else if (target && beat.type === 'miss') poses[beat.targetId] = 'dodge';
-        else if (target && beat.type === 'heal') { target.hp = Math.min(target.maxHp, target.hp + beat.amount); poses[beat.targetId] = 'idle'; }
+        else if (target && beat.type === 'heal') { target.hp = Math.min(target.maxHp, target.hp + beat.amount); poses[beat.targetId] = beat.actorId===beat.targetId ? attackPose : 'idle'; }
         if (target && (beat.interrupted || beat.failed)) {
           target.casting = null; target.reservedChakra = 0;
           if (target.hp > 0) poses[beat.targetId] = 'hitLight';

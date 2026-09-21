@@ -34,7 +34,9 @@ function updateMissionCombatChrome(encounter, mission) {
 
   setText(eyebrow, mission?.title ? `${mission.title} · Combat Complete` : 'Mission Combat Complete');
   if (copy) {
-    setText(copy, encounter.dangerous
+    setText(copy, encounter.kind === 'mutant-cat'
+      ? outcome.classList.contains('victory') ? 'The calico is subdued and alive. Return to the mission to help the wildlife handler stabilize her and secure transport. Squad resources retain their ending values.' : 'Containment failed. The wildlife team takes over. Return to file the outcome; spent supplies and squad condition are recorded.'
+      : encounter.dangerous
       ? 'The dangerous mission engagement is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.'
       : 'The expected mission contact is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.');
   }
@@ -59,7 +61,7 @@ function MissionInfoOverlay({ encounter, mission, restored }) {
   const type = mission?.archetypeLabel || (encounter.dangerous ? 'Dangerous Escalation' : 'Field Contact');
   const title = encounter.title || mission?.title || 'Mission Engagement';
   const objective = mission?.objective || encounter.subtitle || 'Mission opposition detected.';
-  const contactType = encounter.dangerous ? 'Dangerous Escalation' : 'Expected Contact';
+  const contactType = encounter.kind === 'mutant-cat' && mission?.rank === 'C' ? 'Expected Containment' : encounter.dangerous ? 'Dangerous Escalation' : 'Expected Contact';
   const threat = encounter.trueThreatRank || mission?.rank || 'D';
 
   return (

@@ -76,6 +76,8 @@ const action = ({
 });
 
 export const TECHNIQUE_LIBRARY = {
+  'Mutant Cat Form: Swipe': action({id:'mutant-form-swipe',label:'Mutant Cat Form: Swipe',category:'Ninjutsu',cost:18,basePower:24,accuracyBase:88,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],description:'Briefly assume a giant cat form and deliver a diagonal claw strike, then revert. A learned imitation, not a permanent mutation.'}),
+  'Mutant Cat Form: Intimidate': action({id:'mutant-form-intimidate',label:'Mutant Cat Form: Intimidate',category:'Ninjutsu',cost:14,basePower:3,accuracyBase:92,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],debuff:{label:'Intimidated',baseChance:85},description:'Briefly assume a giant cat form and roar, then revert. Light damage with a chance to weaken the enemy’s next landed strike by 30%. Does not alter turn order.'}),
   'Straight Punch': action({
     id: 'straight-punch', label: 'Straight Punch', category: 'Taijutsu', cost: 0,
     basePower: 7, accuracyBase: 96, formula: 'taijutsu', pose: 'taijutsu', rank: 'E',

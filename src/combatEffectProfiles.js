@@ -16,6 +16,8 @@ export const EFFECT_PROFILES = Object.freeze({
 });
 
 export function effectKind(label = '', action = {}) {
+  if(label==='Herbal Irritant')return 'smoke';
+  if (action.id === 'mutant-form-swipe' || label === 'Mutant Cat Form: Swipe') return 'melee';
   const element = String(action.element || '').toLowerCase();
   if (ELEMENTS.has(element)) return element;
   if (action.category === 'Genjutsu') return 'genjutsu';
@@ -39,6 +41,7 @@ export function effectKind(label = '', action = {}) {
 }
 
 export function effectDelivery(kind, action = {}) {
+  if (action.id === 'mutant-form-intimidate') return 'illusion';
   if (kind === 'melee' || (kind === 'weapon' && (action.pose === 'taijutsu' || action.tags?.includes('Melee')))) return 'melee';
   if (kind === 'earth') return 'ground';
   if (kind === 'genjutsu') return 'illusion';

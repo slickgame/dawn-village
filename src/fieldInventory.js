@@ -14,6 +14,10 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+  'field-medicine': {id:'field-medicine',label:'Field Medicine',category:'Recovery',targetType:'ally',effect:'heal',amount:70,description:'Restore 70 HP to a conscious ally.'},
+  'concentrated-ration': {id:'concentrated-ration',label:'Concentrated Ration',category:'Recovery',targetType:'ally',effect:'chakra',amount:50,description:'Restore 50 Chakra to a conscious ally.'},
+  'phoenix-medicine': {id:'phoenix-medicine',label:'Phoenix Medicine',category:'Recovery',targetType:'ally',effect:'heal',amount:150,description:'Restore 150 HP to a conscious ally. Does not revive fallen ninja.'},
+  'sage-ration': {id:'sage-ration',label:'Sage Ration',category:'Recovery',targetType:'ally',effect:'chakra',amount:110,description:'Restore 110 Chakra to a conscious ally.'},
   'first-aid-kit': {
     id: 'first-aid-kit',
     label: 'First Aid Kit',
@@ -120,3 +124,4 @@ export function itemRows(inventory = {}) {
     quantity: Math.max(0, inventory?.[item.id] || 0)
   }));
 }
+

@@ -1,11 +1,15 @@
+import {applyHerbCombatResult} from './herbMission.js';
+import {applySupplyCombatResult} from './supplyMission.js';
 import React, { useCallback, useState } from 'react';
 import AppM2 from './AppM2.jsx';
 import CombatSandbox from './MissionAwareCombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
+import TravelMenu from './TravelMenu.jsx';
 import BingoBook from './BingoBook.jsx';
 import IntegratedTraining from './IntegratedTraining.jsx';
 import { ensureIntegratedRun } from './trainingIntegration.js';
 import NinjaDevelopment from './NinjaDevelopment.jsx';
+import { applyCatCombatResult } from './catEscalation.js';
 import MissionBoard from './MissionBoard.jsx';
 import SquadBonds from './SquadBonds.jsx';
 import { ensurePrototypeVisuals } from './geninAssets.js';
@@ -111,6 +115,7 @@ export default function AppM3() {
   const [combatCheckpoint, setCombatCheckpoint] = useState(null);
   const [resumeStatus, setResumeStatus] = useState(initialResumeStatus);
   const [missionCombatOpen, setMissionCombatOpen] = useState(false);
+  const [travelRun, setTravelRun] = useState(null);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
   const [equipmentRun, setEquipmentRun] = useState(null);
   const [bingoOpen, setBingoOpen] = useState(false);
@@ -262,7 +267,13 @@ export default function AppM3() {
 
     let withMissionResult = withRelationshipSeeds;
     if (report.missionEncounterId) {
-      if (report.missionEncounterKind === 'routine') {
+      if(report.missionEncounterKind==='herb-v28'){
+        withMissionResult=applyHerbCombatResult(withRelationshipSeeds,report);
+      } else if (report.missionEncounterKind === 'supply-v24') {
+        withMissionResult = applySupplyCombatResult(withRelationshipSeeds, report);
+      } else if (report.missionEncounterKind === 'mutant-cat') {
+        withMissionResult = applyCatCombatResult(withRelationshipSeeds, report);
+      } else if (report.missionEncounterKind === 'routine') {
         withMissionResult = applyRoutineEncounterCombatResult(withRelationshipSeeds, report);
       } else {
         withMissionResult = applyMissionEncounterCombatResult(withRelationshipSeeds, report);
@@ -285,13 +296,14 @@ export default function AppM3() {
     <>
       <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={setHubScreen}
         onTraining={openTraining} onCombat={openCombat} onDevelopment={openDevelopment}
-        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment }}/>
+        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, travel: () => setTravelRun(loadSavedRun()) }}/>
 
       {resumeStatus && hubScreen === 'squad' && !combatOpen && !trainingOpen && !missionOpen && !equipmentOpen && !bingoOpen && !developmentOpen && !bondsOpen && <button className="m4-resume-battle" type="button" onClick={resumeBattle}>
         <span>Autosave available · Round {resumeStatus.round}</span>
         <b>Resume {resumeLabel}</b>
       </button>}
 
+      {travelRun && <TravelMenu run={travelRun} battlePending={!!resumeStatus} onClose={() => setTravelRun(null)} />}
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
       {trainingOpen && trainingRun && <IntegratedTraining run={trainingRun} onChange={updateTraining} onClose={() => setTrainingOpen(false)} />}

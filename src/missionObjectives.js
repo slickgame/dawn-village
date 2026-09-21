@@ -201,6 +201,7 @@ function resolveByArchetype(run, choiceRow) {
     if (choiceRow.id.endsWith('verify')) quality = 85 + intel * 2 + readiness * 2 + variance;
     else if (choiceRow.id.endsWith('secure')) quality = 82 + readiness * 3 + variance;
     else quality = 55 + intel * 2 + readiness * 2 + variance;
+    if(mission.fieldState?.applications?.concealedCargo) quality += 8;
     quality = clamp(quality, 25, 100);
     const cargoIntegrity = clamp(quality + (choiceRow.id.endsWith('rush') ? 0 : 10), 0, 100);
     const recipientVerified = choiceRow.id.endsWith('verify') || (intel >= 4 && quality >= 70);
@@ -291,3 +292,4 @@ export function objectiveSummary(mission) {
 export function relationshipHookSummary(mission) {
   return [...(mission?.relationshipHooks || [])].map(entry => ({ ...entry }));
 }
+

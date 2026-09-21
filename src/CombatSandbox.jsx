@@ -1,6 +1,9 @@
+import CombatDetailsModal from './CombatDetailsModal.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
+import { catIntent } from './mutantCat.js';
+import './mutant-cat.css';
 import { outcomeLabels, castingReadout } from './combatReadability.js';
 import { reactionLabel } from './combatReactions.js';
 import { getJoninBattleAsset, getJoninPortrait } from './joninAssets.js';
@@ -34,6 +37,8 @@ import {
   recordCombatResolution
 } from './combatGrowth.js';
 
+
+
 function Crest({ size = 30 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 48" aria-label="Dawn Village crest">
@@ -49,8 +54,9 @@ function Crest({ size = 30 }) {
 
 function BattleArt({ actor }) {
   const [failedSrc, setFailedSrc] = useState(null);
-  const art = actor.kind === 'jonin' ? getJoninBattleAsset('rear', actor.pose || 'idle') : actor.kind === 'enemy' ? getEnemyAsset(actor, actor.pose || 'idle') : getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle');
+  const art = actor.catFormPose ? `/assets/enemies/mutant_cat/mutant_cat_${actor.catFormPose}.png` : actor.kind === 'jonin' ? getJoninBattleAsset('rear', actor.pose || 'idle') : actor.kind === 'enemy' ? getEnemyAsset(actor, actor.pose || 'idle') : getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle');
   const failed = failedSrc === art;
+  if(actor.catFormPose && !failed)return <img className="m3-character-img dv27-cat-form" src={art} alt={`${actor.name} · temporary giant cat form`} onError={()=>setFailedSrc(art)}/>;
   if (actor.kind === 'jonin') {
     if (art && !failed) return <img className="m3-character-img m6-jonin-character-img" src={art} alt={actor.name} onError={() => setFailedSrc(art)}/>;
     return <div className="m3-jonin-art"><div className="m3-jonin-head"><span><Crest size={18}/></span></div><div className="m3-jonin-body"/></div>;
@@ -70,6 +76,7 @@ function BattleArt({ actor }) {
 
 function ActivePortrait({ actor }) {
   if (!actor) return null;
+  if(actor.aiType==='herb-claimant')return <img src="/images/missions/nao_portrait_neutral_front.png" alt="" className="m31-active-portrait-img"/>;
   if (actor.kind === 'jonin') return <img src={getJoninPortrait()} alt="" className="m31-active-portrait-img"/>;
   if (actor.kind === 'genin') {
     const portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
@@ -97,6 +104,8 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
       type="button"
       className={`m3-fighter ${actor.side} ${current ? 'current' : ''} ${selected ? 'selected-target' : ''} ${focusable ? 'focusable' : ''} ${validTarget ? 'targetable' : ''} ${actor.casting ? 'casting' : ''} ${ko ? 'ko' : ''}`}
       data-actor-id={actor.id}
+      data-creature={actor.aiType || undefined}
+      data-cat-phase={actor.catAI?.phase}
       style={{ '--entry-delay': `${Math.min(entryIndex || 0, 4) * 45 + (actor.side === 'ally' ? 140 : 0)}ms` }}
       onClick={() => focusable && onTarget?.(actor.id)}
       disabled={!focusable}
@@ -105,19 +114,21 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
         <div className="m4-motion" data-pose={actor.pose} data-motion={motion}><BattleArt actor={actor}/></div>
         {popup && <span key={frame.beat.eventId} className={`m4-combat-popup ${frame.beat.type === 'heal' ? 'heal' : 'damage'}`} aria-hidden="true">{popup}</span>}
         {reaction && <span className="m4-reaction-cue" aria-hidden="true">{reaction}</span>}
-        {current && <span className="m3-turn-tag">TURN</span>}
+        {current && <span className="m3-turn-tag">{actor.side === 'ally' ? 'YOUR TURN' : 'ACTING'}</span>}
         {selected && <span className="m3-target-tag">TARGET</span>}
-        {cast && <span className="m33c-casting-tag m4-cast-readout" title={`${cast.label}: ${cast.text}`}><b>{cast.label}</b><small>{cast.text}</small></span>}
         {actor.side === 'enemy' && actor.bingoKnown && <span className="m32f-known-tag">BOOK</span>}
       </div>
       <div className="m3-fighter-copy">
         <p className="m3-role">{actor.role}</p>
         <h3>{actor.name}</h3>
-        {ko ? <p className="m3-ko-label">Knocked Out</p> : <>
+        {ko ? <p className="m3-ko-label">{actor.aiType ? "Subdued · alive" : "Knocked Out"}</p> : <>
           <Meter label="HP" value={actor.hp} max={actor.maxHp} kind="hp" animate={impacted}/>
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
+            {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
             {actor.guarding && <span>Guarding</span>}
+            {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
+            {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
             {actor.weakened > 0 && <span>{actor.weakenedLabel || 'Disrupted'}</span>}
             {cast && <span className="m33c-cast-status">{cast.text}</span>}
             {actor.reservedChakra > 0 && <span className="m33c-reserved">{actor.reservedChakra} Chakra reserved</span>}
@@ -146,7 +157,7 @@ function TimelineToken({ entry, active, index }) {
   return (
     <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''} ${entry.casting ? 'casting' : ''}`} aria-current={active ? 'step' : undefined} title={entry.casting ? `${actor.name} is casting ${entry.label}` : actor.name}>
       {portrait ? <img src={portrait} alt=""/> : <span>{actor.kind === 'jonin' ? 'J' : actor.role.slice(0, 1)}</span>}
-      <small>{index + 1}</small>
+      <small>{active ? 'NOW' : index + 1}</small><b className="dv10-token-name">{actor.name}</b>
     </div>
   );
 }
@@ -354,10 +365,12 @@ export default function CombatSandbox({
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [selectedTacticId, setSelectedTacticId] = useState(null);
   const [previewTargetId, setPreviewTargetId] = useState(null);
-  const [logCollapsed, setLogCollapsed] = useState(false);
+  const [logCollapsed, setLogCollapsed] = useState(true);
+  useEffect(() => {const close = () => setLogCollapsed(true);document.addEventListener('dv10-terrain-open', close);return () => document.removeEventListener('dv10-terrain-open', close);}, []);
   const [telemetry, setTelemetry] = useState(() => initialCheckpoint?.telemetry || null);
   const [writebackDone, setWritebackDone] = useState(false);
   const [growthSummary, setGrowthSummary] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [castWarning, setCastWarning] = useState(null);
 
   const current = battle ? getCurrentActor(battle) : null;
@@ -393,9 +406,9 @@ export default function CombatSandbox({
     : null;
 
   const timelineEntries = useMemo(() => {
-    if (!animation.timelineBattle) return [];
-    return getTimelineEntries(animation.timelineBattle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11);
-  }, [animation.timelineBattle, animation.busy, selectedAction?.id, current?.id]);
+    if (!battle) return [];
+    return getTimelineEntries(battle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11);
+  }, [battle, animation.busy, selectedAction?.id, current?.id]);
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
   const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId);
@@ -654,21 +667,22 @@ export default function CombatSandbox({
 
   return (
     <div className="m3-backdrop">
-      <main className="m3-shell m31-shell m4-animated" data-battle-stage={animation.stage}>
+      <main className="m3-shell m31-shell m4-animated dv10-combat" data-battle-stage={animation.stage}>
         <header className="m3-header">
           <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.3C · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS{resumedFromCheckpoint ? ' · AUTOSAVE RESTORED' : ''}</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
-          <span>Action Timeline</span>
-          <div>{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={index === highlightedTurn} index={index}/>)}</div>
+          <span>{animation.busy ? 'Upcoming · Resolving' : 'Action Timeline'}</span>
+          <div>{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={!animation.busy && index === highlightedTurn} index={index}/>)}</div>
         </section>
 
         <section className="m3-playtest-banner"><b>M3.3C:</b> jutsu with longer hand-sign sequences now reserve Chakra and execute later on the action timeline. Enemy turns before completion create interruption risk; once committed, casting cannot be voluntarily cancelled.</section>
 
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield" ref={stageRef} aria-busy={animation.busy}>
+            <div className="dv10-combat-tools"><div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
               {enemies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
@@ -706,67 +720,33 @@ export default function CombatSandbox({
           </aside>
 
           <div className="m31-command-center">
-            <nav className="m31-main-nav" aria-label="Combat commands">
-              {['Fight', 'Items', 'Tactics'].map(label => <button key={label} className={menu === label ? 'active' : ''} type="button" onClick={() => chooseMenu(label)}>{label}</button>)}
-            </nav>
-
-            {menu === 'Fight' && <div className="m31-drawer">
-              <nav className="m31-subtabs">
-                {fightTabs.map(tab => <button key={tab} type="button" className={fightTab === tab ? 'active' : ''} onClick={() => chooseFightTab(tab)}>{tab}</button>)}
-              </nav>
-              <div className="m31-drawer-body">
-                <div className="m31-action-list">
-                  {fightActions.map(action => <button key={action.id} type="button" disabled={action.disabled} title={action.disabledReason || ''} className={selectedAction?.id === action.id ? 'active' : ''} onClick={() => chooseAction(action)}><span><b>{action.label}</b><small>{action.disabledReason || action.type}</small></span><em>{action.supplyCost || (action.cost ? `${action.cost} chakra` : '0 chakra')}</em></button>)}
-                  {!fightActions.length && <p className="m31-empty-copy">This ninja has no learned combat actions in this category.</p>}
-                </div>
-                <section className="m31-action-detail">
-                  <p className="m3-eyebrow">Move Details</p>
-                  <h3>{selectedAction?.label || 'Choose a move'}</h3>
-                  {selectedAction && <>
-                    <p>{selectedAction.description}</p>
-                    {selectedAction.disabledReason && <p className="m32-requirement-warning">Unavailable: {selectedAction.disabledReason}</p>}
-                    {selectedAction.affinitySynergy && <p className="m32-affinity-synergy">Confirmed affinity synergy: stronger and slightly cheaper.</p>}
-                    <dl>
-                      <div><dt>Category</dt><dd>{selectedAction.category}</dd></div>
-                      <div><dt>Type</dt><dd>{selectedAction.type}</dd></div>
-                      {selectedAction.rank && <div><dt>Rank</dt><dd>{selectedAction.rank}</dd></div>}
-                      {selectedAction.element && <div><dt>Element</dt><dd>{selectedAction.element}</dd></div>}
-                      {selectedAction.weaponSkill && <div><dt>Weapon Skill</dt><dd>{selectedAction.weaponSkill}</dd></div>}
-                      <div><dt>Target</dt><dd>{selectedAction.targetType === 'enemy' ? '1 Enemy' : 'Self'}</dd></div>
-                      <div><dt>Cost</dt><dd>{selectedAction.cost} Chakra</dd></div>
-                      {selectedAction.handSignCast && <div><dt>Hand Signs</dt><dd>{selectedAction.handSignCast.handSigns || 'None'}</dd></div>}
-                      {selectedAction.handSignCast?.handSigns > 0 && <div><dt>Cast Delay</dt><dd>{selectedAction.handSignCast.delaySteps} timeline action{selectedAction.handSignCast.delaySteps === 1 ? '' : 's'}</dd></div>}
-                      {selectedAction.supplyCost && <div><dt>Supply</dt><dd>{selectedAction.supplyCost} on commit</dd></div>}
-                      {!!selectedAction.requiredEquipment?.length && <div><dt>Equipment</dt><dd>{selectedAction.requiredEquipment.join(', ')}</dd></div>}
-                    </dl>
-                    {!!selectedAction.tags?.length && <p className="m32-tags">{selectedAction.tags.join(' · ')}</p>}
-                  </>}
-                </section>
-              </div>
-            </div>}
-
-            {menu === 'Items' && <div className="m31-drawer">
-              <div className="m31-drawer-body">
-                <div className="m31-action-list">
-                  {items.map(item => <button key={item.id} type="button" disabled={item.disabled} title={item.disabledReason || ''} className={selectedItem?.id === item.id ? 'active' : ''} onClick={() => chooseItem(item)}><span><b>{item.label}</b><small>{item.disabledReason || item.category}</small></span><em>×{item.quantity}</em></button>)}
-                </div>
-                <section className="m31-action-detail">
-                  <p className="m3-eyebrow">Field Item</p>
-                  <h3>{selectedItem?.label || 'Choose an item'}</h3>
-                  {selectedItem && <><p>{selectedItem.description}</p><dl><div><dt>Category</dt><dd>{selectedItem.category}</dd></div><div><dt>Target</dt><dd>{selectedItem.targetType === 'enemy' ? '1 Enemy' : '1 Ally'}</dd></div><div><dt>Carried</dt><dd>{selectedItem.quantity}</dd></div></dl><p className="m32-tags">Consumed when committed</p></>}
-                </section>
-              </div>
-            </div>}
-
-            {menu === 'Tactics' && <div className="m31-simple-drawer m32f-tactics-drawer"><p className="m3-eyebrow">Tactics</p><div className="m31-tactic-actions">{tacticActions.map(action => <button key={action.id} className={selectedTactic?.id === action.id ? 'active' : ''} type="button" disabled={action.disabled} title={action.disabledReason || ''} onClick={() => chooseTactic(action)}><b>{action.label}</b><span>{action.disabledReason || action.description}</span></button>)}<button type="button" disabled><b>Flee</b><span>Retreat remains deferred until mission consequences and retreat checks exist.</span></button></div></div>}
+            <nav className="m31-main-nav" aria-label="Combat commands">{['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label} className={menu===label?'active':''} onClick={()=>chooseMenu(label)}>{label}</button>)}</nav>
+            {menu==='Fight'&&<nav className="m31-subtabs" aria-label="Fight disciplines">{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
+            <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${menu} choices`}>
+              {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}><span><b>{command.label}</b><small>{command.disabledReason||command.type||command.category}</small></span><em>{menu==='Items'?`×${command.quantity}`:command.supplyCost||`${command.cost||0} chakra`}</em></button>)}
+              {menu==='Fight'&&!fightActions.length&&<p>This ninja has no learned actions in this category.</p>}
+              {menu==='Items'&&!items.length&&<p>No field items available.</p>}
+              {menu==='Tactics'&&<button type="button" disabled><span><b>Flee</b><small>Retreat is not yet available.</small></span></button>}
+            </div><section className="dv10-command-inspector" aria-label="Selected command details">
+              <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div></div>
+              {activeCommand&&<div className="dv10-facts">
+                <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:activeCommand.cost||0}</strong></div>
+                {menu==='Fight'&&preview&&<><div><small>Est. Damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div><div><small>Hit Chance</small><strong className="good">{preview.hitChance}%</strong></div></>}
+                {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
+                {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
+                {activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
+              </div>}
+              {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence">{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
+              {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ')} can act before release.</p>}
+              {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
+              {menu==='Tactics'&&selectedTactic&&<p className="dv10-command-description">{tacticPreview?.effectLabel||selectedTactic.description}</p>}
+              {activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}
+              {detailsOpen&&activeCommand&&<CombatDetailsModal command={activeCommand} menu={menu} preview={menu==='Items'?itemPreview:menu==='Tactics'?tacticPreview:preview} cast={menu==='Fight'?selectedCastProjection:null} target={activeCommand.targetType==='self'?current:focusedTarget} targetValid={targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClose={()=>setDetailsOpen(false)}>
+               {menu==='Items'?<ItemPreview preview={itemPreview} item={selectedItem}/>:menu==='Tactics'?<TacticPreview preview={tacticPreview} action={selectedTactic}/>:<ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>}
+              </CombatDetailsModal>}
+            </section></div>
+            <div className="dv10-command-confirm"><span>{activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
           </div>
-
-          {menu === 'Items'
-            ? <ItemPreview preview={itemPreview} item={selectedItem}/>
-            : menu === 'Tactics'
-              ? <TacticPreview preview={tacticPreview} action={selectedTactic}/>
-              : <ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>
-          }
         </section>}
 
         {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Combat growth is saved; HP, chakra depletion, injuries, and actual supply depletion are still sandbox-only.' : 'The squad is overwhelmed. Combat growth from the completed encounter is still recorded, while injury/death consequences remain disabled.'}</p><CombatGrowthSummary summary={growthSummary}/><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}

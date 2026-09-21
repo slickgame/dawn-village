@@ -254,7 +254,7 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
   if (action?.formula === 'weapon') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
-  return Math.round(clamp(chance - (target.training?.evasion || 0), 60, 99));
+  return Math.round(clamp(chance - (target.training?.evasion || 0), 60, 99)) - (actor.herbalIrritant ? 20 : 0);
 }
 
 function debuffChance(actor, target, action) {
@@ -527,6 +527,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     // handled above
   } else {
     const chance = accuracyFor(nextActor, nextTarget, action);
+    nextActor.herbalIrritant = false;
     const hit = Math.random() * 100 < chance;
     if (!hit) {
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);

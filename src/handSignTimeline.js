@@ -156,6 +156,10 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
       remaining: Math.max(0, Number(actor.casting.remainingSteps || 0))
     }));
 
+  for (const cast of pending.filter(cast => cast.remaining === 0)) {
+    entries.push({ type: 'cast', actor: cast.actor, label: cast.label, existing: true });
+  }
+
   let futureStep = 0;
   for (const actor of futureActors) {
     if (entries.length >= limit) break;
@@ -166,11 +170,10 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
       label: actor.casting?.label || null
     });
 
-    if (futureStep > 0 || actor.id !== proposedActorId) {
-      for (const cast of pending) {
-        if (cast.remaining === futureStep) {
-          entries.push({ type: 'cast', actor: cast.actor, label: cast.label, existing: true });
-        }
+    // Existing casts count the current action; proposed casts exclude their own preparation.
+    for (const cast of pending) {
+      if (cast.remaining > 0 && cast.remaining - 1 === futureStep) {
+        entries.push({ type: 'cast', actor: cast.actor, label: cast.label, existing: true });
       }
     }
 

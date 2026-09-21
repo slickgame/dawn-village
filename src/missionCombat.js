@@ -1,3 +1,6 @@
+import {herbMoves} from './herbThreat.js';
+import { applyCatPreparation } from './catFieldChoices.js';
+import { MUTANT_CAT_ID, CAT_MOVES } from './mutantCat.js';
 import { advanceEnemies, applyPlaytestCombatFixes, createCombat } from './combatFixes.js';
 import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
@@ -43,7 +46,7 @@ function applyPreparation(actor, preparation) {
 function enemyFromTemplate(actor, template, index) {
   if (!template) return actor;
   const role = template.role || actor.role;
-  const affinity = template.affinity || actor.affinity;
+  const affinity = template.aiType === MUTANT_CAT_ID ? null : template.affinity || actor.affinity;
   const stats = { ...(template.stats || actor.stats) };
   const disciplines = { ...(template.disciplines || actor.disciplines) };
   const hpBase = Math.round(62 + Number(stats.Vitality || 50) * 1.55);
@@ -54,7 +57,7 @@ function enemyFromTemplate(actor, template, index) {
   // existing Scout combat package (kunai + elemental technique) while keeping
   // the distinct Leader role for stats, UI, and visual asset selection.
   const combatRole = role === 'Leader' ? 'Scout' : role;
-  const combatProfile = buildEnemyCombatProfile(combatRole, affinity);
+  const combatProfile = template.aiType === 'herb-claimant' ? {equipment:[],actions:herbMoves(template.threatRank)} : template.aiType === MUTANT_CAT_ID ? {equipment:[],actions:CAT_MOVES.map(a=>({...a}))} : buildEnemyCombatProfile(combatRole, affinity);
   return {
     ...actor,
     id: template.id || `mission-enemy-${index}`,
@@ -66,14 +69,19 @@ function enemyFromTemplate(actor, template, index) {
     affinity,
     affinityKnown: false,
     equipment: combatProfile.equipment,
-    actions: combatProfile.actions,
+    actions: template.aiType?.startsWith('supply-') ? combatProfile.actions.filter(a=>['Straight Punch','Driving Strike','Kunai Throw','Guard'].includes(a.label)) : combatProfile.actions,
     supplies: defaultProjectileSupplies(combatProfile.equipment),
     maxHp,
     hp: maxHp,
     maxChakra,
     chakra: maxChakra,
     elite: !!template.elite,
-    missionEnemy: true
+    missionEnemy: true,
+    aiType: template.aiType || null,
+    openingDelay: !!template.openingDelay,
+    supplyCycle: 0,
+    herbCycle:0,
+    catAI: template.aiType === MUTANT_CAT_ID ? {phase:"stalk",cycle:0} : undefined
   };
 }
 
@@ -105,15 +113,16 @@ export function createMissionCombat(run, encounterSpec) {
     },
     log: [...(encounterSpec.initialLog || ['A mission encounter begins.'])]
   });
-  return applyPlaytestCombatFixes({
+  return applyCatPreparation(run, applyPlaytestCombatFixes({
     ...prepared,
     order: rebuildOrder(prepared.combatants),
     turnIndex: 0,
     round: 1,
     winner: null
-  });
+  }));
 }
 
 export function restartMissionCombat(run, encounterSpec) {
   return advanceEnemies(createMissionCombat(run, encounterSpec));
 }
+

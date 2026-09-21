@@ -20,7 +20,7 @@ function appendedLogs(beforeLog = [], afterLog = []) {
 }
 
 function enemyFighters(root) {
-  return [...root.querySelectorAll('.m3-fighter.enemy')];
+  return [...root.querySelectorAll('.m3-fighter.enemy')].filter(el=>!el.dataset.creature);
 }
 
 function fighterName(fighter) {
@@ -196,3 +196,4 @@ export default function EnemyVisualDirector() {
 
   return null;
 }
+

@@ -40,18 +40,18 @@ export const TRAINING_ACTIVITIES = [
 
 export const SQUAD_ACTIVITIES = [
   { id: 'formation', label: 'Formation Drills', description: 'Practice spacing, signals, and protecting teammates.', teamwork: 3, fatigue: 2, consumesDay: true },
-  { id: 'defensive', label: 'Defensive Coordination', description: 'Practice covering allies, rotating defenders, and protecting vulnerable teammates.', teamwork: 4, fatigue: 4, consumesDay: true },
-  { id: 'combination', label: 'Combination Practice', description: 'Build timing for follow-ups, setups, and coordinated attacks.', teamwork: 4, fatigue: 5, consumesDay: true },
-  { id: 'cover', label: 'Cover & Interception', description: 'Train allies to step in, redirect pressure, and defend one another.', teamwork: 3, fatigue: 4, consumesDay: true },
-  { id: 'rescue', label: 'Rescue Drill', description: 'Practice extracting injured allies and stabilizing a collapsing formation.', teamwork: 3, fatigue: 4, consumesDay: true },
-  { id: 'survival', label: 'Survival Exercise', description: 'Navigation, observation, and operating as a team away from village support.', teamwork: 2, fatigue: 4, consumesDay: true },
-  { id: 'sparring', label: 'Squad Sparring', description: 'Controlled live practice with the entire squad.', teamwork: 2, fatigue: 7, consumesDay: true },
+  { id: 'defensive', label: 'Defensive Coordination', drillFocus: 'Guard', drillGain: 1, benefit: '+1 Guard proficiency per Genin', description: 'Practice covering allies, rotating defenders, and protecting vulnerable teammates.', teamwork: 4, fatigue: 4, consumesDay: true },
+  { id: 'combination', retired: true, label: 'Combination Practice', description: 'Build timing for follow-ups, setups, and coordinated attacks.', teamwork: 4, fatigue: 5, consumesDay: true },
+  { id: 'cover', retired: true, label: 'Cover & Interception', description: 'Train allies to step in, redirect pressure, and defend one another.', teamwork: 3, fatigue: 4, consumesDay: true },
+  { id: 'rescue', retired: true, label: 'Rescue Drill', description: 'Practice extracting injured allies and stabilizing a collapsing formation.', teamwork: 3, fatigue: 4, consumesDay: true },
+  { id: 'survival', label: 'Survival Exercise', drillFocus: 'Perception', drillGain: 0.5, benefit: '+0.5 Perception per Genin', description: 'Navigation, observation, and operating as a team away from village support.', teamwork: 2, fatigue: 4, consumesDay: true },
+  { id: 'sparring', label: 'Squad Sparring', drillFocus: 'Taijutsu', drillGain: 1.5, benefit: '+1.5 Taijutsu proficiency per Genin', description: 'Controlled live practice with the entire squad.', teamwork: 2, fatigue: 7, consumesDay: true },
   { id: 'none', label: 'No Squad Drill', description: 'Use the day for individual training, recovery, or personal study.', teamwork: 0, fatigue: 0, consumesDay: false }
 ];
 
 export const TEAMWORK_UNLOCKS = [
   { threshold: 10, id: 'coverAlly', label: 'Cover Ally' },
-  { threshold: 18, id: 'rescue', label: 'Rescue' },
+  { threshold: 18, id: 'rescue', retired: true, label: 'Rescue' },
   { threshold: 25, id: 'followUp', label: 'Follow-Up' },
   { threshold: 35, id: 'guardFormation', label: 'Guard Formation' },
   { threshold: 45, id: 'comboAttack', label: 'Combo Attack' }
@@ -296,7 +296,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier, target = null) 
       const gain = (rawGain / activity.focus.length) * developmentRoomMultiplier(current, 68);
       hidden.attributes[key] = clamp(current + gain, 20, 99);
       if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = currentAssessment(hidden.attributes[key]);
-      focusGains.push({ key, gain });
+      focusGains.push({ key, gain: Math.max(0, Math.min(gain, (activity.aptitude === 'growth' ? 99 : 100) - current)) });
     }
 
     return { student: { ...student, hidden, visible }, gain: rawGain, focusGains };
@@ -308,7 +308,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier, target = null) 
     const current = proficiencies[key] ?? initialProficiency(student, key);
     const gain = rawGain * 1.22 * developmentRoomMultiplier(current, 72);
     proficiencies[key] = clamp(current + gain, 0, 100);
-    focusGains.push({ key, gain });
+    focusGains.push({ key, gain: Math.max(0, Math.min(gain, (activity.aptitude === 'growth' ? 99 : 100) - current)) });
 
     return {
       student: { ...student, development: { ...student.development, proficiencies } },
@@ -323,7 +323,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier, target = null) 
     const current = specialtyProficiencies[key] ?? 15;
     const gain = rawGain * 1.15 * developmentRoomMultiplier(current, 70);
     specialtyProficiencies[key] = clamp(current + gain, 0, 100);
-    focusGains.push({ key, gain });
+    focusGains.push({ key, gain: Math.max(0, Math.min(gain, (activity.aptitude === 'growth' ? 99 : 100) - current)) });
 
     return {
       student: { ...student, development: { ...student.development, specialtyProficiencies } },
@@ -338,7 +338,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier, target = null) 
     const current = jutsuMastery[target] ?? 15;
     const gain = rawGain * 1.3 * developmentRoomMultiplier(current, 78);
     jutsuMastery[target] = clamp(current + gain, 0, 100);
-    focusGains.push({ key: target, gain });
+    focusGains.push({ key: target, gain: Math.max(0, Math.min(gain, 100 - current)) });
 
     return {
       student: { ...student, development: { ...student.development, jutsuMastery } },
@@ -544,10 +544,19 @@ export function getTrainingProjection(runInput, studentId, assignment = {}) {
     : Math.max(0, activity.fatigue) * method.fatigue * intensity.fatigue * mentor.fatigue;
   const projectedFatigue = clamp(student.development.fatigue + fatigueDelta, 0, 100);
 
+  const modifier = {growth: method.growth * intensity.growth * mentor.growth};
+  const aptitude = getAptitude(student, activity);
+  const low = applyGrowth(student, activity, aptitude, () => 0, modifier, assignment.target);
+  const high = applyGrowth(student, activity, aptitude, () => 1, modifier, assignment.target);
+  const projectedGains = low.focusGains.map((entry, index) => ({
+    key: entry.key, min: entry.gain, max: high.focusGains[index]?.gain ?? entry.gain,
+    unit: activity.aptitude === 'growth' ? 'attribute' : 'proficiency'
+  }));
   return {
     activity,
     method,
     intensity,
+    projectedGains,
     focus: activity.id === 'jutsuMastery' && assignment.target ? [assignment.target] : activity.focus,
     currentFatigue: Math.round(student.development.fatigue),
     projectedFatigue: Math.round(projectedFatigue),
@@ -676,14 +685,26 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
   if (squadActivity.consumesDay) {
     const squadResult = resolveSquadDrill(run, squadActivity);
     const teamwork = run.teamwork + squadResult.teamworkGain;
-    const squad = run.squad.map(student => ({
-      ...student,
-      development: {
-        ...student.development,
-        fatigue: clamp(student.development.fatigue + squadResult.fatigue, 0, 100),
-        blocks: student.development.blocks + 1
+    const squad = run.squad.map(student => {
+      let trained = student;
+      const key = squadActivity.drillFocus;
+      const focusGains = [];
+      if (key) {
+        const attribute = key === 'Perception';
+        const current = attribute ? student.hidden.attributes[key] : student.development.proficiencies[key];
+        const value = Math.min(attribute ? 99 : 100, current + squadActivity.drillGain);
+        focusGains.push({key, gain: value - current});
+        trained = attribute
+          ? {...student, hidden: {...student.hidden, attributes: {...student.hidden.attributes, [key]:value}}, visible: {...student.visible, attributes: {...student.visible.attributes, [key]:student.visible.attributes[key] === 'Unknown' ? 'Unknown' : currentAssessment(value)}}}
+          : {...student, development: {...student.development, proficiencies: {...student.development.proficiencies, [key]:value}}};
       }
-    }));
+      trained = {...trained, development: {...trained.development,
+        fatigue: clamp(student.development.fatigue + squadResult.fatigue, 0, 100),
+        blocks: student.development.blocks + 1}};
+      results.push({studentId:student.id, activity:squadActivity.label, narrative:squadActivity.benefit || 'Practiced squad formation and coordination.',
+        focusGains, discoveries:[], fatigue:Math.round(trained.development.fatigue), fatigueState:getFatigueState(trained.development.fatigue)});
+      return trained;
+    });
 
     run = {
       ...run,
@@ -703,7 +724,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
         day: run.day - 1,
         squadActivity: squadActivity.label,
         squadNote: squadResult.note,
-        results: []
+        results
       }
     };
   }

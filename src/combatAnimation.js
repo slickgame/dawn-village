@@ -17,6 +17,8 @@ export function appendedLogs(before = [], after = []) {
 export function restingPose(actor, winner) {
   if (actor.hp <= 0) return 'ko';
   if (winner === actor.side) return 'victory';
+  if (actor.aiType === 'chakra-mutated-cat' && actor.catAI?.phase === 'pounce') return 'pounceReady';
+  if (actor.aiType === 'chakra-mutated-cat' && actor.catAI?.phase === 'recover') return 'exhausted';
   if (actor.casting) return 'handSign';
   if (actor.guarding) return 'guard';
   if (actor.hp / Math.max(1, actor.maxHp) <= .35) return 'exhausted';
@@ -39,7 +41,10 @@ export function animationBeats(before, after) {
   const add = beat => beats.push({ ...beat, logIndex });
   for (const line of lines) {
     let m;
-    if ((m = line.match(/^(.+?) uses (.+?) on (.+?) for (\d+) damage\.$/))) {
+    if ((m = line.match(/^(.+?) releases Herbal Irritant toward (.+?)(, but the guard blocks it\.|\.)$/))) {
+      const actorId=find(m[1]),targetId=find(m[2]);
+      if(actorId&&targetId)add({type:'cast',actorId,targetId,action:'Herbal Irritant',actorPose:'herbalIrritant',kind:'weapon'});
+    } else if ((m = line.match(/^(.+?) uses (.+?) on (.+?) for (\d+) damage\.$/))) {
       const actorId = find(m[1]), targetId = find(m[3]);
       if (actorId && targetId) {
         add({ type: 'attack', actorId, targetId, action: m[2], kind: effectKind(m[2]), damage: +m[4] });
@@ -94,7 +99,9 @@ export function animationBeats(before, after) {
       || TECHNIQUE_LIBRARY[beat.action] || {};
     const kind = beat.type === 'heal' ? 'heal' : effectKind(beat.action, action);
     const delivery = effectDelivery(kind, action);
-    const actorPose = beat.type === 'protective' ? 'idle'
+    const actorPose = actor?.aiType === 'herb-claimant' ? (beat.action==='Field Dressing'?'fieldDressing':beat.action==='Herbal Irritant'?'herbalIrritant':action.pose||'attack')
+      : actor?.aiType === 'chakra-mutated-cat' && ['attack','miss'].includes(beat.type) ? action.pose || 'swipe'
+      : beat.type === 'protective' ? 'idle'
       : ['guard', 'protect'].includes(beat.type) ? 'guard'
       : beat.type === 'interrupt' ? 'hitLight'
       : ['cast', 'heal'].includes(beat.type) || !['weapon', 'melee'].includes(kind) ? 'handSign' : 'attack';

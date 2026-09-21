@@ -98,11 +98,14 @@ const POSE_ALIASES = {
   defeated: 'ko'
 };
 
+const catPose = name => `/assets/enemies/mutant_cat/mutant_cat_${name}.png`;
+const MUTANT_CAT_POSES = {idle:catPose('idle'),attack:catPose('swipe'),swipe:catPose('swipe'),pounceReady:catPose('pounce_ready'),pounce:catPose('pounce_attack'),lightHit:catPose('hit'),heavyHit:catPose('hit'),exhausted:catPose('exhausted'),guard:catPose('idle'),dodge:catPose('idle'),knockedDown:catPose('subdued_alive'),ko:catPose('subdued_alive'),victory:catPose('idle')};
 const ENEMY_POSE_SETS = Object.freeze({
   'roadside-scout': ROADSIDE_SCOUT_POSES,
   'roadside-bruiser': ROADSIDE_BRUISER_POSES,
   'roadside-trickster': ROADSIDE_TRICKSTER_POSES,
-  'bandit-leader': BANDIT_LEADER_POSES
+  'bandit-leader': BANDIT_LEADER_POSES,
+  'mutant-cat': MUTANT_CAT_POSES
 });
 
 export function getEnemyVisualId(enemy) {
@@ -110,6 +113,7 @@ export function getEnemyVisualId(enemy) {
   const name = String(enemy.name || '').trim();
   const role = String(enemy.role || '').trim().toLowerCase();
 
+  if (enemy.aiType === 'chakra-mutated-cat' || name === 'Chakra-Mutated Cat') return 'mutant-cat';
   if (BANDIT_LEADER_NAMES.has(name)) return 'bandit-leader';
   if (role === 'scout' && ROADSIDE_SCOUT_NAMES.has(name)) return 'roadside-scout';
   if (role === 'bruiser' && ROADSIDE_BRUISER_NAMES.has(name)) return 'roadside-bruiser';
@@ -118,6 +122,11 @@ export function getEnemyVisualId(enemy) {
 }
 
 export function getEnemyAsset(enemy, pose = 'idle') {
+  if(enemy?.aiType==='herb-claimant'){
+    const key={ko:'subdued',knockedDown:'subdued',knocked_down:'subdued',exhausted:'exhausted',attack:'palm',taijutsu:'palm',sweep:'sweep',guard:'guard',dodge:'dodge',hitLight:'hit',hitHeavy:'hit',fieldDressing:'field_dressing',herbalIrritant:'herbal_irritant'}[pose]||'idle';
+    return '/images/missions/nao_'+key+'_front.png';
+  }
+
   const visualId = getEnemyVisualId(enemy);
   const poses = ENEMY_POSE_SETS[visualId];
   if (!poses) return null;
@@ -136,5 +145,7 @@ export const ENEMY_VISUAL_IDS = Object.freeze({
   ROADSIDE_SCOUT: 'roadside-scout',
   ROADSIDE_BRUISER: 'roadside-bruiser',
   ROADSIDE_TRICKSTER: 'roadside-trickster',
-  BANDIT_LEADER: 'bandit-leader'
+  BANDIT_LEADER: 'bandit-leader',
+  MUTANT_CAT: 'mutant-cat'
 });
+

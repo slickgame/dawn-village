@@ -1,3 +1,6 @@
+import {settleMissionRewards} from './missionRewards.js';
+import {recoveredSupplies} from './missionConsequences.js';
+import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatTimeline.js';
 import {
   ensureMissionObjectiveState,
@@ -185,6 +188,7 @@ export function buildMissionReport(run) {
     intel: Number(mission?.fieldState?.intel || 0), readiness: Number(mission?.fieldState?.readiness || 0),
     warnings: [...(mission?.fieldState?.warnings || [])], contributions, resources: conditions,
     injuryNotes: injuryNotes(conditions), encountersCompleted: Number(mission?.resources?.encountersCompleted || 0),
+    recoveredItems: recoveredSupplies(mission), discoveries: {...mission.fieldState?.discoveries},
     finalized: false, acknowledged: false
   };
 }
@@ -220,7 +224,7 @@ function missionRecord(record, outcome, dangerous, utilityCount) {
   };
 }
 
-export function finalizeMission(runInput) {
+function finalizeMissionBase(runInput) {
   const mission = runInput?.missions?.activeMission;
   if (!mission) return { run: runInput, ok: false, reason: 'No active mission.' };
   const report = buildMissionReport(runInput);
@@ -268,6 +272,7 @@ export function finalizeMission(runInput) {
     ...runInput,
     day: Number(runInput.day || 1) + report.elapsedDays,
     ryo: Number(runInput.ryo || 0) + report.reward.total,
+    fieldInventory: {...runInput.fieldInventory,items:Object.fromEntries(Object.entries(createCombatItemInventory(runInput)).map(([id,n])=>[id,n+Number(report.recoveredItems?.[id]||0)]))},
     reputation: Number(runInput.reputation || 0) + report.reputationChange,
     teamwork: Number(runInput.teamwork || 0) + teamworkGain,
     jonin: { ...runInput.jonin, missionRecord: missionRecord(runInput.jonin?.missionRecord, report.outcome, report.dangerous, joninUtility) },
@@ -293,3 +298,6 @@ export function acknowledgeMissionReport(runInput) {
   if (!runInput?.lastMissionReport) return runInput;
   return { ...runInput, lastMissionReport: { ...runInput.lastMissionReport, acknowledged: true } };
 }
+
+
+export function finalizeMission(...args){const result=finalizeMissionBase(...args);if(!result.ok)return result;const run=settleMissionRewards(result.run);return {...result,run,...(result.report?{report:run.lastMissionReport}:{})};}

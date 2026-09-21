@@ -23,9 +23,8 @@ export default function IntegratedTraining({ run, onChange, onClose }) {
   if (loadCombatCheckpoint(run)) return <div className="m6-training-overlay"><section className="m6-training-message"><h1>Battle in progress</h1><p>Resume and finish the saved battle before advancing training days.</p><button onClick={onClose}>Return to Hub</button></section></div>;
   if (advanced) return <UnifiedTraining run={prepared} initialMode="mastery" onChange={onChange} onClose={() => setAdvanced(false)}/>;
   return <div className="m6-training-overlay">
-    {!report && <nav className="m6-training-tools" aria-label="Additional training"><button className="m6-advanced-training" onClick={() => setAdvanced(true)}>Technique Instruction &amp; Sensei Practice</button></nav>}
     {error && <div className="m6-training-error" role="alert">{error}</div>}
     {report ? <TrainingResultsScreen run={prepared} report={report} onContinue={onClose}/>
-      : <TrainingPlanScreen run={prepared} onBack={onClose} onComplete={complete}/>}
+      : <TrainingPlanScreen run={prepared} onBack={onClose} onComplete={complete} onAdvanced={() => setAdvanced(true)}/>}
   </div>;
 }

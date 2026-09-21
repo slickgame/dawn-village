@@ -1,4 +1,6 @@
+import {FieldFinds} from './MissionRewards.jsx';
 import React, { useMemo, useState } from 'react';
+import {MissionIcon} from './missionPresentation.jsx';
 import {
   acknowledgeMissionReport,
   buildMissionReport,
@@ -154,87 +156,17 @@ export default function MissionReport({ run, onChange, onClose }) {
     onClose?.();
   };
 
-  return (
-    <section className={`m40d-report ${outcomeClass(report.outcome)}`}>
-      <header className="m40d-report-header">
-        <div>
-          <p className="m40d-eyebrow">Mission Debrief</p>
-          <h1>{report.title}</h1>
-          <p>{report.objective}</p>
-        </div>
-        <div className="m40d-outcome-stamp"><small>{report.postedRank}-Rank</small><b>{report.outcome}</b></div>
-      </header>
-
-      <div className="m40d-report-grid">
-        <div><span>Mission time</span><b>{report.elapsedDays} day{report.elapsedDays === 1 ? '' : 's'}</b></div>
-        <div><span>Field Intel</span><b>{report.intel}</b></div>
-        <div><span>Readiness</span><b>{report.readiness}</b></div>
-        <div><span>Combat encounters</span><b>{report.encountersCompleted}</b></div>
-        <div><span>Reward</span><b>{report.reward.total.toLocaleString()} ryō</b></div>
-        <div><span>Reputation</span><b>{report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</b></div>
-      </div>
-
-      <ConsequencePanel run={run} report={report} finalized={finalized}/>
-      <TechniqueProgressPanel run={run}/>
-
-      {objective && <section className={`m41b-debrief-objective ${objective.result.toLowerCase()}`}>
-        <div className="m41b-objective-head"><div><p className="m41b-eyebrow">Objective Outcome</p><h2>{objective.title}</h2></div><span>{objective.result}</span></div>
-        <div className="m41b-objective-metrics">
-          <div><small>{objective.primaryLabel}</small><b>{objective.primaryValue}</b></div>
-          <div><small>{objective.secondaryLabel}</small><b>{objective.secondaryValue}</b></div>
-          <div><small>Quality</small><b>{objective.quality}%</b></div>
-        </div>
-        <p><b>{objective.choiceLabel || 'Objective resolved'}</b> · {objective.narrative}</p>
-        {report.reward.objectiveAdjustment !== 0 && <small className="m41b-objective-pay">Objective adjustment: {report.reward.objectiveAdjustment > 0 ? '+' : ''}{report.reward.objectiveAdjustment.toLocaleString()} ryō</small>}
-      </section>}
-
-      {routine.totalResolved > 0 && <div className="m41a-debrief-routine">
-        <b>Expected hostile contacts</b>
-        <span>{routine.victories} cleared · {routine.avoided} avoided{routine.defeats ? ` · ${routine.defeats} defeat` : ''}</span>
-        <small>These contacts matched the posted mission threat and are tracked separately from hidden dangerous escalations.</small>
-      </div>}
-
-      {report.dangerous && <div className="m40d-danger-summary">
-        <b>Mission escalation recorded.</b>
-        <span>{report.dangerResult === 'victory' ? 'The squad defeated opposition beyond the original briefing.' : report.dangerResult === 'withdrawn' ? 'The Jonin withdrew the squad from opposition beyond the original briefing.' : report.dangerResult === 'defeat' ? 'The squad was overwhelmed after the mission escalated.' : 'Unexpected professional opposition was encountered.'}</span>
-        {report.reward.dangerBonus > 0 && <small>Danger compensation: +{report.reward.dangerBonus.toLocaleString()} ryō</small>}
-      </div>}
-
-      <section className="m40d-report-section">
-        <div className="m40d-section-title"><div><p className="m40d-eyebrow">Squad Condition</p><h2>Return state</h2></div><span>Persistent fatigue active · permanent injury/death not yet enabled</span></div>
-        <div className="m40d-condition-list">{report.resources.map(row => <ResourceRow key={row.id} row={row}/>)}</div>
-        {report.injuryNotes.length > 0 && <div className="m40d-injury-notes">{report.injuryNotes.map(note => <p key={note.actorId}><b>{note.actorName}:</b> {note.note}</p>)}</div>}
-      </section>
-
-      <section className="m40d-report-section">
-        <div className="m40d-section-title"><div><p className="m40d-eyebrow">Field Development</p><h2>Notable applications</h2></div><span>{report.contributions.length} utility contribution{report.contributions.length === 1 ? '' : 's'}</span></div>
-        {report.contributions.length ? <div className="m40d-contributions">{report.contributions.map((entry, index) => {
-          const evidence = fieldEvidenceRead(run, report, entry, finalized);
-          return <div key={`${entry.actorId}-${entry.node}-${index}`}><b>{entry.actorName}</b><span>{entry.source}</span><small>{entry.node} · {String(entry.capability || 'field').replaceAll('-', ' ')}</small>{evidence && <><div className="m40d-progress-track field"><span style={{ width: `${evidence.percent}%` }}/></div><small>{evidence.confirmed ? 'Field capability confirmed' : `Field evidence ${evidence.shown}/3`}</small></>}</div>;
-        })}</div> : <p className="m40d-muted">The squad completed the mission without a documented specialized field-technique contribution.</p>}
-        <p className="m40d-muted">Repeated Genin field applications become development evidence. Three observations confirm that field capability; raw hidden aptitude values remain hidden. Jonin utility is logged but does not use the Genin discovery track.</p>
-      </section>
-
-      {hooks.length > 0 && <section className="m40d-report-section m41b-relationship-section">
-        <div className="m40d-section-title"><div><p className="m41b-eyebrow">Relationship Memory</p><h2>Squad moments carried forward</h2></div><span>{hooks.length} persistent memory seed{hooks.length === 1 ? '' : 's'}</span></div>
-        <div className="m41b-hook-list">{hooks.map(hook => <div key={hook.id}><b>{hook.fromName} → {hook.towardName}</b><span>{hook.note}</span><small>{hook.type.replaceAll('-', ' ')} · intensity {hook.intensity}</small></div>)}</div>
-        <p className="m40d-muted">These mission memories feed the squad's persistent relationship state and can influence later trust, rivalry, friction, protective reactions, and combat behavior.</p>
-      </section>}
-
-      {report.warnings.length > 0 && <section className="m40d-report-section"><p className="m40d-eyebrow">Intelligence Warnings</p>{report.warnings.map((warning, index) => <p className="m40d-warning" key={`${warning}-${index}`}>⚠ {warning}</p>)}</section>}
-
-      {error && <p className="m40d-error">{error}</p>}
-      <footer className="m40d-report-actions">
-        {!finalized ? <>
-          <div><b>Debrief not yet filed.</b><span>Review the consequences above, then commit the mission result to the persistent run.</span></div>
-          <button type="button" onClick={finalize}>File Mission Report</button>
-          {onClose && <button className="secondary" type="button" onClick={onClose}>Leave Debrief</button>}
-        </> : <>
-          <div><b>Mission record saved.</b><span>Day {report.completedDay} · {report.reward.total.toLocaleString()} ryō recorded · reputation {report.reputationChange >= 0 ? '+' : ''}{report.reputationChange}</span></div>
-          <button type="button" onClick={returnToVillage}>Return to Village</button>
-          <button className="secondary" type="button" onClick={acknowledge}>Mission Board</button>
-        </>}
-      </footer>
-    </section>
-  );
+  return <section className="dv14-report">
+    <header><div><h1>{report.title}</h1><p>{report.postedRank}-Rank · {report.outcome} · Day {report.completedDay}</p></div><strong>{finalized?'Report saved':'Ready to file'}</strong></header>
+    <div className="dv14-result-banner"><h2>{objective?.result||report.outcome}</h2><p>{objective?.narrative||report.objective}</p></div>
+    <div className="dv14-report-panels">
+      <section><h2><MissionIcon kind="coin"/>Contract Pay</h2><dl><div><dt>Base compensation</dt><dd>{report.reward.base.toLocaleString()} ryō</dd></div>{report.reward.objectiveAdjustment!==0&&<div><dt>Objective adjustment</dt><dd>{report.reward.objectiveAdjustment>0?'+':''}{report.reward.objectiveAdjustment.toLocaleString()} ryō</dd></div>}{report.reward.dangerBonus>0&&<div><dt>Danger compensation</dt><dd>+{report.reward.dangerBonus.toLocaleString()} ryō</dd></div>}<div className="dv14-total"><dt>Total</dt><dd>{report.reward.total.toLocaleString()} ryō</dd></div></dl><p className="dv14-muted">{finalized?'Recorded in your funds.':'Applied when the report is filed.'}</p></section>
+      <section><h2><MissionIcon kind="people"/>Character Progress</h2><p>Squad teamwork {teamworkChange(report)>0?`+${teamworkChange(report)}`:'unchanged'}</p>{report.contributions.length?<ul>{report.contributions.filter((entry,i,all)=>all.findIndex(x=>x.actorId===entry.actorId&&x.capability===entry.capability)===i).map((entry,i)=>{const evidence=fieldEvidenceRead(run,report,entry,finalized);return <li key={i}><b>{entry.actorName}</b> · {String(entry.capability||entry.source).replaceAll('-',' ')}{evidence&&<span> — {evidence.confirmed?'Confirmed':`${evidence.shown}/3 evidence`}</span>}</li>})}</ul>:<p>No specialized field applications recorded.</p>}<p className="dv14-muted">Combat proficiency is recorded after each encounter.</p></section>
+      <section><h2><MissionIcon kind="map"/>Village Gains</h2><p><b>Reputation {report.reputationChange>=0?'+':''}{report.reputationChange}</b></p><p>{routine.victories} hostile contacts cleared · {routine.avoided} avoided</p>{report.dangerResult&&<p>Unexpected opposition recorded in the mission report.</p>}<p className="dv14-muted">{finalized?'Mission added to village history.':'Mission history updates when filed.'}</p></section>
+      <section><h2><MissionIcon kind="book"/>Lasting Consequences</h2>{Object.entries(report.recoveredItems||{}).map(([id,n])=><p key={id}><b>Recovered supplies:</b> {id.replaceAll('-',' ')} ×{n}</p>)}<p>{report.elapsedDays} day{report.elapsedDays===1?'':'s'} elapsed · Day {report.completedDay}</p>{(report.resources||[]).filter(row=>row.id!=='player-jonin').map(row=>{const student=run.squad?.find(s=>s.id===row.id),gain=missionFatigueGain(report,row),stored=Number(student?.development?.fatigue||0),before=finalized?clamp(stored-gain):stored,after=finalized?stored:clamp(stored+gain);return <p key={row.id}><b>{row.name}</b> · {row.condition} · <span className="dv14-muted">Fatigue {finalized?Math.round(after):`${Math.round(before)} → ${Math.round(after)}`}</span></p>})}{hooks.length>0&&<details><summary>{hooks.length} relationship memories</summary>{hooks.map(h=><p key={h.id}>{h.fromName} → {h.towardName}: {h.note}</p>)}</details>}</section>
+    </div>
+    <details className="dv14-report-journal"><summary>Mission Journal & return condition</summary><div>{report.resources.map(row=><p key={row.id}><b>{row.name}</b> · HP {row.hpPercent}% · Chakra {row.chakraPercent}% · {row.condition}</p>)}{report.warnings.map((w,i)=><p key={i}>{w}</p>)}{report.injuryNotes.map((n,i)=><p key={i}>{n.actorName}: {n.note}</p>)}</div></details>
+    {error&&<p role="alert">{error}</p>}
+    <FieldFinds state={report}/><footer><span>{finalized?'Mission record saved.':'Review and file to apply mission rewards and consequences.'}</span>{finalized?<><button onClick={acknowledge}>Mission Board</button><button className="dv14-primary" onClick={returnToVillage}>Return to Village</button></>:<><button onClick={onClose}>Review Later</button><button className="dv14-primary" onClick={finalize}>File Mission Report</button></>}</footer>
+  </section>;
 }

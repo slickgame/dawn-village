@@ -1,3 +1,7 @@
+import {resolveHerbMedic} from './herbThreat.js';
+import {resolveSupplyBandit} from './supplyBandits.js';
+import { projectedTimeline, castProjectionForAction, rebuildTimelineOrder } from './stableTimeline.js';
+import { MUTANT_CAT_ID, resolveMutantCatTurn } from './mutantCat.js';
 import * as base from './combatBase.js';
 import {
   decorateCombatStateWithProficiency,
@@ -6,12 +10,10 @@ import {
 } from './jutsuProficiency.js';
 import {
   castProfileForAction,
-  castProjectionForAction,
   decorateActionWithHandSigns,
   handSignSpeedForActor,
   interruptionChanceForCast,
   interruptionRefund,
-  projectedTimeline
 } from './handSignTimeline.js';
 
 export const actionById = base.actionById;
@@ -32,16 +34,7 @@ function winnerFor(combatants) {
   return null;
 }
 
-function initiative(actor) {
-  return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
-}
-
-function rebuildOrder(combatants) {
-  return (combatants || [])
-    .filter(actor => actor.hp > 0)
-    .sort((a, b) => initiative(b) - initiative(a) || a.id.localeCompare(b.id))
-    .map(actor => actor.id);
-}
+const rebuildOrder = rebuildTimelineOrder;
 
 function normalizeTimeline(inputState) {
   if (!inputState) return inputState;
@@ -515,6 +508,9 @@ function chooseEnemyIntent(state, actor) {
 }
 
 function resolveEnemyTurn(state, actor) {
+  if(actor.aiType==='herb-claimant')return finishTimelineStep(state,resolveHerbMedic(state,actor,resolveEnemySingle));
+  if (['supply-scout','supply-bruiser'].includes(actor.aiType)) return finishTimelineStep(state, resolveSupplyBandit(state, actor, resolveEnemySingle));
+  if (actor.aiType === MUTANT_CAT_ID) return finishTimelineStep(state, resolveMutantCatTurn(state, actor, resolveEnemySingle));
   const intent = chooseEnemyIntent(state, actor);
   if (!intent) return normalizeTimeline({ ...state, turnIndex: state.turnIndex + 1 });
   const { action, targetId } = intent;
@@ -634,3 +630,4 @@ export function createCombat(run) {
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
+
