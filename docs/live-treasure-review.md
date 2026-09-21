@@ -32,7 +32,7 @@ The live encounter uses the shared navy/gold/cream framing, original finder/open
 
 Local: all 66 focused tests pass, including eight new treasure cases covering natural route generation, all three matching tiers, replay protection, fixed contents, explicit swaps, unopened/opened leave, KO/invalid choices, legacy compatibility, withdrawal, loss, report filing and keys on a subsequent mission.
 
-Full production/original-artwork browser review pending. The new browser runner follows a naturally generated adjacent key/chest route, without overriding event types, tiers or contents. It checks missing/higher-tier keys, real portraits, normal reload before/after opening and collection, explicit full-pack swaps, leaving contents, exact return totals and desktop/tablet/phone actions and HUD.
+The first complete production/original-artwork browser run passed: [35622518302](https://github.com/slickgame/dawn-village/actions/runs/35622518302), source `3f963f8a5d0baa4eebd5c3464ca57a5dab459bcc`. Capture inspection found the key result spread too widely across its scene and a footer floating above unused space. The follow-up adds a centered inset navy/gold panel over visible scenery, larger centered key-result heading and a footer anchored below the scrolling area. Key/chest reward-history source labels are also corrected. Final capture verification pending. The new browser runner follows a naturally generated adjacent key/chest route, without overriding event types, tiers or contents. It checks missing/higher-tier keys, real portraits, normal reload before/after opening and collection, explicit full-pack swaps, leaving contents, exact return totals and desktop/tablet/phone actions and HUD.
 
 ## Next
 
