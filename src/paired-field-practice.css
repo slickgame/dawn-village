@@ -8,3 +8,4 @@
 .dv33 .paired-result-card h3{font:26px Georgia;color:#fff0d4;margin:0}
 .dv33 .paired-preview h3{font-size:25px}
 @media(max-width:760px){.dv33 .paired-result-card h3{font-size:24px}}
+.paired-risk,.paired-relationship{padding:14px;border:1px solid #a48a59;border-radius:6px;color:#f1d4a6;line-height:1.5}.paired-relationship{margin-top:18px;text-align:left}.dv33 .paired-relationship h3{font:22px Georgia;margin:0 0 10px;color:#ffefd5}.paired-values dd{white-space:normal}.paired-invitation:last-of-type{margin-bottom:20px}

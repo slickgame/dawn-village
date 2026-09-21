@@ -1,3 +1,4 @@
+import {previewSparring,rollSparring,sparringRelationships,SPARRING_EXERCISES} from './sparringPractice.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
 import {fieldLearners,affinityFor} from './fieldPractice.js';
@@ -13,18 +14,14 @@ const known=(r,id)=>id==='player-jonin'?getJoninKnownTechniqueLabels(r.jonin):st
 const score=(r,id,label)=>proficiencyScoreForActor(id==='player-jonin'?{kind:'jonin',jonin:r.jonin,affinity:affinityFor(r,id)}:{kind:'genin',sourceStudent:student(r,id),affinity:affinityFor(r,id)},label);
 export function previewPairedPractice(input,c){
  const r=ensureIntegratedRun(input),members=fieldLearners(r),a=members.find(x=>x.id===c.actorId),b=members.find(x=>x.id===c.partnerId);
+ if(c.mode==='spar')return previewSparring(r,c);
  const fail=reason=>({ok:false,reason});
- if(!['spar','teach'].includes(c.mode))return fail('Choose a paired exercise.');
+ if(c.mode!=='teach')return fail('Choose a paired exercise.');
  if(!a||!b||a.id===b.id)return fail('Choose two different, available deployed ninjas.');
- if(c.mode==='spar'&&(a.id==='player-jonin'||b.id==='player-jonin'))return fail('Choose two students for technical sparring. The Jōnin can teach a technique instead.');
  if(c.mode==='teach'&&b.id==='player-jonin')return fail('Choose a student to receive instruction.');
- const fatigue=c.mode==='spar'?4:3,chakra=c.mode==='spar'?0:4;
+ const fatigue=3,chakra=4;
  if([a,b].some(x=>x.fatigue+fatigue>100||x.chakra<chakra))return fail('Both participants need enough chakra and room for the fatigue cost.');
  let changes=[];
- if(c.mode==='spar'){
-  changes=[a,b].map(x=>{const before=Number(development(r,x.id).proficiencies?.Taijutsu||0);return {id:x.id,name:x.name,label:'Taijutsu proficiency',before,after:Math.min(100,before+2)};});
-  if(changes.every(x=>x.after===x.before))return fail('Both students have outgrown this basic exercise.');
- }else{
   const t=techniqueByLabel(c.technique);
   if(!FIELD_LESSONS.includes(c.technique)||!t||!known(r,a.id).includes(c.technique))return fail('Choose a transferable technique the teacher knows.');
   if(score(r,a.id,c.technique)<70)return fail('The teacher needs at least 70% proficiency in this technique.');
@@ -37,20 +34,22 @@ export function previewPairedPractice(input,c){
   const after=shared?score(copy,b.id,c.technique):Math.min(100,before+10);
   if(after<=before)return fail('No further progress is available from this lesson.');
   changes=[{id:b.id,name:b.name,label:c.technique+(shared?' proficiency':' learning'),before,after,learning:!shared,learned:!shared&&after>=100}];
- }
- return {ok:true,changes,costs:[a,b].map(x=>({id:x.id,name:x.name,chakraBefore:x.chakra,chakra,fatigueBefore:x.fatigue,fatigue})),text:c.mode==='spar'?`${a.name} and ${b.name} take turns attacking slowly and correcting their footing. They finish without injury.`:`${a.name} demonstrates ${c.technique}, then watches ${b.name} repeat the difficult step.`};
+ return {ok:true,changes,costs:[a,b].map(x=>({id:x.id,name:x.name,chakraBefore:x.chakra,chakra,fatigueBefore:x.fatigue,fatigue})),text:`${a.name} demonstrates ${c.technique}, then watches ${b.name} repeat the difficult step.`};
 }
-export function pairedChoices(run,mode){
+export function pairedChoices(run,mode,exercise=null){
  const members=fieldLearners(run),choices=[];
  for(const a of members)for(const b of members){
   if(a.id===b.id)continue;
-  for(const technique of mode==='teach'?FIELD_LESSONS:[null]){const c={mode,actorId:a.id,partnerId:b.id,technique};if(previewPairedPractice(run,c).ok)choices.push(c);}
+  for(const kind of mode==='spar'?(exercise?[exercise]:Object.keys(SPARRING_EXERCISES)):[null])for(const technique of mode==='teach'?FIELD_LESSONS:[null]){const c={mode,exercise:kind,actorId:a.id,partnerId:b.id,technique};if(previewPairedPractice(run,c).ok)choices.push(c);}
  }
  return choices;
 }
 export function resolvePairedPractice(input,c){
- const preview=previewPairedPractice(input,c);if(!preview.ok)return {...preview,run:input};
+ let preview=previewPairedPractice(input,c);if(!preview.ok)return {...preview,run:input};
  let run=structuredClone(ensureIntegratedRun(input));
+ if(c.mode==='spar')preview=rollSparring(run,preview);
+ let relationships=[];
+ if(c.mode==='spar'){const bond=sparringRelationships(run,preview);run=bond.run;preview.text=bond.text;relationships=bond.relationships;}
  for(const change of preview.changes){
   const d=development(run,change.id);
   if(c.mode==='spar'){
@@ -63,8 +62,8 @@ export function resolvePairedPractice(input,c){
  }
  for(const cost of preview.costs){
   const d=development(run,cost.id),actor=routeFieldState(run).actors.find(a=>a.id===cost.id);
-  d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;actor.techniques=[...new Set([...(actor.techniques||[]),...known(run,cost.id)])];
+  d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;if(cost.hpLoss)actor.hp-=cost.hpLoss;actor.techniques=[...new Set([...(actor.techniques||[]),...known(run,cost.id)])];
   d.history=[...(d.history||[]),{type:'Field Practice',day:run.day,text:preview.text,changes:preview.changes.filter(x=>x.id===cost.id)}];
  }
- return {ok:true,run,outcome:{kind:'paired',mode:c.mode,technique:c.technique||null,changes:preview.changes,costs:preview.costs,text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learned?' (technique learned)':x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
+ return {ok:true,run,outcome:{kind:'paired',mode:c.mode,exercise:preview.exercise||null,relationships,technique:c.technique||null,changes:preview.changes,costs:preview.costs,text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learned?' (technique learned)':x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
 }

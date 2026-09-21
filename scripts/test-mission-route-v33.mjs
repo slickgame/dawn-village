@@ -232,3 +232,40 @@ test('hand-sign entry preserves an eligible low-fatigue pair and checks resource
  r.jonin.fatigue=99;const before=JSON.stringify(r);assert.equal(resolveRouteNode(r,c,'1:0').ok,false);assert.equal(JSON.stringify(r),before);
  r.jonin.fatigue=98;const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(x.run.jonin.fatigue,100);
 });
+
+test('hard sparring discloses bounds, preserves input, resolves per actor once and applies HP cost',async()=>{
+ const {previewPairedPractice}=await import('../src/pairedFieldPractice.js');let hits=0;
+ for(let n=0;n<25;n++){
+  let r=fresh('hard'+n);state(r).routeMap.nodes[0].event='spar';r=enterRouteNode(r,'1:0').run;
+  const c={mode:'spar',exercise:'hard',actorId:r.squad[0].id,partnerId:r.squad[1].id},p=previewPairedPractice(r,c),before=JSON.stringify(r);
+  assert.ok(p.ok);const x=resolveRouteNode(r,c,'1:0');assert.equal(JSON.stringify(r),before);assert.deepEqual(resolveRouteNode(JSON.parse(before),c,'1:0'),x);assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
+  const reversed=resolveRouteNode(r,{...c,actorId:c.partnerId,partnerId:c.actorId},'1:0');
+  for(const cost of state(x.run).routeMap.outcome.costs){const actual=state(x.run).actors.find(a=>a.id===cost.id);assert.equal(actual.hp,cost.hpBefore-cost.hpLoss);assert.ok(actual.hp>0);assert.ok(cost.fatigue>=6&&cost.fatigue<=8);assert.equal(cost.hpRisk,Math.ceil(actual.maxHp*.03));if(cost.hpLoss)hits++;assert.equal(state(reversed.run).actors.find(a=>a.id===cost.id).hp,actual.hp);}
+  for(const gain of state(x.run).routeMap.outcome.changes){const range=p.changes.find(a=>a.id===gain.id);assert.ok(gain.after>=range.afterMin&&gain.after<=range.after);}
+  const saved=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.deepEqual(state(saved).routeMap.outcome,state(x.run).routeMap.outcome);assert.equal(fileCat(withdrawRoute(saved).run).run.squad[0].development.proficiencies.Taijutsu,x.run.squad[0].development.proficiencies.Taijutsu);
+ }
+ assert.ok(hits>0);
+});
+test('sparring rechecks maximum fatigue, HP, injury, distinct slots and coaching qualification',async()=>{
+ const {previewPairedPractice,pairedChoices}=await import('../src/pairedFieldPractice.js');let r=fresh('spar-gates');
+ const c={mode:'spar',exercise:'hard',actorId:r.squad[0].id,partnerId:r.squad[1].id};
+ r.squad[0].development.fatigue=93;assert.equal(previewPairedPractice(r,c).ok,false);r.squad[0].development.fatigue=0;
+ const a=state(r).actors.find(a=>a.id===c.actorId);a.hp=1;assert.equal(previewPairedPractice(r,c).ok,false);a.hp=a.maxHp;
+ r.squad[0].development.injury='Sprain';assert.equal(previewPairedPractice(r,c).ok,false);r.squad[0].development.injury=null;
+ assert.equal(previewPairedPractice(r,{...c,partnerId:c.actorId}).ok,false);assert.equal(previewPairedPractice(r,{...c,exercise:'invalid'}).ok,false);
+ const coach={mode:'spar',exercise:'coached',actorId:'player-jonin',partnerId:c.actorId};assert.ok(previewPairedPractice(r,coach).ok);r.jonin.secondary='Genjutsu';assert.equal(previewPairedPractice(r,coach).ok,false);r.jonin.proficiencies={Taijutsu:75};assert.ok(previewPairedPractice(r,coach).ok);
+ r.squad[0].development.proficiencies.Taijutsu=75;assert.equal(previewPairedPractice(r,coach).ok,false);r.squad[0].development.proficiencies.Taijutsu=30;
+ // Only one student remains: qualified coaching must prevent an unnecessary recovery fallback.
+ state(r).actors=state(r).actors.filter(a=>[coach.actorId,coach.partnerId].includes(a.id));state(r).routeMap.nodes[0].event='spar';r=enterRouteNode(r,'1:0').run;assert.equal(state(r).routeMap.nodes[0].event,'spar');assert.ok(pairedChoices(r,'spar').every(c=>c.exercise==='coached'));
+ const x=resolveRouteNode(r,coach,'1:0');assert.ok(x.ok);assert.equal(x.run.jonin.fatigue,2);assert.equal(x.run.jonin.proficiencies.Taijutsu,75);assert.equal(x.run.squad[0].development.fatigue,3);assert.equal(x.run.squad[0].development.proficiencies.Taijutsu,33);
+});
+test('sparring rapport and rivalry require grounded causes, preserve tension and record actual changes once',async()=>{
+ const {relationshipEdge,ensureRelationshipState}=await import('../src/relationships.js');let rival=0,rapport=0;
+ for(let i=0;i<20;i++)for(const exercise of ['technical','hard']){
+  let r=fresh('bond'+i);r.squad[0].hidden.coreTrait=exercise==='hard'?'Competitive':'Patient';r.squad[1].hidden.coreTrait='Reserved';for(const s of r.squad)s.development.proficiencies.Taijutsu=30;
+  state(r).routeMap.nodes[0].event='spar';r=enterRouteNode(r,'1:0').run;const c={mode:'spar',exercise,actorId:r.squad[0].id,partnerId:r.squad[1].id},x=resolveRouteNode(r,c,'1:0');
+  for(const row of state(x.run).routeMap.outcome.relationships){assert.ok(row.cause);assert.ok(row.changes.every(c=>c.before!==c.after));if(exercise==='hard'){rival++;assert.ok(row.changes.some(c=>c.label==='rivalry'));assert.equal(relationshipEdge(x.run,c.actorId,c.partnerId).friction,relationshipEdge(r,c.actorId,c.partnerId).friction);}else rapport++;}
+  r=ensureRelationshipState(r);r.relationships.edges[c.actorId+'=>'+c.partnerId].friction=60;const tense=resolveRouteNode(r,c,'1:0');assert.deepEqual(state(tense.run).routeMap.outcome.relationships,[]);assert.match(state(tense.run).routeMap.outcome.text,/tension remains/);
+ }
+ assert.ok(rival>0&&rapport>0);
+});
