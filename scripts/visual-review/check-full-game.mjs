@@ -11,12 +11,22 @@ import {ensurePrototypeVisuals} from '../../src/geninAssets.js';
 import {ensureMissionState} from '../../src/missionGeneration.js';
 import {acceptCat,deployCat} from '../../src/catMission.js';
 import {enterRouteNode} from '../../src/missionRoute.js';
+import {resolveFieldBreakthroughs} from '../../src/fieldBreakthroughs.js';
 const exercise=process.env.SPAR_EXERCISE||'technical',breakthroughReview=process.env.BREAKTHROUGH_REVIEW==='1';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=path.join(root,breakthroughReview?'docs/visual-review-v38':exercise==='technical'?'docs/visual-review-v36':'docs/visual-review-v37/'+exercise);
 fs.mkdirSync(dir,{recursive:true});
-const seed=breakthroughReview?'breakthrough-review30':'full-game-review',base=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)})));
-let run=deployCat(acceptCat(base).run,{branching:true}).run;if(breakthroughReview)for(const s of run.squad){s.visible.techniques=[];s.development.techniqueUsage={'Straight Punch':20};s.hidden.disciplineAptitudes.Taijutsu=60;run.missions.activeMission.cat.actors.find(a=>a.id===s.id).techniques=['Straight Punch'];}
-run.missions.activeMission.cat.routeMap.nodes[0].event='spar';run=enterRouteNode(run,'1:0').run;
+function makeReviewRun(seed){
+ const base=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)})));
+ let run=deployCat(acceptCat(base).run,{branching:true}).run;
+ if(breakthroughReview)for(const s of run.squad){s.visible.techniques=[];s.development.techniqueUsage={'Straight Punch':20};s.hidden.disciplineAptitudes.Taijutsu=60;run.missions.activeMission.cat.actors.find(a=>a.id===s.id).techniques=['Straight Punch'];}
+ run.missions.activeMission.cat.routeMap.nodes[0].event='spar';return enterRouteNode(run,'1:0').run;
+}
+let run=makeReviewRun('full-game-review');
+if(breakthroughReview){
+ // Find a generated fixture whose real roll succeeds, without changing production RNG.
+ for(let n=0;n<1000;n++){run=makeReviewRun('breakthrough-review'+n);if(resolveFieldBreakthroughs(run,run.squad.slice(0,2).map(s=>s.id)).discoveries.length)break;}
+ assert.ok(resolveFieldBreakthroughs(run,run.squad.slice(0,2).map(s=>s.id)).discoveries.length,'An ordinary successful discovery seed is required');
+}
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5196'],{cwd:root,stdio:'ignore'});let browser,page;const errors=[],failedResponses=[];
 try{
  for(let i=0;i<40;i++){try{const r=await fetch('http://127.0.0.1:5196');if(r.ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
@@ -49,5 +59,5 @@ for(const cost of outcome.costs)if(cost.hpRisk)assert.equal(after.missions.activ
  await page.setViewportSize({width:1440,height:1000});await page.locator('.paired-result').evaluate(e=>{e.scrollTop=0});await capture('full-game-sparring-outcome');if(breakthroughReview){await page.locator('.paired-breakthrough').first().scrollIntoViewIfNeeded();await capture('full-game-breakthrough');}await enter();await page.waitForSelector('.paired-result');const restored=await saved();assert.deepEqual(restored.missions.activeMission.cat.routeMap.outcome,outcome);assert.deepEqual(restored.squad.map(s=>s.development),after.squad.map(s=>s.development));
  await page.getByRole('button',{name:'Continue mission',exact:true}).click();await page.waitForSelector('.dv33-map');const routeHud=await page.locator('.dv33-squad').boundingBox();assert.ok(routeHud.y+routeHud.height<=1000,'Route HUD stays visible');await capture('full-game-route-return');await page.getByRole('button',{name:'Pause',exact:true}).click();await page.getByText('COMMAND MENU',{exact:true}).waitFor();await capture('full-game-hub-return');
  assert.deepEqual(errors,[]);assert.deepEqual(failedResponses,[],'Rendered screens must load their real resources');
- fs.writeFileSync(path.join(dir,'full-game-check.json'),JSON.stringify({passed:true,checks:[...(breakthroughReview?['real seeded breakthrough','learning remains unavailable in combat','single discovery source']:[]),exercise+' exercise','real app entry','roster portraits decode','saved result and costs','live fatigue HUD','visible HUD and preview actions at 1440/768/390','result typography and progress colour','normal localStorage reload','route return','hub return'],errors,failedResponses},null,2)+'\n');console.log('Full-game navigation, portraits, HUD and localStorage persistence passed.');
+ fs.writeFileSync(path.join(dir,'full-game-check.json'),JSON.stringify({passed:true,fixtureSeed:run.seed,checks:[...(breakthroughReview?['real seeded breakthrough','learning remains unavailable in combat','single discovery source']:[]),exercise+' exercise','real app entry','roster portraits decode','saved result and costs','live fatigue HUD','visible HUD and preview actions at 1440/768/390','result typography and progress colour','normal localStorage reload','route return','hub return'],errors,failedResponses},null,2)+'\n');console.log('Full-game navigation, portraits, HUD and localStorage persistence passed.');
 }catch(e){if(page)await page.screenshot({path:path.join(dir,'failure.png'),fullPage:false}).catch(()=>{});fs.writeFileSync(path.join(dir,'full-game-check.json'),JSON.stringify({passed:false,error:String(e),errors,failedResponses},null,2)+'\n');throw e;}finally{await browser?.close();server.kill();}
