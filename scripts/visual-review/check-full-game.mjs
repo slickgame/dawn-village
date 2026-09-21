@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawn} from 'node:child_process';
+import {chromium} from 'playwright-core';
+import packed from '@sparticuz/chromium';
+import {generateSquad} from '../../src/generator.js';
+import {ensureIntegratedRun} from '../../src/trainingIntegration.js';
+import {ensurePrototypeVisuals} from '../../src/geninAssets.js';
+import {ensureMissionState} from '../../src/missionGeneration.js';
+import {acceptCat,deployCat} from '../../src/catMission.js';
+import {enterRouteNode} from '../../src/missionRoute.js';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=path.join(root,'docs/visual-review-v36');
+fs.mkdirSync(dir,{recursive:true});
+const seed='full-game-review',base=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)})));
+let run=deployCat(acceptCat(base).run,{branching:true}).run;run.missions.activeMission.cat.routeMap.nodes[0].event='spar';run=enterRouteNode(run,'1:0').run;
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5196'],{cwd:root,stdio:'ignore'});let browser,page;const errors=[],failedResponses=[];
+try{
+ for(let i=0;i<40;i++){try{const r=await fetch('http://127.0.0.1:5196');if(r.ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+ browser=await chromium.launch({args:packed.args,executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
+ const context=await browser.newContext({viewport:{width:1440,height:1000}});
+ await context.addInitScript(save=>{if(!localStorage.getItem('dawn-village-m1-save'))localStorage.setItem('dawn-village-m1-save',JSON.stringify(save));},{screen:'squad',run});
+ page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)failedResponses.push({url:r.url(),status:r.status()});});
+ const capture=async name=>page.screenshot({path:path.join(dir,name+'.png'),fullPage:await page.locator('dialog[open]').count()===0});
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m1-save')).run);
+ const enter=async()=>{await page.goto('http://127.0.0.1:5196/');const c=page.getByRole('button',{name:'Continue',exact:true});if(await c.count())await c.click();await page.getByRole('button',{name:/Mission Board/}).first().click();await page.waitForSelector('.paired-screen');};
+ await enter();await capture('full-game-sparring');await page.getByRole('button',{name:'Choose sparring pair'}).click();
+ for(let i=0;i<2;i++){await page.locator('.hand-slot').nth(i).press('Space');await page.locator('.hand-picker[open]').waitFor();await page.locator('.hand-roster button').first().click();}
+ const portraits=page.locator('.hand-slot .field-portrait img');assert.equal(await portraits.count(),2);
+ assert.ok(await portraits.evaluateAll(imgs=>imgs.every(i=>i.complete&&i.naturalWidth>0)),'Both selected roster portraits must decode');await capture('full-game-sparring-preview');
+ await page.getByRole('button',{name:'Confirm practice'}).press('Enter');await page.waitForSelector('.paired-result');const after=await saved(),outcome=after.missions.activeMission.cat.routeMap.outcome;assert.equal(outcome.kind,'paired');
+ for(const cost of outcome.costs){assert.equal(after.squad.find(s=>s.id===cost.id).development.fatigue,cost.fatigueBefore+cost.fatigue);const row=page.locator('.dv33-member').filter({hasText:cost.name});assert.equal(Number(await row.getByRole('meter',{name:cost.name+' Fatigue'}).getAttribute('value')),cost.fatigueBefore+cost.fatigue);}
+ await capture('full-game-sparring-outcome');await enter();await page.waitForSelector('.paired-result');const restored=await saved();assert.deepEqual(restored.missions.activeMission.cat.routeMap.outcome,outcome);assert.deepEqual(restored.squad.map(s=>s.development),after.squad.map(s=>s.development));
+ await page.getByRole('button',{name:'Continue mission',exact:true}).click();await page.waitForSelector('.dv33-map');await capture('full-game-route-return');await page.getByRole('button',{name:'Back to Hub',exact:true}).click();await page.getByText('COMMAND MENU',{exact:true}).waitFor();await capture('full-game-hub-return');
+ assert.deepEqual(errors,[]);assert.deepEqual(failedResponses,[],'Rendered screens must load their real resources');
+ fs.writeFileSync(path.join(dir,'full-game-check.json'),JSON.stringify({passed:true,checks:['real app entry','roster portraits decode','saved result and costs','live fatigue HUD','normal localStorage reload','route return','hub return'],errors,failedResponses},null,2)+'\n');console.log('Full-game navigation, portraits, HUD and localStorage persistence passed.');
+}catch(e){if(page)await page.screenshot({path:path.join(dir,'failure.png'),fullPage:false}).catch(()=>{});fs.writeFileSync(path.join(dir,'full-game-check.json'),JSON.stringify({passed:false,error:String(e),errors,failedResponses},null,2)+'\n');throw e;}finally{await browser?.close();server.kill();}

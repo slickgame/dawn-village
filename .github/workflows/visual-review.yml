@@ -1,0 +1,49 @@
+name: Dawn Village visual review
+on:
+  push:
+    branches: [feature/mission-routes-v33]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dawn-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - name: Focused gameplay checks
+        run: node --test scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs
+      - name: Full game production build
+        run: npm run build
+      - name: Full game navigation, portraits and saved outcomes
+        run: node scripts/visual-review/check-full-game.mjs
+      - name: Shared field practice comparisons
+        run: |
+          node scripts/visual-review/check.cjs
+          node scripts/visual-review/check-paired.cjs
+      - name: Save review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-visual-review-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            docs/visual-review-v34/*.png
+            docs/visual-review-v35/*.png
+            docs/visual-review-v36/*
