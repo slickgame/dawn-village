@@ -2,3 +2,9 @@
 @media(max-width:760px){.paired-invitation{margin:16px;display:block;padding:20px}.paired-invitation button{width:100%;margin-top:12px}.paired-slots{gap:10px}.paired-slots .hand-slot{min-width:0;padding:12px 8px;min-height:185px}.paired-slots .hand-slot b{font-size:20px;overflow-wrap:anywhere}.paired-slots .hand-slot small{font-size:12px}.paired-preview-grid,.paired-result-grid{grid-template-columns:1fr}.paired-result{padding:24px 12px}.paired-result .hand-result-panel{padding:20px 14px}.paired-result .hand-result-panel>.dv33-primary{min-width:0;width:100%}.paired-result-card{padding:16px}.paired-lesson{align-items:stretch;flex-direction:column;gap:8px}.paired-screen .hand-setup{padding:20px 14px}.paired-result-card h3{font-size:24px}.paired-preview-grid{gap:20px}.paired-result .hand-result-panel>small{letter-spacing:2px}}
 
 .paired-values .paired-cost{color:#f1bc73}.paired-preview h4 small{display:inline}
+.dv33 .paired-values dd{font:23px Georgia;color:#ffefd5;margin:0}
+.dv33 .paired-values .paired-gain{color:#b9df9c}
+.dv33 .paired-values .paired-cost{color:#f1bc73}
+.dv33 .paired-result-card h3{font:26px Georgia;color:#fff0d4;margin:0}
+.dv33 .paired-preview h3{font-size:25px}
+@media(max-width:760px){.dv33 .paired-result-card h3{font-size:24px}}
