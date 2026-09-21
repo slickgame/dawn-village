@@ -13,7 +13,7 @@ export const ELEMENT_EXERCISES = {
  Water:{title:'An Opening in the Current',technique:'Water Jet',exercise:'Hold an even ribbon of water between containers.'}
 };
 // First playable calibration, not final balance. One resolved event per route node.
-export const FIELD_PRACTICE_BALANCE={chakra:6,fatigue:4,nature:2,practiceXp:3,learning:10,control:25,handSigns:1,handFatigue:3};
+export const FIELD_PRACTICE_BALANCE={chakra:6,fatigue:4,nature:2,practiceXp:3,learning:25,control:25,handSigns:1,handFatigue:3};
 const cap=n=>Math.max(0,Math.min(100,n));
 const entity=(run,id)=>id==='player-jonin'?run.jonin:run.squad.find(s=>s.id===id);
 const dev=(run,id)=>id==='player-jonin'?run.jonin:entity(run,id)?.development;

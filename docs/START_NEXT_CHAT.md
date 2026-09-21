@@ -17,6 +17,12 @@ Read `docs/CONTINUE_VISUAL_REVIEW.md`, `docs/treasure-art-and-fundamentals-revie
 
 Final validation and capture links are recorded in `docs/treasure-art-and-fundamentals-review.md`. Reproducible new checks: `scripts/test-fundamental-practice.mjs`, `scripts/visual-review/check-fundamentals.mjs`; illustrated treasure checks: `scripts/visual-review/check-treasure.mjs`.
 
+## Latest playtest request
+
+D-rank field learning now adds 25 percentage points per eligible lesson (previously 10), including elemental learning/research and defined D-rank teammate lessons. Known-jutsu proficiency and costs are unchanged. Undefined Water Jet remains research capped at 90 until its combat definition exists. Existing progress is retained.
+
+Next balance priority: D-rank loot contents, item quantities, chest/key odds and other event frequencies. Current chest tiers are 70% Bronze / 25% Silver / 5% Gold; Bronze/Silver award one recovery item and Gold three. Consider a rank-based attribute growth ceiling with per-character, per-attribute innate variation informed by existing growth/traits, promotion and exceptional-event increases, and diminishing returns from low-rank missions. These cap ideas are proposals, not implemented or approved numerical rules. Preserve existing saves and never lower existing attributes when introducing limits. Define Water Jet and the other placeholder elemental moves before permitting combat unlocks.
+
 ## Next
 
 1. Continue actual-game concept comparisons and play review of the new simple events. Keep the training hub simple. Use original artwork and inspect phone captures, not tests alone.

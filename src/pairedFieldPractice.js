@@ -2,7 +2,7 @@ import {resolveFieldBreakthroughs} from './fieldBreakthroughs.js';
 import {previewSparring,rollSparring,sparringRelationships,SPARRING_EXERCISES} from './sparringPractice.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
-import {fieldLearners,affinityFor} from './fieldPractice.js';
+import {fieldLearners,affinityFor,FIELD_PRACTICE_BALANCE} from './fieldPractice.js';
 import {getJoninKnownTechniqueLabels,grantStudentTechniqueProgress} from './techniqueLearning.js';
 import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {techniqueByLabel} from './techniques.js';
@@ -32,7 +32,7 @@ export function previewPairedPractice(input,c){
   if(shared&&score(r,a.id,c.technique)<=score(r,b.id,c.technique))return fail('Choose a teacher more proficient than the learner.');
   const before=shared?score(r,b.id,c.technique):Number(development(r,b.id).techniqueProgress?.[c.technique]||0);
   const copy=structuredClone(r),d=development(copy,b.id);d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};
-  const after=shared?score(copy,b.id,c.technique):Math.min(100,before+10);
+  const after=shared?score(copy,b.id,c.technique):Math.min(100,before+(t.rank==='D'?FIELD_PRACTICE_BALANCE.learning:10));
   if(after<=before)return fail('No further progress is available from this lesson.');
   changes=[{id:b.id,name:b.name,label:c.technique+(shared?' proficiency':' learning'),before,after,learning:!shared,learned:!shared&&after>=100}];
  return {ok:true,changes,costs:[a,b].map(x=>({id:x.id,name:x.name,chakraBefore:x.chakra,chakra,fatigueBefore:x.fatigue,fatigue})),text:`${a.name} demonstrates ${c.technique}, then watches ${b.name} repeat the difficult step.`};

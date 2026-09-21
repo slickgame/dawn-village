@@ -52,9 +52,9 @@ test('no evidence fails even for the correct answer; skipped opportunities are n
 });
 test('Water Jet research continues after reload without granting an undefined combat move',()=>{
  let r=fresh();const id='player-jonin',choice={mode:'learn',element:'Water',actorId:id};
- const p=previewFieldPractice(r,choice);assert.equal(p.ok,true);assert.equal(p.after,10);
- const x=resolveFieldPractice(r,choice);assert.equal(x.run.jonin.techniqueProgress['Water Jet'],10);assert.ok(!x.run.jonin.knownTechniques.includes('Water Jet'));
- r=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.equal(previewFieldPractice(r,choice).before,10);assert.equal(previewFieldPractice(r,choice).after,20);
+ const p=previewFieldPractice(r,choice);assert.equal(p.ok,true);assert.equal(p.after,25);
+ const x=resolveFieldPractice(r,choice);assert.equal(x.run.jonin.techniqueProgress['Water Jet'],25);assert.ok(!x.run.jonin.knownTechniques.includes('Water Jet'));
+ r=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.equal(previewFieldPractice(r,choice).before,25);assert.equal(previewFieldPractice(r,choice).after,50);
 });
 test('primary affinity is visible on generation and hydration without changing seeds or awarding progress',()=>{
  const squad=generateSquad('known');for(const s of squad)assert.equal(s.visible.affinity,s.hidden.affinity);
@@ -94,7 +94,7 @@ test('Jonin teaching enforces affinity, control, costs and keeps learning distin
  const wrong=structuredClone(r);wrong.squad[0].hidden.affinity='Fire';assert.match(previewPairedPractice(wrong,c).reason,/Water affinity/);
  const tired=structuredClone(r);tired.jonin.fatigue=99;assert.equal(previewPairedPractice(tired,c).ok,false);
  assert.equal(previewPairedPractice(r,{...c,technique:'Mutant Cat Form: Swipe'}).ok,false);
- const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(x.run.squad[0].development.techniqueProgress['Water Bullet'],10);assert.ok(!x.run.squad[0].visible.techniques.includes('Water Bullet'));
+ const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(x.run.squad[0].development.techniqueProgress['Water Bullet'],25);assert.ok(!x.run.squad[0].visible.techniques.includes('Water Bullet'));
  assert.equal(state(x.run).routeMap.outcome.changes[0].learning,true);assert.equal(state(x.run).routeMap.outcome.changes[0].learned,false);
  assert.equal(state(x.run).actors.find(a=>a.id===id).chakra,state(r).actors.find(a=>a.id===id).chakra-4);
  assert.deepEqual(resolveRouteNode(JSON.parse(JSON.stringify(r)),c,'1:0'),x);assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
