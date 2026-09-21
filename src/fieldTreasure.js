@@ -1,0 +1,47 @@
+import {rngFromSeed} from './generator.js';
+import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
+import {offerFieldFind} from './carriedSupplies.js';
+import {routeFieldState,routeFieldKey} from './routeFieldState.js';
+
+export const KEY_TIERS = ['Bronze', 'Silver', 'Gold'];
+// Draft review calibration, not final tier distributions. Existing usable recovery items only.
+export const CHEST_POOLS = {
+  Bronze: {rarity:'Common', items:['first-aid-kit','chakra-ration']},
+  Silver: {rarity:'Rare', items:['field-medicine','concentrated-ration']},
+  Gold: {rarity:'Epic', items:['field-medicine','concentrated-ration']}
+};
+export const keyCount = (run,tier) => Math.max(0,Number(run.fieldInventory?.keys?.[tier] || 0));
+export function createTreasure(missionId,node) {
+  const rng=rngFromSeed(`${missionId}:treasure-v42:${node.id}`), roll=rng();
+  const tier=roll<.7?'Bronze':roll<.95?'Silver':'Gold', pool=CHEST_POOLS[tier];
+  const item=pool.items[Math.floor(rng()*pool.items.length)], count=tier==='Gold'?3:1;
+  return {id:`${missionId}:treasure:${node.id}`,nodeId:node.id,kind:node.event,tier,status:'unopened',
+    ...(node.event==='chest'?{contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,items:{[item]:count},label:`${FIELD_ITEM_LIBRARY[item].label} ×${count}`,chestTier:tier,chestNodeId:node.id}}:{})};
+}
+export function resolveTreasure(run,choice,node) {
+  const old=routeFieldState(run), treasure=old?.treasures?.[node.id], bad=reason=>({ok:false,run,reason});
+  if(!old?.carriedPacks || !treasure || treasure.status!=='unopened')return bad('This treasure decision has already changed.');
+  if(!['skip',node.event==='key'?'take-key':'open-chest'].includes(choice.mode))return bad('Choose an action offered here.');
+  const actor=old.actors.find(a=>a.id===choice.actorId&&a.hp>0);
+  if(choice.mode!=='skip'&&!actor)return bad('Choose an available ninja.');
+  if(choice.mode==='open-chest'&&keyCount(run,treasure.tier)<1)return bad(`A ${treasure.tier} Key is required. Other tiers do not fit.`);
+  const next=structuredClone(run), state=routeFieldState(next), saved=state.treasures[node.id];
+  const finder=actor?{id:actor.id,name:actor.name}:null;
+  if(choice.mode==='skip'){
+    saved.status='left-unopened';
+    return {ok:true,run:next,outcome:{kind:'treasure',tier:saved.tier,name:node.event==='key'?'Key left behind':'Chest left unopened',text:node.event==='key'?'The squad leaves the key at the training stop. Your keys are unchanged.':'The squad leaves the chest at the training stop. No key was used; its contents were not collected.'}};
+  }
+  const before=keyCount(next,saved.tier), after=before+(node.event==='key'?1:-1);
+  next.fieldInventory={...next.fieldInventory,keys:{...next.fieldInventory?.keys,[saved.tier]:after}};
+  saved.finder=finder;
+  if(node.event==='key'){
+    saved.status='collected';
+    state.loot=[...(state.loot||[]),{id:saved.id,channel:'key',label:`${saved.tier} Key ×1 · ${actor.name}`,items:{},keys:{[saved.tier]:1},status:'collected'}];
+    return {ok:true,run:next,outcome:{kind:'treasure',tier:saved.tier,name:'Key found',finder,keyBefore:before,keyAfter:after,text:`${actor.name} collects a ${saved.tier} Key. It opens one ${saved.tier} Chest and stays available on later missions until used.`}};
+  }
+  saved.status='opened';saved.keySpent=true;
+  const drop={...saved.contents,keySpent:true};
+  const updated=offerFieldFind(state,drop);
+  next.missions.activeMission[routeFieldKey(next)]=updated;
+  return {ok:true,run:next,outcome:{kind:'loot',chestTier:saved.tier,keySpent:true,herb:!!next.missions.activeMission.herb,finder,inventoryBefore:{...state.inventory},inventoryAfter:{...updated.inventory},drop:updated.loot.at(-1),text:`${actor.name} opens the ${saved.tier} Chest. One ${saved.tier} Key was used. Choose which supplies to carry.`}};
+}

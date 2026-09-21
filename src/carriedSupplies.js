@@ -49,6 +49,7 @@ export function decideFieldFind(run, {findId, mode, actorId, discard = {}}) {
   state.loot = state.loot.map(d => d.id === findId ? decision : d);
   state.pendingFinds.shift();
   state.lastFindDecision = decision;
+  if(find.chestNodeId && state.treasures?.[find.chestNodeId]) state.treasures[find.chestNodeId].status = decision.status;
   if (state.routeMap?.outcome?.drop?.id === findId) {
     const o = state.routeMap.outcome;
     state.routeMap.outcome = {...o, drop: decision, inventoryAfter: {...state.inventory}, carrier: decision.carrier, discarded: removed, text: mode === 'collect' ? `${actor.name} collects ${find.label}.${Object.keys(removed).length ? ' The selected supplies were left behind to make room.' : ''}` : `The squad leaves ${find.label} at the location. Carried supplies are unchanged.`};
