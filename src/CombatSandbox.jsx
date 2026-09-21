@@ -241,7 +241,7 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
       <p className="m3-eyebrow">Action Preview</p>
       <div className="m31-preview-target"><span>Target</span><b>{preview.target.name}</b></div>
       <dl>
-        <div><dt>Est. Damage</dt><dd className="damage">{preview.minDamage}–{preview.maxDamage}</dd></div>
+        <div><dt>{preview.healing!=null?'HP restored':'Est. Damage'}</dt><dd className={preview.healing!=null?'good':'damage'}>{preview.healing??`${preview.minDamage}–${preview.maxDamage}`}</dd></div>
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
         <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
         {preview.action.supplyCost && <div><dt>Supply Cost</dt><dd>{preview.action.supplyCost}</dd></div>}

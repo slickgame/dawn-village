@@ -1,3 +1,4 @@
+import {attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
 import { ATTRIBUTES } from './gameData.js';
 import { rngFromSeed } from './generator.js';
 
@@ -170,7 +171,7 @@ function ensurePairSynergy(run) {
 
 export function ensureRunDevelopment(run) {
   if (!run) return run;
-  const squad = run.squad.map(ensureDevelopment);
+  const squad = run.squad.map(s=>ensureDevelopment(ensureAttributeGrowth(s)));
   const base = {
     ...run,
     day: run.day ?? 1,
@@ -294,9 +295,9 @@ function applyGrowth(student, activity, aptitude, rng, modifier, target = null) 
     for (const key of activity.focus) {
       const current = hidden.attributes[key] ?? 50;
       const gain = (rawGain / activity.focus.length) * developmentRoomMultiplier(current, 68);
-      hidden.attributes[key] = clamp(current + gain, 20, 99);
+      hidden.attributes[key] = attributeGain(student,key,gain).after;
       if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = currentAssessment(hidden.attributes[key]);
-      focusGains.push({ key, gain: Math.max(0, Math.min(gain, (activity.aptitude === 'growth' ? 99 : 100) - current)) });
+      focusGains.push({ key, gain: activity.aptitude === 'growth' ? hidden.attributes[key]-current : Math.max(0,Math.min(gain,100-current)) });
     }
 
     return { student: { ...student, hidden, visible }, gain: rawGain, focusGains };
@@ -692,7 +693,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
       if (key) {
         const attribute = key === 'Perception';
         const current = attribute ? student.hidden.attributes[key] : student.development.proficiencies[key];
-        const value = Math.min(attribute ? 99 : 100, current + squadActivity.drillGain);
+        const value = attribute ? attributeGain(student,key,squadActivity.drillGain).after : Math.min(100,current+squadActivity.drillGain);
         focusGains.push({key, gain: value - current});
         trained = attribute
           ? {...student, hidden: {...student.hidden, attributes: {...student.hidden.attributes, [key]:value}}, visible: {...student.visible, attributes: {...student.visible.attributes, [key]:student.visible.attributes[key] === 'Unknown' ? 'Unknown' : currentAssessment(value)}}}

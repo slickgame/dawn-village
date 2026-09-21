@@ -27,13 +27,19 @@ jobs:
       - name: Install game and browser dependencies
         run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Focused gameplay checks
-        run: node --test scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs
+        run: node --test scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
+      - name: Whole-mission loot calibration
+        run: node scripts/audit-d-rank-loot.mjs
       - name: Full game production build
         run: npm run build
       - name: Live chest and key encounters
         run: node scripts/visual-review/check-treasure.mjs
       - name: Simple field practice events
         run: node scripts/visual-review/check-fundamentals.mjs
+      - name: D-rank lessons and elemental unlocks
+        run: |
+          node scripts/visual-review/check-balance-events.mjs
+          node scripts/visual-review/check-element-unlocks.mjs
       - name: Full game navigation, portraits and saved outcomes
         run: |
           node scripts/visual-review/check-full-game.mjs
@@ -69,3 +75,4 @@ jobs:
             docs/visual-review-v42/**
             docs/visual-review-v43/**
             docs/visual-review-v44/**
+            docs/visual-review-v45/**

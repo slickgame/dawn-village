@@ -1,3 +1,4 @@
+import {attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
 import { rngFromSeed } from './generator.js';
 import {
   ensureJoninTechniqueLearning,
@@ -66,7 +67,7 @@ export function ensureRunDevelopment(run) {
     day: run.day ?? 1,
     trainingBlock: run.trainingBlock ?? 0,
     teamwork: run.teamwork ?? 0,
-    squad: run.squad.map(ensureDevelopment)
+    squad: run.squad.map(s=>ensureDevelopment(ensureAttributeGrowth(s)))
   };
 }
 
@@ -154,7 +155,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier) {
   if (activity.aptitude === 'growth') {
     const hidden = { ...student.hidden, attributes: { ...student.hidden.attributes } };
     activity.focus.forEach(key => {
-      hidden.attributes[key] = clamp(hidden.attributes[key] + gain / activity.focus.length, 20, 99);
+      hidden.attributes[key] = attributeGain(student,key,gain / activity.focus.length).after;
     });
 
     const visible = { ...student.visible, attributes: { ...student.visible.attributes } };

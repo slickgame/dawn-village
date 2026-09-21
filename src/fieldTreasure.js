@@ -1,3 +1,4 @@
+import {CHEST_TABLES,TREASURE_TIER_WEIGHTS,weightedChoice,weightedKey} from './dRankBalance.js';
 import {rngFromSeed} from './generator.js';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
 import {offerFieldFind} from './carriedSupplies.js';
@@ -11,12 +12,13 @@ export const CHEST_POOLS = {
   Gold: {rarity:'Epic', items:['field-medicine','concentrated-ration']}
 };
 export const keyCount = (run,tier) => Math.max(0,Number(run.fieldInventory?.keys?.[tier] || 0));
-export function createTreasure(missionId,node) {
+export function createTreasure(missionId,node,version=42) {
   const rng=rngFromSeed(`${missionId}:treasure-v42:${node.id}`), roll=rng();
-  const tier=roll<.7?'Bronze':roll<.95?'Silver':'Gold', pool=CHEST_POOLS[tier];
+  const tier=version>=45?weightedKey(TREASURE_TIER_WEIGHTS,roll):roll<.7?'Bronze':roll<.95?'Silver':'Gold', pool=CHEST_POOLS[tier];
   const item=pool.items[Math.floor(rng()*pool.items.length)], count=tier==='Gold'?3:1;
+  const items=version>=45?weightedChoice(CHEST_TABLES[tier],rng()).items:{[item]:count};
   return {id:`${missionId}:treasure:${node.id}`,nodeId:node.id,kind:node.event,tier,status:'unopened',
-    ...(node.event==='chest'?{contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,items:{[item]:count},label:`${FIELD_ITEM_LIBRARY[item].label} ×${count}`,chestTier:tier,chestNodeId:node.id}}:{})};
+    ...(node.event==='chest'?{contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,items:{...items},label:Object.entries(items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`).join(' · '),chestTier:tier,chestNodeId:node.id}}:{})};
 }
 export function resolveTreasure(run,choice,node) {
   const old=routeFieldState(run), treasure=old?.treasures?.[node.id], bad=reason=>({ok:false,run,reason});

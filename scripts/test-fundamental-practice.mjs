@@ -1,3 +1,4 @@
+import {attributeCeiling} from '../src/attributeGrowth.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateSquad} from '../src/generator.js';
@@ -20,7 +21,7 @@ const act=(r,c)=>resolveRouteNode(r,c,routeFieldState(r).routeMap.active);
 const reload=r=>JSON.parse(JSON.stringify(r));
 test('new packed departures include fundamentals; old route construction and mandatory stages remain stable',()=>{
  const old=createMissionRoute('same','cat',{treasure:true});assert.equal(old.version,42);assert.ok(!old.nodes.some(n=>['throwing','control','aid'].includes(n.event)));
- const r=fresh(),route=routeFieldState(r).routeMap;assert.equal(route.version,44);assert.equal(route.nodes.length,32);assert.equal(route.nodes.find(n=>n.stage===6).event,'midpoint');assert.equal(route.nodes.find(n=>n.stage===12).event,'finale');
+ const r=fresh(),route=routeFieldState(r).routeMap;assert.equal(route.version,45);assert.equal(route.nodes.length,32);assert.equal(route.nodes.find(n=>n.stage===6).event,'midpoint');assert.equal(route.nodes.find(n=>n.stage===12).event,'finale');
  for(const event of ['throwing','control','aid'])assert.ok(Array.from({length:30},(_,i)=>createMissionRoute('new'+i,'cat',{fundamentals:true})).some(r=>r.nodes.some(n=>n.event===event)));
 });
 test('throwing requires carried tools, previews real caps, recovers ammunition and resolves once',()=>{
@@ -30,7 +31,7 @@ test('throwing requires carried tools, previews real caps, recovers ammunition a
 });
 test('control updates the existing attribute and live actor, caps progress, spends actual costs without injury',()=>{
  for(const exercise of ['edge','crossing','coached']){let r=fresh('control');const c=fundamentalChoices(r,'control',exercise)[0],p=previewFundamental(r,c),hp=routeFieldState(r).actors.map(a=>a.hp),before=JSON.stringify(r);assert.ok(p.ok);const result=act(r,c);assert.ok(result.ok);assert.equal(JSON.stringify(r),before);assert.deepEqual(act(reload(r),c),result);r=reload(result.run);const o=routeFieldState(r).routeMap.outcome,x=o.changes[0];assert.equal(r.squad.find(s=>s.id===x.id).hidden.attributes.Control,x.after);assert.equal(routeFieldState(r).actors.find(a=>a.id===x.id).stats.Control,x.after);assert.equal(createCombat(r).combatants.find(a=>a.id===x.id).stats.Control,x.after);assert.deepEqual(routeFieldState(r).actors.map(a=>a.hp),hp);for(const cost of o.costs)assert.equal(routeFieldState(r).actors.find(a=>a.id===cost.id).chakra,cost.chakraBefore-cost.chakra);assert.equal(act(r,c).ok,false);}
- let r=fresh('control');r.squad[0].hidden.attributes.Control=98.5;routeFieldState(r).actors.find(a=>a.id===r.squad[0].id).stats.Control=98.5;const c={mode:'control',exercise:'edge',actorId:r.squad[0].id};assert.equal(previewFundamental(r,c).changes[0].after,99);
+ let r=fresh('control');const ceiling=attributeCeiling(r.squad[0],'Control');r.squad[0].hidden.attributes.Control=ceiling-.25;routeFieldState(r).actors.find(a=>a.id===r.squad[0].id).stats.Control=ceiling-.25;const c={mode:'control',exercise:'edge',actorId:r.squad[0].id};assert.equal(previewFundamental(r,c).changes[0].after,ceiling);
 });
 test('invalid coach, unavailable actor and depleted resources never spend or grant anything',()=>{
  const r=fresh('control'),c=fundamentalChoices(r,'control','coached')[0];let changed=reload(r);routeFieldState(changed).actors.find(a=>a.id===c.partnerId).stats.Control=20;assert.equal(act(changed,c).ok,false);

@@ -1,3 +1,4 @@
+import {medicalFoundations} from './fieldTechniqueLessons.js';
 import {resolveFieldBreakthroughs} from './fieldBreakthroughs.js';
 import {previewSparring,rollSparring,sparringRelationships,SPARRING_EXERCISES} from './sparringPractice.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
@@ -8,7 +9,7 @@ import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {techniqueByLabel} from './techniques.js';
 
 // Conservative transferable pool until the full D-rank curriculum is approved.
-export const FIELD_LESSONS=['Projected Strike','Chakra Burst','Ember Shot','Cinder Veil','Water Bullet','Flowing Guard','Wind Cutter','Gale Step','Stone Spear','Earthen Guard','Spark Needle','Flash Step','False Sound','Distracting Image'];
+export const FIELD_LESSONS=['Healing Palm','Water Jet','Focused Gust','Static Touch','Earthen Brace','Kunai Feint','Shuriken Fan','Senbon Pin','Projected Strike','Chakra Burst','Ember Shot','Cinder Veil','Water Bullet','Flowing Guard','Wind Cutter','Gale Step','Stone Spear','Earthen Guard','Spark Needle','Flash Step','False Sound','Distracting Image'];
 const student=(r,id)=>r.squad.find(s=>s.id===id);
 const development=(r,id)=>id==='player-jonin'?r.jonin:student(r,id)?.development;
 const known=(r,id)=>id==='player-jonin'?getJoninKnownTechniqueLabels(r.jonin):student(r,id)?.visible?.techniques||[];
@@ -26,6 +27,8 @@ export function previewPairedPractice(input,c){
   const t=techniqueByLabel(c.technique);
   if(!FIELD_LESSONS.includes(c.technique)||!t||!known(r,a.id).includes(c.technique))return fail('Choose a transferable technique the teacher knows.');
   if(score(r,a.id,c.technique)<70)return fail('The teacher needs at least 70% proficiency in this technique.');
+  if(t.category==='Medical'&&(!medicalFoundations(r,a.id)||!medicalFoundations(r,b.id)))return fail('Both participants need medical foundations.');
+  if(t.weaponSkill&&(Number(student(r,b.id)?.hidden?.toolFamiliarity?.[t.weaponSkill]||0)<55||!(b.supplies?.[t.weaponSkill]>0)))return fail('Requires 55 tool familiarity and the actual carried tool.');
   if(t.element&&affinityFor(r,b.id)!==t.element)return fail(`The learner needs ${t.element} affinity.`);
   if(Number(b.stats?.Control||0)<25)return fail('The learner needs at least 25 chakra control.');
   const shared=known(r,b.id).includes(c.technique);

@@ -72,7 +72,7 @@ export function resolveFieldPractice(runInput,choice){
   }
  }
  const s=routeFieldState(run),a=s.actors.find(a=>a.id===actorId);a.chakra-=preview.chakra;a.techniques=[...new Set([...(a.techniques||[]),...labels(run,actorId)])];
- const text=mode==='nature'?`${a.name} repeats the exercise until the chakra flow becomes steadier.`:mode==='known'?`${a.name} practices ${technique}, improving the control of its release.`:`${a.name} experiments with ${ELEMENT_EXERCISES[element].technique}. Further practice is needed.`;
+ const text=mode==='nature'?`${a.name} repeats the exercise until the chakra flow becomes steadier.`:mode==='known'?`${a.name} practices ${technique}, improving the control of its release.`:`${a.name} practices ${ELEMENT_EXERCISES[element].technique}. ${preview.after>=100?'The technique is now available in combat.':'Further practice is needed.'}`;
  const updated=dev(run,actorId);updated.history=[...(updated.history||[]),{type:'Field Practice',day:run.day,mission:run.missions.activeMission.title,text,development:preview.label,gain:preview.after-preview.before}];
  return {ok:true,run,outcome:{...preview,element,mode,text}};
 }

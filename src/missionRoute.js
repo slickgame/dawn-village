@@ -1,3 +1,4 @@
+import {D_ROUTE_WEIGHTS,weightedKey} from './dRankBalance.js';
 import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
 import {handSignCandidates,HAND_EXERCISES} from './handSignFieldPractice.js';
@@ -18,11 +19,12 @@ export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=fa
  const rng=rngFromSeed(id+':route-v33'),nodes=[];
  for(let stage=1;stage<=12;stage++){
   const count=stage===6||stage===12?1:3,offset=Math.floor(rng()*eventPool.length);
-  for(let lane=0;lane<count;lane++)nodes.push({id:`${stage}:${lane}`,stage,lane,event:stage===6?'midpoint':stage===12?'finale':eventPool[(offset+lane)%eventPool.length],next:[]});
+  const weights={...D_ROUTE_WEIGHTS};
+  for(let lane=0;lane<count;lane++){const event=fundamentals?weightedKey(weights,rng()):eventPool[(offset+lane)%eventPool.length];delete weights[event];nodes.push({id:`${stage}:${lane}`,stage,lane,event:stage===6?'midpoint':stage===12?'finale':event,next:[]});}
  }
  for(const n of nodes)n.next=nodes.filter(x=>x.stage===n.stage+1&&(x.stage===6||x.stage===12||n.stage===6||Math.abs(n.lane-x.lane)<=1)).map(x=>x.id);
  if(kind==='herb')for(const n of nodes)n.event=({midpoint:'herbSurvey',finale:'herbFinale',supplies:'herbSupplies'})[n.event]||n.event;
- return {version:fundamentals?44:treasure?42:33,kind,nodes,visited:[],active:null,outcome:null};
+ return {version:fundamentals?45:treasure?42:33,kind,nodes,visited:[],active:null,outcome:null};
 }
 export function routeStatus(route,node){
  if(route.visited.includes(node.id))return node.id===route.visited.at(-1)?'You are here':'Completed';
@@ -46,7 +48,7 @@ export function enterRouteNode(run,id){
  if(node.event==='relationship'){const moment=createFieldMoment(run,id);if(moment)s.routeMap.moment=moment;else {entered.event='rest';entered.adapted=true;}}
  if(['key','chest'].includes(node.event)){
   if(!s.carriedPacks){entered.event='rest';entered.adapted=true;}
-  else{s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node);}
+  else{s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node,route.version);}
  }
  if(node.event==='finale')s.stage='deduction';
  if(node.event==='herbFinale'){s.stage='survey';return actHerb(next,'finish',null,herbKey(s));}

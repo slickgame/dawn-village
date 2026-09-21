@@ -129,6 +129,13 @@ function affinityLearningFactor(student, technique) {
   return 0.8;
 }
 
+export function studentLearningRestriction(student,technique){
+ if(technique?.element&&student?.hidden?.affinity!==technique.element)return `Requires ${technique.element} affinity.`;
+ if(technique?.category==='Medical'&&(Number(student?.hidden?.attributes?.Control||0)<45||Number(student?.hidden?.specialtyAptitudes?.['Medical Arts']||0)<50))return 'Requires 45 Control and 50 Medical Arts aptitude.';
+ if(technique?.weaponSkill&&Number(student?.hidden?.toolFamiliarity?.[technique.weaponSkill]||0)<55)return 'Requires 55 familiarity with this tool.';
+ return null;
+}
+
 export function canJoninTeachTechnique(jonin, techniqueLabel) {
   return getJoninKnownTechniqueLabels(jonin).includes(techniqueLabel);
 }
@@ -144,8 +151,8 @@ export function getTeachableTechniquesForStudent(jonin, student) {
     .map(technique => ({
       ...technique,
       currentProgress: Math.round(student?.development?.techniqueProgress?.[technique.label] || 0),
-      teachable: student?.rank !== 'Genin' || ['E', 'D', 'C'].includes(technique.rank || 'D'),
-      restriction: student?.rank === 'Genin' && ['B', 'A', 'S'].includes(technique.rank) ? `${technique.rank}-rank instruction is beyond this Genin's current training tier.` : null
+      teachable: !studentLearningRestriction(student,technique)&&(student?.rank !== 'Genin' || ['E', 'D', 'C'].includes(technique.rank || 'D')),
+      restriction: studentLearningRestriction(student,technique)|| (student?.rank === 'Genin' && ['B', 'A', 'S'].includes(technique.rank) ? `${technique.rank}-rank instruction is beyond this Genin's current training tier.` : null)
     }));
 }
 
@@ -250,6 +257,8 @@ export function resolveJoninInstruction(studentInput, joninInput, techniqueLabel
     return { student, error: `${student.name} already knows ${techniqueLabel}.`, gained: 0, progress: 100, learned: true };
   }
 
+  const restriction=studentLearningRestriction(student,technique);
+  if(restriction)return {student,error:restriction,gained:0,progress:student.development.techniqueProgress?.[techniqueLabel]||0,learned:false};
   const aptitude = techniqueAptitude(student, technique);
   const fatigue = student.development?.fatigue || 0;
   const rankDifficulty = RANK_DIFFICULTY[technique.rank || 'D'] || 1;

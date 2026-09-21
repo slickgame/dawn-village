@@ -1,3 +1,4 @@
+import {ensureAttributeGrowth} from './attributeGrowth.js';
 import { AFFINITIES, DISCIPLINES } from './gameData.js';
 
 function xmur3(str) {
@@ -447,7 +448,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
     discVisible[key] = disciplineAssessment(value, techniqueEvidence(techniques, key), rng);
   });
 
-  return {
+  return ensureAttributeGrowth({
     id: `genin-${index}-${Math.floor(rng() * 1e9)}`,
     name,
     age: int(rng, 12, 15),
@@ -484,7 +485,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
       fear: pick(rng, fears),
       toolFamiliarity: tools
     }
-  };
+  });
 }
 
 function texturePass(rng, squad) {

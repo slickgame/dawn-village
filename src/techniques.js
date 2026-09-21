@@ -76,6 +76,11 @@ const action = ({
 });
 
 export const TECHNIQUE_LIBRARY = {
+  'Water Jet': action({id:'water-jet',label:'Water Jet',category:'Ninjutsu',element:'Water',rank:'D',cost:8,basePower:9,accuracyBase:96,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Water Release','Ranged','Precision'],description:'A narrow, reliable stream of water against one enemy. No knockback or area damage.'}),
+  'Focused Gust': action({id:'focused-gust',label:'Focused Gust',category:'Ninjutsu',element:'Wind',rank:'D',cost:8,basePower:8,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Wind Release','Ranged'],debuff:{label:'Off-Balance',baseChance:25},description:'A compact gust deals light damage with a chance to upset one enemy’s footing.'}),
+  'Static Touch': action({id:'static-touch',label:'Static Touch',category:'Ninjutsu',element:'Lightning',rank:'D',cost:7,basePower:7,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Lightning Release','Melee'],debuff:{label:'Disrupted',baseChance:30},description:'A brief contact discharge deals light damage with a chance to disrupt the target’s next action.'}),
+  'Earthen Brace': action({id:'earthen-brace',label:'Earthen Brace',category:'Ninjutsu',element:'Earth',rank:'D',cost:6,targetType:'self',formula:'support',pose:'ninjutsu',effect:'veil',tags:['Ninjutsu','Earth Release','Defensive'],description:'Brace behind a low earth ridge, reducing the next clean hit. Does not restore chakra.'}),
+  'Healing Palm': action({id:'healing-palm',label:'Healing Palm',category:'Medical',rank:'D',cost:10,basePower:20,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'heal',tags:['Medical','Healing'],description:'Restore up to 20 HP to one conscious ally. Cannot revive, remove lasting injuries, or restore chakra.'}),
   'Mutant Cat Form: Swipe': action({id:'mutant-form-swipe',label:'Mutant Cat Form: Swipe',category:'Ninjutsu',cost:18,basePower:24,accuracyBase:88,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],description:'Briefly assume a giant cat form and deliver a diagonal claw strike, then revert. A learned imitation, not a permanent mutation.'}),
   'Mutant Cat Form: Intimidate': action({id:'mutant-form-intimidate',label:'Mutant Cat Form: Intimidate',category:'Ninjutsu',cost:14,basePower:3,accuracyBase:92,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],debuff:{label:'Intimidated',baseChance:85},description:'Briefly assume a giant cat form and roar, then revert. Light damage with a chance to weaken the enemy’s next landed strike by 30%. Does not alter turn order.'}),
   'Straight Punch': action({
@@ -405,7 +410,7 @@ export function buildJoninCombatProfile(jonin) {
   const nature = NATURE_PACKAGES[jonin?.affinity] || [];
   const known = jonin?.knownTechniques?.length
     ? jonin.knownTechniques
-    : ['Straight Punch', ...primary, ...secondary, ...nature, 'Substitution'];
+    : ['Straight Punch', ...primary, ...secondary, ...nature,...(['Medical','Medical Arts'].includes(jonin?.specialty)?['Healing Palm']:[]), 'Substitution'];
   const learned = [
     ...known,
     ...gear.basicActions.map(item => item.label),

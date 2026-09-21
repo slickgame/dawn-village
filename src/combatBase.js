@@ -339,7 +339,9 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const actor = state.combatants.find(c => c.id === actorId);
   const target = state.combatants.find(c => c.id === targetId);
   const sourceAction = actionForActor(actor, actionId);
-  if (!actor || !target || target.hp <= 0 || !sourceAction || sourceAction.targetType !== 'enemy') return null;
+  if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return target.side===actor.side?{action:displayAction(actor,sourceAction),target,healing:Math.min(sourceAction.basePower,target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
+  if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
   const action = displayAction(actor, sourceAction);
   const [minDamage, maxDamage] = previewDamageRange(state, actor, target, sourceAction);
   const chance = debuffChance(actor, target, sourceAction);
@@ -503,8 +505,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   }
   if (!action) return state;
 
-  const targetSide = actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.targetType === 'self' ? null : chooseTarget(state, targetSide, preferredTargetId);
+  const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
+  const target = action.targetType === 'self' ? null : action.targetType==='ally'?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
 
   const nextCombatants = cloneCombatants(state);
@@ -523,7 +525,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
 
-  if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
+  if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(action.basePower,nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
+  } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
     // handled above
   } else {
     const chance = accuracyFor(nextActor, nextTarget, action);
