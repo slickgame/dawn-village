@@ -25,3 +25,4 @@ docs/visual-review-v42/*.webp -filter -diff -merge -text
 # Individual optimized treasure illustrations. Original PNGs preserved with generation.
 public/images/treasure/*.webp -filter -diff -merge -text
 docs/visual-review-v43/*.webp -filter -diff -merge -text
+docs/visual-review-v44/*.webp -filter -diff -merge -text

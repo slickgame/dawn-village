@@ -1,3 +1,4 @@
+import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
 import {handSignCandidates,HAND_EXERCISES} from './handSignFieldPractice.js';
 import {createFieldMoment,resolveFieldMoment} from './fieldRelationships.js';
@@ -10,10 +11,10 @@ import {actCatSearch} from './catSearch.js';
 import {grantFieldDrop} from './missionRewards.js';
 
 export const ROUTE_STAGES=12;
-export const ROUTE_EVENTS={chest:{title:'A Cache for Passing Shinobi',category:'Treasure chest',description:'A marked training cache offers supplies to anyone with its matching key. Open it here or leave it untouched.'},key:{title:'Among the Discarded Supplies',category:'Loose key',description:'A key remains among abandoned practice-ground supplies. Collect it for a matching chest or leave it here.'},relationship:{title:'Between Squadmates',category:'Squad moment',description:'A small exchange offers a chance to understand how the team gets along.'},herbSurvey:{title:'Silver Veins Beneath the Leaves',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'A Moment of Instruction',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
+export const ROUTE_EVENTS={...Object.fromEntries(Object.entries(FUNDAMENTALS).map(([id,f])=>[id,{title:f.title,category:{throwing:'Throwing practice',control:'Chakra control',aid:'First aid'}[id],description:f.intro}])),chest:{title:'A Cache for Passing Shinobi',category:'Treasure chest',description:'A marked training cache offers supplies to anyone with its matching key. Open it here or leave it untouched.'},key:{title:'Among the Discarded Supplies',category:'Loose key',description:'A key remains among abandoned practice-ground supplies. Collect it for a matching chest or leave it here.'},relationship:{title:'Between Squadmates',category:'Squad moment',description:'A small exchange offers a chance to understand how the team gets along.'},herbSurvey:{title:'Silver Veins Beneath the Leaves',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'A Moment of Instruction',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
 const pool=['hands','element','rest','supplies','spar','teach','relationship'];
-export function createMissionRoute(id,kind='cat',{treasure=false}={}){
- const eventPool=treasure?[...pool,'key','chest']:pool;
+export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=false}={}){
+ const eventPool=[...pool,...(treasure?['key','chest']:[]),...(fundamentals?Object.keys(FUNDAMENTALS):[])];
  const rng=rngFromSeed(id+':route-v33'),nodes=[];
  for(let stage=1;stage<=12;stage++){
   const count=stage===6||stage===12?1:3,offset=Math.floor(rng()*eventPool.length);
@@ -21,7 +22,7 @@ export function createMissionRoute(id,kind='cat',{treasure=false}={}){
  }
  for(const n of nodes)n.next=nodes.filter(x=>x.stage===n.stage+1&&(x.stage===6||x.stage===12||n.stage===6||Math.abs(n.lane-x.lane)<=1)).map(x=>x.id);
  if(kind==='herb')for(const n of nodes)n.event=({midpoint:'herbSurvey',finale:'herbFinale',supplies:'herbSupplies'})[n.event]||n.event;
- return {version:treasure?42:33,kind,nodes,visited:[],active:null,outcome:null};
+ return {version:fundamentals?44:treasure?42:33,kind,nodes,visited:[],active:null,outcome:null};
 }
 export function routeStatus(route,node){
  if(route.visited.includes(node.id))return node.id===route.visited.at(-1)?'You are here':'Completed';
@@ -41,6 +42,7 @@ export function enterRouteNode(run,id){
  const entered=s.routeMap.nodes.find(n=>n.id===id);
  if(node.event==='hands'&&!Object.entries(HAND_EXERCISES).some(([kind,spec])=>handSignCandidates(run,kind).length>=spec.count)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
  if(['spar','teach'].includes(node.event)&&!pairedChoices(run,node.event).length){entered.event='rest';entered.adapted=true;}
+ if(FUNDAMENTALS[node.event]&&!fundamentalAvailable(run,node.event)){entered.event='rest';entered.adapted=true;}
  if(node.event==='relationship'){const moment=createFieldMoment(run,id);if(moment)s.routeMap.moment=moment;else {entered.event='rest';entered.adapted=true;}}
  if(['key','chest'].includes(node.event)){
   if(!s.carriedPacks){entered.event='rest';entered.adapted=true;}
@@ -59,6 +61,7 @@ export function resolveRouteNode(run,choice,expectedNode){
  if(['chest','key'].includes(node.event)){const result=resolveTreasure(run,choice,node);return result.ok?finish(result.run,result.outcome):result;}
  if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event))return finish(structuredClone(run),{text:'The squad continues without practicing or gathering supplies.'});
  if(node.event==='relationship'){const result=resolveFieldMoment(run,choice);return result.ok?finish(result.run,result.outcome):result;}
+ if(FUNDAMENTALS[node.event]){if(choice.mode!==node.event)return bad(run,'Choose an exercise offered here.');const result=resolveFundamental(run,choice);return result.ok?finish(result.run,result.outcome):result;}
  if(['spar','teach'].includes(node.event)){
   if(choice.mode!==node.event)return bad(run,'Choose the paired exercise offered here.');
   const result=resolvePairedPractice(run,choice);return result.ok?finish(result.run,result.outcome):result;
