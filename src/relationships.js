@@ -298,3 +298,11 @@ export function relationshipEffectProfile(runInput, fromId, towardId) {
     read: relationshipRead(edge)
   };
 }
+
+// Apply a field moment immediately, without inventing a completed mission report.
+export function applyFieldRelationshipEvent(runInput,seeds){
+ const run=ensureRelationshipState(runInput);
+ let state=run.relationships;
+ for(const seed of seeds)state=applySeedToState(run,state,seed,run.day,run.missions?.activeMission?.title);
+ return {...run,relationships:state};
+}

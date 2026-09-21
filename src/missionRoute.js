@@ -1,3 +1,4 @@
+import {createFieldMoment,resolveFieldMoment} from './fieldRelationships.js';
 import {actHerb,herbKey} from './herbMission.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {pairedChoices,resolvePairedPractice} from './pairedFieldPractice.js';
@@ -7,8 +8,8 @@ import {actCatSearch} from './catSearch.js';
 import {grantFieldDrop} from './missionRewards.js';
 
 export const ROUTE_STAGES=12;
-export const ROUTE_EVENTS={herbSurvey:{title:'Silver Veins Beneath the Leaves',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'Show Me How You Do That',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
-const pool=['hands','element','rest','supplies','spar','teach'];
+export const ROUTE_EVENTS={relationship:{title:'Between Squadmates',category:'Squad moment',description:'A small exchange offers a chance to understand how the team gets along.'},herbSurvey:{title:'Silver Veins Beneath the Leaves',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'Show Me How You Do That',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
+const pool=['hands','element','rest','supplies','spar','teach','relationship'];
 export function createMissionRoute(id,kind='cat'){
  const rng=rngFromSeed(id+':route-v33'),nodes=[];
  for(let stage=1;stage<=12;stage++){
@@ -36,6 +37,7 @@ export function enterRouteNode(run,id){
  const entered=s.routeMap.nodes.find(n=>n.id===id);
  if(node.event==='hands'&&!fieldLearners(run).some(a=>previewFieldPractice(run,{mode:'hands',actorId:a.id}).ok)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
  if(['spar','teach'].includes(node.event)&&!pairedChoices(run,node.event).length){entered.event='rest';entered.adapted=true;}
+ if(node.event==='relationship'){const moment=createFieldMoment(run,id);if(moment)s.routeMap.moment=moment;else {entered.event='rest';entered.adapted=true;}}
  if(node.event==='finale')s.stage='deduction';
  if(node.event==='herbFinale'){s.stage='survey';return actHerb(next,'finish',null,herbKey(s));}
  return {ok:true,run:next};
@@ -46,6 +48,7 @@ export function resolveRouteNode(run,choice,expectedNode){
  const r=routeOf(run),node=r?.nodes.find(n=>n.id===r.active);
  if(!node||r.active!==expectedNode||r.outcome||['finale','herbFinale'].includes(node.event))return bad(run,'This route decision has already changed.');
  if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event))return finish(structuredClone(run),{text:'The squad continues without practicing or gathering supplies.'});
+ if(node.event==='relationship'){const result=resolveFieldMoment(run,choice);return result.ok?finish(result.run,result.outcome):result;}
  if(['spar','teach'].includes(node.event)){
   if(choice.mode!==node.event)return bad(run,'Choose the paired exercise offered here.');
   const result=resolvePairedPractice(run,choice);return result.ok?finish(result.run,result.outcome):result;

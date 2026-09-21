@@ -35,3 +35,10 @@ New herb deployments now use twelve stages with the shared practice, paired less
 Herb route supplies use a gathering shelter rather than cat scenery or text. Journal entries remain strings for herb reports; the cat journal format is preserved. The shared state accessor does not copy one mission into the other's save slot. New herb UI shows stages instead of legacy minutes. Current deployment still uses the existing routine D / Nao C encounter logic; this does not add unfinished B/A/S enemies.
 
 Validation: 40 focused route, herb, cat-search, mutant-cat and Nao tests passed, plus the isolated route production build. Browser visual and complete game build verification remain pending as described above. Next: personality-aware relationship events, then expanded loot choices and reward pools.
+
+## Relationship-node follow-up
+New routes can offer Between Squadmates: seeded banter, disagreement or practical help between two available deployed students. Existing route graphs are not regenerated. With fewer than two available students, the node offers recovery.
+
+Players can offer guidance, let the pair respond naturally, or refocus on the mission with no relationship change. Core personality, current friction, trust and trust toward the Jōnin affect the response. Guidance is not guaranteed to work. Friendly competition can increase rivalry alongside respect. Results show actual directional changes in the existing relationship system and store a memory immediately, including after withdrawal or failed missions. Pair selection is saved on entry; response resolution is deterministic and protected by the route's one-resolution guard.
+
+This adds three event situations, not the entire planned six-event relationship category. It does not assign permanent new personality traits or invent a universal friendship score. Dedicated event illustrations and browser visual checks remain pending. Route regression suite: 20 passing tests; isolated route production build passes.

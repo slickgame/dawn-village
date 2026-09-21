@@ -19,7 +19,7 @@ test('routes have twelve visited stages, cross-lane links, mandatory midpoint an
  const r=createMissionRoute('status');r.visited=['1:0'];assert.equal(routeStatus(r,r.nodes.find(n=>n.id==='2:2')),'Unreachable');assert.equal(routeStatus(r,r.nodes.find(n=>n.id==='3:2')),'Future');assert.equal(routeStatus(r,r.nodes[0]),'You are here');
 });
 test('reopening, invalid IDs, wrong exercise, stale confirmation and skipping cannot duplicate costs or development',()=>{
- let r=fresh();r=enter(r,'hands');const old=JSON.stringify(r),id=state(r).routeMap.active,actorId=r.squad[0].id;
+ let r=fresh();state(r).routeMap.nodes[0].event='hands';r=enter(r,'hands');const old=JSON.stringify(r),id=state(r).routeMap.active,actorId=r.squad[0].id;
  const choice={mode:'hands',actorId};assert.equal(resolveRouteNode(r,{mode:'rest'},id).ok,false);assert.equal(resolveRouteNode(r,choice,'bad').ok,false);
  const x=resolveRouteNode(r,choice,id);assert.ok(x.ok);assert.equal(JSON.stringify(r),old);assert.equal(resolveRouteNode(x.run,choice,id).ok,false);assert.deepEqual(resolveRouteNode(JSON.parse(old),choice,id),x);
  const d=x.run.squad[0].development;assert.equal(d.handSignSpeed,r.squad[0].development.handSignSpeed+1);assert.equal(state(x.run).actors[0].chakra,state(r).actors[0].chakra);
@@ -68,7 +68,7 @@ test('known jutsu practice feeds combat proficiency without duplicate unlocks or
 });
 test('depleted squad gets recovery instead of an unusable practice event',()=>{
  let r=fresh();r.jonin.fatigue=100;for(const n of r.squad)n.development.fatigue=100;
- r=enter(r,'hands');const s=state(r),node=s.routeMap.nodes.find(n=>n.id===s.routeMap.active);assert.equal(node.event,'rest');assert.equal(node.adapted,true);
+ state(r).routeMap.nodes[0].event='hands';r=enter(r,'hands');const s=state(r),node=s.routeMap.nodes.find(n=>n.id===s.routeMap.active);assert.equal(node.event,'rest');assert.equal(node.adapted,true);
  const x=resolveRouteNode(r,{mode:'rest'},node.id);assert.ok(x.ok);assert.equal(x.run.squad[0].development.fatigue,95);
 });
 
@@ -149,4 +149,30 @@ test('herb finale combat retains practice costs and settled Nao stays out of new
  r=herbAct(herbAct(herbAct(r,'listen'),'fight'),'engage');const m=r.missions.activeMission;assert.equal(m.resources.allies[hs(r).actors[0].id].chakra,chakra);
  r=applyHerbCombatResult(r,{missionId:m.id,missionEncounterId:m.encounterState.spec.id,winner:'enemy',endingState:{allies:hs(r).actors,inventory:hs(r).inventory}});assert.equal(hs(r).stage,'return');assert.equal(herbReport(r).routeMap.visited.length,12);
  const base=fileHerb(r).run;base.missionContacts.nao={residence:'Dawn',brotherResidence:'Dawn',brotherHealed:true,encounterRetired:true};const next=deployHerb(acceptHerb(base).run,{branching:true}).run;assert.equal(hs(next).rank,'D');
+});
+
+import {relationshipEdge,ensureRelationshipState} from '../src/relationships.js';
+function relationshipNode(r){const field=r.missions.activeMission.herb||r.missions.activeMission.cat;field.routeMap.nodes[0].event='relationship';const x=enterRouteNode(r,'1:0');assert.ok(x.ok);return x.run;}
+test('relationship participants and response persist across reload; gains survive withdrawal without duplicate memories',()=>{
+ for(let r of [fresh('social'),herbRun()]){
+  r=relationshipNode(r);const field=r.missions.activeMission.herb||state(r),m=field.routeMap.moment;
+  m.kind='help';const original=JSON.stringify(r),before=relationshipEdge(r,m.fromId,m.towardId);
+  const x=resolveRouteNode(r,{mode:'natural'},'1:0');assert.ok(x.ok);assert.equal(JSON.stringify(r),original);
+  assert.deepEqual(resolveRouteNode(JSON.parse(original),{mode:'natural'},'1:0'),x);
+  const after=relationshipEdge(x.run,m.fromId,m.towardId);assert.ok(after.trust>before.trust);assert.equal(resolveRouteNode(x.run,{mode:'natural'},'1:0').ok,false);
+  const hydrated=ensureRelationshipState(JSON.parse(JSON.stringify(x.run)));assert.equal(relationshipEdge(hydrated,m.fromId,m.towardId).trust,after.trust);
+  const back=withdrawRoute(hydrated).run,filed=back.missions.activeMission.herb?fileHerb(back):fileCat(back);assert.ok(filed.ok);assert.equal(relationshipEdge(filed.run,m.fromId,m.towardId).trust,after.trust);
+ }
+});
+test('relationship moments reject invalid responses and unavailable pairs; refocusing makes no changes',()=>{
+ let r=relationshipNode(fresh('space')),m=state(r).routeMap.moment;
+ assert.equal(resolveRouteNode(r,{mode:'fake'},'1:0').ok,false);
+ const before=relationshipEdge(r,m.fromId,m.towardId);const x=resolveRouteNode(r,{mode:'space'},'1:0');assert.deepEqual(relationshipEdge(x.run,m.fromId,m.towardId),before);
+ state(r).actors.find(a=>a.id===m.fromId).hp=0;assert.equal(resolveRouteNode(r,{mode:'guide'},'1:0').ok,false);
+ const alone=fresh();state(alone).actors=state(alone).actors.filter(a=>a.id==='player-jonin'||a.id===alone.squad[0].id);const adapted=relationshipNode(alone);assert.equal(state(adapted).routeMap.nodes[0].event,'rest');
+});
+test('competitive personality and prior trust turn disagreement into rivalry instead of forced friendship',()=>{
+ let r=relationshipNode(fresh('rivalry')),m=state(r).routeMap.moment;m.kind='disagreement';r.squad.find(s=>s.id===m.fromId).hidden.coreTrait='Competitive';r=ensureRelationshipState(r);
+ const edge=Object.values(r.relationships.edges).find(e=>e.fromId===m.fromId&&e.towardId===m.towardId);edge.trust=60;
+ const x=resolveRouteNode(r,{mode:'natural'},'1:0');assert.ok(x.ok);assert.ok(relationshipEdge(x.run,m.fromId,m.towardId).rivalry>edge.rivalry);assert.match((state(x.run).routeMap.outcome.text),/challenges/);
 });
