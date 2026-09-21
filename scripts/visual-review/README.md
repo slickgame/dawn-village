@@ -33,3 +33,7 @@ The full-game runner uses a fresh browser context and a generated mission save. 
 ### Friendly Bout variants
 
 The full-game runner also accepts `SPAR_EXERCISE=hard` and `SPAR_EXERCISE=coached`. Both run in CI and write separate evidence under `docs/visual-review-v37/`. They check real portraits, fatigue/HP costs, normal reload, route/hub return, and preview actions plus the outcome HUD at desktop/tablet/phone widths. Generated names and saves are test fixtures.
+
+### Field breakthrough
+
+`BREAKTHROUGH_REVIEW=1 node scripts/visual-review/check-full-game.mjs` loads a generated eligible squad with a generated seed selected for an ordinary successful production roll (recorded in the check JSON). Its production 5% roll succeeds; no success override is added to game code. Checks cover the separate learning-started panel, a single source record, no combat unlock, normal reload and responsive controls. Captures go to `docs/visual-review-v38/`. The isolated fixture accepts `?event=spar&breakthrough=1&seed=breakthrough-review30` for eligibility preview data; the chance may miss for that generated roster.

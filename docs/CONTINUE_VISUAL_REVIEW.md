@@ -1,6 +1,6 @@
 # Dawn Village continuation handoff
 
-Current work: define eligible breakthrough rules before loot/chest/key expansion; continue concept comparisons with each new screen.
+Current work: review the initial field breakthrough pool, then design loot/chest/key rules; continue concept comparisons with each new screen.
 
 ## Repository
 - slickgame/dawn-village
@@ -20,14 +20,18 @@ Current work: define eligible breakthrough rules before loot/chest/key expansion
 
 8. Friendly Bout now has technical, harder and qualified Jōnin-coached choices. Harder practice previews honest capped ranges and a disclosed small HP risk. Coaching uses Coach/Learner slots and checks qualification. Conditional rivalry/rapport records real changes and preserves tension. All 38 focused checks, the full-game build and technical/harder/coached browser flows pass with original portraits. Previews and outcomes were visually compared on desktop/mobile. Numerical calibration remains provisional; breakthrough rewards are still deferred. See [Friendly Bout review](friendly-bout-review.md).
 
-Latest full-game evidence: [full-game-visual-review.md](full-game-visual-review.md).
+9. Friendly Bout now has an initial eligible D-rank breakthrough pool: Driving Strike and Guard Break, reusing their existing foundation/use-count/aptitude rules. One deterministic 5% chance per participating learner begins learning, grants no combat unlock, and is saved with ordinary practice rewards. Known, ongoing and unavailable targets are excluded. All 41 focused tests and the full-game/original-portrait browser workflow pass, including the genuine discovery outcome and normal save reload. Full curriculum and final balance remain provisional. See [field breakthrough review](field-breakthrough-review.md).
+
+Latest breakthrough evidence: [field-breakthrough-review.md](field-breakthrough-review.md).
+
+Earlier full-game evidence: [full-game-visual-review.md](full-game-visual-review.md).
 
 Latest paired-screen evidence: [paired-practice-visual-review.md](paired-practice-visual-review.md).
 
 See [field-practice-visual-review.md](field-practice-visual-review.md) for exact provisional balance, source references, screenshots, validation and limitations. Reproducible fixture: `scripts/visual-review/`.
 
 ## Next
-1. Define the eligible D-rank breakthrough pool and prerequisites against existing combat definitions. The planned 5% opportunity is not yet enabled. Exact pool and thresholds remain deferred in the Drive plan; do not treat example technique names as finalized moves. Then compare any new discovery presentation against the approved outcome art.
+1. Review the initial two-technique Taijutsu breakthrough pool through play. Expand Ninjutsu/Genjutsu pools only with their corresponding events and existing combat prerequisites. Do not treat example technique names as finalized moves. Continue comparing discovery outcomes against the approved art.
 2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
 3. Then develop loot, chests and keys. Matching rules, key consumption, tier contents and other deferred rules still need a concrete design before implementation.
 4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.

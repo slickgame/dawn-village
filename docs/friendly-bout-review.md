@@ -1,5 +1,7 @@
 # Friendly Bout continuation
 
+Historical note: the later [field breakthrough review](field-breakthrough-review.md) adds an initial two-technique Taijutsu pool. The broader curriculum remains deferred.
+
 This extends draft PR #38 without merging. Source: [current mission-node plan](https://drive.google.com/file/d/1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz/view), sections 5, 8, 9 and 36.
 
 Technical sparring remains safe. Harder sparring and qualified Jōnin coaching use the existing approved courtyard, blank participant slots, searchable roster and saved outcome. Coaching uses the two slots as Coach and Learner. There is no separate training hub or timer.
