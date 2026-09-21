@@ -6,3 +6,4 @@
 # Small optimized field UI references and review captures must work without LFS hydration.
 public/images/ui/field_*_approved.webp -filter -diff -merge -text
 docs/visual-review-v34/*.webp -filter -diff -merge -text
+docs/visual-review-v35/*.webp -filter -diff -merge -text

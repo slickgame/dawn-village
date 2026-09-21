@@ -13,13 +13,16 @@ Current work: restore implemented screens to approved concept art before adding 
 2. Between the Drops: all three choices now implemented. Steady +1 speed/+3 fatigue; demanding +0.5–3 speed/+4–6 fatigue; paired +0.5 speed/+2 fatigue each. These numbers are provisional calibration, not approved final balance. No chakra charge. Honest ranges, deterministic outcomes, conditional personality/history-based rapport, capped persistent gains, no rerolls or duplicate rewards.
 3. Hand-sign UI: blank one/two-participant slots, searchable full eligible deployed roster, duplicate exclusion, actual portrait paths, pinned actions, before/after rows and genuine relationship changes only.
 4. Elemental UI: approved selection scene and icons plus all five element-specific exercise scenes/illustrations restored. Water blank learning preview, neutral requirements, actual costs, learning/progress outcome and amber chakra cost restored. Known-jutsu selection and existing learning are eligibility-gated. Existing elemental balance retained.
-5. Browser checked hand-sign and Water selection/outcomes, reload, cancellation, keyboard, scrolling, duplicate exclusion, route return and widths 1366/768/390. 35 focused regressions and isolated route build pass.
+5. Sparring and instruction now reuse the approved courtyard and navy/gold field-practice presentation: two blank slots, searchable eligible participants, dependent lesson validation, separate gains/costs and saved outcome cards. Instruction distinguishes known-technique improvement, learning progress, and actual completion.
+6. Browser checked hand-sign, Water, sparring and instruction selection/outcomes, reload, cancellation, keyboard, duplicate exclusion, dependent lesson invalidation, route return and widths 1366/768/390. Long-roster scrolling checked in the shared hand-sign picker. 35 focused regressions and isolated route build pass.
+
+Latest paired-screen evidence: [paired-practice-visual-review.md](paired-practice-visual-review.md).
 
 See [field-practice-visual-review.md](field-practice-visual-review.md) for exact provisional balance, source references, screenshots, validation and limitations. Reproducible fixture: `scripts/visual-review/`.
 
 ## Next
 1. Restore the existing LFS artwork and verify real portraits and the full game. This checkout lacks the existing portrait and imported Home/Squad UI binaries. Screenshots currently show initials in portrait circles; this is not a completed portrait visual pass. Full-game build remains blocked by those pre-existing missing assets.
-2. Continue sparring and instruction concept-art comparison. Their existing `PairedFieldPractice` still uses flat participant slots and generic outcome paragraphs. Apply the approved shared preview/outcome presentation; do not claim harder/coached sparring or the full instruction specification is already implemented.
+2. Compare the new sparring/instruction captures with the shared references and real portraits once available. The courtyard is reused approved environment art, not a newly approved dedicated field-event concept. Harder/coached sparring, justified sparring rivalry/rapport and eligible breakthrough choices remain separate gameplay work; do not claim the full specification is implemented.
 3. Check HUD integration and normal game save/reload after the full-app build is available. Browser fixture uses generated data and sessionStorage; pure logic tests cover hydration, filing, withdrawal and duplicate guards.
 4. Only after visual checks resume loot/chest/key and other gameplay additions. Do not merge without authorization.
 
@@ -31,6 +34,7 @@ Approved H: 1sb5dncudVIOPTyZpgI1X4vX4mLySfXFC
 Between the Drops event: 1vLmtm2JbWf4bxDT317Ntj_wEO46rGhWH
 Participant picker: 1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6
 Outcome: 1YnSieR4Rk28TL1VbBopEoTan-u_9Ssvk
+Approved courtyard: 1ntE_S6mFlzT10D_x76irNoAzI9s2A_0O
 Element selection: 1BnA1jsxR3il8dNZ0zT_HUnHXav8eLEsG
 Water choices: 105DmvjX1CHt_Pk-uCFEUTWAyrpY-UPAp
 Water learning preview: 1_h5zt4r1ciwefl3v3wf743ew31AMbKUZ

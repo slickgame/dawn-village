@@ -79,6 +79,8 @@ test('sparring applies both previews to real combat development once and survive
  const c={mode:'spar',actorId:r.squad[0].id,partnerId:r.squad[1].id},p=previewPairedPractice(r,c),before=JSON.stringify(r);
  assert.ok(p.ok);assert.equal(previewPairedPractice(r,{...c,partnerId:c.actorId}).ok,false);
  const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(JSON.stringify(r),before);
+ assert.equal(state(x.run).routeMap.outcome.kind,'paired');assert.deepEqual(state(x.run).routeMap.outcome.changes,p.changes);assert.deepEqual(state(x.run).routeMap.outcome.costs,p.costs);
+ for(const cost of state(x.run).routeMap.outcome.costs){assert.equal(state(x.run).actors.find(a=>a.id===cost.id).chakra,cost.chakraBefore-cost.chakra);assert.equal(x.run.squad.find(s=>s.id===cost.id).development.fatigue,cost.fatigueBefore+cost.fatigue);}
  for(const change of p.changes){const s=x.run.squad.find(s=>s.id===change.id);assert.equal(s.development.proficiencies.Taijutsu,change.after);assert.equal(trainingCombatBonuses(s).disciplines.Taijutsu,2);}
  assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
  const saved=ensureIntegratedRun(JSON.parse(JSON.stringify(x.run)));assert.deepEqual(saved.squad[0].development.combatTrainingGains,x.run.squad[0].development.combatTrainingGains);
@@ -93,6 +95,7 @@ test('Jonin teaching enforces affinity, control, costs and keeps learning distin
  const tired=structuredClone(r);tired.jonin.fatigue=99;assert.equal(previewPairedPractice(tired,c).ok,false);
  assert.equal(previewPairedPractice(r,{...c,technique:'Mutant Cat Form: Swipe'}).ok,false);
  const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(x.run.squad[0].development.techniqueProgress['Water Bullet'],10);assert.ok(!x.run.squad[0].visible.techniques.includes('Water Bullet'));
+ assert.equal(state(x.run).routeMap.outcome.changes[0].learning,true);assert.equal(state(x.run).routeMap.outcome.changes[0].learned,false);
  assert.equal(state(x.run).actors.find(a=>a.id===id).chakra,state(r).actors.find(a=>a.id===id).chakra-4);
  assert.deepEqual(resolveRouteNode(JSON.parse(JSON.stringify(r)),c,'1:0'),x);assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);
 });
@@ -103,6 +106,7 @@ test('qualified peer can finish instruction, unqualified or undeployed teachers 
  const c={mode:'teach',actorId:teacher.id,partnerId:learner.id,technique:'Water Bullet'};
  assert.equal(previewPairedPractice(r,c).ok,false);teacher.development.techniquePracticeXp={'Water Bullet':1000};assert.ok(previewPairedPractice(r,c).ok);
  state(r).routeMap.nodes[0].event='teach';r=enterRouteNode(r,'1:0').run;const x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.ok(x.run.squad[1].visible.techniques.includes('Water Bullet'));assert.ok(state(x.run).actors.find(a=>a.id===learner.id).techniques.includes('Water Bullet'));
+ assert.equal(state(x.run).routeMap.outcome.changes[0].learned,true);assert.equal(state(x.run).routeMap.outcome.changes[0].after,100);assert.match(state(x.run).routeMap.outcome.rows[0],/technique learned/);
  const absent=structuredClone(r);state(absent).actors=state(absent).actors.filter(a=>a.id!==teacher.id);assert.equal(previewPairedPractice(absent,c).ok,false);
 });
 test('unavailable teaching changes to recovery without changing older saved routes',()=>{

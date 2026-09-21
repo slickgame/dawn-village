@@ -54,7 +54,7 @@ Commands: `node --test scripts/test-mission-route-v33.mjs scripts/test-cat-searc
 
 ## Remaining visual work
 
-Continue the sparring and instruction comparison against the shared field-practice presentation before loot/chest/key expansion. Their existing `PairedFieldPractice` still uses flat slots and generic outcome paragraphs rather than the illustrated preview and outcome panels restored here. This pass does not claim to finish harder sparring, coached sparring, instruction scenery or their whole gameplay specification.
+The subsequent [sparring and instruction visual pass](paired-practice-visual-review.md) replaces flat slots and generic outcome paragraphs with the shared preview and outcome presentation. Harder/coached sparring and their full gameplay specification remain outstanding. Loot/chest/key expansion follows visual and full-game checks.
 
 Restore existing LFS assets and validate the full app, real portraits, HUD integration and normal save/reload flow before requesting a merge. No merge or ready-for-review transition has been performed.
 

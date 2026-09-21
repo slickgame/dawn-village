@@ -36,7 +36,7 @@ export function previewPairedPractice(input,c){
   const copy=structuredClone(r),d=development(copy,b.id);d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};
   const after=shared?score(copy,b.id,c.technique):Math.min(100,before+10);
   if(after<=before)return fail('No further progress is available from this lesson.');
-  changes=[{id:b.id,name:b.name,label:c.technique+(shared?' proficiency':' learning'),before,after,learning:!shared}];
+  changes=[{id:b.id,name:b.name,label:c.technique+(shared?' proficiency':' learning'),before,after,learning:!shared,learned:!shared&&after>=100}];
  }
  return {ok:true,changes,costs:[a,b].map(x=>({id:x.id,name:x.name,chakraBefore:x.chakra,chakra,fatigueBefore:x.fatigue,fatigue})),text:c.mode==='spar'?`${a.name} and ${b.name} take turns attacking slowly and correcting their footing. They finish without injury.`:`${a.name} demonstrates ${c.technique}, then watches ${b.name} repeat the difficult step.`};
 }
@@ -66,5 +66,5 @@ export function resolvePairedPractice(input,c){
   d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;actor.techniques=[...new Set([...(actor.techniques||[]),...known(run,cost.id)])];
   d.history=[...(d.history||[]),{type:'Field Practice',day:run.day,text:preview.text,changes:preview.changes.filter(x=>x.id===cost.id)}];
  }
- return {ok:true,run,outcome:{text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
+ return {ok:true,run,outcome:{kind:'paired',mode:c.mode,technique:c.technique||null,changes:preview.changes,costs:preview.costs,text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learned?' (technique learned)':x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
 }
