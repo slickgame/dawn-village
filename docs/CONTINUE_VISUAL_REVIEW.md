@@ -1,6 +1,6 @@
 # Dawn Village continuation handoff
 
-Current work: departure packing is implemented; reconcile field allocations and add loot carrier/swap/leave handling before integrating chests. Continue concept comparisons with each new screen.
+Current work: carried allocation and saved field find collect/swap/leave are implemented for new packed cat/herb departures; integrate chest/key encounters next. Continue concept comparisons with each new screen.
 
 ## Repository
 - slickgame/dawn-village
@@ -26,6 +26,10 @@ Current work: departure packing is implemented; reconcile field allocations and 
 
 11. All 50 focused tests, full build and the complete browser workflow pass with original artwork. Cat/herb preparation now has a playable Supplies screen: empty packs, actual portraits, per-member consumable limits, saved add/remove choices and explicit empty departure. Deployment validates available members, quantities, stock and limits. Unpacked village stock is reserved and merged with actual remaining supplies/loot once on return, including withdrawal and loss. Existing deployed saves remain compatible. Departure allocation is not yet a live field carrying simulation. See [mission packing review](mission-packing-review.md).
 
+12. New packed cat/herb departures track carried consumables through combat settlement and smoke-screen spending. Field/victory drops wait for a saved conscious-carrier choice; explicit swaps remove named quantities, leave preserves existing inventory, and pending finds survive reload and block progression/report filing. Existing pre-ledger missions keep their former inventory behavior. See [carried supplies review](carried-supplies-review.md).
+
+Latest carried-item evidence: [carried-supplies-review.md](carried-supplies-review.md).
+
 Latest preparation evidence: [mission-packing-review.md](mission-packing-review.md).
 
 Latest supply/chest evidence: [loot-chest-design-review.md](loot-chest-design-review.md).
@@ -38,10 +42,12 @@ Latest paired-screen evidence: [paired-practice-visual-review.md](paired-practic
 
 See [field-practice-visual-review.md](field-practice-visual-review.md) for exact provisional balance, source references, screenshots, validation and limitations. Reproducible fixture: `scripts/visual-review/`.
 
+Latest carried-supplies validation: 58 focused tests, production build, original-art integrity and all browser checks pass in [run 35619403118](https://github.com/slickgame/dawn-village/actions/runs/35619403118), source `28038e503663891138714311f1bce460c962b1de`. Desktop and phone collection/swap/leave captures inspected; see [review](carried-supplies-review.md).
+
 ## Next
 1. Review the initial two-technique Taijutsu breakthrough pool through play. Expand Ninjutsu/Genjutsu pools only with their corresponding events and existing combat prerequisites. Do not treat example technique names as finalized moves. Continue comparing discovery outcomes against the approved art.
 2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
-3. Reconcile per-ninja carried allocations as items are spent, then add explicit carrier/swap/leave handling to field finds before connecting chests. The Supplies departure screen and reserve accounting are implemented; field consumption/finds still use shared carried inventory. Preserve all existing gains and legacy saves. Matching/key consumption and full-pack behavior have a concrete review proposal in `loot-chest-design-review.md`; they are not final approved rules. Tier distributions remain deferred. Review the flow before commissioning individual chest/key art.
+3. Integrate chest/key encounters with the new saved collect/swap/leave operation. Fix contents once, validate the matching key and save key consumption separately from collection. Departure and carried allocation/reserve accounting are implemented for new packed missions. Combat access remains pooled; settlement reconciles carrier quantities deterministically. Existing pre-ledger saves retain prior shared-inventory behavior. Preserve all existing gains and legacy saves. Matching/key consumption and full-pack behavior have a concrete review proposal in `loot-chest-design-review.md`; they are not final approved rules. Tier distributions remain deferred. Review the flow before commissioning individual chest/key art.
 4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.
 
 ## Drive references

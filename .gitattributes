@@ -17,3 +17,5 @@ docs/visual-review-v38/*.webp -filter -diff -merge -text
 docs/visual-review-v39/*.webp -filter -diff -merge -text
 
 docs/visual-review-v40/*.webp -filter -diff -merge -text
+
+docs/visual-review-v41/*.webp -filter -diff -merge -text

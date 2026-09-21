@@ -47,3 +47,7 @@ The same runner checks the isolated `/scripts/visual-review/chest-review.html` p
 ### Mission supply preparation
 
 `node scripts/visual-review/check-packing.mjs` uses port 5198 and writes `docs/visual-review-v40/`. It opens the actual game with generated accepted cat/herb saves, checks empty preparation, all four original portraits, per-member limits, add/remove, normal save/reload and deployment carrying only selected stock. Fixtures seed ten existing First Aid Kits to exercise a full Genin pack without inventing a new item. Screenshots include desktop and phone; deploy must be reachable at 768/390 widths. Seven accounting regressions live in `scripts/test-mission-packing.mjs`.
+
+### Carried items and field find decisions
+
+`node scripts/visual-review/check-carried.mjs` uses port 5199 and writes `docs/visual-review-v41/`. Actual-app cat/herb fixtures use the production packing and loot paths, selecting a deterministic ordinary recovery-item find. Cases cover room, all packs full with an explicit smoke-bomb swap, and leaving a herb-route find. Checks include original carrier portraits, pending-offer reload, saved outcome reload, phone/tablet actions, withdrawal and filed village-reserve/remaining totals. The full-pack fixture seeds enough existing smoke bombs to fill all packs; it does not alter production drop probabilities. Eight ledger regressions are in `scripts/test-carried-supplies.mjs`.
