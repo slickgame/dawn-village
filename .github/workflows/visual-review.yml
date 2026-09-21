@@ -40,6 +40,8 @@ jobs:
         run: |
           node scripts/visual-review/check.cjs
           node scripts/visual-review/check-paired.cjs
+      - name: Supply screens and chest design review
+        run: node scripts/visual-review/check-loot.mjs
       - name: Save review evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,3 +55,4 @@ jobs:
             docs/visual-review-v36/*
             docs/visual-review-v37/**
             docs/visual-review-v38/**
+            docs/visual-review-v39/**

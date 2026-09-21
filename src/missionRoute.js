@@ -88,9 +88,10 @@ export function resolveRouteNode(run,choice,expectedNode){
   return finish(next,{text:'The squad rests in the shade, checks their supplies and gets ready to move on.',rows});
  }
  if(['supplies','herbSupplies'].includes(node.event)){
+  if(choice.mode!=='search')return bad(run,'Choose search or continue onward.');
   const finder=fieldLearners(next).find(a=>a.id===choice.actorId);if(!finder)return bad(run,'Choose an available ninja to search.');
   const updated=grantFieldDrop(s,next.missions.activeMission.id,'route:'+node.id);next.missions.activeMission[routeFieldKey(next)]=updated;
-  const drop=updated.loot.at(-1),place=node.event==='herbSupplies'?'inside the gathering shelter':'beneath the old target';return finish(next,{text:drop.rarity==='None'?`${finder.name} checks ${place}. The useful supplies have already been collected.`:`${finder.name} finds ${drop.label} ${place}. Added to carried supplies.`,drop});
+  const drop=updated.loot.at(-1),place=node.event==='herbSupplies'?'inside the gathering shelter':'beneath the old target';return finish(next,{kind:'loot',herb:node.event==='herbSupplies',finder:{id:finder.id,name:finder.name},inventoryBefore:{...s.inventory},inventoryAfter:{...updated.inventory},text:drop.rarity==='None'?`${finder.name} checks ${place}. The useful supplies have already been collected.`:`${finder.name} finds ${drop.label} ${place}. Added to carried supplies.`,drop});
  }
  return bad(run,'Unknown route event.');
 }

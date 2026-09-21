@@ -295,3 +295,12 @@ test('skipping has no discovery and coached practice only offers its actual lear
  const {previewPairedPractice}=await import('../src/pairedFieldPractice.js');let r=fresh('coach-discovery');for(const s of r.squad){s.visible.techniques=[];state(r).actors.find(a=>a.id===s.id).techniques=['Straight Punch'];s.hidden.disciplineAptitudes.Taijutsu=60;s.development.techniqueUsage={'Straight Punch':20};}state(r).routeMap.nodes[0].event='spar';r=enterRouteNode(r,'1:0').run;
  const c={mode:'spar',exercise:'coached',actorId:'player-jonin',partnerId:r.squad[0].id};const p=previewPairedPractice(r,c);assert.deepEqual(p.breakthroughPreview.map(x=>x.id),[c.partnerId]);const skipped=resolveRouteNode(r,{mode:'skip'},'1:0');assert.deepEqual(skipped.run.squad.map(s=>s.development),r.squad.map(s=>s.development));
 });
+
+test('supply outcomes record the real finder and before/after inventory; empty finds and collected items survive reload once',()=>{
+ let found=0,empty=0;
+ for(let i=0;i<20;i++){let r=fresh('loot-screen'+i);state(r).routeMap.nodes[0].event='supplies';r=enterRouteNode(r,'1:0').run;const before=structuredClone(state(r).inventory),c={mode:'search',actorId:r.squad[0].id},original=JSON.stringify(r),x=resolveRouteNode(r,c,'1:0');assert.ok(x.ok);assert.equal(JSON.stringify(r),original);const o=state(x.run).routeMap.outcome;assert.equal(o.kind,'loot');assert.equal(o.finder.id,c.actorId);assert.deepEqual(o.inventoryBefore,before);assert.deepEqual(o.inventoryAfter,state(x.run).inventory);for(const [id,n]of Object.entries(o.drop.items))assert.equal(o.inventoryAfter[id],(before[id]||0)+n);if(o.drop.rarity==='None')empty++;else found++;assert.equal(resolveRouteNode(x.run,c,'1:0').ok,false);assert.deepEqual(state(JSON.parse(JSON.stringify(x.run))).routeMap.outcome,o);const filed=fileCat(withdrawRoute(x.run).run);assert.deepEqual(filed.run.fieldInventory.items,o.inventoryAfter);}
+ assert.ok(found>0&&empty>0);
+});
+test('supply search rejects unrelated modes and unavailable finders without consuming the route opportunity',()=>{
+ let r=fresh('loot-gates');state(r).routeMap.nodes[0].event='supplies';r=enterRouteNode(r,'1:0').run;const id=r.squad[0].id;assert.equal(resolveRouteNode(r,{mode:'rest',actorId:id},'1:0').ok,false);state(r).actors.find(a=>a.id===id).hp=0;assert.equal(resolveRouteNode(r,{mode:'search',actorId:id},'1:0').ok,false);assert.equal(state(r).routeMap.visited.length,0);const x=resolveRouteNode(r,{mode:'skip'},'1:0');assert.ok(x.ok);assert.deepEqual(state(x.run).inventory,state(r).inventory);
+});
