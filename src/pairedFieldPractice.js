@@ -1,3 +1,4 @@
+import {equipmentCapabilities} from './equipment.js';
 import {STARTER_NEW_LESSONS} from './starterCurriculum.js';
 import {medicalFoundations} from './fieldTechniqueLessons.js';
 import {resolveFieldBreakthroughs} from './fieldBreakthroughs.js';
@@ -27,12 +28,23 @@ export function previewPairedPractice(input,c){
  let changes=[];
   const t=techniqueByLabel(c.technique);
   if(!FIELD_LESSONS.includes(c.technique)||!t||!known(r,a.id).includes(c.technique))return fail('Choose a transferable technique the teacher knows.');
-  if(score(r,a.id,c.technique)<70)return fail('The teacher needs at least 70% proficiency in this technique.');
+  const physical=['Taijutsu','Weapon Arts'].includes(t.category);
+  const teacherDevelopment=development(r,a.id);
+  const startingJonin=a.id==='player-jonin'&&!(teacherDevelopment.techniqueSources?.[c.technique]?.length);
+  if(physical){
+   if(!startingJonin&&Number(teacherDevelopment.techniqueUsage?.[c.technique]||0)<16)return fail('The teacher needs 16 recorded uses of this physical technique.');
+  }else if(score(r,a.id,c.technique)<70)return fail('The teacher needs at least 70% proficiency in this technique.');
   if(t.category==='Medical'&&(!medicalFoundations(r,a.id)||!medicalFoundations(r,b.id)))return fail('Both participants need medical foundations.');
-  if(t.weaponSkill&&(Number(student(r,b.id)?.hidden?.toolFamiliarity?.[t.weaponSkill]||0)<55||!(b.supplies?.[t.weaponSkill]>0)))return fail('Requires 55 tool familiarity and the actual carried tool.');
+  const hasTool=member=>{
+   const loadout=member.id==='player-jonin'?r.jonin.equipmentLoadout:student(r,member.id)?.equipmentLoadout;
+   const gear=equipmentCapabilities(loadout);
+   return (t.requiredEquipment||[]).every(item=>gear.includes(item))&&(['Blade','Staff'].includes(t.weaponSkill)||member.supplies?.[t.weaponSkill]>0);
+  };
+  if(t.weaponSkill&&(Number(student(r,b.id)?.hidden?.toolFamiliarity?.[t.weaponSkill]||0)<55||!hasTool(a)||!hasTool(b)))return fail('Requires 55 learner tool familiarity and compatible equipment for both participants; throwing tools also need carried ammunition.');
   if(t.element&&affinityFor(r,b.id)!==t.element)return fail(`The learner needs ${t.element} affinity.`);
   if(Number(b.stats?.Control||0)<25)return fail('The learner needs at least 25 chakra control.');
   const shared=known(r,b.id).includes(c.technique);
+  if(shared&&physical)return fail('This physical technique is already learned. Develop it through use or sparring.');
   if(shared&&score(r,a.id,c.technique)<=score(r,b.id,c.technique))return fail('Choose a teacher more proficient than the learner.');
   const before=shared?score(r,b.id,c.technique):Number(development(r,b.id).techniqueProgress?.[c.technique]||0);
   const copy=structuredClone(r),d=development(copy,b.id);d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};

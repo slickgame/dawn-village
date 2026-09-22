@@ -27,7 +27,7 @@ jobs:
       - name: Install game and browser dependencies
         run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Focused gameplay checks
-        run: node --test scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
+        run: node --test scripts/test-beginner-batch.mjs scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
       - name: Whole-mission loot calibration
         run: node scripts/audit-d-rank-loot.mjs
       - name: Full game production build
@@ -36,6 +36,7 @@ jobs:
         run: |
           node scripts/visual-review/check-combat-conditions.mjs
           node scripts/visual-review/check-status-expansion.mjs
+          node scripts/visual-review/check-beginner-batch.mjs
       - name: Save combat review evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -44,6 +45,7 @@ jobs:
           path: |
             docs/visual-review-v47/**
             docs/visual-review-v48/**
+            docs/visual-review-v49/**
           if-no-files-found: warn
           retention-days: 14
       - name: D-rank lessons and elemental unlocks
@@ -92,3 +94,4 @@ jobs:
             docs/visual-review-v45/**
             docs/visual-review-v47/**
             docs/visual-review-v48/**
+            docs/visual-review-v49/**

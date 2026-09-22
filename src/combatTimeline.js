@@ -428,7 +428,7 @@ function executePendingCast(inputState, actorId) {
 
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
-  if(['cure','wake','release','buff'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
+  if(['cure','wake','release','buff','rinse'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
@@ -566,7 +566,7 @@ export function playerAct(inputState, actionId, targetId) {
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(!selected||selected.disabled)return inputState;
-  if(['cure','wake','release','buff'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
+  if(['cure','wake','release','buff','rinse'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
   const rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
@@ -576,7 +576,7 @@ export function playerAct(inputState, actionId, targetId) {
   const actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<1)return inputState;
-  if(['cure','buff','wake','release'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
+  if(['cure','buff','wake','release','rinse'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);

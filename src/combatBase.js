@@ -242,7 +242,7 @@ function attackValue(actor, action) {
   else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
 
   if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
-  const restrained={'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
+  const restrained={'shoulder-check':.65,'hilt-check':.65,'gravel-rise':.3,'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
   return action.basePower>0?value*(restrained[action.id]||1)*damageFactor(actor,action):0;
 }
 
@@ -348,6 +348,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const target = state.combatants.find(c => c.id === targetId);
   const sourceAction = actionForActor(actor, actionId);
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if(sourceAction.effect==='rinse')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Removes Burn; Wet (3 turns), next Lightning +20%'}:null;
   if(['buff','wake','release'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sourceAction.effect==='release'?releaseChance(actor,target):100,supportLabel:sourceAction.effect==='buff'?CONDITIONS[sourceAction.buff.id].label:sourceAction.effect==='wake'?'Wake from Sleep':'Release one illusion'}:null;
   if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
   if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return target.side===actor.side?{action:displayAction(actor,sourceAction),target,healing:Math.min(poisonHealing(target,sourceAction.basePower),target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
@@ -522,7 +523,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null : action.targetType==='ally'?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
-  if(['cure','wake','release','buff'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(['cure','wake','release','buff','rinse'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
 
   const nextCombatants = cloneCombatants(state);
@@ -542,7 +543,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
 
-  if(action.effect==='buff'){const recipient=nextTarget||nextActor;Object.assign(recipient,applyCondition(recipient,action.buff.id,'support',action.buff));logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}.`);
+  if(action.effect==='rinse'){Object.assign(nextTarget,applyCondition(cureCondition(nextTarget,'burn'),'wet','water'));logs.push(`${nextActor.name} uses Rinsing Stream on ${nextTarget.name}: Burn removed; Wet for three recipient turns. The next Lightning hit deals 20% more damage and consumes Wet.`);
+  } else if(action.effect==='buff'){const recipient=nextTarget||nextActor;Object.assign(recipient,applyCondition(recipient,action.buff.id,'support',action.buff));logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}.`);
   } else if(action.effect==='wake'){Object.assign(nextTarget,removeCondition(nextTarget,'sleep',true));logs.push(`${nextActor.name} wakes ${nextTarget.name}.`);
   } else if(action.effect==='release'){const chance=releaseChance(nextActor,nextTarget);if(Math.random()*100<chance){const id=releasableIllusions(nextTarget)[0];Object.assign(nextTarget,removeCondition(nextTarget,id,true));logs.push(`${nextActor.name} uses Genjutsu Release and removes ${CONDITIONS[id].label}.`);}else logs.push(`${nextActor.name}'s Genjutsu Release does not break the illusion.`);
   } else if(action.effect==='cure'&&action.targetType==='ally'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);

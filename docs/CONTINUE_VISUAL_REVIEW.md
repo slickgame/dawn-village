@@ -1,5 +1,7 @@
 # Dawn Village continuation handoff
 
+Latest: [first catalogue batch](beginner-techniques-v49.md). Prior v48 full workflow 35765746192 succeeded, including packing/carried supplies. Current-source screenshots and checks are tracked in the new review.
+
 Latest expansion: [v48 status interactions, buffs and obtainable curriculum](status-synergies-v48.md). The [48-entry reference catalogue](rookie-technique-reference-catalogue.md) distinguishes implemented moves, proposed refinements and source-verification gaps. Continue original-art desktop/tablet/phone comparisons. See v48 review for latest run and captures. Earlier v47 validation remains historical.
 
 Latest combat foundation: [version 47 conditions and specific cures](combat-conditions-review.md). Read before continuing Academy techniques and broader move pools. [Full workflow 35755052320](https://github.com/slickgame/dawn-village/actions/runs/35755052320) passes all 104 CI tests, build and every desktop/tablet/phone browser stage at source `9cfde281e7f0df051246c01ab6a34099599783ac`. Keep draft/unmerged; balance is provisional.

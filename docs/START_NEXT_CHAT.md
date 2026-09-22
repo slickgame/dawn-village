@@ -6,11 +6,15 @@ Draft PR: [#38](https://github.com/slickgame/dawn-village/pull/38). Keep draft a
 
 Read `docs/CONTINUE_VISUAL_REVIEW.md`, `docs/treasure-art-and-fundamentals-review.md` and `docs/live-treasure-review.md`. Consult their current Drive planning and approved-art references.
 
+## Latest beginner batch
+
+Read [first catalogue batch](beginner-techniques-v49.md): Shoulder Check, Hilt Check, Rinsing Stream and Gravel Rise now have combat definitions and gradual acquisition. Physical field instruction uses recorded experience and actual equipment. The previous v48 full run is now green, including packing and carried loot. See the new review for current-source validation and the Academy queue.
+
 ## Latest status and curriculum expansion (v48)
 
 Read [status synergies and beginner curriculum](status-synergies-v48.md), then [rookie technique reference catalogue](rookie-technique-reference-catalogue.md). v48 adds Poison/Wet/Sleep, four buff families, shared control protection, specific counters, 15 technique definitions and Wake Ally. Existing techniques lead to gradual new lessons through recorded combat use; medical cures are now obtainable by qualified existing squads. Poisoned Senbon requires real senbon and packed doses, with earned/replenishable supplies. Cold conditions are engine hooks; no ordinary Water user is granted Ice Release. Preserve raw caps, diminishing returns, technique proficiency, inventory accounting and saves.
 
-The catalogue contains 48 original adaptation/refinement proposals drawing on Naruto, Shippuden and Boruto references. It is a sourced design survey, not an episode-by-episode completeness claim; proposals are not all implemented. Next candidate batch: Shoulder Check, Hilt Check, Rinsing Stream, Gravel Rise, plus existing False Sound/Distracting Image identity work. Finish actual Clone diversion and configurable Substitution before adding complicated new target behaviors.
+The catalogue contains 48 original adaptation/refinement proposals drawing on Naruto, Shippuden and Boruto references. It is a sourced design survey, not an episode-by-episode completeness claim; proposals are not all implemented. The four-move batch is implemented; existing False Sound/Distracting Image identity work remains pending. Finish actual Clone diversion and configurable Substitution before adding complicated new target behaviors.
 
 Drive planning copies: [reference catalogue](https://drive.google.com/file/d/1TfzcW6Lf1zIHJp1-JcwE8aNqW1AETSu9/view), [v48 implementation](https://drive.google.com/file/d/1fJs33aV6yCMaUAplu8Ce66jxw2sGSXkd/view). These supersede older “next acquire first cures” notes below. Final validation and desktop/mobile captures are in the v48 implementation review.
 

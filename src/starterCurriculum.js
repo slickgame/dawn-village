@@ -2,6 +2,10 @@
 // eligible unlearned lesson in a source's sequence. No unlock during hydration.
 export const STARTER_STUDIES={
  'Straight Punch':['Quick Footwork','Chakra Reinforcement'],
+ 'Quick Footwork':['Shoulder Check'],
+ 'Basic Slash':['Hilt Check'],
+ 'Water Splash':['Rinsing Stream'],
+ 'Earthen Brace':['Gravel Rise'],'Stone Spear':['Gravel Rise'],
  'Chakra Focus':['Chakra Padding','Genjutsu Release'],
  'Clone Technique':['Genjutsu Release','Chakra Padding'],
  'Kunai Throw':['Steady Aim'], 'Shuriken Toss':['Steady Aim'],

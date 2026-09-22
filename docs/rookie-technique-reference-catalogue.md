@@ -161,7 +161,11 @@ Boruto teaching Tento and receiving his help against Shojoji [Q] supports a simp
 
 Naruto's anime investigation in **Genjutsu or Reality?** [Y] suggests counterplay that players can understand: environmental contradictions, a teammate's warning, and an explicit Release attempt. It does not justify a D illusion literally changing terrain or causing physical freeze. The fake handover in **A Battle of Bugs!** [I] gives Transformation/props a mission use with an observable success condition and a risk of exposure. Keep these anime-origin scene references distinct from manga evidence.
 
-## Recommended next playable batch
+## First playable batch status
+
+Shoulder Check, Hilt Check, Rinsing Stream and Gravel Rise are implemented in [the beginner batch](beginner-techniques-v49.md). The original recommendations below remain design history; False Sound/Distracting Image refinements are still pending.
+
+### Original recommendation
 
 Implement **Shoulder Check, Hilt Check, Rinsing Stream and Gravel Rise** first, plus improve existing False Sound/Distracting Image. This supplies one new bodily opening, a weaker sword-control option, a Water support interaction and an Earth setup. It uses current condition families and avoids six near-identical attacks.
 
