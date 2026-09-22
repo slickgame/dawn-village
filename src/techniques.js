@@ -50,7 +50,9 @@ const action = ({
   combatUsable = true,
   element = null,
   rank = null,
-  weaponSkill = null
+  weaponSkill = null,
+  cooldown = 0,
+  cure = null
 }) => ({
   id,
   label,
@@ -72,17 +74,26 @@ const action = ({
   combatUsable,
   element,
   rank,
-  weaponSkill
+  weaponSkill,
+  cooldown,
+  cure
 });
 
 export const TECHNIQUE_LIBRARY = {
+  'Steadying Touch': action({id:'steadying-touch',label:'Steadying Touch',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'off-balance',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
+  'Guard Recovery': action({id:'guard-recovery',label:'Guard Recovery',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'defense-down',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
+  'Mobility Recovery': action({id:'mobility-recovery',label:'Mobility Recovery',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'slow',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
+  'Strength Recovery': action({id:'strength-recovery',label:'Strength Recovery',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'damage-down',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
+  'Clear Sight': action({id:'clear-sight',label:'Clear Sight',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'accuracy-down',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
+  'Nerve Release': action({id:'nerve-release',label:'Nerve Release',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'paralysis',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
+  'Burn Treatment': action({id:'burn-treatment',label:'Burn Treatment',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'burn',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
   'Water Jet': action({id:'water-jet',label:'Water Jet',category:'Ninjutsu',element:'Water',rank:'D',cost:8,basePower:9,accuracyBase:96,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Water Release','Ranged','Precision'],description:'A narrow, reliable stream of water against one enemy. No knockback or area damage.'}),
   'Focused Gust': action({id:'focused-gust',label:'Focused Gust',category:'Ninjutsu',element:'Wind',rank:'D',cost:8,basePower:8,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Wind Release','Ranged'],debuff:{label:'Off-Balance',baseChance:25},description:'A compact gust deals light damage with a chance to upset one enemy’s footing.'}),
-  'Static Touch': action({id:'static-touch',label:'Static Touch',category:'Ninjutsu',element:'Lightning',rank:'D',cost:7,basePower:7,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Lightning Release','Melee'],debuff:{label:'Disrupted',baseChance:30},description:'A brief contact discharge deals light damage with a chance to disrupt the target’s next action.'}),
+  'Static Touch': action({id:'static-touch',label:'Static Touch',category:'Ninjutsu',element:'Lightning',rank:'D',cost:7,basePower:7,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Lightning Release','Melee'],debuff:{label:'Paralysis',baseChance:35},description:'A brief contact discharge deals light damage and may cause four target turns of Paralysis. It cannot force consecutive lost actions.'}),
   'Earthen Brace': action({id:'earthen-brace',label:'Earthen Brace',category:'Ninjutsu',element:'Earth',rank:'D',cost:6,targetType:'self',formula:'support',pose:'ninjutsu',effect:'veil',tags:['Ninjutsu','Earth Release','Defensive'],description:'Brace behind a low earth ridge, reducing the next clean hit. Does not restore chakra.'}),
   'Healing Palm': action({id:'healing-palm',label:'Healing Palm',category:'Medical',rank:'D',cost:10,basePower:20,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'heal',tags:['Medical','Healing'],description:'Restore up to 20 HP to one conscious ally. Cannot revive, remove lasting injuries, or restore chakra.'}),
   'Mutant Cat Form: Swipe': action({id:'mutant-form-swipe',label:'Mutant Cat Form: Swipe',category:'Ninjutsu',cost:18,basePower:24,accuracyBase:88,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],description:'Briefly assume a giant cat form and deliver a diagonal claw strike, then revert. A learned imitation, not a permanent mutation.'}),
-  'Mutant Cat Form: Intimidate': action({id:'mutant-form-intimidate',label:'Mutant Cat Form: Intimidate',category:'Ninjutsu',cost:14,basePower:3,accuracyBase:92,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],debuff:{label:'Intimidated',baseChance:85},description:'Briefly assume a giant cat form and roar, then revert. Light damage with a chance to weaken the enemy’s next landed strike by 30%. Does not alter turn order.'}),
+  'Mutant Cat Form: Intimidate': action({id:'mutant-form-intimidate',label:'Mutant Cat Form: Intimidate',category:'Ninjutsu',cost:14,basePower:3,accuracyBase:92,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],debuff:{label:'Damage Output Decrease',baseChance:85},description:'Briefly assume a giant cat form and roar, then revert. Light damage with a chance to reduce outgoing damage by 15% for two target turns. Does not alter turn order.'}),
   'Straight Punch': action({
     id: 'straight-punch', label: 'Straight Punch', category: 'Taijutsu', cost: 0,
     basePower: 7, accuracyBase: 96, formula: 'taijutsu', pose: 'taijutsu', rank: 'E',
@@ -90,31 +101,31 @@ export const TECHNIQUE_LIBRARY = {
     description: 'A simple zero-chakra strike. Reliable, direct, and always available while able to fight.'
   }),
   'Sweeping Kick': action({
-    id: 'sweeping-kick', label: 'Sweeping Kick', category: 'Taijutsu', cost: 6,
+    id: 'sweeping-kick', label: 'Sweeping Kick', category: 'Taijutsu', cost: 0, cooldown: 2,
     basePower: 9, accuracyBase: 92, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
     tags: ['Taijutsu', 'Unarmed', 'Control'],
     debuff: { label: 'Off-Balance', baseChance: 55 },
     description: 'A low sweep that sacrifices some raw force for a chance to break the target’s stance.'
   }),
   'Driving Strike': action({
-    id: 'driving-strike', label: 'Driving Strike', category: 'Taijutsu', cost: 4,
+    id: 'driving-strike', label: 'Driving Strike', category: 'Taijutsu', cost: 0, cooldown: 1,
     basePower: 12, accuracyBase: 90, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
     tags: ['Taijutsu', 'Unarmed', 'Power'],
-    description: 'A committed forward strike that hits harder than a basic attack but costs chakra to reinforce.'
+    description: 'A committed forward strike that hits harder than a basic attack with a short recovery before it can be used again. Gains extra force against an Off-Balance target.'
   }),
   'Guard Break': action({
-    id: 'guard-break', label: 'Guard Break', category: 'Taijutsu', cost: 5,
+    id: 'guard-break', label: 'Guard Break', category: 'Taijutsu', cost: 0, cooldown: 2,
     basePower: 8, accuracyBase: 93, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
     tags: ['Taijutsu', 'Unarmed', 'Control'],
-    debuff: { label: 'Off-Balance', baseChance: 45 },
-    description: 'A compact combination aimed at posture and footing rather than maximum damage.'
+    
+    description: 'A compact combination that removes ordinary Guard on a landed hit before dealing damage.'
   }),
 
   'Chakra Focus': action({
-    id: 'chakra-focus', label: 'Chakra Focus', category: 'Ninjutsu', cost: 0,
+    id: 'chakra-focus', label: 'Chakra Focus', category: 'Ninjutsu', cost: 0, cooldown: 1,
     targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'focus', rank: 'E',
     tags: ['Ninjutsu', 'Chakra Control'],
-    description: 'Pause to deliberately circulate chakra. Restores more chakra than simply waiting.'
+    description: 'Pause to deliberately circulate chakra. Restores up to 16 chakra; unavailable on the next own turn.'
   }),
   'Projected Strike': action({
     id: 'projected-strike', label: 'Projected Strike', category: 'Ninjutsu', cost: 9,
@@ -133,7 +144,8 @@ export const TECHNIQUE_LIBRARY = {
     id: 'ember-shot', label: 'Ember Shot', category: 'Ninjutsu', type: 'Fire Release', element: 'Fire', rank: 'D',
     cost: 10, basePower: 13, accuracyBase: 90, formula: 'ninjutsu', pose: 'ninjutsu',
     tags: ['Ninjutsu', 'Fire Release', 'Ranged'],
-    description: 'Launch a compact burst of flame. Fire favors force over control in this starter technique.'
+    debuff: {label:'Burn',baseChance:25},
+    description: 'Launch a compact burst of flame that may inflict Burn for four target turns.'
   }),
   'Cinder Veil': action({
     id: 'cinder-veil', label: 'Cinder Veil', category: 'Ninjutsu', type: 'Fire Release', element: 'Fire', rank: 'D',
@@ -182,8 +194,8 @@ export const TECHNIQUE_LIBRARY = {
     id: 'spark-needle', label: 'Spark Needle', category: 'Ninjutsu', type: 'Lightning Release', element: 'Lightning', rank: 'D',
     cost: 9, basePower: 10, accuracyBase: 93, formula: 'ninjutsu', pose: 'ninjutsu',
     tags: ['Ninjutsu', 'Lightning Release', 'Ranged', 'Disruption'],
-    debuff: { label: 'Disrupted', baseChance: 34 },
-    description: 'Launch a fine pulse of lightning that can interrupt the target’s next committed action.'
+    debuff: { label: 'Paralysis', baseChance: 20 },
+    description: 'A ranged lightning pulse with a smaller chance to apply four target turns of Paralysis than Static Touch. It cannot force consecutive lost actions.'
   }),
   'Flash Step': action({
     id: 'flash-step', label: 'Flash Step', category: 'Ninjutsu', type: 'Lightning Release', element: 'Lightning', rank: 'D',
@@ -196,15 +208,15 @@ export const TECHNIQUE_LIBRARY = {
     id: 'false-sound', label: 'False Sound', category: 'Genjutsu', cost: 8,
     basePower: 3, accuracyBase: 90, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Auditory', 'Disruption'],
-    debuff: { label: 'Disrupted', baseChance: 52 },
-    description: 'Misplace a sound in the target’s perception and interfere with their next committed action.'
+    debuff: { label: 'Accuracy Down', baseChance: 52 },
+    description: 'Misdirect attention with an illusory sound; may reduce offensive accuracy by 15 percentage points for two target turns.'
   }),
   'Distracting Image': action({
     id: 'distracting-image', label: 'Distracting Image', category: 'Genjutsu', cost: 9,
     basePower: 4, accuracyBase: 88, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Visual', 'Disruption'],
-    debuff: { label: 'Disrupted', baseChance: 60 },
-    description: 'Overlay a false movement cue that makes the target hesitate and misread the battlefield.'
+    debuff: { label: 'Defense Down', baseChance: 60 },
+    description: 'A false opening may lower defense for two target turns, increasing incoming direct damage by 15%.'
   }),
   'Minor Veil': action({
     id: 'minor-veil', label: 'Minor Veil', category: 'Genjutsu', cost: 7,
@@ -270,7 +282,7 @@ export const TECHNIQUE_LIBRARY = {
     description: 'Sell one throwing line, then release on another angle. A learned kunai technique that trades raw force for disruption.'
   }),
   'Shuriken Fan': action({
-    id: 'shuriken-fan', label: 'Shuriken Fan', category: 'Weapon Arts', type: 'Bukijutsu', cost: 2,
+    id: 'shuriken-fan', label: 'Shuriken Fan', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0, cooldown: 2,
     basePower: 11, accuracyBase: 90, formula: 'weapon', pose: 'ranged', rank: 'D', weaponSkill: 'Shuriken',
     tags: ['Bukijutsu', 'Shuriken', 'Ranged', 'Spread'], requiredEquipment: ['Shuriken'],
     description: 'Release a controlled spread of shuriken to close escape angles around one target. Later targeting upgrades can extend the spread to multiple enemies.'
@@ -279,17 +291,17 @@ export const TECHNIQUE_LIBRARY = {
     id: 'senbon-pin', label: 'Senbon Pin', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
     basePower: 7, accuracyBase: 96, formula: 'weapon', pose: 'ranged', rank: 'D', weaponSkill: 'Senbon',
     tags: ['Bukijutsu', 'Senbon', 'Ranged', 'Precision', 'Control'], requiredEquipment: ['Senbon'],
-    debuff: { label: 'Disrupted', baseChance: 48 },
-    description: 'Target a movement line or pressure point with precise senbon placement, sacrificing damage for a chance to disrupt the target.'
+    debuff: { label: 'Slow', baseChance: 48 },
+    description: 'Target a movement line or pressure point with precise senbon placement, with a chance to reduce turn-meter speed by 20% for two target turns.'
   }),
   Crosscut: action({
-    id: 'crosscut', label: 'Crosscut', category: 'Weapon Arts', type: 'Kenjutsu', cost: 4,
+    id: 'crosscut', label: 'Crosscut', category: 'Weapon Arts', type: 'Kenjutsu', cost: 0, cooldown: 2,
     basePower: 15, accuracyBase: 90, formula: 'weapon', pose: 'taijutsu', rank: 'D', weaponSkill: 'Blade',
     tags: ['Kenjutsu', 'Sword', 'Melee', 'Power'], requiredEquipment: ['Sword'],
     description: 'A practiced two-line sword combination that commits to a stronger finishing cut. Requires both learned Kenjutsu and an equipped sword.'
   }),
   'Staff Sweep': action({
-    id: 'staff-sweep', label: 'Staff Sweep', category: 'Weapon Arts', type: 'Bukijutsu', cost: 2,
+    id: 'staff-sweep', label: 'Staff Sweep', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0, cooldown: 2,
     basePower: 10, accuracyBase: 92, formula: 'weapon', pose: 'taijutsu', rank: 'D', weaponSkill: 'Staff',
     tags: ['Bukijutsu', 'Staff', 'Melee', 'Control'], requiredEquipment: ['Staff'],
     debuff: { label: 'Off-Balance', baseChance: 58 },

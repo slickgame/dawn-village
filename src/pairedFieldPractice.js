@@ -9,7 +9,7 @@ import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {techniqueByLabel} from './techniques.js';
 
 // Conservative transferable pool until the full D-rank curriculum is approved.
-export const FIELD_LESSONS=['Healing Palm','Water Jet','Focused Gust','Static Touch','Earthen Brace','Kunai Feint','Shuriken Fan','Senbon Pin','Projected Strike','Chakra Burst','Ember Shot','Cinder Veil','Water Bullet','Flowing Guard','Wind Cutter','Gale Step','Stone Spear','Earthen Guard','Spark Needle','Flash Step','False Sound','Distracting Image'];
+export const FIELD_LESSONS=['Steadying Touch','Guard Recovery','Mobility Recovery','Strength Recovery','Clear Sight','Nerve Release','Burn Treatment','Healing Palm','Water Jet','Focused Gust','Static Touch','Earthen Brace','Kunai Feint','Shuriken Fan','Senbon Pin','Projected Strike','Chakra Burst','Ember Shot','Cinder Veil','Water Bullet','Flowing Guard','Wind Cutter','Gale Step','Stone Spear','Earthen Guard','Spark Needle','Flash Step','False Sound','Distracting Image'];
 const student=(r,id)=>r.squad.find(s=>s.id===id);
 const development=(r,id)=>id==='player-jonin'?r.jonin:student(r,id)?.development;
 const known=(r,id)=>id==='player-jonin'?getJoninKnownTechniqueLabels(r.jonin):student(r,id)?.visible?.techniques||[];

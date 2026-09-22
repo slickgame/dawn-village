@@ -1,3 +1,4 @@
+import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
 import {
   buildEnemyCombatProfile,
@@ -226,8 +227,7 @@ function elementMultiplier(relation) {
 
 function elementReadFor(state, target, action) {
   if (!action?.element || !target) return null;
-  if (target.affinityKnown) return elementRelation(action.element, target.affinity);
-  return state?.elementReads?.[target.id]?.[action.element] || null;
+  return target.elementBarrier?elementRelation(action.element,target.elementBarrier.element):'neutral';
 }
 
 function attackValue(actor, action) {
@@ -241,7 +241,7 @@ function attackValue(actor, action) {
   else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
 
   if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
-  return value;
+  return value*(hasCondition(actor,'damage-down')?.85:1);
 }
 
 function accuracyFor(actor, target, action) {
@@ -254,7 +254,7 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
   if (action?.formula === 'weapon') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
-  return Math.round(clamp(chance - (target.training?.evasion || 0), 60, 99)) - (actor.herbalIrritant ? 20 : 0);
+  return Math.round(clamp(chance - (target.training?.evasion || 0) - (hasCondition(actor,'accuracy-down')?15:0), 60, 99)) - (actor.herbalIrritant ? 20 : 0);
 }
 
 function debuffChance(actor, target, action) {
@@ -280,7 +280,9 @@ function baseDamageRange(actor, target, action) {
   if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
   let base = attackValue(actor, action);
   if (actor.weakened > 0) base *= 0.7;
-  if (target.guarding) base *= 0.5 - (target.training?.guardReduction || 0);
+  const opening=['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
+  if(opening||hasCondition(target,'defense-down'))base*=opening&&action.id==='driving-strike'?1.2:1.15;
+  if (target.guarding&&action.id!=='guard-break') base *= 0.5 - (target.training?.guardReduction || 0);
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
@@ -308,6 +310,7 @@ function elementPreviewLabel(state, target, action) {
 
 function disabledReason(actor, action) {
   if (!actor || !action) return 'No active fighter.';
+  if(!action.reservedExecution&&cooldownRemaining(actor,action.id)>0)return `Cooldown: ${cooldownRemaining(actor,action.id)} own turn(s).`;
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
   const shortages = projectileShortage(actor.supplies, action.id);
@@ -340,6 +343,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const target = state.combatants.find(c => c.id === targetId);
   const sourceAction = actionForActor(actor, actionId);
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
   if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return target.side===actor.side?{action:displayAction(actor,sourceAction),target,healing:Math.min(sourceAction.basePower,target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
   const action = displayAction(actor, sourceAction);
@@ -352,7 +356,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     maxDamage,
     hitChance: accuracyFor(actor, target, sourceAction),
     debuffChance: chance,
-    debuffLabel: chance != null ? `${sourceAction.debuff.label} (next action)` : null,
+    debuffLabel: chance != null ? `${sourceAction.debuff.label}${['Burn','Paralysis'].includes(sourceAction.debuff.label)?' (4 target turns)':''}` : null,
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -448,17 +452,17 @@ function impulseOverride(actor, chosenActionId, state) {
 function resolveSelfAction(nextActor, action, logs) {
   if (action.effect === 'guard') {
     nextActor.guarding = true;
-    nextActor.chakra = clamp(nextActor.chakra + 8, 0, nextActor.maxChakra);
+    nextActor.chakra = clamp(nextActor.chakra + (action.id==='guard'?3:0), 0, nextActor.maxChakra);
     logs.push(`${nextActor.name} uses ${action.label} and braces for the next attack.`);
     return true;
   }
   if (action.effect === 'wait') {
-    nextActor.chakra = clamp(nextActor.chakra + 5, 0, nextActor.maxChakra);
+    nextActor.chakra = clamp(nextActor.chakra + 8, 0, nextActor.maxChakra);
     logs.push(`${nextActor.name} waits, watches the field, and recovers a little chakra.`);
     return true;
   }
   if (action.effect === 'focus') {
-    nextActor.chakra = clamp(nextActor.chakra + 12, 0, nextActor.maxChakra);
+    nextActor.chakra = clamp(nextActor.chakra + 16, 0, nextActor.maxChakra);
     logs.push(`${nextActor.name} uses Chakra Focus and deliberately restores their flow.`);
     return true;
   }
@@ -508,6 +512,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null : action.targetType==='ally'?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
+  if(action.effect==='cure'&&!canCure(target,action.cure))return state;
 
   const nextCombatants = cloneCombatants(state);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
@@ -525,7 +530,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
 
-  if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(action.basePower,nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
+  if(action.effect==='cure'&&action.targetType==='ally'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
+  } else if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(action.basePower,nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
   } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
     // handled above
   } else {
@@ -541,6 +547,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         nextActor.weakened = 0;
         nextActor.weakenedLabel = null;
       }
+      if(action.id==='guard-break')nextTarget.guarding=false;
+      const physical=['taijutsu','weapon'].includes(action.formula);
+      const opening=physical&&hasCondition(nextTarget,'off-balance');
+      if(opening||hasCondition(nextTarget,'defense-down'))damage*=opening&&action.id==='driving-strike'?1.2:1.15;
+      if(opening){nextTarget.conditions={...nextTarget.conditions};delete nextTarget.conditions['off-balance'];}
       if (nextTarget.guarding) {
         damage *= 0.5 - (nextTarget.training?.guardReduction || 0);
         nextTarget.guarding = false;
@@ -549,7 +560,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
       let relation = null;
       if (action.element) {
-        relation = elementRelation(action.element, nextTarget.affinity);
+        relation = elementRelation(action.element, nextTarget.elementBarrier?.element);
         damage *= elementMultiplier(relation);
         if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
         if (relation === 'resisted') logs.push(`${nextTarget.name}'s nature resists part of the ${action.element} technique.`);
@@ -564,9 +575,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
       const statusChance = debuffChance(nextActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
-        nextTarget.weakened = 1;
-        nextTarget.weakenedLabel = action.debuff.label;
-        logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);
+        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical');
+        if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 
       logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);

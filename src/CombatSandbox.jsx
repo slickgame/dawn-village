@@ -1,3 +1,5 @@
+import {upgradeCombatRules} from './combatRulesMigration.js';
+import {conditionRows,canCure,CONDITIONS} from './combatConditions.js';
 import CombatDetailsModal from './CombatDetailsModal.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
@@ -24,7 +26,7 @@ import {
   playerUseItem,
   restartCombat
 } from './combat.js';
-import { FIGHT_CATEGORY_ORDER } from './techniques.js';
+import { FIGHT_CATEGORY_ORDER, techniqueById } from './techniques.js';
 import { applyBingoKnowledgeToBattle, enemyKnowledgeSummary } from './bingoBook.js';
 import {
   getAvailableTacticActions,
@@ -126,7 +128,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
             {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
-            {actor.guarding && <span>Guarding</span>}
+            {actor.guarding && <span>Guarding</span>}{conditionRows(actor).map(s=><span key={s.id}>{s.label} · {s.remaining} turn{s.remaining===1?'':'s'}</span>)}
             {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
             {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
             {actor.weakened > 0 && <span>{actor.weakenedLabel || 'Disrupted'}</span>}
@@ -184,6 +186,7 @@ function targetMatches(actor, target, targetType, commandId = null) {
   if (targetType === 'enemy') return target.side !== actor.side;
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
+    const cure=techniqueById(commandId)?.cure;if(cure&&!canCure(target,cure))return false;
     if (commandId === 'protect' && target.id === actor.id) return false;
     return true;
   }
@@ -241,7 +244,7 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
       <p className="m3-eyebrow">Action Preview</p>
       <div className="m31-preview-target"><span>Target</span><b>{preview.target.name}</b></div>
       <dl>
-        <div><dt>{preview.healing!=null?'HP restored':'Est. Damage'}</dt><dd className={preview.healing!=null?'good':'damage'}>{preview.healing??`${preview.minDamage}–${preview.maxDamage}`}</dd></div>
+        <div><dt>{preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</dt><dd className={preview.healing!=null?'good':'damage'}>{preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`}</dd></div>
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
         <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
         {preview.action.supplyCost && <div><dt>Supply Cost</dt><dd>{preview.action.supplyCost}</dd></div>}
@@ -354,7 +357,7 @@ export default function CombatSandbox({
   const resumedFromCheckpoint = !!initialCheckpoint?.battle;
   const [battle, setBattle] = useState(() => {
     if (!run) return null;
-    if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(initialCheckpoint.battle, run);
+    if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(upgradeCombatRules(initialCheckpoint.battle), run);
     return applyBingoKnowledgeToBattle(restartCombat(run), run);
   });
   const animation = useCombatAnimation(battle, { opening: !resumedFromCheckpoint });
@@ -723,7 +726,7 @@ export default function CombatSandbox({
             <nav className="m31-main-nav" aria-label="Combat commands">{['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label} className={menu===label?'active':''} onClick={()=>chooseMenu(label)}>{label}</button>)}</nav>
             {menu==='Fight'&&<nav className="m31-subtabs" aria-label="Fight disciplines">{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
             <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${menu} choices`}>
-              {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}><span><b>{command.label}</b><small>{command.disabledReason||command.type||command.category}</small></span><em>{menu==='Items'?`×${command.quantity}`:command.supplyCost||`${command.cost||0} chakra`}</em></button>)}
+              {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}><span><b>{command.label}</b><small>{command.disabledReason||(command.cooldown?`${command.cooldown} own-turn cooldown`:command.type||command.category)}</small></span><em>{menu==='Items'?`×${command.quantity}`:command.supplyCost||`${command.cost||0} chakra`}</em></button>)}
               {menu==='Fight'&&!fightActions.length&&<p>This ninja has no learned actions in this category.</p>}
               {menu==='Items'&&!items.length&&<p>No field items available.</p>}
               {menu==='Tactics'&&<button type="button" disabled><span><b>Flee</b><small>Retreat is not yet available.</small></span></button>}
@@ -731,10 +734,10 @@ export default function CombatSandbox({
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div></div>
               {activeCommand&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:activeCommand.cost||0}</strong></div>
-                {menu==='Fight'&&preview&&<><div><small>Est. Damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div><div><small>Hit Chance</small><strong className="good">{preview.hitChance}%</strong></div></>}
+                {menu==='Fight'&&preview&&<><div><small>{preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`}</strong></div><div><small>Hit Chance</small><strong className="good">{preview.hitChance}%</strong></div></>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
-                {activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
+                {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
               {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence">{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
               {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ')} can act before release.</p>}

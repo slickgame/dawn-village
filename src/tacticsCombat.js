@@ -8,7 +8,7 @@ export const TACTIC_ACTIONS = [
     label: 'Guard',
     category: 'Tactics',
     targetType: 'self',
-    description: 'Brace for the next attack and recover a little Chakra.',
+    description: 'Brace for the next attack and recover up to 3 Chakra.',
     engineAction: true
   },
   {
@@ -16,7 +16,7 @@ export const TACTIC_ACTIONS = [
     label: 'Wait',
     category: 'Tactics',
     targetType: 'self',
-    description: 'Hold position and recover a small amount of Chakra.',
+    description: 'Hold position and recover up to 8 Chakra without defensive cover.',
     engineAction: true
   },
   {
@@ -24,7 +24,7 @@ export const TACTIC_ACTIONS = [
     label: 'Charge Chakra',
     category: 'Tactics',
     targetType: 'self',
-    description: 'Spend the turn deliberately rebuilding Chakra. Universal, but less efficient than specialized Chakra-control techniques.'
+    description: 'Spend the turn rebuilding up to 14 Chakra without defensive cover. Trained Chakra Focus restores up to 16.'
   },
   {
     id: 'protect',
@@ -160,8 +160,8 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
   let analysis = null;
 
   if (action.id === 'chakra-charge') {
-    const restored = Math.min(10, Math.max(0, nextActor.maxChakra - nextActor.chakra));
-    nextActor.chakra = Math.min(nextActor.maxChakra, nextActor.chakra + 10);
+    const restored = Math.min(14, Math.max(0, nextActor.maxChakra - nextActor.chakra));
+    nextActor.chakra = Math.min(nextActor.maxChakra, nextActor.chakra + 14);
     logs.push(`${nextActor.name} charges Chakra and recovers ${restored} Chakra.`);
   } else {
     const target = nextCombatants.find(candidate => candidate.id === targetId && candidate.hp > 0);

@@ -1,3 +1,4 @@
+import {advanceGauge,endConditionTurn} from './combatConditions.js';
 import { castProfileForAction } from './handSignTimeline.js';
 // Share execution ordering; forecasts must not repeat an obsolete previous-round order.
 export function rebuildTimelineOrder(combatants) {
@@ -14,6 +15,7 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
   let order = state.order;
   let wraps = 0;
 
+  if(state.gauge){let sim=structuredClone(state);while(futureActors.length<limit+6){const actor=sim.combatants.find(a=>a.id===sim.order[sim.turnIndex]);if(!actor)break;futureActors.push(actor);const ended=endConditionTurn(actor,actor);ended.actor.hp=actor.hp;sim=advanceGauge(sim,{...sim,combatants:sim.combatants.map(a=>a.id===actor.id?ended.actor:a)},actor.id);}}else{
   while (futureActors.length < limit + 6 && wraps < 4) {
     if (cursor >= order.length) {
       order = rebuildTimelineOrder(state.combatants);
@@ -23,6 +25,7 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
     const actor = living.get(order[cursor]);
     cursor += 1;
     if (actor) futureActors.push(actor);
+  }
   }
 
   const proposedActorId = proposed?.actorId || null;

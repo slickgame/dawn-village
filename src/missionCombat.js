@@ -1,3 +1,4 @@
+import {initializeGauge} from './combatConditions.js';
 import {herbMoves} from './herbThreat.js';
 import { applyCatPreparation } from './catFieldChoices.js';
 import { MUTANT_CAT_ID, CAT_MOVES } from './mutantCat.js';
@@ -113,13 +114,13 @@ export function createMissionCombat(run, encounterSpec) {
     },
     log: [...(encounterSpec.initialLog || ['A mission encounter begins.'])]
   });
-  return applyCatPreparation(run, applyPlaytestCombatFixes({
+  return initializeGauge({...applyCatPreparation(run, applyPlaytestCombatFixes({
     ...prepared,
     order: rebuildOrder(prepared.combatants),
     turnIndex: 0,
     round: 1,
     winner: null
-  }));
+  })),gauge:null});
 }
 
 export function restartMissionCombat(run, encounterSpec) {

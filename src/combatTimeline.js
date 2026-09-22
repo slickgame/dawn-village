@@ -1,3 +1,4 @@
+import {initializeGauge,advanceGauge,hasCondition,canCure,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
 import {resolveSupplyBandit} from './supplyBandits.js';
 import { projectedTimeline, castProjectionForAction, rebuildTimelineOrder } from './stableTimeline.js';
@@ -232,6 +233,7 @@ function resolveAllySingle(state, actor, action, targetId) {
 }
 
 function resolveEnemySingle(state, actor, action, targetId) {
+  if(base.getAvailableActions({...actor,actions:[action]})[0]?.disabled) action=base.actionById('straight-punch',actor);
   const livingAllies = living(state.combatants, 'ally');
   const target = livingAllies.find(candidate => candidate.id === targetId) || livingAllies[0];
   if (!target) return state;
@@ -243,7 +245,7 @@ function resolveEnemySingle(state, actor, action, targetId) {
   });
   const tempState = { ...state, combatants: tempCombatants, order: [actor.id, target.id], turnIndex: 0, winner: null };
   const result = base.advanceEnemies(tempState);
-  const combatants = mergeTempCombatants(state, result, { actionsActorId: actor.id });
+  const combatants = mergeTempCombatants(state, result, { actionsActorId: actor.id }).map(a=>a.id===actor.id&&!actor.casting?startCooldown(a,action):a);
   return {
     ...result,
     combatants,
@@ -318,6 +320,7 @@ function failImmediateJutsu(state, actor, action, impulse = false) {
 }
 
 function insertGaugeRefund(state, actorId, slots) {
+  if(state.gauge){const currentTime=Math.min(...state.combatants.filter(a=>a.hp>0).map(a=>state.gauge.readyAt[a.id]??Infinity));return {...state,gauge:{...state.gauge,readyAt:{...state.gauge.readyAt,[actorId]:Math.min(state.gauge.readyAt[actorId],currentTime+.25*Math.max(1,slots))}}};}
   const start = state.turnIndex;
   const order = [...state.order];
   const existing = order.findIndex((id, index) => index >= start && id === actorId);
@@ -333,9 +336,11 @@ function applyCastInterruptions(beforeState, afterState) {
     const afterActor = state.combatants.find(candidate => candidate.id === beforeActor.id);
     if (!afterActor?.casting) continue;
     const damage = Math.max(0, beforeActor.hp - afterActor.hp);
-    if (damage <= 0) continue;
+    const offBalance=hasCondition(afterActor,'off-balance')&&afterActor.conditions['off-balance'].revision!==beforeActor.conditions?.['off-balance']?.revision;
+    if (damage <= 0&&!offBalance) continue;
 
-    const chance = afterActor.hp <= 0 ? 100 : interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor);
+    const footingChance=offBalance?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0;
+    const chance = afterActor.hp <= 0 ? 100 : Math.max(footingChance,interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor));
     const interrupted = afterActor.hp <= 0 || Math.random() * 100 < chance;
     if (!interrupted) {
       state = {
@@ -369,6 +374,7 @@ function forceCastAction(actor, cast) {
   return {
     ...rolled,
     cost: 0,
+    reservedExecution:true,
     proficiencyFailureApplied: false,
     proficiencySpikeApplied: false
   };
@@ -421,6 +427,7 @@ function executePendingCast(inputState, actorId) {
 
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
+  if(action.effect==='cure'&&!canCure(target,action.cure))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
@@ -436,6 +443,7 @@ function executePendingCast(inputState, actorId) {
     log: [...(resolved.log || []), `${actor.name}'s ${cast.label} finishes casting.`].slice(-18)
   };
   resolved = clearCastingActor(resolved, actor.id, action.pose || 'idle');
+  resolved=replaceActor(resolved,{...resolved.combatants.find(a=>a.id===actor.id),actions:actor.actions});
   resolved = applyCastInterruptions(beforeExecution, resolved);
   return resolved;
 }
@@ -470,6 +478,8 @@ function tickPendingCasts(beforeState, afterState) {
 function finishTimelineStep(beforeState, afterState) {
   let state = applyCastInterruptions(beforeState, afterState);
   state = tickPendingCasts(beforeState, state);
+  const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
+  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
   return normalizeTimeline(state);
 }
 
@@ -512,13 +522,13 @@ function resolveEnemyTurn(state, actor) {
   if (['supply-scout','supply-bruiser'].includes(actor.aiType)) return finishTimelineStep(state, resolveSupplyBandit(state, actor, resolveEnemySingle));
   if (actor.aiType === MUTANT_CAT_ID) return finishTimelineStep(state, resolveMutantCatTurn(state, actor, resolveEnemySingle));
   const intent = chooseEnemyIntent(state, actor);
-  if (!intent) return normalizeTimeline({ ...state, turnIndex: state.turnIndex + 1 });
+  if (!intent) return finishTimelineStep(state,{ ...state, turnIndex: state.turnIndex + 1 });
   const { action, targetId } = intent;
   const cast = castProfileForAction(actor, action);
   const after = cast.delaySteps > 0
     ? startCast(state, actor, action, targetId, false)
     : resolveEnemySingle(state, actor, action, targetId);
-  return finishTimelineStep(state, after);
+  return finishTimelineStep(state,replaceActor(after,startCooldown(after.combatants.find(a=>a.id===actor.id),action)));
 }
 
 export function advanceEnemies(inputState) {
@@ -527,6 +537,7 @@ export function advanceEnemies(inputState) {
   while (!state?.winner && safety++ < 40) {
     const actor = getCurrentActor(state);
     if (!actor) break;
+    if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const skipped=paralysisSkips(actor);const prepared={...actor,paralysisProtected:skipped,paralysisCheckedAt:`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`};if(skipped){state=finishTimelineStep(state,{...replaceActor(state,prepared),turnIndex:state.turnIndex+1,log:[...state.log,`${actor.name} loses this action to Paralysis.`].slice(-18)});continue;}state=replaceActor(state,prepared);}
     if (actor.casting) {
       state = skipCastingTurn(state, actor);
       continue;
@@ -548,9 +559,13 @@ function defaultEnemyTarget(state) {
 
 export function playerAct(inputState, actionId, targetId) {
   let state = normalizeTimeline(inputState);
-  const actor = getCurrentActor(state);
+  let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
+  if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
+  const selected=getAvailableActions(actor).find(a=>a.id===actionId);
+  if(!selected||selected.disabled)return inputState;
+  if(selected.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0&&canCure(a,selected.cure)))return inputState;
   const rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
@@ -560,6 +575,7 @@ export function playerAct(inputState, actionId, targetId) {
   const actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0))return inputState;
+  if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state));
 
@@ -586,14 +602,16 @@ export function playerAct(inputState, actionId, targetId) {
     }
   }
 
+  after=replaceActor(after,startCooldown(after.combatants.find(a=>a.id===actor.id),actualAction));
   state = finishTimelineStep(state, after);
   return advanceEnemies(state);
 }
 
 export function playerUseItem(inputState, itemId, targetId) {
   let state = normalizeTimeline(inputState);
-  const actor = getCurrentActor(state);
+  let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
+  if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
   const tempState = { ...state, order: [actor.id, actor.id], turnIndex: 0, winner: null };
   const result = base.playerUseItem(tempState, itemId, targetId);
@@ -625,7 +643,7 @@ function attachHandSignSpeed(state) {
 export function createCombat(run) {
   const created = attachHandSignSpeed(decorateCombatStateWithProficiency(base.createCombat(run)));
   const order = rebuildOrder(created.combatants);
-  return normalizeTimeline({ ...created, order, turnIndex: 0, round: 1, winner: null });
+  return normalizeTimeline(initializeGauge({ ...created, order, turnIndex: 0, round: 1, winner: null }));
 }
 
 export function restartCombat(run) {
