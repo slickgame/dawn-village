@@ -39,3 +39,8 @@
 .m3-shell.dv10-combat .m3-status-row span{max-width:100%;white-space:normal;line-height:1.2}
 .dv10-target-conditions{font-size:12px;line-height:1.4;color:#ffe0a5;margin:4px 0}
 @media(max-width:800px){.m3-shell.dv10-combat .m3-status-row span{font-size:8px;padding:2px 3px}}
+@media(max-width:800px){
+ .m3-shell.dv10-combat>.m3-combat-layout,.m3-shell.dv10-combat>.m3-combat-layout.m31-log-collapsed{height:620px}
+ .m3-shell.dv10-combat .m3-fighter-row.enemies{top:64px;height:215px;align-items:flex-start}
+ .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter:nth-child(1){bottom:74px}
+}
