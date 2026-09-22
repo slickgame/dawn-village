@@ -229,24 +229,25 @@ export const TECHNIQUE_LIBRARY = {
   }),
 
   'False Sound': action({
-    id: 'false-sound', label: 'False Sound', category: 'Genjutsu', cost: 8,
-    basePower: 3, accuracyBase: 90, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
+    id: 'false-sound', label: 'False Sound', category: 'Genjutsu', cost: 5, cooldown: 1,
+    basePower: 0, accuracyBase: 90, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Auditory', 'Disruption'],
-    debuff: { label: 'Accuracy Down', baseChance: 52 },
-    description: 'Misdirect attention with an illusory sound; may reduce offensive accuracy by 15 percentage points for two target turns.'
+    debuff: { label: 'Accuracy Down', baseChance: 55 },
+    description: 'Misdirect one enemy with a false sound. No damage; a resisted illusion lowers attack accuracy by 15 percentage points for two target turns. Repeat exposure improves resistance. Genjutsu Release counters it.'
   }),
   'Distracting Image': action({
-    id: 'distracting-image', label: 'Distracting Image', category: 'Genjutsu', cost: 9,
-    basePower: 4, accuracyBase: 88, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
+    id: 'distracting-image', label: 'Distracting Image', category: 'Genjutsu', cost: 6, cooldown: 2,
+    basePower: 0, accuracyBase: 88, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Visual', 'Disruption'],
-    debuff: { label: 'Defense Down', baseChance: 60 },
-    description: 'A false opening may lower defense for two target turns, increasing incoming direct damage by 15%.'
+    debuff: { label: 'Off-Balance', baseChance: 45 },
+    description: 'Show one enemy a false opening. No damage; a resisted Off-Balance illusion strengthens the next physical follow-up and can interrupt a forming jutsu. Expires after one target turn or when exploited. Release can remove it, but cannot undo an interruption.'
   }),
   'Minor Veil': action({
-    id: 'minor-veil', label: 'Minor Veil', category: 'Genjutsu', cost: 7,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil', rank: 'D',
+    id: 'minor-veil', label: 'Minor Veil', category: 'Genjutsu', cost: 6, cooldown: 2,
+    targetType: 'enemy', formula: 'genjutsu', basePower: 0, accuracyBase: 92, pose: 'ninjutsu', rank: 'D',
+    debuff: {label:'Veiled Target',baseChance:55},
     tags: ['Genjutsu', 'Defensive'],
-    description: 'Blur your presence just enough to make the next clean hit harder to land.'
+    description: 'Choose one enemy observer. A resisted illusion gives their next direct attack against you −20 percentage points accuracy, then ends even on a miss. Other targets and area attacks are unaffected. Expires after two observer turns; Genjutsu Release removes it.'
   }),
 
   'Clone Technique': action({

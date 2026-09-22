@@ -2,6 +2,7 @@
 export const CONDITIONS = {
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
  slow:{label:'Slow',turns:2},'damage-down':{label:'Damage Output Decrease',turns:2},
+ 'veiled-target':{label:'Veiled Target',turns:2},
  'accuracy-down':{label:'Accuracy Down',turns:2},burn:{label:'Burn',turns:4},paralysis:{label:'Paralysis',turns:4},
  poison:{label:'Poison',turns:4},wet:{label:'Wet',turns:3},sleep:{label:'Sleep',turns:1},chill:{label:'Chill',turns:2},freeze:{label:'Freeze',turns:1},
  'damage-up':{label:'Damage Up',turns:2,buff:true},'speed-up':{label:'Speed Up',turns:2,buff:true},
@@ -9,7 +10,7 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:CONDITIONS[id]?.label||id,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='veiled-target'?`Veiled: ${s.casterName||'caster'}`:CONDITIONS[id]?.label||id,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);

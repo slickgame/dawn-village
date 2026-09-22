@@ -1,24 +1,27 @@
+import {decorateActionWithProficiency} from './jutsuProficiency.js';
 import {TECHNIQUE_LIBRARY} from './techniques.js';
 
 // Upgrade an in-progress checkpoint once without resetting its combat resources,
 // pending casts, inventory, or the already-promised current actor.
 export function upgradeCombatRules(battle) {
- if(!battle||battle.combatRulesVersion>=50)return battle;
- const changed=new Set(['clone-technique','substitution','sweeping-kick','driving-strike','guard-break','shuriken-fan','crosscut','staff-sweep','chakra-focus','static-touch','spark-needle','false-sound','distracting-image','senbon-pin','mutant-form-intimidate','ember-shot']);
+ if(!battle||battle.combatRulesVersion>=51)return battle;
+ const changed=new Set(['minor-veil','clone-technique','substitution','sweeping-kick','driving-strike','guard-break','shuriken-fan','crosscut','staff-sweep','chakra-focus','static-touch','spark-needle','false-sound','distracting-image','senbon-pin','mutant-form-intimidate','ember-shot']);
  const definitions=new Map(Object.values(TECHNIQUE_LIBRARY).map(a=>[a.id,a]));
  const combatants=battle.combatants.map(actor=>{
   const actions=actor.actions.map(action=>{
    const current=definitions.get(action.id);if(!current||!changed.has(action.id))return action;
+   if(['false-sound','distracting-image','minor-veil'].includes(action.id))return actor.side==='ally'?decorateActionWithProficiency(actor,{...current}):{...current};
    return {...action,effect:current.effect,cooldown:current.cooldown,debuff:current.debuff,description:current.description,...(current.cost===0?{cost:0}:{} )};
   });
-  return {...actor,actions};
+  const casting=actor.casting&&!actor.casting.rolledAction&&['false-sound','distracting-image','minor-veil'].includes(actor.casting.actionId)?{...actor.casting,rolledAction:{...actor.actions.find(a=>a.id===actor.casting.actionId)}}:actor.casting;
+  return {...actor,actions,...(casting?{casting}:{})};
  });
  let gauge=battle.gauge;
  if(!gauge){
   const alive=combatants.filter(a=>a.hp>0).map(a=>a.id);
   const queued=[...new Set([...(battle.order||[]).slice(battle.turnIndex||0),...(battle.order||[]),...alive])].filter(id=>alive.includes(id));
   gauge={clock:0,readyAt:Object.fromEntries(queued.map((id,i)=>[id,i*.25])),turns:{}};
-  return {...battle,combatants,gauge,order:queued,turnIndex:0,combatRulesVersion:50};
+  return {...battle,combatants,gauge,order:queued,turnIndex:0,combatRulesVersion:51};
  }
- return {...battle,combatants,gauge,combatRulesVersion:50};
+ return {...battle,combatants,gauge,combatRulesVersion:51};
 }

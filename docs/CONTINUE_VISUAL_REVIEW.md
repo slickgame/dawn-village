@@ -1,5 +1,7 @@
 # Dawn Village continuation handoff
 
+Latest: [beginner Genjutsu review](beginner-genjutsu-v51.md), including no-damage previews, caster-specific observer targeting and explicit resistance/Release information. Keep original-art desktop/tablet/phone validation.
+
 Latest: [Academy defense review](academy-defenses-v50.md). Inspect actual original-art decoy rendering and Substitution selectors at desktop/tablet/phone sizes. Earlier captures remain historical.
 
 Latest: [first catalogue batch](beginner-techniques-v49.md). Prior v48 full workflow 35765746192 succeeded, including packing/carried supplies. Current-source screenshots and checks are tracked in the new review.

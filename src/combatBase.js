@@ -1,3 +1,4 @@
+import {isBeginnerIllusion,exposurePenalty,recordIllusionExposure,accuracyPenalty,consumeVeilAttempt,illusionOptions,illusionRead} from './beginnerGenjutsu.js';
 import {prepareClone,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
 import {CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,accuracyBonus,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
 import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining} from './combatConditions.js';
@@ -257,7 +258,7 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
   if (action?.formula === 'weapon') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
-  return Math.round(clamp(chance + accuracyBonus(actor,action) - (target.training?.evasion || 0) - (hasCondition(actor,'accuracy-down')?15:0), 60, 99)) - (actor.herbalIrritant ? 20 : 0);
+  return Math.round(clamp(chance + accuracyBonus(actor,action) - (target.training?.evasion || 0), 60, 99)) - accuracyPenalty(actor,target,action);
 }
 
 function debuffChance(actor, target, action) {
@@ -276,7 +277,7 @@ function debuffChance(actor, target, action) {
     const resistance = (target.stats.Resolve || 50) * 0.45 + (target.stats.Agility || 50) * 0.35;
     modifier = (pressure - resistance) * 0.2;
   }
-  return Math.round(clamp(action.debuff.baseChance + modifier, 10, 90));
+  return Math.round(clamp(action.debuff.baseChance + modifier - exposurePenalty(target,action), 10, 90));
 }
 
 function baseDamageRange(actor, target, action) {
@@ -365,10 +366,11 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     minDamage,
     maxDamage,
     hitChance: accuracyFor(actor, target, sourceAction),
+    supportLabel:isBeginnerIllusion(sourceAction)?`${sourceAction.debuff.label}; no damage`:null,
     debuffChance: chance,
     debuffLabel: chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
     defenseLabel:academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
-    interactionLabel:sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null,
+    interactionLabel:isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null,
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -432,7 +434,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
     effectLabel = `${amount} explosive damage on a real hit after prepared defense. ${academyDefenseSummary(target)}`;
   }
 
-  return { actor, target, item, quantity, amount, hitChance: item.accuracy ?? 100, effectLabel };
+  return { actor, target, item, quantity, amount, hitChance: (item.accuracy ?? 100)-(item.effect==='damage'?accuracyPenalty(actor,target,item):0), effectLabel };
 }
 
 function firstUsable(actor, predicate = () => true) {
@@ -559,6 +561,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else {
     const chance = accuracyFor(nextActor, nextTarget, action);
     nextActor.herbalIrritant = false;
+    Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if(nextActor.conditions?.['accuracy-up']?.projectileOnly&&action.formula==='weapon'&&action.tags?.includes('Ranged'))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
     const hit = !diversion.diverted && Math.random() * 100 < chance;
@@ -597,22 +600,23 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         }
       }
       if(opening){nextTarget.conditions={...nextTarget.conditions};delete nextTarget.conditions['off-balance'];}
-      if(nextTarget.guarding){
+      if(nextTarget.guarding&&damage>0){
        if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=action.id==='guard-break'&&(!nextTarget.guardSource||['guard','protect'].includes(nextTarget.guardSource))?0:Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
        nextTarget.guarding=false;nextTarget.guardSource=null;
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
-      nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
+      if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
       const statusChance = action.element==='Fire'&&wasWet?null:debuffChance(nextActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
-        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?{strength:Number(nextActor.stats.Control||50)+Number(nextActor.disciplines.Genjutsu||0)*.3}:{});
+        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{});
         if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 
+      Object.assign(nextTarget,recordIllusionExposure(nextTarget,action));
       }
       logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
@@ -664,8 +668,10 @@ function resolveItem(state, actorId, itemId, targetId) {
     nextTarget.guarding = true;
     logs.push(`${nextTarget.name} disappears into cover; the next clean hit will be partially absorbed.`);
   } else if (item.effect === 'damage') {
+    const itemChance=(item.accuracy??100)-accuracyPenalty(nextActor,nextTarget,item);
+    Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,item));nextActor.herbalIrritant=false;
     const diversion=divertToClone(nextTarget,item);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
-    const hit = !diversion.diverted && Math.random() * 100 < (item.accuracy ?? 100);
+    const hit = !diversion.diverted && Math.random() * 100 < itemChance;
     if(diversion.diverted){logs.push(`${item.label} strikes ${nextTarget.name}'s clone. The decoy vanishes; the item is consumed.`);
     }else if (!hit) {
       logs.push(`${item.label} misses, but the prepared item is consumed.`);

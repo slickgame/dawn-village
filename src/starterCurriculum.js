@@ -13,7 +13,8 @@ export const STARTER_STUDIES={
  'Water Jet':['Water Splash'],'Water Bullet':['Water Splash'],
  'Ember Shot':['Cinder Flick'],'Spark Needle':['Static Pulse'],'Static Touch':['Static Pulse'],
  'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers'],
- 'False Sound':['Drowsy Whisper'],
+ 'False Sound':['Drowsy Whisper','Distracting Image'],
+ 'Distracting Image':['Minor Veil'],'Minor Veil':['Genjutsu Release'],
  'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']
 };
 export const STARTER_NEW_LESSONS=[...new Set(Object.values(STARTER_STUDIES).flat())];
