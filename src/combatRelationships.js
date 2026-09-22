@@ -429,8 +429,8 @@ export const getCastProjection = timeline.getCastProjection;
 export const getTimelineEntries = timeline.getTimelineEntries;
 export const getCurrentActor = timeline.getCurrentActor;
 
-export function getAvailableActions(actor) {
-  const rows = timeline.getAvailableActions(actor);
+export function getAvailableActions(actor,state=null) {
+  const rows = timeline.getAvailableActions(actor,state);
   const effects = actor?.relationshipEffects || [];
   if (!effects.length) return rows;
   const labels = effects.map(effect => effect.label).filter(Boolean).join(' · ');

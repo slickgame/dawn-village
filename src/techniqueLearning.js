@@ -1,3 +1,4 @@
+import {STARTER_STUDIES} from './starterCurriculum.js';
 import { buildJoninCombatProfile, techniqueByLabel } from './techniques.js';
 
 export const TECHNIQUE_SOURCE_TYPES = {
@@ -325,6 +326,7 @@ export function recordStudentTechniqueUse(studentInput, techniqueLabel, context 
     discoveries.push({ from: techniqueLabel, to: rule.to, progress: granted.progress, learned: granted.learned });
   }
 
+  if(usage%4===0){const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>!student.visible.techniques.includes(label)&&!studentLearningRestriction(student,techniqueByLabel(label)));if(label){const granted=grantStudentTechniqueProgress(student,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,sourceName:techniqueLabel,day:context.day,note:'Four-use beginner curriculum milestone; learning is separate from mastery.'});student=granted.student;discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});}}
   return { student, usage, discoveries };
 }
 
@@ -348,6 +350,7 @@ export function recordJoninTechniqueUse(joninInput, techniqueLabel, context = {}
     discoveries.push({ from: techniqueLabel, to: rule.to, progress: granted.progress, learned: granted.learned });
   }
 
+  if(usage%4===0){const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>{const t=techniqueByLabel(label);return !jonin.knownTechniques.includes(label)&&(!t.element||t.element===jonin.affinity)&&(t.category!=='Medical'||['Medical','Medical Arts'].includes(jonin.specialty));});if(label){const granted=grantJoninTechniqueProgress(jonin,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,sourceName:techniqueLabel,day:context.day,note:'Four-use beginner curriculum milestone; learning is separate from mastery.'});jonin=granted.jonin;discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});}}
   return { jonin, usage, discoveries };
 }
 

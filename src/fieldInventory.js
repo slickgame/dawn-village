@@ -10,10 +10,12 @@ export const PROJECTILE_ACTION_COSTS = {
   'shuriken-toss': { Shuriken: 1 },
   'shuriken-fan': { Shuriken: 3 },
   'senbon-throw': { Senbon: 1 },
-  'senbon-pin': { Senbon: 1 }
+  'senbon-pin': { Senbon: 1 },
+  'poisoned-senbon': { Senbon: 1 }
 };
 
 export const FIELD_ITEM_LIBRARY = {
+  'poison-dose':{id:'poison-dose',label:'Poison Dose',category:'Material',targetType:'self',effect:'material',description:'One ordinary weapon-coating dose. Poisoned Senbon consumes this and a senbon; not usable by itself.'},
   'field-medicine': {id:'field-medicine',label:'Field Medicine',category:'Recovery',targetType:'ally',effect:'heal',amount:70,description:'Restore 70 HP to a conscious ally.'},
   'concentrated-ration': {id:'concentrated-ration',label:'Concentrated Ration',category:'Recovery',targetType:'ally',effect:'chakra',amount:50,description:'Restore 50 Chakra to a conscious ally.'},
   'phoenix-medicine': {id:'phoenix-medicine',label:'Phoenix Medicine',category:'Recovery',targetType:'ally',effect:'heal',amount:150,description:'Restore 150 HP to a conscious ally. Does not revive fallen ninja.'},

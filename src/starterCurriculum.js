@@ -1,0 +1,15 @@
+// Authored study paths. Four recorded uses grant 25 learning to the first
+// eligible unlearned lesson in a source's sequence. No unlock during hydration.
+export const STARTER_STUDIES={
+ 'Straight Punch':['Quick Footwork','Chakra Reinforcement'],
+ 'Chakra Focus':['Chakra Padding','Genjutsu Release'],
+ 'Clone Technique':['Genjutsu Release','Chakra Padding'],
+ 'Kunai Throw':['Steady Aim'], 'Shuriken Toss':['Steady Aim'],
+ 'Senbon Throw':['Steady Aim','Poisoned Senbon'],
+ 'Water Jet':['Water Splash'],'Water Bullet':['Water Splash'],
+ 'Ember Shot':['Cinder Flick'],'Spark Needle':['Static Pulse'],'Static Touch':['Static Pulse'],
+ 'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers'],
+ 'False Sound':['Drowsy Whisper'],
+ 'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']
+};
+export const STARTER_NEW_LESSONS=[...new Set(Object.values(STARTER_STUDIES).flat())];

@@ -155,8 +155,8 @@ export const getCastProjection = relationships.getCastProjection;
 export const getTimelineEntries = relationships.getTimelineEntries;
 export const getCurrentActor = relationships.getCurrentActor;
 
-export function getAvailableActions(actor) {
-  return relationships.getAvailableActions(balanceActor(actor));
+export function getAvailableActions(actor,state=null) {
+  return relationships.getAvailableActions(balanceActor(actor),state);
 }
 
 export function getActionPreview(state, actorId, actionId, targetId) {

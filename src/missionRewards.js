@@ -4,7 +4,7 @@ import {FIELD_ITEM_LIBRARY,createCombatItemInventory} from './fieldInventory.js'
 export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
 // Basis points. Every row totals 10,000. Versioned seeds keep reloads stable.
 export const DROP_RATES={field:{None:6500,Common:3000,Rare:450,Epic:45,Legendary:5},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
-export const DROP_POOLS={Common:[['first-aid-kit',1],['chakra-ration',1],['smoke-bomb',1],['stabilizing-salve',1]],Rare:[['field-medicine',1],['concentrated-ration',1],['explosive-tag',2]],Epic:[['field-medicine',2],['concentrated-ration',2]],Legendary:[['phoenix-medicine',1],['sage-ration',1]]};
+export const DROP_POOLS={Common:[['poison-dose',1],['first-aid-kit',1],['chakra-ration',1],['smoke-bomb',1],['stabilizing-salve',1]],Rare:[['field-medicine',1],['concentrated-ration',1],['explosive-tag',2]],Epic:[['field-medicine',2],['concentrated-ration',2]],Legendary:[['phoenix-medicine',1],['sage-ration',1]]};
 export function repeatContractId(run,base){const used=new Set([...(run.missions?.history||[]).map(r=>r.missionId),...Object.keys(run.rewardJournal?.settled||{})]);let id=base,n=1;while(used.has(id))id=base+':repeat:'+ ++n;return id;}
 export function rollDrop(missionId,key,channel,{catBoss=false,roll,pick}={}){
  const rates=DROP_RATES[channel];if(!rates)throw new Error('Unknown reward channel');
@@ -29,6 +29,7 @@ export function grantFieldDrop(state,missionId,key,channel='field',catBoss=false
  return {...state,inventory,loot:[...(state.loot||[]),drop]};
 }
 export const QUESTS=[
+ {id:'safe-coatings',label:'Safe weapon coatings',detail:'Deliver a careful herb harvest. The village prepares three ordinary weapon-coating doses; collect and pack them before use.',metric:'herbCare',goal:1,items:{'poison-dose':3}},
  {id:'herb-care',label:'A careful harvest',detail:'Deliver a full herb harvest with roots intact.',metric:'herbCare',goal:1,items:{'field-medicine':2}},
  {id:'herb-compassion',label:'Medicine across borders',detail:'Give or share silverleaf with Nao; file the report.',metric:'herbAid',goal:1,items:{'concentrated-ration':2}},
  {id:'herb-replacement',label:'Make up the shortfall',detail:'Deliver another full herb harvest after helping Nao.',metric:'herbReplacement',goal:1,items:{'phoenix-medicine':1}},

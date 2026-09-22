@@ -1,5 +1,5 @@
 import {upgradeCombatRules} from './combatRulesMigration.js';
-import {conditionRows,canCure,CONDITIONS} from './combatConditions.js';
+import {conditionRows,canCure,CONDITIONS,supportTargetValid,hasCondition} from './combatConditions.js';
 import CombatDetailsModal from './CombatDetailsModal.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
@@ -129,7 +129,8 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
             {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
-            {actor.guarding && <span>Guarding</span>}{conditionRows(actor).map(s=><span key={s.id} title={`${s.label}: ${s.remaining} target turns remaining`} aria-label={`${s.label}: ${s.remaining} target turns remaining`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.remaining}</span>)}
+            {actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.remaining} target turns remaining`} aria-label={`${s.label}: ${s.remaining} target turns remaining`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.remaining}</span>)}
+            {conditionRows(actor).length>2&&<span title={conditionRows(actor).map(s=>`${s.label}: ${s.remaining}`).join(', ')}>+{conditionRows(actor).length-2} effects</span>}
             {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
             {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
             {actor.weakened > 0 && <span>{actor.weakenedLabel || 'Disrupted'}</span>}
@@ -187,7 +188,8 @@ function targetMatches(actor, target, targetType, commandId = null) {
   if (targetType === 'enemy') return target.side !== actor.side;
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
-    const cure=techniqueById(commandId)?.cure;if(cure&&!canCure(target,cure))return false;
+    const action=techniqueById(commandId);if(action&&!supportTargetValid(actor,target,action))return false;
+    if(commandId==='wake-ally'&&(actor.id===target.id||!hasCondition(target,'sleep')))return false;
     if (commandId === 'protect' && target.id === actor.id) return false;
     return true;
   }
@@ -245,7 +247,7 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
       <p className="m3-eyebrow">Action Preview</p>
       <div className="m31-preview-target"><span>Target</span><b>{preview.target.name}</b></div>
       <dl>
-        <div><dt>{preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</dt><dd className={preview.healing!=null?'good':'damage'}>{preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`}</dd></div>
+        <div><dt>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</dt><dd className={preview.healing!=null?'good':'damage'}>{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</dd></div>
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
         <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
         {preview.action.supplyCost && <div><dt>Supply Cost</dt><dd>{preview.action.supplyCost}</dd></div>}
@@ -381,7 +383,7 @@ export default function CombatSandbox({
   const currentEquipment = useMemo(() => equippedDisplay(current), [current]);
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
-  const actions = useMemo(() => getAvailableActions(current), [current]);
+  const actions = useMemo(() => getAvailableActions(current,battle), [current,battle]);
   const items = useMemo(() => battle && current ? getAvailableItems(battle, current.id) : [], [battle, current?.id]);
   const tacticActions = useMemo(() => battle && current ? getAvailableTacticActions(battle, current) : [], [battle, current?.id]);
   const selectedAction = selectedActionId ? actions.find(a => a.id === selectedActionId) || null : null;
@@ -735,7 +737,7 @@ export default function CombatSandbox({
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div></div>
               {activeCommand&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:activeCommand.cost||0}</strong></div>
-                {menu==='Fight'&&preview&&<><div><small>{preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`}</strong></div><div><small>Hit Chance</small><strong className="good">{preview.hitChance}%</strong></div></>}
+                {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div><div><small>Hit Chance</small><strong className="good">{preview.hitChance}%</strong></div></>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
@@ -744,6 +746,7 @@ export default function CombatSandbox({
               {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ')} can act before release.</p>}
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
               {menu==='Tactics'&&selectedTactic&&<p className="dv10-command-description">{tacticPreview?.effectLabel||selectedTactic.description}</p>}
+              {preview?.interactionLabel&&<p className="dv10-target-conditions">{preview.interactionLabel}</p>}
               {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.remaining} target turn${s.remaining===1?'':'s'}`).join(' · ')}</p>}
               {activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}
               {detailsOpen&&activeCommand&&<CombatDetailsModal command={activeCommand} menu={menu} preview={menu==='Items'?itemPreview:menu==='Tactics'?tacticPreview:preview} cast={menu==='Fight'?selectedCastProjection:null} target={activeCommand.targetType==='self'?current:focusedTarget} targetValid={targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClose={()=>setDetailsOpen(false)}>

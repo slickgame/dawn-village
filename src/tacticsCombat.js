@@ -1,9 +1,10 @@
-import {hasCondition} from './combatConditions.js';
+import {hasCondition,needsLockCheck,removeCondition} from './combatConditions.js';
 import { advanceEnemies, completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
 import { relationshipEffectProfile } from './relationships.js';
 
 export const TACTIC_ACTIONS = [
+  {id:'wake-ally',label:'Wake Ally',category:'Tactics',targetType:'ally',description:'Spend an action waking a conscious ally from beginner Sleep. No chakra cost.'},
   {
     id: 'guard',
     label: 'Guard',
@@ -94,6 +95,7 @@ export function getAvailableTacticActions(state, actor) {
   if (!state || !actor || actor.side !== 'ally') return [];
   return TACTIC_ACTIONS.map(action => {
     let disabledReason = null;
+    if(action.id==='wake-ally'&&!state.combatants.some(a=>a.side===actor.side&&a.id!==actor.id&&a.hp>0&&hasCondition(a,'sleep')))disabledReason='No sleeping conscious ally.';
     if (action.id === 'protect') {
       const otherLivingAlly = state.combatants.some(candidate => candidate.side === actor.side && candidate.hp > 0 && candidate.id !== actor.id);
       if (!otherLivingAlly) disabledReason = 'No conscious squadmate is available to protect.';
@@ -150,7 +152,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
   let actor = getCurrentActor(state);
   const action = TACTIC_ACTIONS.find(candidate => candidate.id === actionId);
   if (!state || !actor || actor.side !== 'ally' || !action) return { state, analysis: null };
-  if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return {state,analysis:null};actor=next;}
+  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return {state,analysis:null};actor=next;}
 
   if (action.engineAction) {
     return { state: playerAct(state, action.id, null), analysis: null };
@@ -169,7 +171,8 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
     const target = nextCombatants.find(candidate => candidate.id === targetId && candidate.hp > 0);
     if (!target) return { state, analysis: null };
 
-    if (action.id === 'protect') {
+    if(action.id==='wake-ally'){if(target.side!==actor.side||target.id===actor.id||!hasCondition(target,'sleep'))return {state,analysis:null};Object.assign(target,removeCondition(target,'sleep',true));logs.push(`${actor.name} wakes ${target.name}.`);
+    } else if (action.id === 'protect') {
       if (target.side !== actor.side || target.id === actor.id) return { state, analysis: null };
       const cover = protectRelationshipProfile(run, actor, target);
       target.guarding = true;

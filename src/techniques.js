@@ -1,3 +1,4 @@
+import {STARTER_STUDIES} from './starterCurriculum.js';
 import {
   basicEquipmentTechniqueLabels,
   equipmentCapabilities,
@@ -52,7 +53,9 @@ const action = ({
   rank = null,
   weaponSkill = null,
   cooldown = 0,
-  cure = null
+  cure = null,
+  buff = null,
+  material = null
 }) => ({
   id,
   label,
@@ -76,10 +79,27 @@ const action = ({
   rank,
   weaponSkill,
   cooldown,
-  cure
+  cure,
+  buff,
+  material
 });
 
 export const TECHNIQUE_LIBRARY = {
+  "Poison Purge": action({"id": "poison-purge", "label": "Poison Purge", "category": "Medical", "rank": "D", "cost": 5, "cooldown": 1, "targetType": "ally", "formula": "support", "pose": "ninjutsu", "effect": "cure", "description": "Remove ordinary Poison from one conscious ally. No HP healing.", "cure": "poison"}),
+  "Warming Touch": action({"id": "warming-touch", "label": "Warming Touch", "category": "Medical", "rank": "D", "cost": 5, "cooldown": 1, "targetType": "ally", "formula": "support", "pose": "ninjutsu", "effect": "cure", "description": "Remove Chill from one conscious ally. Cannot dissolve substantial ice restraints.", "cure": "chill"}),
+  "Genjutsu Release": action({"id": "genjutsu-release", "label": "Genjutsu Release", "category": "Ninjutsu", "rank": "D", "cost": 4, "cooldown": 1, "targetType": "ally", "formula": "support", "pose": "ninjutsu", "effect": "release", "description": "Attempt to break one beginner illusion on yourself or a conscious ally. Control and Resolve influence success."}),
+  "Chakra Reinforcement": action({"id": "chakra-reinforcement", "label": "Chakra Reinforcement", "category": "Ninjutsu", "rank": "D", "cost": 5, "cooldown": 3, "targetType": "self", "formula": "support", "pose": "ninjutsu", "effect": "buff", "description": "Reinforce physical strikes with chakra: +15% direct physical damage for two own turns.", "buff": {"id": "damage-up", "physicalOnly": true}}),
+  "Steady Aim": action({"id": "steady-aim", "label": "Steady Aim", "category": "Weapon Arts", "rank": "D", "cost": 0, "cooldown": 2, "targetType": "self", "formula": "support", "pose": "taijutsu", "effect": "buff", "description": "Aim carefully: +10 accuracy on your next projectile attack within two own turns. The attack still spends its ammunition.", "buff": {"id": "accuracy-up", "projectileOnly": true, "turns": 2}}),
+  "Quick Footwork": action({"id": "quick-footwork", "label": "Quick Footwork", "category": "Taijutsu", "rank": "D", "cost": 0, "cooldown": 3, "targetType": "self", "formula": "support", "pose": "taijutsu", "effect": "buff", "description": "Increase turn-meter fill speed by 20% for two own turns. No free action or permanent attribute gain.", "buff": {"id": "speed-up"}}),
+  "Chakra Padding": action({"id": "chakra-padding", "label": "Chakra Padding", "category": "Ninjutsu", "rank": "D", "cost": 5, "cooldown": 3, "targetType": "self", "formula": "support", "pose": "ninjutsu", "effect": "buff", "description": "Reduce direct incoming damage by 15% for two own turns. Does not reduce Burn or Poison.", "buff": {"id": "defense-up"}}),
+  "Muscle Support": action({"id": "muscle-support", "label": "Muscle Support", "category": "Medical", "rank": "D", "cost": 5, "cooldown": 2, "targetType": "ally", "formula": "support", "pose": "ninjutsu", "effect": "buff", "description": "Support a conscious ally\u2019s movement: +10% turn-meter fill speed for two recipient turns. No fatigue removal or permanent growth.", "buff": {"id": "speed-up", "power": 0.1}}),
+  "Water Splash": action({"id": "water-splash", "label": "Water Splash", "category": "Ninjutsu", "rank": "D", "element": "Water", "cost": 4, "cooldown": 0, "basePower": 2, "accuracyBase": 92, "formula": "ninjutsu", "pose": "ninjutsu", "debuff": null, "tags": ["Ninjutsu", "Ranged"], "description": "A small direct splash. Very low damage; applies Wet and extinguishes Burn on a hit."}),
+  "Cinder Flick": action({"id": "cinder-flick", "label": "Cinder Flick", "category": "Ninjutsu", "rank": "D", "element": "Fire", "cost": 5, "cooldown": 2, "basePower": 3, "accuracyBase": 92, "formula": "ninjutsu", "pose": "ninjutsu", "debuff": {"label": "Burn", "baseChance": 45}, "tags": ["Ninjutsu", "Ranged"], "description": "Light fire damage with a higher Burn chance than Ember Shot. Wet blocks this hit\u2019s Burn."}),
+  "Static Pulse": action({"id": "static-pulse", "label": "Static Pulse", "category": "Ninjutsu", "rank": "D", "element": "Lightning", "cost": 5, "cooldown": 1, "basePower": 4, "accuracyBase": 92, "formula": "ninjutsu", "pose": "ninjutsu", "debuff": null, "tags": ["Ninjutsu", "Ranged"], "description": "A weak ranged lightning pulse. Exploits Wet for +20% damage and consumes it. No Paralysis."}),
+  "Fan the Embers": action({"id": "fan-the-embers", "label": "Fan the Embers", "category": "Ninjutsu", "rank": "D", "element": "Wind", "cost": 5, "cooldown": 2, "basePower": 3, "accuracyBase": 92, "formula": "ninjutsu", "pose": "ninjutsu", "debuff": null, "tags": ["Ninjutsu", "Ranged"], "description": "A small gust accelerates one remaining Burn tick on a burning target, consuming that tick."}),
+  "Drowsy Whisper": action({"id": "drowsy-whisper", "label": "Drowsy Whisper", "category": "Genjutsu", "rank": "D", "element": null, "cost": 6, "cooldown": 3, "basePower": 0, "accuracyBase": 92, "formula": "genjutsu", "pose": "ninjutsu", "debuff": {"label": "Sleep", "baseChance": 30}, "tags": ["Genjutsu", "Ranged"], "description": "A resisted auditory illusion. No damage; may cost one action unless awakened. Shared protection prevents repeated action denial."}),
+  "Numbing Touch": action({"id": "numbing-touch", "label": "Numbing Touch", "category": "Medical", "rank": "D", "element": null, "cost": 5, "cooldown": 2, "basePower": 2, "accuracyBase": 92, "formula": "ninjutsu", "pose": "ninjutsu", "debuff": {"label": "Slow", "baseChance": 40}, "tags": ["Medical", "Melee"], "description": "A precise contact application with very low damage and a chance of two-turn Slow. No lasting nerve injury."}),
+  "Poisoned Senbon": action({"id": "poisoned-senbon", "label": "Poisoned Senbon", "category": "Weapon Arts", "rank": "D", "element": null, "cost": 0, "cooldown": 2, "basePower": 4, "accuracyBase": 92, "formula": "weapon", "pose": "ninjutsu", "debuff": {"label": "Poison", "baseChance": 45}, "tags": ["Weapon Arts", "Ranged"], "description": "One prepared senbon with ordinary poison. Spends one senbon and one carried Poison Dose, including misses.", "requiredEquipment": ["Senbon"], "weaponSkill": "Senbon", "material": "poison-dose"}),
   'Steadying Touch': action({id:'steadying-touch',label:'Steadying Touch',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'off-balance',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
   'Guard Recovery': action({id:'guard-recovery',label:'Guard Recovery',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'defense-down',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
   'Mobility Recovery': action({id:'mobility-recovery',label:'Mobility Recovery',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'slow',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
@@ -445,3 +465,5 @@ export function buildEnemyCombatProfile(role, affinity = null) {
   if (natureStarter) actions.push(TECHNIQUE_LIBRARY[natureStarter]);
   return { equipment, equipmentLabels: role === 'Scout' ? ['Kunai Pouch'] : [], actions: uniqueActions(actions) };
 }
+
+for(const [source,lessons] of Object.entries(STARTER_STUDIES)){if(TECHNIQUE_LIBRARY[source])TECHNIQUE_LIBRARY[source].description+=` Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: ${lessons.join(", ")}. 100 learning unlocks use, not mastery.`;}

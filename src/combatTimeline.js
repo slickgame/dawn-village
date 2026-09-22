@@ -1,3 +1,4 @@
+import {needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
 import {initializeGauge,advanceGauge,hasCondition,canCure,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
 import {resolveSupplyBandit} from './supplyBandits.js';
@@ -122,8 +123,8 @@ function decorateActionRow(actor, row) {
   };
 }
 
-export function getAvailableActions(actor) {
-  return base.getAvailableActions(actor).map(row => decorateActionRow(actor, row));
+export function getAvailableActions(actor,state=null) {
+  return base.getAvailableActions(actor,state).map(row => decorateActionRow(actor, row));
 }
 
 export function getCastProjection(state, actorId, actionId) {
@@ -427,7 +428,7 @@ function executePendingCast(inputState, actorId) {
 
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
-  if(action.effect==='cure'&&!canCure(target,action.cure))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
+  if(['cure','wake','release','buff'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
@@ -479,7 +480,7 @@ function finishTimelineStep(beforeState, afterState) {
   let state = applyCastInterruptions(beforeState, afterState);
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
-  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
+  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
   return normalizeTimeline(state);
 }
 
@@ -496,7 +497,7 @@ function chooseEnemyIntent(state, actor) {
   const allies = living(state.combatants, 'ally');
   if (!allies.length) return null;
   const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
-  const available = getAvailableActions(actor).filter(action => !action.disabled);
+  const available = getAvailableActions(actor,state).filter(action => !action.disabled);
   const targeted = available.filter(action => action.targetType === 'enemy');
   const guard = available.find(action => action.id === 'guard');
   const elemental = targeted.filter(action => action.element);
@@ -537,7 +538,7 @@ export function advanceEnemies(inputState) {
   while (!state?.winner && safety++ < 40) {
     const actor = getCurrentActor(state);
     if (!actor) break;
-    if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const skipped=paralysisSkips(actor);const prepared={...actor,paralysisProtected:skipped,paralysisCheckedAt:`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`};if(skipped){state=finishTimelineStep(state,{...replaceActor(state,prepared),turnIndex:state.turnIndex+1,log:[...state.log,`${actor.name} loses this action to Paralysis.`].slice(-18)});continue;}state=replaceActor(state,prepared);}
+    if(needsLockCheck(actor)){const skipped=controlSkips(actor);const prepared={...actor,controlProtected:skipped,paralysisProtected:skipped,controlCheckedAt:lockToken(actor),...(skipped?{controlSkippedTurn:actor.conditionTurn||0,controlRecovery:1}:{})};if(skipped){state=finishTimelineStep(state,{...replaceActor(state,prepared),turnIndex:state.turnIndex+1,log:[...state.log,`${actor.name} loses this action to ${hasCondition(actor,'sleep')?'Sleep':hasCondition(actor,'freeze')?'Freeze':'Paralysis'}.`].slice(-18)});continue;}state=replaceActor(state,prepared);}
     if (actor.casting) {
       state = skipCastingTurn(state, actor);
       continue;
@@ -561,11 +562,11 @@ export function playerAct(inputState, actionId, targetId) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
-  if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
+  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
-  const selected=getAvailableActions(actor).find(a=>a.id===actionId);
+  const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(!selected||selected.disabled)return inputState;
-  if(selected.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0&&canCure(a,selected.cure)))return inputState;
+  if(['cure','wake','release','buff'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
   const rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
@@ -574,6 +575,8 @@ export function playerAct(inputState, actionId, targetId) {
   const overrideId = impulseOverride(rolledActor, actionId, state);
   const actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
+  if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<1)return inputState;
+  if(['cure','buff','wake','release'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
@@ -611,7 +614,7 @@ export function playerUseItem(inputState, itemId, targetId) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
-  if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
+  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
   const tempState = { ...state, order: [actor.id, actor.id], turnIndex: 0, winner: null };
   const result = base.playerUseItem(tempState, itemId, targetId);

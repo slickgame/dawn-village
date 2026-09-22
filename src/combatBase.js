@@ -1,3 +1,4 @@
+import {CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,accuracyBonus,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
 import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
 import {
@@ -241,7 +242,8 @@ function attackValue(actor, action) {
   else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
 
   if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
-  return value*(hasCondition(actor,'damage-down')?.85:1);
+  const restrained={'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
+  return action.basePower>0?value*(restrained[action.id]||1)*damageFactor(actor,action):0;
 }
 
 function accuracyFor(actor, target, action) {
@@ -254,7 +256,7 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
   if (action?.formula === 'weapon') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
-  return Math.round(clamp(chance - (target.training?.evasion || 0) - (hasCondition(actor,'accuracy-down')?15:0), 60, 99)) - (actor.herbalIrritant ? 20 : 0);
+  return Math.round(clamp(chance + accuracyBonus(actor,action) - (target.training?.evasion || 0) - (hasCondition(actor,'accuracy-down')?15:0), 60, 99)) - (actor.herbalIrritant ? 20 : 0);
 }
 
 function debuffChance(actor, target, action) {
@@ -281,7 +283,8 @@ function baseDamageRange(actor, target, action) {
   let base = attackValue(actor, action);
   if (actor.weakened > 0) base *= 0.7;
   const opening=['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
-  if(opening||hasCondition(target,'defense-down'))base*=opening&&action.id==='driving-strike'?1.2:1.15;
+  base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(target,'defense-down')?.15:0))-(hasCondition(target,'defense-up')?.15:0);
+  base*=wetMultiplier(target,action);
   if (target.guarding&&!(action.id==='guard-break'&&(!target.guardSource||['guard','protect'].includes(target.guardSource)))) base *= 0.5 - (target.training?.guardReduction || 0);
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
@@ -292,7 +295,8 @@ function previewDamageRange(state, actor, target, action) {
 
   const knownRelation = elementReadFor(state, target, action);
   if (knownRelation) {
-    const multiplier = elementMultiplier(knownRelation);
+    const barrier=elementMultiplier(knownRelation);
+    const multiplier = barrier===1?1:barrier/wetMultiplier(target,action);
     return [Math.max(1, Math.round(baseMin * multiplier)), Math.max(1, Math.round(baseMax * multiplier))];
   }
 
@@ -308,9 +312,10 @@ function elementPreviewLabel(state, target, action) {
   return 'Unknown — estimate includes possible nature interaction';
 }
 
-function disabledReason(actor, action) {
+function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
   if(!action.reservedExecution&&cooldownRemaining(actor,action.id)>0)return `Cooldown: ${cooldownRemaining(actor,action.id)} own turn(s).`;
+  if(action.material&&state&&Number(state.inventory?.[action.material]||0)<1)return 'Requires a carried Poison Dose.';
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
   const shortages = projectileShortage(actor.supplies, action.id);
@@ -332,7 +337,7 @@ function displayAction(actor, action) {
     ...action,
     baseCost: action?.cost || 0,
     cost,
-    supplyCost: projectileCostLabel(action?.id),
+    supplyCost: [projectileCostLabel(action?.id),action.material?'1 Poison Dose':null].filter(Boolean).join(' + ')||null,
     affinitySynergy: hasConfirmedAffinitySynergy(actor, action)
   };
 }
@@ -343,8 +348,9 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const target = state.combatants.find(c => c.id === targetId);
   const sourceAction = actionForActor(actor, actionId);
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if(['buff','wake','release'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sourceAction.effect==='release'?releaseChance(actor,target):100,supportLabel:sourceAction.effect==='buff'?CONDITIONS[sourceAction.buff.id].label:sourceAction.effect==='wake'?'Wake from Sleep':'Release one illusion'}:null;
   if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
-  if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return target.side===actor.side?{action:displayAction(actor,sourceAction),target,healing:Math.min(sourceAction.basePower,target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
+  if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return target.side===actor.side?{action:displayAction(actor,sourceAction),target,healing:Math.min(poisonHealing(target,sourceAction.basePower),target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
   const action = displayAction(actor, sourceAction);
   const [minDamage, maxDamage] = previewDamageRange(state, actor, target, sourceAction);
@@ -356,7 +362,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     maxDamage,
     hitChance: accuracyFor(actor, target, sourceAction),
     debuffChance: chance,
-    debuffLabel: chance != null ? `${sourceAction.debuff.label}${['Burn','Paralysis'].includes(sourceAction.debuff.label)?' (4 target turns)':''}` : null,
+    debuffLabel: chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
+    interactionLabel:sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null,
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -370,9 +377,9 @@ function chooseTarget(state, side, preferredId = null) {
   return preferred || candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-export function getAvailableActions(actor) {
+export function getAvailableActions(actor,state=null) {
   return (actor?.actions || []).map(action => {
-    const reason = disabledReason(actor, action);
+    const reason = disabledReason(actor, action,state);
     return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };
   });
 }
@@ -382,13 +389,13 @@ export function getAvailableItems(state, actorId) {
   if (!actor || actor.side !== 'ally') return [];
   return itemRows(state.inventory).map(item => ({
     ...item,
-    disabled: item.quantity <= 0,
-    disabledReason: item.quantity <= 0 ? 'Out of stock for this encounter.' : null
+    disabled: item.quantity <= 0||item.effect==='material',
+    disabledReason: item.effect==='material'?'Used by Poisoned Senbon, not on its own.':item.quantity <= 0 ? 'Out of stock for this encounter.' : null
   }));
 }
 
 function itemTargetValid(actor, target, item) {
-  if (!actor || !target || !item || target.hp <= 0) return false;
+  if (!actor || !target || !item || item.effect==='material' || target.hp <= 0) return false;
   if (item.targetType === 'enemy') return target.side !== actor.side;
   if (item.targetType === 'ally') return target.side === actor.side;
   if (item.targetType === 'self') return target.id === actor.id;
@@ -406,8 +413,8 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   let amount = item.amount || 0;
   let effectLabel = item.description;
   if (item.effect === 'heal') {
-    amount = Math.min(item.amount, Math.max(0, target.maxHp - target.hp));
-    effectLabel = `Restore up to ${item.amount} HP.`;
+    amount = Math.min(poisonHealing(target,item.amount), Math.max(0, target.maxHp - target.hp));
+    effectLabel = `Restore up to ${poisonHealing(target,item.amount)} HP.${hasCondition(target,'poison')?' Poison reduces healing by 25%.':''}`;
   } else if (item.effect === 'chakra') {
     amount = Math.min(item.amount, Math.max(0, target.maxChakra - target.chakra));
     effectLabel = `Restore up to ${item.amount} Chakra.`;
@@ -515,13 +522,15 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null : action.targetType==='ally'?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
-  if(action.effect==='cure'&&!canCure(target,action.cure))return state;
+  if(['cure','wake','release','buff'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
 
   const nextCombatants = cloneCombatants(state);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
   const nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
   let nextElementReads = state.elementReads || {};
+  const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory;
 
   const supplyCost = projectileCostLabel(action.id);
   if (supplyCost) {
@@ -533,17 +542,22 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
 
-  if(action.effect==='cure'&&action.targetType==='ally'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
-  } else if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(action.basePower,nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
+  if(action.effect==='buff'){const recipient=nextTarget||nextActor;Object.assign(recipient,applyCondition(recipient,action.buff.id,'support',action.buff));logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}.`);
+  } else if(action.effect==='wake'){Object.assign(nextTarget,removeCondition(nextTarget,'sleep',true));logs.push(`${nextActor.name} wakes ${nextTarget.name}.`);
+  } else if(action.effect==='release'){const chance=releaseChance(nextActor,nextTarget);if(Math.random()*100<chance){const id=releasableIllusions(nextTarget)[0];Object.assign(nextTarget,removeCondition(nextTarget,id,true));logs.push(`${nextActor.name} uses Genjutsu Release and removes ${CONDITIONS[id].label}.`);}else logs.push(`${nextActor.name}'s Genjutsu Release does not break the illusion.`);
+  } else if(action.effect==='cure'&&action.targetType==='ally'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
+  } else if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(poisonHealing(nextTarget,action.basePower),nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
   } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
     // handled above
   } else {
     const chance = accuracyFor(nextActor, nextTarget, action);
     nextActor.herbalIrritant = false;
+    if(nextActor.conditions?.['accuracy-up']?.projectileOnly&&action.formula==='weapon'&&action.tags?.includes('Ranged'))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     const hit = Math.random() * 100 < chance;
     if (!hit) {
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
     } else {
+      const wasWet=hasCondition(nextTarget,'wet');
       let damage = attackValue(nextActor, action) * (0.88 + Math.random() * 0.24);
       if (nextActor.weakened > 0) {
         damage *= 0.7;
@@ -553,7 +567,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(action.id==='guard-break'&&(!nextTarget.guardSource||['guard','protect'].includes(nextTarget.guardSource))){nextTarget.guarding=false;nextTarget.guardSource=null;}
       const physical=['taijutsu','weapon'].includes(action.formula);
       const opening=physical&&hasCondition(nextTarget,'off-balance');
-      if(opening||hasCondition(nextTarget,'defense-down'))damage*=opening&&action.id==='driving-strike'?1.2:1.15;
+      damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(nextTarget,'defense-down')?.15:0))-(hasCondition(nextTarget,'defense-up')?.15:0);
+      damage*=wetMultiplier(nextTarget,action);
       if(opening){nextTarget.conditions={...nextTarget.conditions};delete nextTarget.conditions['off-balance'];}
       if (nextTarget.guarding) {
         damage *= 0.5 - (nextTarget.training?.guardReduction || 0);
@@ -564,7 +579,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       let relation = null;
       if (action.element) {
         relation = elementRelation(action.element, nextTarget.elementBarrier?.element);
-        damage *= elementMultiplier(relation);
+        damage *= elementMultiplier(relation)===1?1:elementMultiplier(relation)/wetMultiplier(nextTarget,action);
         if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
         if (relation === 'resisted') logs.push(`${nextTarget.name}'s nature resists part of the ${action.element} technique.`);
         if (nextActor.side === 'ally' && nextTarget.side === 'enemy') {
@@ -572,13 +587,15 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         }
       }
 
-      damage = Math.max(1, Math.round(damage));
+      damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
-      const statusChance = debuffChance(nextActor, nextTarget, action);
+      Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
+      if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
+      const statusChance = action.element==='Fire'&&wasWet?null:debuffChance(nextActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
-        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical');
+        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?{strength:Number(nextActor.stats.Control||50)+Number(nextActor.disciplines.Genjutsu||0)*.3}:{});
         if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 
@@ -591,6 +608,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     ...state,
     combatants: nextCombatants,
     elementReads: nextElementReads,
+    inventory,
     log: [...state.log, ...(impulse ? [`${actor.name} acts on instinct instead of following the original command.`] : []), ...logs].slice(-18),
     lastImpulse: impulse ? actor.name : null,
     turnIndex: state.turnIndex + 1
@@ -611,8 +629,8 @@ function resolveItem(state, actorId, itemId, targetId) {
   const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];
 
   if (item.effect === 'heal') {
-    const restored = Math.min(item.amount, Math.max(0, nextTarget.maxHp - nextTarget.hp));
-    nextTarget.hp = clamp(nextTarget.hp + item.amount, 0, nextTarget.maxHp);
+    const restored = Math.min(poisonHealing(nextTarget,item.amount), Math.max(0, nextTarget.maxHp - nextTarget.hp));
+    nextTarget.hp = clamp(nextTarget.hp + restored, 0, nextTarget.maxHp);
     logs.push(`${nextTarget.name} recovers ${restored} HP.`);
   } else if (item.effect === 'chakra') {
     const restored = Math.min(item.amount, Math.max(0, nextTarget.maxChakra - nextTarget.chakra));
@@ -643,6 +661,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       damage = Math.max(1, Math.round(damage));
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
+      Object.assign(nextTarget,directHitConditions(nextTarget,{},damage));
       logs.push(`${item.label} deals ${damage} damage to ${nextTarget.name}.`);
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
     }

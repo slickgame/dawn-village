@@ -30,13 +30,14 @@ export default function CombatDetailsModal({command, menu, preview, cast, target
   <header><div><h1 id={titleId}>{command.label}</h1><p>{[command.rank&&`Rank ${command.rank}`,command.category||command.type||menu,targetLabel].filter(Boolean).join(' · ')}</p></div><button className="dv12-close" aria-label="Close action details" onClick={onClose}>×</button></header>
   <div className="dv12-scroll">
    <dl className="dv12-metrics"><div><dt>{item?'Carried':'Chakra'}</dt><dd>{item?command.quantity:command.cost||0}</dd></div>
-    {fight&&preview?.minDamage!=null&&<div><dt>{preview.cure?'Removes':preview.healing!=null?'HP restored':'Estimated damage'}</dt><dd className="damage">{preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`}</dd></div>}
+    {fight&&preview?.minDamage!=null&&<div><dt>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Estimated damage'}</dt><dd className="damage">{preview.supportLabel||(preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</dd></div>}
     {preview?.hitChance!=null&&<div><dt>Hit chance</dt><dd className="good">{preview.hitChance}%</dd></div>}
     {item&&preview?.amount!=null&&<div><dt>{preview.item?.effect==='heal'?'HP restored':preview.item?.effect==='chakra'?'Chakra restored':preview.item?.effect==='damage'?'Damage':'Amount'}</dt><dd>{preview.amount}</dd></div>}
     {command.supplyCost&&<div><dt>Supply</dt><dd>{command.supplyCost}</dd></div>}
     {command.element&&<div><dt>Element</dt><dd>{command.element}</dd></div>}
    </dl>
    <p className="dv13-effect">{effect}</p>
+   {preview?.interactionLabel&&<p>{preview.interactionLabel}</p>}
    {preview?.effectLabel&&preview.effectLabel!==effect&&<p>{preview.effectLabel}</p>}
    <dl className="dv13-facts">
     <div><dt>Target</dt><dd>{target?.name||'Choose a target'}</dd></div>
