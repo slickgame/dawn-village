@@ -27,7 +27,13 @@ All five elemental field moves now have combat definitions and +25-point learnin
 
 Read [campaign economy and growth review](d-rank-campaign-review.md). A reproducible 100 × 20-mission sensitivity audit now includes persistent keys, pack limits, assumed spending, rejected loot and net stock. It does not replace human combat playtesting. Rates remain unchanged; key surplus can coexist with unmatched chest tiers. Reproduce with `node scripts/audit-d-rank-campaign.mjs`.
 
-## Next
+## Accepted combat revision direction
+
+Read [D-rank combat revision](combat-revision-d-rank-v1.md) before implementation. User approved zero-chakra ordinary Taijutsu with cooldowns, broader beginner technique pools, distinct statuses, Fire burn, real contact/ranged interactions, Clone 50/50 diversion, configurable damage-negating Substitution, contextual Transformation, recovery/weapon rebalance and gradual escalation learning including Nao. Exact proposed numbers and candidate names remain Working. This is a design specification, not implemented gameplay. Drive copy: https://drive.google.com/file/d/1xe0iXA7V2ukix4uUAFwVXHSOktZ3MBjO/view
+
+Next implementation: shared status/cooldown/targeting foundations, existing-move conversion, Academy settings, then expanded pools tied to learning. Preserve actual-game desktop/mobile review, saves, inventory and draft/unmerged status.
+
+## Previous playtest and curriculum queue
 
 1. Playtest net supplies and surplus keys over several new missions. The 5,000-mission simulation is a gross offered-reward baseline, not a substitute for player testing. Keep numbers provisional.
 2. Review individual ceilings and field gains on ordinary, exceptional and older high-stat saves. Promotion itself remains governed by career progression, not stat thresholds. Further cap-raising events require specific narratives and prerequisites.
