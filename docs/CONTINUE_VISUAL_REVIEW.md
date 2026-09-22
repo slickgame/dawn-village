@@ -1,6 +1,6 @@
 # Dawn Village continuation handoff
 
-Latest combat foundation: [version 47 conditions and specific cures](combat-conditions-review.md). Read before continuing Academy techniques and broader move pools. Keep draft/unmerged; balance is provisional.
+Latest combat foundation: [version 47 conditions and specific cures](combat-conditions-review.md). Read before continuing Academy techniques and broader move pools. [Full workflow 35755052320](https://github.com/slickgame/dawn-village/actions/runs/35755052320) passes all 104 CI tests, build and every desktop/tablet/phone browser stage at source `9cfde281e7f0df051246c01ab6a34099599783ac`. Keep draft/unmerged; balance is provisional.
 
 Current balance follow-up: [D-rank balance and basic techniques](d-rank-balance-review.md). Version 45 adds weighted loot/events, rank/innate raw ceilings, D-rank diminishing returns and usable elemental/medical/throwing learning paths. Read its validation and remaining calibration notes first.
 
