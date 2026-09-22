@@ -37,6 +37,7 @@ export default function CombatDetailsModal({command, menu, preview, cast, target
     {command.element&&<div><dt>Element</dt><dd>{command.element}</dd></div>}
    </dl>
    <p className="dv13-effect">{effect}</p>
+   {preview?.defenseLabel&&<p>{preview.defenseLabel}</p>}
    {preview?.interactionLabel&&<p>{preview.interactionLabel}</p>}
    {preview?.effectLabel&&preview.effectLabel!==effect&&<p>{preview.effectLabel}</p>}
    <dl className="dv13-facts">

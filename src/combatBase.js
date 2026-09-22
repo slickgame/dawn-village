@@ -1,3 +1,4 @@
+import {prepareClone,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
 import {CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,accuracyBonus,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
 import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
@@ -285,7 +286,7 @@ function baseDamageRange(actor, target, action) {
   const opening=['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
   base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(target,'defense-down')?.15:0))-(hasCondition(target,'defense-up')?.15:0);
   base*=wetMultiplier(target,action);
-  if (target.guarding&&!(action.id==='guard-break'&&(!target.guardSource||['guard','protect'].includes(target.guardSource)))) base *= 0.5 - (target.training?.guardReduction || 0);
+  base=guardDamage(target,action,base);
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
@@ -345,9 +346,11 @@ function displayAction(actor, action) {
 export function getActionPreview(state, actorId, actionId, targetId) {
   if (!state) return null;
   const actor = state.combatants.find(c => c.id === actorId);
-  const target = state.combatants.find(c => c.id === targetId);
+  let target = state.combatants.find(c => c.id === targetId);
   const sourceAction = actionForActor(actor, actionId);
+  if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if(['clone','substitution'].includes(sourceAction.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='clone'?'One decoy; 50/50 diversion':substitutionLabel(actor)};
   if(sourceAction.effect==='rinse')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Removes Burn; Wet (3 turns), next Lightning +20%'}:null;
   if(['buff','wake','release'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sourceAction.effect==='release'?releaseChance(actor,target):100,supportLabel:sourceAction.effect==='buff'?CONDITIONS[sourceAction.buff.id].label:sourceAction.effect==='wake'?'Wake from Sleep':'Release one illusion'}:null;
   if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
@@ -364,6 +367,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     hitChance: accuracyFor(actor, target, sourceAction),
     debuffChance: chance,
     debuffLabel: chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
+    defenseLabel:academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
     interactionLabel:sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null,
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
@@ -424,7 +428,8 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   } else if (item.effect === 'veil') {
     effectLabel = 'Reduce the next incoming clean hit.';
   } else if (item.effect === 'damage') {
-    effectLabel = `${item.amount} fixed explosive damage on hit.`;
+    amount=Math.max(1,Math.round(guardDamage(target,item,item.amount)));
+    effectLabel = `${amount} explosive damage on a real hit after prepared defense. ${academyDefenseSummary(target)}`;
   }
 
   return { actor, target, item, quantity, amount, hitChance: item.accuracy ?? 100, effectLabel };
@@ -481,10 +486,10 @@ function resolveSelfAction(nextActor, action, logs) {
     logs.push(`${nextActor.name} uses ${action.label}, making the next clean hit harder to land.`);
     return true;
   }
+  if(action.effect==='clone'){Object.assign(nextActor,prepareClone(nextActor));logs.push(`${nextActor.name} creates one visual clone. Direct attacks choose real or clone 50/50.`);return true;}
   if (action.effect === 'substitution') {
-    nextActor.guarding = true;
-    nextActor.guardSource = action.id;
-    logs.push(`${nextActor.name} prepares a Substitution response.`);
+    Object.assign(nextActor,prepareSubstitution(nextActor));
+    logs.push(`${nextActor.name} prepares Substitution: ${substitutionLabel(nextActor,nextActor.substitutionPrepared)}. Expires at the start of their next turn.`);
     return true;
   }
   return false;
@@ -555,8 +560,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const chance = accuracyFor(nextActor, nextTarget, action);
     nextActor.herbalIrritant = false;
     if(nextActor.conditions?.['accuracy-up']?.projectileOnly&&action.formula==='weapon'&&action.tags?.includes('Ranged'))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
-    const hit = Math.random() * 100 < chance;
-    if (!hit) {
+    const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
+    const hit = !diversion.diverted && Math.random() * 100 < chance;
+    if(diversion.diverted){logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
+    } else if (!hit) {
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
     } else {
       const wasWet=hasCondition(nextTarget,'wet');
@@ -566,30 +573,35 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         nextActor.weakened = 0;
         nextActor.weakenedLabel = null;
       }
-      if(action.id==='guard-break'&&(!nextTarget.guardSource||['guard','protect'].includes(nextTarget.guardSource))){nextTarget.guarding=false;nextTarget.guardSource=null;}
       const physical=['taijutsu','weapon'].includes(action.formula);
       const opening=physical&&hasCondition(nextTarget,'off-balance');
       damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(nextTarget,'defense-down')?.15:0))-(hasCondition(nextTarget,'defense-up')?.15:0);
       damage*=wetMultiplier(nextTarget,action);
-      if(opening){nextTarget.conditions={...nextTarget.conditions};delete nextTarget.conditions['off-balance'];}
-      if (nextTarget.guarding) {
-        damage *= 0.5 - (nextTarget.training?.guardReduction || 0);
-        nextTarget.guarding = false;
-        logs.push(`${nextTarget.name}'s defense absorbs part of the attack.`);
-      }
+      damage=guardDamage(nextTarget,action,damage);
 
       let relation = null;
       if (action.element) {
         relation = elementRelation(action.element, nextTarget.elementBarrier?.element);
         damage *= elementMultiplier(relation)===1?1:elementMultiplier(relation)/wetMultiplier(nextTarget,action);
+
+      }
+
+      damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
+      const escape=substituteHit(nextTarget,action,damage);Object.assign(nextTarget,escape.target);
+      if(escape.escaped){logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);damage=0;}else{
+      if(action.element){
         if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
         if (relation === 'resisted') logs.push(`${nextTarget.name}'s nature resists part of the ${action.element} technique.`);
         if (nextActor.side === 'ally' && nextTarget.side === 'enemy') {
           nextElementReads = recordElementRead(nextElementReads, nextTarget, action, relation);
         }
       }
-
-      damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
+      if(opening){nextTarget.conditions={...nextTarget.conditions};delete nextTarget.conditions['off-balance'];}
+      if(nextTarget.guarding){
+       if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=action.id==='guard-break'&&(!nextTarget.guardSource||['guard','protect'].includes(nextTarget.guardSource))?0:Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
+       nextTarget.guarding=false;nextTarget.guardSource=null;
+       logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
+      }
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
@@ -601,6 +613,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 
+      }
       logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
     }
@@ -651,21 +664,25 @@ function resolveItem(state, actorId, itemId, targetId) {
     nextTarget.guarding = true;
     logs.push(`${nextTarget.name} disappears into cover; the next clean hit will be partially absorbed.`);
   } else if (item.effect === 'damage') {
-    const hit = Math.random() * 100 < (item.accuracy ?? 100);
-    if (!hit) {
+    const diversion=divertToClone(nextTarget,item);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
+    const hit = !diversion.diverted && Math.random() * 100 < (item.accuracy ?? 100);
+    if(diversion.diverted){logs.push(`${item.label} strikes ${nextTarget.name}'s clone. The decoy vanishes; the item is consumed.`);
+    }else if (!hit) {
       logs.push(`${item.label} misses, but the prepared item is consumed.`);
     } else {
-      let damage = item.amount || 0;
-      if (nextTarget.guarding) {
-        damage *= 0.5 - (nextTarget.training?.guardReduction || 0);
-        nextTarget.guarding = false;
+      let damage = Math.max(1,Math.round(guardDamage(nextTarget,item,item.amount||0)));
+      const escape=substituteHit(nextTarget,item,damage);Object.assign(nextTarget,escape.target);
+      if(escape.escaped){logs.push(`${nextTarget.name}'s Substitution cancels ${damage} item damage.`);}else{
+      if(nextTarget.guarding){
+       if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
+       nextTarget.guarding=false;nextTarget.guardSource=null;
       }
-      damage = Math.max(1, Math.round(damage));
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
       Object.assign(nextTarget,directHitConditions(nextTarget,{},damage));
       logs.push(`${item.label} deals ${damage} damage to ${nextTarget.name}.`);
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
+      }
     }
   }
 

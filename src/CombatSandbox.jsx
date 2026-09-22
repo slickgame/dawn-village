@@ -1,3 +1,5 @@
+import {substitutionChoice,substitutionLabel,chooseSubstitution,academyDefenseSummary} from './academyDefenses.js';
+import './academy-defenses.css';
 import {upgradeCombatRules} from './combatRulesMigration.js';
 import {conditionRows,canCure,CONDITIONS,supportTargetValid,hasCondition} from './combatConditions.js';
 import CombatDetailsModal from './CombatDetailsModal.jsx';
@@ -114,6 +116,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
       disabled={!focusable}
     >
       <div className="m3-fighter-art">
+        {actor.cloneDecoy&&!ko&&<div className="dv50-decoy" aria-hidden="true"><BattleArt actor={{...actor,pose:'idle'}}/></div>}
         <div className="m4-motion" data-pose={actor.pose} data-motion={motion}><BattleArt actor={actor}/></div>
         {popup && <span key={frame.beat.eventId} className={`m4-combat-popup ${frame.beat.type === 'heal' ? 'heal' : 'damage'}`} aria-hidden="true">{popup}</span>}
         {reaction && <span className="m4-reaction-cue" aria-hidden="true">{reaction}</span>}
@@ -129,7 +132,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
             {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
-            {actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.remaining} target turns remaining`} aria-label={`${s.label}: ${s.remaining} target turns remaining`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.remaining}</span>)}
+            {actor.cloneDecoy&&<span title="One nonphysical clone; direct attacks divert 50/50">Clone</span>}{actor.substitutionPrepared&&<span title={academyDefenseSummary(actor)}>Substitution</span>}{actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.remaining} target turns remaining`} aria-label={`${s.label}: ${s.remaining} target turns remaining`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.remaining}</span>)}
             {conditionRows(actor).length>2&&<span title={conditionRows(actor).map(s=>`${s.label}: ${s.remaining}`).join(', ')}>+{conditionRows(actor).length-2} effects</span>}
             {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
             {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
@@ -742,10 +745,19 @@ export default function CombatSandbox({
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu==='Fight'&&selectedAction?.id==='substitution'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
+                <legend>Substitution trigger</legend>
+                <label>Activate on<select aria-label="Substitution activation" value={substitutionChoice(current.substitutionChoice).mode} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,mode:e.target.value}))}>
+                  <option value="next">Next damaging hit</option><option value="fatal">Fatal hit</option><option value="heavy">Damage threshold</option>
+                </select></label>
+                {substitutionChoice(current.substitutionChoice).mode==='heavy'&&<label>Minimum damage<select aria-label="Substitution damage threshold" value={substitutionChoice(current.substitutionChoice).percent} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,percent:Number(e.target.value)}))}>{[20,30,50].map(n=><option value={n} key={n}>{n}% max HP ({Math.ceil(current.maxHp*n/100)} HP)</option>)}</select></label>}
+                <p>{substitutionLabel(current)}. Costs {selectedAction.cost} chakra when cast; expires at the start of your next turn. Existing Burn and Poison still tick.</p>
+              </fieldset>}
               {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence">{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
               {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ')} can act before release.</p>}
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
               {menu==='Tactics'&&selectedTactic&&<p className="dv10-command-description">{tacticPreview?.effectLabel||selectedTactic.description}</p>}
+              {preview?.defenseLabel&&<p className="dv10-target-conditions">{preview.defenseLabel}</p>}
               {preview?.interactionLabel&&<p className="dv10-target-conditions">{preview.interactionLabel}</p>}
               {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.remaining} target turn${s.remaining===1?'':'s'}`).join(' · ')}</p>}
               {activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}

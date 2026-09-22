@@ -6,6 +6,10 @@ Draft PR: [#38](https://github.com/slickgame/dawn-village/pull/38). Keep draft a
 
 Read `docs/CONTINUE_VISUAL_REVIEW.md`, `docs/treasure-art-and-fundamentals-review.md` and `docs/live-treasure-review.md`. Consult their current Drive planning and approved-art references.
 
+## Latest Academy defense pass
+
+Read [Academy defenses](academy-defenses-v50.md): actual Clone diversion and configurable Substitution, with start-of-own-turn expiry, saved settings, original-art decoy display and paid casting. Combat migration 50 preserves old resources and already-paid legacy Guard. Current-source build/browser evidence belongs in that review. Next: existing Genjutsu identity, contextual Transformation, then real multi-target Shuriken Fan and Nao learning.
+
 ## Latest beginner batch
 
 Read [first catalogue batch](beginner-techniques-v49.md): Shoulder Check, Hilt Check, Rinsing Stream and Gravel Rise now have combat definitions and gradual acquisition. Physical field instruction uses recorded experience and actual equipment. The previous v48 full run is now green, including packing and carried loot. See the new review for current-source validation and the Academy queue.

@@ -1,5 +1,7 @@
 # Dawn Village continuation handoff
 
+Latest: [Academy defense review](academy-defenses-v50.md). Inspect actual original-art decoy rendering and Substitution selectors at desktop/tablet/phone sizes. Earlier captures remain historical.
+
 Latest: [first catalogue batch](beginner-techniques-v49.md). Prior v48 full workflow 35765746192 succeeded, including packing/carried supplies. Current-source screenshots and checks are tracked in the new review.
 
 Latest expansion: [v48 status interactions, buffs and obtainable curriculum](status-synergies-v48.md). The [48-entry reference catalogue](rookie-technique-reference-catalogue.md) distinguishes implemented moves, proposed refinements and source-verification gaps. Continue original-art desktop/tablet/phone comparisons. See v48 review for latest run and captures. Earlier v47 validation remains historical.

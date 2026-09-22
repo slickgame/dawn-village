@@ -250,10 +250,10 @@ export const TECHNIQUE_LIBRARY = {
   }),
 
   'Clone Technique': action({
-    id: 'clone-technique', label: 'Clone Technique', category: 'Special', cost: 5,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil', rank: 'E',
+    id: 'clone-technique', label: 'Clone Technique', category: 'Special', cost: 5, cooldown: 2,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'clone', rank: 'E',
     tags: ['Academy', 'Ninjutsu', 'Deception'],
-    description: 'Create a simple visual decoy. In this prototype it improves defense against the next incoming hit.'
+    description: 'Create one nonphysical decoy. A direct single-target attack has a 50/50 chance to eliminate it instead of hitting you. Area attacks still reach you. Expires at the start of your third subsequent turn; no independent attack.'
   }),
   'Transformation': action({
     id: 'transformation', label: 'Transformation', category: 'Special', cost: 4,
@@ -262,10 +262,10 @@ export const TECHNIQUE_LIBRARY = {
     description: 'An Academy transformation technique. Its mission and infiltration uses are not implemented in combat yet.'
   }),
   'Substitution': action({
-    id: 'substitution', label: 'Substitution', category: 'Special', cost: 8,
+    id: 'substitution', label: 'Substitution', category: 'Special', cost: 8, cooldown: 2,
     targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'substitution', rank: 'E',
     tags: ['Academy', 'Defensive', 'Ninjutsu'],
-    description: 'Prepare a substitution response. In this prototype it reduces the next incoming hit.'
+    description: 'Prepare one escape until the start of your next turn. Choose next damaging hit, fatal hit, or at least 20/30/50% max HP. Cancel that hit and its on-hit effects against you, then consume the response. Does not cleanse existing effects or stop damage-over-time.'
   }),
 
   'Kunai Throw': action({

@@ -384,18 +384,19 @@ function applyRelationshipCoverAdjustment(referenceState, afterState) {
     if (!cover || !before.guarding || before.hp <= 0) continue;
     const after = actorById(state, before.id);
     if (!after || after.hp >= before.hp || after.guarding) continue;
+    const resolved=Number(after.coverResolvedCount||0)>Number(before.coverResolvedCount||0);
 
     const observedDamage = Math.max(0, before.hp - after.hp);
     const multiplier = clamp(Number(cover.multiplier || 0.5), 0.3, 0.5);
     const desiredDamage = Math.max(1, Math.round(observedDamage * (multiplier / 0.5)));
-    const refund = Math.max(0, observedDamage - desiredDamage);
+    const refund = resolved?Number(after.coverResolvedSaved||0):Math.max(0, observedDamage - desiredDamage);
     if (!refund) continue;
 
     state = {
       ...state,
       combatants: state.combatants.map(actor => actor.id !== after.id ? actor : ({
         ...actor,
-        hp: clamp(actor.hp + refund, 0, actor.maxHp),
+        hp: resolved?actor.hp:clamp(actor.hp + refund, 0, actor.maxHp),
         relationshipCover: null
       }))
     };

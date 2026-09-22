@@ -1,0 +1,48 @@
+// Academy preparations live on the combatant and survive checkpoint JSON.
+export const SUBSTITUTION_THRESHOLDS=[20,30,50];
+export function substitutionChoice(value){
+ const mode=['next','fatal','heavy'].includes(value?.mode)?value.mode:'next';
+ return {mode,percent:SUBSTITUTION_THRESHOLDS.includes(Number(value?.percent))?Number(value.percent):30};
+}
+export function substitutionLabel(actor,choice=actor?.substitutionChoice){
+ const c=substitutionChoice(choice);
+ return c.mode==='fatal'?'Fatal hit':c.mode==='heavy'?`Hit ≥ ${c.percent}% max HP (${Math.ceil((actor?.maxHp||0)*c.percent/100)} HP)`:'Next damaging hit';
+}
+export function chooseSubstitution(state,actorId,choice){
+ if(!state||state.winner)return state;
+ const actor=state.combatants.find(a=>a.id===actorId);
+ if(!actor||actor.hp<=0||actor.side!=='ally'||actor.casting||state.order[state.turnIndex]!==actorId)return state;
+ return {...state,combatants:state.combatants.map(a=>a.id===actorId?{...a,substitutionChoice:substitutionChoice(choice)}:a)};
+}
+export function prepareClone(actor){return {...actor,cloneDecoy:{expiresAt:Number(actor.conditionTurn||0)+3}};}
+export function prepareSubstitution(actor){return {...actor,substitutionPrepared:{...substitutionChoice(actor.substitutionChoice),expiresAt:Number(actor.conditionTurn||0)+1}};}
+export function expireAcademyPreparations(actor){
+ const turn=Number(actor.conditionTurn||0);
+ if(!actor.cloneDecoy&&!actor.substitutionPrepared)return actor;
+ return {...actor,cloneDecoy:actor.cloneDecoy&&turn<actor.cloneDecoy.expiresAt?actor.cloneDecoy:null,substitutionPrepared:actor.substitutionPrepared&&turn<actor.substitutionPrepared.expiresAt?actor.substitutionPrepared:null};
+}
+export const isAreaAttack=action=>action?.area===true||action?.tags?.includes('AoE');
+// One call per target for an entire attack sequence, before accuracy.
+export function divertToClone(target,action,roll=Math.random){
+ if(!target.cloneDecoy)return {target,diverted:false};
+ if(isAreaAttack(action))return {target:{...target,cloneDecoy:null},diverted:false,clearedByArea:true};
+ if(roll()<.5)return {target:{...target,cloneDecoy:null},diverted:true};
+ return {target,diverted:false};
+}
+// Incoming damage is already rolled and mitigated; no RNG at the trigger.
+export function substituteHit(target,action,damage){
+ const armed=target.substitutionPrepared;
+ if(!armed||damage<=0||action?.inescapable)return {target,escaped:false};
+ const trigger=armed.mode==='next'||armed.mode==='fatal'&&damage>=target.hp||armed.mode==='heavy'&&damage>=Math.ceil(target.maxHp*armed.percent/100);
+ return trigger?{target:{...target,substitutionPrepared:null},escaped:true}:{target,escaped:false};
+}
+export function guardDamage(target,action,damage){
+ const breaksGuard=action?.id==='guard-break'&&(!target.guardSource||['guard','protect'].includes(target.guardSource));
+ if(!target.guarding||breaksGuard)return damage;
+ let reduced=damage*(.5-(target.training?.guardReduction||0));
+ if(target.relationshipCover)reduced*=Math.max(.3,Math.min(.5,Number(target.relationshipCover.multiplier||.5)))/.5;
+ return reduced;
+}
+export function academyDefenseSummary(actor){
+ return [actor?.cloneDecoy?'Clone: 50/50 diversion; area attacks bypass it':null,actor?.substitutionPrepared?`Substitution armed: ${substitutionLabel(actor,actor.substitutionPrepared)}; expires next own turn`:null].filter(Boolean).join(' · ');
+}

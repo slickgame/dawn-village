@@ -1,3 +1,4 @@
+import {expireAcademyPreparations} from './academyDefenses.js';
 import {needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
 import {initializeGauge,advanceGauge,hasCondition,canCure,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
@@ -42,7 +43,7 @@ function normalizeTimeline(inputState) {
   if (!inputState) return inputState;
   let state = { ...inputState };
   const winner = winnerFor(state.combatants);
-  if (winner) return { ...state, winner };
+  if (winner) return { ...state, winner, combatants:state.combatants.map(a=>({...a,cloneDecoy:null,substitutionPrepared:null})) };
 
   let safety = 0;
   while (safety++ < 40) {
@@ -55,7 +56,7 @@ function normalizeTimeline(inputState) {
       };
     }
     const actor = state.combatants.find(candidate => candidate.id === state.order[state.turnIndex]);
-    if (actor?.hp > 0) return state;
+    if (actor?.hp > 0) return replaceActor(state,expireAcademyPreparations(actor));
     state = { ...state, turnIndex: state.turnIndex + 1 };
   }
   return state;
