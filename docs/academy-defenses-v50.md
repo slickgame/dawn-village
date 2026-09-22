@@ -21,7 +21,13 @@ Combat rules migration 50 updates existing technique definitions and preserves H
 
 134 canonical gameplay tests pass locally, including 13 new defense checks. Tests cover the exact 50/50 boundary; decoy versus real selection; no on-hit Water/Burn effects through defenses; area bypass; fatal/threshold boundaries; Guard/cover ordering; misses; real explosive-tag consumption; start-of-own-turn expiry; choices, armed state and JSON migration. Existing inventory/persistence and field-practice checks remain included.
 
-The source build and actual-game browser review are recorded after the source push. New browser checks exercise selectors, HP thresholds, saved choices, actual paid casting and armed reloads at desktop/tablet/phone widths. They must pass with the original artwork before visual claims are made.
+At source `78844b16380b8fb675505a7dc54a207172c341ae`, [run 35772035649](https://github.com/slickgame/dawn-village/actions/runs/35772035649) passes all 134 CI tests, original-art integrity, loot audit, production build and the new Academy browser stage. The wider combat/mission browser stages remain running at evidence capture; their prior full pass is historical, not a current-source claim.
+
+Reviewed [desktop clone](visual-review-v50/clone-1440.webp), [phone clone](visual-review-v50/clone-390.webp), [desktop settings](visual-review-v50/substitution-1440.webp), [tablet settings](visual-review-v50/substitution-768.webp), [phone settings](visual-review-v50/substitution-390.webp) and [phone details](visual-review-v50/substitution-details-390.webp). The ghost uses the original character silhouette and is not an independent selectable fighter. Selectors, threshold HP, cost and expiry warning are readable; phone Confirm is reachable. Interior panel scrolling can move the heading out of view while showing settings. The existing crowded phone battlefield is unchanged in layout.
+
+Comparison uses the established navy/gold visual language from the approved [participant picker](https://drive.google.com/file/d/1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6/view). This is a style reference, not a claim of approval for the whole combat layout. [Browser assertions](visual-review-v50/checks.json) also verify that choosing settings spends no resources, explicit confirmation pays/arms the selected response, and saved settings/armed state survive reload before the next own turn.
+
+The subsequent evidence commit changes documentation/captures only. Drive planning copy: [Academy defenses v50](https://drive.google.com/file/d/1gUAlycOe8kH4TClaqJfvyuVjymNthFH7/view).
 
 ## Next
 

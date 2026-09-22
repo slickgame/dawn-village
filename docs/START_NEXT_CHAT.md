@@ -8,7 +8,7 @@ Read `docs/CONTINUE_VISUAL_REVIEW.md`, `docs/treasure-art-and-fundamentals-revie
 
 ## Latest Academy defense pass
 
-Read [Academy defenses](academy-defenses-v50.md): actual Clone diversion and configurable Substitution, with start-of-own-turn expiry, saved settings, original-art decoy display and paid casting. Combat migration 50 preserves old resources and already-paid legacy Guard. Current-source build/browser evidence belongs in that review. Next: existing Genjutsu identity, contextual Transformation, then real multi-target Shuriken Fan and Nao learning.
+Read [Academy defenses](academy-defenses-v50.md): actual Clone diversion and configurable Substitution, with start-of-own-turn expiry, saved settings, original-art decoy display and paid casting. Combat migration 50 preserves old resources and already-paid legacy Guard. Source 78844b16380b8fb675505a7dc54a207172c341ae passes 134 CI tests, build and Academy desktop/tablet/phone checks in run 35772035649; the wider workflow was still running at handoff. Evidence and Drive link are in that review. The prior v49 full run 35769498710 is green. Next: existing Genjutsu identity, contextual Transformation, then real multi-target Shuriken Fan and Nao learning.
 
 ## Latest beginner batch
 

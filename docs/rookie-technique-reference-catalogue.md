@@ -169,7 +169,7 @@ Shoulder Check, Hilt Check, Rinsing Stream and Gravel Rise are implemented in [t
 
 Implement **Shoulder Check, Hilt Check, Rinsing Stream and Gravel Rise** first, plus improve existing False Sound/Distracting Image. This supplies one new bodily opening, a weaker sword-control option, a Water support interaction and an Earth setup. It uses current condition families and avoids six near-identical attacks.
 
-Next finish Clone and Substitution with their promised diversion/trigger controls. Then add real two-target Shuriken Fan and a small support interaction such as Call the Opening. These require dedicated resolver and preview work; a target list in the description alone does not create an AoE attack.
+Clone and Substitution now have their promised diversion/trigger controls; see [Academy defense implementation](academy-defenses-v50.md). Contextual Transformation and illusion refinements remain pending. Then add real two-target Shuriken Fan and a small support interaction such as Call the Opening. These require dedicated resolver and preview work; a target list in the description alone does not create an AoE attack.
 
 Bitterleaf Flick is a fitting Nao encounter reward concept: observation grants insight toward a teachable herb-handling technique, and actual packets remain scarce carried supplies. A C-rank escalation can open the learning opportunity without making the technique itself automatically C-rank. Stronger processed toxin or area dispersal belongs in a separate, gated later-rank path.
 

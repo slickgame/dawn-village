@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "checks": [
+    "one original-art clone decoy, no extra combatant",
+    "self-target preparation previews",
+    "fatal and percentage choices",
+    "max-HP threshold in HP",
+    "choices persist through reload without payment",
+    "explicit cast reserves chakra, arms chosen trigger and cooldown",
+    "armed preparation survives reload before next own turn",
+    "1440/768/390 controls and confirmation reachability",
+    "no horizontal overflow or browser errors"
+  ],
+  "errors": []
+}
