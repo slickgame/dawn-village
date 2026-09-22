@@ -21,9 +21,11 @@ try{
   await p.getByLabel('Disguise appearance',{exact:true}).selectOption(patient.id);
   await p.getByLabel('Disguise observer',{exact:true}).selectOption(enemy.id);
   assert.match(await p.locator('.dv10-command-inspector').innerText(),/may hit Sensei instead/);
+  await p.locator('.dv50-substitution').screenshot({path:path.join(dir,`ally-settings-${width}.png`)});
   await p.screenshot({path:path.join(dir,`ally-disguise-${width}.png`),fullPage:width<800});
   await p.getByLabel('Disguise appearance',{exact:true}).selectOption(enemy.id);
   assert.match(await p.locator('.dv10-command-inspector').innerText(),/loses 15 accuracy points/);
+  await p.locator('.dv50-substitution').screenshot({path:path.join(dir,`enemy-settings-${width}.png`)});
   await p.screenshot({path:path.join(dir,`enemy-disguise-${width}.png`),fullPage:width<800});
   assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());
   assert.ok(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
