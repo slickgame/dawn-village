@@ -16,7 +16,7 @@ try{
  for(const width of [1440,768,390]){
   if(width!==1440)await open();
   await p.setViewportSize({width,height:width===1440?1000:844});
-  await p.getByRole('button',{name:'Ninjutsu',exact:true}).click();
+  await p.getByRole('button',{name:'Special',exact:true}).click();
   await p.locator('.m31-action-list button').filter({hasText:'Transformation'}).click();
   await p.getByLabel('Disguise appearance',{exact:true}).selectOption(patient.id);
   await p.getByLabel('Disguise observer',{exact:true}).selectOption(enemy.id);
