@@ -29,7 +29,7 @@ try{
   assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());
   await p.screenshot({path:path.join(dir,`minor-veil-${width}.png`),fullPage:width<800});
   await p.getByRole('button',{name:'View Details',exact:true}).click();
-  const details=await p.getByRole('dialog').innerText();assert.match(details,/One enemy/);assert.match(details,/Other targets and area attacks are unaffected/);assert.ok(!details.includes('Estimated damage'));
+  const details=await p.getByRole('dialog').innerText();assert.match(details,/Single enemy/);assert.match(details,/Other targets and area attacks are unaffected/);assert.ok(!details.includes('Estimated damage'));
   await p.screenshot({path:path.join(dir,`veil-details-${width}.png`)});
   await p.getByRole('button',{name:'Back to Action',exact:true}).click();
   await p.getByRole('button',{name:'Ninjutsu',exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:'Genjutsu Release'}).click();

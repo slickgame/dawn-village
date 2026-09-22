@@ -247,7 +247,7 @@ export const TECHNIQUE_LIBRARY = {
     targetType: 'enemy', formula: 'genjutsu', basePower: 0, accuracyBase: 92, pose: 'ninjutsu', rank: 'D',
     debuff: {label:'Veiled Target',baseChance:55},
     tags: ['Genjutsu', 'Defensive'],
-    description: 'Choose one enemy observer. A resisted illusion gives their next direct attack against you −20 percentage points accuracy, then ends even on a miss. Other targets and area attacks are unaffected. Expires after two observer turns; Genjutsu Release removes it.'
+    description: 'Choose one enemy observer. If the illusion takes hold, their next direct attack against you loses 20 percentage points of accuracy. The illusion then ends even on a miss. Other targets and area attacks are unaffected. Expires after two observer turns; Genjutsu Release removes it.'
   }),
 
   'Clone Technique': action({
