@@ -23,6 +23,10 @@ Read [D-rank balance review](d-rank-balance-review.md) before further work. New 
 
 All five elemental field moves now have combat definitions and +25-point learning: Ember Shot, Water Jet, Focused Gust, Static Touch and Earthen Brace. Existing research can complete, but loading does not grant a technique. Throwing lessons develop existing Kunai Feint, Shuriken Fan or Senbon Pin with real tool requirements. Healing Palm has qualified supervised learning and known medical practice; ordinary bandaging remains separate. Medical healing works on conscious allies in combat. All lesson prerequisites and exact scope are in the review.
 
+## Latest repeated-mission audit
+
+Read [campaign economy and growth review](d-rank-campaign-review.md). A reproducible 100 × 20-mission sensitivity audit now includes persistent keys, pack limits, assumed spending, rejected loot and net stock. It does not replace human combat playtesting. Rates remain unchanged; key surplus can coexist with unmatched chest tiers. Reproduce with `node scripts/audit-d-rank-campaign.mjs`.
+
 ## Next
 
 1. Playtest net supplies and surplus keys over several new missions. The 5,000-mission simulation is a gross offered-reward baseline, not a substitute for player testing. Keep numbers provisional.
