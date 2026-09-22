@@ -24,7 +24,7 @@ try{
   await p.getByRole('button',{name:'View Details',exact:true}).click();await p.getByRole('dialog').waitFor();assert.ok((await p.getByRole('dialog').innerText()).includes('Removes'));assert.ok(!(await p.getByRole('dialog').innerText()).includes('Estimated damage'));await p.screenshot({path:path.join(dir,`cure-details-${width}.png`)});await p.getByRole('button',{name:'Back to Action',exact:true}).click();
   await p.getByRole('button',{name:'Ninjutsu',exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:'Static Pulse'}).click();await p.locator(`[data-actor-id="${enemy.id}"]`).click();assert.ok((await p.locator('.dv10-command-inspector').innerText()).includes('Wet: +20%'));await p.screenshot({path:path.join(dir,`wet-lightning-${width}.png`)});
   await p.getByRole('button',{name:'Medical',exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:'Muscle Support'}).click();await p.locator(`[data-actor-id="${patient.id}"]`).click();assert.ok((await p.locator('.dv10-command-inspector').innerText()).includes('Speed Up'));await p.screenshot({path:path.join(dir,`buff-${width}.png`)});
-  await p.getByRole('button',{name:'Tactics',exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:'Wake Ally'}).click();await p.locator(`[data-actor-id="${patient.id}"]`).click();assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());
+  await p.getByRole('button',{name:'Tactics',exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:'Wake Ally'}).click();assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());
   await p.getByRole('button',{name:'Fight',exact:true}).click();
 
  }
