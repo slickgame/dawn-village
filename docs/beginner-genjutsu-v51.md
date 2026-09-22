@@ -26,7 +26,7 @@ Migration 51 updates these three definitions, including original cost, power and
 
 All 142 canonical gameplay tests pass locally, including eight focused Genjutsu checks. They cover no damage/Guard consumption, distinct conditions, repeat resistance, higher-stat resistance, caster-specific penalties, strongest-only stacking, miss consumption, Release versus medical cures, physical follow-up, legacy paid casts and gradual learning. Existing inventory/persistence, Academy, status, mission and balance checks are included.
 
-New original-art browser review exercises all three previews and Release at 1440/768/390. It checks resistance disclosure, enemy observer targeting, details, confirmation reachability and unchanged exposure/conditions/gauge after browsing and reload. Source build and browser evidence are recorded after pushing; local tests alone are not a visual pass.
+New original-art browser review exercises all three previews and Release at 1440/768/390. It checks resistance disclosure, enemy observer targeting, details, confirmation reachability and unchanged exposure/conditions/gauge after browsing and reload. The source build, all 142 CI tests, loot calibration and this browser stage pass at the source/run below. The wider Academy/combat/mission browser stages are still running at this handoff; this is not a claim of full current-workflow completion. The previous v50 full workflow is green.
 
 ## Next
 
@@ -36,3 +36,13 @@ New original-art browser review exercises all three previews and Release at 1440
 4. A dedicated pass on the crowded phone battlefield, then multi-mission human balance playtesting.
 
 Keep PR #38 draft and unmerged. Preserve existing artwork and provisional balance.
+
+Source: `bf1fc9d55a0ee6b03c8b75ed65f92fe58888ea71`. [Validation run](https://github.com/slickgame/dawn-village/actions/runs/35775095357). [Drive planning copy](https://drive.google.com/file/d/1xijvNRxa00II29mOXysBu3hCuLAFCipy/view).
+
+The first browser run stopped on a test wording mismatch (expected “One enemy”; the existing UI says “Single enemy”). The assertion now checks the actual targeting label. Minor Veil prose also explicitly says its penalty applies only if the illusion takes hold.
+
+## Actual-game visual comparison
+
+Reviewed original-art captures at [desktop](visual-review-v51/minor-veil-1440.webp), [tablet](visual-review-v51/minor-veil-768.webp), [phone controls](visual-review-v51/minor-veil-390.webp), [phone details](visual-review-v51/veil-details-390.webp) and [False Sound](visual-review-v51/false-sound-1440.webp). [Browser checks](visual-review-v51/checks.json) pass with no page/resource errors. Artifact 10715946690 belongs to the corrected source above.
+
+The navy panels, thin gold borders, cream headings and gold confirmation retain the approved [participant-picker visual language](https://drive.google.com/file/d/1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6/view). That reference is not a combat-layout approval. Original battlefield and character art remain intact. The status names, no-damage roles, resistance text and target restrictions are readable; phone details scroll within the panel and keep Back reachable. The command inspector scrolls for longer text. The phone battlefield remains crowded and vertically cropped while using commands; a dedicated layout pass is still needed. These captures validate this Genjutsu interaction, not full combat visual polish or human balance.
