@@ -34,6 +34,14 @@ jobs:
         run: npm run build
       - name: Combat cooldowns, conditions and medical cures
         run: node scripts/visual-review/check-combat-conditions.mjs
+      - name: Save combat review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-combat-review-${{ github.sha }}
+          path: docs/visual-review-v47/**
+          if-no-files-found: warn
+          retention-days: 14
       - name: D-rank lessons and elemental unlocks
         run: |
           node scripts/visual-review/check-balance-events.mjs

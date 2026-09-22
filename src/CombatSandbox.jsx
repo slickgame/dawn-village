@@ -15,6 +15,7 @@ import { getEnemyAsset } from './enemyAssets.js';
 import { getGeninAsset } from './geninAssets.js';
 import { equipmentLabels } from './equipment.js';
 import {
+  advanceEnemies,
   getActionPreview,
   getAvailableActions,
   getAvailableItems,
@@ -128,7 +129,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
             {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
-            {actor.guarding && <span>Guarding</span>}{conditionRows(actor).map(s=><span key={s.id}>{s.label} · {s.remaining} turn{s.remaining===1?'':'s'}</span>)}
+            {actor.guarding && <span>Guarding</span>}{conditionRows(actor).map(s=><span key={s.id} title={`${s.label}: ${s.remaining} target turns remaining`} aria-label={`${s.label}: ${s.remaining} target turns remaining`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.remaining}</span>)}
             {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
             {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
             {actor.weakened > 0 && <span>{actor.weakenedLabel || 'Disrupted'}</span>}
@@ -357,7 +358,7 @@ export default function CombatSandbox({
   const resumedFromCheckpoint = !!initialCheckpoint?.battle;
   const [battle, setBattle] = useState(() => {
     if (!run) return null;
-    if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(upgradeCombatRules(initialCheckpoint.battle), run);
+    if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(advanceEnemies(upgradeCombatRules(initialCheckpoint.battle)), run);
     return applyBingoKnowledgeToBattle(restartCombat(run), run);
   });
   const animation = useCombatAnimation(battle, { opening: !resumedFromCheckpoint });
@@ -743,6 +744,7 @@ export default function CombatSandbox({
               {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ')} can act before release.</p>}
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
               {menu==='Tactics'&&selectedTactic&&<p className="dv10-command-description">{tacticPreview?.effectLabel||selectedTactic.description}</p>}
+              {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.remaining} target turn${s.remaining===1?'':'s'}`).join(' · ')}</p>}
               {activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}
               {detailsOpen&&activeCommand&&<CombatDetailsModal command={activeCommand} menu={menu} preview={menu==='Items'?itemPreview:menu==='Tactics'?tacticPreview:preview} cast={menu==='Fight'?selectedCastProjection:null} target={activeCommand.targetType==='self'?current:focusedTarget} targetValid={targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClose={()=>setDetailsOpen(false)}>
                {menu==='Items'?<ItemPreview preview={itemPreview} item={selectedItem}/>:menu==='Tactics'?<TacticPreview preview={tacticPreview} action={selectedTactic}/>:<ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>}

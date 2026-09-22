@@ -1,4 +1,5 @@
-import { completeManualTurn, getCurrentActor, playerAct } from './combat.js';
+import {hasCondition} from './combatConditions.js';
+import { advanceEnemies, completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
 import { relationshipEffectProfile } from './relationships.js';
 
@@ -145,10 +146,11 @@ export function getTacticPreview(state, run, actorId, actionId, targetId) {
 }
 
 export function resolveTacticAction(inputState, run, actionId, targetId = null, context = {}) {
-  const state = inputState;
-  const actor = getCurrentActor(state);
+  let state = inputState;
+  let actor = getCurrentActor(state);
   const action = TACTIC_ACTIONS.find(candidate => candidate.id === actionId);
   if (!state || !actor || actor.side !== 'ally' || !action) return { state, analysis: null };
+  if(hasCondition(actor,'paralysis')&&actor.paralysisCheckedAt!==`${actor.conditionTurn||0}:${actor.conditions?.paralysis?.revision||0}`){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return {state,analysis:null};actor=next;}
 
   if (action.engineAction) {
     return { state: playerAct(state, action.id, null), analysis: null };
@@ -171,6 +173,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
       if (target.side !== actor.side || target.id === actor.id) return { state, analysis: null };
       const cover = protectRelationshipProfile(run, actor, target);
       target.guarding = true;
+      target.guardSource = 'protect';
       target.relationshipCover = cover.enhanced ? {
         sourceId: nextActor.id,
         sourceName: nextActor.name,

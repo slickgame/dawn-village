@@ -282,7 +282,7 @@ function baseDamageRange(actor, target, action) {
   if (actor.weakened > 0) base *= 0.7;
   const opening=['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
   if(opening||hasCondition(target,'defense-down'))base*=opening&&action.id==='driving-strike'?1.2:1.15;
-  if (target.guarding&&action.id!=='guard-break') base *= 0.5 - (target.training?.guardReduction || 0);
+  if (target.guarding&&!(action.id==='guard-break'&&(!target.guardSource||['guard','protect'].includes(target.guardSource)))) base *= 0.5 - (target.training?.guardReduction || 0);
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
@@ -452,6 +452,7 @@ function impulseOverride(actor, chosenActionId, state) {
 function resolveSelfAction(nextActor, action, logs) {
   if (action.effect === 'guard') {
     nextActor.guarding = true;
+    nextActor.guardSource = action.id;
     nextActor.chakra = clamp(nextActor.chakra + (action.id==='guard'?3:0), 0, nextActor.maxChakra);
     logs.push(`${nextActor.name} uses ${action.label} and braces for the next attack.`);
     return true;
@@ -468,11 +469,13 @@ function resolveSelfAction(nextActor, action, logs) {
   }
   if (action.effect === 'veil') {
     nextActor.guarding = true;
+    nextActor.guardSource = action.id;
     logs.push(`${nextActor.name} uses ${action.label}, making the next clean hit harder to land.`);
     return true;
   }
   if (action.effect === 'substitution') {
     nextActor.guarding = true;
+    nextActor.guardSource = action.id;
     logs.push(`${nextActor.name} prepares a Substitution response.`);
     return true;
   }
@@ -547,7 +550,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         nextActor.weakened = 0;
         nextActor.weakenedLabel = null;
       }
-      if(action.id==='guard-break')nextTarget.guarding=false;
+      if(action.id==='guard-break'&&(!nextTarget.guardSource||['guard','protect'].includes(nextTarget.guardSource))){nextTarget.guarding=false;nextTarget.guardSource=null;}
       const physical=['taijutsu','weapon'].includes(action.formula);
       const opening=physical&&hasCondition(nextTarget,'off-balance');
       if(opening||hasCondition(nextTarget,'defense-down'))damage*=opening&&action.id==='driving-strike'?1.2:1.15;

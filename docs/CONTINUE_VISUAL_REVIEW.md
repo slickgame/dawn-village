@@ -1,5 +1,7 @@
 # Dawn Village continuation handoff
 
+Latest combat foundation: [version 47 conditions and specific cures](combat-conditions-review.md). Read before continuing Academy techniques and broader move pools. Keep draft/unmerged; balance is provisional.
+
 Current balance follow-up: [D-rank balance and basic techniques](d-rank-balance-review.md). Version 45 adds weighted loot/events, rank/innate raw ceilings, D-rank diminishing returns and usable elemental/medical/throwing learning paths. Read its validation and remaining calibration notes first.
 
 Previous illustrated pass: six individual chest/key illustrations are integrated, and the three simple field-event families are playable. See [illustrated treasure and fundamentals review](treasure-art-and-fundamentals-review.md) for current validation, captures, provisional numbers and scope boundaries. Chest matching and balance remain draft. No merge.

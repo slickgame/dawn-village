@@ -33,3 +33,9 @@
 .m3-shell.dv10-combat .m3-fighter-row>.m3-fighter:nth-child(n){min-height:0;height:auto}
 
 .m3-shell.dv10-combat>.m31-turn-order>div{overflow-x:hidden}.dv11-projected-gains{margin-top:12px;padding-top:12px;border-top:1px solid #a58c5c}.dv11-projected-gains p{margin:8px 0}.dv11-projected-gains strong{color:#f0d08c}
+
+/* Conditions must remain readable on phones as well as desktop. */
+.m3-shell.dv10-combat .m3-status-row{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.m3-shell.dv10-combat .m3-status-row span{max-width:100%;white-space:normal;line-height:1.2}
+.dv10-target-conditions{font-size:12px;line-height:1.4;color:#ffe0a5;margin:4px 0}
+@media(max-width:800px){.m3-shell.dv10-combat .m3-status-row span{font-size:8px;padding:2px 3px}}

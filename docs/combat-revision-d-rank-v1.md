@@ -2,6 +2,8 @@
 
 Status: design specification, 2026-09-22, revised status/medicine decisions. User directions below are accepted requirements; all newly supplied values, candidate names and detailed implementation choices are WORKING proposals. This document does not claim these mechanics or new moves are already implemented. Keep PR #38 draft and unmerged. Preserve inventory, learning, character history and existing known techniques.
 
+Implementation checkpoint: the first cooldown/status/medical foundation is now in [version 47 implementation review](combat-conditions-review.md). That review is authoritative for what is actually playable; the remaining candidates and more advanced behavior below are still proposals.
+
 ## Sources and precedence
 
 - Current user direction: ordinary Taijutsu costs no chakra and uses cooldowns; broaden D-rank disciplines; preserve generic beginner Ninjutsu; implement Fire burn; differentiate contact/ranged, elemental defenses and Genjutsu; Clone uses 50/50 real/decoy targeting; Substitution has selectable damage-negation triggers; expand medical support and limited offensive medicine; weapons outperform basic unarmed strikes; rebalance recovery tactics; replace instant escalation technique rewards with learning; add an authored Nao reward.
