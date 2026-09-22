@@ -19,7 +19,7 @@ Field instruction now correctly distinguishes physical experience from jutsu pro
 
 The prior v48 full workflow is green, including supply preparation and carried loot: [run 35765746192](https://github.com/slickgame/dawn-village/actions/runs/35765746192), head `efa49519b712e96208babd4f20f6f111ce36c5d6`.
 
-New focused checks cover damage tradeoffs, equipment rejection, zero-chakra attacks, cooldowns, real Rinsing Stream execution, invalid and disappearing Burn targets, JSON persistence, gradual acquisition and physical teaching gates. The canonical suite passes 121 tests locally. New browser review checks the actual combat UI at 1440/768/390, including invalid targets, support details, confirmation reachability and unchanged saves after browsing/reload. CI build/browser evidence is recorded after the source push; do not treat the previous full pass as validation of new source.
+New focused checks cover damage tradeoffs, equipment rejection, zero-chakra attacks, cooldowns, real Rinsing Stream execution, invalid and disappearing Burn targets, JSON persistence, gradual acquisition and physical teaching gates. The canonical suite passes 121 tests locally. New browser review checks the actual combat UI at 1440/768/390, including invalid targets, support details, confirmation reachability and unchanged saves after browsing/reload. At source `e16a09415a45b06ac557059079fc92ac98376a54`, [run 35769498710](https://github.com/slickgame/dawn-village/actions/runs/35769498710) passes all 121 CI tests, original-art integrity, loot calibration and the production build. The three combat browser scripts also pass, including new 1440/768/390 checks. The broader mission browser stages are still running; do not treat the previous full pass as validation of new source.
 
 ## Next
 
@@ -29,3 +29,22 @@ New focused checks cover damage tradeoffs, equipment rejection, zero-chakra atta
 4. Continue hands-on mission economy and desktop/mobile visual checks. Keep PR #38 draft and unmerged.
 
 Source plan: [Drive reference catalogue](https://drive.google.com/file/d/1TfzcW6Lf1zIHJp1-JcwE8aNqW1AETSu9/view). This is the first implemented four-move batch from the 48-entry survey, not the entire proposed catalogue.
+
+## Quick playtest
+
+- Use an equipped sword user's Basic Slash across completed battles, or arrange instruction from an experienced Hilt Check teacher. Confirm the move remains unavailable until learning reaches 100 and is disabled without the sword.
+- On a Water user who has learned Rinsing Stream, select a burning ally. Read the Wet warning, cast it, then inspect Burn removal and Wet. Healthy allies and enemies must not be valid targets.
+- Compare Shoulder Check with Straight Punch and Hilt Check with Basic Slash. The checks should offer lower damage and an opening chance, with two own turns of cooldown. Reopen the save and confirm resources and timers persist.
+
+Planning copy: [Drive beginner batch](https://drive.google.com/file/d/1cZsgWxIwAgq90I1O71ztQkoiZX4nFJcR/view).
+
+## Actual-game visual review
+
+Compared the approved [participant picker](https://drive.google.com/file/d/1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6/view) visual language with actual game captures: navy panels, gold borders, readable cream text, original character art and explicit target/cost facts. That field-practice reference is not an approved replacement combat-layout concept.
+
+- [Desktop Rinsing Stream](visual-review-v49/rinse-1440.webp): readable Burn/Wet/Lightning preview beside the cost and valid target.
+- [Tablet](visual-review-v49/rinse-768.webp), [phone battlefield](visual-review-v49/rinse-390.webp), [phone details](visual-review-v49/rinse-details-390.webp): details wrap the warning clearly and retain a visible Back action. The phone battlefield remains crowded and its command area requires vertical scrolling. Browser assertions verify reachable confirmation and no document-level horizontal overflow; no claim of a full mobile layout redesign.
+- [Shoulder Check](visual-review-v49/shoulder-1440.webp): low damage, cooldown and Off-Balance preview.
+- [Browser assertions](visual-review-v49/checks.json): no browser errors, invalid support targets rejected, browsing/reload preserve conditions, cooldowns and turn gauge.
+
+Evidence is from source `e16a09415a45b06ac557059079fc92ac98376a54`. The following evidence commit changes documentation/captures only.
