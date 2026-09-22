@@ -51,7 +51,7 @@ export function endConditionTurn(before,actor){
  const expiredParalysis=hasCondition(before,'paralysis')&&!conditions.paralysis;
  const expiredLock=lockIds.some(id=>hasCondition(before,id)&&!conditions[id]);
  const recovery=expiredLock?1:actor.controlRecovery>Number(before.controlRecovery||0)?actor.controlRecovery:Math.max(0,Number(before.controlRecovery||0)-1);
- return {actor:{...actor,conditionTurn:Number(actor.conditionTurn||0)+1,conditions,cooldowns,hp:Math.max(0,actor.hp-burnDamage-poisonDamage),...(burnDamage+poisonDamage>=actor.hp&&burnDamage+poisonDamage?{pose:'ko'}:{}),controlRecovery:recovery,controlProtected:actor.controlSkippedTurn===Number(before.conditionTurn||0),paralysisRecovery:expiredParalysis?1:actor.paralysisRecovery>Number(before.paralysisRecovery||0)?actor.paralysisRecovery:Math.max(0,Number(before.paralysisRecovery||0)-1),paralysisProtected:conditions.paralysis?!!actor.paralysisProtected:false},burnDamage,poisonDamage};
+ return {actor:{...actor,conditionTurn:Number(actor.conditionTurn||0)+1,...(burnDamage+poisonDamage>0?{disguise:null}:{}),conditions,cooldowns,hp:Math.max(0,actor.hp-burnDamage-poisonDamage),...(burnDamage+poisonDamage>=actor.hp&&burnDamage+poisonDamage?{pose:'ko'}:{}),controlRecovery:recovery,controlProtected:actor.controlSkippedTurn===Number(before.conditionTurn||0),paralysisRecovery:expiredParalysis?1:actor.paralysisRecovery>Number(before.paralysisRecovery||0)?actor.paralysisRecovery:Math.max(0,Number(before.paralysisRecovery||0)-1),paralysisProtected:conditions.paralysis?!!actor.paralysisProtected:false},burnDamage,poisonDamage};
 }
 export function paralysisSkips(actor,roll=Math.random()){return hasCondition(actor,'paralysis')&&!actor.paralysisProtected&&!actor.controlProtected&&roll<.25;}
 export function controlSkips(actor,roll=Math.random()){
@@ -65,7 +65,7 @@ export const accuracyBonus=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.condit
 export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0)));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){
- let next=target;
+ let next=damage>0?{...target,disguise:null}:target;
  if(damage>0)for(const id of ['sleep','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);
  if(action.element==='Water'){next=removeCondition(next,'burn');next=applyCondition(next,'wet','water');}
  if(action.element==='Fire'){for(const id of ['wet','chill','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);}

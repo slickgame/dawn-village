@@ -1,3 +1,4 @@
+import {disguiseChoice,disguiseContext} from './transformation.js';
 import {expireAcademyPreparations} from './academyDefenses.js';
 import {needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
 import {initializeGauge,advanceGauge,hasCondition,canCure,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
@@ -580,6 +581,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(['cure','buff','wake','release','rinse'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
+  if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state));
 

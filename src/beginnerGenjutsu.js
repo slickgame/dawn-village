@@ -1,3 +1,4 @@
+import {disguisePenalty} from './transformation.js';
 import {hasCondition,removeCondition} from './combatConditions.js';
 import {isAreaAttack} from './academyDefenses.js';
 export const BEGINNER_ILLUSIONS=new Set(['false-sound','distracting-image','minor-veil']);
@@ -11,7 +12,7 @@ export function targetedVeilApplies(actor,target,action){
  return hasCondition(actor,'veiled-target')&&actor.conditions['veiled-target'].casterId===target?.id&&!isAreaAttack(action)&&action?.targetType!=='self'&&action?.targetType!=='ally';
 }
 export function accuracyPenalty(actor,target,action){
- return Math.max(hasCondition(actor,'accuracy-down')?15:0,targetedVeilApplies(actor,target,action)?20:0,actor.herbalIrritant?20:0);
+ return Math.max(disguisePenalty(actor,target,action),hasCondition(actor,'accuracy-down')?15:0,targetedVeilApplies(actor,target,action)?20:0,actor.herbalIrritant?20:0);
 }
 export function consumeVeilAttempt(actor,target,action){return targetedVeilApplies(actor,target,action)?removeCondition(actor,'veiled-target'):actor;}
 export function illusionOptions(actor,action){return {strength:Number(actor.stats?.Control||50)+Number(actor.disciplines?.Genjutsu||0)*.3,...(action.id==='minor-veil'?{casterId:actor.id,casterName:actor.name}:{})};}

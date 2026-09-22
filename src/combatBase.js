@@ -1,3 +1,4 @@
+import {disguiseContext,disguiseChoice,prepareDisguise,disguiseSummary,disguiseRedirect,consumeDisguise} from './transformation.js';
 import {isBeginnerIllusion,exposurePenalty,recordIllusionExposure,accuracyPenalty,consumeVeilAttempt,illusionOptions,illusionRead} from './beginnerGenjutsu.js';
 import {prepareClone,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
 import {CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,accuracyBonus,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
@@ -317,6 +318,7 @@ function elementPreviewLabel(state, target, action) {
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
   if(!action.reservedExecution&&cooldownRemaining(actor,action.id)>0)return `Cooldown: ${cooldownRemaining(actor,action.id)} own turn(s).`;
+  if(action.effect==='transformation'&&state&&!disguiseContext(state,actor))return 'Choose a living disguise model and observer.';
   if(action.material&&state&&Number(state.inventory?.[action.material]||0)<1)return 'Requires a carried Poison Dose.';
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
@@ -351,12 +353,14 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const sourceAction = actionForActor(actor, actionId);
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if(sourceAction.effect==='transformation')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Appearance only; no damage',interactionLabel:disguiseSummary(state,actor)};
   if(['clone','substitution'].includes(sourceAction.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='clone'?'One decoy; 50/50 diversion':substitutionLabel(actor)};
   if(sourceAction.effect==='rinse')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Removes Burn; Wet (3 turns), next Lightning +20%'}:null;
   if(['buff','wake','release'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sourceAction.effect==='release'?releaseChance(actor,target):100,supportLabel:sourceAction.effect==='buff'?CONDITIONS[sourceAction.buff.id].label:sourceAction.effect==='wake'?'Wake from Sleep':'Release one illusion'}:null;
   if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
   if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return target.side===actor.side?{action:displayAction(actor,sourceAction),target,healing:Math.min(poisonHealing(target,sourceAction.basePower),target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
+  const intendedTarget=target;target=disguiseRedirect(state.combatants,actor,target,sourceAction);
   const action = displayAction(actor, sourceAction);
   const [minDamage, maxDamage] = previewDamageRange(state, actor, target, sourceAction);
   const chance = debuffChance(actor, target, sourceAction);
@@ -369,7 +373,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     supportLabel:isBeginnerIllusion(sourceAction)?`${sourceAction.debuff.label}; no damage`:null,
     debuffChance: chance,
     debuffLabel: chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
-    defenseLabel:academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
+    defenseLabel:(target!==intendedTarget?`Disguise redirects this attack to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
     interactionLabel:isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null,
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
@@ -412,11 +416,12 @@ function itemTargetValid(actor, target, item) {
 export function getItemPreview(state, actorId, itemId, targetId) {
   if (!state) return null;
   const actor = state.combatants.find(c => c.id === actorId);
-  const target = state.combatants.find(c => c.id === targetId);
+  let target = state.combatants.find(c => c.id === targetId);
   const item = itemById(itemId);
   const quantity = state.inventory?.[itemId] || 0;
   if (!itemTargetValid(actor, target, item) || quantity <= 0) return null;
 
+  const intendedTarget=target;if(item.effect==='damage')target=disguiseRedirect(state.combatants,actor,target,item);
   let amount = item.amount || 0;
   let effectLabel = item.description;
   if (item.effect === 'heal') {
@@ -434,6 +439,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
     effectLabel = `${amount} explosive damage on a real hit after prepared defense. ${academyDefenseSummary(target)}`;
   }
 
+  if(target!==intendedTarget)effectLabel+=` Disguise redirects this attack to ${target.name}.`;
   return { actor, target, item, quantity, amount, hitChance: (item.accuracy ?? 100)-(item.effect==='damage'?accuracyPenalty(actor,target,item):0), effectLabel };
 }
 
@@ -531,11 +537,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const target = action.targetType === 'self' ? null : action.targetType==='ally'?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(['cure','wake','release','buff','rinse'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
 
   const nextCombatants = cloneCombatants(state);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
-  const nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
+  let nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
   let nextElementReads = state.elementReads || {};
   const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory;
@@ -550,7 +557,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
 
-  if(action.effect==='rinse'){Object.assign(nextTarget,applyCondition(cureCondition(nextTarget,'burn'),'wet','water'));logs.push(`${nextActor.name} uses Rinsing Stream on ${nextTarget.name}: Burn removed; Wet for three recipient turns. The next Lightning hit deals 20% more damage and consumes Wet.`);
+  if(action.effect!=='transformation')nextActor.disguise=null;
+  if(action.effect==='transformation'){const prepared=prepareDisguise(state,actor,action.disguiseChoice||disguiseChoice(state,actor));nextActor.disguise=prepared.prepared;const observer=nextCombatants.find(a=>a.id===prepared.observer.id);observer.disguiseRecognition={...observer.disguiseRecognition,[prepared.key]:Math.min(3,Number(observer.disguiseRecognition?.[prepared.key]||0)+1)};logs.push(`${nextActor.name} takes ${prepared.model.name}'s appearance. ${prepared.observer.name} ${prepared.fooled?'is fooled':'recognizes the disguise'}. ${prepared.mode==='ally'?'The disguised caster risks taking the model ally’s next direct hit.':'The fooled observer hesitates when attacking the caster.'}`);
+  } else if(action.effect==='rinse'){Object.assign(nextTarget,applyCondition(cureCondition(nextTarget,'burn'),'wet','water'));logs.push(`${nextActor.name} uses Rinsing Stream on ${nextTarget.name}: Burn removed; Wet for three recipient turns. The next Lightning hit deals 20% more damage and consumes Wet.`);
   } else if(action.effect==='buff'){const recipient=nextTarget||nextActor;Object.assign(recipient,applyCondition(recipient,action.buff.id,'support',action.buff));logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}.`);
   } else if(action.effect==='wake'){Object.assign(nextTarget,removeCondition(nextTarget,'sleep',true));logs.push(`${nextActor.name} wakes ${nextTarget.name}.`);
   } else if(action.effect==='release'){const chance=releaseChance(nextActor,nextTarget);if(Math.random()*100<chance){const id=releasableIllusions(nextTarget)[0];Object.assign(nextTarget,removeCondition(nextTarget,id,true));logs.push(`${nextActor.name} uses Genjutsu Release and removes ${CONDITIONS[id].label}.`);}else logs.push(`${nextActor.name}'s Genjutsu Release does not break the illusion.`);
@@ -559,7 +568,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
     // handled above
   } else {
+    const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
     const chance = accuracyFor(nextActor, nextTarget, action);
+    consumeDisguise(nextTarget,nextActor,action);
     nextActor.herbalIrritant = false;
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if(nextActor.conditions?.['accuracy-up']?.projectileOnly&&action.formula==='weapon'&&action.tags?.includes('Ranged'))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
@@ -643,10 +654,11 @@ function resolveItem(state, actorId, itemId, targetId) {
 
   const nextCombatants = cloneCombatants(state);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
-  const nextTarget = nextCombatants.find(c => c.id === target.id);
+  let nextTarget = nextCombatants.find(c => c.id === target.id);
   const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
   const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];
 
+  nextActor.disguise=null;
   if (item.effect === 'heal') {
     const restored = Math.min(poisonHealing(nextTarget,item.amount), Math.max(0, nextTarget.maxHp - nextTarget.hp));
     nextTarget.hp = clamp(nextTarget.hp + restored, 0, nextTarget.maxHp);
@@ -668,7 +680,9 @@ function resolveItem(state, actorId, itemId, targetId) {
     nextTarget.guarding = true;
     logs.push(`${nextTarget.name} disappears into cover; the next clean hit will be partially absorbed.`);
   } else if (item.effect === 'damage') {
+    const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,item);if(nextTarget!==intended)logs.push(`The disguise draws the item attack onto ${nextTarget.name}.`);
     const itemChance=(item.accuracy??100)-accuracyPenalty(nextActor,nextTarget,item);
+    consumeDisguise(nextTarget,nextActor,item);
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,item));nextActor.herbalIrritant=false;
     const diversion=divertToClone(nextTarget,item);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
     const hit = !diversion.diverted && Math.random() * 100 < itemChance;

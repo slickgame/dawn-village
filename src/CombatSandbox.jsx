@@ -1,3 +1,4 @@
+import {disguiseChoice,disguiseOptions,chooseTransformation,disguiseSummary} from './transformation.js';
 import {substitutionChoice,substitutionLabel,chooseSubstitution,academyDefenseSummary} from './academyDefenses.js';
 import './academy-defenses.css';
 import {upgradeCombatRules} from './combatRulesMigration.js';
@@ -132,7 +133,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
             {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
-            {actor.cloneDecoy&&<span title="One nonphysical clone; direct attacks divert 50/50">Clone</span>}{actor.substitutionPrepared&&<span title={academyDefenseSummary(actor)}>Substitution</span>}{actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.remaining} target turns remaining`} aria-label={`${s.label}: ${s.remaining} target turns remaining`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.remaining}</span>)}
+            {actor.disguise&&<span title={`Observer: ${actor.disguise.observerName}`}>Disguise: {actor.disguise.modelName}</span>}{actor.cloneDecoy&&<span title="One nonphysical clone; direct attacks divert 50/50">Clone</span>}{actor.substitutionPrepared&&<span title={academyDefenseSummary(actor)}>Substitution</span>}{actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.remaining} target turns remaining`} aria-label={`${s.label}: ${s.remaining} target turns remaining`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.remaining}</span>)}
             {conditionRows(actor).length>2&&<span title={conditionRows(actor).map(s=>`${s.label}: ${s.remaining}`).join(', ')}>+{conditionRows(actor).length-2} effects</span>}
             {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
             {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
@@ -745,6 +746,12 @@ export default function CombatSandbox({
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu==='Fight'&&selectedAction?.id==='transformation'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
+                <legend>Transformation disguise</legend>
+                <label>Appearance<select aria-label="Disguise appearance" value={disguiseChoice(battle,current).modelId||''} onChange={e=>setBattle(s=>chooseTransformation(s,current.id,{modelId:e.target.value}))}>{disguiseOptions(battle,current).models.map(a=><option key={a.id} value={a.id}>{a.name} ({a.side===current.side?'ally diversion':'enemy disguise'})</option>)}</select></label>
+                <label>Observer<select aria-label="Disguise observer" value={disguiseChoice(battle,current).observerId||''} onChange={e=>setBattle(s=>chooseTransformation(s,current.id,{observerId:e.target.value}))}>{disguiseOptions(battle,current).observers.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+                <p>{disguiseSummary(battle,current)}</p>
+              </fieldset>}
               {menu==='Fight'&&selectedAction?.id==='substitution'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
                 <legend>Substitution trigger</legend>
                 <label>Activate on<select aria-label="Substitution activation" value={substitutionChoice(current.substitutionChoice).mode} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,mode:e.target.value}))}>

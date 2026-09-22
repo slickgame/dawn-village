@@ -1,5 +1,8 @@
 # Dawn Village continuation handoff
 
+Latest: [Transformation combat disguises](transformation-v52.md). Enemy appearance can make one observer hesitate; ally appearance risks redirecting their attack onto the caster. Migration 52 preserves known techniques and resources. Previous v51 full workflow is green. Next: actual two-target Shuriken Fan, Nao herb learning, then phone battlefield layout.
+
+
 Latest: [beginner Genjutsu review](beginner-genjutsu-v51.md), including no-damage previews, caster-specific observer targeting and explicit resistance/Release information. Keep original-art desktop/tablet/phone validation.
 
 Latest: [Academy defense review](academy-defenses-v50.md). Inspect actual original-art decoy rendering and Substitution selectors at desktop/tablet/phone sizes. Earlier captures remain historical.

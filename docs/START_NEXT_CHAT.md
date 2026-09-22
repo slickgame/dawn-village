@@ -1,5 +1,8 @@
 # Continue Dawn Village
 
+Latest: [Transformation combat disguises](transformation-v52.md). Enemy appearance can make one observer hesitate; ally appearance risks redirecting their attack onto the caster. Migration 52 preserves known techniques and resources. Previous v51 full workflow is green. Next: actual two-target Shuriken Fan, Nao herb learning, then phone battlefield layout.
+
+
 Repository: `slickgame/dawn-village`
 Branch: `feature/mission-routes-v33`
 Draft PR: [#38](https://github.com/slickgame/dawn-village/pull/38). Keep draft and unmerged. Start from its latest head.

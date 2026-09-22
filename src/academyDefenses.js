@@ -18,8 +18,8 @@ export function prepareClone(actor){return {...actor,cloneDecoy:{expiresAt:Numbe
 export function prepareSubstitution(actor){return {...actor,substitutionPrepared:{...substitutionChoice(actor.substitutionChoice),expiresAt:Number(actor.conditionTurn||0)+1}};}
 export function expireAcademyPreparations(actor){
  const turn=Number(actor.conditionTurn||0);
- if(!actor.cloneDecoy&&!actor.substitutionPrepared)return actor;
- return {...actor,cloneDecoy:actor.cloneDecoy&&turn<actor.cloneDecoy.expiresAt?actor.cloneDecoy:null,substitutionPrepared:actor.substitutionPrepared&&turn<actor.substitutionPrepared.expiresAt?actor.substitutionPrepared:null};
+ if(!actor.cloneDecoy&&!actor.substitutionPrepared&&!actor.disguise)return actor;
+ return {...actor,disguise:actor.disguise&&turn<actor.disguise.expiresAt?actor.disguise:null,cloneDecoy:actor.cloneDecoy&&turn<actor.cloneDecoy.expiresAt?actor.cloneDecoy:null,substitutionPrepared:actor.substitutionPrepared&&turn<actor.substitutionPrepared.expiresAt?actor.substitutionPrepared:null};
 }
 export const isAreaAttack=action=>action?.area===true||action?.tags?.includes('AoE');
 // One call per target for an entire attack sequence, before accuracy.

@@ -257,10 +257,10 @@ export const TECHNIQUE_LIBRARY = {
     description: 'Create one nonphysical decoy. A direct single-target attack has a 50/50 chance to eliminate it instead of hitting you. Area attacks still reach you. Expires at the start of your third subsequent turn; no independent attack.'
   }),
   'Transformation': action({
-    id: 'transformation', label: 'Transformation', category: 'Special', cost: 4,
-    targetType: 'self', formula: 'support', pose: 'ninjutsu', combatUsable: false, rank: 'E',
+    id: 'transformation', label: 'Transformation', category: 'Special', cost: 4, cooldown: 2,
+    targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'transformation', rank: 'E',
     tags: ['Academy', 'Ninjutsu', 'Utility'],
-    description: 'An Academy transformation technique. Its mission and infiltration uses are not implemented in combat yet.'
+    description: 'Choose a visible enemy or squadmate and one enemy observer. Enemy disguise can reduce their next attack accuracy against you; ally disguise can draw their next direct attack on that squadmate onto you. No copied powers. Recognition improves with repeated exposure. Ends next own turn, on damage or when acting.'
   }),
   'Substitution': action({
     id: 'substitution', label: 'Substitution', category: 'Special', cost: 8, cooldown: 2,
