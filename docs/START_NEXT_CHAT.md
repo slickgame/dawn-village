@@ -11,11 +11,11 @@ Read `docs/CONTINUE_VISUAL_REVIEW.md`, `docs/treasure-art-and-fundamentals-revie
 
 ## Latest Genjutsu revision
 
-Read [beginner Genjutsu](beginner-genjutsu-v51.md). False Sound, Distracting Image and Minor Veil now have no-damage roles, resistance/counterplay and connected learning. Minor Veil targets one enemy observer rather than granting self Guard. Migration 51 preserves already-paid legacy casts. Current-source validation belongs in that review. Next: contextual Transformation, real two-target Shuriken Fan, then Nao herb learning.
+Read [beginner Genjutsu](beginner-genjutsu-v51.md). False Sound, Distracting Image and Minor Veil now have no-damage roles, resistance/counterplay and connected learning. Minor Veil targets one enemy observer rather than granting self Guard. Migration 51 preserves already-paid legacy casts. Current-source validation belongs in that review. Transformation is implemented in v52. Next: real two-target Shuriken Fan, then Nao herb learning.
 
 ## Latest Academy defense pass
 
-Read [Academy defenses](academy-defenses-v50.md): actual Clone diversion and configurable Substitution, with start-of-own-turn expiry, saved settings, original-art decoy display and paid casting. Combat migration 50 preserves old resources and already-paid legacy Guard. Source 78844b16380b8fb675505a7dc54a207172c341ae passes 134 CI tests, build and Academy desktop/tablet/phone checks in run 35772035649; the full workflow has since completed successfully. Evidence and Drive link are in that review. The prior v49 full run 35769498710 is green. Genjutsu identity is now implemented in v51. Next: contextual Transformation, then real multi-target Shuriken Fan and Nao learning.
+Read [Academy defenses](academy-defenses-v50.md): actual Clone diversion and configurable Substitution, with start-of-own-turn expiry, saved settings, original-art decoy display and paid casting. Combat migration 50 preserves old resources and already-paid legacy Guard. Source 78844b16380b8fb675505a7dc54a207172c341ae passes 134 CI tests, build and Academy desktop/tablet/phone checks in run 35772035649; the full workflow has since completed successfully. Evidence and Drive link are in that review. The prior v49 full run 35769498710 is green. Genjutsu identity is now implemented in v51. Transformation is implemented in v52; continue with real multi-target Shuriken Fan and Nao learning.
 
 ## Latest beginner batch
 

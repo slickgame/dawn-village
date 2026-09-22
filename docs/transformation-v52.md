@@ -17,7 +17,7 @@ Queued casts keep their committed appearance/observer choices. If either is no l
 
 ## Validation
 
-149 canonical local gameplay tests pass, including seven focused disguise tests: free persistent settings, cast cost and exposure, recognition failure, observer/area limits, real ally diversion before Clone/Substitution, damage/expiry and save migration. Current source build and original-art desktop/tablet/phone evidence follow after CI. The preceding v51 full workflow 35775095357 completed successfully.
+149 canonical local gameplay tests pass, including seven focused disguise tests: free persistent settings, cast cost and exposure, recognition failure, observer/area limits, real ally diversion before Clone/Substitution, damage/expiry and save migration. Current source passes all 149 CI tests, loot calibration, production build and Transformation browser checks at 1440/768/390. Wider current-source Genjutsu/Academy/mission browser stages are still running at this handoff. The preceding v51 full workflow 35775095357 completed successfully.
 
 ## Next
 
@@ -26,3 +26,15 @@ Queued casts keep their committed appearance/observer choices. If either is no l
 3. Dedicated phone battlefield layout pass and multi-mission human balance playtesting.
 
 Keep PR #38 draft and unmerged. Preserve existing supplies, persistence, art and simple training menus.
+
+Source: `1066e2d0db13943f4f5afc808d6c5a4bb32247b1`. [Current CI run](https://github.com/slickgame/dawn-village/actions/runs/35783130082). [Drive copy](https://drive.google.com/file/d/1IOLx_J4qk4mPnTDM75-ucgEJPv7I_TQk/view).
+
+The first browser attempt used the wrong discipline tab. The corrected test selects Special, the existing Academy category; no gameplay change was needed for that correction.
+
+The corrected browser stage passed on 7b1681d3. A follow-up adds focused settings captures because full-page phone screenshots initially showed the battlefield above the internal command scroll. Gameplay code is unchanged by the capture follow-up.
+
+## Actual-game visual review
+
+Reviewed [desktop battle](visual-review-v52/ally-disguise-1440.webp), [tablet](visual-review-v52/enemy-disguise-768.webp), [phone battle](visual-review-v52/ally-disguise-390.webp), [desktop selectors](visual-review-v52/ally-settings-1440.webp), [phone ally diversion](visual-review-v52/ally-settings-390.webp) and [phone enemy disguise](visual-review-v52/enemy-settings-390.webp). [Checks](visual-review-v52/checks.json) pass with no page/resource errors. Current-source artifact: 10719540634.
+
+Actual selector captures show the appearance and observer names, recognition chance, who risks receiving damage, area bypass and expiry. Both dropdowns and their text fit the phone width; the command panel scrolls and confirmation remains reachable. The navy/cream/gold treatment follows the approved [participant-picker reference](https://drive.google.com/file/d/1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6/view), which is a style reference rather than approval of the combat layout. The battlefield remains crowded on phones. These are actual-game controls with original art; no claim of complete combat visual polish or appearance-swapping sprite animation.

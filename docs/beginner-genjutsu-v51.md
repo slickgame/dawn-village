@@ -26,7 +26,7 @@ Migration 51 updates these three definitions, including original cost, power and
 
 All 142 canonical gameplay tests pass locally, including eight focused Genjutsu checks. They cover no damage/Guard consumption, distinct conditions, repeat resistance, higher-stat resistance, caster-specific penalties, strongest-only stacking, miss consumption, Release versus medical cures, physical follow-up, legacy paid casts and gradual learning. Existing inventory/persistence, Academy, status, mission and balance checks are included.
 
-New original-art browser review exercises all three previews and Release at 1440/768/390. It checks resistance disclosure, enemy observer targeting, details, confirmation reachability and unchanged exposure/conditions/gauge after browsing and reload. The source build, all 142 CI tests, loot calibration and this browser stage pass at the source/run below. The wider Academy/combat/mission browser stages are still running at this handoff; this is not a claim of full current-workflow completion. The previous v50 full workflow is green.
+New original-art browser review exercises all three previews and Release at 1440/768/390. It checks resistance disclosure, enemy observer targeting, details, confirmation reachability and unchanged exposure/conditions/gauge after browsing and reload. The source build, all 142 CI tests, loot calibration and this browser stage pass at the source/run below. The full workflow has since completed successfully, including all later Academy/combat/mission browser stages. The previous v50 full workflow is green.
 
 ## Next
 
