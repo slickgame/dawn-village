@@ -30,3 +30,5 @@ docs/visual-review-v44/*.webp -filter -diff -merge -text
 docs/visual-review-v45/*.webp -filter -diff -merge -text
 
 docs/visual-review-v47/*.webp -filter -diff -merge -text
+
+docs/visual-review-v48/*.webp -filter -diff -merge -text

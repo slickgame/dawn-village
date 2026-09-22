@@ -64,4 +64,20 @@ Poison Dose is a real pack-slot material. The new once-only Safe weapon coatings
 
 ## Verification
 
-Focused new checks: `node --test scripts/test-status-expansion.mjs`. Existing combat, route, supply, loot, mission, training and persistence tests are also run. Actual-game browser review: `scripts/visual-review/check-status-expansion.mjs` at 1440/768/390, using original art and prepared checkpoint fixtures. Build and screenshots are verified by the branch workflow with LFS assets. Final run and captures will be recorded after review.
+Focused new checks: `node --test scripts/test-status-expansion.mjs`. Existing combat, route, supply, loot, mission, training and persistence tests are also run. Actual-game browser review: `scripts/visual-review/check-status-expansion.mjs` at 1440/768/390, using original art and prepared checkpoint fixtures. Build and screenshots are verified by the branch workflow with LFS assets. The source checkpoint is `f38fa3984b2ad834604615d16988ab2d445bbdec`, [workflow 35763428554](https://github.com/slickgame/dawn-village/actions/runs/35763428554). All 127 locally selected regression tests pass; all 115 tests in the canonical CI script set pass. Production build, focused gameplay and both combat browser scripts pass with original LFS art. The run passed lesson/elemental learning, live treasure, fundamental field practice, navigation/saved outcomes, shared practice and supply/chest design browser stages. It reached the existing 20-minute job deadline during Mission supply preparation; that stage was cancelled, and Carried supplies and loot decisions was skipped. This is not a complete green full-workflow result. The handoff commit increases the timeout to 35 minutes and starts a fresh full run. Final packing/carried browser completion remains pending; focused inventory/persistence tests pass, and the previous v47 full run remains historical evidence rather than a substitute for this source's unfinished stages.
+
+The first run found a browser-fixture double click: Wake Ally correctly executed when the already-held target was clicked again. The fixed check preserves preview instead of unintentionally committing; no gameplay behavior was weakened to pass it.
+
+### Actual-game visual review
+
+Compared to the approved navy/gold field-practice direction and previous combat pass: status information stays inside framed cards, gold confirms remain distinct, and the medical detail panel uses the established cream/gold type on navy. Desktop Wet damage context and the buff effect label are legible. Phone condition badges are compact (first two plus a count), and the cure detail dialog wraps with its Back action visible. No new art or character regeneration. Phone command sections still require normal vertical scrolling; the browser explicitly verifies that Confirm Action can be brought into view. The screenshots are real app fixtures, not concept renders; this is not approval of every legacy battle layout.
+
+- [Desktop specific cure](visual-review-v48/poison-purge-1440.webp)
+- [Desktop Wet/Lightning preview](visual-review-v48/wet-lightning-1440.webp)
+- [Desktop medical buff](visual-review-v48/buff-1440.webp)
+- [Tablet medical buff](visual-review-v48/buff-768.webp)
+- [Phone battlefield/status cards](visual-review-v48/poison-purge-390.webp)
+- [Phone cure details](visual-review-v48/cure-details-390.webp)
+- [Browser assertions](visual-review-v48/checks.json)
+
+Planning copy: [v48 status and curriculum](https://drive.google.com/file/d/1fJs33aV6yCMaUAplu8Ce66jxw2sGSXkd/view). The [reference catalogue](rookie-technique-reference-catalogue.md) contains proposed future additions; it does not claim those are playable.

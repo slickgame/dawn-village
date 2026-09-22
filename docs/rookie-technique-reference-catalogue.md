@@ -27,6 +27,10 @@ Each row below cites one or more source keys. Source summaries here identify wha
 | T | [Samurai vs. Science, episode 226](https://tv.apple.com/gb/episode/samurai-vs-science/umc.cmc.5xy2nmhuoc37cymul5sn0yz0h), anime; [secondary scene review](https://thegeekiary.com/boruto-naruto-next-generations-1x226-review-samurai-vs-science/103160) | Tsubaki/Denki: weapon timing and scabbard misdirection; equipment has limitations and can fail. No rookie suit that predicts everything. |
 | C | [The Qualities of a Captain, episode 113](https://www.crunchyroll.com/watch/GR0XK8J4Y/the-qualities-of-a-captain), anime | A mixed temporary team led by Shikadai provides a model for learnable cooperation beyond fixed family combinations. |
 | X | [The Samurai Exchange Student, episode 137](https://tv.apple.com/us/episode/the-samurai-exchange-student/umc.cmc.19wrunv2kbij69rm7k79ui72m), anime | Sumire moves into scientific tool work, changing Team 15. Useful for distinct specialist development paths. |
+| Q | [Official Boruto retrospective](https://naruto-official.com/en/news/01_1745), manga chapters 1–80 and early Two Blue Vortex | Practice, teamwork with Tento, exploiting tool weaknesses and later exceptional escalation. Rasengan/Karma/space-time abilities are exclusion examples, not D templates. |
+| U | [Official Sarada retrospective](https://naruto-official.com/en/news/01_1750), manga chapters 3, 40–43 | Distinguishing real objectives from fakes, acting to protect the team, and analyzing an enemy. Adapt observation and teamwork without granting Sharingan. |
+| Y | [Official Genjutsu or Reality?](https://naruto-official.com/en/anime/naruto1/list/01_430), Naruto anime | The team tests an apparently ruined village against evidence from insect movement. A model for readable inconsistencies and investigation, not reality alteration. |
+| I | [Official A Battle of Bugs!](https://naruto-official.com/en/anime/naruto1/list/01_374), Naruto anime | A fake handover protects a sought-after beetle while the team rescues an ally. Adapt bait and objectives; not stolen insect biology. |
 | B | [Official Boruto overview](https://naruto-official.com/en/anime/boruto); [Two Blue Vortex publication index](https://www.viz.com/shonenjump/chapters/boruto-two-blue-vortex) | New-generation context and ongoing sequel scope. The index does not establish any particular technique mechanic. |
 
 “Anime reference” labels the scene used, not a blanket judgment that its character can never appear in a manga or novel. Episode synopses do not prove full mechanics; H and T therefore explicitly include secondary scene-level accounts. Failed fan-wiki fetches and speculative forum power scaling were not used as rank evidence.
@@ -93,7 +97,7 @@ All contact moves face normal accuracy/defense and any contact counter. They can
 | --- | --- | --- | --- | --- |
 | 17. Anchored Step | S: precise chakra control | 4 / 2 | Remove self physical Off-Balance; one opportunity of resistance to physical Slow. No Ice immunity. | Climbing/chakra-control event. |
 | 18. False Departure | S, K: deceptive protection | 5 / 3 | Revision of Clone: one nonphysical decoy, 50/50 single-target diversion, dispels on being targeted; AoE still harms real body. | Existing Clone learning; needs actual decoy resolver. |
-| 19. Borrowed Uniform | K: exploit expectations | 4 / 2 | Transformation option: imitate a recently observed ordinary uniform to improve one infiltration check; scrutiny can expose it. | Existing mission Transformation; no stolen skills/stats. |
+| 19. Borrowed Uniform | K, I: exploit expectations | 4 / 2 | Transformation option: imitate a recently observed ordinary uniform to improve one infiltration check; scrutiny can expose it. | Existing mission Transformation; no stolen skills/stats. |
 | 20. Familiar Silhouette | K: misidentification | 5 / 3 | Transformation combat option: one resistant enemy hesitates, 30% Accuracy Down on its next attack against user. No body control. | Deception instruction; implement target-specific effects first. |
 | 21. Escape Anchor | S: prepared survival | 8 / 4 | Existing Substitution redesign: choose next hit, fatal hit, or hit over chosen HP percentage; one charge, four-turn expiry; consumes setup item/valid nearby prop. | Preparation lesson; trigger UI, AoE and multi-hit rules required. |
 | 22. Paper Skitter | A: expressive art learning | 4 / 2 | Make one small paper prop move; zero damage, 35% Accuracy Down as a distraction. No autonomous animal or remote vision. | Paper/tool chakra exercise; paper must be real material. |
@@ -123,7 +127,7 @@ Reference R supplies the plant-illusion family; K supplies sensory pattern-readi
 | # / move | Reference principle | Chakra / CD | Proposed effect and counter | Learning / disposition |
 | --- | --- | --- | --- | --- |
 | 34. Misplaced Footfall | K: misleading sensory timing | 4 / 2 | Sound cue; zero damage, 40% Accuracy Down on next attack. | False Sound redesign; audible target only. |
-| 35. False Reach | R: localized perception change | 5 / 2 | Sight; zero damage, 35% Defense Down for one target turn. Enemy misjudges distance. | Distracting Image redesign; preserves ally follow-up role. |
+| 35. False Reach | R, Y: localized perception change | 5 / 2 | Sight; zero damage, 35% Defense Down for one target turn. Enemy misjudges distance. | Distracting Image redesign; preserves ally follow-up role. |
 | 36. Swaying Floor | R, H: false terrain | 5 / 3 | Sight; zero damage, 35% illusion-sourced Off-Balance. Can interrupt casting through existing rules. | Basic Genjutsu lesson; medical balance cure cannot dispel it. |
 | 37. Heavy Sleeves | R: constrained illusory restraint | 5 / 2 | Sight; zero damage, 40% Damage Output Decrease for next attack. | Genjutsu instruction; no physical nerve injury. |
 | 38. Borrowed Shadow | R: hiding in perception | 5 / 3 | Minor Veil refinement: one opponent's next attack against user suffers Accuracy Down. | Existing Minor Veil; no global untargetability. |
@@ -139,7 +143,7 @@ Reference R supplies the plant-illusion family; K supplies sensory pattern-readi
 | 43. Steady Hands | S: precision support | 5 / 2 | Ally next projectile +10pp accuracy; no cure or healing. | Medical lesson; overlap with aim support means low priority. |
 | 44. Cooling Palm | S: specific treatment | 5 / 1 | Keep Burn Treatment's role; no automatic HP restoration or removal of Wet/Poison. | Already represented; naming refinement only. |
 | 45. Bitterleaf Flick | S, R: specialist/tool precision; Dawn herb encounter | 0 / 3 | Consume one authored bitterleaf packet; setup hit, 35% Poison. No medical expertise automatically granted by throwing a herb. | Nao/herb encounter insight → processing/handling lesson; no instant mutation power. |
-| 46. Call the Opening | K, C: visible team coordination | 0 / 3 | After Analyze, next ally attack on that enemy gains +10pp accuracy. Call expires after two target turns; not another full attack. | Sparring/escort captain lesson; ordinary tactic. |
+| 46. Call the Opening | K, C, U: visible team coordination | 0 / 3 | After Analyze, next ally attack on that enemy gains +10pp accuracy. Call expires after two target turns; not another full attack. | Sparring/escort captain lesson; ordinary tactic. |
 | 47. Route Recall | H: learn the terrain | 0 / encounter | After one scouting action, improve one later escape/route check. Limited memory aid, not universal photographic memory. | Mission map/scout event; no combat buff button. |
 | 48. Rallying Signal | C: cooperate under pressure | 0 / 3 | Remove one ally's ordinary Off-Balance by a clear warning and coordinated recovery; does not remove illusion or injury. | Paired practice; assess against medical cure's stronger coverage. |
 
@@ -150,6 +154,12 @@ Keep a small personal loadout even as the global catalogue grows. A fresh Genin 
 Use existing chains and select a branch before a long sequence becomes a grind. v48 currently learns the first eligible unlearned entry in a deterministic sequence. A later improvement should let the learner choose a reachable focus inside the existing lesson picker. Do not build a new training menu. A chosen focus must persist and must not erase already-earned progress.
 
 Raw attribute ceilings and diminishing D-mission growth remain separate from proficiency. Repeating an easy technique can improve reliability without making the user's body Jōnin-class. For every added move, document the actual unlock source, prerequisite, payment, miss behavior, cancellation behavior, save migration and enemy counter.
+
+## Additional scene conclusions
+
+Boruto teaching Tento and receiving his help against Shojoji [Q] supports a simple academy tool lesson becoming useful during a mission. A supervised throw should unlock a reliable situational action, not instantly award a signature finisher. Sarada separating fake objectives from the real one [U] suggests a future **Inspect Decoy** use of Analyze: an ordinary perception contest can expose one false target, without copying her ocular power. These are contextual uses of existing systems rather than additional catalogue entries.
+
+Naruto's anime investigation in **Genjutsu or Reality?** [Y] suggests counterplay that players can understand: environmental contradictions, a teammate's warning, and an explicit Release attempt. It does not justify a D illusion literally changing terrain or causing physical freeze. The fake handover in **A Battle of Bugs!** [I] gives Transformation/props a mission use with an observable success condition and a risk of exposure. Keep these anime-origin scene references distinct from manga evidence.
 
 ## Recommended next playable batch
 
