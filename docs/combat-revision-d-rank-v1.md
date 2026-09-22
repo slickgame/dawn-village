@@ -1,6 +1,6 @@
 # D-rank combat revision: decisions and expanded starter pool
 
-Status: design specification, 2026-09-22. User directions below are accepted requirements; all newly supplied values, candidate names and detailed implementation choices are WORKING proposals. This document does not claim these mechanics or new moves are already implemented. Keep PR #38 draft and unmerged. Preserve inventory, learning, character history and existing known techniques.
+Status: design specification, 2026-09-22, revised status/medicine decisions. User directions below are accepted requirements; all newly supplied values, candidate names and detailed implementation choices are WORKING proposals. This document does not claim these mechanics or new moves are already implemented. Keep PR #38 draft and unmerged. Preserve inventory, learning, character history and existing known techniques.
 
 ## Sources and precedence
 
@@ -40,24 +40,24 @@ Weapons should beat plain punches/kicks in direct injury potential, with ammunit
 
 Ordinary Shuriken Fan, Crosscut and Staff Sweep should also use 0 chakra unless their description explicitly includes chakra enhancement. Working CDs: Fan 2, Crosscut 2, Staff Sweep 2. Fan spends three shuriken; Crosscut can use two contacts with one shared total power budget and one opening bonus, not double full damage. Staff Sweep gains Off-Balance utility. Keep basic weapon attacks available at CD 0; consider CD 1 for Kunai Feint and Senbon Pin.
 
-## 2. Status vocabulary and timing
+## 2. Revised status vocabulary and timing
 
-Currently Off-Balance and Disrupted are identical weakening labels. Retire the vague player-facing Disrupted label. Use an explicit effect name instead of maintaining synonyms for the same mechanic.
+Updated by user direction: Off-Balance can interrupt casting; Shaken is removed and replaced with Defense Down; Slow reduces turn-meter speed; Weakened is renamed Damage Output Decrease; Burn and Paralysis last FOUR target turns. These changes supersede the previous two-turn Burn, one-check Paralysis and recovery-only Slow proposals.
 
-| Status | Working mechanical definition | Duration / counters |
+| Status | Revised definition | Working tuning / expiry |
 | --- | --- | --- |
-| Off-Balance | Opening: next landed direct physical/weapon attack receives +15% damage; specialized follow-ups use their stated bonus instead, never stack both. | Consumed by that attack or expires after target's next action. No automatic paralysis, damage debuff or turn loss. |
-| Weakened | -15% outgoing direct attack damage. Intimidated is flavor/source text, not another stacking status. | One completed damaging action, or two own action opportunities. Does not reduce fixed healing or consumable effects. |
-| Slow | +15% action recovery time after target's next action. | One action; no removal of earned turn-gauge progress or perpetual rescheduling. |
-| Accuracy Down | -15 percentage points to the next offensive hit check. | One offensive action, maximum two own turns. A group version is weaker. |
-| Shaken | +15 percentage points execution-failure chance for the next cast; total extra failure from this status capped at 15. | One cast, maximum two own turns. Does not affect basic punches/throws. |
-| Burn | At end of each of next two target turns, damage = min(6, max(1, ceil(2% target max HP))). | No intensity stacking; reapplication refreshes only. Appropriate water treatment or Wound Closure removes it. Ordinary Burn damages HP, not permanent injury directly. |
-| Paralysis | On next own action opportunity, 25% chance of losing that action; otherwise act normally. Consume the status after this single check. | Electrical/nerve counterplay, cure and resistance; after a paralysis check, immune to reapplication until completing one normal action. No chain-lock. |
-| Confused | On the next basic offensive action, 25% chance to redirect a basic strike to a valid ally of the attacker; otherwise act as ordered. | One check; expires after next action even if that action is not eligible. No forced expensive/AoE/medical/summon cast. If no valid ally exists, no redirection. Preview possible friendly-fire risk. |
+| Off-Balance | Physical opening and a chance to interrupt a jutsu CURRENTLY being cast when the status is applied. Does not add failure chance to a future cast. | Next physical follow-up +15% damage, consumed or expires after next target turn; 40% interrupt contest after successful application to a casting target, modified by cast stability. Only one interruption resolution, never double-roll the generic damage-interrupt system as well. |
+| Defense Down | Increases incoming direct attack damage, separately from a footing/casting interruption. | Working +15% incoming direct damage for two target turns. Does not remove Guard or affect fixed Burn ticks. Off-Balance and Defense Down use the stronger applicable vulnerability rather than multiplying together. |
+| Slow | Reduces the speed at which the character's turn meter fills. | Working -20% fill speed for two target turns. Preserve already-earned meter progress; no extra recovery penalty. Recompute scheduled next turn using remaining distance, not the full meter. |
+| Damage Output Decrease | Reduces outgoing direct attack damage. | Working -15% for two target turns; no effect on healing or fixed consumable/Burn damage. Intimidated may remain source flavor, not another stacking condition. |
+| Accuracy Down | Reduces offensive hit chance. | Working -15 percentage points for two target turns; group applications may use -10. |
+| Paralysis | Persists for FOUR target action opportunities; at each, chance to lose that action. | Working 25% skip check at each opportunity. No two consecutive forced skips: after a skipped turn, the next opportunity cannot be skipped by Paralysis. Duration still decreases on skipped/protected turns. Reapplication does not extend an active instance; after expiry/cure allow one normal action before another application. |
+| Burn | Damage over FOUR target turns. | Working per tick min(6, max(1, ceil(2% target max HP))). Tick at target-turn end, including paralysis-lost turns. No intensity stacking; reapplication refreshes to four remaining turns, never adds durations. Water treatment or specific Burn cure removes it. |
+| Confused | Chance of a basic offensive action selecting a valid ally of the attacker. | Keep prior limited one-check 25% redirection proposal; no forced expensive/AoE/healing cast. A separate Genjutsu effect, not Paralysis or Accuracy Down. |
 
-For this beginner pass, do not add a separate Stun status synonymous with Paralysis. Reserve guaranteed action loss for later authored, higher-cost techniques with resistance/recovery rules. Distinguish ordinary cast interruption caused by taking a hit from Shaken's failure chance and Paralysis's action check. No percentage is guaranteed merely because a hit landed: attacks with secondary effects roll application, then the status follows the definition above.
+A target turn means that character's own action opportunity, not a global round or another combatant's move. Application does not immediately consume a turn. Meter speed recovery after Slow expiry preserves progress. Burn and Paralysis counters persist through reload; animations and browsing never tick them. Slow may make a four-turn status last longer in timeline time, so do not also extend its turn count. Same-family buffs/debuffs do not stack strength indefinitely.
 
-Use explicit apply/expiry events stored in the save. A newly applied end-turn status does not tick immediately during its application action. Duplicate same-status applications do not multiply strength or stack durations without limit. Bosses show specific resistance or immunity, not hidden exemptions; e.g. anatomical moves fail against unsupported anatomy. D-rank control should create openings rather than remove multiple turns.
+Curing Off-Balance removes a remaining opening but cannot undo an already interrupted cast. Curing Defense Down restores normal protection; it does not grant a new barrier. Paralysis recovery protection is a proposed anti-lock rule, not a reduction to the user's four-turn duration. Burn at these working values totals up to 8% max HP over four turns before the per-tick cap, not the previous two-turn total. No separate synonymous Stun status in the beginner pass.
 
 ## 3. Contact, ranged and area attacks
 
@@ -126,9 +126,9 @@ Existing moves retain identity and learned ownership. These are proposed per-mov
 | Water | Jet: accurate low damage; Bullet: greater impact with 25% Off-Balance. Flowing Guard: one allied deflection against a projectile/fire hit, limited barrier strength; no chakra refund. | Dousing Splash: cost 4/CD 1, remove Burn from one ally without healing. Shallow Surge: cost 8/CD 2, tiny damage to two grounded targets, 20% Slow each; no effect on airborne targets. |
 | Wind | Focused Gust: low damage plus Off-Balance; Cutter: cutting damage rather than copied footing status. Gale Step: one stronger evasive move, no teleportation. | Dust Gust: cost 6/CD 2, two-target Accuracy Down 10 points, 30% each; requires loose dust/debris. Guiding Breeze: cost 4/CD 2, one ally's next physical projectile gets +10 hit chance; no elemental conversion or damage doubling. |
 | Earth | Stone Spear: grounded piercing damage. Brace: modest self barrier. Guard: stronger barrier usable on one ally; no chakra refund. | Stone Shot (NIN-310): cost 5/CD 0, low-power simple projectile; cheaper than Spear. Uneven Ground: cost 6/CD 2, no damage, 35% Slow against one grounded foe; deliberately weaker than planned C-rank Ground Snare. |
-| Lightning | Static Touch: low contact damage, 35% Paralysis application. Spark Needle: low ranged damage, 20% Paralysis application. Flash Step: brief movement/evasion, no armor or teleportation. | Static Field: cost 8/CD 3, two-target tiny damage, 15% Paralysis application each; preview affected area and any ally exposure. Conductive Tap: cost 5/CD 2, low contact damage, 35% Shaken application; affects casting reliability, not permanent nerve injury. |
+| Lightning | Static Touch: low contact damage, 35% Paralysis application. Spark Needle: low ranged damage, 20% Paralysis application. Flash Step: brief movement/evasion, no armor or teleportation. | Static Field: cost 8/CD 3, two-target tiny damage, 15% Paralysis application each; preview affected area and any ally exposure. Conductive Tap: cost 5/CD 2, low contact damage, 35% Off-Balance application with the shared current-cast interruption check; no permanent nerve injury. |
 
-Application chance is separate from Paralysis's subsequent 25% skip check: e.g. 35% application gives only an 8.75% base combined skip probability before resistance and attack accuracy. Show both stages clearly, or use qualitative language with detailed tooltips. Do not label 35% application as 35% guaranteed action loss.
+Application chance is separate from each of Paralysis's four subsequent action checks. For example, 35% application followed by a 25% first-turn skip check gives 8.75% base chance of losing that first turn before accuracy/resistance, but later turns still carry risk. Do not quote 8.75% as the total four-turn risk. Show remaining turns and anti-consecutive-skip protection clearly.
 
 Rank reconciliation: the Drive database has some C-rank versions (including Flowing Guard) while the current game assigns D. This pass proposes deliberately limited D-rank behavior for current known moves; do not silently import advanced area/duration effects or relabel existing saves. Advanced variants need explicit later definitions and database reconciliation.
 
@@ -144,23 +144,38 @@ Remove routine HP damage from simple sensory feints unless the technique explici
 | Distant Voice (GEN-012) | 7 / 2 | Up to two observers; 30% Accuracy Down application each at 10-point magnitude. Distinct group variant of False Sound. |
 | Phantom Double (GEN-011) | 6 / 2 | One failed-resistance observer may waste their next direct attack on a private false target. No clone visible to unaffected observers; no physical damage; expires after one observer action. |
 | False Ally (new working candidate) | 8 / 3 | 40% Confused application to one enemy, then the status's one 25% redirect check. Basic attacks only. No guaranteed enemy friendly fire. |
-| Broken Sequence (new working candidate) | 6 / 2 | 45% Shaken application. No damage; unreliable jutsu execution rather than physical paralysis. |
+| False Guard (new working candidate, replaces Broken Sequence) | 6 / 2 | 45% Defense Down application for two target turns. The illusion makes the opponent defend the wrong line; no direct damage or separate Shaken status. |
 | Ally Release (GEN-017) | 5 / 1 | Contest to remove one identified Genjutsu from a conscious ally. A qualified user's self-release is an alternate target mode, not a separate learned move. Does not cure Burn or physical paralysis. |
 
 Resistance uses target Resolve/Perception versus caster Control/Genjutsu proficiency. Repeat exposure increases resistance for that illusion during the encounter. Different accuracy penalties use strongest only. Illusions should not produce invisible permanent penalties. Release, taking appropriate disruptive damage where specified, and limited expiry provide counterplay. Enemy AI obeys the same applicable targeting, resistance, duration and resource rules.
 
-## 8. Medical D-rank expansion
+## 8. Simplified medical D-rank cures and buffs
 
-Keep Healing Palm at 10 chakra, up to 20 HP, conscious ally, no revival or permanent injury cure. Add/support existing planning entries first.
+User prefers direct treatment over diagnostic/stabilization layers. Remove Chakra Diagnostic and Field Stabilization from this proposed starter pool; this does not delete underlying injury/rescue systems. Healing Palm remains up to 20 HP for 10 chakra on a conscious ally. Numbing Touch remains a low-damage contact move with a chance of Slow and anatomy prerequisites; no permanent nerve injury.
 
-| Move | Source | Chakra / CD | Working effect |
-| --- | --- | --- | --- |
-| Chakra Diagnostic | MED-010 | 3 / 1 | Identify one ally's current treatable status and improve the next medical treatment's status-removal reliability; no HP recovery and no hidden full-stat reveal. |
-| Wound Closure | MED-011 | 5 / 2 | Restore up to 8 HP and remove one minor Bleeding or Burn status. Does not heal severe trauma. Bleeding must have its own implemented definition before being offered as a target condition. |
-| Field Stabilization | MED-001 | 5 / 2 | Pause worsening of an existing unstable injury under the injury resolver. Does not restore consciousness, grant a turn, reverse confirmed death or pretend 0 HP always means death. Gate until an actual unstable state exists. |
-| Numbing Touch | New working candidate | 6 / 2 | Precise contact; very low damage, 35% Slow application on a supported humanoid target. Temporary impairment, not permanent ankle nerve destruction. Requires anatomy study plus medical foundations. |
+D-rank status treatment cures ONE named condition on ONE target. It does not grant percentage healing or cleanse every condition. Working names, costs 4-6 chakra and CD 1 remain provisional. Selection is disabled when its named status is absent; preview the actual effect. Not every recruit knows every cure.
 
-One offensive D-rank medical candidate is sufficient initially; Nao's more advanced palm can be the next branch. Do not hand recent graduates advanced Chakra Scalpel or guaranteed limb paralysis. Ordinary first-aid kits remain useful: jutsu costs actions/chakra, medical access is qualified, and neither path automatically cures lasting injuries.
+| Proposed D-rank technique | Specific treatment |
+| --- | --- |
+| Steadying Touch | Remove Off-Balance; cannot restore an already interrupted cast. |
+| Guard Recovery | Remove Defense Down; restore baseline defense, no new shield. |
+| Mobility Recovery | Remove Slow; restore ordinary turn-meter fill speed without granting meter progress or an immediate action. |
+| Strength Recovery | Remove Damage Output Decrease; no offensive boost beyond baseline. |
+| Clear Sight | Remove physical Accuracy Down such as dust/herbal irritation. Illusion-caused accuracy loss requires Release. |
+| Nerve Release | Remove Paralysis. No revival or permanent nerve repair. |
+| Burn Treatment | Remove Burn; no HP restoration at D rank. Appropriate Water cleansing remains an alternative. |
+
+Conditions store their source family (physical/chakra/illusion) without creating extra visible duplicate status names. Medical techniques handle treatable bodily/chakra conditions; Ally Release handles identified Genjutsu, including Confusion and illusion-origin accuracy/defense effects. Avoid pretending eye treatment removes a mental illusion. One cure per core medical status; one separate existing Genjutsu release route for illusions. Keep this distinction in simple eligibility text rather than another diagnosis menu.
+
+Wound Closure becomes a later upgrade candidate, not a D-rank heal-and-multiple-status-cleanse exception. Suggested C-rank upgrade: one specific cure plus 10% target max HP recovery; e.g. Restorative Burn Treatment. Keep severe injury and death rules separate from combat HP/status cures.
+
+Suggested C-rank Broad Treatment: remove ONE selected eligible bodily/chakra status from one conscious ally, higher chakra cost. It is universal in the range of medical statuses it can treat, not automatic removal of every ailment, Genjutsu, curse or permanent injury. An all-at-once medical cleanse belongs at B rank or higher if added. These rank/cost details are working proposals following the user's direction, not implemented techniques.
+
+Add two straightforward D-rank medical buffs:
+- Muscle Support: +10% physical/weapon damage for two recipient turns, no stacking; working 6 chakra/CD 2. It does not strengthen elemental jutsu, healing or permanent attributes.
+- Circulation Support: +10% turn-meter fill speed for two recipient turns, no immediate meter jump, extra turn or stacking; working 6 chakra/CD 2. Opposing Slow takes precedence until cured, rather than making a buff a substitute for the specific cure.
+
+The simple flow is select patient -> see the exact cure or buff -> confirm. No diagnosis prerequisite, stabilization minigame or added training menu. Pool size supplies specialist variety; starting loadouts remain small and learning prerequisites remain meaningful.
 
 ## 9. Recovery actions
 
@@ -180,9 +195,13 @@ Restoration is bounded by missing chakra. No resource refund from damage barrier
 
 Mutant cat: retain rare authored insight as a DISCOVERY or initial learning contribution, not both C-rank moves instantly. Require Transformation foundations and a research/instruction route. Choose Swipe or Intimidate as the initial focus; existing known techniques remain known after migration. No forced regression of old saves or duplicated claim rewards.
 
-Nao C-rank escalation: use a recognizable technique she actually demonstrates. Proposed reward: Disrupting Palm, C-rank hybrid contact/control technique, low direct damage and a meaningful Shaken or Slow mode chosen when learning; do not use the old generic Disrupted label. Working cost 9, CD 2. Requires Control 50, medical/anatomy foundations or a clearly authored equivalent control curriculum, and an actual instruction/research route. Numbing Touch can serve as a prerequisite opportunity, not mandatory ancestry.
+Nao C-rank escalation: prioritize a herb-based learning reward over the previously proposed Disrupting Palm reward. The actual enemy script already includes Herbal Irritant: she telegraphs a pouch, then applies a 20-point accuracy penalty unless the target Guards. It also contains Field Dressing, restoring 15% of her max HP once. These scripted actions were omitted from the earlier registry-only move count; they are existing encounter behaviors, not newly invented attacks. Current enemy irritant is not yet the unified timed Accuracy Down design.
 
-Peaceful path: helping Nao's family or resolving the shortage can earn a qualified later lesson, if she agrees and is available. Combat path: surviving and observing her palm creates an opportunity or small learning contribution after filing a report, not automatic theft of her full technique or guaranteed reward for fighting. Never make attacking her the only route to the useful reward. Preserve existing family, recruitment, retirement and settled-conflict state; a resolved Nao story does not respawn to farm lessons. One reward/opportunity ID per authored event. No boss drop chance is finalized here.
+Proposed learnable technique: Herbal Irritant, working C-rank Fieldcraft/Weapon Arts with medical preparation knowledge. Prepare and release a small pouch of irritating herbal powder at one target. Low or zero direct damage; applies Accuracy Down for two target turns on a successful exposure check. Guard or suitable face/air protection blocks it, preserving readable encounter counterplay. Working cost 0 chakra, CD 2, one prepared pouch consumed. It is not automatically Wind Release and is not restricted to Nao's affinity. Making or obtaining the pouch is an explicit item recipe/supply prerequisite to implement, never unlimited free powder or silently consuming the clinic's quest leaves.
+
+Do not assume silverleaf's established medicinal use means raw silverleaf is poisonous. The technique uses a correctly prepared herbal blend; its exact ingredients are a working fiction/item definition. A future C-rank dispersal variant could reach two enemies for weaker accuracy suppression, but the initial single-target technique is sufficient.
+
+Peaceful path: helping Nao's family or resolving the shortage can earn a later preparation lesson and technique-learning opportunity, if she agrees and is available. Combat path: surviving and observing her powder can reveal a research/instruction lead after reporting. Neither gives instant mastery or a duplicate pouch every time the report opens. Do not reward violence as the exclusive learning route. Preserve family, recruitment, retirement and settled-conflict states; resolved Nao content does not respawn for farming. Disrupting Palm remains her existing attack and a possible later curriculum branch, not this pass's primary encounter reward. No final boss-learning probability is assigned here.
 
 ## 11. Learning, UI and implementation acceptance
 
