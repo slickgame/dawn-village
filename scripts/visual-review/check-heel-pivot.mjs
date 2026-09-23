@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawn} from 'node:child_process';
+import {chromium} from 'playwright-core';
+import packed from '@sparticuz/chromium';
+import {generateSquad} from '../../src/generator.js';
+import {ensureIntegratedRun} from '../../src/trainingIntegration.js';
+import {ensurePrototypeVisuals} from '../../src/geninAssets.js';
+import {ensureMissionState} from '../../src/missionGeneration.js';
+import {createCombat} from '../../src/combat.js';
+import {applyCondition} from '../../src/combatConditions.js';
+import {combatCheckpointIdentity} from '../../src/combatCheckpoint.js';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=path.join(root,'docs/visual-review-v57');fs.mkdirSync(dir,{recursive:true});
+const run=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed:'status-review-48',day:1,jonin:{name:'Sensei',primary:'Taijutsu',affinity:'Fire',knownTechniques:['Straight Punch','Shoulder Check','Heel Pivot']},squad:generateSquad('status-review-48')})));
+const battle=createCombat(run),actor=battle.combatants.find(a=>a.kind==='jonin');Object.assign(actor,applyCondition(applyCondition(actor,'off-balance'),'poison'));actor.cooldowns={'shoulder-check':2};battle.order=[actor.id,...battle.order.filter(id=>id!==actor.id)];battle.turnIndex=0;battle.gauge.readyAt[actor.id]=0;
+const watchdog=setTimeout(()=>{console.error('Heel Pivot review exceeded three minutes');process.exit(1);},180000);
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5217'],{cwd:root,stdio:'ignore'});let browser;const errors=[],checks=[];
+try{
+ for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:5217')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+ browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
+ for(const width of [1440,768,390]){
+  const ctx=await browser.newContext({viewport:{width,height:width===1440?1000:844},reducedMotion:'reduce'});
+  await ctx.addInitScript(({run,battle,identity})=>{if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run,battle,identity:combatCheckpointIdentity(run)});
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
+  const open=async()=>{await p.goto('http://127.0.0.1:5217');await p.getByRole('button',{name:'Continue',exact:true}).click();await p.locator('.m4-resume-battle').click();await p.locator('.m31-command-center').waitFor();};
+  const snapshot=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
+  await open();await p.getByRole('button',{name:'Taijutsu',exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:'Heel Pivot'}).click();
+  assert.match(await p.locator('.m31-command-center').innerText(),/Recover footing; act again immediately/);assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());assert.ok(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
+  await p.screenshot({path:path.join(dir,`heel-pivot-${width}.png`),fullPage:true});const before=await snapshot(),a=before.combatants.find(x=>x.id===actor.id);
+  await p.emulateMedia({reducedMotion:'no-preference'});await p.clock.install();await p.clock.pauseAt(new Date());await p.getByRole('button',{name:'Confirm Action',exact:true}).evaluate(el=>el.click());await p.clock.runFor(400);
+  assert.match(await p.locator('.m4-action-banner').innerText(),/Heel Pivot/);assert.match(await p.locator('.m4-action-banner').innerText(),/ACT AGAIN/);
+  const stage=p.locator('.m3-battlefield');await stage.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const box=await stage.boundingBox(),scroll=await p.evaluate(()=>({x:scrollX,y:scrollY})),cdp=await ctx.newCDPSession(p);const {data}=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:box.x+scroll.x,y:box.y+scroll.y,width:box.width,height:box.height,scale:1}});fs.writeFileSync(path.join(dir,`heel-recovery-${width}.png`),Buffer.from(data,'base64'));
+  await p.clock.runFor(3000);const after=await snapshot(),b=after.combatants.find(x=>x.id===actor.id);assert.equal(b.conditions['off-balance'],undefined);assert.deepEqual(b.conditions.poison,a.conditions.poison);assert.equal(b.hp,a.hp);assert.equal(b.chakra,a.chakra);assert.equal(b.cooldowns['shoulder-check'],2);assert.equal(b.cooldowns['heel-pivot'],3);assert.deepEqual(after.gauge,before.gauge);assert.equal(after.order[after.turnIndex],actor.id);assert.deepEqual(after.inventory,before.inventory);
+  await p.clock.resume();await open();const reloaded=await snapshot();assert.deepEqual(reloaded.gauge,after.gauge);assert.deepEqual(reloaded.combatants,after.combatants);
+  await p.getByRole('button',{name:'Taijutsu',exact:true}).click();assert.ok(await p.locator('.m31-action-list button').filter({hasText:'Heel Pivot'}).isDisabled());await p.locator('.m31-action-list button').filter({hasText:'Straight Punch'}).click();assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());
+  checks.push({width,preview:true,animatedRecovery:true,sameActor:true,noExtraTicks:true,reload:true,normalActionAvailable:true});await ctx.close();
+ }
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,checks,errors},null,2));
+}finally{clearTimeout(watchdog);await browser?.close();server.kill();}

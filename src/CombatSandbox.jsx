@@ -199,7 +199,7 @@ function targetMatches(actor, target, targetType, commandId = null) {
     if (commandId === 'protect' && target.id === actor.id) return false;
     return true;
   }
-  if (targetType === 'self') return target.id === actor.id;
+  if (targetType === 'self') {const action=techniqueById(commandId);return target.id===actor.id&&(!action||supportTargetValid(actor,target,action));}
   return false;
 }
 

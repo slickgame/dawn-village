@@ -28,6 +28,7 @@ export function cureCondition(actor,id){return canCure(actor,id)?removeCondition
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target||target.hp<=0||actor.side!==target.side)return false;
+ if(action.effect==='pivot')return actor.id===target.id&&canCure(target,'off-balance');
  if(action.effect==='rinse')return canCure(target,'burn');
  if(action.effect==='cure')return canCure(target,action.cure);
  if(action.effect==='wake')return hasCondition(target,'sleep');

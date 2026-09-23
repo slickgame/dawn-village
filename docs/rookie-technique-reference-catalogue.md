@@ -70,7 +70,7 @@ All contact moves face normal accuracy/defense and any contact counter. They can
 | # / move | Reference principle | Chakra / CD | Proposed effect and counter | Learning / disposition |
 | --- | --- | --- | --- | --- |
 | 1. Shoulder Check | L: trained body positioning | 0 / 2 | Light hit; 35% Off-Balance. Low damage buys interrupt/opening potential; Guard reduces impact. | Sparring after Straight Punch; first new candidate. |
-| 2. Heel Pivot | L: footwork | 0 / 2 | Remove physical Off-Balance from self, no attack. Does not remove illusion or other debuffs. | Sparring recovery exercise; counter option. |
+| 2. Heel Pivot | L: footwork | 0 / 2 | Remove physical Off-Balance from self, no attack. Does not remove illusion or other debuffs. | Sparring recovery exercise; counter option. | **v57 revision:** implemented recovery retains the action window so the actor can act again immediately; see [v57](heel-pivot-v57.md).
 | 3. Forearm Frame | L, S: protect under pressure | 0 / 2 | Self Defense Up for one own turn, only against contact physical hits. Projectiles/jutsu bypass this restriction. | Defensive sparring; compare with free Guard before adding. |
 | 4. Low Feint | K, L: force a response | 0 / 2 | Setup hit; 40% Defense Down for one target turn. No simultaneous Off-Balance. | After Sweeping Kick; possible alternate upgrade rather than duplicate. |
 | 5. Wrist Tap | L: precision timing | 0 / 2 | Light hit; 35% Damage Output Decrease for next physical attack. Does not drain chakra or destroy a weapon. | Paired weapon-defense sparring. |

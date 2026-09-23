@@ -460,6 +460,14 @@ export function playerAct(inputState, actionId, targetId) {
   const actor = timeline.getCurrentActor(before);
   if (!actor || actor.side !== 'ally' || actor.casting) return before;
 
+  if(actor.actions?.find(a=>a.id===actionId)?.effect==='pivot'){
+    const after=timeline.playerAct(before,actionId,targetId);
+    // Recovery keeps the same opportunity; reserve relationship bonuses for
+    // the real action. A control-induced skipped turn still settles normally.
+    return after.combatants.find(a=>a.id===actor.id)?.conditionTurn===actor.conditionTurn
+      ?after:finalizeRelationshipStep(before,before,after,actor.id);
+  }
+
   const overreach = relationshipOverreach(actor, actionId);
   const requestedActionId = overreach?.id || actionId;
   const prepared = prepareActorForRelationshipEffects(before, actor.id);

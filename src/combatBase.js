@@ -318,7 +318,9 @@ function elementPreviewLabel(state, target, action) {
 
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
+  if(action.effect==='pivot'&&cooldownRemaining(actor,action.id)>action.cooldown)return 'Cooldown: finish this action, then two own turns.';
   if(!action.reservedExecution&&cooldownRemaining(actor,action.id)>0)return `Cooldown: ${cooldownRemaining(actor,action.id)} own turn(s).`;
+  if(action.effect==='pivot'&&!canCure(actor,'off-balance'))return 'Requires physical Off-Balance.';
   if(action.effect==='transformation'&&state&&!disguiseContext(state,actor))return 'Choose a living disguise model and observer.';
   if(action.material&&state&&Number(state.inventory?.[action.material]||0)<1)return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
   const missing = missingEquipment(actor, action);
@@ -354,6 +356,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const sourceAction = actionForActor(actor, actionId);
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if(sourceAction.effect==='pivot')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Recover footing; act again immediately',interactionLabel:'Removes physical Off-Balance only. No damage, time advance or extra condition/casting tick.'}:null;
   if(sourceAction.effect==='transformation')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Appearance only; no damage',interactionLabel:disguiseSummary(state,actor)};
   if(['clone','substitution'].includes(sourceAction.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='clone'?'One decoy; 50/50 diversion':substitutionLabel(actor)};
   if(sourceAction.effect==='rinse')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Removes Burn; Wet (3 turns), next Lightning +20%'}:null;
@@ -529,6 +532,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = actionForActor(actor, requestedActionId);
+  // Conditional turn retention belongs to the timeline resolver.
+  if(action?.effect==='pivot')return state;
   if (!action || !canUse(actor, action)) {
     action = firstUsable(actor, candidate => candidate.targetType === 'enemy') || firstUsable(actor);
   }

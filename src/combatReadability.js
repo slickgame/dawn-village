@@ -1,6 +1,7 @@
 export function outcomeLabels(beat) {
   if (!beat) return [];
   const labels = [];
+  if (beat.recovery) labels.push('FOOTING RECOVERED', 'ACT AGAIN');
   if (beat.type === 'miss') labels.push('MISS');
   if (beat.type === 'heal') labels.push('HEALED');
   if (beat.defense) labels.push(beat.defense.label);

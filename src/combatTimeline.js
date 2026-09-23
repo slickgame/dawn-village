@@ -2,7 +2,7 @@ import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
 import {expireAcademyPreparations} from './academyDefenses.js';
 import {needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
-import {initializeGauge,advanceGauge,hasCondition,canCure,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
+import {initializeGauge,advanceGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
 import {resolveSupplyBandit} from './supplyBandits.js';
 import { projectedTimeline, castProjectionForAction, rebuildTimelineOrder } from './stableTimeline.js';
@@ -564,11 +564,18 @@ function defaultEnemyTarget(state) {
 export function playerAct(inputState, actionId, targetId) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
-  if (!actor || actor.side !== 'ally' || actor.casting) return state;
+  if (!actor || state.winner || actor.side !== 'ally' || actor.casting) return state;
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(!selected||selected.disabled)return inputState;
+  // A conditional recovery retains this action window. Do not tick the timeline,
+  // damage-over-time, pending casts, control checks or other cooldowns twice.
+  if(selected.effect==='pivot'){
+    if(!supportTargetValid(actor,actor,selected))return inputState;
+    const recovered=startCooldown({...cureCondition(actor,'off-balance'),pose:'guard'},selected);
+    return {...replaceActor(state,recovered),log:[...(state.log||[]),`${actor.name} uses Heel Pivot and recovers footing; act again immediately.`].slice(-18)};
+  }
   if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;
   if(['cure','wake','release','buff','rinse'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
   const rolledActor = rollJutsuExecutionForActor(actor);

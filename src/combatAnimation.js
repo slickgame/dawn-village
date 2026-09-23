@@ -41,7 +41,10 @@ export function animationBeats(before, after) {
   const add = beat => beats.push({ ...beat, logIndex });
   for (const line of lines) {
     let m;
-    if ((m = line.match(/^(.+?) releases Herbal Irritant toward (.+?)(, but the guard blocks it\.|\.)$/))) {
+    if ((m = line.match(/^(.+?) uses Heel Pivot and recovers footing; act again immediately\.$/))) {
+      const actorId=find(m[1]);
+      if(actorId)add({type:'guard',actorId,action:'Heel Pivot',kind:'guard',recovery:true});
+    } else if ((m = line.match(/^(.+?) releases Herbal Irritant toward (.+?)(, but the guard blocks it\.|\.)$/))) {
       const actorId=find(m[1]),targetId=find(m[2]);
       if(actorId&&targetId)add({type:'cast',actorId,targetId,action:'Herbal Irritant',actorPose:'herbalIrritant',kind:'weapon'});
     } else if ((m = line.match(/^(.+?) uses (.+?) on (.+?) for (\d+) damage\.$/))) {
@@ -97,7 +100,7 @@ export function animationBeats(before, after) {
     const actor = actors.find(candidate => candidate.id === beat.actorId);
     const action = actor?.actions?.find(candidate => candidate.label === beat.action)
       || TECHNIQUE_LIBRARY[beat.action] || {};
-    const kind = beat.type === 'heal' ? 'heal' : effectKind(beat.action, action);
+    const kind = beat.recovery ? 'guard' : beat.type === 'heal' ? 'heal' : effectKind(beat.action, action);
     const delivery = effectDelivery(kind, action);
     const actorPose = actor?.aiType === 'herb-claimant' ? (beat.action==='Field Dressing'?'fieldDressing':beat.action==='Herbal Irritant'?'herbalIrritant':action.pose||'attack')
       : actor?.aiType === 'chakra-mutated-cat' && ['attack','miss'].includes(beat.type) ? action.pose || 'swipe'
