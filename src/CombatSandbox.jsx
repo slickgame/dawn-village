@@ -473,6 +473,12 @@ export default function CombatSandbox({
     }));
   };
 
+  const revealPhoneBattle = () => {
+    if (window.matchMedia('(max-width: 500px)').matches) {
+      stageRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  };
+
   const executeAction = (actionId, targetId = null) => {
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const beforeState = battle;
@@ -481,6 +487,7 @@ export default function CombatSandbox({
     if (!command) return;
     const nextState = playerAct(beforeState, actionId, targetId);
     recordResolution('fight', beforeState, nextState, actor, command, targetId);
+    revealPhoneBattle();
     animation.play(beforeState, nextState);
     setBattle(nextState);
     setPreviewTargetId(null);
@@ -507,6 +514,7 @@ export default function CombatSandbox({
     if (!command) return;
     const nextState = playerUseItem(beforeState, itemId, targetId);
     recordResolution('item', beforeState, nextState, actor, command, targetId);
+    revealPhoneBattle();
     animation.play(beforeState, nextState);
     setBattle(nextState);
     setPreviewTargetId(null);
@@ -521,6 +529,7 @@ export default function CombatSandbox({
     const result = resolveTacticAction(beforeState, run, actionId, targetId, { day: run?.day });
     if (result.analysis) onAnalyze?.(result.analysis);
     recordResolution('tactic', beforeState, result.state, actor, command, targetId);
+    revealPhoneBattle();
     animation.play(beforeState, result.state);
     setBattle(result.state);
     setPreviewTargetId(null);

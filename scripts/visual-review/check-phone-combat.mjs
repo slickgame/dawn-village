@@ -4,6 +4,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),di
 const run=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed:'status-review-48',day:1,ryo:0,jonin:{name:'Sensei',affinity:'Fire',primary:'Taijutsu',secondary:'Medical',knownTechniques:['Straight Punch','Driving Strike','Guard Break','Sweeping Kick','Ember Shot','Poison Purge','Strength Recovery','Poison Purge','Muscle Support','Static Pulse','Water Splash','Shuriken Fan','Transformation','False Sound','Distracting Image','Minor Veil','Shoulder Check','Hilt Check','Gravel Rise','Rinsing Stream','Genjutsu Release','Drowsy Whisper','Poisoned Senbon']},squad:generateSquad('status-review-48')})));
 let battle=createCombat(run);battle.inventory['poison-dose']=0;const medic=battle.combatants.find(a=>a.kind==='jonin'),patient=battle.combatants.find(a=>a.kind==='genin'),enemy=battle.combatants.find(a=>a.side==='enemy');
 medic.equipment=[...medic.equipment,'Shuriken'];medic.supplies={...medic.supplies,Shuriken:9};medic.cooldowns={'driving-strike':1};battle.combatants=battle.combatants.map(a=>a.id===patient.id?applyCondition(a,'off-balance','illusion',{strength:60}):a.id===enemy.id?{...applyCondition(a,'veiled-target','illusion',{casterId:medic.id,casterName:medic.name,strength:60}),illusionExposure:{'false-sound':2}}:a);battle.order=[medic.id,...battle.order.filter(id=>id!==medic.id)];battle.turnIndex=0;battle.gauge.readyAt[medic.id]=0;
+const watchdog=setTimeout(()=>{console.error('Phone review exceeded three minutes');process.exit(1);},180000);
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5215'],{cwd:root,stdio:'ignore'});let browser;const errors=[];
 try{
  for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:5215')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
@@ -12,9 +13,11 @@ try{
  await ctx.addInitScript(({run,battle,identity})=>{if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run,battle,identity:combatCheckpointIdentity(run)});
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
  const open=async()=>{await p.goto('http://127.0.0.1:5215');await p.getByRole('button',{name:'Continue',exact:true}).click();await p.locator('.m4-resume-battle').click();await p.locator('.m31-command-center').waitFor();};await open();
- const capture=async(selector,name)=>{const target=p.locator(selector);await target.evaluate(el=>el.scrollIntoView({block:'center'}));const box=await target.boundingBox();assert.ok(box);await p.screenshot({path:path.join(dir,name),clip:box,captureBeyondViewport:true});};
+ const cdp=await ctx.newCDPSession(p);
+ const capture=async(selector,name)=>{const target=p.locator(selector);await target.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const box=await target.boundingBox();assert.ok(box);const scroll=await p.evaluate(()=>({x:scrollX,y:scrollY}));const {data}=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:box.x+scroll.x,y:box.y+scroll.y,width:box.width,height:box.height,scale:1}});fs.writeFileSync(path.join(dir,name),Buffer.from(data,'base64'));};
  const snapshot=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
  for(const width of [1440,768,390,320]){
+  console.log('Review viewport',width);
   if(width!==1440)await open();
   await p.setViewportSize({width,height:width===1440?1000:844});
   await p.getByRole('button',{name:'Weapon Arts',exact:true}).click();
@@ -46,8 +49,10 @@ try{
  await p.getByRole('button',{name:'Weapon Arts',exact:true}).click();
  await p.locator('.m31-action-list button').filter({hasText:'Shuriken Fan'}).click();
  await p.emulateMedia({reducedMotion:'no-preference'});
+ console.log('Review animated release');
  await p.clock.install();await p.clock.pauseAt(new Date());
  await p.getByRole('button',{name:'Confirm Action',exact:true}).evaluate(el=>el.click());
+ assert.ok(Math.abs((await p.locator('.m3-battlefield').boundingBox()).y)<2,'confirm brings phone battlefield into view');
  await p.clock.runFor(220);
  assert.equal(await p.locator('[data-effect-phase=release]').count(),2,'both projectile paths present in one release');
  await capture('.m3-battlefield','fan-release-390.png');
@@ -56,8 +61,9 @@ try{
  assert.equal(await p.locator('.m4-combat-popup').count(),2,'both targets have independent outcome feedback');
  assert.ok((await p.locator('.m4-action-banner').innerText()).includes('Shuriken Fan'));
  await capture('.m3-battlefield','fan-impact-390.png');
+ console.log('Review animation settlement');
  await p.clock.runFor(20000);
  const cast=await snapshot();assert.equal(cast.combatants.find(a=>a.id===medic.id).supplies.Shuriken,6);
  await p.clock.resume();await open();assert.equal((await snapshot()).combatants.find(a=>a.id===medic.id).supplies.Shuriken,6);
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,checks:['two explicit targets and individual damage/hit previews','single-target option','selection and reload preserve ammo, chakra, conditions and gauge','1440/768/390/320 original-art controls and nonoverlapping phone status cards','simultaneous two-target projectile release and impact feedback','paid once and reload preserved after animation','confirmation reachable with no horizontal overflow'],errors},null,2));await ctx.close();
-}finally{await browser?.close();server.kill();}
+}finally{clearTimeout(watchdog);await browser?.close();server.kill();}
