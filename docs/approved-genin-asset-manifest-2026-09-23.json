@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "approvedDate": "2026-09-23",
+  "agePolicy": "18+",
+  "designStatus": "locked",
+  "referenceArchiveStatus": "saved-in-drive",
+  "repositoryImageImportStatus": "pending-tool-blocked",
+  "rosterStatus": "not-registered",
+  "generatedProductionImageCount": 0,
+  "namingScope": "Stable art-library names, not fixed generated recruit identities or ability kits.",
+  "driveFolderId": "1-3MGlBG8RTjKSjzAFyiJ3stYV0ctwMlV",
+  "driveArchiveFileId": "1LqB1mUUdUVG7lE38t28G4giCryMcbGoM",
+  "sourceProperties": {"width": 1024, "height": 1536, "mode": "RGBA", "alphaExtrema": [0, 254], "immutableOriginal": true},
+  "productionPlan": {
+    "statusForAllPlannedImages": "not-generated",
+    "perCharacterImageCount": 36,
+    "allFiveImageCount": 180,
+    "runtimeCoverageImageCount": 29,
+    "turnarounds": ["front_neutral", "side_left_neutral", "side_right_neutral", "rear_neutral"],
+    "portraits": ["neutral", "confident", "happy", "focused", "angry", "injured", "exhausted", "surprised", "concerned", "determined"],
+    "runtimePortraits": ["neutral", "confident", "happy", "focused", "angry", "injured", "exhausted"],
+    "battlePerspectives": ["front", "rear"],
+    "battleStateToFileSuffix": {"idle": "idle", "attack": "taijutsu_attack", "dodge": "dodge", "guard": "guard", "handSign": "hand_sign", "hitLight": "hit_light", "hitHeavy": "hit_heavy", "exhausted": "exhausted_low_hp", "knockedDown": "knocked_down", "ko": "ko_final", "victory": "victory"},
+    "fileTemplates": {"turnaround": "poses/{id}_{view}.png", "portrait": "portraits/{id}_portrait_{expression}.png", "battle": "battle_{perspective}/{id}_battle_{perspective}_{suffix}.png"},
+    "transparent": true,
+    "oneImagePerFile": true,
+    "spriteSheets": false
+  },
+  "characters": [
+    {"order": 1, "id": "azami", "name": "Azami", "assetFolder": "public/assets/genin/Azami", "headbandPlacement": "left upper arm", "driveFolderId": "1UnfXIPfpDi6aK0De7FDnrWY60phOlx-3", "driveReferenceFileId": "1RZTtgU7bRdPLT6brk6RVgUwLsVdyQwzo", "referenceFilename": "azami_reference_approved_v01.png", "plannedRepositoryReferencePath": "public/assets/genin/Azami/reference/azami_reference_approved_v01.png", "sha256": "bf3029c72c65a72101f89ab63c87e95d10c1a36d0233c4ae66085d1d66f0b571", "sizeBytes": 1082906},
+    {"order": 2, "id": "suzume", "name": "Suzume", "assetFolder": "public/assets/genin/Suzume", "headbandPlacement": "forehead", "driveFolderId": "1McYXeSrwdcjOY9pBNaVCXuI-10z8TGVb", "driveReferenceFileId": "1oObJdcd2QefwQdDxqucmCALNulSlABle", "referenceFilename": "suzume_reference_approved_v01.png", "plannedRepositoryReferencePath": "public/assets/genin/Suzume/reference/suzume_reference_approved_v01.png", "sha256": "8c0e7cde4a5584ecebb107ee37b07c24ba8a147a7bb09ba34ef075b32a659eb0", "sizeBytes": 886604},
+    {"order": 3, "id": "hiyori", "name": "Hiyori", "assetFolder": "public/assets/genin/Hiyori", "headbandPlacement": "neck", "driveFolderId": "16oEwKxKp8IDoLpTWvg55QiNnkCVTy6vK", "driveReferenceFileId": "1ICfQtJcVOs6S8xoxOBPt6GB9qfFIZeEm", "referenceFilename": "hiyori_reference_approved_v01.png", "plannedRepositoryReferencePath": "public/assets/genin/Hiyori/reference/hiyori_reference_approved_v01.png", "sha256": "6f5a264a4c2473cccd9b4bf0e6010dd840bb7f7268cdb415d9bee4eace19e2c1", "sizeBytes": 1076656},
+    {"order": 4, "id": "chisato", "name": "Chisato", "assetFolder": "public/assets/genin/Chisato", "headbandPlacement": "left upper arm", "driveFolderId": "1xrKPJud9vFqET_WgcrZwQHVzHz8RbKQY", "driveReferenceFileId": "1OM8hEnV7RNjGcqYSHDnsnEuVRlGxbZgG", "referenceFilename": "chisato_reference_approved_v01.png", "plannedRepositoryReferencePath": "public/assets/genin/Chisato/reference/chisato_reference_approved_v01.png", "sha256": "1304db9afb4e1d5762bd6239f93fd107f1a2a8f535f30335401a355b12c143a1", "sizeBytes": 848764},
+    {"order": 5, "id": "arata", "name": "Arata", "assetFolder": "public/assets/genin/Arata", "headbandPlacement": "forehead", "driveFolderId": "1e_Z8G2GTJg5cZCsDx5lH_rEIsUU74p21", "driveReferenceFileId": "12OP1WKgdHgZ2KsDK_nBOt1LIVN9_txGl", "referenceFilename": "arata_reference_approved_v01.png", "plannedRepositoryReferencePath": "public/assets/genin/Arata/reference/arata_reference_approved_v01.png", "sha256": "b06b67a3358eec556af9a504aab64a996b3f070b051f1de5ff0abbd06a21198b", "sizeBytes": 1118928}
+  ],
+  "integrationFilesToReviewWhenReady": ["src/geninAssetsCurated.js", "src/geninAssets.js", "src/geninRoster.js"],
+  "preserveExistingArtAssignments": true,
+  "keepPullRequestDraft": true,
+  "doNotMerge": true
+}
