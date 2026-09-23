@@ -98,22 +98,22 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
       schedule(start + beat.timing.impact * scale, () => {
         const poses = { [beat.actorId]: attackPose };
         for (const impact of beatImpacts(beat)) {
-        const beat = impact;
-        const target = actors[beat.targetId];
-        if (target && beat.damage != null) {
-          target.hp = Math.max(0, target.hp - beat.damage);
-          if (beat.defense) target.guarding = false;
-          poses[beat.targetId] = target.hp <= 0 ? 'knockedDown' : beat.defense && !beat.interrupted ? 'guard' : beat.damage / Math.max(1, target.maxHp) >= .18 ? 'hitHeavy' : 'hitLight';
-        } else if (target && beat.type === 'miss') poses[beat.targetId] = 'dodge';
-        else if (target && beat.type === 'heal') { target.hp = Math.min(target.maxHp, target.hp + beat.amount); poses[beat.targetId] = beat.actorId===beat.targetId ? attackPose : 'idle'; }
-        if (target && (beat.interrupted || beat.failed)) {
-          target.casting = null; target.reservedChakra = 0;
-          if (target.hp > 0) poses[beat.targetId] = 'hitLight';
-        }
-        if (beat.type === 'guard' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
-        if (beat.action === 'Substitution' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
-        if (beat.type === 'protect' && target && target.hp > 0) { target.guarding = true; poses[beat.targetId] = 'guard'; }
-        if (beat.defense?.protectorId && actors[beat.defense.protectorId]?.hp > 0) poses[beat.defense.protectorId] = 'guard';
+          const beat = impact;
+          const target = actors[beat.targetId];
+          if (target && beat.damage != null) {
+            target.hp = Math.max(0, target.hp - beat.damage);
+            if (beat.defense) target.guarding = false;
+            poses[beat.targetId] = target.hp <= 0 ? 'knockedDown' : beat.defense && !beat.interrupted ? 'guard' : beat.damage / Math.max(1, target.maxHp) >= .18 ? 'hitHeavy' : 'hitLight';
+          } else if (target && beat.type === 'miss') poses[beat.targetId] = 'dodge';
+          else if (target && beat.type === 'heal') { target.hp = Math.min(target.maxHp, target.hp + beat.amount); poses[beat.targetId] = beat.actorId===beat.targetId ? attackPose : 'idle'; }
+          if (target && (beat.interrupted || beat.failed)) {
+            target.casting = null; target.reservedChakra = 0;
+            if (target.hp > 0) poses[beat.targetId] = 'hitLight';
+          }
+          if (beat.type === 'guard' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
+          if (beat.action === 'Substitution' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
+          if (beat.type === 'protect' && target && target.hp > 0) { target.guarding = true; poses[beat.targetId] = 'guard'; }
+          if (beat.defense?.protectorId && actors[beat.defense.protectorId]?.hp > 0) poses[beat.defense.protectorId] = 'guard';
         }
         // A reaction can mention a fallen teammate; never stand them back up.
         for (const id of Object.keys(poses)) if (actors[id]?.hp <= 0 && poses[id] !== 'knockedDown') poses[id] = 'ko';

@@ -55,8 +55,8 @@
  .m3-shell.dv10-combat .m3-battlefield{height:auto;display:flex;flex-direction:column;gap:28px;padding:76px 10px 16px;min-height:580px}
  .m3-shell.dv10-combat .m3-fighter-row.enemies{position:relative;inset:auto;height:auto;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px}
  .m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter{width:100%;max-width:none;min-width:0}
- .m3-shell.dv10-combat .m3-fighter-row.allies{position:relative;inset:auto;height:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px;align-items:start}
- .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter:nth-child(n){position:relative;inset:auto;width:100%;max-width:none;min-width:0;transform:none}
+ .m3-shell.dv10-combat .m3-fighter-row.allies{position:relative;inset:auto;height:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;min-height:0;gap:28px 18px;align-items:start}
+ .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter:nth-child(n){position:relative;inset:auto;grid-area:auto;justify-self:stretch;width:100%;max-width:none;min-width:0;transform:none}
  .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter:nth-child(n) .m3-fighter-art{height:125px!important}
  .m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter .m3-fighter-art{height:100px!important}
  .m3-shell.dv10-combat .m3-fighter-row .m3-fighter .m3-fighter-copy{padding:7px;box-sizing:border-box}
@@ -68,4 +68,9 @@
  .m3-shell.dv10-combat .m4-action-detail{margin-top:5px}
  .m3-shell.dv10-combat .m4-reaction-cue{white-space:normal;max-width:100%;font-size:9px;text-align:center}
  .m3-shell.dv10-combat .m3-log-panel{width:calc(100% - 20px);max-height:65%;top:48px}
+}
+
+@media(max-width:500px){
+ .m3-shell.dv10-combat.m4-animated .m3-battlefield .m3-fighter-row.enemies{inset:auto;height:auto}
+ .m3-shell.dv10-combat .m3-fighter-row.enemies:has(>.m3-fighter:only-child){grid-template-columns:minmax(120px,190px);justify-content:center}
 }

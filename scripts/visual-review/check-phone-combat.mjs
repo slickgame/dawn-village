@@ -42,6 +42,8 @@ try{
  }
  const saved=await snapshot();assert.equal(saved.combatants.find(a=>a.id===medic.id).fanTargetIds.length,2);assert.equal(saved.combatants.find(a=>a.id===medic.id).chakra,medic.chakra);assert.equal(saved.combatants.find(a=>a.id===medic.id).supplies.Shuriken,9);assert.equal(saved.combatants.find(a=>a.id===patient.id).conditions['off-balance'].remaining,1);assert.equal(saved.combatants.find(a=>a.id===enemy.id).illusionExposure['false-sound'],2);assert.equal(saved.combatants.find(a=>a.id===medic.id).cooldowns['driving-strike'],1);await open();const reloaded=await snapshot();assert.deepEqual(reloaded.combatants,saved.combatants);assert.deepEqual(reloaded.gauge,saved.gauge);
  await p.setViewportSize({width:390,height:844});
+ await p.getByRole('button',{name:'Weapon Arts',exact:true}).click();
+ await p.locator('.m31-action-list button').filter({hasText:'Shuriken Fan'}).click();
  await p.clock.install();await p.clock.pauseAt(new Date());
  await p.getByRole('button',{name:'Confirm Action',exact:true}).click();
  await p.clock.runFor(220);
