@@ -92,7 +92,7 @@ export function animationBeats(before, after) {
     if (actor.hp < old.hp && !damageShown.has(actor.id)) beats.push({ type: 'hit', targetId: actor.id, damage: old.hp - actor.hp, kind: 'melee' });
     if (actor.hp > old.hp && !healingShown.has(actor.id)) beats.push({ type: 'heal', actorId: actor.id, targetId: actor.id, amount: actor.hp - old.hp, kind: 'heal' });
   }
-  return beats.map(({ logIndex, ...beat }) => {
+  const enriched = beats.map(({ logIndex, ...beat }) => {
     if (!beat.action) return beat;
     const actor = actors.find(candidate => candidate.id === beat.actorId);
     const action = actor?.actions?.find(candidate => candidate.label === beat.action)
@@ -107,4 +107,18 @@ export function animationBeats(before, after) {
       : ['cast', 'heal'].includes(beat.type) || !['weapon', 'melee'].includes(kind) ? 'handSign' : 'attack';
     return { ...beat, kind, delivery, actorPose };
   });
+  // One release, with separate resolved outcomes for each Fan target.
+  const grouped = [];
+  for (const beat of enriched) {
+    const previous = grouped.at(-1);
+    if (['attack', 'miss'].includes(beat.type) && beat.action === 'Shuriken Fan'
+        && previous?.action === beat.action && previous.actorId === beat.actorId
+        && ['attack', 'miss'].includes(previous.type) && !previous.impacts
+        && previous.targetId !== beat.targetId) {
+      grouped[grouped.length - 1] = { ...previous, type: 'attack', impacts: [previous, beat] };
+    } else grouped.push(beat);
+  }
+  return grouped;
 }
+
+export const beatImpacts = beat => beat?.impacts || (beat ? [beat] : []);

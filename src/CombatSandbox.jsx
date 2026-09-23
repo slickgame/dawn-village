@@ -98,6 +98,7 @@ function Meter({ label, value, max, kind, animate = false }) {
 }
 
 function FighterCard({ actor, current, selected, focusable, validTarget, onTarget, frame, entryIndex }) {
+  if (frame?.beat.impacts) frame = { ...frame, beat: { ...frame.beat, ...frame.beat.impacts.find(hit => hit.targetId === actor.id) } };
   const ko = actor.hp <= 0 && actor.pose !== 'knockedDown';
   const acting = frame?.beat.actorId === actor.id;
   const impacted = ['impact', 'recover'].includes(frame?.phase) && frame.beat.targetId === actor.id;

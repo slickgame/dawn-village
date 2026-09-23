@@ -44,3 +44,28 @@
  .m3-shell.dv10-combat .m3-fighter-row.enemies{top:64px;height:215px;align-items:flex-start}
  .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter:nth-child(1){bottom:74px}
 }
+
+/* Phone formation: timeline and controls have their own rows; no status cards overlap. */
+@media(max-width:500px){
+ .m3-shell.dv10-combat>.m31-turn-order{position:relative;inset:auto;width:auto;max-width:none;margin:0;padding:8px;border-radius:0}
+ .m3-shell.dv10-combat>.m31-turn-order>div{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;gap:6px;padding:3px 0}
+ .m3-shell.dv10-combat .m31-turn-token{flex:0 0 110px;min-width:110px;min-height:48px;grid-template-columns:25px 1fr}
+ .m3-shell.dv10-combat .m33c-cast-token{flex:0 0 110px}
+ .m3-shell.dv10-combat>.m3-combat-layout,.m3-shell.dv10-combat>.m3-combat-layout.m31-log-collapsed{height:auto}
+ .m3-shell.dv10-combat .m3-battlefield{height:auto;display:flex;flex-direction:column;gap:28px;padding:76px 10px 16px;min-height:580px}
+ .m3-shell.dv10-combat .m3-fighter-row.enemies{position:relative;inset:auto;height:auto;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px}
+ .m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter{width:100%;max-width:none;min-width:0}
+ .m3-shell.dv10-combat .m3-fighter-row.allies{position:relative;inset:auto;height:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px;align-items:start}
+ .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter:nth-child(n){position:relative;inset:auto;width:100%;max-width:none;min-width:0;transform:none}
+ .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter:nth-child(n) .m3-fighter-art{height:125px!important}
+ .m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter .m3-fighter-art{height:100px!important}
+ .m3-shell.dv10-combat .m3-fighter-row .m3-fighter .m3-fighter-copy{padding:7px;box-sizing:border-box}
+ .m3-shell.dv10-combat .m3-fighter h3{font-size:12px;overflow-wrap:anywhere}
+ .m3-shell.dv10-combat .m3-meter-label,.m3-shell.dv10-combat .m3-status-row span{font-size:10px}
+ .m3-shell.dv10-combat .m3-status-row{gap:4px}
+ .m3-shell.dv10-combat .m4-animation-status{position:relative;inset:auto;transform:none;max-width:none;width:100%;box-sizing:border-box;margin:0;order:3}
+ .m3-shell.dv10-combat .m4-action-banner{display:block}
+ .m3-shell.dv10-combat .m4-action-detail{margin-top:5px}
+ .m3-shell.dv10-combat .m4-reaction-cue{white-space:normal;max-width:100%;font-size:9px;text-align:center}
+ .m3-shell.dv10-combat .m3-log-panel{width:calc(100% - 20px);max-height:65%;top:48px}
+}

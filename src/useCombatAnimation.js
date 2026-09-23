@@ -4,7 +4,7 @@ import { getJoninBattleAsset } from './joninAssets.js';
 import { getGeninAsset } from './geninAssets.js';
 import { getEnemyAsset } from './enemyAssets.js';
 import { effectTiming } from './combatEffectProfiles.js';
-import { animationBeats, restingPose } from './combatAnimation.js';
+import { animationBeats, restingPose, beatImpacts } from './combatAnimation.js';
 import { OPENING_MS, HANDOFF_MS, closingDuration } from './combatPresentation.js';
 
 export default function useCombatAnimation(battle, { opening = false } = {}) {
@@ -96,8 +96,10 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
       if (i === 0) launch(); else schedule(start, launch);
       schedule(start + beat.timing.windup * scale, () => publish(beat, 'release', { [beat.actorId]: attackPose }));
       schedule(start + beat.timing.impact * scale, () => {
-        const target = actors[beat.targetId];
         const poses = { [beat.actorId]: attackPose };
+        for (const impact of beatImpacts(beat)) {
+        const beat = impact;
+        const target = actors[beat.targetId];
         if (target && beat.damage != null) {
           target.hp = Math.max(0, target.hp - beat.damage);
           if (beat.defense) target.guarding = false;
@@ -112,6 +114,7 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
         if (beat.action === 'Substitution' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
         if (beat.type === 'protect' && target && target.hp > 0) { target.guarding = true; poses[beat.targetId] = 'guard'; }
         if (beat.defense?.protectorId && actors[beat.defense.protectorId]?.hp > 0) poses[beat.defense.protectorId] = 'guard';
+        }
         // A reaction can mention a fallen teammate; never stand them back up.
         for (const id of Object.keys(poses)) if (actors[id]?.hp <= 0 && poses[id] !== 'knockedDown') poses[id] = 'ko';
         publish(beat, 'impact', poses);

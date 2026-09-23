@@ -13,6 +13,11 @@ export function outcomeLabels(beat) {
 
 export function actionReadout(beat, actors = [], phase) {
   if (!beat) return null;
+  if (beat.impacts) {
+    const rows = beat.impacts.map(hit => actionReadout(hit, actors, phase));
+    return { ...rows[0], target: rows.map(row => row.target).join(' + '),
+      detail: ['impact','recover'].includes(phase) ? rows.map(row => `${row.target}: ${row.detail}`).join(' · ') : '' };
+  }
   const actor = actors.find(a => a.id === beat.actorId);
   const target = actors.find(a => a.id === beat.targetId);
   const resolved = ['impact', 'recover'].includes(phase);

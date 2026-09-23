@@ -47,7 +47,11 @@ export function addCombatReactions(beats, before, after, lines) {
       const completed = [...beats].reverse().find(candidate => candidate.actorId === find(m[1]) && candidate.action === m[2] && !candidate.beginsCast);
       if (completed) completed.endsCast = true;
     }
-    if ((m = line.match(/^(.+?)'s defense absorbs part of the attack\.$/))) {
+    if ((m = line.match(/^(.+?)'s Substitution cancels \d+ damage and the hit's effects\.$/))) {
+      const hit = lastHit.get(find(m[1]));
+      if (hit) hit.defense = { kind: 'smoke', label: 'SUBSTITUTION' };
+    }
+    if ((m = line.match(/^(.+?)'s (?:defense absorbs part of the attack|prepared defense is spent on the hit)\.$/))) {
       const targetId = find(m[1]), hit = lastHit.get(targetId);
       if (hit) hit.defense = { ...(defenses.get(targetId) || { kind: 'guard', label: 'GUARDED' }) };
     }

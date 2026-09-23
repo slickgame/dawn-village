@@ -3,6 +3,12 @@ import JutsuEffect, { GroundTrail, CoverLink } from './JutsuEffect.jsx';
 import { effectDelivery, effectEndpoint, effectTiming } from './combatEffectProfiles.js';
 
 export default function CombatAnimationEffects({ frame, stageRef, reduced }) {
+  const props = { frame, stageRef, reduced };
+  if (!frame?.beat.impacts) return <SingleTargetEffects {...props}/>;
+  return frame.beat.impacts.map((hit, index) => <SingleTargetEffects key={hit.targetId} {...props} suppressCharge={index > 0} frame={{...frame, beat:{...frame.beat, ...hit}}}/>);
+}
+
+function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false }) {
   const [points, setPoints] = useState(null);
   const actorId = frame?.beat.actorId, targetId = frame?.beat.targetId;
   const protectorId = frame?.beat.defense?.protectorId;
@@ -35,13 +41,13 @@ export default function CombatAnimationEffects({ frame, stageRef, reduced }) {
   const { from, to, fromGround, toGround, protector } = points;
   const self = ['cast', 'guard', 'protective'].includes(beat.type);
   const attacks = ['attack', 'miss'].includes(beat.type);
-  const charge = phase === 'windup' && attacks && !['weapon', 'melee'].includes(beat.kind);
+  const charge = !suppressCharge && phase === 'windup' && attacks && !['weapon', 'melee'].includes(beat.kind);
   const release = phase === 'release' && attacks && from && to;
   const target = delivery === 'ground' ? toGround : to;
   const origin = delivery === 'ground' ? fromGround : from;
   const end = origin && target ? effectEndpoint(origin, target, beat.type === 'miss') : null;
   const strong = beat.damage / Math.max(1, frame.actors?.[targetId]?.maxHp || 100) >= .18;
-  return <div className="m4-combat-fx-layer" aria-hidden="true">
+  return <div className="m4-combat-fx-layer" data-effect-target={targetId} data-effect-phase={phase} aria-hidden="true">
     {self && phase !== 'recover' && from &&
       <JutsuEffect key={`self-${beat.eventId}`} kind={beat.type === 'protective' ? 'chakra' : beat.kind} phase="self" point={from} duration={timing.recover} guard={beat.type === 'guard'}/>}
     {charge && from && <JutsuEffect key={`charge-${beat.eventId}`} kind={beat.kind} phase="charge" point={from} duration={timing.windup}/>}
