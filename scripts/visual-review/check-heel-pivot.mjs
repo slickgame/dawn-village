@@ -27,18 +27,19 @@ try{
   let p=await ctx.newPage();const observe=page=>{page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});};observe(p);
   const open=async()=>{await p.goto('http://127.0.0.1:5217',{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:'Continue',exact:true}).click();await p.locator('.m4-resume-battle').click();await p.locator('.m31-command-center').waitFor();};
   const snapshot=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
-  await open();
+  await open();const cdp=await ctx.newCDPSession(p);
   for(width of [1440,768,390]){
   console.log('Heel Pivot preview',width);await p.setViewportSize({width,height:width===1440?1000:844});
   if(width===1440)await p.getByRole('button',{name:'Taijutsu',exact:true}).click();if(width===1440)await p.locator('.m31-action-list button').filter({hasText:'Heel Pivot'}).click();
   assert.match(await p.locator('.m31-command-center').innerText(),/Recover footing; act again immediately/);assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());assert.ok(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
-  await p.screenshot({path:path.join(dir,`heel-pivot-${width}.png`),fullPage:true});checks.push({width,preview:true,noHorizontalOverflow:true});
+  const height=await p.evaluate(()=>document.documentElement.scrollHeight);
+  const capture=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:1}});fs.writeFileSync(path.join(dir,`heel-pivot-${width}.png`),Buffer.from(capture.data,'base64'));checks.push({width,preview:true,noHorizontalOverflow:true});
   }
   width=390;console.log('Heel Pivot animated recovery',width);
   const before=await snapshot(),a=before.combatants.find(x=>x.id===actor.id);
   assert.equal(await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),false);await p.clock.install();await p.clock.pauseAt(new Date());await p.getByRole('button',{name:'Confirm Action',exact:true}).evaluate(el=>el.click());await p.clock.runFor(400);
   assert.match(await p.locator('.m4-action-banner').innerText(),/Heel Pivot/);assert.match(await p.locator('.m4-action-banner').innerText(),/ACT AGAIN/);assert.doesNotMatch(await p.locator(`.m3-fighter[data-actor-id="${actor.id}"] .m3-fighter-copy`).innerText(),/Off-Balance/);
-  const stage=p.locator('.m3-battlefield');await stage.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const box=await stage.boundingBox(),scroll=await p.evaluate(()=>({x:scrollX,y:scrollY})),cdp=await ctx.newCDPSession(p);const {data}=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:box.x+scroll.x,y:box.y+scroll.y,width:box.width,height:box.height,scale:1}});fs.writeFileSync(path.join(dir,`heel-recovery-${width}.png`),Buffer.from(data,'base64'));
+  const stage=p.locator('.m3-battlefield');await stage.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const box=await stage.boundingBox(),scroll=await p.evaluate(()=>({x:scrollX,y:scrollY}));const {data}=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:box.x+scroll.x,y:box.y+scroll.y,width:box.width,height:box.height,scale:1}});fs.writeFileSync(path.join(dir,`heel-recovery-${width}.png`),Buffer.from(data,'base64'));
   await p.clock.runFor(3000);const after=await snapshot(),b=after.combatants.find(x=>x.id===actor.id);assert.equal(b.conditions['off-balance'],undefined);assert.deepEqual(b.conditions.poison,a.conditions.poison);assert.equal(b.hp,a.hp);assert.equal(b.chakra,a.chakra);assert.equal(b.cooldowns['shoulder-check'],2);assert.equal(b.cooldowns['heel-pivot'],3);assert.deepEqual(after.gauge,before.gauge);assert.equal(after.order[after.turnIndex],actor.id);assert.deepEqual(after.inventory,before.inventory);
   // Restore in a fresh browser context: animated capture uses a virtual clock,
   // which must not be carried into the checkpoint reload verification.
