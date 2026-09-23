@@ -22,14 +22,14 @@ No old battle migration is needed: existing action definitions and paid resource
 
 ## Next
 
-Review phone battlefield spacing and multi-target attack animations. Then play five consecutive missions to assess supplies, key shortages and the provisional learning/preparation costs. Continue small beginner curriculum additions after those checks, rather than adding another training menu.
+Completed in [v55](phone-combat-and-five-missions-v55.md): phone battlefield spacing, simultaneous multi-target feedback and a five-mission continuous-save production-API playthrough. [Current Drive handoff](https://drive.google.com/file/d/1e6OXLmJTPwj00gROopIYdWxg6usm3IGQ/view). Next: a less loot-focused route and longer supply-consuming encounter before changing provisional rates or costs. Continue small beginner curriculum additions after those checks; keep the existing training hub.
 
 Planning: https://drive.google.com/file/d/1xe0iXA7V2ukix4uUAFwVXHSOktZ3MBjO/view
 Approved picker: https://drive.google.com/file/d/1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6/view
 
 ## Actual-game comparison
 
-Reviewed the [desktop](visual-review-v54/herb-screen-1440.webp), [tablet](visual-review-v54/herb-screen-768.webp), [phone](visual-review-v54/herb-screen-390.webp) and [learned/supplied phone](visual-review-v54/herb-learned-390.webp) captures against the approved picker reference. The existing original-art scene, navy panels, gold borders and headings remain coherent with that direction. Text and actions fit without horizontal overflow, and the phone preparation action is reachable by vertical scrolling. The card is text-heavy compared with the concept picker; compacting the explanation is a future polish item, not a claim of visual parity. These captures review Field Service, not the still-pending phone battlefield layout.
+Reviewed the [desktop](visual-review-v54/herb-screen-1440.webp), [tablet](visual-review-v54/herb-screen-768.webp), [phone](visual-review-v54/herb-screen-390.webp) and [learned/supplied phone](visual-review-v54/herb-learned-390.webp) captures against the approved picker reference. The existing original-art scene, navy panels, gold borders and headings remain coherent with that direction. Text and actions fit without horizontal overflow, and the phone preparation action is reachable by vertical scrolling. The card is text-heavy compared with the concept picker; compacting the explanation is a future polish item, not a claim of visual parity. These captures review Field Service; the phone battlefield continuation is documented in v55.
 
 [Automated screen checks](visual-review-v54/checks.json) include paid learning, fatigue, pouch stock, untouched quest leaves and persistence through reload.
 
