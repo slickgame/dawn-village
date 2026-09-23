@@ -1,6 +1,6 @@
 # Continue Dawn Village
 
-Latest: [Heel Pivot v57](heel-pivot-v57.md). User-approved physical Off-Balance recovery retains the same actor for an immediate next action, with no extra condition/casting tick and a two-subsequent-own-turn cooldown. Gradual source-use learning and existing physical instruction; no new menu. See v57 for current verification status. Older next entries are historical.
+Latest: [Heel Pivot v57](heel-pivot-v57.md). User-approved physical Off-Balance recovery retains the same actor for an immediate next action, with no extra condition/casting tick and a two-subsequent-own-turn cooldown. Gradual source-use learning and existing physical instruction; no new menu. 189 CI tests, build, mission comparisons and the new 1440/768/390 original-art checks pass at source `81b84e05b01775dac19578df49988292b4d1dce1`. Captures/checks from artifact 10751462230 are saved. Broader workflow 35864698667 is still running; check its final status next. Older next entries are historical.
 
 Latest: [Supply-pressure comparison v56](supply-pressure-v56.md). Eight paired five-mission playthroughs cover practice/rest routes and natural mutant-cat containment, including a real aid-kit spend retained through settlement and the next mission. No packing shortage in these selected samples; costs and rates stay provisional. Next implementation: Heel Pivot through existing sparring learning, with physical-only Off-Balance removal and actual-game review. Gameplay/UI source and approved v55 captures remain unchanged.
 

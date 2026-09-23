@@ -43,7 +43,9 @@ Keep current rates, matching-key rules, carry limits, learning costs and pouch c
 
 The [v55 actual-game captures](phone-combat-and-five-missions-v55.md) remain the current visual evidence. Approved shared-art references remain linked there. No new screen is introduced by this pass.
 
-## Next implementation
+## Next implementation (superseded by v57)
+
+Heel Pivot is now implemented with a user-approved immediate follow-up action. The original full-action cure was redundant with ordinary one-turn Off-Balance expiry. See [v57](heel-pivot-v57.md) for the revised rule, learning route and current verification. The proposal below records the earlier plan.
 
 Implement the catalogue's **Heel Pivot** through existing sparring/source-use learning: zero chakra, one action, two-own-turn cooldown; remove physical Off-Balance from self without damage. It must leave illusion-sourced Off-Balance and other conditions intact. Four qualifying learning milestones, existing eligibility and save-preserving rules; no extra training menu. Add resolver/learning checks and actual-game desktop/phone review before calling it complete. Exact thresholds remain provisional.
 
