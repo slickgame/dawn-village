@@ -30,6 +30,8 @@ try{
   await open();const cdp=await ctx.newCDPSession(p);
   for(width of [1440,768,390]){
   console.log('Heel Pivot preview',width);await p.setViewportSize({width,height:width===1440?1000:844});
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  if(width===390)await p.waitForFunction(()=>[...document.querySelectorAll('.m3-fighter-row.enemies .m3-fighter-copy')].every(el=>el.getBoundingClientRect().width>=90));
   if(width===1440)await p.getByRole('button',{name:'Taijutsu',exact:true}).click();if(width===1440)await p.locator('.m31-action-list button').filter({hasText:'Heel Pivot'}).click();
   assert.match(await p.locator('.m31-command-center').innerText(),/Recover footing; act again immediately/);assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());assert.ok(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
   const height=await p.evaluate(()=>document.documentElement.scrollHeight);
