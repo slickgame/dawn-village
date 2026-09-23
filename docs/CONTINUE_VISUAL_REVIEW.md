@@ -1,5 +1,7 @@
 # Dawn Village continuation handoff
 
+Latest: [Supply-pressure comparison v56](supply-pressure-v56.md). Eight paired five-mission playthroughs cover practice/rest routes and natural mutant-cat containment, including a real aid-kit spend retained through settlement and the next mission. No packing shortage in these selected samples; costs and rates stay provisional. Next implementation: Heel Pivot through existing sparring learning, with physical-only Off-Balance removal and actual-game review. Gameplay/UI source and approved v55 captures remain unchanged.
+
 Latest: [Phone combat and five-mission playtest](phone-combat-and-five-missions-v55.md). Two-row phone allies, separate enemy row/timeline, simultaneous per-target Shuriken Fan feedback, and a reproducible five-mission continuous-save playthrough. v54 evidence is saved and its complete workflow passed. All 183 tests, calibration, build and the complete original-art browser workflow passed at source `be0e9c13402b77c5380cd1047420c631ee45d248` in run 35854802798. Evidence commit `5e973912ff7fab8dcdbb8e2e93d6f94ed3932edc` saves the reviewed captures and playthrough. Read v55 for validation and next balance checks. Earlier “next” entries below are historical.
 
 Latest: [Nao herb learning and supplies](nao-herb-learning-v54.md). Gradual encounter-based learning, paid packable pouches, Guard/cure counterplay. Prior v53 full workflow is green. Next: phone battlefield layout and multi-target animations, then five-mission balance playtest. Earlier “next” entries below are historical.

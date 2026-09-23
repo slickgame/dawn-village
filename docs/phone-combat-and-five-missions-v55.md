@@ -62,4 +62,4 @@ The 55-ryō combined learning/first-pouch cost was affordable in this sample, bu
 
 ## Continuation
 
-Compare final verified captures first. Next useful balance check is the same continuous-save flow with a less loot-focused route policy and a longer encounter that actually consumes recovery supplies. Keep final economy claims provisional. Preserve draft status, current saves and retired encounter outcomes.
+Completed in [v56](supply-pressure-v56.md): eight paired five-mission scenarios, including practice/rest routes and real aid-kit use during natural mutant-cat containment. Rates and costs remain provisional. Next: the catalogue’s physical-only Heel Pivot counter through existing sparring learning. Preserve draft status, current saves and retired encounter outcomes.

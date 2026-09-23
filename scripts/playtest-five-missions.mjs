@@ -1,29 +1,34 @@
 // Scripted playthrough through production mission/combat APIs, not assumed item demand.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import {parseArgs} from 'node:util';
 import {generateSquad,rngFromSeed} from '../src/generator.js';
 import {ensureIntegratedRun} from '../src/trainingIntegration.js';
 import {ensureMissionState} from '../src/missionGeneration.js';
 import {acceptHerb,deployHerb,actHerb,herbKey,fileHerb,applyHerbCombatResult} from '../src/herbMission.js';
 import {acceptCat,deployCat,actCat,catKey,fileCat,catChoices} from '../src/catMission.js';
 import {herbRisk} from '../src/herbThreat.js';
-import {catMutationFor,withdrawCatEscalation} from '../src/catEscalation.js';
+import {catMutationFor,withdrawCatEscalation,beginCatContainment,applyCatCombatResult,finishCatPacification} from '../src/catEscalation.js';
 import {beginPacking,changePacking,packedTotals} from '../src/missionPacking.js';
 import {routeFieldState as field} from '../src/routeFieldState.js';
 import {enterRouteNode,resolveRouteNode,dismissRouteOutcome,routeStatus} from '../src/missionRoute.js';
 import {keyCount} from '../src/fieldTreasure.js';
 import {decideFieldFind,carriedCount,carrierLimit} from '../src/carriedSupplies.js';
-import {createCombatItemInventory,FIELD_ITEM_LIBRARY} from '../src/fieldInventory.js';
+import {createCombatItemInventory,FIELD_ITEM_LIBRARY,projectileCostForAction} from '../src/fieldInventory.js';
 import {studyHerbalIrritant,prepareHerbalPouch,herbLearners} from '../src/naoHerbLearning.js';
 import {restartMissionCombat} from '../src/missionCombat.js';
 import {getCurrentActor,getAvailableActions,playerAct,playerUseItem,getActionPreview} from '../src/combat.js';
 import {createCombatTelemetry,recordCombatResolution,finalizeCombatTelemetry,applyCombatGrowth} from '../src/combatGrowth.js';
 import {CAT_LOCATIONS} from '../src/catSearch.js';
 import {settleMissionRewards} from '../src/missionRewards.js';
+const {values:options}=parseArgs({options:{'practice-route':{type:'boolean'},'conserve-chakra':{type:'boolean'},containment:{type:'boolean'},output:{type:'string'}}});
+const containment=!!options.containment,practiceRoute=!!options['practice-route'],conserveChakra=!!options['conserve-chakra'];
+const output=options.output||'docs/visual-review-v55/five-missions.json';
 let seed;
-for(let i=0;i<20000;i++){
+for(let i=0;i<200000;i++){
  const s='five-missions-v55-'+i;
- if(herbRisk('herb-v28-'+s)!=='D'&&herbRisk('herb-v28-'+s+':repeat:2')==='D'&&herbRisk('herb-v28-'+s+':repeat:3')!=='D'&&!catMutationFor('cat-v18-'+s)&&!catMutationFor('cat-v18-'+s+':repeat:2')){seed=s;break;}
+ if(herbRisk('herb-v28-'+s)!=='D'&&herbRisk('herb-v28-'+s+':repeat:2')==='D'&&herbRisk('herb-v28-'+s+':repeat:3')!=='D'&&!catMutationFor('cat-v18-'+s)&&(containment?catMutationFor('cat-v18-'+s+':repeat:2'):!catMutationFor('cat-v18-'+s+':repeat:2'))){seed=s;break;}
 }
 assert.ok(seed);
 const random=Math.random;Math.random=rngFromSeed(seed+':combat');
@@ -48,17 +53,21 @@ function fight(){
   else {
    const powder=moves.find(x=>x.id==='herbal-irritant');
    const candidates=moves.filter(x=>x.basePower>0&&x.targetType==='enemy').sort((x,y)=>(getActionPreview(b,a.id,y.id,target.id)?.maxDamage||0)-(getActionPreview(b,a.id,x.id,target.id)?.maxDamage||0));
-   const move=!usedPowder&&powder&&!target.guarding?powder:candidates[0]||moves.find(x=>x.id==='guard');assert.ok(move,'valid combat move');
+   const economical=candidates.filter(x=>!x.cost&&!Object.keys(projectileCostForAction(x.id)).length);
+   const move=!usedPowder&&powder&&!target.guarding?powder:(conserveChakra?economical[0]:candidates[0])||candidates[0]||moves.find(x=>x.id==='guard');assert.ok(move,'valid combat move');
    after=playerAct(b,move.id,target.id);decision=move.label;if(move.id==='herbal-irritant')usedPowder=true;
   }
-  assert.notDeepEqual(after,b,'combat must advance');const command=moves.find(x=>x.label===decision)||Object.values(FIELD_ITEM_LIBRARY).find(x=>x.label===decision);telemetry=recordCombatResolution(telemetry,{actor:a,command,kind:command?.category==='Recovery'?'item':'fight',beforeState:b,afterState:after,targetId:decision==='First Aid Kit'?hurt.id:decision==='Chakra Ration'?a.id:target.id});row.combat.push({actor:a.name,decision,inventory:{...after.inventory},hp:after.combatants.map(a=>({id:a.id,hp:a.hp})),log:after.log});b=JSON.parse(JSON.stringify(after));
+  assert.notDeepEqual(after,b,'combat must advance');
+  for(const[id,count]of Object.entries(b.inventory)){const spent=count-(after.inventory[id]||0);if(spent>0)row.consumed[id]=(row.consumed[id]||0)+spent;}
+  const item=Object.values(FIELD_ITEM_LIBRARY).find(x=>x.label===decision);if(item)assert.equal(b.inventory[item.id]-after.inventory[item.id],1,'one item spent per committed use');
+  const command=moves.find(x=>x.label===decision)||Object.values(FIELD_ITEM_LIBRARY).find(x=>x.label===decision);telemetry=recordCombatResolution(telemetry,{actor:a,command,kind:command?.category==='Recovery'?'item':'fight',beforeState:b,afterState:after,targetId:decision==='First Aid Kit'?hurt.id:decision==='Chakra Ration'?a.id:target.id});row.combat.push({actor:a.name,decision,inventory:{...after.inventory},hp:after.combatants.map(a=>({id:a.id,hp:a.hp})),log:after.log});b=JSON.parse(JSON.stringify(after));
  }
- assert.ok(b.winner,'combat terminates');const report=finalizeCombatTelemetry(telemetry,b);assert.equal(report.commands?.length||telemetry.commands.length,row.combat.length);const growth=applyCombatGrowth(run,report);run=growth.run;assert.equal(applyCombatGrowth(run,report).duplicate,true);row.growth=growth.summary;run=applyHerbCombatResult(run,report);reload();collect();row.winner=b.winner;row.powderUsed=usedPowder;ledger();
+ assert.ok(b.winner,'combat terminates');const report=finalizeCombatTelemetry(telemetry,b);assert.equal(report.commands?.length||telemetry.commands.length,row.combat.length);const growth=applyCombatGrowth(run,report);run=growth.run;assert.equal(applyCombatGrowth(run,report).duplicate,true);row.growth=growth.summary;run=(row.kind==='herb'?applyHerbCombatResult:applyCatCombatResult)(run,report);reload();for(const[id,n]of Object.entries(b.inventory))assert.equal(field(run).inventory[id]||0,n,'combat remainder persists before new loot');collect();row.winner=b.winner;row.powderUsed=usedPowder;ledger();
 }
 try{
 for(let mission=1;mission<=5;mission++){
  const herbMission=mission%2===1;
- row={mission,kind:herbMission?'herb':'cat',dayBefore:run.day,ryoBefore:run.ryo,stockBefore:createCombatItemInventory(run),keysBefore:{...run.fieldInventory?.keys},finds:[],nodes:[],combat:[],learningCost:0,preparationCost:0,locked:[],keysFound:[],opened:[],packingShortages:[]};
+ row={mission,kind:herbMission?'herb':'cat',dayBefore:run.day,ryoBefore:run.ryo,stockBefore:createCombatItemInventory(run),keysBefore:{...run.fieldInventory?.keys},finds:[],nodes:[],combat:[],consumed:{},learningCost:0,preparationCost:0,locked:[],keysFound:[],opened:[],packingShortages:[]};
  if(mission===5){const before=run.ryo;run=prepareHerbalPouch(run);row.preparationCost=before-run.ryo;assert.equal(row.preparationCost,15);}
  take((herbMission?acceptHerb:acceptCat)(run),'accept');run=beginPacking(run);
  const desired={'first-aid-kit':2,'chakra-ration':1,'smoke-bomb':1,...(mission===5?{'herbal-pouch':1}:{})};
@@ -66,7 +75,7 @@ for(let mission=1;mission<=5;mission++){
  take((herbMission?deployHerb:deployCat)(run,{branching:true}),'deploy');row.id=run.missions.activeMission.id;row.packed={...field(run).inventory};ledger();
  for(let stage=1;stage<=12;stage++){
   const route=field(run).routeMap,choices=route.nodes.filter(n=>routeStatus(route,n)==='Reachable');
-  const score=n=>({chest:8,key:7,supplies:6,herbSupplies:6,rest:4,hands:3}[n.event]||1);
+  const score=n=>(practiceRoute?{hands:8,rest:7,key:2,chest:2,supplies:1,herbSupplies:1}:{chest:8,key:7,supplies:6,herbSupplies:6,rest:4,hands:3})[n.event]||1;
   const node=choices.sort((a,b)=>score(b)-score(a))[0];assert.ok(node);take(enterRouteNode(run,node.id),'enter');row.nodes.push({id:node.id,event:node.event});
   const s=field(run),actual=s.routeMap.nodes.find(n=>n.id===node.id).event;
   if(stage===12)break;
@@ -84,7 +93,7 @@ for(let mission=1;mission<=5;mission++){
  else {
   const clues=field(run).searchPlan.clues,possible=CAT_LOCATIONS.filter(l=>clues.every(c=>c.text.split(', ').every(f=>l.facts.includes(f))));
   const location=possible[0]?.id||'roof';take(actCat(run,'location:'+location,'player-jonin',catKey(field(run))),'deduce');
-  if(field(run).stage==='warning')take(withdrawCatEscalation(run),'withdraw threat');
+  if(field(run).stage==='warning'){if(containment){take(beginCatContainment(run),'containment');fight();if(field(run).stage==='pacify')take(finishCatPacification(run),'pacify');}else take(withdrawCatEscalation(run),'withdraw threat');}
   if(field(run).stage==='recovery')take(actCat(run,catChoices(run)[0].id,run.squad[0].id,catKey(field(run))),'recover');
   take(fileCat(run),'file cat');
  }
@@ -94,6 +103,6 @@ for(let mission=1;mission<=5;mission++){
  row.dayAfter=run.day;row.ryoAfter=run.ryo;row.stockAfter=createCombatItemInventory(run);row.keysAfter={...run.fieldInventory?.keys};row.learning=herbLearners(run).find(a=>a.id==='player-jonin')?.progress;row.fatigue=run.jonin.fatigue;reports.push(row);
 }
 assert.ok(run.jonin.knownTechniques.includes('Herbal Irritant'));for(const t of initial.jonin.knownTechniques)assert.ok(run.jonin.knownTechniques.includes(t));
-fs.mkdirSync('docs/visual-review-v55',{recursive:true});fs.writeFileSync('docs/visual-review-v55/five-missions.json',JSON.stringify({seed,scope:'Scripted production-API playthrough: five complete twelve-stage missions, one persistent save, real drops and resolved final combat. Not manual browser play or population balance calibration.',policy:'Start with default stock and zero ryō. One naturally generated seed selected for peaceful Nao on mission 1 and combat Nao on mission 5; alternating herb/cat. Prefer chest, key, supplies, rest, hand signs. Take safe ordinary cat recovery. Study one qualified Medical Jōnin after missions 1–4; prepare one pouch before mission 5. No injected loot, keys, learning or combat outcomes; seeded combat randomness. Reload JSON after decisions. Heal below 65%; ration below 35% chakra. No shop purchases, quest claims or free stock resets.',reports,journal,final:{day:run.day,ryo:run.ryo,stock:createCombatItemInventory(run),keys:run.fieldInventory.keys,learning:run.jonin.techniqueProgress,fatigue:run.jonin.fatigue,nao:run.missionContacts?.nao}},null,2));
+fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify({seed,containment,routePolicy:practiceRoute?'practice-rest':'loot',combatPolicy:conserveChakra?'conserve-chakra':'highest-damage',scope:'Scripted production-API playthrough: five complete twelve-stage missions, one persistent save, real drops and resolved final combat. Not manual browser play or population balance calibration.',policy:'Start with default stock and zero ryō. A naturally generated seed selected for peaceful Nao on mission 1 and combat Nao on mission 5; alternating herb/cat. Containment additionally selects a natural mutation on mission 4 and commits to the authored containment fight. No threat stats are modified. Route/combat policy fields specify the selected comparison. Default prefers chest, key, supplies, rest, hand signs; practice route prefers hand signs and rest. Conservative combat prefers zero-chakra attacks without projectile costs. Take safe ordinary cat recovery. Study one qualified Medical Jōnin after missions 1–4; prepare one pouch before mission 5. No injected loot, keys, learning or combat outcomes; seeded combat randomness. Reload JSON after decisions. Heal below 65%; ration below 35% chakra. No shop purchases, quest claims or free stock resets.',reports,journal,final:{day:run.day,ryo:run.ryo,stock:createCombatItemInventory(run),keys:run.fieldInventory.keys,learning:run.jonin.techniqueProgress,fatigue:run.jonin.fatigue,nao:run.missionContacts?.nao}},null,2));
 console.log(JSON.stringify({seed,missions:reports.map(r=>({mission:r.mission,outcome:r.report.outcome,ryo:r.ryoAfter,locked:r.locked,opened:r.opened,shortages:r.packingShortages,learning:r.learning,combatActions:r.combat.length,winner:r.winner,powderUsed:r.powderUsed})),stock:run.fieldInventory.items},null,2));
 }finally{Math.random=random;}
