@@ -13,10 +13,20 @@ The existing learned move now attacks one or two distinct, living enemies. Its c
 
 ## Validation
 
-All 156 canonical local tests pass, including seven focused spread tests: exact target set, ammo/action accounting, independent hit rolls, Clone/Substitution order, bounded preview damage, single-target behavior, invalid selection rejection, cooldown timing and checkpoint migration. Existing mission/inventory/persistence checks remain included. The prior Transformation full workflow 35783130082 is green. Current source build and actual-game browser evidence follow after CI.
+All 156 canonical local tests pass, including seven focused spread tests: exact target set, ammo/action accounting, independent hit rolls, Clone/Substitution order, bounded preview damage, single-target behavior, invalid selection rejection, cooldown timing and checkpoint migration. Existing mission/inventory/persistence checks remain included. The prior Transformation full workflow 35783130082 is green. Current source passes all 156 CI tests, loot calibration, build and focused spread browser checks at 1440/768/390. Broader current-source browser stages remain running at this handoff.
 
 ## Next
 
 1. Nao's gradual herb-technique learning opportunity and prepared herb supplies. Preserve peaceful learning paths, authored retirement and report deduplication.
 2. Phone battlefield layout and remaining appearance/animation polish.
 3. Multi-mission human playtesting of supplies, matching keys and provisional combat balance.
+
+Source: `8267eb18e7eb3c3fea25172df001d975c4bfe9f5`. [CI run](https://github.com/slickgame/dawn-village/actions/runs/35806628256). [Drive planning copy](https://drive.google.com/file/d/1eG58eWE-LK7U7wT6I5OBCpR05FhGg-ao/view).
+
+The first source passed all 156 CI tests, build and spread browser checks. Actual screenshots prompted a visual follow-up: highlight both selected enemies, name both in confirmation, and shorten the phone rules text. The follow-up changes presentation only.
+
+## Actual-game visual review
+
+Reviewed [desktop](visual-review-v53/fan-battle-1440.webp), [tablet](visual-review-v53/fan-battle-768.webp), [phone controls](visual-review-v53/fan-battle-390.webp) and [phone target previews](visual-review-v53/fan-settings-390.webp). [Browser checks](visual-review-v53/checks.json) pass with no page/resource errors. Artifact 10728062486 belongs to the source above.
+
+Both selected enemies receive battlefield highlights; confirmation names both. Phone text now fits the command inspector, previews wrap without horizontal overflow and Confirm remains reachable. The original character/battlefield art, navy panels, cream text and gold borders retain the approved [picker style reference](https://drive.google.com/file/d/1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6/view). This reference is not a combat-layout approval. The crowded phone battlefield and multi-target animation polish remain separate work; this pass validates target selection, previews and actual damage resolution.
