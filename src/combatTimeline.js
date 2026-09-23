@@ -1,3 +1,4 @@
+import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
 import {expireAcademyPreparations} from './academyDefenses.js';
 import {needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
@@ -568,6 +569,7 @@ export function playerAct(inputState, actionId, targetId) {
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(!selected||selected.disabled)return inputState;
+  if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;
   if(['cure','wake','release','buff','rinse'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
   const rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);

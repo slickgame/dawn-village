@@ -27,11 +27,20 @@ jobs:
       - name: Install game and browser dependencies
         run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Focused gameplay checks
-        run: node --test scripts/test-transformation.mjs scripts/test-beginner-genjutsu.mjs scripts/test-academy-defenses.mjs scripts/test-beginner-batch.mjs scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
+        run: node --test scripts/test-shuriken-fan.mjs scripts/test-transformation.mjs scripts/test-beginner-genjutsu.mjs scripts/test-academy-defenses.mjs scripts/test-beginner-batch.mjs scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
       - name: Whole-mission loot calibration
         run: node scripts/audit-d-rank-loot.mjs
       - name: Full game production build
         run: npm run build
+      - name: Shuriken Fan target selection
+        run: node scripts/visual-review/check-shuriken-fan.mjs
+      - name: Save Shuriken Fan review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-fan-review-${{ github.sha }}
+          path: docs/visual-review-v53/**
+          retention-days: 14
       - name: Transformation disguise controls
         run: node scripts/visual-review/check-transformation.mjs
       - name: Save Transformation review evidence

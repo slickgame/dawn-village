@@ -55,7 +55,9 @@ const action = ({
   cooldown = 0,
   cure = null,
   buff = null,
-  material = null
+  material = null,
+  area = false,
+  maxTargets = 1
 }) => ({
   id,
   label,
@@ -81,7 +83,9 @@ const action = ({
   cooldown,
   cure,
   buff,
-  material
+  material,
+  area,
+  maxTargets
 });
 
 export const TECHNIQUE_LIBRARY = {
@@ -307,10 +311,10 @@ export const TECHNIQUE_LIBRARY = {
     description: 'Sell one throwing line, then release on another angle. A learned kunai technique that trades raw force for disruption.'
   }),
   'Shuriken Fan': action({
-    id: 'shuriken-fan', label: 'Shuriken Fan', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0, cooldown: 2,
+    id: 'shuriken-fan', label: 'Shuriken Fan', area: true, maxTargets: 2, category: 'Weapon Arts', type: 'Bukijutsu', cost: 0, cooldown: 2,
     basePower: 11, accuracyBase: 90, formula: 'weapon', pose: 'ranged', rank: 'D', weaponSkill: 'Shuriken',
     tags: ['Bukijutsu', 'Shuriken', 'Ranged', 'Spread'], requiredEquipment: ['Shuriken'],
-    description: 'Release a controlled spread of shuriken to close escape angles around one target. Later targeting upgrades can extend the spread to multiple enemies.'
+    description: 'Spend three shuriken once on a controlled spread against one or two chosen enemies. Each takes a separate hit check at 60% of the former focused damage, including weapon scaling. Allies are outside the selected spread. Area coverage bypasses clones and disguises; each target may Guard or Substitute. One target does not concentrate the unused damage.'
   }),
   'Senbon Pin': action({
     id: 'senbon-pin', label: 'Senbon Pin', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,

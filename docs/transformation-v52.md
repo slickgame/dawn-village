@@ -17,7 +17,7 @@ Queued casts keep their committed appearance/observer choices. If either is no l
 
 ## Validation
 
-149 canonical local gameplay tests pass, including seven focused disguise tests: free persistent settings, cast cost and exposure, recognition failure, observer/area limits, real ally diversion before Clone/Substitution, damage/expiry and save migration. Current source passes all 149 CI tests, loot calibration, production build and Transformation browser checks at 1440/768/390. Wider current-source Genjutsu/Academy/mission browser stages are still running at this handoff. The preceding v51 full workflow 35775095357 completed successfully.
+149 canonical local gameplay tests pass, including seven focused disguise tests: free persistent settings, cast cost and exposure, recognition failure, observer/area limits, real ally diversion before Clone/Substitution, damage/expiry and save migration. Current source passes all 149 CI tests, loot calibration, production build and Transformation browser checks at 1440/768/390. The full workflow has since completed successfully, including the later Genjutsu/Academy/mission stages. The preceding v51 full workflow 35775095357 completed successfully.
 
 ## Next
 

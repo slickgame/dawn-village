@@ -1,5 +1,8 @@
 # Continue Dawn Village
 
+Latest: [Shuriken Fan two-target spread](shuriken-fan-v53.md). Real per-target resolution and previews, shared three-shuriken cost, one action/cooldown. Migration 53 preserves supplies and known moves. Previous v52 full workflow is green. Next: Nao herb learning and supply integration, then phone battlefield layout.
+
+
 Latest: [Transformation combat disguises](transformation-v52.md). Enemy appearance can make one observer hesitate; ally appearance risks redirecting their attack onto the caster. Migration 52 preserves known techniques and resources. Previous v51 full workflow is green. Next: actual two-target Shuriken Fan, Nao herb learning, then phone battlefield layout.
 
 

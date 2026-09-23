@@ -1,0 +1,4 @@
+export const isShurikenFan=a=>a?.id==='shuriken-fan'&&a.maxTargets===2;
+export function fanChoices(state,actor){return actor.fanTargetIds??state.combatants.filter(a=>a.hp>0&&a.side!==actor.side).slice(0,2).map(a=>a.id);}
+export function validFanTargets(state,actor,ids=fanChoices(state,actor)){return Array.isArray(ids)&&ids.length>=1&&ids.length<=2&&new Set(ids).size===ids.length&&ids.every(id=>state.combatants.some(a=>a.id===id&&a.hp>0&&a.side!==actor.side));}
+export function chooseFanTargets(state,actorId,ids){const a=state?.combatants.find(a=>a.id===actorId);if(!a||a.hp<=0||a.casting||a.side!=='ally'||state.winner||state.order[state.turnIndex]!==actorId||!validFanTargets(state,a,ids))return state;return {...state,combatants:state.combatants.map(a=>a.id===actorId?{...a,fanTargetIds:[...ids]}:a)};}

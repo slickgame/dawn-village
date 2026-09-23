@@ -1,3 +1,4 @@
+import {isShurikenFan,fanChoices,validFanTargets} from './shurikenFan.js';
 import {disguiseContext,disguiseChoice,prepareDisguise,disguiseSummary,disguiseRedirect,consumeDisguise} from './transformation.js';
 import {isBeginnerIllusion,exposurePenalty,recordIllusionExposure,accuracyPenalty,consumeVeilAttempt,illusionOptions,illusionRead} from './beginnerGenjutsu.js';
 import {prepareClone,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
@@ -246,7 +247,7 @@ function attackValue(actor, action) {
 
   if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
   const restrained={'shoulder-check':.65,'hilt-check':.65,'gravel-rise':.3,'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
-  return action.basePower>0?value*(restrained[action.id]||1)*damageFactor(actor,action):0;
+  return action.basePower>0?value*(isShurikenFan(action)?.6:1)*(restrained[action.id]||1)*damageFactor(actor,action):0;
 }
 
 function accuracyFor(actor, target, action) {
@@ -533,6 +534,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   }
   if (!action) return state;
 
+  const fanIds=isShurikenFan(action)?fanChoices(state,actor):null;
+  if(fanIds&&!validFanTargets(state,actor,fanIds))return state;
+  if(fanIds)preferredTargetId=fanIds[0];
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null : action.targetType==='ally'?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
@@ -568,8 +572,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
     // handled above
   } else {
+    const attackActor={...nextActor};
+    for(const targetId of fanIds||[nextTarget.id]){
+    nextTarget=nextCombatants.find(a=>a.id===targetId);
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
-    const chance = accuracyFor(nextActor, nextTarget, action);
+    const chance = accuracyFor(attackActor, nextTarget, action);
     consumeDisguise(nextTarget,nextActor,action);
     nextActor.herbalIrritant = false;
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
@@ -581,8 +588,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
     } else {
       const wasWet=hasCondition(nextTarget,'wet');
-      let damage = attackValue(nextActor, action) * (0.88 + Math.random() * 0.24);
-      if (nextActor.weakened > 0) {
+      let damage = attackValue(attackActor, action) * (0.88 + Math.random() * 0.24);
+      if (attackActor.weakened > 0) {
         damage *= 0.7;
         nextActor.weakened = 0;
         nextActor.weakenedLabel = null;
@@ -621,7 +628,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
-      const statusChance = action.element==='Fire'&&wasWet?null:debuffChance(nextActor, nextTarget, action);
+      const statusChance = action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{});
         if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
@@ -631,6 +638,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
+    }
     }
   }
 

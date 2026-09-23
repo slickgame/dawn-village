@@ -1,3 +1,4 @@
+import {isShurikenFan,fanChoices,chooseFanTargets,validFanTargets} from './shurikenFan.js';
 import {disguiseChoice,disguiseOptions,chooseTransformation,disguiseSummary} from './transformation.js';
 import {substitutionChoice,substitutionLabel,chooseSubstitution,academyDefenseSummary} from './academyDefenses.js';
 import './academy-defenses.css';
@@ -528,6 +529,7 @@ export default function CombatSandbox({
 
   const commitActiveCommand = targetId => {
     if (!activeCommand || activeCommand.disabled) return false;
+    if(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))return false;
     if (!targetIsValid(targetId, activeCommand.targetType, activeCommand.id)) return false;
     if (menu === 'Items') useItem(activeCommand.id, targetId);
     else if (menu === 'Tactics') useTactic(activeCommand.id, targetId);
@@ -539,6 +541,7 @@ export default function CombatSandbox({
     const target = targetById(targetId);
     if (!target || !current || current.side !== 'ally' || battle?.winner) return;
 
+    if(isShurikenFan(activeCommand)){const ids=fanChoices(battle,current);setBattle(s=>chooseFanTargets(s,current.id,[targetId,...ids.filter(id=>id!==targetId).slice(1)]));setPreviewTargetId(targetId);return;}
     const canCommit = activeCommand && !activeCommand.disabled && targetIsValid(targetId, activeCommand.targetType, activeCommand.id);
     if (previewTargetId === targetId && canCommit) {
       commitActiveCommand(targetId);
@@ -566,7 +569,7 @@ export default function CombatSandbox({
     setSelectedActionId(action.id);
     setSelectedItemId(null);
     setSelectedTacticId(null);
-    keepTargetIfValid(action.targetType, action.id);
+    if(isShurikenFan(action))setPreviewTargetId(fanChoices(battle,current)[0]||null);else keepTargetIfValid(action.targetType, action.id);
   };
 
   const chooseItem = item => {
@@ -746,6 +749,12 @@ export default function CombatSandbox({
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu==='Fight'&&isShurikenFan(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
+                <legend>Controlled spread: up to two enemies</legend>
+                {[0,1].map(slot=><label key={slot}>{slot===0?'First target':'Second target'}<select aria-label={slot===0?'Fan first target':'Fan second target'} value={fanChoices(battle,current)[slot]||''} onChange={e=>{const ids=[...fanChoices(battle,current)];ids[slot]=e.target.value;const chosen=ids.filter(id=>enemies.some(a=>a.id===id&&a.hp>0));setBattle(s=>chooseFanTargets(s,current.id,chosen));setPreviewTargetId(chosen[0]);}}>{slot===1&&<option value="">None</option>}{enemies.filter(a=>a.hp>0).map(a=><option key={a.id} value={a.id} disabled={fanChoices(battle,current).some((id,i)=>i!==slot&&id===a.id)}>{a.name}</option>)}</select></label>)}
+                {fanChoices(battle,current).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance. ${p.defenseLabel||''}`:'Select a living enemy.'}</p>;})}
+                <p>Three shuriken total · zero chakra · one action. Separate checks per target. Area coverage bypasses Clone and disguise. Guard and Substitution resolve separately. Allies are outside this controlled spread.</p>
+              </fieldset>}
               {menu==='Fight'&&selectedAction?.id==='transformation'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
                 <legend>Transformation disguise</legend>
                 <label>Appearance<select aria-label="Disguise appearance" value={disguiseChoice(battle,current).modelId||''} onChange={e=>setBattle(s=>chooseTransformation(s,current.id,{modelId:e.target.value}))}>{disguiseOptions(battle,current).models.map(a=><option key={a.id} value={a.id}>{a.name} ({a.side===current.side?'ally diversion':'enemy disguise'})</option>)}</select></label>
@@ -772,7 +781,7 @@ export default function CombatSandbox({
                {menu==='Items'?<ItemPreview preview={itemPreview} item={selectedItem}/>:menu==='Tactics'?<TacticPreview preview={tacticPreview} action={selectedTactic}/>:<ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>}
               </CombatDetailsModal>}
             </section></div>
-            <div className="dv10-command-confirm"><span>{activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
+            <div className="dv10-command-confirm"><span>{activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
           </div>
         </section>}
 
