@@ -46,8 +46,11 @@ try{
   const storageState=await ctx.storageState();await ctx.close();
   ctx=await browser.newContext({storageState,viewport:{width,height:width===1440?1000:844},reducedMotion:'reduce'});p=await ctx.newPage();observe(p);
   console.log('Restore checkpoint',width);await open();const reloaded=await snapshot();assert.deepEqual(reloaded.gauge,after.gauge);assert.deepEqual(reloaded.combatants,after.combatants);
-  await p.getByRole('button',{name:'Taijutsu',exact:true}).click();assert.ok(await p.locator('.m31-action-list button').filter({hasText:'Heel Pivot'}).isDisabled());await p.locator('.m31-action-list button').filter({hasText:'Straight Punch'}).click();assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());
-  checks.push({width,animatedRecovery:true,sameActor:true,noExtraTicks:true,reload:true,normalActionAvailable:true});await ctx.close();
+  await p.getByRole('button',{name:'Taijutsu',exact:true}).click();assert.ok(await p.locator('.m31-action-list button').filter({hasText:'Heel Pivot'}).isDisabled());const punch=p.locator('.m31-action-list button').filter({hasText:'Straight Punch'});if(await punch.getAttribute('aria-pressed')!=='true')await punch.click();
+  const confirm=p.getByRole('button',{name:'Confirm Action',exact:true});if(!await confirm.isEnabled())await p.locator(`.m3-fighter[data-actor-id="${battle.combatants.find(x=>x.side==='enemy').id}"]`).click();assert.ok(await confirm.isEnabled());
+  await confirm.click();await p.waitForFunction(id=>Number(JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(x=>x.id===id).conditionTurn||0)>0,actor.id);
+  const followed=await snapshot(),c=followed.combatants.find(x=>x.id===actor.id);assert.equal(c.conditionTurn,Number(b.conditionTurn||0)+1);assert.equal(c.conditions.poison.remaining,3);assert.equal(c.cooldowns['heel-pivot'],2);
+  checks.push({width,animatedRecovery:true,sameActor:true,noExtraTicks:true,reload:true,normalActionConfirmed:true});await ctx.close();
  }
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,checks,errors},null,2));
 }finally{clearTimeout(watchdog);await browser?.close();server.kill();}
