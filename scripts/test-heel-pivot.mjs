@@ -23,7 +23,7 @@ test('Heel Pivot recovers physical footing and retains the same action window wi
  assert.deepEqual(s,saved);assert.equal(hasCondition(b,'off-balance'),false);assert.equal(b.hp,a.hp);assert.equal(b.chakra,a.chakra);assert.deepEqual(out.gauge,s.gauge);assert.equal(out.turnIndex,s.turnIndex);assert.equal(out.round,s.round);assert.equal(b.conditionTurn,a.conditionTurn);assert.equal(combat.getCurrentActor(out).id,a.id);
  for(const id of ['burn','poison'])assert.deepEqual(b.conditions[id],a.conditions[id]);
  assert.deepEqual(out.inventory,s.inventory);assert.deepEqual(b.supplies,a.supplies);assert.deepEqual(b.relationshipEffects,a.relationshipEffects);assert.equal(b.cooldowns['shoulder-check'],2);assert.equal(b.cooldowns['heel-pivot'],3);assert.deepEqual(out.combatants.filter(x=>x.id!==a.id),s.combatants.filter(x=>x.id!==a.id));
- const beats=animationBeats(s,out);assert.equal(beats.length,1);assert.equal(beats[0].recovery,true);assert.equal(beats[0].kind,'guard');assert.match(actionReadout(beats[0],out.combatants,'impact').detail,/ACT AGAIN/);
+ const beats=animationBeats(s,out);assert.equal(beats.length,1);assert.equal(beats[0].recovery,true);assert.equal(beats[0].type,'recovery');assert.equal(beats[0].actorPose,'dodge');assert.match(actionReadout(beats[0],out.combatants,'impact').detail,/ACT AGAIN/);
 }));
 test('only physical Off-Balance is eligible; healthy, illusion, cooldown, casting and KO cannot gain an action',()=>{
  for(const mode of ['healthy','illusion','cooldown','casting','ko']){
