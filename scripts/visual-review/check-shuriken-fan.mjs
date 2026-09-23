@@ -22,6 +22,8 @@ try{
   await p.getByLabel('Fan second target',{exact:true}).selectOption(enemies[2].id);
   assert.match(await p.locator('.dv53-fan').innerText(),/Three shuriken total/);
   assert.match(await p.locator('.dv53-fan').innerText(),/damage ·/);
+  assert.equal(await p.locator('.m3-fighter.selected-target').count(),2);
+  assert.ok((await p.locator('.dv10-command-confirm').innerText()).includes(enemies[2].name));
   await p.locator('.dv53-fan').screenshot({path:path.join(dir,`fan-settings-${width}.png`)});
   await p.screenshot({path:path.join(dir,`fan-battle-${width}.png`),fullPage:width<800});
   await p.getByLabel('Fan second target',{exact:true}).selectOption('');

@@ -698,14 +698,14 @@ export default function CombatSandbox({
             <div className="dv10-combat-tools"><div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {enemies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
 
             <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row allies">
-              {allies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {allies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
             <CombatAnimationEffects frame={animation.frame} stageRef={stageRef} reduced={animation.reduced}/>
             <CombatActionBanner frame={animation.frame} actors={battle.combatants} stageMessage={stageMessage}/>
@@ -753,7 +753,7 @@ export default function CombatSandbox({
                 <legend>Controlled spread: up to two enemies</legend>
                 {[0,1].map(slot=><label key={slot}>{slot===0?'First target':'Second target'}<select aria-label={slot===0?'Fan first target':'Fan second target'} value={fanChoices(battle,current)[slot]||''} onChange={e=>{const ids=[...fanChoices(battle,current)];ids[slot]=e.target.value;const chosen=ids.filter(id=>enemies.some(a=>a.id===id&&a.hp>0));setBattle(s=>chooseFanTargets(s,current.id,chosen));setPreviewTargetId(chosen[0]);}}>{slot===1&&<option value="">None</option>}{enemies.filter(a=>a.hp>0).map(a=><option key={a.id} value={a.id} disabled={fanChoices(battle,current).some((id,i)=>i!==slot&&id===a.id)}>{a.name}</option>)}</select></label>)}
                 {fanChoices(battle,current).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance. ${p.defenseLabel||''}`:'Select a living enemy.'}</p>;})}
-                <p>Three shuriken total · zero chakra · one action. Separate checks per target. Area coverage bypasses Clone and disguise. Guard and Substitution resolve separately. Allies are outside this controlled spread.</p>
+                <p>Three shuriken total · zero chakra · one action. Bypasses Clone/disguise. Guard/Substitution checked per target. Only selected enemies are hit.</p>
               </fieldset>}
               {menu==='Fight'&&selectedAction?.id==='transformation'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
                 <legend>Transformation disguise</legend>
@@ -781,7 +781,7 @@ export default function CombatSandbox({
                {menu==='Items'?<ItemPreview preview={itemPreview} item={selectedItem}/>:menu==='Tactics'?<TacticPreview preview={tacticPreview} action={selectedTactic}/>:<ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>}
               </CombatDetailsModal>}
             </section></div>
-            <div className="dv10-command-confirm"><span>{activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
+            <div className="dv10-command-confirm"><span>{menu==='Fight'&&isShurikenFan(activeCommand)?`Targets: ${fanChoices(battle,current).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
           </div>
         </section>}
 
