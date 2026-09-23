@@ -110,6 +110,11 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
             target.casting = null; target.reservedChakra = 0;
             if (target.hp > 0) poses[beat.targetId] = 'hitLight';
           }
+          if (beat.recovery && actors[beat.actorId]) {
+            const actor = actors[beat.actorId];
+            actor.conditions = { ...actor.conditions };
+            delete actor.conditions['off-balance'];
+          }
           if (beat.type === 'guard' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
           if (beat.action === 'Substitution' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
           if (beat.type === 'protect' && target && target.hp > 0) { target.guarding = true; poses[beat.targetId] = 'guard'; }
