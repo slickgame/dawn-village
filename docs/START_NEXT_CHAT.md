@@ -1,6 +1,6 @@
 # Continue Dawn Village
 
-Latest: [Phone combat and five-mission playtest](phone-combat-and-five-missions-v55.md). Two-row phone allies, separate enemy row/timeline, simultaneous per-target Shuriken Fan feedback, and a reproducible five-mission continuous-save playthrough. v54 evidence is saved and its complete workflow passed. Read v55 for current validation and next balance checks. Earlier “next” entries below are historical.
+Latest: [Phone combat and five-mission playtest](phone-combat-and-five-missions-v55.md). Two-row phone allies, separate enemy row/timeline, simultaneous per-target Shuriken Fan feedback, and a reproducible five-mission continuous-save playthrough. v54 evidence is saved and its complete workflow passed. All 183 tests, calibration, build and the complete original-art browser workflow passed at source `be0e9c13402b77c5380cd1047420c631ee45d248` in run 35854802798. Evidence commit `5e973912ff7fab8dcdbb8e2e93d6f94ed3932edc` saves the reviewed captures and playthrough. Read v55 for validation and next balance checks. Earlier “next” entries below are historical.
 
 Latest: [Nao herb learning and supplies](nao-herb-learning-v54.md). Gradual encounter-based learning, paid packable pouches, Guard/cure counterplay. Prior v53 full workflow is green. Next: phone battlefield layout and multi-target animations, then five-mission balance playtest. Earlier “next” entries below are historical.
 
@@ -76,4 +76,4 @@ Matching tiers, higher-tier substitution, key carrying, encounter frequency, ite
 
 Google Drive mission plan: `1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz`. Planning folder: `1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk`. Approved art folder: `1xg-pJad0YcbCNCUWvcT3pHZ-i7XR3oYv`. Exact picker/outcome links are in the review.
 
-Local working copy if retained: `/workspace/scratch/49851ad68e8a/dawn-current`. This is not a git checkout and lacks some original LFS binaries; GitHub is authoritative. Source files were checked against the starting head. GitHub Actions hydrates original art and performs the full-game browser review. Continue using that workflow where local originals are missing.
+Local working copy if retained: `/workspace/scratch/49851ad68e8a/dawn-current`. This recovery copy has older tracked/untracked files and lacks some original LFS binaries; GitHub is authoritative. Verify files against the latest branch head before writing. GitHub Actions hydrates original art and performs the full-game browser review. Continue using that workflow where local originals are missing.
