@@ -32,6 +32,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
   if (!report || !battle) return report;
   return {
     ...report,
+    herbalIrritantObserved: (battle.combatants||[]).some(a=>a.aiType==='herb-claimant'&&a.herbIrritantUsed===true),
     relationshipEvents: [...(battle.relationshipEvents || [])],
     endingState: {
       allies: (battle.combatants || []).filter(actor => actor.side === 'ally').map(endingActorSnapshot),

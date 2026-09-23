@@ -1,5 +1,7 @@
 # Continue Dawn Village
 
+Latest: [Nao herb learning and supplies](nao-herb-learning-v54.md). Gradual encounter-based learning, paid packable pouches, Guard/cure counterplay. Prior v53 full workflow is green. Next: phone battlefield layout and multi-target animations, then five-mission balance playtest. Earlier “next” entries below are historical.
+
 Latest: [Shuriken Fan two-target spread](shuriken-fan-v53.md). Real per-target resolution and previews, shared three-shuriken cost, one action/cooldown. Migration 53 preserves supplies and known moves. Previous v52 full workflow is green. Next: Nao herb learning and supply integration, then phone battlefield layout.
 
 

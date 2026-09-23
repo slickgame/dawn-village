@@ -15,6 +15,7 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+  'herbal-pouch':{id:'herbal-pouch',label:'Herbal Pouch',category:'Material',targetType:'self',effect:'material',description:'Prepared nonlethal irritant blend for Herbal Irritant. Pack one slot per pouch; the technique spends one. Separate from medicinal silverleaf.'},
   'poison-dose':{id:'poison-dose',label:'Poison Dose',category:'Material',targetType:'self',effect:'material',description:'One ordinary weapon-coating dose. Poisoned Senbon consumes this and a senbon; not usable by itself.'},
   'field-medicine': {id:'field-medicine',label:'Field Medicine',category:'Recovery',targetType:'ally',effect:'heal',amount:70,description:'Restore 70 HP to a conscious ally.'},
   'concentrated-ration': {id:'concentrated-ration',label:'Concentrated Ration',category:'Recovery',targetType:'ally',effect:'chakra',amount:50,description:'Restore 50 Chakra to a conscious ally.'},

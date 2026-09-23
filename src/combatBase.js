@@ -320,7 +320,7 @@ function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
   if(!action.reservedExecution&&cooldownRemaining(actor,action.id)>0)return `Cooldown: ${cooldownRemaining(actor,action.id)} own turn(s).`;
   if(action.effect==='transformation'&&state&&!disguiseContext(state,actor))return 'Choose a living disguise model and observer.';
-  if(action.material&&state&&Number(state.inventory?.[action.material]||0)<1)return 'Requires a carried Poison Dose.';
+  if(action.material&&state&&Number(state.inventory?.[action.material]||0)<1)return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
   const shortages = projectileShortage(actor.supplies, action.id);
@@ -342,7 +342,7 @@ function displayAction(actor, action) {
     ...action,
     baseCost: action?.cost || 0,
     cost,
-    supplyCost: [projectileCostLabel(action?.id),action.material?'1 Poison Dose':null].filter(Boolean).join(' + ')||null,
+    supplyCost: [projectileCostLabel(action?.id),action.material?`1 ${itemById(action.material)?.label||action.material}`:null].filter(Boolean).join(' + ')||null,
     affinitySynergy: hasConfirmedAffinitySynergy(actor, action)
   };
 }
@@ -364,18 +364,18 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const intendedTarget=target;target=disguiseRedirect(state.combatants,actor,target,sourceAction);
   const action = displayAction(actor, sourceAction);
   const [minDamage, maxDamage] = previewDamageRange(state, actor, target, sourceAction);
-  const chance = debuffChance(actor, target, sourceAction);
+  const chance = sourceAction.id==='herbal-irritant'&&target.guarding?0:debuffChance(actor, target, sourceAction);
   return {
     action,
     target,
     minDamage,
     maxDamage,
     hitChance: accuracyFor(actor, target, sourceAction),
-    supportLabel:isBeginnerIllusion(sourceAction)?`${sourceAction.debuff.label}; no damage`:null,
+    supportLabel:sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?`${sourceAction.debuff.label}; no damage`:null,
     debuffChance: chance,
     debuffLabel: chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
     defenseLabel:(target!==intendedTarget?`Disguise redirects this attack to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
-    interactionLabel:isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null,
+    interactionLabel:sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null,
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -402,7 +402,7 @@ export function getAvailableItems(state, actorId) {
   return itemRows(state.inventory).map(item => ({
     ...item,
     disabled: item.quantity <= 0||item.effect==='material',
-    disabledReason: item.effect==='material'?'Used by Poisoned Senbon, not on its own.':item.quantity <= 0 ? 'Out of stock for this encounter.' : null
+    disabledReason: item.effect==='material'?'Technique preparation material; not usable by itself.':item.quantity <= 0 ? 'Out of stock for this encounter.' : null
   }));
 }
 
@@ -628,7 +628,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
-      const statusChance = action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
+      const powderBlocked=action.id==='herbal-irritant'&&nextTarget.guarding;
+      if(powderBlocked){nextTarget.guarding=false;nextTarget.guardSource=null;nextTarget.relationshipCover=null;logs.push(`${nextTarget.name}'s Guard blocks the herbal powder.`);}
+      const statusChance = powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{});
         if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}

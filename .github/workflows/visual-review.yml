@@ -32,6 +32,15 @@ jobs:
         run: node scripts/audit-d-rank-loot.mjs
       - name: Full game production build
         run: npm run build
+      - name: Nao herb learning and preparation
+        run: node scripts/visual-review/check-nao-herb-learning.mjs
+      - name: Save Nao learning evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-nao-learning-review-${{ github.sha }}
+          path: docs/visual-review-v54/**
+          retention-days: 14
       - name: Shuriken Fan target selection
         run: node scripts/visual-review/check-shuriken-fan.mjs
       - name: Save Shuriken Fan review evidence
