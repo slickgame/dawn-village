@@ -8,10 +8,11 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','1
 try{
  for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:5215')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
- const ctx=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
+ const ctx=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
  await ctx.addInitScript(({run,battle,identity})=>{if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run,battle,identity:combatCheckpointIdentity(run)});
  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
  const open=async()=>{await p.goto('http://127.0.0.1:5215');await p.getByRole('button',{name:'Continue',exact:true}).click();await p.locator('.m4-resume-battle').click();await p.locator('.m31-command-center').waitFor();};await open();
+ const capture=async(selector,name)=>{const target=p.locator(selector);await target.evaluate(el=>el.scrollIntoView({block:'center'}));const box=await target.boundingBox();assert.ok(box);await p.screenshot({path:path.join(dir,name),clip:box,captureBeyondViewport:true});};
  const snapshot=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
  for(const width of [1440,768,390,320]){
   if(width!==1440)await open();
@@ -24,13 +25,13 @@ try{
   assert.match(await p.locator('.dv53-fan').innerText(),/damage ·/);
   assert.equal(await p.locator('.m3-fighter.selected-target').count(),2);
   assert.ok((await p.locator('.dv10-command-confirm').innerText()).includes(enemies[2].name));
-  await p.locator('.m3-battlefield').screenshot({path:path.join(dir,`battlefield-${width}.png`)});
+  await capture('.m3-battlefield',`battlefield-${width}.png`);
   if(width<=500){
    const boxes=await p.locator('.m3-fighter-copy').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};}));
    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert.ok(a.right<=b.x+1||b.right<=a.x+1||a.bottom<=b.y+1||b.bottom<=a.y+1,'fighter labels overlap');}
    for(const b of boxes)assert.ok(b.x>=0&&b.right<=width+1,'fighter card outside viewport');
   }
-  await p.locator('.dv53-fan').screenshot({path:path.join(dir,`fan-settings-${width}.png`)});
+  await capture('.dv53-fan',`fan-settings-${width}.png`);
   await p.screenshot({path:path.join(dir,`fan-battle-${width}.png`),fullPage:width<800});
   await p.getByLabel('Fan second target',{exact:true}).selectOption('');
   assert.equal(await p.getByLabel('Fan second target',{exact:true}).inputValue(),'');
@@ -44,16 +45,17 @@ try{
  await p.setViewportSize({width:390,height:844});
  await p.getByRole('button',{name:'Weapon Arts',exact:true}).click();
  await p.locator('.m31-action-list button').filter({hasText:'Shuriken Fan'}).click();
+ await p.emulateMedia({reducedMotion:'no-preference'});
  await p.clock.install();await p.clock.pauseAt(new Date());
- await p.getByRole('button',{name:'Confirm Action',exact:true}).click();
+ await p.getByRole('button',{name:'Confirm Action',exact:true}).evaluate(el=>el.click());
  await p.clock.runFor(220);
  assert.equal(await p.locator('[data-effect-phase=release]').count(),2,'both projectile paths present in one release');
- await p.locator('.m3-battlefield').screenshot({path:path.join(dir,'fan-release-390.png')});
+ await capture('.m3-battlefield','fan-release-390.png');
  await p.clock.runFor(250);
  assert.equal(await p.locator('[data-effect-phase=impact]').count(),2);
  assert.equal(await p.locator('.m4-combat-popup').count(),2,'both targets have independent outcome feedback');
  assert.ok((await p.locator('.m4-action-banner').innerText()).includes('Shuriken Fan'));
- await p.locator('.m3-battlefield').screenshot({path:path.join(dir,'fan-impact-390.png')});
+ await capture('.m3-battlefield','fan-impact-390.png');
  await p.clock.runFor(20000);
  const cast=await snapshot();assert.equal(cast.combatants.find(a=>a.id===medic.id).supplies.Shuriken,6);
  await p.clock.resume();await open();assert.equal((await snapshot()).combatants.find(a=>a.id===medic.id).supplies.Shuriken,6);
