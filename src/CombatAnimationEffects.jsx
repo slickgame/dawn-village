@@ -52,7 +52,7 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
       <JutsuEffect key={`self-${beat.eventId}`} kind={beat.type === 'protective' ? 'chakra' : beat.kind} phase="self" point={from} duration={timing.recover} guard={beat.type === 'guard'}/>}
     {charge && from && <JutsuEffect key={`charge-${beat.eventId}`} kind={beat.kind} phase="charge" point={from} duration={timing.windup}/>}
     {release && delivery === 'projectile' && <JutsuEffect key={`travel-${beat.eventId}`} kind={beat.kind} phase="travel" point={from} end={end} duration={timing.travel}/>}
-    {release && delivery === 'ground' && fromGround && end && <GroundTrail from={fromGround} to={end} duration={timing.travel}/>}
+    {release && delivery === 'ground' && fromGround && end && (beat.kind==='water'?<JutsuEffect kind="water" phase="travel" point={fromGround} end={end} duration={timing.travel}/>:<GroundTrail from={fromGround} to={end} duration={timing.travel}/>)}
     {release && delivery === 'illusion' && end && <JutsuEffect key={`illusion-${beat.eventId}`} kind="genjutsu" phase="illusion" point={end} duration={timing.travel}/>}
     {phase === 'impact' && target && beat.damage > 0 &&
       <JutsuEffect key={`impact-${beat.eventId}`} kind={beat.kind} phase="impact" point={target} duration={timing.recover - timing.impact} strong={strong}/>}
