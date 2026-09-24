@@ -1,9 +1,0 @@
-.m3-header .m3-brand .m3-eyebrow {
-  font-size: 0;
-}
-
-.m3-header .m3-brand .m3-eyebrow::after {
-  content: 'M3.3B · JUTSU PROFICIENCY';
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-}

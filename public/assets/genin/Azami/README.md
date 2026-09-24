@@ -2,7 +2,7 @@
 
 Approved 2026-09-23. Art ID: `azami`. Adult (18+). This name labels an art set, not a fixed generated recruit identity or ability kit.
 
-**Original reference, FOUR turnaround masters and TEN portrait masters are approved and saved in Drive. Planned-art progress: 14/36. Front combat: 0/11; rear combat: 0/11. PNG/LFS import, clean production exports, actual-game QA and playable-roster registration remain pending.**
+**Original reference, FOUR turnaround masters, TEN portrait masters and NINE front-combat masters are approved and saved in Drive. Planned-art progress: 23/36. Front combat: 9/11; rear combat: 0/11. Dodge and victory/recovery remain pending. PNG/LFS import, clean production exports, actual-game QA and playable-roster registration remain pending.**
 
 [Azami folder](https://drive.google.com/drive/folders/1UnfXIPfpDi6aK0De7FDnrWY60phOlx-3) | [Approved portraits](https://drive.google.com/drive/folders/1Z1XxYoGI5Pj5f9SdcC5dnwiBRwnE4ubE) | [Portrait ZIP](https://drive.google.com/file/d/1ILzy_7iyfJPcFkMw-y98k9nBK2aKG7Do/view) | [Portrait hash manifest](https://drive.google.com/file/d/11tsxnXgWG-oKsHyzh7g9cQjBFQ0AuOHj/view)
 
@@ -16,6 +16,24 @@ The two exact latest user attachments are approved and saved unchanged in [Azami
 **Orientation:** the LEFT-upper-arm plate faces her front/torso, not the viewer. In the left profile it wraps toward screen-left and the emblem is foreshortened. From behind, show the cloth band and narrow plate edge, not a full rear-facing symbol. Keep the Dawn horizon and three separated rays as depicted, including natural perspective and occlusion. Do not recolor, resize, redraw or regenerate these approved uploads during storage. Both remain 1024 x 1536 RGBA, alpha 0..254; cleanup belongs only in separate derivatives.
 
 [Revision notes](https://drive.google.com/file/d/1WHg5qw2AU4BaNllY3kWzFReUPxN0Zyqy/view) | [Revision hash manifest](https://drive.google.com/file/d/1AXyjBfDftVDU0Uj495GjwbpdpzeSAJYf/view). PNGs are saved in Drive; GitHub contains updated records only. PNG/LFS import remains pending.
+
+## Latest: nine front-combat masters approved
+
+Nine of Azami's eleven front-combat states are now approved and saved unchanged in [Azami / Front Combat - Approved v01](https://drive.google.com/drive/folders/1_M3_iEBEDTyNS4x2-T9RFk4QYLJHCqGV). **Dodge and victory/recovery remain pending.** These are reference masters in Drive; GitHub PNG/LFS import, cleanup, engine mapping and actual-game QA are still pending.
+
+| State | Approved Drive master |
+|---|---|
+| Combat idle | [azami_battle_front_idle_approved_v01.png](https://drive.google.com/file/d/1C-ZvSg0BqYU3dBExHYxLUXKoqTnwperE/view) |
+| Taijutsu attack | [azami_battle_front_taijutsu_attack_approved_v01.png](https://drive.google.com/file/d/1Vk_iaFsHI30fDNm_Pe_PQDJsNQapOakl/view) |
+| Guard | [azami_battle_front_guard_approved_v01.png](https://drive.google.com/file/d/1udjb7bnqTYJK6kWw-Kuk4GqqDDXqeyjk/view) |
+| Hand sign | [azami_battle_front_hand_sign_approved_v01.png](https://drive.google.com/file/d/1Qp9lSTP-saJDNsc3dWVQLUiN_BcwkATZ/view) |
+| Light hit | [azami_battle_front_hit_light_approved_v01.png](https://drive.google.com/file/d/1PKKjZ1SqaviafzvpOj38zyLcEocxn5pN/view) |
+| Heavy hit | [azami_battle_front_hit_heavy_approved_v01.png](https://drive.google.com/file/d/1LbKt4SdhiLJc3XGgvGQ35RRwrHQ0ZWsF/view) |
+| Exhausted / low HP | [azami_battle_front_exhausted_low_hp_approved_v01.png](https://drive.google.com/file/d/1OQPEDJP8JwDoz60EsWd9lg45YRWDegRo/view) |
+| Knocked down | [azami_battle_front_knocked_down_approved_v01.png](https://drive.google.com/file/d/1lKv3wtB1VtirDeDfedlBuoqaUh4yJWGj/view) |
+| Final KO | [azami_battle_front_ko_final_approved_v01.png](https://drive.google.com/file/d/1jKhqMO5cDEyRCrt4jy0itBD2_E71t-zb/view) |
+
+The current dodge attempt is **not** part of this approval set and should be revised next. Preserve Azami's established body, hair, clothing, pack, equipment sides and rendering. Her single protector remains on her LEFT upper arm; never move it for readability. For dynamic poses, correct perspective/occlusion takes priority over forcing the symbol toward the viewer.
 
 ## Ten approved portraits
 
@@ -76,4 +94,4 @@ This save changes records only. No PNG/LFS import or runtime mapping is claimed.
 
 Complete both combat perspectives, clean consistent exports, file/state coverage tests and actual roster/dialogue/front/rear combat review at desktop and phone sizes before enabling Azami. Preserve earlier art and saved visual assignments. Do not fill missing states using portraits, reference copies or another character's art. Earlier PNG/LFS import was tool-blocked and remains pending.
 
-**Approved turnarounds: 4/4. Approved portraits: 10/10. Front combat: 0/11. Rear combat: 0/11. Keep PR #38 draft and unmerged. No gameplay, recruitment, saved names, statistics or techniques changed.**
+**Approved turnarounds: 4/4. Approved portraits: 10/10. Front combat: 9/11. Rear combat: 0/11. Next art task: revise the front dodge pose, then create victory/recovery. Keep PR #38 draft and unmerged. No gameplay, recruitment, saved names, statistics or techniques changed.**

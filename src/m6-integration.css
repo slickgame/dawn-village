@@ -1,8 +1,0 @@
-/* Preserve the imported hub/planner compositions and existing combat formation. */
-.m2-home-v2 { position: relative; isolation: isolate; z-index: 0; }
-.m6-training-overlay { position: fixed; inset: 0; z-index: 400; overflow: auto; background: #e9e2d5; }
-.m6-training-message { max-width: 540px; margin: 12vh auto; padding: 30px; background: #f8f2e6; border: 1px solid #988569; border-radius: 12px; }
-.m6-training-tools { display: flex; justify-content: flex-end; padding: 6px 14px; background: #e9e2d5; }
-.m6-advanced-training { padding: 9px 14px; background: #233546; color: #ffebbf; border: 1px solid #d0ad70; border-radius: 6px; font-size: 12px; }
-.m6-training-error { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 402; background: #fff0dc; color: #832e21; padding: 10px 20px; border: 1px solid #b35742; }
-.m3-fighter .m6-jonin-character-img { object-fit: contain; object-position: center bottom; }
