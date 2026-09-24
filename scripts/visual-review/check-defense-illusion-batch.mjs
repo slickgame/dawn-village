@@ -18,7 +18,7 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','1
 try{
  for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:5224')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
- for(const move of [{label:'Anchored Step',id:'anchored-step',tab:'Ninjutsu',read:'Blocks one physical Slow',cost:4},{label:'Low Berm',id:'low-berm',tab:'Ninjutsu',read:'Contact/area bypass',cost:5},{label:'Heavy Sleeves',id:'heavy-sleeves',tab:'Genjutsu',read:'Genjutsu Release removes',cost:5}]){
+ for(const move of [{label:'Anchored Step',id:'anchored-step',tab:'Ninjutsu',read:'Blocks one physical Slow',cost:4},{label:'Low Berm',id:'low-berm',tab:'Ninjutsu',read:'Contact/area bypass',cost:5},{label:'Heavy Sleeves',id:'heavy-sleeves',tab:'Genjutsu',read:'Release cures',cost:5}]){
   const run=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed:'status-review-48',day:1,jonin:{name:'Sensei',primary:'Ninjutsu',specialty:'Medical',affinity:'Earth',equipmentLoadout:{weapon:'field-sword',tool:'senbon-kit'},knownTechniques:['Straight Punch',move.label]},squad:generateSquad('status-review-48')})));
   const battle=createCombat(run),actor=battle.combatants.find(a=>a.kind==='jonin'),target=battle.combatants.find(a=>move.id==='anchored-step'?a.id===actor.id:move.id==='low-berm'?a.side===actor.side&&a.id!==actor.id:a.side==='enemy');
   if(move.id==='anchored-step')Object.assign(target,applyCondition(target,'off-balance','physical'));
@@ -37,6 +37,7 @@ try{
    await p.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
    await p.evaluate(()=>document.fonts.ready);
    const note=await p.locator('.dv10-target-conditions').filter({hasText:move.read}).boundingBox(),panel=await p.locator('.dv10-command-inspector').boundingBox();assert.ok(note.y+note.height<=panel.y+panel.height,'Counter guidance fits the initial inspector view');
+   const details=await p.getByRole('button',{name:'View Details',exact:true}).boundingBox();assert.ok(details.y+details.height<=panel.y+panel.height,'The full View Details button fits the inspector');
 
    const {data}=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(dir,`${move.id}-${width}.png`),Buffer.from(data,'base64'));
    checks.push({move:move.id,width,preview:true,noHorizontalOverflow:true});
