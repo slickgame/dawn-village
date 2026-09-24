@@ -1,0 +1,24 @@
+/* Creature art shares a ground anchor and canvas scale across every pose. */
+.m3-fighter[data-creature="chakra-mutated-cat"] .m3-character-img{width:100%;height:100%;object-fit:contain;object-position:center bottom;max-width:none;max-height:none;transform:none}
+.m3-fighter[data-creature="chakra-mutated-cat"] .m3-fighter-art{overflow:visible}
+.m3-status-row .dv21-intent{color:#ffdfa0;background:#182e40;border:1px solid #b99454;font-size:13px;line-height:1.35;white-space:normal;padding:4px 7px}
+.dv21-containment{height:100%;min-height:0;display:flex;flex-direction:column;color:#f4ecd9}
+.dv21-containment header{display:flex;align-items:center;gap:18px;padding:12px;border-bottom:1px solid #b99a61}
+.dv21-containment header>div{flex:1}.dv21-containment h1{margin:4px 0;font:700 clamp(26px,3vw,40px) Georgia}.dv21-containment small{color:#edc888}
+.dv21-containment-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr);gap:18px;padding:18px}
+.dv21-containment figure{margin:0;display:flex;flex-direction:column;min-height:0;background:linear-gradient(#10253844,#102538a0),url('/images/missions/cat_market_v18.png') center/cover;border:3px double #b99a61}
+.dv21-containment figure img{width:100%;flex:1;min-height:0;object-fit:contain}.dv21-containment figcaption{background:#0b2035ee;padding:16px;line-height:1.5}
+.dv21-containment aside{overflow:auto;padding:16px;background:#102638;border:3px double #b99a61}.dv21-containment h2{font:700 27px Georgia;margin:0 0 16px}.dv21-containment p,.dv21-containment dd{font-size:16px;line-height:1.5}.dv21-containment dt{font-weight:700;color:#efd69f}.dv21-containment dd{margin:3px 0 16px}.dv21-containment button{min-height:44px;white-space:normal}.dv21-containment aside>button{width:100%;margin-top:10px}
+@media(max-width:750px){.dv21-containment{height:auto}.dv21-containment-body{grid-template-columns:1fr}.dv21-containment figure img{min-height:220px}.dv21-containment header{flex-wrap:wrap}}
+.dv14-root:has(.dv21-containment){background:linear-gradient(#081a2be8,#081a2bf0),url('/images/missions/cat_market_v18.png') center/cover}
+.dv14-root:has(.dv21-containment) .dv14-header{display:none}
+.m3-shell.dv10-combat .m3-battlefield:has([data-creature="chakra-mutated-cat"]){background-image:linear-gradient(#10213225,#10213255),url('/images/missions/cat_market_v18.png')!important}
+.m3-shell.dv10-combat .m3-fighter-row.enemies:has([data-creature="chakra-mutated-cat"]){left:48%;right:7%;top:55px;height:55%}
+.m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter[data-creature="chakra-mutated-cat"]{width:330px;max-width:100%;flex:0 1 330px}
+.m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter[data-creature="chakra-mutated-cat"] .m3-fighter-art{height:clamp(165px,23vh,240px)!important}
+.m3-shell.dv10-combat .m3-fighter[data-creature="chakra-mutated-cat"] .m3-status-row{display:flex}
+.m3-shell.dv10-combat .m3-fighter[data-creature="chakra-mutated-cat"] .dv21-intent{font-size:12px;color:#ffe1a4;line-height:1.4}
+.m3-shell.dv10-combat .m3-fighter[data-creature="chakra-mutated-cat"].ko .m3-fighter-art{opacity:.85;filter:none}
+@media(max-width:800px){.m3-shell.dv10-combat .m3-fighter-row.enemies:has([data-creature="chakra-mutated-cat"]){left:135px;right:8px;top:50px;height:45%}.m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter[data-creature="chakra-mutated-cat"] .m3-fighter-art{height:150px!important}}
+
+.dv21-report-condition{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dv21-report-condition p{font:14px/1.4 system-ui;margin:0}.dv18-report-body:has(.dv21-report-condition)>img{object-fit:contain}

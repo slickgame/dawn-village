@@ -1,0 +1,39 @@
+.m3-battlefield.m7-battlefield.m4-terrain-open-road { background-image: url('/images/backgrounds/battlefield_open_road_v7.png'); }
+.m3-battlefield.m7-battlefield.m4-terrain-woodland { background-image: url('/images/backgrounds/battlefield_woodland_v7.png'); }
+.m3-battlefield.m7-battlefield.m4-terrain-deep-forest { background-image: url('/images/backgrounds/battlefield_deep_forest_v7.png'); }
+.m3-battlefield.m7-battlefield.m4-terrain-riverland { background-image: url('/images/backgrounds/battlefield_riverland_v7.png'); }
+.m3-battlefield.m7-battlefield.m4-terrain-wetlands { background-image: url('/images/backgrounds/battlefield_wetlands_v7.png'); }
+.m3-battlefield.m7-battlefield.m4-terrain-rocky-hills { background-image: url('/images/backgrounds/battlefield_rocky_hills_v7.png'); }
+.m7-preview { position: absolute; top: 8px; right: 8px; z-index: 25; max-width: 230px; color: #ffe9bd; background: #142638ed; border: 1px solid #aa8d58; border-radius: 6px; font: 12px/1.4 system-ui, sans-serif; }
+.m7-preview summary { cursor: pointer; padding: 7px 10px; }
+.m7-preview label { display: flex; align-items: center; gap: 6px; margin: 8px 10px; }
+.m7-preview select { width: 145px; color: #f8e9c7; background: #22374a; border: 1px solid #8b795c; padding: 4px; font: inherit; }
+.m7-preview small { display: block; margin: 8px 10px; }
+.m7-preview :focus-visible { outline: 2px solid #ffe1a3; outline-offset: 2px; }
+@media (max-width: 600px) { .m7-preview { top: 4px; right: 4px; font-size: 11px; } }
+/* Independent locations and lifetimes prevent rows and synchronized waves. */
+.m7-atmosphere { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; --amount:1; }
+.m7-atmosphere[data-strength="subtle"] { --amount:.4; }
+.m7-atmosphere i { position:absolute; display:block; pointer-events:none; left:var(--x); top:var(--y); width:var(--size); height:calc(var(--size) * .55); opacity:0; border-radius:50%; background:#e4c18a; animation:m9-scatter var(--duration) linear var(--delay) infinite; }
+.m7-leaves i { border-radius:70% 0 70% 0; background:#b6cd79; }
+.m7-mist i { width:55%; height:25%; margin-left:-25%; background:radial-gradient(ellipse,#d4e8ed55 0%,#c0d8df20 38%,transparent 70%); animation-name:m9-mist; }
+.m7-water i { width:var(--patch); height:2.5%; border-radius:50%; background:repeating-linear-gradient(0deg,transparent 0 4px,#e5faff90 5px,transparent 7px); animation-name:m9-reflection; }
+@keyframes m9-scatter {
+  0%,12% { opacity:0; transform:translate(0,0) rotate(0); }
+  25% { opacity:calc(var(--alpha) * var(--amount)); }
+  46% { transform:translate(calc(var(--dx) * .45),var(--bend)) rotate(calc(var(--spin) * .4)); }
+  68% { opacity:calc(var(--alpha) * var(--amount)); }
+  86%,100% { opacity:0; transform:translate(var(--dx),var(--dy)) rotate(var(--spin)); }
+}
+@keyframes m9-mist {
+  0%,100% { opacity:0; transform:translate(-55px,0); }
+  40% { opacity:calc(.8 * var(--amount)); }
+  78% { opacity:calc(.4 * var(--amount)); transform:translate(95px,var(--bend)); }
+}
+@keyframes m9-reflection {
+  0%,25%,100% { opacity:0; transform:translateX(-10px) scaleX(.65); }
+  42% { opacity:calc(var(--alpha) * var(--amount)); }
+  65% { opacity:0; transform:translateX(16px) scaleX(1.15); }
+}
+.m7-atmosphere[data-motion="off"] { display:none; }
+@media (prefers-reduced-motion:reduce) { .m7-atmosphere { display:none; } .m7-atmosphere i { animation:none; } }

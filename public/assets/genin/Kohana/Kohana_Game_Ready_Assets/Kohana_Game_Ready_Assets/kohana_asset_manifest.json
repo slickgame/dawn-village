@@ -1,0 +1,174 @@
+{
+  "character": "Kohana",
+  "asset_count": 31,
+  "folders": [
+    "reference",
+    "portraits",
+    "battle_front",
+    "battle_rear"
+  ],
+  "exact_duplicates": [],
+  "assets": [
+    {
+      "asset": "reference/00_kohana_master_reference_sheet.png",
+      "source": "kohana_dawn_village_ninja_reference_sheet.png",
+      "sha256": "45ec02de41eacfbc5f2d198f170547898d417047e77549e4b989ca1de7572ae1",
+      "notes": "Canonical design sheet; reference art is not an isolated gameplay sprite."
+    },
+    {
+      "asset": "reference/01_kohana_side_profile_fullbody.png",
+      "source": "kohana_right_facing_kunoichi_profile.png",
+      "sha256": "ba73f6ce93918d91d39db9edee588edb8c61a2b5461154f0f19427f0f77f4202"
+    },
+    {
+      "asset": "reference/02_kohana_back_view_fullbody.png",
+      "source": "kohana_ninja_back_view.png",
+      "sha256": "c70edb57e8e3048ccc099ad38983dc4ae691170e9003446ff92eed2d582e4534"
+    },
+    {
+      "asset": "reference/03_kohana_three_quarter_rear_fullbody.png",
+      "source": "kohana_three_quarter_rear_character_turnaround.png",
+      "sha256": "44b412c079637119de48eb1b8a9ae44377670faadb48de9ca2803e6bbfa0d67e"
+    },
+    {
+      "asset": "portraits/kohana_portrait_neutral.png",
+      "source": "kohana_dawn_village_ninja_portrait.png",
+      "sha256": "fd9850e4cb2d515b30945b9e3e205f7ab231b1bc8e353f277e4eb6d8ccedee67"
+    },
+    {
+      "asset": "portraits/kohana_portrait_confident.png",
+      "source": "kohana_s_confident_amber_eyed_portrait.png",
+      "sha256": "41c04681784ee145e4b7a644d4107fd7caa9510fec0597cfa6b5197ad280f8da"
+    },
+    {
+      "asset": "portraits/kohana_portrait_happy.png",
+      "source": "kohana_dawn_village_portrait.png",
+      "sha256": "feae6b1e87296e98f9d32249d3517292ca7235a60c057a60590f267bf89fd0c8"
+    },
+    {
+      "asset": "portraits/kohana_portrait_focused.png",
+      "source": "kohana_dawn_village_kunoichi.png",
+      "sha256": "59cdd458be64d432188aba869be71e1e96e831f43aa3d6fe83d88a2020972cc2"
+    },
+    {
+      "asset": "portraits/kohana_portrait_angry.png",
+      "source": "fierce_amber_eyed_shinobi_portrait.png",
+      "sha256": "05d69cd9a3d650c492eb5675c62c650e82e26d6de888a6e16b17aa0d3cb9dc1c"
+    },
+    {
+      "asset": "portraits/kohana_portrait_injured.png",
+      "source": "battle_worn_kohana_portrait.png",
+      "sha256": "d11d9bb17fd81c17e5c94adb52b0cecdc043c21d82e21948c8d9a5ca593f895f"
+    },
+    {
+      "asset": "portraits/kohana_portrait_exhausted.png",
+      "source": "battle_worn_kohana_shinobi_portrait.png",
+      "sha256": "3261717a75a787caa44005f06cbb42260c54d813ab0c9b608c1d86e087504d83"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_relaxed_fullbody.png",
+      "source": "kohana_confident_shinobi_standalone_sprite.png",
+      "sha256": "708ddc40b079c9e566665db498cf34ef9f7cc10d7f9098385e931574283ba8dd"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_combat_ready.png",
+      "source": "kohana_s_dynamic_ninja_battle_stance.png",
+      "sha256": "f274240c8050294a89a910113320f5ba3172e06731074b230023cc18ce780e62"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_guard_open_palm.png",
+      "source": "kohana_s_dawn_village_combat_stance.png",
+      "sha256": "7e29d24ea797a51c4b45eede5e3ceba08e1129e32c17d08abe06f56d279bbbf6"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_ninjutsu_hand_sign.png",
+      "source": "amber_eyed_ninja_hand_seal_sprite.png",
+      "sha256": "4131ad3f35a16678cf5a3d44c0b6bbdbde6f11733f30170b2cede303db5dfdc1"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_jutsu_ready.png",
+      "source": "kohana_s_dynamic_jutsu_stance.png",
+      "sha256": "9d18a36ea0cbd2e067efa1d284326dd57e21a570780cb467cb3c707fe743d0f0"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_taijutsu_strike.png",
+      "source": "dynamic_copper_haired_ninja_strike.png",
+      "sha256": "9a3c73296772d07c6a71a7a116b0f04e6b81987e83b7481321c0e8fa79dab2c7"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_taijutsu_open_palm.png",
+      "source": "kohana_s_dawnstrike_taijutsu_stance.png",
+      "sha256": "693cd9ae80bb54fc02881795e8761edfb3fb1a97e729d78e2ce9268f14526a8b"
+    },
+    {
+      "asset": "battle_front/kohana_battle_front_landing_crouch.png",
+      "source": "kohana_s_dynamic_ninja_landing.png",
+      "sha256": "65e454e10257efbcfc38565cea3ce166e6dd76131ef724d6867585d066c79880"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_idle.png",
+      "source": "kohana_s_dynamic_ninja_combat_stance.png",
+      "sha256": "2059d93fddd79c0c95cff6589b8c90e1763756456d04ca61278011995620ed22",
+      "notes": "Rear/3-quarter idle; attention directed toward enemy rather than viewer."
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_ninjutsu_hand_sign.png",
+      "source": "kohana_s_dynamic_ninja_hand_sign.png",
+      "sha256": "09ece8248db9c39c1ba88d5f5ee1437215aff397743d5a9f7665b49559537288"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_jutsu_focus.png",
+      "source": "kohana_s_focused_ninja_hand_sign.png",
+      "sha256": "0698697e82d2baa773b6c1d26c1b86a2d5792c2d4df16135b1ccd44ce3372021"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_attack_strike.png",
+      "source": "kohana_s_midair_ninja_strike.png",
+      "sha256": "76540577755e4d266613a4e0818b6c83a97799a2ec6ebfe52c2ac8a90be8ce72"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_dash.png",
+      "source": "dynamic_kohana_ninja_dash.png",
+      "sha256": "5360a4f0a26314b0a2de04cacb2319a1047920146a3af0ba65b1b83d96acf708"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_dodge.png",
+      "source": "kohana_s_dynamic_ninja_dodge.png",
+      "sha256": "d522e6025b4e11d0cd2fa7e7b1196d3592394908690d3a51c58191408a8e637e"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_hit_reaction.png",
+      "source": "kohana_s_dynamic_recoil_pose.png",
+      "sha256": "c6c91650be30ac21909221b2025cc917861b45b9b500e122d942ca8e074395bc"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_exhausted_low_hp.png",
+      "source": "exhausted_shinobi_kohana_sprite.png",
+      "sha256": "493ed16f4fe1b0c59a081a7884b4390cdfc86751d89ec5a9e111590c0c5cfa55"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_knocked_down_recovery.png",
+      "source": "kohana_s_averted_recovery_pose.png",
+      "sha256": "7ced07762fe5cad637b54ea90aca1bf18c95fdafa76793ab75899a578b92ff32"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_knockback_fall.png",
+      "source": "kohana_s_defeated_ninja_pose.png",
+      "sha256": "db2035632f5436af9b3ead95c2fb8782ea83779886a5b3d6aab8473165979e54"
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_defeated_fall_alt.png",
+      "source": "defeated_ninja_sprite_with_ginger_hair.png",
+      "sha256": "52813bff449da396d283df020933661a84da730ff9d478707a76b64e871f6bed",
+      "notes": "Optional alternate defeat/fall transition."
+    },
+    {
+      "asset": "battle_rear/kohana_battle_rear_victory.png",
+      "source": "kohana_s_triumphant_shinobi_pose.png",
+      "sha256": "f9cdd046fcabbfa523a047c7ab543170b965fa3ce5efb3e0feb44d24be2b987f"
+    }
+  ],
+  "missing_or_optional": [
+    "battle_rear_ko_final_prone"
+  ]
+}

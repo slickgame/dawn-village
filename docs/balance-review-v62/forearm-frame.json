@@ -1,0 +1,739 @@
+{
+  "scope": "Analytical proposal screen; not a battle simulation, encounter-frequency estimate or implemented move.",
+  "frameReduction": 0.15000000000000002,
+  "assumptions": [
+    "One action spent on either preparation; zero chakra cost.",
+    "Ordinary Guard restores up to 3 chakra; this HP-only comparison does not price that benefit.",
+    "Frame assumed active for the entire listed window, contact-only, no stacking, no other conditions.",
+    "Guard uses the production mitigation helper; consumption and per-hit rounding are modeled from combatBase.",
+    "Guard Break bypasses ordinary Guard. Whether it should also counter Frame remains a design question.",
+    "Cooldown, learning effort, target selection and own-turn expiry are not simulated."
+  ],
+  "rows": [
+    {
+      "name": "1 equal contact hits at 10",
+      "hits": [
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 10,
+      "guardDamage": 5,
+      "proposedFrameDamage": 9,
+      "guardHpSaved": 5,
+      "frameHpSaved": 1,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "2 equal contact hits at 10",
+      "hits": [
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 20,
+      "guardDamage": 15,
+      "proposedFrameDamage": 18,
+      "guardHpSaved": 5,
+      "frameHpSaved": 2,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "3 equal contact hits at 10",
+      "hits": [
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 30,
+      "guardDamage": 25,
+      "proposedFrameDamage": 27,
+      "guardHpSaved": 5,
+      "frameHpSaved": 3,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "4 equal contact hits at 10",
+      "hits": [
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 40,
+      "guardDamage": 35,
+      "proposedFrameDamage": 36,
+      "guardHpSaved": 5,
+      "frameHpSaved": 4,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "5 equal contact hits at 10",
+      "hits": [
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 50,
+      "guardDamage": 45,
+      "proposedFrameDamage": 45,
+      "guardHpSaved": 5,
+      "frameHpSaved": 5,
+      "lowerDamage": "tie"
+    },
+    {
+      "name": "6 equal contact hits at 10",
+      "hits": [
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 10,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 60,
+      "guardDamage": 55,
+      "proposedFrameDamage": 54,
+      "guardHpSaved": 5,
+      "frameHpSaved": 6,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "1 equal contact hits at 20",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 20,
+      "guardDamage": 10,
+      "proposedFrameDamage": 17,
+      "guardHpSaved": 10,
+      "frameHpSaved": 3,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "2 equal contact hits at 20",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 40,
+      "guardDamage": 30,
+      "proposedFrameDamage": 34,
+      "guardHpSaved": 10,
+      "frameHpSaved": 6,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "3 equal contact hits at 20",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 60,
+      "guardDamage": 50,
+      "proposedFrameDamage": 51,
+      "guardHpSaved": 10,
+      "frameHpSaved": 9,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "4 equal contact hits at 20",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 80,
+      "guardDamage": 70,
+      "proposedFrameDamage": 68,
+      "guardHpSaved": 10,
+      "frameHpSaved": 12,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "5 equal contact hits at 20",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 100,
+      "guardDamage": 90,
+      "proposedFrameDamage": 85,
+      "guardHpSaved": 10,
+      "frameHpSaved": 15,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "6 equal contact hits at 20",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 120,
+      "guardDamage": 110,
+      "proposedFrameDamage": 102,
+      "guardHpSaved": 10,
+      "frameHpSaved": 18,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "1 equal contact hits at 40",
+      "hits": [
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 40,
+      "guardDamage": 20,
+      "proposedFrameDamage": 34,
+      "guardHpSaved": 20,
+      "frameHpSaved": 6,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "2 equal contact hits at 40",
+      "hits": [
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 80,
+      "guardDamage": 60,
+      "proposedFrameDamage": 68,
+      "guardHpSaved": 20,
+      "frameHpSaved": 12,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "3 equal contact hits at 40",
+      "hits": [
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 120,
+      "guardDamage": 100,
+      "proposedFrameDamage": 102,
+      "guardHpSaved": 20,
+      "frameHpSaved": 18,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "4 equal contact hits at 40",
+      "hits": [
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 160,
+      "guardDamage": 140,
+      "proposedFrameDamage": 136,
+      "guardHpSaved": 20,
+      "frameHpSaved": 24,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "5 equal contact hits at 40",
+      "hits": [
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 200,
+      "guardDamage": 180,
+      "proposedFrameDamage": 170,
+      "guardHpSaved": 20,
+      "frameHpSaved": 30,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "6 equal contact hits at 40",
+      "hits": [
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 240,
+      "guardDamage": 220,
+      "proposedFrameDamage": 204,
+      "guardHpSaved": 20,
+      "frameHpSaved": 36,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "small opener, two heavy contacts",
+      "hits": [
+        {
+          "damage": 4,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 84,
+      "guardDamage": 82,
+      "proposedFrameDamage": 71,
+      "guardHpSaved": 2,
+      "frameHpSaved": 13,
+      "lowerDamage": "Frame"
+    },
+    {
+      "name": "heavy opener, two small contacts",
+      "hits": [
+        {
+          "damage": 40,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 4,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 4,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 48,
+      "guardDamage": 28,
+      "proposedFrameDamage": 40,
+      "guardHpSaved": 20,
+      "frameHpSaved": 8,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "projectile then two contacts",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": false,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 60,
+      "guardDamage": 50,
+      "proposedFrameDamage": 54,
+      "guardHpSaved": 10,
+      "frameHpSaved": 6,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "three ranged hits",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": false,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": false,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": false,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 60,
+      "guardDamage": 50,
+      "proposedFrameDamage": 60,
+      "guardHpSaved": 10,
+      "frameHpSaved": 0,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "miss then three contacts",
+      "hits": [
+        {
+          "damage": 0,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 60,
+      "guardDamage": 50,
+      "proposedFrameDamage": 51,
+      "guardHpSaved": 10,
+      "frameHpSaved": 9,
+      "lowerDamage": "Guard"
+    },
+    {
+      "name": "trained Guard, four contacts",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0.1,
+      "baseline": 80,
+      "guardDamage": 68,
+      "proposedFrameDamage": 68,
+      "guardHpSaved": 12,
+      "frameHpSaved": 12,
+      "lowerDamage": "tie"
+    },
+    {
+      "name": "Guard Break then contact",
+      "hits": [
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "guard-break"
+        },
+        {
+          "damage": 20,
+          "contact": true,
+          "action": "straight-punch"
+        }
+      ],
+      "trainingReduction": 0,
+      "baseline": 40,
+      "guardDamage": 40,
+      "proposedFrameDamage": 34,
+      "guardHpSaved": 0,
+      "frameHpSaved": 6,
+      "lowerDamage": "Frame"
+    }
+  ]
+}

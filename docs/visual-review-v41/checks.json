@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "checks": [
+    "real cat collection",
+    "full-pack explicit swap",
+    "herb leave preserves supplies",
+    "four original carrier portraits",
+    "pending offer reload without reroll",
+    "collected/left outcome reload",
+    "phone/tablet fixed actions and overflow",
+    "withdrawal and filed reserve/remaining totals"
+  ],
+  "errors": [],
+  "failed": []
+}

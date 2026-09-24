@@ -1,0 +1,36 @@
+{
+  "id": "kaori",
+  "battle": {
+    "idle": "battle/kaori_battle_side_idle.png",
+    "ninjutsu_handsign": "battle/kaori_battle_side_ninjutsu_handsign.png",
+    "taijutsu_attack": "battle/kaori_battle_side_taijutsu_attack.png",
+    "ranged_throw": "battle/kaori_battle_side_ranged_throw.png",
+    "hit_light": "battle/kaori_battle_side_hit_light.png",
+    "hit_heavy": "battle/kaori_battle_side_hit_heavy.png",
+    "dodge": "battle/kaori_battle_side_dodge.png",
+    "exhausted": "battle/kaori_battle_side_exhausted.png",
+    "knocked_down": "battle/kaori_battle_side_knocked_down.png",
+    "ko_final": "battle/kaori_battle_side_ko_final.png"
+  },
+  "portraits": {
+    "default": "portraits/kaori_portrait_default.png",
+    "neutral": "portraits/kaori_portrait_neutral.png",
+    "confident": "portraits/kaori_portrait_confident.png",
+    "angry": "portraits/kaori_portrait_angry.png",
+    "hurt": "portraits/kaori_portrait_hurt.png",
+    "exhausted": "portraits/kaori_portrait_exhausted.png",
+    "happy": "portraits/kaori_portrait_happy.png"
+  },
+  "poses": {
+    "neutral_front": "poses/kaori_fullbody_neutral_front.png",
+    "combat_idle_front": "poses/kaori_combat_idle_front.png",
+    "ninjutsu_handsign_front": "poses/kaori_ninjutsu_handsign_front.png",
+    "crouch_ready_front": "poses/kaori_crouch_ready_front.png",
+    "victory_recovery_front": "poses/kaori_victory_recovery_front.png"
+  },
+  "reference": {
+    "concept_sheet": "reference/kaori_reference_concept_sheet.png",
+    "turnaround_back": "reference/kaori_turnaround_back.png",
+    "turnaround_rear_three_quarter": "reference/kaori_turnaround_rear_three_quarter.png"
+  }
+}

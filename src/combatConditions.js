@@ -1,0 +1,103 @@
+// Combat-only state. No permanent attributes or mission inventory are changed here.
+export const CONDITIONS = {
+ 'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
+ slow:{label:'Slow',turns:2},'damage-down':{label:'Damage Output Decrease',turns:2},
+ 'veiled-target':{label:'Veiled Target',turns:2},
+ 'accuracy-down':{label:'Accuracy Down',turns:2},burn:{label:'Burn',turns:4},paralysis:{label:'Paralysis',turns:4},
+ poison:{label:'Poison',turns:4},wet:{label:'Wet',turns:3},sleep:{label:'Sleep',turns:1},chill:{label:'Chill',turns:2},freeze:{label:'Freeze',turns:1},
+ 'damage-up':{label:'Damage Up',turns:2,buff:true},'speed-up':{label:'Speed Up',turns:2,buff:true},
+ 'defense-up':{label:'Defense Up',turns:2,buff:true},'accuracy-up':{label:'Accuracy Up',turns:2,buff:true}
+};
+export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
+export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='veiled-target'?`Veiled: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+const lockIds=['paralysis','sleep','freeze'];
+export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
+export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
+export function applyCondition(actor,id,source='physical',options={}){
+ if(!CONDITIONS[id])return actor;
+ // A next-projectile buff must not narrow an existing all-action accuracy buff.
+ if(id==='accuracy-up'&&options.projectileOnly&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly)return actor;
+ // A one-attack physical penalty cannot replace an existing broader penalty.
+ if(id==='damage-down'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
+ // Consume only a successful non-illusion balance application, never its damage.
+ if(id==='off-balance'&&source!=='illusion'&&actor.footingProtection)return {...actor,footingProtection:null};
+ if(CONDITIONS[id].buff&&hasCondition(actor,id)&&Number(actor.conditions[id].power??(id==='speed-up'?.2:0))>Number(options.power??(id==='speed-up'?.2:0)))return actor;
+ if(lockIds.includes(id)&&(hasCondition(actor,id)||actor.controlRecovery>0||actor.controlProtected||id==='paralysis'&&actor.paralysisRecovery>0))return actor;
+ const revision=Number(actor.conditionRevision||0)+1;
+ const remaining=options.turns||CONDITIONS[id].turns+(id==='chill'&&hasCondition(actor,'wet')?1:0);
+ return {...actor,conditionRevision:revision,conditions:{...actor.conditions,[id]:{remaining,source,revision,...options}}};
+}
+export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
+export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion';}
+export function cureCondition(actor,id){return canCure(actor,id)?removeCondition(actor,id,true):actor;}
+export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
+export function supportTargetValid(actor,target,action){
+ if(!actor||!target||target.hp<=0||actor.side!==target.side)return false;
+ if(action.effect==='pivot')return actor.id===target.id&&canCure(target,'off-balance');
+ if(action.effect==='rinse')return canCure(target,'burn');
+ if(action.effect==='cure')return canCure(target,action.cure);
+ if(action.effect==='wake')return hasCondition(target,'sleep');
+ if(action.effect==='release')return releasableIllusions(target).length>0;
+ return true;
+}
+export const cooldownRemaining=(a,id)=>Math.max(0,Number(a?.cooldowns?.[id]||0));
+export function startCooldown(actor,action){return action?.cooldown?{...actor,cooldowns:{...actor.cooldowns,[action.id]:action.cooldown+1}}:actor;}
+export const poisonHealing=(a,amount)=>Math.max(0,Math.floor(amount*(hasCondition(a,'poison')?.75:1)));
+export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
+export function endConditionTurn(before,actor){
+ const conditions={...actor.conditions},cooldowns={...actor.cooldowns};let burnDamage=0,poisonDamage=0;
+ for(const[id,old]of Object.entries(before.conditions||{})){
+  const current=conditions[id];if(!current||current.revision!==old.revision)continue;
+  if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
+  if(id==='poison'&&actor.hp>0)poisonDamage=Math.min(actor.hp,4,Math.max(1,Math.ceil(actor.maxHp*.01)));
+  if(current.remaining<=1)delete conditions[id];else conditions[id]={...current,remaining:current.remaining-1};
+ }
+ poisonDamage=Math.min(poisonDamage,Math.max(0,actor.hp-burnDamage));
+ for(const[id,n]of Object.entries(cooldowns))if(n<=1)delete cooldowns[id];else cooldowns[id]=n-1;
+ const expiredParalysis=hasCondition(before,'paralysis')&&!conditions.paralysis;
+ const expiredLock=lockIds.some(id=>hasCondition(before,id)&&!conditions[id]);
+ const recovery=expiredLock?1:actor.controlRecovery>Number(before.controlRecovery||0)?actor.controlRecovery:Math.max(0,Number(before.controlRecovery||0)-1);
+ return {actor:{...actor,conditionTurn:Number(actor.conditionTurn||0)+1,...(burnDamage+poisonDamage>0?{disguise:null}:{}),conditions,cooldowns,hp:Math.max(0,actor.hp-burnDamage-poisonDamage),...(burnDamage+poisonDamage>=actor.hp&&burnDamage+poisonDamage?{pose:'ko'}:{}),controlRecovery:recovery,controlProtected:actor.controlSkippedTurn===Number(before.conditionTurn||0),paralysisRecovery:expiredParalysis?1:actor.paralysisRecovery>Number(before.paralysisRecovery||0)?actor.paralysisRecovery:Math.max(0,Number(before.paralysisRecovery||0)-1),paralysisProtected:conditions.paralysis?!!actor.paralysisProtected:false},burnDamage,poisonDamage};
+}
+export function paralysisSkips(actor,roll=Math.random()){return hasCondition(actor,'paralysis')&&!actor.paralysisProtected&&!actor.controlProtected&&roll<.25;}
+export function controlSkips(actor,roll=Math.random()){
+ if(actor.controlProtected||actor.controlRecovery>0)return false;
+ return hasCondition(actor,'sleep')||hasCondition(actor,'freeze')||paralysisSkips(actor,roll);
+}
+export const conditionPower=(a,id,fallback)=>hasCondition(a,id)?Number(a.conditions[id].power??fallback):0;
+export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0);
+export const defenseFactor=a=>1+(hasCondition(a,'defense-down')?.15:0)-(hasCondition(a,'defense-up')?.15:0);
+export const accuracyBonus=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly||action.tags?.includes('Ranged')&&action.formula==='weapon')?10:0;
+export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0)));
+export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
+export function directHitConditions(target,action,damage){
+ let next=damage>0?{...target,disguise:null}:target;
+ if(damage>0)for(const id of ['sleep','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);
+ if(action.element==='Water'){next=removeCondition(next,'burn');next=applyCondition(next,'wet','water');}
+ if(action.element==='Fire'){for(const id of ['wet','chill','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);}
+ if(action.element==='Lightning'&&hasCondition(next,'wet'))next=removeCondition(next,'wet');
+ return next;
+}
+export function initializeGauge(state){
+ if(state.gauge)return state;
+ const readyAt=Object.fromEntries(state.combatants.filter(a=>a.hp>0).map(a=>[a.id,100/meterSpeed(a)]));
+ return orderGauge({...state,gauge:{clock:0,readyAt}});
+}
+export function orderGauge(state){
+ const ready=state.gauge.readyAt;
+ const order=state.combatants.filter(a=>a.hp>0).map(a=>a.id).sort((a,b)=>(ready[a]??Infinity)-(ready[b]??Infinity)||a.localeCompare(b));
+ return {...state,order,turnIndex:0};
+}
+export function advanceGauge(before,after,actorId){
+ if(!before.gauge)return after;const clock=before.gauge.readyAt[actorId]??before.gauge.clock,readyAt={...before.gauge.readyAt,...after.gauge?.readyAt};
+ for(const a of after.combatants){const old=before.combatants.find(b=>b.id===a.id);if(!old)continue;
+  readyAt[a.id]=a.id===actorId?clock+100/meterSpeed(a):clock+Math.max(0,(readyAt[a.id]??clock)-clock)*meterSpeed(old)/meterSpeed(a);
+ }
+ const turns={...before.gauge.turns,[actorId]:Number(before.gauge.turns?.[actorId]||0)+1};
+ return orderGauge({...after,gauge:{clock,readyAt,turns},round:1+Math.min(...after.combatants.filter(a=>a.hp>0).map(a=>turns[a.id]||0))});
+}
+
+export function releaseChance(actor,target){const id=releasableIllusions(target)[0],strength=Number(target?.conditions?.[id]?.strength||60);return Math.round(Math.max(35,Math.min(90,65+(Number(actor?.stats?.Control||50)+Number(target?.stats?.Resolve||50)*.25-strength)*.25)));}
+
+export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&Number(actor.conditionTurn||0)>actor.footingProtection.armedAt?{...actor,footingProtection:null}:actor;}

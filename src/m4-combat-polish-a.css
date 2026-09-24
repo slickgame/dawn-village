@@ -1,0 +1,180 @@
+/* Combat Polish Pass A
+   Art-first readability improvements: narrower status cards, stronger target /
+   active-turn reads, and floating damage/heal numbers. HP/Chakra bar thickness
+   is intentionally unchanged. */
+
+@media (min-width: 1101px) {
+  /* Condense only the white status boxes horizontally. Fighter art and the
+     battlefield placement keep their existing width and camera composition. */
+  .m31-shell .m3-fighter-copy {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .m31-shell .m3-fighter-row.enemies > .m3-fighter .m3-fighter-copy {
+    width: min(68%, 380px);
+  }
+
+  .m31-shell .m3-fighter-row.allies > .m3-fighter:nth-child(1) .m3-fighter-copy {
+    width: min(78%, 340px);
+  }
+
+  .m31-shell .m3-fighter-row.allies > .m3-fighter:nth-child(n+2) .m3-fighter-copy {
+    width: min(64%, 360px);
+  }
+
+  /* Do not outline the entire fighter slot: emphasize the compact status card
+     and the character art instead, keeping more of the battlefield visible. */
+  .m31-shell .m3-fighter.current,
+  .m31-shell .m3-fighter.selected-target {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .m31-shell .m3-fighter.current .m3-fighter-copy {
+    border-color: rgba(210, 155, 60, .72);
+    box-shadow: 0 0 0 2px rgba(210,155,60,.13), 0 5px 15px rgba(35,26,25,.1);
+  }
+
+  .m31-shell .m3-fighter.selected-target .m3-fighter-copy {
+    border-color: rgba(123, 75, 137, .78);
+    box-shadow: 0 0 0 2px rgba(123,75,137,.14), 0 5px 15px rgba(35,26,42,.1);
+  }
+
+  /* Active actor = warm gold. Selected target = violet. */
+  .m31-shell .m3-fighter.current .m3-fighter-art {
+    background: radial-gradient(ellipse at 50% 72%, rgba(221,171,71,.2), transparent 58%);
+  }
+
+  .m31-shell .m3-fighter.selected-target .m3-fighter-art {
+    background: radial-gradient(ellipse at 50% 70%, rgba(130,78,151,.25), transparent 60%);
+  }
+
+  .m31-shell .m3-fighter.current .m3-character-img {
+    filter: drop-shadow(0 9px 6px rgba(30,24,30,.22)) drop-shadow(0 0 10px rgba(228,177,74,.64));
+  }
+
+  .m31-shell .m3-fighter.selected-target .m3-character-img {
+    filter: drop-shadow(0 9px 6px rgba(30,24,30,.22)) drop-shadow(0 0 12px rgba(130,78,151,.72));
+  }
+
+  .m31-shell .m3-fighter.current .m3-jonin-art,
+  .m31-shell .m3-fighter.current .m3-enemy-art,
+  .m31-shell .m3-fighter.current .m3-placeholder-art {
+    filter: drop-shadow(0 0 10px rgba(228,177,74,.62));
+  }
+
+  .m31-shell .m3-fighter.selected-target .m3-jonin-art,
+  .m31-shell .m3-fighter.selected-target .m3-enemy-art,
+  .m31-shell .m3-fighter.selected-target .m3-placeholder-art {
+    filter: drop-shadow(0 0 12px rgba(130,78,151,.72));
+  }
+
+  /* Ground indicators make the active actor / held target readable without
+     covering the character art. */
+  .m31-shell .m3-fighter.current .m3-fighter-art::before,
+  .m31-shell .m3-fighter.selected-target .m3-fighter-art::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    width: min(112px, 54%);
+    height: 25px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .m31-shell .m3-fighter.current .m3-fighter-art::before {
+    border: 2px solid rgba(224,171,65,.72);
+    box-shadow: 0 0 13px rgba(224,171,65,.38), inset 0 0 10px rgba(224,171,65,.16);
+    animation: m4-active-ring 1.45s ease-in-out infinite;
+  }
+
+  .m31-shell .m3-fighter.selected-target .m3-fighter-art::after {
+    border: 2px solid rgba(131,78,153,.82);
+    box-shadow: 0 0 14px rgba(131,78,153,.48), inset 0 0 10px rgba(131,78,153,.2);
+    animation: m4-target-ring 1.15s ease-in-out infinite;
+  }
+
+  .m31-shell .m3-fighter-art > .m3-character-img,
+  .m31-shell .m3-fighter-art > .m3-jonin-art,
+  .m31-shell .m3-fighter-art > .m3-enemy-art,
+  .m31-shell .m3-fighter-art > .m3-placeholder-art {
+    position: relative;
+    z-index: 1;
+  }
+
+  .m31-shell .m3-turn-tag {
+    z-index: 12;
+    box-shadow: 0 0 0 2px rgba(255,244,213,.24), 0 0 14px rgba(214,157,54,.48);
+    animation: m4-turn-tag-pulse 1.2s ease-in-out infinite;
+  }
+
+  .m31-shell .m31-turn-token.active {
+    border-color: rgba(232,179,71,.9);
+    box-shadow: 0 0 0 1px rgba(232,179,71,.26), 0 0 12px rgba(232,179,71,.18);
+  }
+}
+
+/* Floating combat numbers are appended to the fighter-art layer by
+   CombatFeedbackDirector, so they remain anchored to the correct actor. */
+.m31-shell .m4-combat-popup {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  z-index: 30;
+  pointer-events: none;
+  font-size: clamp(21px, 1.7vw, 30px);
+  line-height: 1;
+  font-weight: 950;
+  letter-spacing: -.04em;
+  transform: translate(-50%, 8px) scale(.9);
+  text-shadow: 0 2px 2px rgba(25,18,27,.78), 0 0 6px rgba(255,255,255,.5);
+  animation: m4-combat-number-rise .88s cubic-bezier(.18,.74,.31,1) both;
+}
+
+.m31-shell .m4-combat-popup.damage {
+  color: #ffe7db;
+  -webkit-text-stroke: 1px rgba(128,47,39,.72);
+}
+
+.m31-shell .m4-combat-popup.heal {
+  color: #e7f7df;
+  -webkit-text-stroke: 1px rgba(54,102,58,.64);
+}
+
+@keyframes m4-combat-number-rise {
+  0% { opacity: 0; transform: translate(-50%, 9px) scale(.84); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  68% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(1); }
+}
+
+@keyframes m4-active-ring {
+  0%, 100% { opacity: .64; transform: translateX(-50%) scale(.96); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+}
+
+@keyframes m4-target-ring {
+  0%, 100% { opacity: .68; transform: translateX(-50%) scale(.97); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.06); }
+}
+
+@keyframes m4-turn-tag-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m31-shell .m3-fighter.current .m3-fighter-art::before,
+  .m31-shell .m3-fighter.selected-target .m3-fighter-art::after,
+  .m31-shell .m3-turn-tag,
+  .m31-shell .m4-combat-popup {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

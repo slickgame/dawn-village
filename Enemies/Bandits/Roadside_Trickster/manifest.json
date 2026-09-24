@@ -1,0 +1,27 @@
+{
+  "id": "roadside-trickster",
+  "family": "bandit",
+  "role": "Trickster",
+  "status": "locked",
+  "runtimeBase": "/assets/enemies/bandits/roadside_trickster/",
+  "poses": {
+    "idle": "roadside_trickster_idle.png",
+    "attack": "roadside_trickster_attack.png",
+    "dodge": "roadside_trickster_dodge.png",
+    "guard": "roadside_trickster_guard.png",
+    "jutsu": "roadside_trickster_jutsu.png",
+    "light_hit": "roadside_trickster_light_hit.png",
+    "heavy_hit": "roadside_trickster_heavy_hit.png",
+    "exhausted": "roadside_trickster_exhausted.png",
+    "knocked_down": "roadside_trickster_knocked_down.png",
+    "ko": "roadside_trickster_ko.png",
+    "victory": "roadside_trickster_victory.png"
+  },
+  "rules": [
+    "No bell attached to the hair.",
+    "Small bells/tools attached to the belt are allowed.",
+    "Dark face mask, ragged burgundy mantle, dark clothing, high ponytail, kunai and utility gear remain consistent.",
+    "One standalone image per pose; no sprite sheets, grids, collages or contact sheets.",
+    "Dodge and Knocked Down are registered for future combat-state support."
+  ]
+}

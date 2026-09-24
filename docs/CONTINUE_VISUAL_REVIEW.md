@@ -1,0 +1,137 @@
+# Dawn Village continuation handoff
+
+Latest continuation: [Elemental move batch v65](elemental-move-batch-v65.md). v65 implements Kindling Touch, Ankle Wash and Crosswind Nudge as one batch, with existing affinity-gated gradual learning and shared conditions. It also fixes Genin Pursuing Step lookup during commanded combat. Source `962db9802cc30c3b208b6cbd36c7c76aef65f989` passes 215 CI tests, mission/supply comparisons, original-art integrity, build and nine desktop/tablet/phone previews plus command confirmation/reload. Artifact 10826512004 is inspected and saved. The phone Water/Lightning warning is visible without scrolling. Broader workflow 36039462852 remains in progress. The full previous v64 workflow passed. Keep PR #38 draft and unmerged. Next batch: Soot Wisp, Spark Flinch and Firm Grip together. Preserve the simple training hub, saves, inventory, growth caps, known techniques, retired outcomes and original art.
+
+Concurrent Azami approvals are preserved; the accidental two-file repository tree was repaired from verified v65 source while retaining those records. See the v65 review.
+
+Latest continuation: [Physical move batch v64](physical-move-batch-v64.md). v64 batches three physical additions in one implementation/review: Pursuing Step is a gradually learned Driving Strike accuracy refinement; Wrist Tap weakens the next physical attack; Braced Thrust trades ordinary Guard for staff damage. User preference: continue in batches of roughly 3–5 compatible moves with shared learning, regression and visual checks, not one audit-only turn per move. Keep the training hub simple and PR #38 draft and unmerged. Source `bcd1d527d196aa1c9e7d3a88db05a56e1d262c78` passes 204 CI tests, supply/mission comparisons, original-art build and nine desktop/tablet/phone batch preview checks plus confirmation/reload. Artifact 10822978961 is inspected and saved. The complete v64 workflow 36033432336 passed (verified during v65). Next batch: Kindling Touch, Ankle Wash and Crosswind Nudge.
+
+Latest continuation: [Pursuing Step comparison v63](pursuing-step-comparison-v63.md). v63: Pursuing Step comparison complete. In 24 controlled matchups, four action variants and 9,600 isolated production-resolver commands, preview hit chances match observed hit counts. Recommend a gradually learned accuracy refinement of existing Driving Strike, not a separate Pursuing Step command. On a matched Off-Balance target the prototype raises Driving Strike from 90% to 99% accuracy at unchanged damage; against an evasive Slowed target it raises 72% to 82%. This remains fixture-only, not a shipped upgrade or balance validation. All 196 canonical tests pass locally. Next: implement gradual acquisition and readable preview feedback for the refinement, with no free unlocks or extra training menu. PR #38 remains draft and unmerged.
+
+Latest continuation: [Forearm Frame comparison v62](forearm-frame-comparison-v62.md). v62: Forearm Frame proposal screen completed. The full v61 workflow 36006965836 passed, including broader visual regressions. Twenty-five analytical scenarios compare the proposed 15% contact reduction with production Guard mitigation. At 20 damage per contact, Frame wins at four hits but loses at one to three; unequal hit order can change that result. Guard also restores up to 3 chakra and covers ranged attacks. Defer Frame pending evidence that its pressure window occurs often enough; no gameplay changes or new unlocks. Next: assess Pursuing Step as a refinement of Driving Strike before adding another command. PR #38 stays draft and unmerged.
+
+Latest: [Safe teaching practice v61](physical-teaching-v61.md). Four distinct safe sessions after learning Heel Pivot can qualify its teacher; 16 actual uses and starting-Jōnin eligibility remain valid. Existing practice UI, ordinary costs, separate persistent credits and no free unlocks. 196 CI tests, original-art build and desktop/tablet/phone teaching preview/outcome/reload checks pass at `30c908ee8a297cc54d75101f6cd7224ddc21888d` in workflow 36006965836. Six inspected captures and checks from artifact 10811475422 are saved in docs/visual-review-v61. The full v61 workflow passed. The full v60 workflow passed. Check final broader CI status, then compare Forearm Frame against Guard before expanding the catalogue. Older next entries are historical.
+
+Latest: [Heel Pivot footing protection v60](heel-pivot-footing-v60.md). One non-illusion Off-Balance application blocked until next own turn; retained action, damage, other conditions and original learning rules preserved. 191 tests and the paired pressure comparison pass locally (nine applications blocked, 47 aggregate HP saved). CI original-art integrity, build and the 1440/768/390 Footing/reload browser checks pass at source `154b0112de49f8c46976cbdac579733cf9d87f93` in workflow 35946549203. Four reviewed captures and checks from artifact 10786563110 are saved in docs/visual-review-v60. Broader regressions are running; check final status, then reassess conditional-use teaching qualification. Older next entries are historical.
+
+Latest: [Heel Pivot pressure review v59](heel-pivot-pressure-v59.md). Earned learning and teaching pass, but 24 paired pressure drills found identical HP/chakra/timing outcomes with or without recovery (157 recoveries, seven cooldown blocks). Current one-turn Off-Balance expiry makes recovery redundant for these ordinary attacks. Do not tune the cooldown or call usefulness validated. Next recommendation: a one-use physical footing protection lasting until the next own turn, preserving the immediate action; not implemented yet. Older next entries are historical.
+
+Latest: [Heel Pivot availability comparison v58](heel-pivot-availability-v58.md). Three five-mission comparisons passed locally; a naturally affected Genin used recovery once when pre-trained. All final economy summaries matched. This fixture does not establish learning/cooldown balance. The complete v57 workflow 35864698667 passed, including all broader visual stages. Next: repeated physical-pressure sparring with earned learning before changing costs or cooldown. Older next entries are historical.
+
+Latest: [Heel Pivot v57](heel-pivot-v57.md). User-approved physical Off-Balance recovery retains the same actor for an immediate next action, with no extra condition/casting tick and a two-subsequent-own-turn cooldown. Gradual source-use learning and existing physical instruction; no new menu. 189 CI tests, build, mission comparisons and the new 1440/768/390 original-art checks pass at source `81b84e05b01775dac19578df49988292b4d1dce1`. Captures/checks from artifact 10751462230 are saved. The complete workflow 35864698667 passed, including every broader visual stage. Older next entries are historical.
+
+Latest: [Supply-pressure comparison v56](supply-pressure-v56.md). Eight paired five-mission playthroughs cover practice/rest routes and natural mutant-cat containment, including a real aid-kit spend retained through settlement and the next mission. No packing shortage in these selected samples; costs and rates stay provisional. Next implementation: Heel Pivot through existing sparring learning, with physical-only Off-Balance removal and actual-game review. Gameplay/UI source and approved v55 captures remain unchanged.
+
+Latest: [Phone combat and five-mission playtest](phone-combat-and-five-missions-v55.md). Two-row phone allies, separate enemy row/timeline, simultaneous per-target Shuriken Fan feedback, and a reproducible five-mission continuous-save playthrough. v54 evidence is saved and its complete workflow passed. All 183 tests, calibration, build and the complete original-art browser workflow passed at source `be0e9c13402b77c5380cd1047420c631ee45d248` in run 35854802798. Evidence commit `5e973912ff7fab8dcdbb8e2e93d6f94ed3932edc` saves the reviewed captures and playthrough. Read v55 for validation and next balance checks. Earlier “next” entries below are historical.
+
+Latest: [Nao herb learning and supplies](nao-herb-learning-v54.md). Gradual encounter-based learning, paid packable pouches, Guard/cure counterplay. Prior v53 full workflow is green. Next: phone battlefield layout and multi-target animations, then five-mission balance playtest. Earlier “next” entries below are historical.
+
+Latest: [Shuriken Fan two-target spread](shuriken-fan-v53.md). Real per-target resolution and previews, shared three-shuriken cost, one action/cooldown. Migration 53 preserves supplies and known moves. Previous v52 full workflow is green. Next: Nao herb learning and supply integration, then phone battlefield layout.
+
+
+Latest: [Transformation combat disguises](transformation-v52.md). Enemy appearance can make one observer hesitate; ally appearance risks redirecting their attack onto the caster. Migration 52 preserves known techniques and resources. Previous v51 full workflow is green. Next: actual two-target Shuriken Fan, Nao herb learning, then phone battlefield layout.
+
+
+Latest: [beginner Genjutsu review](beginner-genjutsu-v51.md), including no-damage previews, caster-specific observer targeting and explicit resistance/Release information. Keep original-art desktop/tablet/phone validation.
+
+Latest: [Academy defense review](academy-defenses-v50.md). Inspect actual original-art decoy rendering and Substitution selectors at desktop/tablet/phone sizes. Earlier captures remain historical.
+
+Latest: [first catalogue batch](beginner-techniques-v49.md). Prior v48 full workflow 35765746192 succeeded, including packing/carried supplies. Current-source screenshots and checks are tracked in the new review.
+
+Latest expansion: [v48 status interactions, buffs and obtainable curriculum](status-synergies-v48.md). The [48-entry reference catalogue](rookie-technique-reference-catalogue.md) distinguishes implemented moves, proposed refinements and source-verification gaps. Continue original-art desktop/tablet/phone comparisons. See v48 review for latest run and captures. Earlier v47 validation remains historical.
+
+Latest combat foundation: [version 47 conditions and specific cures](combat-conditions-review.md). Read before continuing Academy techniques and broader move pools. [Full workflow 35755052320](https://github.com/slickgame/dawn-village/actions/runs/35755052320) passes all 104 CI tests, build and every desktop/tablet/phone browser stage at source `9cfde281e7f0df051246c01ab6a34099599783ac`. Keep draft/unmerged; balance is provisional.
+
+Current balance follow-up: [D-rank balance and basic techniques](d-rank-balance-review.md). Version 45 adds weighted loot/events, rank/innate raw ceilings, D-rank diminishing returns and usable elemental/medical/throwing learning paths. Read its validation and remaining calibration notes first.
+
+Previous illustrated pass: six individual chest/key illustrations are integrated, and the three simple field-event families are playable. See [illustrated treasure and fundamentals review](treasure-art-and-fundamentals-review.md) for current validation, captures, provisional numbers and scope boundaries. Chest matching and balance remain draft. No merge.
+
+
+## Repository
+- slickgame/dawn-village
+- Draft PR #38: https://github.com/slickgame/dawn-village/pull/38
+- Branch: feature/mission-routes-v33
+- Nothing merged. Use the latest PR head; do not restart from the old integrated-v31 checkpoint.
+
+## Completed visual passes
+1. Route map: approved H overhead scene, circular pictograms, upward 12-stage navigation and live squad meters. Return from practice checked.
+2. Between the Drops: all three choices now implemented. Steady +1 speed/+3 fatigue; demanding +0.5–3 speed/+4–6 fatigue; paired +0.5 speed/+2 fatigue each. These numbers are provisional calibration, not approved final balance. No chakra charge. Honest ranges, deterministic outcomes, conditional personality/history-based rapport, capped persistent gains, no rerolls or duplicate rewards.
+3. Hand-sign UI: blank one/two-participant slots, searchable full eligible deployed roster, duplicate exclusion, actual portrait paths, pinned actions, before/after rows and genuine relationship changes only.
+4. Elemental UI: approved selection scene and icons plus all five element-specific exercise scenes/illustrations restored. Water blank learning preview, neutral requirements, actual costs, learning/progress outcome and amber chakra cost restored. Known-jutsu selection and existing learning are eligibility-gated. Existing elemental balance retained.
+5. Sparring and instruction now reuse the approved courtyard and navy/gold field-practice presentation: two blank slots, searchable eligible participants, dependent lesson validation, separate gains/costs and saved outcome cards. Instruction distinguishes known-technique improvement, learning progress, and actual completion.
+6. Browser checked hand-sign, Water, sparring and instruction selection/outcomes, reload, cancellation, keyboard, duplicate exclusion, dependent lesson invalidation, route return and widths 1366/768/390. Long-roster scrolling checked in the shared hand-sign picker. 35 focused regressions and isolated route build pass.
+
+7. Full-game review now runs with original Git LFS artwork in GitHub Actions. The complete app builds; normal localStorage reload, real selected portraits, costs, route/hub return and visible squad HUD are checked. Corrected the hand-sign image tracking rule, inherited heading/progress colours, duplicate mission header and clipped HUD.
+
+8. Friendly Bout now has technical, harder and qualified Jōnin-coached choices. Harder practice previews honest capped ranges and a disclosed small HP risk. Coaching uses Coach/Learner slots and checks qualification. Conditional rivalry/rapport records real changes and preserves tension. All 38 focused checks, the full-game build and technical/harder/coached browser flows pass with original portraits. Previews and outcomes were visually compared on desktop/mobile. Numerical calibration remains provisional; breakthrough rewards are still deferred. See [Friendly Bout review](friendly-bout-review.md).
+
+9. Friendly Bout now has an initial eligible D-rank breakthrough pool: Driving Strike and Guard Break, reusing their existing foundation/use-count/aptitude rules. One deterministic 5% chance per participating learner begins learning, grants no combat unlock, and is saved with ordinary practice rewards. Known, ongoing and unavailable targets are excluded. All 41 focused tests and the full-game/original-portrait browser workflow pass, including the genuine discovery outcome and normal save reload. Full curriculum and final balance remain provisional. See [field breakthrough review](field-breakthrough-review.md).
+
+10. All 43 focused tests, full build and browser checks pass. Cat/herb supply searches now use the shared visual direction, actual finder portraits, item descriptions, quantities, rarity and shared inventory before/after, including empty finds. Chest matching, opening, missing-key and full-pack choices are an isolated design-review prototype with proposed rules, not live chest gameplay. See [loot/chest review](loot-chest-design-review.md).
+
+11. All 50 focused tests, full build and the complete browser workflow pass with original artwork. Cat/herb preparation now has a playable Supplies screen: empty packs, actual portraits, per-member consumable limits, saved add/remove choices and explicit empty departure. Deployment validates available members, quantities, stock and limits. Unpacked village stock is reserved and merged with actual remaining supplies/loot once on return, including withdrawal and loss. Existing deployed saves remain compatible. Departure allocation is not yet a live field carrying simulation. See [mission packing review](mission-packing-review.md).
+
+12. New packed cat/herb departures track carried consumables through combat settlement and smoke-screen spending. Field/victory drops wait for a saved conscious-carrier choice; explicit swaps remove named quantities, leave preserves existing inventory, and pending finds survive reload and block progression/report filing. Existing pre-ledger missions keep their former inventory behavior. See [carried supplies review](carried-supplies-review.md).
+
+Latest treasure evidence: [live-treasure-review.md](live-treasure-review.md). Successful [run 35625344641](https://github.com/slickgame/dawn-village/actions/runs/35625344641) tests source `2a49dcaa6191dff01ac9bed40afa05c0edebb17f`; the subsequent evidence commit changes documentation/captures only.
+
+Latest carried-item evidence: [carried-supplies-review.md](carried-supplies-review.md).
+
+Latest preparation evidence: [mission-packing-review.md](mission-packing-review.md).
+
+Latest supply/chest evidence: [loot-chest-design-review.md](loot-chest-design-review.md).
+
+Latest breakthrough evidence: [field-breakthrough-review.md](field-breakthrough-review.md).
+
+Earlier full-game evidence: [full-game-visual-review.md](full-game-visual-review.md).
+
+Latest paired-screen evidence: [paired-practice-visual-review.md](paired-practice-visual-review.md).
+
+See [field-practice-visual-review.md](field-practice-visual-review.md) for exact provisional balance, source references, screenshots, validation and limitations. Reproducible fixture: `scripts/visual-review/`.
+
+Latest carried-supplies validation: 58 focused tests, production build, original-art integrity and all browser checks pass in [run 35619403118](https://github.com/slickgame/dawn-village/actions/runs/35619403118), source `28038e503663891138714311f1bce460c962b1de`. Desktop and phone collection/swap/leave captures inspected; see [review](carried-supplies-review.md).
+
+13. New packed cat/herb routes now include live key/chest encounters. Keys persist between missions; opening consumes one matching key separately from collecting fixed contents. Full packs use explicit carrier/swap/leave decisions. All 66 focused tests, production build, original-art integrity and browser checks pass. Final picker, outcome, chest, missing-key, swap and leave captures have been inspected against the approved references. Draft matching, key-ring carrying and recovery-only tier distributions remain provisional. See [live treasure review](live-treasure-review.md).
+
+14. Individual Bronze/Silver/Gold chest/key art now supports live encounters, counts and spent-key feedback. Actual-game capture review caught and corrected narrow intro text, offscreen art and enlarged compact keys. The Target Still Stands, One More Step and ordinary first aid now reuse the route/picker/outcome flow with real eligibility, costs, persistent development and replay guards. Throwing/control use existing student progress; qualified Jōnin/peers can coach Control. First aid consumes a packed kit and does not unlock a medical technique. New packed routes use version 44 without replacing saved routes. See [current review](treasure-art-and-fundamentals-review.md).
+
+## Next
+1. Review the initial two-technique Taijutsu breakthrough pool through play. Expand Ninjutsu/Genjutsu pools only with their corresponding events and existing combat prerequisites. Do not treat example technique names as finalized moves. Continue comparing discovery outcomes against the approved art.
+2. Continue concept comparisons for any newly implemented screens, using the real-artwork workflow. Full-game route, portraits and normal-save checks are now available; the local scratch copy may still lack LFS binaries, so use the successful Actions workflow rather than initials-only fixture captures as the current evidence.
+3. The illustrated treasure pass and simple throwing/control/ordinary-first-aid events are implemented. Continue play review and concept comparisons using the current review above. Medical-jutsu and throwing-breakthrough branches still need defined eligible techniques. Keep chest rules, event mix and numerical calibration provisional; equipment/scroll rewards remain undefined.
+4. Keep PR #38 in draft and unmerged. The full-game check covers the route flow, not every screen or combat scenario.
+
+## Drive references
+Planning folder: 1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk
+Approved art folder: 1xg-pJad0YcbCNCUWvcT3pHZ-i7XR3oYv
+Mission node planning text: 1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz (read latest)
+Approved H: 1sb5dncudVIOPTyZpgI1X4vX4mLySfXFC
+Between the Drops event: 1vLmtm2JbWf4bxDT317Ntj_wEO46rGhWH
+Participant picker: 1tYkSh70zBLpMrwBWeoQ8ZYnByN4qHFX6
+Outcome: 1YnSieR4Rk28TL1VbBopEoTan-u_9Ssvk
+Approved courtyard: 1ntE_S6mFlzT10D_x76irNoAzI9s2A_0O
+Element selection: 1BnA1jsxR3il8dNZ0zT_HUnHXav8eLEsG
+Water choices: 105DmvjX1CHt_Pk-uCFEUTWAyrpY-UPAp
+Water learning preview: 1_h5zt4r1ciwefl3v3wf743ew31AMbKUZ
+Water learning outcome: 1Zi6YJlgvyVHBQUoir0kVVfzU2fj5FdMX
+
+## Locked rules
+- Early Naruto anime aesthetic, navy/gold UI, readable cream text, no slogan filler.
+- 12 stages, not 12 total nodes; one chosen node per stage; mandatory midpoint at six and finale at twelve.
+- No mission time system/costs in the reworked route.
+- Blank participant slots open full searchable eligible roster, including appropriate Jonin options.
+- Primary elemental affinity already known on recruitment. Eligibility-gated development.
+- All gains persist after withdrawal/failure. Resolve/save once, no reroll/replay rewards.
+- Cat and herb routes preserve their existing finales, mutant escalation, and Nao story/retirement logic.
+- No merge without authorization; draft PR is the review location.
+
+## Existing gameplay in PR
+Cat/herb branching routes, hand signs, elemental practice/research, sparring, peer/Jonin teaching, supplies, recovery, personality/history-shaped relationship events. Live chest/key encounters are implemented for new packed missions with provisional recovery-only contents; broader loot tiers and equipment/scroll rewards remain open. Dedicated chest/key artwork and simple throwing, chakra-control and ordinary-first-aid events are now integrated. Tests passing do not substitute for concept-art checks.
+
+## Local workspace if retained
+/workspace/scratch/49851ad68e8a/dawn-current
+Browser harness: scripts/visual-review/index.html and fixture.jsx (development only, not linked from the app).
+Browser runtime: /tmp/dawn-visual-browser, playwright-core and @sparticuz/chromium, executable /tmp/chromium.
+Launch Vite inside the browser test process; standalone tool sessions did not persist reliably.
+Isolated build script: /tmp/dawn-route-build.mjs.
+Read remote files via GitHub connector; shell Git authentication unavailable.

@@ -1,0 +1,102 @@
+/* All effects stay inside the battle's pointer-transparent effects layer. */
+.jfx {
+  position: absolute; width: 84px; height: 84px; pointer-events: none;
+  margin: -42px 0 0 -42px; transform-origin: center;
+  color: var(--jfx-color); --jfx-duration: 300ms;
+}
+.jfx-mark, .jfx-glyph { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jfx-mark { filter: drop-shadow(0 0 5px var(--jfx-shade)); }
+.jfx-glyph { overflow: visible; }
+.jfx-shade { fill: var(--jfx-shade); }
+.jfx-color { fill: var(--jfx-color); }
+.jfx-core { fill: var(--jfx-core); }
+.jfx-line, .jfx-bolt, .jfx-outline, .jfx-orbit {
+  fill: none; stroke: var(--jfx-core); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+}
+.jfx-bolt { stroke-width: 4; }
+.jfx-orbit { stroke: var(--jfx-color); stroke-width: 2; }
+.jfx-ring { position: absolute; inset: 9%; border: 2px solid var(--jfx-color); border-radius: 50%; opacity: 0; }
+.jfx-travel { animation: jfx-travel var(--jfx-duration) linear both; }
+.jfx-travel .jfx-mark { transform: rotate(var(--jfx-angle)); }
+.jfx-travel.jfx-fire .jfx-glyph { animation: jfx-flame 160ms ease-in-out infinite alternate; }
+.jfx-travel.jfx-water { width: 75px; height: 75px; margin: -37.5px; }
+.jfx-travel.jfx-water .jfx-glyph { animation: jfx-water-flow 220ms ease-in-out infinite alternate; }
+.jfx-travel.jfx-wind .jfx-mark { filter: drop-shadow(-5px 0 0 #c0eed340) drop-shadow(0 0 3px var(--jfx-shade)); }
+.jfx-travel.jfx-lightning { width: 112px; height: 68px; margin: -34px 0 0 -56px; }
+.jfx-travel.jfx-lightning .jfx-mark { filter: drop-shadow(0 0 4px var(--jfx-color)); }
+.jfx-travel.jfx-weapon { width: 57px; height: 57px; margin: -28.5px; }
+.jfx-charge { animation: jfx-charge var(--jfx-duration) ease-out both; }
+.jfx-charge .jfx-mark { transform: scale(.36); opacity: .8; }
+.jfx-charge .jfx-ring { opacity: .5; border-style: dashed; animation: jfx-ring-turn var(--jfx-duration) linear both; }
+.jfx-charge .jfx-particle { animation: jfx-gather var(--jfx-duration) ease-in both; }
+.jfx-self { width: 116px; height: 116px; margin: -58px; animation: jfx-self var(--jfx-duration) ease-out both; }
+.jfx-self .jfx-mark { transform: scale(.7); opacity: .72; }
+.jfx-self .jfx-ring { opacity: .65; animation: jfx-ring-open var(--jfx-duration) ease-out both; }
+.jfx-self .jfx-particle { animation: jfx-rise var(--jfx-duration) ease-out both; }
+.jfx-self.jfx-earth .jfx-mark { transform: translateY(20px) scale(1.08,.8); }
+.jfx-self.jfx-earth .jfx-ring { border-radius: 40%; transform: scaleY(.25) translateY(100px); }
+.jfx-self.jfx-smoke .jfx-mark { opacity: .9; transform: scale(1.1); }
+.jfx-self.jfx-smoke .jfx-ring { display: none; }
+.jfx-self.jfx-water.jfx-defensive .jfx-mark { opacity: .35; }
+.jfx-self.jfx-water.jfx-defensive .jfx-ring { border-width: 5px; border-left-color: transparent; border-right-color: var(--jfx-core); }
+.jfx-illusion { animation: jfx-illusion var(--jfx-duration) ease-out both; width: 118px; height: 118px; margin: -59px; }
+.jfx-illusion .jfx-ring { opacity: .5; transform: scale(1.2); border-style: dashed; }
+.jfx-impact { animation: jfx-impact var(--jfx-duration) ease-out both; }
+.jfx-impact .jfx-ring { animation: jfx-shock-ring var(--jfx-duration) ease-out both; }
+.jfx-impact .jfx-mark { transform: scale(.75); }
+.jfx-impact .jfx-particle { animation: jfx-scatter var(--jfx-duration) ease-out both; }
+.jfx-impact.jfx-strong { width: 104px; height: 104px; margin: -52px; }
+.jfx-impact.jfx-fire .jfx-mark { transform: rotate(-70deg) scale(.85); }
+.jfx-impact.jfx-water .jfx-mark { opacity: .45; transform: rotate(70deg) scale(.7); }
+.jfx-impact.jfx-water .jfx-ring { border-width: 4px; }
+.jfx-impact.jfx-wind .jfx-mark { transform: rotate(-20deg); }
+.jfx-impact.jfx-earth { margin-top: -64px; }
+.jfx-impact.jfx-earth .jfx-mark { transform-origin: center bottom; animation: jfx-spike var(--jfx-duration) ease-out both; }
+.jfx-impact.jfx-earth .jfx-ring { border-radius: 30%; height: 35%; top: 64%; }
+.jfx-impact.jfx-genjutsu .jfx-mark { animation: jfx-ring-turn var(--jfx-duration) ease-out both; }
+.jfx-particle {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 9px;
+  background: var(--jfx-color); border-radius: 30%; opacity: 0;
+}
+.jfx-water .jfx-particle { border-radius: 80% 20% 70% 40%; height: 12px; }
+.jfx-wind .jfx-particle, .jfx-weapon .jfx-particle { width: 2px; height: 19px; background: var(--jfx-core); }
+.jfx-lightning .jfx-particle { width: 3px; height: 17px; background: var(--jfx-core); clip-path: polygon(35% 0,100% 35%,60% 50%,95% 100%,0 55%,40% 40%); }
+.jfx-earth .jfx-particle { width: 11px; height: 9px; border: 1px solid var(--jfx-shade); border-radius: 0; clip-path: polygon(20% 0,90% 20%,100% 90%,0 80%); }
+.jfx-smoke .jfx-particle { width: 23px; height: 23px; border-radius: 50%; }
+.jfx-genjutsu .jfx-particle { width: 7px; height: 7px; background: none; border: 1px solid var(--jfx-core); }
+.jfx-ground-step {
+  --jfx-color: #ba946a; --jfx-shade: #6a5244; --jfx-core: #f1d7a6;
+  position: absolute; width: 49px; height: 56px; margin: -48px 0 0 -24px;
+  transform-origin: center bottom; animation: jfx-ground-erupt var(--ground-duration) ease-out var(--ground-delay) both;
+}
+@keyframes jfx-travel { from { transform: translate(0,0); } to { transform: translate(var(--jfx-dx),var(--jfx-dy)); } }
+@keyframes jfx-flame { from { transform: scale(1,.94); } to { transform: scale(1.1,1.06); } }
+@keyframes jfx-water-flow { from { transform: scale(1.1,.9); } to { transform: scale(.95,1.04); } }
+@keyframes jfx-charge { from { opacity: 0; transform: scale(.72); } 35% { opacity: .8; } to { opacity: 1; transform: scale(1); } }
+@keyframes jfx-self { from { opacity: 0; transform: scale(.78); } 30%,65% { opacity: .85; } to { opacity: 0; transform: scale(1.13); } }
+@keyframes jfx-ring-open { from { transform: scale(.6); } to { transform: scale(1.1); } }
+@keyframes jfx-ring-turn { from { rotate: -50deg; } to { rotate: 50deg; } }
+@keyframes jfx-illusion { from { opacity: 0; transform: scale(1.3) rotate(-10deg); } 65% { opacity: .8; } to { opacity: .9; transform: scale(1) rotate(5deg); } }
+@keyframes jfx-impact { from { opacity: .8; transform: scale(.7); } 18% { opacity: 1; transform: scale(1.05); } to { opacity: 0; transform: scale(1.14); } }
+@keyframes jfx-shock-ring { from { opacity: .85; transform: scale(.4); } to { opacity: 0; transform: scale(1.3); } }
+@keyframes jfx-scatter { from { opacity: 1; transform: translate(0,0) rotate(var(--pa)); } to { opacity: 0; transform: translate(var(--px),var(--py)) rotate(var(--pa)); } }
+@keyframes jfx-gather { from { opacity: 0; transform: translate(var(--px),var(--py)); } 40% { opacity: .8; } to { opacity: .3; transform: translate(0,0); } }
+@keyframes jfx-rise { from { opacity: 0; transform: translate(var(--px),15px); } 30% { opacity: .7; } to { opacity: 0; transform: translate(var(--px),-38px); } }
+@keyframes jfx-spike { from { transform: scaleY(.25); } 24%,80% { transform: scaleY(1); } to { transform: scaleY(.9); } }
+@keyframes jfx-ground-erupt { from { opacity: 0; transform: scaleY(.05); } 30%,75% { opacity: .85; transform: scaleY(1); } to { opacity: 0; transform: scaleY(.8); } }
+@media (prefers-reduced-motion: reduce) { .jfx, .jfx-ground-step { display: none !important; } }
+
+/* Reactions are localized; formation positions and camera remain stable. */
+.jfx-disrupt { animation: jfx-disrupt var(--jfx-duration) ease-out both; }
+.jfx-disrupt .jfx-mark { clip-path: polygon(0 0,44% 0,35% 43%,63% 48%,48% 100%,0 100%); }
+.jfx-disrupt .jfx-ring { border-style: dashed; animation: jfx-shock-ring var(--jfx-duration) ease-out both; }
+.jfx-disrupt .jfx-particle { width: 4px; height: 17px; border-radius: 0; animation: jfx-scatter var(--jfx-duration) ease-out both; }
+.jfx-impact.jfx-guard { width: 120px; height: 140px; margin: -70px 0 0 -60px; }
+.jfx-impact.jfx-smoke { width: 142px; height: 142px; margin: -71px; }
+.jfx-impact.jfx-smoke .jfx-ring { display: none; }
+.jfx-cover-link { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: jfx-cover var(--jfx-duration) ease-out both; }
+.jfx-cover-link path { fill: none; stroke: #a2decf; stroke-width: 3; stroke-dasharray: 7 5; }
+.jfx-cover-link circle { fill: #e3fff5; }
+@keyframes jfx-disrupt { from { opacity: .95; transform: scale(.85); } 35% { opacity: .85; transform: scale(1.12) rotate(-12deg); } to { opacity: 0; transform: translateY(14px) scale(1.4) rotate(-20deg); } }
+@keyframes jfx-cover { from { opacity: 0; } 25%,65% { opacity: .85; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .jfx-cover-link { display: none !important; } }

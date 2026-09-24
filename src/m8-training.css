@@ -1,0 +1,78 @@
+/* V9 styles the original planner, assignment dialog, squad chooser and report. */
+.m6-training-overlay { background:#111c2b; color:#ede4d2; }
+.m6-training-overlay .m6-training-tools { background:#172638; border-bottom:1px solid #697080; padding:10px 22px; }
+.m6-training-overlay .m2-training-page.m2-training-planner-v2 { height:auto; min-height:100dvh; overflow:visible; display:block; padding:16px clamp(12px,2vw,30px) 72px; background:linear-gradient(145deg,#18283b,#101a28); }
+.m6-training-overlay .m2-training-planner-v2 .m2-training-header { width:min(1520px,100%); height:auto; min-height:60px; margin:0 auto 14px; padding:10px 16px; background:#192b40; border:1px solid #8f7851; border-radius:10px; }
+.m6-training-overlay .m2-training-planner-v2 .m2-training-shell { width:min(1520px,100%); height:auto; overflow:visible; display:block; padding:22px; background:#142335; border:1px solid #827453; border-radius:14px; }
+.m6-training-overlay .m2-training-title { margin-bottom:20px; }
+.m6-training-overlay .m2-training-title h1 { font-size:clamp(24px,2.6vw,36px); line-height:1.15; color:#f7dfad; }
+.m6-training-overlay .m2-training-title p { font-size:14px; line-height:1.5; color:#d0d9df; }
+.m6-training-overlay .m2-training-planner-v2 .m2-day-selector { height:auto; min-height:82px; padding:8px; margin:0 0 20px; gap:8px; border:1px solid #65788a; background:#101d2d; border-radius:10px; }
+.m6-training-overlay .m2-day-selector button { height:auto; min-height:66px; border:1px solid #607486; border-radius:7px; background:#21364c; color:#e5eaf0; padding:9px 12px; }
+.m6-training-overlay .m2-day-selector button.active { background:#775832; border-color:#e5c07b; box-shadow:inset 0 -3px #efcc84; color:#fff0ce; }
+.m6-training-overlay .m2-day-selector button span, .m6-training-overlay .m2-day-selector button small { font-size:12px; color:inherit; }
+.m6-training-overlay .m2-day-selector button b { font-size:22px; }
+.m6-training-overlay .m2-training-day-heading { height:auto; min-height:46px; margin:18px 0; gap:14px; flex-wrap:wrap; }
+.m6-training-overlay .m2-training-day-heading h2 { font-size:22px; color:#f1dcb1; }
+.m6-training-overlay .m2-training-day-heading .valid { color:#b9e0c2; background:#244535; padding:8px 12px; border-radius:7px; font-size:13px; }
+.m6-training-overlay .m2-training-day-heading .invalid { color:#ffd1bb; background:#633b32; padding:8px 12px; border-radius:7px; font-size:13px; }
+.m6-training-overlay .m2-training-grid { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:18px; }
+.m6-training-overlay .m2-training-students { display:grid; grid-template-rows:auto; gap:14px; }
+.m6-training-overlay .m2-training-planner-v2 .m2-training-student { height:auto; min-height:136px; padding:16px; display:grid; grid-template-columns:minmax(150px,1.6fr) minmax(110px,1.25fr) minmax(100px,1.15fr) minmax(65px,.7fr) minmax(105px,1fr) 100px; align-items:center; gap:8px; border:1px solid #64768b; border-radius:10px; background:linear-gradient(135deg,#23374d,#192b3f); }
+.m6-training-overlay .m2-training-card-cell { min-width:0; padding:6px; }
+.m6-training-overlay .m2-training-card-cell > span, .m6-training-overlay .m2-training-card-cell small { font-size:11px; line-height:1.5; color:#ced8df; }
+.m6-training-overlay .m2-training-card-cell strong { font-size:14px; line-height:1.4; color:#f6e6c7; overflow-wrap:anywhere; }
+.m6-training-overlay .m2-training-card-icon { width:32px; height:32px; }
+.m6-training-overlay .m2-training-student-top h2 { font-size:18px; color:#f6dda9; }
+.m6-training-overlay .m2-training-student-top p { font-size:12px; line-height:1.4; color:#d1dce3; }
+.m6-training-overlay meter { display:block; width:100%; min-width:70px; height:15px; margin-top:5px; accent-color:#91cba4; }
+.m6-training-overlay .m2-training-edit-assignment, .m6-training-overlay .m2-squad-drill > button { min-height:44px; font-size:13px; color:#ffebc1; background:#39536e; border:1px solid #c4a56d; border-radius:7px; padding:9px; }
+.m6-training-overlay .m2-training-side { gap:14px; }
+.m6-training-overlay .m2-training-side p, .m6-training-overlay .m2-training-side span { font-size:13px; line-height:1.5; color:#d0dce5; }
+.m6-training-overlay .m2-training-side h3 { font-size:19px; line-height:1.3; color:#f1d8a4; }
+.m6-training-overlay .m2-training-insights, .m6-training-overlay .m2-squad-drill { padding:16px; border:1px solid #657589; background:#1d3046; border-radius:10px; }
+.m6-training-overlay .m2-training-planner-v2 .m2-training-block-projection { height:auto; min-height:130px; overflow:visible; padding:18px; margin:20px 0; border:1px solid #76816e; border-radius:10px; background:#203b3a; }
+.m6-training-overlay .m2-training-projection-students strong { font-size:14px; }
+.m6-training-overlay .m2-training-projection-students span, .m6-training-overlay .m2-training-projection-students b { font-size:13px; }
+.m6-training-overlay .m2-training-planner-v2 .m2-training-actions { height:auto; min-height:54px; margin-top:18px; }
+.m6-training-overlay .m2-training-actions button { font-size:15px; min-height:48px; }
+.m6-training-overlay .m2-training-modal, .m6-training-overlay .m2-squad-modal { width:min(1160px,96vw); max-height:calc(100dvh - 28px); overflow-y:auto; padding:20px; color:#f1e9db; background:#182b40; border:1px solid #c6aa74; border-radius:14px; }
+.m6-training-overlay .m2-training-modal > header { position:sticky; top:-20px; z-index:5; padding:12px; background:#192d43; border-bottom:1px solid #c2a773; border-radius:8px; }
+.m6-training-overlay .m2-training-modal-student h2 { font-size:24px; color:#f8dfa9; }
+.m6-training-overlay .m2-training-modal-student p { font-size:13px; line-height:1.5; color:#d2dce3; }
+.m6-training-overlay .m2-training-page-controls, .m6-training-overlay .m2-squad-modal-pages { width:auto; min-width:0; margin:14px 0; gap:12px; }
+.m6-training-overlay .m2-training-page-controls label, .m6-training-overlay .m2-squad-modal-pages label { display:grid; gap:6px; color:#e4cc9d; font-size:12px; }
+.m6-training-overlay select { background:#243d57; color:#f6ebd6; border:1px solid #a68e65; border-radius:6px; padding:8px 12px; font-size:14px; }
+.m6-training-overlay .m2-training-modal .m2-training-activity-grid { gap:10px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.m6-training-overlay .m2-training-modal .m2-training-activity-grid button, .m6-training-overlay .m2-training-modal .m2-training-method button, .m6-training-overlay .m2-training-modal .m2-training-intensity button, .m6-training-overlay .m2-squad-modal-grid button { height:auto; min-height:104px; padding:13px; border:1px solid #657b8e; background:#233b53; border-radius:8px; gap:9px; }
+.m6-training-overlay .m2-training-modal .m2-training-activity-grid strong, .m6-training-overlay .m2-training-modal .m2-training-method strong, .m6-training-overlay .m2-training-modal .m2-training-intensity strong { font-size:15px; line-height:1.35; color:#f9e5b9; }
+.m6-training-overlay .m2-training-modal .m2-training-option-copy > span, .m6-training-overlay .m2-training-modal .m2-training-method span, .m6-training-overlay .m2-training-modal .m2-training-intensity span, .m6-training-overlay .m2-squad-modal-grid span { font-size:13px; line-height:1.5; color:#d3e0e8; }
+.m6-training-overlay .m2-training-modal .m2-training-activity-grid .m2-training-option-copy > span { font-size:13px; line-height:1.5; }
+.m6-training-overlay .m2-training-modal button.selected, .m6-training-overlay .m2-squad-modal button.selected { border:2px solid #efd095; background:#4a4d43; box-shadow:inset 0 0 0 1px #efd09533; }
+.m6-training-overlay .m2-training-modal button:disabled { opacity:.4; cursor:not-allowed; }
+.m6-training-overlay .m2-training-focus-subtitle, .m6-training-overlay .m2-training-modal-projection span, .m6-training-overlay .m2-training-warning { font-size:13px; line-height:1.5; }
+.m6-training-overlay .m2-training-modal .ghost, .m6-training-overlay .m2-squad-modal .ghost { min-height:44px; padding:10px 16px; color:#f6e3bd; border:1px solid #aa946e; background:#304b64; border-radius:7px; font-size:14px; }
+.m6-training-overlay .m2-training-frame-main, .m6-training-overlay .m2-training-frame-modal, .m6-training-overlay .m2-training-frame-student, .m6-training-overlay .m2-training-frame-section { opacity:.28; }
+.m6-training-overlay :is(button,select,summary):focus-visible { outline:3px solid #f5d591; outline-offset:3px; }
+.m6-training-overlay .m2-results-page { background:linear-gradient(145deg,#1a2d42,#101a28); padding-bottom:60px; }
+.m6-training-overlay .m2-results-days, .m6-training-overlay .m2-results-summary { max-width:1180px; }
+.m6-training-overlay .m2-results-day > summary { display:flex; justify-content:space-between; align-items:center; gap:14px; cursor:pointer; padding:16px; color:#eee0c5; background:#263e56; border:1px solid #9f8a63; border-radius:9px; }
+.m6-training-overlay .m2-results-day > summary::after { content:'+'; font-size:24px; }
+.m6-training-overlay .m2-results-day[open] > summary::after { content:'−'; }
+.m6-training-overlay .m2-results-day > summary h2 { margin:3px 0; font-size:20px; }
+.m6-training-overlay .m2-result-card { padding:18px; background:#1e344c; border:1px solid #60768a; border-radius:9px; }
+.m6-training-overlay .m2-result-card p, .m6-training-overlay .m2-result-meta, .m6-training-overlay .m2-result-growth { font-size:14px; line-height:1.6; color:#dce4eb; }
+@media (max-width:1400px) { .m6-training-overlay .m2-training-grid { grid-template-columns:1fr; } .m6-training-overlay .m2-training-side { grid-template-columns:1fr 1fr; } }
+@media (max-width:800px) {
+  .m6-training-overlay .m2-training-planner-v2 .m2-training-student { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .m6-training-overlay .m2-training-student-top { grid-column:1 / -1; }
+  .m6-training-overlay .m2-training-side { grid-template-columns:1fr; }
+  .m6-training-overlay .m2-training-modal .m2-training-activity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .m6-training-overlay .m2-training-planner-v2 .m2-training-shell { padding:12px; }
+}
+@media (max-width:500px) {
+  .m6-training-overlay .m2-training-modal .m2-training-activity-grid { grid-template-columns:1fr; }
+  .m6-training-overlay .m2-training-modal > header { flex-wrap:wrap; }
+  .m6-training-overlay .m2-day-selector { gap:4px; }
+  .m6-training-overlay .m2-day-selector button { padding:7px 3px; }
+}

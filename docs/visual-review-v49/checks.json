@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "checks": [
+    "Shoulder Check setup preview",
+    "Rinsing Stream valid and invalid targets",
+    "Wet lightning tradeoff",
+    "support details, no zero-damage label",
+    "phone confirmation reachable",
+    "no horizontal overflow",
+    "browsing and reload preserve conditions/cooldowns/gauge",
+    "1440/768/390 original-art combat"
+  ],
+  "errors": []
+}
