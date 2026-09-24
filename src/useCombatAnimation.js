@@ -114,6 +114,7 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
             const actor = actors[beat.actorId];
             actor.conditions = { ...actor.conditions };
             delete actor.conditions['off-balance'];
+            actor.footingProtection = {armedAt:Number(actor.conditionTurn||0)};
           }
           if (beat.type === 'guard' && actors[beat.actorId]) actors[beat.actorId].guarding = true;
           if (beat.action === 'Substitution' && actors[beat.actorId]) actors[beat.actorId].guarding = true;

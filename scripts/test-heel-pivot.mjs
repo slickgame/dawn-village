@@ -59,3 +59,15 @@ test('existing physical instruction learns Heel Pivot gradually and enforces tea
  for(let i=1;i<=4;i++){assert.equal(previewPairedPractice(r,c).ok,true);const out=resolvePairedPractice(r,c);r=out.run;assert.equal(r.squad[0].development.techniqueProgress['Heel Pivot'],i*25);assert.equal(r.squad[0].visible.techniques.includes('Heel Pivot'),i===4);}
  assert.equal(previewPairedPractice(r,c).ok,false);
 });
+test('Footing blocks one successful physical balance application, preserves damage state and bypasses illusions',()=>{
+ const s=fixed(()=>combat.playerAct(fixture(),'heel-pivot',null));const a=JSON.parse(JSON.stringify(actor(s)));
+ assert.deepEqual(a.footingProtection,{armedAt:Number(a.conditionTurn||0)});assert.ok(!a.guarding);
+ const poisoned=applyCondition(a,'poison');assert.deepEqual(poisoned.footingProtection,a.footingProtection);
+ const illusion=applyCondition(a,'off-balance','illusion');assert.ok(hasCondition(illusion,'off-balance'));assert.deepEqual(illusion.footingProtection,a.footingProtection);
+ const damaged={...a,hp:a.hp-17},blocked=applyCondition(damaged,'off-balance');assert.equal(blocked.hp,damaged.hp);assert.equal(blocked.footingProtection,null);assert.ok(!hasCondition(blocked,'off-balance'));
+ assert.ok(hasCondition(applyCondition(blocked,'off-balance'),'off-balance'));
+});
+test('Footing survives retained action reload but expires at the next own action window',()=>fixed(()=>{
+ let s=fixture();delete s.gauge;const a=actor(s);s.order=[a.id,a.id];s=timeline.playerAct(s,'heel-pivot',null);s=JSON.parse(JSON.stringify(s));assert.ok(actor(s).footingProtection);
+ s=timeline.playerAct(s,'guard',null);assert.equal(actor(s).footingProtection,null);assert.equal(actor(s).cooldowns['heel-pivot'],2);
+}));

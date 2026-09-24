@@ -1,0 +1,1476 @@
+{
+  "scope": "24 paired 60-own-turn controlled resolver drills. High HP extends the drill; two practice opponents (second has +20 Agility to stagger pressure) use real Shoulder Check, Straight Punch and Guard. No condition injection and no forced status successes. Same seeded random stream for each pair. Not authored Friendly Bout gameplay, not mission prevalence, not a human usability test.",
+  "learning": {
+    "sourceUses": 16,
+    "commands": 66,
+    "progress": 100,
+    "source": [
+      {
+        "type": "Self Discovery",
+        "sourceName": "Shoulder Check",
+        "day": 1,
+        "amount": 25,
+        "note": "Four-use beginner curriculum milestone; learning is separate from mastery."
+      },
+      {
+        "type": "Self Discovery",
+        "sourceName": "Shoulder Check",
+        "day": 1,
+        "amount": 25,
+        "note": "Four-use beginner curriculum milestone; learning is separate from mastery."
+      },
+      {
+        "type": "Self Discovery",
+        "sourceName": "Shoulder Check",
+        "day": 1,
+        "amount": 25,
+        "note": "Four-use beginner curriculum milestone; learning is separate from mastery."
+      },
+      {
+        "type": "Self Discovery",
+        "sourceName": "Shoulder Check",
+        "day": 1,
+        "amount": 25,
+        "note": "Four-use beginner curriculum milestone; learning is separate from mastery."
+      }
+    ],
+    "scope": "Completed controlled battle, real commands and cooldowns, production telemetry and once-only settlement. High practice HP and guard-only opponent are fixture values; not a measure of real mission learning time."
+  },
+  "teaching": {
+    "newlyDiscoveredCanTeach": false,
+    "recordedRecoveries": 62,
+    "commands": 708,
+    "drillWinner": "ally",
+    "lessons": 4,
+    "costs": [
+      [
+        {
+          "id": "player-jonin",
+          "name": "Sensei",
+          "chakraBefore": 139,
+          "chakra": 4,
+          "fatigueBefore": 0,
+          "fatigue": 3
+        },
+        {
+          "id": "genin-0-190075392",
+          "name": "Daigo Mori",
+          "chakraBefore": 76,
+          "chakra": 4,
+          "fatigueBefore": 0,
+          "fatigue": 3
+        }
+      ],
+      [
+        {
+          "id": "player-jonin",
+          "name": "Sensei",
+          "chakraBefore": 135,
+          "chakra": 4,
+          "fatigueBefore": 3,
+          "fatigue": 3
+        },
+        {
+          "id": "genin-0-190075392",
+          "name": "Daigo Mori",
+          "chakraBefore": 72,
+          "chakra": 4,
+          "fatigueBefore": 3,
+          "fatigue": 3
+        }
+      ],
+      [
+        {
+          "id": "player-jonin",
+          "name": "Sensei",
+          "chakraBefore": 131,
+          "chakra": 4,
+          "fatigueBefore": 6,
+          "fatigue": 3
+        },
+        {
+          "id": "genin-0-190075392",
+          "name": "Daigo Mori",
+          "chakraBefore": 68,
+          "chakra": 4,
+          "fatigueBefore": 6,
+          "fatigue": 3
+        }
+      ],
+      [
+        {
+          "id": "player-jonin",
+          "name": "Sensei",
+          "chakraBefore": 127,
+          "chakra": 4,
+          "fatigueBefore": 9,
+          "fatigue": 3
+        },
+        {
+          "id": "genin-0-190075392",
+          "name": "Daigo Mori",
+          "chakraBefore": 64,
+          "chakra": 4,
+          "fatigueBefore": 9,
+          "fatigue": 3
+        }
+      ]
+    ],
+    "scope": "Usage earned from an additional completed high-HP pressure fixture, then transferred through the existing deployed lesson API. Learner Control set to 50 solely to isolate teacher eligibility. No manually assigned usage or progress."
+  },
+  "totals": {
+    "windows": 164,
+    "recoveries": 157,
+    "blocked": 7,
+    "protectedApplications": 9,
+    "hpSaved": 47
+  },
+  "finding": "Footing now blocks real follow-up physical Off-Balance applications and reduces aggregate incoming damage in this controlled pressure sample. The prior v59 no-benefit evidence remains archived. Individual fights can diverge; this is not population balance calibration.",
+  "limits": "Does not prove equivalence for every cast, reaction or future condition duration. Teacher transfer costs remain an independent access concern. The harness measures the v60 one-use protection; it does not tune game values.",
+  "scenarios": [
+    {
+      "seed": 0,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 7,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6063,
+            8006,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 7,
+        "recoveries": 7,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6063,
+            8006,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 1,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 8,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5971,
+            7998,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 8,
+        "recoveries": 8,
+        "blocked": 0,
+        "protectedApplications": 1,
+        "final": {
+          "hp": [
+            5976,
+            7998,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 5,
+      "protectedApplications": 1
+    },
+    {
+      "seed": 2,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 9,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5982,
+            7946,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 9,
+        "recoveries": 9,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5982,
+            7946,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 3,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 8,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6118,
+            7921,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 8,
+        "recoveries": 8,
+        "blocked": 0,
+        "protectedApplications": 1,
+        "final": {
+          "hp": [
+            6123,
+            7921,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 5,
+      "protectedApplications": 1
+    },
+    {
+      "seed": 4,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 3,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6017,
+            7991,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 3,
+        "recoveries": 3,
+        "blocked": 0,
+        "protectedApplications": 1,
+        "final": {
+          "hp": [
+            6021,
+            7991,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 4,
+      "protectedApplications": 1
+    },
+    {
+      "seed": 5,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 9,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5929,
+            7953,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 9,
+        "recoveries": 9,
+        "blocked": 0,
+        "protectedApplications": 1,
+        "final": {
+          "hp": [
+            5935,
+            7953,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 6,
+      "protectedApplications": 1
+    },
+    {
+      "seed": 6,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 11,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6013,
+            7931,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 11,
+        "recoveries": 10,
+        "blocked": 1,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6013,
+            7931,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 7,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 7,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6017,
+            7978,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 7,
+        "recoveries": 7,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6017,
+            7978,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 8,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 5,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6010,
+            7990,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 5,
+        "recoveries": 5,
+        "blocked": 0,
+        "protectedApplications": 1,
+        "final": {
+          "hp": [
+            6016,
+            7990,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 6,
+      "protectedApplications": 1
+    },
+    {
+      "seed": 9,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 6,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5960,
+            7997,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 6,
+        "recoveries": 6,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5960,
+            7997,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 10,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 3,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5927,
+            8016,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 3,
+        "recoveries": 3,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5927,
+            8016,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 11,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 7,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6092,
+            7979,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 7,
+        "recoveries": 7,
+        "blocked": 0,
+        "protectedApplications": 2,
+        "final": {
+          "hp": [
+            6102,
+            7979,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 10,
+      "protectedApplications": 2
+    },
+    {
+      "seed": 12,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 4,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6025,
+            7966,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 4,
+        "recoveries": 4,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6025,
+            7966,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 13,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 10,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5983,
+            7946,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 10,
+        "recoveries": 10,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5983,
+            7946,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 14,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 10,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6077,
+            7973,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 10,
+        "recoveries": 10,
+        "blocked": 0,
+        "protectedApplications": 1,
+        "final": {
+          "hp": [
+            6082,
+            7973,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 5,
+      "protectedApplications": 1
+    },
+    {
+      "seed": 15,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 8,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6111,
+            7997,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 8,
+        "recoveries": 8,
+        "blocked": 0,
+        "protectedApplications": 1,
+        "final": {
+          "hp": [
+            6117,
+            7997,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 6,
+      "protectedApplications": 1
+    },
+    {
+      "seed": 16,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 7,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5981,
+            7945,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 7,
+        "recoveries": 6,
+        "blocked": 1,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5981,
+            7945,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 17,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 3,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5973,
+            7963,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 3,
+        "recoveries": 3,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5973,
+            7963,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 18,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 6,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6012,
+            7966,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 6,
+        "recoveries": 5,
+        "blocked": 1,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6012,
+            7966,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 19,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 6,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6124,
+            8048,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 6,
+        "recoveries": 5,
+        "blocked": 1,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6124,
+            8048,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 20,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 9,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6093,
+            7969,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 9,
+        "recoveries": 8,
+        "blocked": 1,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6093,
+            7969,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 21,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 2,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5917,
+            7991,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 2,
+        "recoveries": 2,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5917,
+            7991,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 22,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 8,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6027,
+            8007,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 8,
+        "recoveries": 7,
+        "blocked": 1,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            6027,
+            8007,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    },
+    {
+      "seed": 23,
+      "ordinaryTurns": 60,
+      "attack": {
+        "policy": "attack",
+        "windows": 8,
+        "recoveries": 0,
+        "blocked": 0,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5910,
+            7993,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "recovery": {
+        "policy": "recover-then-attack",
+        "windows": 8,
+        "recoveries": 7,
+        "blocked": 1,
+        "protectedApplications": 0,
+        "final": {
+          "hp": [
+            5910,
+            7993,
+            10000
+          ],
+          "chakra": [
+            121,
+            57,
+            53
+          ],
+          "clock": 62.286689419795266,
+          "turns": {
+            "road-bruiser-1": 73,
+            "player-jonin": 60,
+            "road-scout-0": 60
+          }
+        }
+      },
+      "hpSaved": 0,
+      "protectedApplications": 0
+    }
+  ]
+}

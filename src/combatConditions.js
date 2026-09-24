@@ -16,6 +16,8 @@ export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ // Consume only a successful non-illusion balance application, never its damage.
+ if(id==='off-balance'&&source!=='illusion'&&actor.footingProtection)return {...actor,footingProtection:null};
  if(CONDITIONS[id].buff&&hasCondition(actor,id)&&Number(actor.conditions[id].power??(id==='speed-up'?.2:0))>Number(options.power??(id==='speed-up'?.2:0)))return actor;
  if(lockIds.includes(id)&&(hasCondition(actor,id)||actor.controlRecovery>0||actor.controlProtected||id==='paralysis'&&actor.paralysisRecovery>0))return actor;
  const revision=Number(actor.conditionRevision||0)+1;
@@ -93,3 +95,5 @@ export function advanceGauge(before,after,actorId){
 }
 
 export function releaseChance(actor,target){const id=releasableIllusions(target)[0],strength=Number(target?.conditions?.[id]?.strength||60);return Math.round(Math.max(35,Math.min(90,65+(Number(actor?.stats?.Control||50)+Number(target?.stats?.Resolve||50)*.25-strength)*.25)));}
+
+export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&Number(actor.conditionTurn||0)>actor.footingProtection.armedAt?{...actor,footingProtection:null}:actor;}

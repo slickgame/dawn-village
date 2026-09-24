@@ -1,5 +1,7 @@
 # Continue Dawn Village
 
+Latest: [Heel Pivot footing protection v60](heel-pivot-footing-v60.md). One non-illusion Off-Balance application blocked until next own turn; retained action, damage, other conditions and original learning rules preserved. 191 tests and the paired pressure comparison pass locally (nine applications blocked, 47 aggregate HP saved). CI original-art build/browser checks are pending. Finish evidence review before further tuning. Older next entries are historical.
+
 Latest: [Heel Pivot pressure review v59](heel-pivot-pressure-v59.md). Earned learning and teaching pass, but 24 paired pressure drills found identical HP/chakra/timing outcomes with or without recovery (157 recoveries, seven cooldown blocks). Current one-turn Off-Balance expiry makes recovery redundant for these ordinary attacks. Do not tune the cooldown or call usefulness validated. Next recommendation: a one-use physical footing protection lasting until the next own turn, preserving the immediate action; not implemented yet. Older next entries are historical.
 
 Latest: [Heel Pivot availability comparison v58](heel-pivot-availability-v58.md). Three five-mission comparisons passed locally; a naturally affected Genin used recovery once when pre-trained. All final economy summaries matched. This fixture does not establish learning/cooldown balance. The complete v57 workflow 35864698667 passed, including all broader visual stages. Next: repeated physical-pressure sparring with earned learning before changing costs or cooldown. Older next entries are historical.

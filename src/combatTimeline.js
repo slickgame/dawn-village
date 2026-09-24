@@ -1,7 +1,7 @@
 import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
 import {expireAcademyPreparations} from './academyDefenses.js';
-import {needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
+import {expireFootingAtOwnTurn,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
 import {initializeGauge,advanceGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
 import {resolveSupplyBandit} from './supplyBandits.js';
@@ -58,7 +58,7 @@ function normalizeTimeline(inputState) {
       };
     }
     const actor = state.combatants.find(candidate => candidate.id === state.order[state.turnIndex]);
-    if (actor?.hp > 0) return replaceActor(state,expireAcademyPreparations(actor));
+    if (actor?.hp > 0) return replaceActor(state,expireFootingAtOwnTurn(expireAcademyPreparations(actor)));
     state = { ...state, turnIndex: state.turnIndex + 1 };
   }
   return state;
@@ -573,7 +573,7 @@ export function playerAct(inputState, actionId, targetId) {
   // damage-over-time, pending casts, control checks or other cooldowns twice.
   if(selected.effect==='pivot'){
     if(!supportTargetValid(actor,actor,selected))return inputState;
-    const recovered=startCooldown({...cureCondition(actor,'off-balance'),pose:'guard'},selected);
+    const recovered=startCooldown({...cureCondition(actor,'off-balance'),footingProtection:{armedAt:Number(actor.conditionTurn||0)},pose:'dodge'},selected);
     return {...replaceActor(state,recovered),log:[...(state.log||[]),`${actor.name} uses Heel Pivot and recovers footing; act again immediately.`].slice(-18)};
   }
   if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;

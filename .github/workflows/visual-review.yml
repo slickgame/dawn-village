@@ -28,6 +28,8 @@ jobs:
         run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Focused gameplay checks
         run: node --test scripts/test-heel-pivot.mjs scripts/test-combat-animation.mjs scripts/test-shuriken-fan.mjs scripts/test-transformation.mjs scripts/test-beginner-genjutsu.mjs scripts/test-academy-defenses.mjs scripts/test-beginner-batch.mjs scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
+      - name: Heel Pivot repeated pressure and earned learning
+        run: node scripts/playtest-heel-pressure.mjs
       - name: Whole-mission loot calibration
         run: node scripts/audit-d-rank-loot.mjs
       - name: Paired supply pressure playthroughs
@@ -50,7 +52,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dawn-heel-pivot-${{ github.sha }}
-          path: docs/visual-review-v57/**
+          path: docs/visual-review-v60/**
           retention-days: 14
       - name: Phone battlefield and simultaneous spread
         run: node scripts/visual-review/check-phone-combat.mjs

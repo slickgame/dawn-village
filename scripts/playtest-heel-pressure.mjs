@@ -9,7 +9,7 @@ import {ensureIntegratedRun} from '../src/trainingIntegration.js';
 import {ensureMissionState} from '../src/missionGeneration.js';
 import {acceptCat,deployCat} from '../src/catMission.js';
 import {previewPairedPractice,resolvePairedPractice} from '../src/pairedFieldPractice.js';
-import {createCombatTelemetry,recordCombatResolution,finalizeCombatTelemetry,applyCombatGrowth} from '../src/combatGrowth.js';
+import {appendedCombatLogs,createCombatTelemetry,recordCombatResolution,finalizeCombatTelemetry,applyCombatGrowth} from '../src/combatGrowth.js';
 const reload=x=>JSON.parse(JSON.stringify(x));
 const hero=s=>s.combatants.find(a=>a.id==='player-jonin');
 const originalRandom=Math.random;
@@ -58,7 +58,7 @@ try {
  for(let seed=0;seed<24;seed++){
   const pair=[];
   for(const policy of ['attack','recover-then-attack']){
-   Math.random=rngFromSeed('heel-pressure-v59-'+seed);let s=fixture(run),windows=0,recoveries=0,blocked=0,trace=[];
+   Math.random=rngFromSeed('heel-pressure-v59-'+seed);let s=fixture(run),windows=0,recoveries=0,blocked=0,protectedApplications=0,trace=[];
    for(let turn=0;turn<60;turn++){
     const a=combat.getCurrentActor(s);assert.equal(a.id,'player-jonin');assert.ok(!s.winner);
     if(hasCondition(a,'off-balance')&&a.conditions['off-balance'].source!=='illusion'){
@@ -68,16 +68,17 @@ try {
       else {const recovered=combat.playerAct(s,pivot.id,a.id);assert.deepEqual(recovered.gauge,s.gauge);assert.deepEqual(recovered.inventory,s.inventory);assert.equal(hero(recovered).hp,a.hp);assert.equal(hero(recovered).chakra,a.chakra);assert.equal(combat.getCurrentActor(recovered).id,a.id);s=reload(recovered);recoveries++;}
      }
     }
-    const target=s.combatants.find(e=>e.side==='enemy'&&e.hp>0);s=reload(combat.playerAct(s,'straight-punch',target.id));
+    const target=s.combatants.find(e=>e.side==='enemy'&&e.hp>0);const before=s;s=reload(combat.playerAct(s,'straight-punch',target.id));protectedApplications+=appendedCombatLogs(before,s).filter(line=>line.includes('Footing blocks Off-Balance')).length;
     trace.push({hp:s.combatants.map(a=>a.hp),chakra:s.combatants.map(a=>a.chakra),clock:s.gauge.clock,turns:s.gauge.turns});
    }
-   pair.push({policy,windows,recoveries,blocked,trace});
+   pair.push({policy,windows,recoveries,blocked,protectedApplications,trace});
   }
-  assert.deepEqual(pair[0].trace,pair[1].trace,'recovery currently has no HP/chakra/timing benefit for these ordinary attacks');
-  scenarios.push({seed,ordinaryTurns:60,attack:((({trace,...rest})=>({...rest,final:trace.at(-1)}))(pair[0])),recovery:((({trace,...rest})=>({...rest,final:trace.at(-1)}))(pair[1])),identicalOutcomeTrace:true});
+  // v60 intentionally replaces the v59 identical-outcome baseline with measured protection.
+  const hpSaved=pair[1].trace.at(-1).hp[0]-pair[0].trace.at(-1).hp[0];
+  scenarios.push({seed,ordinaryTurns:60,attack:((({trace,...rest})=>({...rest,final:trace.at(-1)}))(pair[0])),recovery:((({trace,...rest})=>({...rest,final:trace.at(-1)}))(pair[1])),hpSaved,protectedApplications:pair[1].protectedApplications});
  }
- const totals=scenarios.reduce((n,s)=>({windows:n.windows+s.recovery.windows,recoveries:n.recoveries+s.recovery.recoveries,blocked:n.blocked+s.recovery.blocked}),{windows:0,recoveries:0,blocked:0});
- assert.ok(totals.recoveries>16);assert.ok(totals.blocked>0);
- const result={scope:'24 paired 60-own-turn controlled resolver drills. High HP extends the drill; two practice opponents (second has +20 Agility to stagger pressure) use real Shoulder Check, Straight Punch and Guard. No condition injection and no forced status successes. Same seeded random stream for each pair. Not authored Friendly Bout gameplay, not mission prevalence, not a human usability test.',learning,teaching,totals,finding:'Every ordinary-action HP, chakra and clock trace matches without recovery. Physical Off-Balance is incoming-hit exposure, and normally expires at the end of the affected actor action before enemies act. Retaining the action removes the full-turn cost but provides no measured protection in these drills. Cooldown changes alone do not resolve this role problem.',limits:'Does not prove equivalence for every cast, reaction or future condition duration. Teacher transfer costs remain an independent access concern. No gameplay tuning is made by this harness.',scenarios};
- fs.mkdirSync('docs/balance-review-v59',{recursive:true});fs.writeFileSync('docs/balance-review-v59/heel-pressure.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({learning,teaching,totals,pairedTraces:scenarios.length},null,2));
+ const totals=scenarios.reduce((n,s)=>({windows:n.windows+s.recovery.windows,recoveries:n.recoveries+s.recovery.recoveries,blocked:n.blocked+s.recovery.blocked,protectedApplications:n.protectedApplications+s.protectedApplications,hpSaved:n.hpSaved+s.hpSaved}),{windows:0,recoveries:0,blocked:0,protectedApplications:0,hpSaved:0});
+ assert.ok(totals.recoveries>16);assert.ok(totals.blocked>0);assert.ok(totals.protectedApplications>0);assert.ok(totals.hpSaved>0);
+ const result={scope:'24 paired 60-own-turn controlled resolver drills. High HP extends the drill; two practice opponents (second has +20 Agility to stagger pressure) use real Shoulder Check, Straight Punch and Guard. No condition injection and no forced status successes. Same seeded random stream for each pair. Not authored Friendly Bout gameplay, not mission prevalence, not a human usability test.',learning,teaching,totals,finding:'Footing now blocks real follow-up physical Off-Balance applications and reduces aggregate incoming damage in this controlled pressure sample. The prior v59 no-benefit evidence remains archived. Individual fights can diverge; this is not population balance calibration.',limits:'Does not prove equivalence for every cast, reaction or future condition duration. Teacher transfer costs remain an independent access concern. The harness measures the v60 one-use protection; it does not tune game values.',scenarios};
+ fs.mkdirSync('docs/balance-review-v60',{recursive:true});fs.writeFileSync('docs/balance-review-v60/heel-pressure.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({learning,teaching,totals,pairedTraces:scenarios.length},null,2));
 } finally {Math.random=originalRandom;}
