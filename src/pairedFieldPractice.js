@@ -1,3 +1,4 @@
+import {physicalTeacherQualified,applyTeachingPractice} from './physicalTeaching.js';
 import {equipmentCapabilities} from './equipment.js';
 import {STARTER_NEW_LESSONS} from './starterCurriculum.js';
 import {medicalFoundations} from './fieldTechniqueLessons.js';
@@ -29,10 +30,8 @@ export function previewPairedPractice(input,c){
   const t=techniqueByLabel(c.technique);
   if(!FIELD_LESSONS.includes(c.technique)||!t||!known(r,a.id).includes(c.technique))return fail('Choose a transferable technique the teacher knows.');
   const physical=['Taijutsu','Weapon Arts'].includes(t.category);
-  const teacherDevelopment=development(r,a.id);
-  const startingJonin=a.id==='player-jonin'&&!(teacherDevelopment.techniqueSources?.[c.technique]?.length);
   if(physical){
-   if(!startingJonin&&Number(teacherDevelopment.techniqueUsage?.[c.technique]||0)<16)return fail('The teacher needs 16 recorded uses of this physical technique.');
+   if(!physicalTeacherQualified(r,a.id,c.technique))return fail(c.technique==='Heel Pivot'?'The teacher needs 16 recorded Heel Pivot uses or four safe practice sessions after learning it.':'The teacher needs 16 recorded uses of this physical technique.');
   }else if(score(r,a.id,c.technique)<70)return fail('The teacher needs at least 70% proficiency in this technique.');
   if(t.category==='Medical'&&(!medicalFoundations(r,a.id)||!medicalFoundations(r,b.id)))return fail('Both participants need medical foundations.');
   const hasTool=member=>{
@@ -82,7 +81,8 @@ export function resolvePairedPractice(input,c){
   d.fatigue=cost.fatigueBefore+cost.fatigue;actor.chakra-=cost.chakra;if(cost.hpLoss)actor.hp-=cost.hpLoss;actor.techniques=[...new Set([...(actor.techniques||[]),...known(run,cost.id)])];
   d.history=[...(d.history||[]),{type:'Field Practice',day:run.day,text:preview.text,changes:preview.changes.filter(x=>x.id===cost.id)}];
  }
+ applyTeachingPractice(run,preview.teachingPractice||[]);
  let discoveries=[];
  if(c.mode==='spar'){const result=resolveFieldBreakthroughs(run,preview.changes.map(x=>x.id));run=result.run;discoveries=result.discoveries;}
- return {ok:true,run,outcome:{kind:'paired',discoveries,mode:c.mode,exercise:preview.exercise||null,relationships,technique:c.technique||null,changes:preview.changes,costs:preview.costs,text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learned?' (technique learned)':x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
+ return {ok:true,run,outcome:{kind:'paired',discoveries,teachingPractice:preview.teachingPractice||[],mode:c.mode,exercise:preview.exercise||null,relationships,technique:c.technique||null,changes:preview.changes,costs:preview.costs,text:preview.text,rows:[...preview.changes.map(x=>`${x.name}: ${x.label} ${x.before} → ${x.after}${x.learned?' (technique learned)':x.learning?' (learning progress)':''}`),...preview.costs.map(x=>`${x.name}: chakra ${x.chakraBefore} → ${x.chakraBefore-x.chakra}; fatigue ${x.fatigueBefore} → ${x.fatigueBefore+x.fatigue}`)]}};
 }

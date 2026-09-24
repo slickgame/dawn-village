@@ -43,7 +43,7 @@ export function enterRouteNode(run,id){
  const next=structuredClone(run),s=routeFieldState(next);s.routeMap.active=id;
  const entered=s.routeMap.nodes.find(n=>n.id===id);
  if(node.event==='hands'&&!Object.entries(HAND_EXERCISES).some(([kind,spec])=>handSignCandidates(run,kind).length>=spec.count)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
- if(['spar','teach'].includes(node.event)&&!pairedChoices(run,node.event).length){entered.event='rest';entered.adapted=true;}
+ if(['spar','teach'].includes(node.event)&&!(node.event==='spar'?['technical','hard','coached'].some(exercise=>pairedChoices(next,'spar',exercise).length):pairedChoices(next,'teach').length)){entered.event='rest';entered.adapted=true;}
  if(FUNDAMENTALS[node.event]&&!fundamentalAvailable(run,node.event)){entered.event='rest';entered.adapted=true;}
  if(node.event==='relationship'){const moment=createFieldMoment(run,id);if(moment)s.routeMap.moment=moment;else {entered.event='rest';entered.adapted=true;}}
  if(['key','chest'].includes(node.event)){
