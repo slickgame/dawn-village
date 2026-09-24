@@ -22,7 +22,7 @@ import {getCurrentActor,getAvailableActions,playerAct,playerUseItem,getActionPre
 import {createCombatTelemetry,recordCombatResolution,finalizeCombatTelemetry,applyCombatGrowth} from '../src/combatGrowth.js';
 import {CAT_LOCATIONS} from '../src/catSearch.js';
 import {settleMissionRewards} from '../src/missionRewards.js';
-const {values:options}=parseArgs({options:{'practice-route':{type:'boolean'},'conserve-chakra':{type:'boolean'},containment:{type:'boolean'},output:{type:'string'}}});
+const {values:options}=parseArgs({options:{'practice-route':{type:'boolean'},'conserve-chakra':{type:'boolean'},containment:{type:'boolean'},'heel-pivot':{type:'boolean'},'squad-pivot':{type:'boolean'},output:{type:'string'}}});
 const containment=!!options.containment,practiceRoute=!!options['practice-route'],conserveChakra=!!options['conserve-chakra'];
 const output=options.output||'docs/visual-review-v55/five-missions.json';
 let seed;
@@ -33,6 +33,10 @@ for(let i=0;i<200000;i++){
 assert.ok(seed);
 const random=Math.random;Math.random=rngFromSeed(seed+':combat');
 let run=ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',specialty:'Medical',primary:'Ninjutsu',secondary:'Medical',knownTechniques:['Straight Punch','Guard','Water Bullet','Healing Palm']},squad:generateSquad(seed)}));
+// Review-only fixture: compare an already-trained Jōnin, without changing saves or learning rules.
+if(options['heel-pivot'])run.jonin.knownTechniques.push('Heel Pivot');
+if(options['squad-pivot']){run.jonin.knownTechniques.push('Heel Pivot');for(const member of run.squad)member.visible.techniques.push('Heel Pivot');}
+const pivotReview={eligible:0,used:0,physicalWindows:0};
 const initial=structuredClone(run),reports=[],journal=[];
 let row;
 const reload=()=>{run=JSON.parse(JSON.stringify(run));};
@@ -48,7 +52,11 @@ function fight(){
  for(let turns=0;!b.winner&&turns<180;turns++){
   const a=getCurrentActor(b);assert.equal(a.side,'ally');const enemies=b.combatants.filter(a=>a.side==='enemy'&&a.hp>0),allies=b.combatants.filter(a=>a.side==='ally'&&a.hp>0),target=enemies[0];
   const hurt=allies.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];const moves=getAvailableActions(a,b).filter(x=>!x.disabledReason);let after,decision;
-  if(hurt.hp/hurt.maxHp<.65&&b.inventory['first-aid-kit']>0){after=playerUseItem(b,'first-aid-kit',hurt.id);decision='First Aid Kit';}
+  const pivot=moves.find(x=>x.id==='heel-pivot'&&!x.disabled);
+  if(a.conditions?.['off-balance']&&a.conditions['off-balance'].source!=='illusion')pivotReview.physicalWindows++;
+  if(pivot)pivotReview.eligible++;
+  if((options['heel-pivot']||options['squad-pivot'])&&pivot){after=playerAct(b,pivot.id,a.id);decision=pivot.label;pivotReview.used++;assert.equal(getCurrentActor(after).id,a.id);assert.deepEqual(after.gauge,b.gauge);assert.deepEqual(after.inventory,b.inventory);}
+  else if(hurt.hp/hurt.maxHp<.65&&b.inventory['first-aid-kit']>0){after=playerUseItem(b,'first-aid-kit',hurt.id);decision='First Aid Kit';}
   else if(a.chakra/a.maxChakra<.35&&b.inventory['chakra-ration']>0){after=playerUseItem(b,'chakra-ration',a.id);decision='Chakra Ration';}
   else {
    const powder=moves.find(x=>x.id==='herbal-irritant');
@@ -103,6 +111,6 @@ for(let mission=1;mission<=5;mission++){
  row.dayAfter=run.day;row.ryoAfter=run.ryo;row.stockAfter=createCombatItemInventory(run);row.keysAfter={...run.fieldInventory?.keys};row.learning=herbLearners(run).find(a=>a.id==='player-jonin')?.progress;row.fatigue=run.jonin.fatigue;reports.push(row);
 }
 assert.ok(run.jonin.knownTechniques.includes('Herbal Irritant'));for(const t of initial.jonin.knownTechniques)assert.ok(run.jonin.knownTechniques.includes(t));
-fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify({seed,containment,routePolicy:practiceRoute?'practice-rest':'loot',combatPolicy:conserveChakra?'conserve-chakra':'highest-damage',scope:'Scripted production-API playthrough: five complete twelve-stage missions, one persistent save, real drops and resolved final combat. Not manual browser play or population balance calibration.',policy:'Start with default stock and zero ryō. A naturally generated seed selected for peaceful Nao on mission 1 and combat Nao on mission 5; alternating herb/cat. Containment additionally selects a natural mutation on mission 4 and commits to the authored containment fight. No threat stats are modified. Route/combat policy fields specify the selected comparison. Default prefers chest, key, supplies, rest, hand signs; practice route prefers hand signs and rest. Conservative combat prefers zero-chakra attacks without projectile costs. Take safe ordinary cat recovery. Study one qualified Medical Jōnin after missions 1–4; prepare one pouch before mission 5. No injected loot, keys, learning or combat outcomes; seeded combat randomness. Reload JSON after decisions. Heal below 65%; ration below 35% chakra. No shop purchases, quest claims or free stock resets.',reports,journal,final:{day:run.day,ryo:run.ryo,stock:createCombatItemInventory(run),keys:run.fieldInventory.keys,learning:run.jonin.techniqueProgress,fatigue:run.jonin.fatigue,nao:run.missionContacts?.nao}},null,2));
+fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify({...((options['heel-pivot']||options['squad-pivot'])?{pivotReview,fixture:options['squad-pivot']?'Entire squad starts knowing Heel Pivot; controlled access comparison, not earned learning.':'Jōnin starts knowing Heel Pivot for availability comparison; no learning-cost inference.'}:{}),seed,containment,routePolicy:practiceRoute?'practice-rest':'loot',combatPolicy:conserveChakra?'conserve-chakra':'highest-damage',scope:'Scripted production-API playthrough: five complete twelve-stage missions, one persistent save, real drops and resolved final combat. Not manual browser play or population balance calibration.',policy:'Start with default stock and zero ryō. A naturally generated seed selected for peaceful Nao on mission 1 and combat Nao on mission 5; alternating herb/cat. Containment additionally selects a natural mutation on mission 4 and commits to the authored containment fight. No threat stats are modified. Route/combat policy fields specify the selected comparison. Default prefers chest, key, supplies, rest, hand signs; practice route prefers hand signs and rest. Conservative combat prefers zero-chakra attacks without projectile costs. Take safe ordinary cat recovery. Study one qualified Medical Jōnin after missions 1–4; prepare one pouch before mission 5. No injected loot, keys, learning or combat outcomes; seeded combat randomness. Reload JSON after decisions. Heal below 65%; ration below 35% chakra. No shop purchases, quest claims or free stock resets.',reports,journal,final:{day:run.day,ryo:run.ryo,stock:createCombatItemInventory(run),keys:run.fieldInventory.keys,learning:run.jonin.techniqueProgress,fatigue:run.jonin.fatigue,nao:run.missionContacts?.nao}},null,2));
 console.log(JSON.stringify({seed,missions:reports.map(r=>({mission:r.mission,outcome:r.report.outcome,ryo:r.ryoAfter,locked:r.locked,opened:r.opened,shortages:r.packingShortages,learning:r.learning,combatActions:r.combat.length,winner:r.winner,powderUsed:r.powderUsed})),stock:run.fieldInventory.items},null,2));
 }finally{Math.random=random;}

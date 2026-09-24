@@ -16,7 +16,7 @@ Shoulder Check leads to Heel Pivot through the existing four-use curriculum mile
 
 No economy rates, inventory migration, raw growth ceilings, retired outcomes or original character assets change. The concurrent character-art style lock remains authoritative. Combat uses the existing dodge pose and a short FOOTING RECOVERED / ACT AGAIN readout, not a regenerated sprite.
 
-Latest source: `81b84e05b01775dac19578df49988292b4d1dce1`. [Workflow 35864698667](https://github.com/slickgame/dawn-village/actions/runs/35864698667) passes the 189 tests, original-art integrity, production build, loot calibration, both mission-playthrough checks and the new Heel Pivot browser stage. Broader visual stages are still running; complete workflow success is not yet claimed.
+Latest source: `81b84e05b01775dac19578df49988292b4d1dce1`. [Workflow 35864698667](https://github.com/slickgame/dawn-village/actions/runs/35864698667) passes the 189 tests, original-art integrity, production build, loot calibration, both mission-playthrough checks and the new Heel Pivot browser stage. The complete workflow passed, including all broader visual stages.
 
 Earlier capture iterations exposed virtual-clock navigation, motion-preference and screenshot timing issues. The final harness uses direct captures, waits for readable phone card widths, and restores the checkpoint in a fresh context. Image inspection corrected a misleading Guard shield and a lingering Off-Balance badge. No additional combat benefit was added by those presentation fixes.
 
@@ -25,7 +25,7 @@ Earlier capture iterations exposed virtual-clock navigation, motion-preference a
 - Canonical suite: 189 passing CI tests, including six new recovery, invalid-command, timing, persistence and learning checks.
 - Eight paired five-mission supply-pressure comparisons pass locally, including the v55 reference equality and the real containment aid-kit spend.
 - Original-art 1440/768/390 previews pass with no horizontal overflow; phone recovery, unchanged condition/cast timing, saved lockout, cold checkpoint restoration and a confirmed following attack pass. That following action ticks Poison and cooldowns once.
-- Screenshots and [checks](visual-review-v57/checks.json) are saved from artifact `10751462230`. All four captures were inspected. Broader visual stages remain pending.
+- Screenshots and [checks](visual-review-v57/checks.json) are saved from artifact `10751462230`. All four captures were inspected. All broader visual stages passed.
 
 Reproduce focused checks with `node --test scripts/test-heel-pivot.mjs`; actual-game review with `node scripts/visual-review/check-heel-pivot.mjs`. The workflow captures selection, recovery feedback, no extra ticks, retained actor, checkpoint reload and availability of the following ordinary attack.
 
@@ -41,4 +41,4 @@ The existing navy/gold/cream frames and original character artwork match the sha
 
 ## Next
 
-Check the final status of workflow 35864698667 and refresh this handoff after the broader review finishes. Then playtest Heel Pivot's practical usefulness and provisional learning/cooldown costs in longer fights before expanding the next catalogue technique. Keep PR #38 draft and unmerged.
+Workflow 35864698667 completed successfully. The [v58 availability comparison](heel-pivot-availability-v58.md) now records three five-mission runs. Next: repeated physical-pressure sparring with earned learning before changing cooldown/instruction requirements or expanding the next catalogue technique. Keep PR #38 draft and unmerged.

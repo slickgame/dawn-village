@@ -1,0 +1,345 @@
+{
+  "scope": "Three scripted five-mission playthroughs on one selected seed. Baseline versus pre-trained Jonin versus pre-trained squad. Known-move fixture is deliberate, not an earned learning or population balance claim. Production enemies, status rolls, drops, inventory, mission settlement and JSON reloads are unchanged.",
+  "finding": "The longer mutant-cat fight offered no recovery use. Nao produced one physical Off-Balance window for a Genin. Jonin-only access could not help; squad access used Heel Pivot once and retained the actor, clock and supplies. All three final economy summaries match. One recovery cannot establish cooldown balance or the value of sixteen Shoulder Check uses/four instruction lessons.",
+  "next": "Controlled repeated physical-pressure sparring comparison, with earned learning and repeated recovery opportunities, before changing cooldown or instruction requirements.",
+  "scenarios": [
+    {
+      "id": "baseline",
+      "seed": "five-missions-v55-7693",
+      "fixture": "Default curriculum",
+      "pivotReview": null,
+      "final": {
+        "day": 6,
+        "ryo": 576,
+        "stock": {
+          "first-aid-kit": 3,
+          "chakra-ration": 4,
+          "stabilizing-salve": 3,
+          "smoke-bomb": 4,
+          "explosive-tag": 4,
+          "field-medicine": 1,
+          "poison-dose": 3,
+          "herbal-pouch": 0
+        },
+        "keys": {
+          "Silver": 1,
+          "Bronze": 7
+        },
+        "learning": {
+          "Herbal Irritant": 100,
+          "Quick Footwork": 25
+        },
+        "fatigue": 3,
+        "nao": {
+          "name": "Nao",
+          "lastOutcome": "fight",
+          "helped": true,
+          "fought": true,
+          "trustRepaired": false,
+          "stance": "Wary",
+          "brotherTreatment": "No dose verified",
+          "encounterRetired": false,
+          "missionId": "herb-v28-five-missions-v55-7693:repeat:3",
+          "residence": "Camp",
+          "brotherResidence": "Camp",
+          "brotherHealed": false
+        }
+      },
+      "missions": [
+        {
+          "mission": 1,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Humanitarian aid"
+        },
+        {
+          "mission": 2,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 3,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 4,
+          "commands": 20,
+          "winner": "ally",
+          "consumed": {
+            "first-aid-kit": 1
+          },
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 5,
+          "commands": 10,
+          "winner": "ally",
+          "consumed": {
+            "herbal-pouch": 1
+          },
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        }
+      ]
+    },
+    {
+      "id": "jonin-trained",
+      "seed": "five-missions-v55-7693",
+      "fixture": "Jōnin starts knowing Heel Pivot for availability comparison; no learning-cost inference.",
+      "pivotReview": {
+        "eligible": 0,
+        "used": 0,
+        "physicalWindows": 1
+      },
+      "final": {
+        "day": 6,
+        "ryo": 576,
+        "stock": {
+          "first-aid-kit": 3,
+          "chakra-ration": 4,
+          "stabilizing-salve": 3,
+          "smoke-bomb": 4,
+          "explosive-tag": 4,
+          "field-medicine": 1,
+          "poison-dose": 3,
+          "herbal-pouch": 0
+        },
+        "keys": {
+          "Silver": 1,
+          "Bronze": 7
+        },
+        "learning": {
+          "Herbal Irritant": 100,
+          "Quick Footwork": 25
+        },
+        "fatigue": 3,
+        "nao": {
+          "name": "Nao",
+          "lastOutcome": "fight",
+          "helped": true,
+          "fought": true,
+          "trustRepaired": false,
+          "stance": "Wary",
+          "brotherTreatment": "No dose verified",
+          "encounterRetired": false,
+          "missionId": "herb-v28-five-missions-v55-7693:repeat:3",
+          "residence": "Camp",
+          "brotherResidence": "Camp",
+          "brotherHealed": false
+        }
+      },
+      "missions": [
+        {
+          "mission": 1,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Humanitarian aid"
+        },
+        {
+          "mission": 2,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 3,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 4,
+          "commands": 20,
+          "winner": "ally",
+          "consumed": {
+            "first-aid-kit": 1
+          },
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 5,
+          "commands": 10,
+          "winner": "ally",
+          "consumed": {
+            "herbal-pouch": 1
+          },
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        }
+      ]
+    },
+    {
+      "id": "squad-trained",
+      "seed": "five-missions-v55-7693",
+      "fixture": "Entire squad starts knowing Heel Pivot; controlled access comparison, not earned learning.",
+      "pivotReview": {
+        "eligible": 1,
+        "used": 1,
+        "physicalWindows": 1
+      },
+      "final": {
+        "day": 6,
+        "ryo": 576,
+        "stock": {
+          "first-aid-kit": 3,
+          "chakra-ration": 4,
+          "stabilizing-salve": 3,
+          "smoke-bomb": 4,
+          "explosive-tag": 4,
+          "field-medicine": 1,
+          "poison-dose": 3,
+          "herbal-pouch": 0
+        },
+        "keys": {
+          "Silver": 1,
+          "Bronze": 7
+        },
+        "learning": {
+          "Herbal Irritant": 100,
+          "Quick Footwork": 25
+        },
+        "fatigue": 3,
+        "nao": {
+          "name": "Nao",
+          "lastOutcome": "fight",
+          "helped": true,
+          "fought": true,
+          "trustRepaired": false,
+          "stance": "Wary",
+          "brotherTreatment": "No dose verified",
+          "encounterRetired": false,
+          "missionId": "herb-v28-five-missions-v55-7693:repeat:3",
+          "residence": "Camp",
+          "brotherResidence": "Camp",
+          "brotherHealed": false
+        }
+      },
+      "missions": [
+        {
+          "mission": 1,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Humanitarian aid"
+        },
+        {
+          "mission": 2,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 3,
+          "commands": 0,
+          "consumed": {},
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 4,
+          "commands": 20,
+          "winner": "ally",
+          "consumed": {
+            "first-aid-kit": 1
+          },
+          "shortages": [],
+          "pivots": [],
+          "outcome": "Success"
+        },
+        {
+          "mission": 5,
+          "commands": 11,
+          "winner": "ally",
+          "consumed": {
+            "herbal-pouch": 1
+          },
+          "shortages": [],
+          "pivots": [
+            {
+              "actor": "Akira Sol",
+              "decision": "Heel Pivot",
+              "inventory": {
+                "first-aid-kit": 2,
+                "chakra-ration": 1,
+                "stabilizing-salve": 0,
+                "smoke-bomb": 1,
+                "explosive-tag": 0,
+                "field-medicine": 0,
+                "poison-dose": 0,
+                "herbal-pouch": 0
+              },
+              "hp": [
+                {
+                  "id": "player-jonin",
+                  "hp": 235
+                },
+                {
+                  "id": "genin-0-604343280",
+                  "hp": 137
+                },
+                {
+                  "id": "genin-1-251960223",
+                  "hp": 150
+                },
+                {
+                  "id": "genin-2-702544946",
+                  "hp": 157
+                },
+                {
+                  "id": "herb-claimant",
+                  "hp": 3
+                }
+              ],
+              "log": [
+                "Sensei uses Herbal Irritant on Nao, Wandering Medic for 31 damage.",
+                "Akira Sol uses Driving Strike on Nao, Wandering Medic for 31 damage.",
+                "Rei Cairn acts on instinct instead of following the original command.",
+                "Rei Cairn uses Chakra Burst, beginning 4 hand signs. 12 Chakra is reserved.",
+                "Nao, Wandering Medic braces and watches Akira Sol. A palm strike is coming on her next turn.",
+                "Rei Cairn uses Chakra Burst on Nao, Wandering Medic for 21 damage.",
+                "Nao, Wandering Medic's prepared defense is spent on the hit.",
+                "Rei Cairn's Chakra Burst finishes casting.",
+                "Liora Naru uses Straight Punch on Nao, Wandering Medic for 25 damage.",
+                "Sensei uses Straight Punch on Nao, Wandering Medic for 32 damage.",
+                "Akira Sol uses Guard Break on Nao, Wandering Medic for 23 damage.",
+                "Rei Cairn uses Straight Punch on Nao, Wandering Medic for 24 damage.",
+                "Nao, Wandering Medic uses Disrupting Palm on Akira Sol for 13 damage.",
+                "Akira Sol's prepared defense is spent on the hit.",
+                "Nao, Wandering Medic's Disrupting Palm leaves Akira Sol Disrupted.",
+                "Sensei uses Straight Punch on Nao, Wandering Medic for 34 damage.",
+                "Liora Naru uses Straight Punch on Nao, Wandering Medic for 28 damage.",
+                "Akira Sol uses Heel Pivot and recovers footing; act again immediately."
+              ]
+            }
+          ],
+          "outcome": "Success"
+        }
+      ]
+    }
+  ]
+}
