@@ -1,5 +1,7 @@
 # Heel Pivot availability comparison v58
 
+Follow-up: [v59 pressure review](heel-pivot-pressure-v59.md) finds no HP/chakra/timing advantage across 24 paired ordinary-attack drills. Successful activation below did not establish usefulness. See v59 before further tuning.
+
 PR #38 remains draft and unmerged. No gameplay, economy, learning, inventory or art changes.
 
 The complete [v57 workflow](https://github.com/slickgame/dawn-village/actions/runs/35864698667) passed on source `81b84e05b01775dac19578df49988292b4d1dce1`, including all broader browser stages. Its reviewed screenshots remain committed in `docs/visual-review-v57/`.
