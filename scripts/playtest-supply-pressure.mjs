@@ -6,6 +6,9 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'dawn-supply-review-'));
 const scenarios=[];
+// v64 adds study guidance to two existing move descriptions. Preserve strict
+// comparison of every other field, including uses, learned moves and resources.
+const comparableHistory=value=>JSON.parse(JSON.stringify(value,(key,value)=>key==='description'&&typeof value==='string'?value.replace(/ Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: (Wrist Tap|Braced Thrust)\. 100 learning unlocks use, not mastery\.$/,''):value));
 try {
  for(const containment of [false,true])for(const practice of [false,true])for(const conserve of [false,true]){
   const id=`${containment?'containment':'ordinary'}-${practice?'practice':'loot'}-${conserve?'conserve':'damage'}`;
@@ -16,7 +19,7 @@ try {
   if(!containment&&!practice&&!conserve){
    const baseline=JSON.parse(fs.readFileSync('docs/visual-review-v55/five-missions.json','utf8'));
    assert.deepEqual(data.final,baseline.final,'original final save remains identical');
-   assert.deepEqual(data.reports.map(({consumed,...r})=>r),baseline.reports.map(({consumed,...r})=>r),'original mission sequence remains identical');
+   assert.deepEqual(comparableHistory(data.reports.map(({consumed,...r})=>r)),comparableHistory(baseline.reports.map(({consumed,...r})=>r)),'original mission sequence remains identical apart from added study guidance');
   }
   const consumed={};for(const row of data.reports)for(const[id,n]of Object.entries(row.consumed))consumed[id]=(consumed[id]||0)+n;
   assert.equal(data.reports.reduce((n,r)=>n+r.learningCost+r.preparationCost,0),55);
