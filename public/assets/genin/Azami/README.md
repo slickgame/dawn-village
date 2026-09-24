@@ -6,6 +6,17 @@ Approved 2026-09-23. Art ID: `azami`. Adult (18+). This name labels an art set, 
 
 [Azami folder](https://drive.google.com/drive/folders/1UnfXIPfpDi6aK0De7FDnrWY60phOlx-3) | [Approved portraits](https://drive.google.com/drive/folders/1Z1XxYoGI5Pj5f9SdcC5dnwiBRwnE4ubE) | [Portrait ZIP](https://drive.google.com/file/d/1ILzy_7iyfJPcFkMw-y98k9nBK2aKG7Do/view) | [Portrait hash manifest](https://drive.google.com/file/d/11tsxnXgWG-oKsHyzh7g9cQjBFQ0AuOHj/view)
 
+## Latest: headband-orientation corrections v02
+
+The two exact latest user attachments are approved and saved unchanged in [Azami / Turnarounds - Headband Corrections v02](https://drive.google.com/drive/folders/1dqwbOqpbjWKFVFkgD7FcnkmIIwRN8Nqs). They supersede only the rear and anatomical-left v01 masters. Earlier files remain archived; front/right v01 and all ten portraits are unchanged. These replace two existing slots, so progress stays 14/36.
+
+- Current rear: [azami_turnaround_rear_approved_v02.png](https://drive.google.com/file/d/1e3UhuaDJP5eYag6xj8fSuQdnMzczKJnW/view), SHA-256 `0333e92bb8b137a8e12545753b7b259ac22f1bbc03672c0940b791cde50ec0e1`, 1006570 bytes.
+- Current left profile: [azami_turnaround_left_profile_approved_v02.png](https://drive.google.com/file/d/16a5-FCYdXIv8pEzyU1LkHAJZMaT3GR1u/view), SHA-256 `1104c8d7daff3679646b41313ed3aa6dfa44d2aaffa04953e5be268ec9c5985c`, 861218 bytes.
+
+**Orientation:** the LEFT-upper-arm plate faces her front/torso, not the viewer. In the left profile it wraps toward screen-left and the emblem is foreshortened. From behind, show the cloth band and narrow plate edge, not a full rear-facing symbol. Keep the Dawn horizon and three separated rays as depicted, including natural perspective and occlusion. Do not recolor, resize, redraw or regenerate these approved uploads during storage. Both remain 1024 x 1536 RGBA, alpha 0..254; cleanup belongs only in separate derivatives.
+
+[Revision notes](https://drive.google.com/file/d/1WHg5qw2AU4BaNllY3kWzFReUPxN0Zyqy/view) | [Revision hash manifest](https://drive.google.com/file/d/1AXyjBfDftVDU0Uj495GjwbpdpzeSAJYf/view). PNGs are saved in Drive; GitHub contains updated records only. PNG/LFS import remains pending.
+
 ## Ten approved portraits
 
 The user approved the exact ten separate images from the latest portrait batch. Sad replaces the earlier proposed focused image; determined remains. No additional afraid or relieved portraits have been made.
@@ -34,12 +45,12 @@ The exact reattached transparent cutouts supersede earlier duplicate-left-profil
 | View | Saved master | Continuity |
 |---|---|---|
 | Right profile | [PNG](https://drive.google.com/file/d/1JRy59WX67GM09S0CRMXQAKY6yBwX6p7E/view) | Faces screen-right. Twists cover the near side. No protector on near/right upper arm. Right-thigh tool pouch on near leg. |
-| Left profile | [PNG](https://drive.google.com/file/d/1hxbYAJkxqxYzI3TDdoW2UJ0cRWmc6rMI/view) | Faces screen-left. Shaved LEFT temple and LEFT upper-arm Dawn protector visible. |
+| Left profile (v02) | [PNG](https://drive.google.com/file/d/16a5-FCYdXIv8pEzyU1LkHAJZMaT3GR1u/view) | Faces screen-left. Shaved LEFT temple; LEFT-upper-arm plate wraps toward her front/screen-left. |
 | Front neutral | [PNG](https://drive.google.com/file/d/1tTxGhsvKu94vpn-F7O3z66WPAXIr95NE/view) | Left-arm protector viewer-right; right-thigh pouch viewer-left. |
-| Rear neutral | [PNG](https://drive.google.com/file/d/1_84lxpP_-T7_VynvoiHbyAuh7-wjdljr/view) | Faces away. Brown backpack and horizontal bedroll over the orange cloak. |
+| Rear neutral (v02) | [PNG](https://drive.google.com/file/d/1e3UhuaDJP5eYag6xj8fSuQdnMzczKJnW/view) | Faces away. Brown backpack and horizontal bedroll over the orange cloak. Protector shows band and narrow edge, not a rear-facing emblem. |
 
 [Original reference](https://drive.google.com/file/d/1RZTtgU7bRdPLT6brk6RVgUwLsVdyQwzo/view), intended path `reference/azami_reference_approved_v01.png` (not imported). Original SHA-256: `bf3029c72c65a72101f89ab63c87e95d10c1a36d0233c4ae66085d1d66f0b571`.
-[Turnaround folder](https://drive.google.com/drive/folders/1tf4f9qOWfw8ILqlMVDtgbAntyAEOzAba) | [Turnaround hash manifest](https://drive.google.com/file/d/1BnWLHcpA6M3Cx2mLcaap9fXmbZ3d0-aM/view) | [Historical turnaround ZIP](https://drive.google.com/file/d/14amcS4gT0KxZDxLNLa2mdOUxiOuJEcH9/view). This older ZIP and the original portrait-proposal brief predate the portrait approval. The four turnaround masters are 1024 x 1536 RGBA, alpha 0..254; preserve them unchanged.
+[Turnaround folder](https://drive.google.com/drive/folders/1tf4f9qOWfw8ILqlMVDtgbAntyAEOzAba) | [Turnaround hash manifest](https://drive.google.com/file/d/1BnWLHcpA6M3Cx2mLcaap9fXmbZ3d0-aM/view) | [Historical turnaround ZIP](https://drive.google.com/file/d/14amcS4gT0KxZDxLNLa2mdOUxiOuJEcH9/view). This v01 folder/hash manifest/ZIP and the original proposal brief are historical. The left/rear v01 images are superseded by the v02 masters linked above, not deleted. The four turnaround masters are 1024 x 1536 RGBA, alpha 0..254; preserve them unchanged.
 
 ## Preserve
 
