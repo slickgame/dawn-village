@@ -41,6 +41,8 @@ export function effectKind(label = '', action = {}) {
 }
 
 export function effectDelivery(kind, action = {}) {
+  if(action.id==='kindling-touch')return 'melee';
+  if(action.id==='ankle-wash')return 'ground';
   if (action.id === 'mutant-form-intimidate') return 'illusion';
   if (kind === 'melee' || (kind === 'weapon' && (action.pose === 'taijutsu' || action.tags?.includes('Melee')))) return 'melee';
   if (kind === 'earth') return 'ground';

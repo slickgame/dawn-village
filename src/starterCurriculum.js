@@ -13,9 +13,10 @@ export const STARTER_STUDIES={
  'Clone Technique':['Genjutsu Release','Chakra Padding'],
  'Kunai Throw':['Steady Aim'], 'Shuriken Toss':['Steady Aim'],
  'Senbon Throw':['Steady Aim','Poisoned Senbon'],
- 'Water Jet':['Water Splash'],'Water Bullet':['Water Splash'],
+ 'Water Jet':['Water Splash','Ankle Wash'],'Water Bullet':['Water Splash'],
+ 'Cinder Flick':['Kindling Touch'],
  'Ember Shot':['Cinder Flick'],'Spark Needle':['Static Pulse'],'Static Touch':['Static Pulse'],
- 'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers'],
+ 'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers','Crosswind Nudge'],
  'False Sound':['Drowsy Whisper','Distracting Image'],
  'Distracting Image':['Minor Veil'],'Minor Veil':['Genjutsu Release'],
  'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']

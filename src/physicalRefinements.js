@@ -10,7 +10,9 @@ export function studyPursuingStep(record={},known=[],label){
  return {record:{...record,physicalRefinements:{...record.physicalRefinements,'pursuing-step':{uses,progress}}},discovery:uses%4===0?{from:label,to:'Driving Strike: Pursuing Step',progress,learned:uses===16,refinement:true}:null};
 }
 export function pursuitProgress(actor){
- const record=actor?.kind==='jonin'?actor.jonin:actor?.sourceStudent?.development;
+ // Timeline execution temporarily treats Genin as commanded Jonin; use their
+ // preserved source record rather than that temporary execution kind.
+ const record=actor?.sourceStudent?.development||actor?.jonin;
  return Math.min(100,Number(record?.physicalRefinements?.['pursuing-step']?.progress||0));
 }
 export const pursuitAccuracy=(actor,target,action)=>action?.id==='driving-strike'&&pursuitProgress(actor)>=100&&(hasCondition(target,'slow')||hasCondition(target,'off-balance'))?10:0;

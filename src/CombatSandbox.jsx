@@ -1,4 +1,5 @@
 import {isShurikenFan,fanChoices,chooseFanTargets,validFanTargets} from './shurikenFan.js';
+import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseOptions,chooseTransformation,disguiseSummary} from './transformation.js';
 import {substitutionChoice,substitutionLabel,chooseSubstitution,academyDefenseSummary} from './academyDefenses.js';
 import './academy-defenses.css';
@@ -191,7 +192,7 @@ function targetMatches(actor, target, targetType, commandId = null) {
   if (!actor || !target || !targetType) return false;
   const koStabilize = commandId === 'stabilizing-salve' && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
-  if (targetType === 'enemy') return target.side !== actor.side;
+  if (targetType === 'enemy') return target.side !== actor.side&&!elementalTargetReason(target,techniqueById(commandId));
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
     const action=techniqueById(commandId);if(action&&!supportTargetValid(actor,target,action))return false;

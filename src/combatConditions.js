@@ -16,6 +16,8 @@ export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ // A next-projectile buff must not narrow an existing all-action accuracy buff.
+ if(id==='accuracy-up'&&options.projectileOnly&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly)return actor;
  // A one-attack physical penalty cannot replace an existing broader penalty.
  if(id==='damage-down'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
  // Consume only a successful non-illusion balance application, never its damage.

@@ -1,4 +1,5 @@
 import {isShurikenFan,validFanTargets} from './shurikenFan.js';
+import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
 import {expireAcademyPreparations} from './academyDefenses.js';
 import {expireFootingAtOwnTurn,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
@@ -431,6 +432,7 @@ function executePendingCast(inputState, actorId) {
 
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
+  if(elementalTargetReason(target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['cure','wake','release','buff','rinse'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
@@ -569,6 +571,7 @@ export function playerAct(inputState, actionId, targetId) {
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(!selected||selected.disabled)return inputState;
+  if(elementalTargetReason(state.combatants.find(a=>a.id===targetId),selected))return inputState;
   // A conditional recovery retains this action window. Do not tick the timeline,
   // damage-over-time, pending casts, control checks or other cooldowns twice.
   if(selected.effect==='pivot'){
@@ -593,6 +596,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state));
+  if(elementalTargetReason(state.combatants.find(a=>a.id===actualTargetId),actualAction))return inputState;
 
   let after;
   if (cast.delaySteps > 0) {
@@ -664,4 +668,3 @@ export function createCombat(run) {
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
-

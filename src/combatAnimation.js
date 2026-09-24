@@ -66,6 +66,9 @@ export function animationBeats(before, after) {
         add({ type: 'heal', actorId: item?.actorId || targetId, targetId, ...(item ? { action: item.action } : {}), amount: +m[2], kind: 'heal' });
         healingShown.add(targetId); itemUse = null;
       }
+    } else if ((m = line.match(/^(.+?) uses Crosswind Nudge on (.+?)\.$/))) {
+      const actorId=find(m[1]),targetId=find(m[2]);
+      if(actorId&&targetId)add({type:'support',actorId,targetId,action:'Crosswind Nudge',kind:'wind'});
     } else if ((m = line.match(/^(.+?) uses (.+?) on (.+?)\.$/))) {
       itemUse = { actorId: find(m[1]), action: m[2], targetId: find(m[3]), logIndex };
     } else if ((m = line.match(/^(.+?) deals (\d+) damage to (.+?)\.$/))) {
@@ -104,6 +107,7 @@ export function animationBeats(before, after) {
     const delivery = effectDelivery(kind, action);
     const actorPose = beat.recovery ? 'dodge' : actor?.aiType === 'herb-claimant' ? (beat.action==='Field Dressing'?'fieldDressing':beat.action==='Herbal Irritant'?'herbalIrritant':action.pose||'attack')
       : actor?.aiType === 'chakra-mutated-cat' && ['attack','miss'].includes(beat.type) ? action.pose || 'swipe'
+      : action.id==='kindling-touch'&&['attack','miss'].includes(beat.type)?'attack'
       : beat.type === 'protective' ? 'idle'
       : ['guard', 'protect'].includes(beat.type) ? 'guard'
       : beat.type === 'interrupt' ? 'hitLight'

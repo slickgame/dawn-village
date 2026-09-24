@@ -68,5 +68,7 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
     </>}
     {phase === 'impact' && to && beat.type === 'heal' &&
       <JutsuEffect key={`heal-${beat.eventId}`} kind="heal" phase="self" point={to} duration={timing.recover - timing.impact}/>}
+    {beat.type==='support'&&phase==='release'&&from&&to&&<JutsuEffect kind="wind" phase="travel" point={from} end={to} duration={timing.travel}/>}
+    {beat.type==='support'&&phase==='impact'&&to&&<JutsuEffect kind="wind" phase="self" point={to} duration={timing.recover-timing.impact}/>}
   </div>;
 }
