@@ -1,6 +1,6 @@
 # Rookie technique reference catalogue
 
-Latest implementation: [Elemental move batch v65](elemental-move-batch-v65.md). Kindling Touch, Ankle Wash and Crosswind Nudge join the v64 physical batch. Continue in batches of roughly 3–5 compatible moves with shared learning, regression and visual checks. Unmarked rows remain proposals.
+Latest implementation: [Support and disruption batch v66](support-move-batch-v66.md). Soot Wisp, Spark Flinch and Firm Grip are implemented. Continue in batches of roughly 3–5 compatible moves with shared learning, regression and visual checks. Unmarked rows remain proposals.
 
 Research and adaptation pass, 22 September 2026. Companion to [implemented v48 rules](status-synergies-v48.md). PR #38 stays draft and unmerged.
 
@@ -111,7 +111,7 @@ These are novel beginner applications. Source F supports deliberate elemental st
 
 | # / move | Reference principle | Chakra / CD | Proposed effect and counter | Learning / disposition |
 | --- | --- | --- | --- | --- |
-| 24. Soot Wisp (Fire) | F: learned fire control | 4 / 2 | Zero damage; 40% Accuracy Down for next attack. One target, no Burn. | Ember Shot branch; alternative to stronger Cinder Veil. |
+| 24. Soot Wisp (Fire) | F: learned fire control | 4 / 2 | Implemented v66: zero damage, 40% base resisted next-attack Accuracy Down; Wet blocks the penalty. | Ember Shot study after Cinder Flick; matching Fire affinity. [Batch review](support-move-batch-v66.md). |
 | 25. Kindling Touch (Fire) | F: small controlled output | 4 / 2 | Implemented v65: restrained contact hit, 55% base resisted Burn; Wet suppresses Burn and reduces Fire damage before drying. | Four Cinder Flick milestones, matching Fire affinity. [Batch review](elemental-move-batch-v65.md). |
 | 26. Rinsing Stream (Water) | S: precise utility; original synergy | 4 / 1 | Ally: removes Burn, applies Wet; no healing and no Poison purge. Lightning vulnerability is visible before confirming. | Water Splash branch; first new candidate. |
 | 27. Ankle Wash (Water) | Original control application | 5 / 2 | Implemented v65: grounded setup hit and Wet, 30% resisted non-illusion Slow; extinguishes Burn, exposes Lightning vulnerability. | Four Water Jet milestones after Water Splash, matching Water affinity. [Batch review](elemental-move-batch-v65.md). |
@@ -120,7 +120,7 @@ These are novel beginner applications. Source F supports deliberate elemental st
 | 30. Gravel Rise (Earth) | H: scaled terrain disruption | 5 / 2 | Setup hit; 40% Off-Balance against grounded target. No burial or stone spike impalement. | Earthen Brace branch; first new candidate. |
 | 31. Low Berm (Earth) | H: constrained terrain cover | 5 / 3 | Give one ally next-projectile Defense Up; destroyed after one hit. Contact attacks bypass cover. | Earth exercise; reuse explicit barrier, not affinity armor. |
 | 32. Static Clasp (Lightning) | Original restrained contact disruption | 6 / 3 | Contact setup hit; 30% Paralysis for four target turns under shared lock protection. No guaranteed stun. | Static Touch refinement; avoid adding duplicate. |
-| 33. Spark Flinch (Lightning) | Original ranged interference | 5 / 2 | Ranged setup hit; 35% Accuracy Down; Wet affects damage, not status odds. | Static Pulse branch; choose this or a damage variant. |
+| 33. Spark Flinch (Lightning) | Original ranged interference | 5 / 2 | Implemented v66: restrained hit, 35% base resisted next-attack Accuracy Down. Wet changes damage, not status odds. | Static Pulse study; Lightning affinity. [Batch review](support-move-batch-v66.md). |
 
 ### Genjutsu (7)
 
@@ -141,7 +141,7 @@ Reference R supplies the plant-illusion family; K supplies sensory pattern-readi
 | # / move | Reference principle | Chakra / CD | Proposed effect and counter | Learning / disposition |
 | --- | --- | --- | --- | --- |
 | 41. Pulse Support | S: specialist control | 5 / 2 | Keep implemented Muscle Support: ally Speed Up 10%, two turns; not stamina or HP recovery. | Already represented in v48. |
-| 42. Firm Grip | S: modest targeted support | 5 / 2 | One ally gains physical-only Damage Up 10% for two turns. Does not stack with stronger Reinforcement. | Healing Palm branch; candidate, not extra free chakra enhancement. |
+| 42. Firm Grip | S: modest targeted support | 5 / 2 | Implemented v66: ally physical-only Damage Up 10% for two recipient turns; stronger Reinforcement preserved without stacking or extension. | Muscle Support study through the existing medical curriculum; medical qualification required. [Batch review](support-move-batch-v66.md). |
 | 43. Steady Hands | S: precision support | 5 / 2 | Ally next projectile +10pp accuracy; no cure or healing. | Medical lesson; overlap with aim support means low priority. |
 | 44. Cooling Palm | S: specific treatment | 5 / 1 | Keep Burn Treatment's role; no automatic HP restoration or removal of Wet/Poison. | Already represented; naming refinement only. |
 | 45. Bitterleaf Flick | S, R: specialist/tool precision; Dawn herb encounter | 0 / 3 | Consume one authored bitterleaf packet; setup hit, 35% Poison. No medical expertise automatically granted by throwing a herb. | Nao/herb encounter insight → processing/handling lesson; no instant mutation power. |

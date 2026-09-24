@@ -34,7 +34,7 @@ Workflow: [36039462852](https://github.com/slickgame/dawn-village/actions/runs/3
 - Existing 24 Heel Pivot pressure comparisons pass with the established 47 aggregate HP benefit unchanged.
 - The same 215 tests, pressure/mission/supply checks, original-art integrity and production build pass in CI on the source above. Combined browser checks pass for all three moves at 1440/768/390 widths, including valid previews, no horizontal overflow, command confirmation, chakra payment, unchanged inventory and checkpoint restoration; no browser errors.
 - All nine captures from artifact `10826512004` were inspected. Ankle Wash's long condition label initially pushed its Lightning warning below the phone inspector; the final shorter label and explicit bounding-box check keep the warning visible before confirmation. Original portraits, battle art and navy/gold/cream controls remain intact.
-- The broader workflow is still running. Full workflow success is not yet claimed.
+- The complete v65 workflow subsequently passed, including all broader regressions (verified during v66).
 
 Previous v64 workflow [36033432336](https://github.com/slickgame/dawn-village/actions/runs/36033432336) completed successfully, including every broader regression.
 
