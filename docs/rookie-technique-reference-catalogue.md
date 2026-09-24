@@ -1,6 +1,6 @@
 # Rookie technique reference catalogue
 
-Latest implementation: [Weapon and teamwork batch v67](weapon-team-batch-v67.md). Prepared Draw, Double Needle (the Pinning Pair proposal) and Rallying Signal are implemented. Continue in batches of 3–5 compatible moves with shared learning, regression and visual checks. Unmarked rows remain proposals.
+Latest implementation: [Defense and illusion batch v68](defense-illusion-batch-v68.md). Anchored Step, Low Berm and Heavy Sleeves are implemented. Previous [weapon/teamwork batch v67](weapon-team-batch-v67.md) remains implemented. Continue in batches of 3–5 compatible moves with shared learning, regression and visual checks. Unmarked rows remain proposals.
 
 Research and adaptation pass, 22 September 2026. Companion to [implemented v48 rules](status-synergies-v48.md). PR #38 stays draft and unmerged.
 
@@ -97,7 +97,7 @@ All contact moves face normal accuracy/defense and any contact counter. They can
 
 | # / move | Reference principle | Chakra / CD | Proposed effect and counter | Learning / disposition |
 | --- | --- | --- | --- | --- |
-| 17. Anchored Step | S: precise chakra control | 4 / 2 | Remove self physical Off-Balance; one opportunity of resistance to physical Slow. No Ice immunity. | Climbing/chakra-control event. |
+| 17. Anchored Step | S: precise chakra control | 4 / 2 | Implemented v68: clear self physical-source Off-Balance and block one physical Slow application through the next own turn; spends action, no Ice protection. | Four Chakra Focus milestones after Chakra Padding/Genjutsu Release. [Batch review](defense-illusion-batch-v68.md). |
 | 18. False Departure | S, K: deceptive protection | 5 / 3 | Revision of Clone: one nonphysical decoy, 50/50 single-target diversion, dispels on being targeted; AoE still harms real body. | Existing Clone learning; needs actual decoy resolver. |
 | 19. Borrowed Uniform | K, I: exploit expectations | 4 / 2 | Transformation option: imitate a recently observed ordinary uniform to improve one infiltration check; scrutiny can expose it. | Existing mission Transformation; no stolen skills/stats. |
 | 20. Familiar Silhouette | K: misidentification | 5 / 3 | Transformation combat option: one resistant enemy hesitates, 30% Accuracy Down on its next attack against user. No body control. | Deception instruction; implement target-specific effects first. |
@@ -118,7 +118,7 @@ These are novel beginner applications. Source F supports deliberate elemental st
 | 28. Crosswind Nudge (Wind) | K, C: set up a teammate | 4 / 2 | Implemented v65: ally next weapon projectile gains +10pp accuracy within two turns; shares non-stacking Steady Aim condition. | Four Focused Gust milestones after Fan the Embers, matching Wind affinity. [Batch review](elemental-move-batch-v65.md). |
 | 29. Clearing Gust (Wind) | K: remove an obstacle | 4 / 2 | Remove one authored smoke/dust accuracy penalty from an ally; cannot release an illusion or cure eye injury. | Wind exercise; source tags needed before shipping. |
 | 30. Gravel Rise (Earth) | H: scaled terrain disruption | 5 / 2 | Setup hit; 40% Off-Balance against grounded target. No burial or stone spike impalement. | Earthen Brace branch; first new candidate. |
-| 31. Low Berm (Earth) | H: constrained terrain cover | 5 / 3 | Give one ally next-projectile Defense Up; destroyed after one hit. Contact attacks bypass cover. | Earth exercise; reuse explicit barrier, not affinity armor. |
+| 31. Low Berm (Earth) | H: constrained terrain cover | 5 / 3 | Implemented v68: one ally takes 15% less damage from the next ranged non-area projectile technique hit within two turns; contact/area bypass. Shares Defense Up. | Four Gravel Rise milestones; Earth affinity. [Batch review](defense-illusion-batch-v68.md). |
 | 32. Static Clasp (Lightning) | Original restrained contact disruption | 6 / 3 | Contact setup hit; 30% Paralysis for four target turns under shared lock protection. No guaranteed stun. | Static Touch refinement; avoid adding duplicate. |
 | 33. Spark Flinch (Lightning) | Original ranged interference | 5 / 2 | Implemented v66: restrained hit, 35% base resisted next-attack Accuracy Down. Wet changes damage, not status odds. | Static Pulse study; Lightning affinity. [Batch review](support-move-batch-v66.md). |
 
@@ -131,7 +131,7 @@ Reference R supplies the plant-illusion family; K supplies sensory pattern-readi
 | 34. Misplaced Footfall | K: misleading sensory timing | 4 / 2 | Sound cue; zero damage, 40% Accuracy Down on next attack. | False Sound redesign; audible target only. |
 | 35. False Reach | R, Y: localized perception change | 5 / 2 | Sight; zero damage, 35% Defense Down for one target turn. Enemy misjudges distance. | Distracting Image redesign; preserves ally follow-up role. |
 | 36. Swaying Floor | R, H: false terrain | 5 / 3 | Sight; zero damage, 35% illusion-sourced Off-Balance. Can interrupt casting through existing rules. | Basic Genjutsu lesson; medical balance cure cannot dispel it. |
-| 37. Heavy Sleeves | R: constrained illusory restraint | 5 / 2 | Sight; zero damage, 40% Damage Output Decrease for next attack. | Genjutsu instruction; no physical nerve injury. |
+| 37. Heavy Sleeves | R: constrained illusory restraint | 5 / 2 | Implemented v68: sight-based zero-damage illusion, 40% base resisted chance of −15% next damaging technique output within two turns. Release counters. | Four Distracting Image milestones after Minor Veil. [Batch review](defense-illusion-batch-v68.md). |
 | 38. Borrowed Shadow | R: hiding in perception | 5 / 3 | Minor Veil refinement: one opponent's next attack against user suffers Accuracy Down. | Existing Minor Veil; no global untargetability. |
 | 39. Wrong Cue | K: readable action patterns | 6 / 3 | Hearing; zero damage, 30% illusion Off-Balance, chiefly to threaten a pending cast. No second “Shaken” status. | False Sound follow-on; compare overlap with 36 before adding. |
 | 40. Passing Drowse | N: reducing incapacitation to a small opening | 6 / 3 | Keep implemented Drowsy Whisper: 30% Sleep, one opportunity maximum. Borrow only the low-duration control role, not Namida's biological sound mechanism. | Already represented in v48; no duplicate unlock. |
