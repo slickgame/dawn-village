@@ -19,6 +19,6 @@ export const bracedMultiplier=(actor,action)=>action?.id==='braced-thrust'&&hasO
 export function physicalInteraction(actor,target,action){
  if(action.id==='driving-strike')return pursuitProgress(actor)>=100?(pursuitAccuracy(actor,target,action)?'Pursuing Step: +10 accuracy before the 99% cap against Slow or Off-Balance.':'Pursuing Step learned: +10 accuracy against Slow or Off-Balance.'):`Pursuing Step study: ${pursuitProgress(actor)}%. Four new recorded uses grant 25%; learned at 100%.`;
  if(action.id==='braced-thrust')return hasOrdinaryGuard(actor)?'Braced Thrust: +15% damage. Spends your ordinary Guard on commitment, even on a miss.':'No ordinary Guard: standard staff damage. Chakra barriers and allied Protect are not spent.';
- if(action.id==='wrist-tap')return 'Light hit; resisted 35% chance to weaken the next physical attack by 15%. Expires within two target turns. Ninjutsu is unaffected; Strength Recovery cures it.';
+ if(action.id==='wrist-tap')return 'May weaken the next physical attack by 15%; expires in 2 turns. Ninjutsu unaffected. Strength Recovery cures.';
  return null;
 }
