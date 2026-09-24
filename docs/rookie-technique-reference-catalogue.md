@@ -1,6 +1,6 @@
 # Rookie technique reference catalogue
 
-Latest implementation: [Support and disruption batch v66](support-move-batch-v66.md). Soot Wisp, Spark Flinch and Firm Grip are implemented. Continue in batches of roughly 3–5 compatible moves with shared learning, regression and visual checks. Unmarked rows remain proposals.
+Latest implementation: [Weapon and teamwork batch v67](weapon-team-batch-v67.md). Prepared Draw, Double Needle (the Pinning Pair proposal) and Rallying Signal are implemented. Continue in batches of 3–5 compatible moves with shared learning, regression and visual checks. Unmarked rows remain proposals.
 
 Research and adaptation pass, 22 September 2026. Companion to [implemented v48 rules](status-synergies-v48.md). PR #38 stays draft and unmerged.
 
@@ -85,11 +85,11 @@ All contact moves face normal accuracy/defense and any contact counter. They can
 | # / move | Reference principle | Chakra / CD | Proposed effect and counter | Learning / disposition |
 | --- | --- | --- | --- | --- |
 | 9. Offset Throw | R: Tenten's tool expertise; K: props | 0 / 2 | One kunai, light hit, 35% Defense Down for one target turn. | Revise Kunai Feint before adding a competing move. |
-| 10. Pinning Pair | R: projectile specialization | 0 / 2 | Two senbon, light total damage, 40% Slow; one attack sequence, not double status rolls. | Senbon lesson after Pin; armor/resistance matters. |
+| 10. Pinning Pair / Double Needle | R: projectile specialization | 0 / 2 | Implemented as Double Needle in v67: two senbon, half-strength attack value, one resisted 60% base Slow roll. Revised from 40% to distinguish it from existing Senbon Pin. | Four Senbon Pin milestones and equipped senbon kit; Genin familiarity 55. [Batch review](weapon-team-batch-v67.md). |
 | 11. Split-Angle Toss | R, C: covering more than one threat | 0 / 3 | Two shuriken, choose up to two enemies; 45% standard projectile damage each, separate hit rolls, no status. | Shuriken Fan redesign; requires real multi-target preview/resolver. |
 | 12. Hilt Check | T: scabbard/weapon versatility | 0 / 2 | Sword equipped, setup hit, 35% Off-Balance. Lower damage than Basic Slash. | Sword sparring; first new candidate. |
 | 13. Braced Thrust | T: committed weapon timing | 0 / 2 | Implemented v64: staff standard hit; +15% damage with ordinary Guard, consumed on commitment even on a miss. Chakra barriers and allied Protect are neither boosted nor consumed. | Four Staff Strike milestones; existing Genin Staff-familiarity requirement and equipped staff. [Batch implementation and review](physical-move-batch-v64.md). |
-| 14. Prepared Draw | T: timing and commitment | 0 / 3 | Self Accuracy Up for next sword hit within two turns; no instant extra strike. | Sword lesson; alternate to projectile Steady Aim. |
+| 14. Prepared Draw | T: timing and commitment | 0 / 3 | Implemented v67: next damaging sword command +10 accuracy before cap within two own turns; spends setup action, no free strike. Shares one Accuracy Up condition. | Four Hilt Check milestones; equipped sword and Genin Blade familiarity 55. [Batch review](weapon-team-batch-v67.md). |
 | 15. Thread Snag | K: using tools to constrain a plan | 0 / 3 | Consume one authored wire kit; zero damage, 45% physical Slow. Escape/cut action counters. | Tool event; defer until wire item and escape interaction exist. |
 | 16. Dust Marker | H: visible ink misdirection; R: tools | 0 / 2 | One authored marking sachet; mark a target so next allied projectile gains +10pp accuracy. Rain/Water clears. | Scout/tool lesson; consumes shared next-hit accuracy benefit. |
 
@@ -147,7 +147,7 @@ Reference R supplies the plant-illusion family; K supplies sensory pattern-readi
 | 45. Bitterleaf Flick | S, R: specialist/tool precision; Dawn herb encounter | 0 / 3 | Consume one authored bitterleaf packet; setup hit, 35% Poison. No medical expertise automatically granted by throwing a herb. | Nao/herb encounter insight → processing/handling lesson; no instant mutation power. |
 | 46. Call the Opening | K, C, U: visible team coordination | 0 / 3 | After Analyze, next ally attack on that enemy gains +10pp accuracy. Call expires after two target turns; not another full attack. | Sparring/escort captain lesson; ordinary tactic. |
 | 47. Route Recall | H: learn the terrain | 0 / encounter | After one scouting action, improve one later escape/route check. Limited memory aid, not universal photographic memory. | Mission map/scout event; no combat buff button. |
-| 48. Rallying Signal | C: cooperate under pressure | 0 / 3 | Remove one ally's ordinary Off-Balance by a clear warning and coordinated recovery; does not remove illusion or injury. | Paired practice; assess against medical cure's stronger coverage. |
+| 48. Rallying Signal | C: cooperate under pressure | 0 / 3 | Implemented v67: spends user turn to clear another ally's ordinary non-illusion Off-Balance; no injury cure, healing, Footing or extra action. | Four Guard milestones; no medical qualification. [Batch review](weapon-team-batch-v67.md). |
 
 ## Acquisition and pool size
 
