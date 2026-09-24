@@ -101,9 +101,10 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
         for (const impact of beatImpacts(beat)) {
           const beat = impact;
           const target = actors[beat.targetId];
-          if(target&&beat.type==='support'&&beat.action==='Crosswind Nudge'){
-            const buff=after.combatants.find(a=>a.id===beat.targetId)?.conditions?.['accuracy-up'];
-            if(buff)target.conditions={...target.conditions,'accuracy-up':{...buff}};
+          if(target&&beat.type==='support'&&['Crosswind Nudge','Firm Grip'].includes(beat.action)){
+            const id=beat.action==='Firm Grip'?'damage-up':'accuracy-up';
+            const buff=after.combatants.find(a=>a.id===beat.targetId)?.conditions?.[id];
+            if(buff)target.conditions={...target.conditions,[id]:{...buff}};
           }
           if (target && beat.damage != null) {
             target.hp = Math.max(0, target.hp - beat.damage);

@@ -248,7 +248,7 @@ function attackValue(actor, action) {
   else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
 
   if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
-  const restrained={'kindling-touch':.25,'ankle-wash':.25,'wrist-tap':.5,'shoulder-check':.65,'hilt-check':.65,'gravel-rise':.3,'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
+  const restrained={'spark-flinch':.25,'kindling-touch':.25,'ankle-wash':.25,'wrist-tap':.5,'shoulder-check':.65,'hilt-check':.65,'gravel-rise':.3,'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
   return action.basePower>0?value*(isShurikenFan(action)?.6:1)*(restrained[action.id]||1)*damageFactor(actor,action)*bracedMultiplier(actor,action):0;
 }
 
@@ -359,6 +359,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
   if(elementalTargetReason(target,sourceAction))return null;
+  if(sourceAction.id==='firm-grip')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Physical damage +10%',interactionLabel:elementalInteraction(target,sourceAction)}:null;
   if(sourceAction.id==='crosswind-nudge')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Next projectile: +10 accuracy',interactionLabel:elementalInteraction(target,sourceAction)}:null;
   if(sourceAction.effect==='pivot')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Recover footing; act again immediately',interactionLabel:'Removes physical Off-Balance and blocks its next physical application before your next turn. Damage still applies; illusions bypass Footing. No extra condition/casting tick.'}:null;
   if(sourceAction.effect==='transformation')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Appearance only; no damage',interactionLabel:disguiseSummary(state,actor)};
@@ -378,9 +379,9 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     minDamage,
     maxDamage,
     hitChance: accuracyFor(actor, target, sourceAction),
-    supportLabel:sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?`${sourceAction.debuff.label}; no damage`:null,
+    supportLabel:sourceAction.id==='soot-wisp'?'Accuracy setup; no damage':sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?`${sourceAction.debuff.label}; no damage`:null,
     debuffChance: chance,
-    debuffLabel: sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
+    debuffLabel: ['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
     defenseLabel:(target!==intendedTarget?`Disguise redirects this attack to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
     interactionLabel:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
@@ -583,6 +584,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     // handled above
   } else {
     const attackActor={...nextActor};
+    if(nextActor.conditions?.['accuracy-down']?.consumeOnAttack)Object.assign(nextActor,removeCondition(nextActor,'accuracy-down'));
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&['taijutsu','weapon'].includes(action.formula)&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-physical-attack penalty is spent.`);}
     for(const targetId of fanIds||[nextTarget.id]){

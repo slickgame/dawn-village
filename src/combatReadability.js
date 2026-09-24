@@ -1,6 +1,7 @@
 export function outcomeLabels(beat) {
   if (!beat) return [];
   const labels = [];
+  if(beat.type==='support'&&beat.action==='Firm Grip')labels.push('PHYSICAL DAMAGE UP');
   if(beat.type==='support'&&beat.action==='Crosswind Nudge')labels.push('NEXT PROJECTILE +10 ACCURACY');
   if (beat.recovery) labels.push('FOOTING RECOVERED', 'ACT AGAIN');
   if (beat.type === 'miss') labels.push('MISS');

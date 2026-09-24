@@ -16,13 +16,15 @@ export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ if(id==='accuracy-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
+ if(id==='damage-up'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
  // A next-projectile buff must not narrow an existing all-action accuracy buff.
  if(id==='accuracy-up'&&options.projectileOnly&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly)return actor;
  // A one-attack physical penalty cannot replace an existing broader penalty.
  if(id==='damage-down'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
  // Consume only a successful non-illusion balance application, never its damage.
  if(id==='off-balance'&&source!=='illusion'&&actor.footingProtection)return {...actor,footingProtection:null};
- if(CONDITIONS[id].buff&&hasCondition(actor,id)&&Number(actor.conditions[id].power??(id==='speed-up'?.2:0))>Number(options.power??(id==='speed-up'?.2:0)))return actor;
+ if(CONDITIONS[id].buff&&hasCondition(actor,id)&&Number(actor.conditions[id].power??(id==='speed-up'?.2:id==='damage-up'?.15:0))>Number(options.power??(id==='speed-up'?.2:id==='damage-up'?.15:0)))return actor;
  if(lockIds.includes(id)&&(hasCondition(actor,id)||actor.controlRecovery>0||actor.controlProtected||id==='paralysis'&&actor.paralysisRecovery>0))return actor;
  const revision=Number(actor.conditionRevision||0)+1;
  const remaining=options.turns||CONDITIONS[id].turns+(id==='chill'&&hasCondition(actor,'wet')?1:0);
@@ -66,7 +68,7 @@ export function controlSkips(actor,roll=Math.random()){
  return hasCondition(actor,'sleep')||hasCondition(actor,'freeze')||paralysisSkips(actor,roll);
 }
 export const conditionPower=(a,id,fallback)=>hasCondition(a,id)?Number(a.conditions[id].power??fallback):0;
-export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0);
+export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0);
 export const defenseFactor=a=>1+(hasCondition(a,'defense-down')?.15:0)-(hasCondition(a,'defense-up')?.15:0);
 export const accuracyBonus=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly||action.tags?.includes('Ranged')&&action.formula==='weapon')?10:0;
 export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0)));

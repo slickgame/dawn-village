@@ -8,6 +8,9 @@ export function elementalTargetReason(target,action){
  return null;
 }
 export function elementalInteraction(target,action){
+ if(action.id==='soot-wisp')return hasCondition(target,'wet')?'Wet blocks the penalty and is consumed. No damage or Burn.':'Next attack within 2 turns. Clear Sight cures; Release cannot. No damage or Burn.';
+ if(action.id==='spark-flinch')return 'Next attack within 2 turns. Wet: damage +20%, same status odds. Clear Sight cures.';
+ if(action.id==='firm-grip')return 'Physical attacks only; 2 recipient turns. No healing. Stronger Damage Up stays unchanged.';
  if(action.id==='kindling-touch')return hasCondition(target,'wet')?'Wet blocks Burn on this hit; Fire deals 20% less damage and dries the target.':'Contact setup hit; resisted Burn chance. Burn Treatment or Water counters Burn.';
  if(action.id==='ankle-wash')return 'Grounded target only. Wet clears Burn; next Lightning hit +20%. Slow is resisted.';
  if(action.id==='crosswind-nudge')return 'Next projectile attack within 2 recipient turns. Shares Steady Aim; no stacking or free ammunition.';

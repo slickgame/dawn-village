@@ -6,9 +6,9 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'dawn-supply-review-'));
 const scenarios=[];
-// v64/v65 add study guidance to existing move descriptions. Preserve strict
+// v64–v66 add study guidance to existing move descriptions. Preserve strict
 // comparison of every other field, including uses, learned moves and resources.
-const comparableHistory=value=>JSON.parse(JSON.stringify(value,(key,value)=>key==='description'&&typeof value==='string'?value.replace(/ Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: (Wrist Tap|Braced Thrust|Kindling Touch)\. 100 learning unlocks use, not mastery\.$/,'').replace('in order: Water Splash, Ankle Wash.','in order: Water Splash.').replace('in order: Fan the Embers, Crosswind Nudge.','in order: Fan the Embers.'):value));
+const comparableHistory=value=>JSON.parse(JSON.stringify(value,(key,value)=>key==='description'&&typeof value==='string'?value.replace(/ Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: (Wrist Tap|Braced Thrust|Kindling Touch|Spark Flinch|Firm Grip)\. 100 learning unlocks use, not mastery\.$/,'').replace('in order: Cinder Flick, Soot Wisp.','in order: Cinder Flick.').replace('in order: Water Splash, Ankle Wash.','in order: Water Splash.').replace('in order: Fan the Embers, Crosswind Nudge.','in order: Fan the Embers.'):value));
 try {
  for(const containment of [false,true])for(const practice of [false,true])for(const conserve of [false,true]){
   const id=`${containment?'containment':'ordinary'}-${practice?'practice':'loot'}-${conserve?'conserve':'damage'}`;
