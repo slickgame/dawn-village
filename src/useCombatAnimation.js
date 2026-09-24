@@ -101,12 +101,12 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
         for (const impact of beatImpacts(beat)) {
           const beat = impact;
           const target = actors[beat.targetId];
-          if(target&&beat.type==='support'&&['Crosswind Nudge','Prepared Draw','Firm Grip'].includes(beat.action)){
-            const id=beat.action==='Firm Grip'?'damage-up':'accuracy-up';
+          if(target&&beat.type==='support'&&['Crosswind Nudge','Prepared Draw','Firm Grip','Low Berm','Anchored Step'].includes(beat.action)){
+            const id=beat.action==='Low Berm'?'defense-up':beat.action==='Anchored Step'?'slow-ward':beat.action==='Firm Grip'?'damage-up':'accuracy-up';
             const buff=after.combatants.find(a=>a.id===beat.targetId)?.conditions?.[id];
             if(buff)target.conditions={...target.conditions,[id]:{...buff}};
           }
-          if(target&&beat.type==='support'&&beat.action==='Rallying Signal'){target.conditions={...target.conditions};delete target.conditions['off-balance'];}
+          if(target&&beat.type==='support'&&['Rallying Signal','Anchored Step'].includes(beat.action)&&!after.combatants.find(a=>a.id===beat.targetId)?.conditions?.['off-balance']){target.conditions={...target.conditions};delete target.conditions['off-balance'];}
           if (target && beat.damage != null) {
             target.hp = Math.max(0, target.hp - beat.damage);
             if (beat.defense) target.guarding = false;

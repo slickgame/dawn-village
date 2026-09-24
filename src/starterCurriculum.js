@@ -9,8 +9,9 @@ export const STARTER_STUDIES={
  'Basic Slash':['Hilt Check'],
  'Hilt Check':['Prepared Draw'], 'Senbon Pin':['Double Needle'], 'Guard':['Rallying Signal'],
  'Water Splash':['Rinsing Stream'],
+ 'Gravel Rise':['Low Berm'],
  'Earthen Brace':['Gravel Rise'],'Stone Spear':['Gravel Rise'],
- 'Chakra Focus':['Chakra Padding','Genjutsu Release'],
+ 'Chakra Focus':['Chakra Padding','Genjutsu Release','Anchored Step'],
  'Clone Technique':['Genjutsu Release','Chakra Padding'],
  'Kunai Throw':['Steady Aim'], 'Shuriken Toss':['Steady Aim'],
  'Senbon Throw':['Steady Aim','Poisoned Senbon'],
@@ -20,7 +21,7 @@ export const STARTER_STUDIES={
  'Ember Shot':['Cinder Flick','Soot Wisp'],'Spark Needle':['Static Pulse'],'Static Touch':['Static Pulse'],
  'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers','Crosswind Nudge'],
  'False Sound':['Drowsy Whisper','Distracting Image'],
- 'Distracting Image':['Minor Veil'],'Minor Veil':['Genjutsu Release'],
+ 'Distracting Image':['Minor Veil','Heavy Sleeves'],'Minor Veil':['Genjutsu Release'],
  'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']
 };
 export const STARTER_NEW_LESSONS=[...new Set(Object.values(STARTER_STUDIES).flat())];

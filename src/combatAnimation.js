@@ -66,7 +66,7 @@ export function animationBeats(before, after) {
         add({ type: 'heal', actorId: item?.actorId || targetId, targetId, ...(item ? { action: item.action } : {}), amount: +m[2], kind: 'heal' });
         healingShown.add(targetId); itemUse = null;
       }
-    } else if ((m = line.match(/^(.+?) uses (Prepared Draw|Rallying Signal) on (.+?)\.$/))) {
+    } else if ((m = line.match(/^(.+?) uses (Prepared Draw|Rallying Signal|Anchored Step|Low Berm) on (.+?)\.$/))) {
       const actorId=find(m[1]),targetId=find(m[3]);
       if(actorId&&targetId)add({type:'support',actorId,targetId,action:m[2],kind:m[2]==='Prepared Draw'?'weapon':'melee'});
     } else if ((m = line.match(/^(.+?) uses Firm Grip on (.+?)\.$/))) {

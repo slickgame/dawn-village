@@ -1,7 +1,7 @@
 import {disguisePenalty} from './transformation.js';
 import {hasCondition,removeCondition} from './combatConditions.js';
 import {isAreaAttack} from './academyDefenses.js';
-export const BEGINNER_ILLUSIONS=new Set(['false-sound','distracting-image','minor-veil']);
+export const BEGINNER_ILLUSIONS=new Set(['false-sound','distracting-image','minor-veil','heavy-sleeves']);
 export const isBeginnerIllusion=action=>BEGINNER_ILLUSIONS.has(action?.id);
 export const exposurePenalty=(target,action)=>isBeginnerIllusion(action)?Math.min(3,Math.max(0,Number(target?.illusionExposure?.[action.id]||0)))*10:0;
 export function recordIllusionExposure(target,action){
@@ -15,7 +15,7 @@ export function accuracyPenalty(actor,target,action){
  return Math.max(disguisePenalty(actor,target,action),hasCondition(actor,'accuracy-down')?15:0,targetedVeilApplies(actor,target,action)?20:0,actor.herbalIrritant?20:0);
 }
 export function consumeVeilAttempt(actor,target,action){return targetedVeilApplies(actor,target,action)?removeCondition(actor,'veiled-target'):actor;}
-export function illusionOptions(actor,action){return {strength:Number(actor.stats?.Control||50)+Number(actor.disciplines?.Genjutsu||0)*.3,...(action.id==='minor-veil'?{casterId:actor.id,casterName:actor.name}:{})};}
+export function illusionOptions(actor,action){return {...action.debuff?.options,strength:Number(actor.stats?.Control||50)+Number(actor.disciplines?.Genjutsu||0)*.3,...(action.id==='minor-veil'?{casterId:actor.id,casterName:actor.name}:{})};}
 export function illusionRead(target,action,chance){
  return `No direct damage. ${chance}% effect chance after a successful delivery, resisted by Resolve and Perception. Repeat exposure: −${exposurePenalty(target,action)} percentage points (up to −30). Genjutsu Release can remove this illusion.`;
 }

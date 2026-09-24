@@ -1,6 +1,8 @@
 export function outcomeLabels(beat) {
   if (!beat) return [];
   const labels = [];
+  if(beat.type==='support'&&beat.action==='Anchored Step')labels.push('PHYSICAL SLOW WARD');
+  if(beat.type==='support'&&beat.action==='Low Berm')labels.push('PROJECTILE COVER');
   if(beat.type==='support'&&beat.action==='Prepared Draw')labels.push('NEXT SWORD +10 ACCURACY');
   if(beat.type==='support'&&beat.action==='Rallying Signal')labels.push('BALANCE RECOVERED');
   if(beat.type==='support'&&beat.action==='Firm Grip')labels.push('PHYSICAL DAMAGE UP');
