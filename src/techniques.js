@@ -143,6 +143,8 @@ export const TECHNIQUE_LIBRARY = {
     tags: ['Taijutsu', 'Unarmed', 'Power'],
     description: 'A committed forward strike that hits harder than a basic attack with a short recovery before it can be used again. Gains extra force against an Off-Balance target.'
   }),
+  'Wrist Tap': action({id:'wrist-tap',label:'Wrist Tap',category:'Taijutsu',rank:'D',cost:0,cooldown:2,basePower:7,accuracyBase:94,tags:['Taijutsu','Melee','Control'],debuff:{label:'Damage Output Decrease',baseChance:35,options:{physicalOnly:true,consumeOnAttack:true}},description:'A light precision hit. A resisted 35% chance weakens the next physical attack by 15%, including a missed attack. Expires within two target turns. Does not weaken ninjutsu or drain chakra.'}),
+  'Braced Thrust': action({id:'braced-thrust',label:'Braced Thrust',category:'Weapon Arts',rank:'D',cost:0,cooldown:2,basePower:9,accuracyBase:93,formula:'weapon',weaponSkill:'Staff',requiredEquipment:['Staff'],tags:['Weapon Arts','Staff','Melee'],description:'A staff strike with +15% damage while holding ordinary Guard. Commits that Guard even on a miss; chakra barriers and allied Protect are neither boosted nor spent. Requires a staff.'}),
   'Guard Break': action({
     id: 'guard-break', label: 'Guard Break', category: 'Taijutsu', cost: 0, cooldown: 2,
     basePower: 8, accuracyBase: 93, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',

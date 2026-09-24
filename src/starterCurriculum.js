@@ -4,6 +4,8 @@ export const STARTER_STUDIES={
  'Straight Punch':['Quick Footwork','Chakra Reinforcement'],
  'Quick Footwork':['Shoulder Check'],
  'Shoulder Check':['Heel Pivot'],
+ 'Sweeping Kick':['Wrist Tap'],
+ 'Staff Strike':['Braced Thrust'],
  'Basic Slash':['Hilt Check'],
  'Water Splash':['Rinsing Stream'],
  'Earthen Brace':['Gravel Rise'],'Stone Spear':['Gravel Rise'],

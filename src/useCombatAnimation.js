@@ -87,6 +87,7 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
       const attackPose = beat.actorPose || (['cast', 'heal'].includes(beat.type) ? 'handSign' : beat.type === 'guard' ? 'guard' : 'attack');
       const launch = () => {
         const actor = actors[beat.actorId];
+        if(actor&&beat.action==='Braced Thrust'&&actor.guarding&&(!actor.guardSource||actor.guardSource==='guard')){actor.guarding=false;actor.guardSource=null;}
         if (actor && (beat.endsCast || ['attack', 'miss', 'interrupt'].includes(beat.type))) {
           actor.casting = null; actor.reservedChakra = 0;
         }
