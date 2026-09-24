@@ -74,7 +74,7 @@ All contact moves face normal accuracy/defense and any contact counter. They can
 | 3. Forearm Frame | L, S: protect under pressure | 0 / 2 | Self Defense Up for one own turn, only against contact physical hits. Projectiles/jutsu bypass this restriction. | Deferred after [v62 comparison](forearm-frame-comparison-v62.md): narrow repeated-contact niche; actual window frequency unproven. |
 | 4. Low Feint | K, L: force a response | 0 / 2 | Setup hit; 40% Defense Down for one target turn. No simultaneous Off-Balance. | After Sweeping Kick; possible alternate upgrade rather than duplicate. |
 | 5. Wrist Tap | L: precision timing | 0 / 2 | Light hit; 35% Damage Output Decrease for next physical attack. Does not drain chakra or destroy a weapon. | Paired weapon-defense sparring. |
-| 6. Pursuing Step | L: exploit recovery | 0 / 2 | Standard hit with +10pp accuracy only against Slow/Off-Balance. Consumes no additional turn. | After Driving Strike; consider as its learned refinement. |
+| 6. Pursuing Step | L: exploit recovery | 0 / 2 | Standard hit with +10pp accuracy only against Slow/Off-Balance. Consumes no additional turn. | [v63 resolver comparison](pursuing-step-comparison-v63.md) favors a gradually learned Driving Strike refinement over a separate command. Prototype only; acquisition and UI are next, not implemented. |
 | 7. Compact Guard Break | L, K: exploit preparation | 0 / 3 | Light hit; remove one ordinary Guard preparation on hit. No guaranteed damage through every barrier. | Revision of existing Guard Break, not another named entry. |
 | 8. Covering Retreat | S, C: protect a teammate | 0 / 3 | One ally gains contact-only Defense Up until their next opportunity; user deals no damage. | Escort/sparring; use existing Protect target flow. |
 
