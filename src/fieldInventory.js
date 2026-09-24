@@ -11,6 +11,7 @@ export const PROJECTILE_ACTION_COSTS = {
   'shuriken-fan': { Shuriken: 3 },
   'senbon-throw': { Senbon: 1 },
   'senbon-pin': { Senbon: 1 },
+  'double-needle': { Senbon: 2 },
   'poisoned-senbon': { Senbon: 1 }
 };
 

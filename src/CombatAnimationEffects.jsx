@@ -51,7 +51,7 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
     {self && phase !== 'recover' && from &&
       <JutsuEffect key={`self-${beat.eventId}`} kind={beat.type === 'protective' ? 'chakra' : beat.kind} phase="self" point={from} duration={timing.recover} guard={beat.type === 'guard'}/>}
     {charge && from && <JutsuEffect key={`charge-${beat.eventId}`} kind={beat.kind} phase="charge" point={from} duration={timing.windup}/>}
-    {release && delivery === 'projectile' && <JutsuEffect key={`travel-${beat.eventId}`} kind={beat.kind} phase="travel" point={from} end={end} duration={timing.travel}/>}
+    {release && delivery === 'projectile' && (beat.action==='Double Needle'?[-4,4].map(offset=><JutsuEffect key={offset} kind={beat.kind} phase="travel" point={{...from,y:from.y+offset}} end={{...end,y:end.y+offset}} duration={timing.travel}/>):<JutsuEffect key={`travel-${beat.eventId}`} kind={beat.kind} phase="travel" point={from} end={end} duration={timing.travel}/>)}
     {release && delivery === 'ground' && fromGround && end && (beat.kind==='water'?<JutsuEffect kind="water" phase="travel" point={fromGround} end={end} duration={timing.travel}/>:<GroundTrail from={fromGround} to={end} duration={timing.travel}/>)}
     {release && delivery === 'illusion' && end && <JutsuEffect key={`illusion-${beat.eventId}`} kind="genjutsu" phase="illusion" point={end} duration={timing.travel}/>}
     {phase === 'impact' && target && beat.damage > 0 &&
@@ -68,7 +68,8 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
     </>}
     {phase === 'impact' && to && beat.type === 'heal' &&
       <JutsuEffect key={`heal-${beat.eventId}`} kind="heal" phase="self" point={to} duration={timing.recover - timing.impact}/>}
-    {beat.type==='support'&&phase==='release'&&from&&to&&<JutsuEffect kind={beat.kind} phase="travel" point={from} end={to} duration={timing.travel}/>}
-    {beat.type==='support'&&phase==='impact'&&to&&<JutsuEffect kind={beat.kind} phase="self" point={to} duration={timing.recover-timing.impact}/>}
+    {beat.type==='support'&&beat.action==='Rallying Signal'&&phase==='release'&&from&&to&&<CoverLink from={from} to={to} duration={timing.travel}/>}
+    {beat.type==='support'&&beat.action!=='Rallying Signal'&&phase==='release'&&from&&to&&<JutsuEffect kind={beat.kind} phase="travel" point={from} end={to} duration={timing.travel}/>}
+    {beat.type==='support'&&beat.action!=='Rallying Signal'&&phase==='impact'&&to&&<JutsuEffect kind={beat.kind} phase="self" point={to} duration={timing.recover-timing.impact}/>}
   </div>;
 }

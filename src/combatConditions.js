@@ -19,7 +19,7 @@ export function applyCondition(actor,id,source='physical',options={}){
  if(id==='accuracy-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
  if(id==='damage-up'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
  // A next-projectile buff must not narrow an existing all-action accuracy buff.
- if(id==='accuracy-up'&&options.projectileOnly&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly)return actor;
+ if(id==='accuracy-up'&&(options.projectileOnly||options.swordOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].swordOnly)return actor;
  // A one-attack physical penalty cannot replace an existing broader penalty.
  if(id==='damage-down'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
  // Consume only a successful non-illusion balance application, never its damage.
@@ -36,6 +36,7 @@ export function cureCondition(actor,id){return canCure(actor,id)?removeCondition
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target||target.hp<=0||actor.side!==target.side)return false;
+ if(action.id==='rallying-signal')return actor.id!==target.id&&canCure(target,'off-balance')&&target.conditions['off-balance'].source!=='injury';
  if(action.effect==='pivot')return actor.id===target.id&&canCure(target,'off-balance');
  if(action.effect==='rinse')return canCure(target,'burn');
  if(action.effect==='cure')return canCure(target,action.cure);
@@ -70,7 +71,8 @@ export function controlSkips(actor,roll=Math.random()){
 export const conditionPower=(a,id,fallback)=>hasCondition(a,id)?Number(a.conditions[id].power??fallback):0;
 export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0);
 export const defenseFactor=a=>1+(hasCondition(a,'defense-down')?.15:0)-(hasCondition(a,'defense-up')?.15:0);
-export const accuracyBonus=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly||action.tags?.includes('Ranged')&&action.formula==='weapon')?10:0;
+export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
+export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
 export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0)));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){

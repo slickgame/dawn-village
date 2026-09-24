@@ -19,6 +19,9 @@ export const pursuitAccuracy=(actor,target,action)=>action?.id==='driving-strike
 export const hasOrdinaryGuard=actor=>!!actor?.guarding&&(!actor.guardSource||actor.guardSource==='guard');
 export const bracedMultiplier=(actor,action)=>action?.id==='braced-thrust'&&hasOrdinaryGuard(actor)?1.15:1;
 export function physicalInteraction(actor,target,action){
+ if(action.id==='prepared-draw')return 'Next sword attack within 2 turns. Shares Accuracy Up; no stacking or extra strike.';
+ if(action.id==='double-needle')return 'Spends 2 senbon, even on misses. One Slow roll; lasts 2 turns. Mobility Recovery cures.';
+ if(action.id==='rallying-signal')return 'Another ally only. Spends your turn. No healing or Footing; illusions and injuries remain.';
  if(action.id==='driving-strike')return pursuitProgress(actor)>=100?(pursuitAccuracy(actor,target,action)?'Pursuing Step: +10 accuracy before the 99% cap against Slow or Off-Balance.':'Pursuing Step learned: +10 accuracy against Slow or Off-Balance.'):`Pursuing Step study: ${pursuitProgress(actor)}%. Four new recorded uses grant 25%; learned at 100%.`;
  if(action.id==='braced-thrust')return hasOrdinaryGuard(actor)?'Braced Thrust: +15% damage. Spends your ordinary Guard on commitment, even on a miss.':'No ordinary Guard: standard staff damage. Chakra barriers and allied Protect are not spent.';
  if(action.id==='wrist-tap')return 'May weaken the next physical attack by 15%; expires in 2 turns. Ninjutsu unaffected. Strength Recovery cures.';

@@ -7,6 +7,7 @@ export const STARTER_STUDIES={
  'Sweeping Kick':['Wrist Tap'],
  'Staff Strike':['Braced Thrust'],
  'Basic Slash':['Hilt Check'],
+ 'Hilt Check':['Prepared Draw'], 'Senbon Pin':['Double Needle'], 'Guard':['Rallying Signal'],
  'Water Splash':['Rinsing Stream'],
  'Earthen Brace':['Gravel Rise'],'Stone Spear':['Gravel Rise'],
  'Chakra Focus':['Chakra Padding','Genjutsu Release'],
