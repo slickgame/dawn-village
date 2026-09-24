@@ -36,6 +36,7 @@ try{
    assert.ok((await p.locator('.m31-command-center').innerText()).includes(move.read));assert.ok(await confirm.isEnabled());assert.ok(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
    await p.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
    await p.evaluate(()=>document.fonts.ready);
+   if(move.id==='ankle-wash'){const note=await p.locator('.dv10-target-conditions').filter({hasText:'Grounded target only'}).boundingBox(),panel=await p.locator('.dv10-command-inspector').boundingBox();assert.ok(note.y+note.height<=panel.y+panel.height,'Water/Lightning warning fits the initial inspector view');}
    const {data}=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(dir,`${move.id}-${width}.png`),Buffer.from(data,'base64'));
    checks.push({move:move.id,width,preview:true,noHorizontalOverflow:true});
   }
