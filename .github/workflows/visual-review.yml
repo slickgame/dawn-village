@@ -11,7 +11,7 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,6 +117,23 @@ jobs:
           name: dawn-heel-pivot-${{ github.sha }}
           path: docs/visual-review-v60/**
           retention-days: 14
+  combat_regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Phone battlefield and simultaneous spread
         run: node scripts/visual-review/check-phone-combat.mjs
       - name: Save phone combat evidence
@@ -189,6 +206,23 @@ jobs:
             docs/visual-review-v49/**
           if-no-files-found: warn
           retention-days: 14
+  field_supplies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: D-rank lessons and elemental unlocks
         run: |
           node scripts/visual-review/check-balance-events.mjs
@@ -236,4 +270,5 @@ jobs:
             docs/visual-review-v47/**
             docs/visual-review-v48/**
             docs/visual-review-v49/**
+
 
