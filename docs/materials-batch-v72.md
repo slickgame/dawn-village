@@ -28,11 +28,11 @@ The existing Field Service → Rewards page contains a compact Field materials s
 
 ## Validation
 
-The initial v72 browser run 36137547310 failed because the public game weapon-balance decorator added damage to Dust Marker. The correction excludes the utility from that bonus and repairs already-decorated Dust command metadata while keeping resources, order and cooldown counters. A public-pipeline regression now checks zero damage, and controlled comparisons include production weapon/Jōnin adjustments. The failed run is not a full pass.
+The initial v72 browser run 36137547310 failed because the public game weapon-balance decorator added damage to Dust Marker. The correction excludes the utility from that bonus and repairs already-decorated Dust command metadata while keeping resources, order and cooldown counters. A public-pipeline regression now checks zero damage, and controlled comparisons include production weapon/Jōnin adjustments. The failed run is not a full pass. The corrected material checks passed in run 36138019678, but visual inspection found the phone workshop element captures clipped by the scrolling ancestor. The capture procedure now scrolls the study controls into view, checks their full visibility and records separate phone overview/study/learned views.
 
 All 288 canonical gameplay tests pass locally, including sixteen new material, targeting, accuracy, counter, payment, delayed-cast, reload, packing and learning checks. The twelve controlled production comparisons pass. Local production build is blocked by missing original-art files in the scratch checkout; the complete GitHub LFS checkout is authoritative for the build and visual review.
 
-Full remote workflow, original-art checks, production build, mission/supply comparisons and the thirteen new desktop/tablet/phone images plus confirmation/reload and workshop checks are pending. Do not claim a full pass until the entire workflow finishes and images are inspected.
+Full remote workflow, original-art checks, production build, mission/supply comparisons and the fourteen new desktop/tablet/phone images plus confirmation/reload and workshop checks are pending. Do not claim a full pass until the entire workflow finishes and images are inspected.
 
 The v69 run 36084743692 remains cancelled at its former 35-minute serial-job budget. Separate recovery run 36122666965 completed every stage. Complete v70 run 36125057665 and v71 run 36132922072 also passed. The current workflow retains every stage in three independent 25-minute jobs; the prior v71 job durations were approximately 18.1, 12.8 and 14.2 minutes.
 
