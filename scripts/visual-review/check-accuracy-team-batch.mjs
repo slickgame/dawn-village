@@ -44,10 +44,10 @@ try{
    assert.ok((await p.locator('.m31-command-center').innerText()).includes(move.read));assert.ok(await confirm.isEnabled());assert.ok(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
    await p.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
    await p.evaluate(()=>document.fonts.ready);
-   const note=await p.locator('.dv10-target-conditions').filter({hasText:move.read}).boundingBox(),panel=await p.locator('.dv10-command-inspector').boundingBox();assert.ok(note.y+note.height<=panel.y+panel.height,'Counter guidance fits the initial inspector view');
-   const details=await p.getByRole('button',{name:'View Details',exact:true}).boundingBox();assert.ok(details.y+details.height<=panel.y+panel.height,'The full View Details button fits the inspector');
-
    const {data}=await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(dir,`${move.id}-${width}.png`),Buffer.from(data,'base64'));
+   const note=await p.locator('.dv10-target-conditions').filter({hasText:move.read}).boundingBox(),panel=await p.locator('.dv10-command-inspector').boundingBox();assert.ok(note.y+note.height<=panel.y+panel.height,'Counter guidance fits the initial inspector view');
+   const details=await p.getByRole('button',{name:'View Details',exact:true}).boundingBox();console.log(JSON.stringify({move:move.id,width,panel,note,details}));assert.ok(details.y+details.height<=panel.y+panel.height,'The full View Details button fits the inspector');
+
    checks.push({move:move.id,width,preview:true,noHorizontalOverflow:true});
   }
   const before=await snapshot();const priorTurn=before.combatants.find(a=>a.id===actor.id).conditionTurn||0;
