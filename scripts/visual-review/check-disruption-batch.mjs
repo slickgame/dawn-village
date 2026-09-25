@@ -40,7 +40,9 @@ try{
    const note=await p.locator('.dv10-target-conditions').filter({hasText:move.read}).boundingBox(),panel=await p.locator('.dv10-command-inspector').boundingBox();assert.ok(note.y+note.height<=panel.y+panel.height,'Counter guidance fits the initial inspector view');
    const details=await p.getByRole('button',{name:'View Details',exact:true}).boundingBox();assert.ok(details.y+details.height<=panel.y+panel.height,'The full View Details button fits the inspector');
 
-   checks.push({move:move.id,width,preview:true,noHorizontalOverflow:true});
+   const clipped=await p.locator('.dv10-facts strong').evaluateAll(nodes=>nodes.filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.textContent));assert.deepEqual(clipped,[],'Command fact text must not be clipped');
+   console.log(JSON.stringify(await p.locator('.dv10-facts>div').evaluateAll(nodes=>nodes.map(el=>({text:el.innerText,width:el.getBoundingClientRect().width,flex:getComputedStyle(el).flex})))));
+   checks.push({move:move.id,width,preview:true,noHorizontalOverflow:true,noClippedFacts:true});
   }
   const before=await snapshot();assert.equal(before.combatants.find(a=>a.id===actor.id).conditionTurn||0,0);
   await confirm.click();await p.waitForFunction(id=>Number(JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(a=>a.id===id).conditionTurn||0)>0,actor.id);

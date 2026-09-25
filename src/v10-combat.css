@@ -76,3 +76,6 @@
 }
 /* Leave room for condition-specific support guidance and the details control. */
 .dv10-command-inspector .dv10-facts{margin:4px 0;row-gap:8px}
+
+/* Keep each command fact whole when the phone inspector wraps its rows. */
+.dv10-command-inspector .dv10-facts>div{flex:0 0 max-content;max-width:100%}
