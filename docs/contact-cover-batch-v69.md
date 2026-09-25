@@ -1,5 +1,7 @@
 # Contact and cover batch v69
 
+Follow-up: v69 validation is recovered. Workflow-only commit `26a24c4259bb994f6d2a593cd91f88a3508e59b6` preserved gameplay and split the suite into three bounded jobs. [Recovery run 36122666965](https://github.com/slickgame/dawn-village/actions/runs/36122666965) passed every job, including shared field practice, supply screens, mission packing and carried loot. The original run below remains cancelled. The queued moves are implemented in [v70](accuracy-team-batch-v70.md).
+
 Latest continuation: [Contact and cover batch v69](contact-cover-batch-v69.md). Low Feint and Covering Retreat are implemented; existing Guard Break is revised. Source `8763f8c4dec1c81f338a5798af9fe6e969c957d4` passes 248 tests, original-art checks, production build, mission/supply comparisons and nine inspected desktop/tablet/phone previews plus confirmation/reload. Artifact 10843462650 is saved. Workflow 36084743692 ended before all broader regressions completed; inspect its final status before continuing. The complete previous v68 workflow passed. Keep PR #38 draft and unmerged. Next: finish remaining broader validation, then batch Clearing Gust, Quiet Footfall and Call the Opening. Preserve saves, artwork, growth caps, known moves and retired outcomes; keep the training hub simple.
 
 ## Implemented rules

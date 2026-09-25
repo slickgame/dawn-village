@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "move": "clearing-gust",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "clearing-gust",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "clearing-gust",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "clearing-gust",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "quiet-footfall",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "quiet-footfall",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "quiet-footfall",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "quiet-footfall",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "call-the-opening",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "call-the-opening",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "call-the-opening",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "call-the-opening",
+      "confirmed": true,
+      "reload": true
+    }
+  ],
+  "errors": []
+}
