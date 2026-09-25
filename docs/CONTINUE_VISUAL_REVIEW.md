@@ -1,5 +1,7 @@
 # Dawn Village continuation handoff
 
+Parallel UI update: [Approved gate title screen](title-screen-gate-2026-09-25.md) is implemented with three separate art assets, live menu controls, current-save loading, title preferences and safe New Game confirmation. Source `fcb34ba41439272ae9bfee40385979923599d6b7` passes 288 canonical tests, original-art verification, the full production build, and real-app menu/save checks with nine reviewed captures. Broader workflow `36143622201` is still running; check its final status. Keep PR #38 draft and unmerged. This UI work does not supersede the materials-batch gameplay roadmap below.
+
 Latest continuation: [Materials batch v72](materials-batch-v72.md). Dust Marker, Paper Skitter and Bitterleaf Flick are implemented as one compatible batch with paid carried materials, gradual learning and a compact Field Service workshop. All 288 local canonical tests pass; full remote validation and visual inspection are pending. Keep PR #38 draft and unmerged. Preserve original art, complete tree, approved-art records, saves, known moves, stock, growth caps and retired outcomes. Next after the full review: reconcile the remaining False Sound / Distracting Image / Minor Veil catalogue revisions against existing behavior before adding duplicates.
 
 
@@ -155,3 +157,4 @@ Browser runtime: /tmp/dawn-visual-browser, playwright-core and @sparticuz/chromi
 Launch Vite inside the browser test process; standalone tool sessions did not persist reliably.
 Isolated build script: /tmp/dawn-route-build.mjs.
 Read remote files via GitHub connector; shell Git authentication unavailable.
+

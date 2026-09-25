@@ -35,8 +35,24 @@ Hub entry now refreshes checkpoint availability against the current campaign ide
 
 All 288 existing canonical gameplay tests passed locally. A local component review passed five viewport layouts, hover/keyboard behavior, dialogs, setting persistence, disabled actions and callbacks. Screenshots were visually inspected. A local complete build could not be performed because the partial source checkout does not contain the repository's original Git LFS artwork; this is not claimed as a successful full build.
 
-The existing remote workflow retains every previous check and adds `scripts/visual-review/check-title-screen.mjs` after its original-art full production build. The new check uses the actual app and real generated campaign/combat fixture. It checks campaign and combat-checkpoint bytes through load, continue, dialogs, cancellation and return from creation, plus replacement only after completing a new assignment. Remote validation and captured full-game screenshots are pending at the implementation commit.
+The existing remote workflow retains every previous check and adds `scripts/visual-review/check-title-screen.mjs` after its original-art full production build. The new check uses the actual app and real generated campaign/combat fixture. It checks campaign and combat-checkpoint bytes through load, continue, dialogs, cancellation and return from creation, plus replacement only after completing a new assignment. The initial and follow-up title checks passed in the real app. The review harness waits for font readiness and completed frames before capturing. Close-up inspection confirms all dialog text is present; an apparent blank-text issue in a scaled preview did not reflect the actual screenshot. Final verification is tracked in workflow 36143622201 on source `fcb34ba41439272ae9bfee40385979923599d6b7`. All 288 canonical tests, original-art verification, full production build and real-app title checks passed on that source. Nine screenshots from artifact `10868806755` are inspected and saved in `docs/visual-review-title-screen/`. The final check also confirms that the newly accepted replacement campaign has no stale Resume battle button. The wider combat and field/supply regression jobs are still running at this handoff; check their final status before claiming the complete workflow is green.
+
+## Review captures
+
+| Screen | Capture |
+| --- | --- |
+| Desktop | [Desktop menu](visual-review-title-screen/desktop.webp) |
+| Tablet | [Tablet menu](visual-review-title-screen/tablet.webp) |
+| Phone | [Phone menu](visual-review-title-screen/phone.webp) |
+| Small phone | [Small phone menu](visual-review-title-screen/small-phone.webp) |
+| Landscape phone | [Landscape menu](visual-review-title-screen/landscape.webp) |
+| Selection | [New Game highlighted](visual-review-title-screen/hover-new-game.webp) |
+| Current save | [Load Game](visual-review-title-screen/load-game.webp) |
+| Preferences | [Settings](visual-review-title-screen/settings.webp) |
+| Replacement confirmation | [New Game confirmation](visual-review-title-screen/new-game-confirmation.webp) |
+
+The reviewed screenshot archive is also saved in [Google Drive](https://drive.google.com/file/d/1K_TNatHAinbBLL2Mt_NKOLHDYDuRfq1F/view). Original art links above remain unchanged.
 
 ## Next
 
-Inspect the remote title-screen artifact and workflow result, fix any demonstrated issue, then retain the evidence. Continue the separate gameplay roadmap from the current materials-batch handoff; this title-screen work does not supersede it. Optional later work includes real save slots, broader settings and scene animation.
+The title-screen implementation and visual/save review are complete. Check the remaining broader workflow status, then continue the separate gameplay roadmap from the current materials-batch handoff; this title-screen work does not supersede it. Optional later work includes real save slots, broader settings and scene animation.

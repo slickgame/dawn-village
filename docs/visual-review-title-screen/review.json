@@ -1,0 +1,62 @@
+{
+  "source": "fcb34ba41439272ae9bfee40385979923599d6b7",
+  "workflow": 36143622201,
+  "artifact": 10868806755,
+  "checks": "checks.json",
+  "screenshots": [
+    {
+      "path": "desktop.webp",
+      "sha256": "a5886cffc6ded01e98619cefe4e7d5feed0680fafeb4dd58791ee2bd29f1d9e1",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "path": "hover-new-game.webp",
+      "sha256": "3d810db265ead728fd7e07d43d53e31286d84c5759be2edd3f45dfaed0d4f1fc",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "path": "landscape.webp",
+      "sha256": "5c90a381571e5a6f7aa60ff09141b22b77332f786ede5d31e053aba8e3ab8229",
+      "width": 844,
+      "height": 390
+    },
+    {
+      "path": "load-game.webp",
+      "sha256": "bd360db71bfa840aa9459e9ea4134aa29e29274f9055ac50bf9096030abfa349",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "path": "new-game-confirmation.webp",
+      "sha256": "26e1534eb003286b85844d57d9398d9f301be278fbd1c5b83067c72205e31517",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "path": "phone.webp",
+      "sha256": "ba64da111e5ec78a4d9aa670357ea03bdb2713a59bcbcb34afc0f68eb75a9d80",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "settings.webp",
+      "sha256": "1b3a34ccb5487ec1c76b297a144d6983edf2b59b53552d059c03b3a69c27ab55",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "path": "small-phone.webp",
+      "sha256": "df7e158321b021e1d13497c6e04519211c14d2f8896e843d224a46b2405a69f1",
+      "width": 320,
+      "height": 568
+    },
+    {
+      "path": "tablet.webp",
+      "sha256": "ada8b53bd040f5b87b5e217bd91bc2d6fd2a90f868fe79692b6578ed13e862a7",
+      "width": 768,
+      "height": 1024
+    }
+  ]
+}

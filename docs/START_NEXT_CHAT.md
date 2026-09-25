@@ -1,5 +1,7 @@
 # Continue Dawn Village
 
+Parallel UI update: [Approved gate title screen](title-screen-gate-2026-09-25.md) is implemented with three separate art assets, live menu controls, current-save loading, title preferences and safe New Game confirmation. Source `fcb34ba41439272ae9bfee40385979923599d6b7` passes 288 canonical tests, original-art verification, the full production build, and real-app menu/save checks with nine reviewed captures. Broader workflow `36143622201` is still running; check its final status. Keep PR #38 draft and unmerged. This UI work does not supersede the materials-batch gameplay roadmap below.
+
 Latest continuation: [Materials batch v72](materials-batch-v72.md). Dust Marker, Paper Skitter and Bitterleaf Flick are implemented as one compatible batch with paid carried materials, gradual learning and a compact Field Service workshop. All 288 local canonical tests pass; full remote validation and visual inspection are pending. Keep PR #38 draft and unmerged. Preserve original art, complete tree, approved-art records, saves, known moves, stock, growth caps and retired outcomes. Next after the full review: reconcile the remaining False Sound / Distracting Image / Minor Veil catalogue revisions against existing behavior before adding duplicates.
 
 
@@ -119,3 +121,4 @@ Matching tiers, higher-tier substitution, key carrying, encounter frequency, ite
 Google Drive mission plan: `1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz`. Planning folder: `1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk`. Approved art folder: `1xg-pJad0YcbCNCUWvcT3pHZ-i7XR3oYv`. Exact picker/outcome links are in the review.
 
 Local working copy if retained: `/workspace/scratch/49851ad68e8a/dawn-current`. This recovery copy has older tracked/untracked files and lacks some original LFS binaries; GitHub is authoritative. Verify files against the latest branch head before writing. GitHub Actions hydrates original art and performs the full-game browser review. Continue using that workflow where local originals are missing.
+
