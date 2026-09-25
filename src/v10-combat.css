@@ -74,3 +74,5 @@
  .m3-shell.dv10-combat.m4-animated .m3-battlefield .m3-fighter-row.enemies{inset:auto;height:auto}
  .m3-shell.dv10-combat .m3-fighter-row.enemies:has(>.m3-fighter:only-child){grid-template-columns:minmax(120px,190px);justify-content:center}
 }
+/* Leave room for condition-specific support guidance and the details control. */
+.dv10-command-inspector .dv10-facts{margin:4px 0;row-gap:8px}

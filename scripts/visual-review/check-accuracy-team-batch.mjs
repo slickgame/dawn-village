@@ -22,7 +22,7 @@ try{
   const run=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed:'status-review-48',day:1,jonin:{name:'Sensei',primary:'Ninjutsu',specialty:'Medical',affinity:'Wind',equipmentLoadout:{weapon:'field-sword',tool:'senbon-kit'},knownTechniques:['Straight Punch',move.label]},squad:generateSquad('status-review-48')})));
   const battle=createCombat(run),actor=battle.combatants.find(a=>a.kind==='jonin'),target=battle.combatants.find(a=>move.id==='clearing-gust'?a.side===actor.side&&a.id!==actor.id:a.side==='enemy');
   if(move.id==='clearing-gust')Object.assign(target,applyCondition(target,'accuracy-down','chakra',{sourceTag:'smoke',consumeOnAttack:true}));
-  battle.order=[actor.id,...battle.order.filter(id=>id!==actor.id)];battle.turnIndex=0;battle.gauge.readyAt=Object.fromEntries(battle.combatants.map(a=>[a.id,a.id===actor.id?0:1000]));
+  battle.order=[actor.id,...battle.order.filter(id=>id!==actor.id)];battle.turnIndex=0;battle.gauge.readyAt[actor.id]=0;
   const ctx=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   await ctx.addInitScript(({run,battle,identity})=>{Math.random=()=>.1;if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run,battle,identity:combatCheckpointIdentity(run)});
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
