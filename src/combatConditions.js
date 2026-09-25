@@ -4,6 +4,7 @@ export const CONDITIONS = {
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
  slow:{label:'Slow',turns:2},'damage-down':{label:'Damage Output Decrease',turns:2},
  'veiled-target':{label:'Veiled Target',turns:2},
+ 'called-opening':{label:'Called Opening · next ally',turns:2},
  'accuracy-down':{label:'Accuracy Down',turns:2},burn:{label:'Burn',turns:4},paralysis:{label:'Paralysis',turns:4},
  poison:{label:'Poison',turns:4},wet:{label:'Wet',turns:3},sleep:{label:'Sleep',turns:1},chill:{label:'Chill',turns:2},freeze:{label:'Freeze',turns:1},
  'damage-up':{label:'Damage Up',turns:2,buff:true},'speed-up':{label:'Speed Up',turns:2,buff:true},
@@ -11,12 +12,13 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`Veiled: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ if(id==='veiled-target'&&hasCondition(actor,id)&&Number(actor.conditions[id].power??20)>Number(options.power??20))return actor;
  if(id==='slow'&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
  if(id==='defense-up'&&(options.projectileOnly||options.contactOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].contactOnly)return actor;
  if(id==='defense-down'&&options.turns&&hasCondition(actor,id)&&actor.conditions[id].remaining>options.turns)return actor;
@@ -40,7 +42,11 @@ export function canCure(actor,id){return hasCondition(actor,id)&&actor.condition
 export function cureCondition(actor,id){return canCure(actor,id)?removeCondition(actor,id,true):actor;}
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
- if(!actor||!target||target.hp<=0||actor.side!==target.side)return false;
+ if(!actor||!target||target.hp<=0)return false;
+ if(action.effect==='quiet-footfall')return actor.side!==target.side;
+ if(action.effect==='call-opening')return actor.side!==target.side&&target.analyzedBy?.includes(actor.id);
+ if(actor.side!==target.side)return false;
+ if(action.effect==='clearing-gust')return hasCondition(target,'accuracy-down')&&!['illusion','injury'].includes(target.conditions['accuracy-down'].source)&&['smoke','dust'].includes(target.conditions['accuracy-down'].sourceTag);
  if(action.id==='covering-retreat')return actor.id!==target.id;
  if(action.id==='rallying-signal')return actor.id!==target.id&&canCure(target,'off-balance')&&target.conditions['off-balance'].source!=='injury';
  if(action.effect==='pivot')return actor.id===target.id&&canCure(target,'off-balance');
@@ -117,3 +123,11 @@ export function releaseChance(actor,target){const id=releasableIllusions(target)
 
 export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&Number(actor.conditionTurn||0)>actor.footingProtection.armedAt?{...actor,footingProtection:null}:actor;}
 
+
+export const isOffensiveAction=action=>action?.targetType==='enemy'&&!['quiet-footfall','call-opening'].includes(action.effect);
+export const calledOpeningApplies=(actor,target,action)=>action?.basePower>0&&hasCondition(target,'called-opening')&&target.conditions['called-opening'].callerSide===actor.side&&target.conditions['called-opening'].callerId!==actor.id&&actor.side!==target.side;
+export const attackAccuracyBonus=(actor,target,action)=>Math.max(accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)?10:0);
+export function breakQuietPreparations(combatants,actor,action){
+ if(!isOffensiveAction(action))return combatants;
+ return combatants.map(a=>a.conditions?.['veiled-target']?.source==='footwork'&&a.conditions['veiled-target'].casterId===actor.id?removeCondition(a,'veiled-target'):a);
+}

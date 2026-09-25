@@ -68,8 +68,8 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
     </>}
     {phase === 'impact' && to && beat.type === 'heal' &&
       <JutsuEffect key={`heal-${beat.eventId}`} kind="heal" phase="self" point={to} duration={timing.recover - timing.impact}/>}
-    {beat.type==='support'&&['Rallying Signal','Covering Retreat'].includes(beat.action)&&phase==='release'&&from&&to&&<CoverLink from={from} to={to} duration={timing.travel}/>}
-    {beat.type==='support'&&!['Rallying Signal','Covering Retreat'].includes(beat.action)&&phase==='release'&&from&&to&&<JutsuEffect kind={beat.kind} phase="travel" point={from} end={to} duration={timing.travel}/>}
-    {beat.type==='support'&&!['Rallying Signal','Covering Retreat'].includes(beat.action)&&phase==='impact'&&to&&<JutsuEffect kind={beat.kind} phase="self" point={to} duration={timing.recover-timing.impact}/>}
+    {beat.type==='support'&&['Rallying Signal','Covering Retreat','Call the Opening'].includes(beat.action)&&phase==='release'&&from&&to&&<CoverLink from={from} to={to} duration={timing.travel}/>}
+    {beat.type==='support'&&!['Rallying Signal','Covering Retreat','Call the Opening'].includes(beat.action)&&phase==='release'&&from&&to&&<JutsuEffect kind={beat.kind} phase="travel" point={from} end={to} duration={timing.travel}/>}
+    {beat.type==='support'&&!['Rallying Signal','Covering Retreat','Call the Opening'].includes(beat.action)&&phase==='impact'&&to&&<JutsuEffect kind={beat.kind} phase="self" point={to} duration={timing.recover-timing.impact}/>}
   </div>;
 }

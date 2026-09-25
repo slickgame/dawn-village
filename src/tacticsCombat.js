@@ -188,6 +188,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
         : `${nextActor.name} moves to protect ${target.name}; the next clean hit against ${target.name} will be partially absorbed.`);
     } else if (action.id === 'analyze') {
       if (target.side === actor.side) return { state, analysis: null };
+      target.analyzedBy = [...new Set([...(target.analyzedBy||[]),nextActor.id])];
       target.affinityKnown = true;
       target.bingoKnown = true;
       analysis = createEnemyAnalysisSnapshot(target, {

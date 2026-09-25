@@ -1,6 +1,9 @@
 export function outcomeLabels(beat) {
   if (!beat) return [];
   const labels = [];
+  if(beat.type==='support'&&beat.action==='Clearing Gust')labels.push('SMOKE / DUST CLEARED');
+  if(beat.type==='support'&&beat.action==='Quiet Footfall')labels.push('QUIET FOOTFALL');
+  if(beat.type==='support'&&beat.action==='Call the Opening')labels.push('NEXT ALLY +10 ACCURACY');
   if(beat.type==='support'&&beat.action==='Covering Retreat')labels.push('CONTACT COVER');
   if(beat.type==='support'&&beat.action==='Anchored Step')labels.push('PHYSICAL SLOW WARD');
   if(beat.type==='support'&&beat.action==='Low Berm')labels.push('PROJECTILE COVER');

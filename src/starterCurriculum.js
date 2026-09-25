@@ -2,13 +2,14 @@
 // eligible unlearned lesson in a source's sequence. No unlock during hydration.
 export const STARTER_STUDIES={
  'Straight Punch':['Quick Footwork','Chakra Reinforcement'],
- 'Quick Footwork':['Shoulder Check'],
  'Shoulder Check':['Heel Pivot'],
  'Sweeping Kick':['Wrist Tap','Low Feint'],
  'Staff Strike':['Braced Thrust'],
  'Basic Slash':['Hilt Check'],
  'Hilt Check':['Prepared Draw'], 'Senbon Pin':['Double Needle'], 'Guard':['Rallying Signal','Covering Retreat'],
  'Water Splash':['Rinsing Stream'],
+ 'Quick Footwork':['Shoulder Check','Quiet Footfall'],
+ 'Rallying Signal':['Call the Opening'],
  'Gravel Rise':['Low Berm'],
  'Earthen Brace':['Gravel Rise'],'Stone Spear':['Gravel Rise'],
  'Chakra Focus':['Chakra Padding','Genjutsu Release','Anchored Step'],
@@ -19,7 +20,7 @@ export const STARTER_STUDIES={
  'Cinder Flick':['Kindling Touch'],
  'Static Pulse':['Spark Flinch'], 'Muscle Support':['Firm Grip'],
  'Ember Shot':['Cinder Flick','Soot Wisp'],'Spark Needle':['Static Pulse'],'Static Touch':['Static Pulse'],
- 'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers','Crosswind Nudge'],
+ 'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers','Crosswind Nudge','Clearing Gust'],
  'False Sound':['Drowsy Whisper','Distracting Image'],
  'Distracting Image':['Minor Veil','Heavy Sleeves'],'Minor Veil':['Genjutsu Release'],
  'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']

@@ -192,7 +192,7 @@ function targetMatches(actor, target, targetType, commandId = null) {
   if (!actor || !target || !targetType) return false;
   const koStabilize = commandId === 'stabilizing-salve' && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
-  if (targetType === 'enemy') return target.side !== actor.side&&!elementalTargetReason(target,techniqueById(commandId));
+  if (targetType === 'enemy') {const action=techniqueById(commandId);return target.side !== actor.side&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
     const action=techniqueById(commandId);if(action&&!supportTargetValid(actor,target,action))return false;

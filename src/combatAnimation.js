@@ -66,9 +66,9 @@ export function animationBeats(before, after) {
         add({ type: 'heal', actorId: item?.actorId || targetId, targetId, ...(item ? { action: item.action } : {}), amount: +m[2], kind: 'heal' });
         healingShown.add(targetId); itemUse = null;
       }
-    } else if ((m = line.match(/^(.+?) uses (Prepared Draw|Rallying Signal|Anchored Step|Low Berm|Covering Retreat) on (.+?)\.$/))) {
+    } else if ((m = line.match(/^(.+?) uses (Prepared Draw|Rallying Signal|Anchored Step|Low Berm|Covering Retreat|Clearing Gust|Quiet Footfall|Call the Opening) on (.+?)\.$/))) {
       const actorId=find(m[1]),targetId=find(m[3]);
-      if(actorId&&targetId)add({type:'support',actorId,targetId,action:m[2],kind:m[2]==='Prepared Draw'?'weapon':'melee'});
+      if(actorId&&targetId)add({type:'support',actorId,targetId,action:m[2],kind:m[2]==='Clearing Gust'?'wind':m[2]==='Quiet Footfall'?'chakra':m[2]==='Prepared Draw'?'weapon':'melee'});
     } else if ((m = line.match(/^(.+?) uses Firm Grip on (.+?)\.$/))) {
       const actorId=find(m[1]),targetId=find(m[2]);
       if(actorId&&targetId)add({type:'support',actorId,targetId,action:'Firm Grip',kind:'chakra'});
@@ -111,7 +111,7 @@ export function animationBeats(before, after) {
       || TECHNIQUE_LIBRARY[beat.action] || {};
     const kind = beat.action==='Firm Grip'?'chakra':beat.recovery ? 'melee' : beat.type === 'heal' ? 'heal' : effectKind(beat.action, action);
     const delivery = effectDelivery(kind, action);
-    const actorPose = ['Prepared Draw','Rallying Signal','Covering Retreat'].includes(beat.action)?'guard':beat.recovery ? 'dodge' : actor?.aiType === 'herb-claimant' ? (beat.action==='Field Dressing'?'fieldDressing':beat.action==='Herbal Irritant'?'herbalIrritant':action.pose||'attack')
+    const actorPose = ['Prepared Draw','Rallying Signal','Covering Retreat','Call the Opening'].includes(beat.action)?'guard':beat.recovery ? 'dodge' : actor?.aiType === 'herb-claimant' ? (beat.action==='Field Dressing'?'fieldDressing':beat.action==='Herbal Irritant'?'herbalIrritant':action.pose||'attack')
       : actor?.aiType === 'chakra-mutated-cat' && ['attack','miss'].includes(beat.type) ? action.pose || 'swipe'
       : action.id==='kindling-touch'&&['attack','miss'].includes(beat.type)?'attack'
       : beat.type === 'protective' ? 'idle'
