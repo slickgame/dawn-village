@@ -19,13 +19,13 @@ try{
   await p.getByRole('button',{name:'Genjutsu',exact:true}).click();
   await p.locator('.m31-action-list button').filter({hasText:'False Sound'}).click();
   await p.locator(`[data-actor-id="${enemy.id}"]`).click();
-  assert.match(await p.locator('.dv10-command-inspector').innerText(),/Accuracy Down; no damage/);
-  assert.match(await p.locator('.dv10-command-inspector').innerText(),/−20/);
+  assert.match(await p.locator('.dv10-command-inspector').innerText(),/Aim −15 · 2 turns/);
+  assert.match(await p.locator('.dv10-command-inspector').innerText(),/−20/);assert.match(await p.locator('.dv10-command-inspector').innerText(),/No damage/);
   await p.screenshot({path:path.join(dir,`false-sound-${width}.png`),fullPage:width<800});
   await p.locator('.m31-action-list button').filter({hasText:'Distracting Image'}).click();
-  assert.match(await p.locator('.dv10-command-inspector').innerText(),/Off-Balance; no damage/);
+  assert.match(await p.locator('.dv10-command-inspector').innerText(),/Off-Balance · 1 turn/);
   await p.locator('.m31-action-list button').filter({hasText:'Minor Veil'}).click();
-  assert.match(await p.locator('.dv10-command-inspector').innerText(),/Veiled Target; no damage/);
+  assert.match(await p.locator('.dv10-command-inspector').innerText(),/Veil −20 · next/);
   assert.ok(await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled());
   await p.screenshot({path:path.join(dir,`minor-veil-${width}.png`),fullPage:width<800});
   await p.getByRole('button',{name:'View Details',exact:true}).click();
