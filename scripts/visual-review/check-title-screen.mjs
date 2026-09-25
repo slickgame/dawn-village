@@ -28,7 +28,13 @@ try {
   page=await browser.newPage({viewport:{width:1672,height:941}});page.setDefaultTimeout(20000);
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400)failedResources.push({url:r.url(),status:r.status()});});
-  const capture=async name=>page.screenshot({path:path.join(dir,name+'.png'),fullPage:true});
+  const capture=async name=>{
+    // Opening a native top-layer dialog can precede Chromium's glyph paint even
+    // when its DOM is visible. Wait for fonts and a completed paint before capture.
+    await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+    await page.waitForTimeout(250);
+    return page.screenshot({path:path.join(dir,name+'.png'),fullPage:true,animations:'disabled'});
+  };
   const raw=()=>page.evaluate(({saveKey,checkpointKey})=>[localStorage.getItem(saveKey),localStorage.getItem(checkpointKey)],{saveKey,checkpointKey});
   const checkUntouched=async()=>assert.deepEqual(await raw(),[saved,checkpoint],'Campaign and combat checkpoint remain byte-for-byte intact');
 
