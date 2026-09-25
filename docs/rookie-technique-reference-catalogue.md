@@ -1,6 +1,6 @@
 # Rookie technique reference catalogue
 
-Latest implementation: [Materials batch v72](materials-batch-v72.md). Dust Marker, Paper Skitter and Bitterleaf Flick use real paid materials and gradual learning. Rows 16, 22 and 45 reflect shipped scope; full remote validation is pending. Rain remains deferred because no combat weather state exists.
+Latest implementation: [Materials batch v72](materials-batch-v72.md). Dust Marker, Paper Skitter and Bitterleaf Flick use real paid materials and gradual learning. Rows 16, 22 and 45 reflect shipped scope; full workflow 36138710846 passed with 288 tests and fourteen inspected captures. Rain remains deferred because no combat weather state exists.
 
 Latest implementation: [Disruption batch v71](disruption-batch-v71.md). Offset Throw and Static Clasp are implemented as revisions of existing Kunai Feint and Static Touch, keeping names/knowledge. Swaying Floor is implemented. Rows 9, 32 and 36 below reflect shipped rules; unmarked rows remain proposals.
 

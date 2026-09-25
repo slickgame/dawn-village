@@ -1,0 +1,676 @@
+{
+  "source": "6b7bfdda69fd5719fd7a92ebe8770d3e5ac06c7c",
+  "workflowRun": 36138710846,
+  "workflowUrl": "https://github.com/slickgame/dawn-village/actions/runs/36138710846",
+  "conclusion": "success",
+  "artifactId": 10865676454,
+  "budgetMinutesPerJob": 25,
+  "tests": 288,
+  "capturesInspected": 14,
+  "browserChecks": 17,
+  "jobs": [
+    {
+      "id": 108083182488,
+      "name": "review",
+      "conclusion": "success",
+      "startedAt": "2026-09-25T13:05:29Z",
+      "completedAt": "2026-09-25T13:25:56Z",
+      "durationMinutes": 20.45,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-09-25T13:05:31Z",
+          "completed_at": "2026-09-25T13:05:31Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-09-25T13:05:32Z",
+          "completed_at": "2026-09-25T13:05:59Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-09-25T13:05:59Z",
+          "completed_at": "2026-09-25T13:05:59Z"
+        },
+        {
+          "name": "Verify original artwork",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-09-25T13:05:59Z",
+          "completed_at": "2026-09-25T13:06:00Z"
+        },
+        {
+          "name": "Install game and browser dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-09-25T13:06:00Z",
+          "completed_at": "2026-09-25T13:06:13Z"
+        },
+        {
+          "name": "Focused gameplay checks",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-09-25T13:06:13Z",
+          "completed_at": "2026-09-25T13:06:19Z"
+        },
+        {
+          "name": "Materials batch controlled comparisons",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-09-25T13:06:19Z",
+          "completed_at": "2026-09-25T13:06:20Z"
+        },
+        {
+          "name": "Heel Pivot repeated pressure and earned learning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-09-25T13:06:20Z",
+          "completed_at": "2026-09-25T13:06:23Z"
+        },
+        {
+          "name": "Whole-mission loot calibration",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-09-25T13:06:23Z",
+          "completed_at": "2026-09-25T13:06:25Z"
+        },
+        {
+          "name": "Paired supply pressure playthroughs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-09-25T13:06:25Z",
+          "completed_at": "2026-09-25T13:06:34Z"
+        },
+        {
+          "name": "Save supply pressure evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-09-25T13:06:34Z",
+          "completed_at": "2026-09-25T13:06:35Z"
+        },
+        {
+          "name": "Five consecutive production mission playthrough",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-09-25T13:06:35Z",
+          "completed_at": "2026-09-25T13:06:36Z"
+        },
+        {
+          "name": "Full game production build",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-09-25T13:06:36Z",
+          "completed_at": "2026-09-25T13:06:40Z"
+        },
+        {
+          "name": "Materials batch preview, learning and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-09-25T13:06:40Z",
+          "completed_at": "2026-09-25T13:08:46Z"
+        },
+        {
+          "name": "Save materials batch evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-09-25T13:08:46Z",
+          "completed_at": "2026-09-25T13:08:48Z"
+        },
+        {
+          "name": "Disruption batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-09-25T13:08:48Z",
+          "completed_at": "2026-09-25T13:10:43Z"
+        },
+        {
+          "name": "Save disruption batch evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-09-25T13:10:43Z",
+          "completed_at": "2026-09-25T13:10:46Z"
+        },
+        {
+          "name": "Accuracy and teamwork batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-09-25T13:10:46Z",
+          "completed_at": "2026-09-25T13:12:39Z"
+        },
+        {
+          "name": "Save accuracy and teamwork evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-09-25T13:12:39Z",
+          "completed_at": "2026-09-25T13:12:41Z"
+        },
+        {
+          "name": "Contact and cover batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-09-25T13:12:41Z",
+          "completed_at": "2026-09-25T13:14:26Z"
+        },
+        {
+          "name": "Save contact and cover evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-09-25T13:14:26Z",
+          "completed_at": "2026-09-25T13:14:28Z"
+        },
+        {
+          "name": "Defense and illusion batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-09-25T13:14:28Z",
+          "completed_at": "2026-09-25T13:16:05Z"
+        },
+        {
+          "name": "Save defense and illusion evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-09-25T13:16:05Z",
+          "completed_at": "2026-09-25T13:16:08Z"
+        },
+        {
+          "name": "Weapon and teamwork batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-09-25T13:16:08Z",
+          "completed_at": "2026-09-25T13:17:44Z"
+        },
+        {
+          "name": "Save weapon and teamwork evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-09-25T13:17:44Z",
+          "completed_at": "2026-09-25T13:17:46Z"
+        },
+        {
+          "name": "Support move batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26,
+          "started_at": "2026-09-25T13:17:46Z",
+          "completed_at": "2026-09-25T13:19:33Z"
+        },
+        {
+          "name": "Save support batch evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27,
+          "started_at": "2026-09-25T13:19:33Z",
+          "completed_at": "2026-09-25T13:19:35Z"
+        },
+        {
+          "name": "Elemental move batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 28,
+          "started_at": "2026-09-25T13:19:35Z",
+          "completed_at": "2026-09-25T13:21:24Z"
+        },
+        {
+          "name": "Save elemental batch evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 29,
+          "started_at": "2026-09-25T13:21:24Z",
+          "completed_at": "2026-09-25T13:21:26Z"
+        },
+        {
+          "name": "Physical move batch preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30,
+          "started_at": "2026-09-25T13:21:26Z",
+          "completed_at": "2026-09-25T13:23:15Z"
+        },
+        {
+          "name": "Save physical batch evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31,
+          "started_at": "2026-09-25T13:23:15Z",
+          "completed_at": "2026-09-25T13:23:17Z"
+        },
+        {
+          "name": "Physical teaching practice preview and persistence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32,
+          "started_at": "2026-09-25T13:23:17Z",
+          "completed_at": "2026-09-25T13:23:38Z"
+        },
+        {
+          "name": "Save physical teaching evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33,
+          "started_at": "2026-09-25T13:23:38Z",
+          "completed_at": "2026-09-25T13:23:40Z"
+        },
+        {
+          "name": "Heel Pivot recovery and retained action",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34,
+          "started_at": "2026-09-25T13:23:40Z",
+          "completed_at": "2026-09-25T13:25:51Z"
+        },
+        {
+          "name": "Save Heel Pivot evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35,
+          "started_at": "2026-09-25T13:25:51Z",
+          "completed_at": "2026-09-25T13:25:53Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 69,
+          "started_at": "2026-09-25T13:25:53Z",
+          "completed_at": "2026-09-25T13:25:53Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 70,
+          "started_at": "2026-09-25T13:25:53Z",
+          "completed_at": "2026-09-25T13:25:53Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 71,
+          "started_at": "2026-09-25T13:25:53Z",
+          "completed_at": "2026-09-25T13:25:53Z"
+        }
+      ]
+    },
+    {
+      "id": 108083182524,
+      "name": "field_supplies",
+      "conclusion": "success",
+      "startedAt": "2026-09-25T13:05:33Z",
+      "completedAt": "2026-09-25T13:20:00Z",
+      "durationMinutes": 14.45,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-09-25T13:05:34Z",
+          "completed_at": "2026-09-25T13:05:35Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-09-25T13:05:35Z",
+          "completed_at": "2026-09-25T13:06:03Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-09-25T13:06:03Z",
+          "completed_at": "2026-09-25T13:06:04Z"
+        },
+        {
+          "name": "Verify original artwork",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-09-25T13:06:04Z",
+          "completed_at": "2026-09-25T13:06:05Z"
+        },
+        {
+          "name": "Install game and browser dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-09-25T13:06:05Z",
+          "completed_at": "2026-09-25T13:06:15Z"
+        },
+        {
+          "name": "D-rank lessons and elemental unlocks",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-09-25T13:06:15Z",
+          "completed_at": "2026-09-25T13:08:31Z"
+        },
+        {
+          "name": "Live chest and key encounters",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-09-25T13:08:31Z",
+          "completed_at": "2026-09-25T13:10:45Z"
+        },
+        {
+          "name": "Simple field practice events",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-09-25T13:10:45Z",
+          "completed_at": "2026-09-25T13:13:10Z"
+        },
+        {
+          "name": "Full game navigation, portraits and saved outcomes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-09-25T13:13:10Z",
+          "completed_at": "2026-09-25T13:15:34Z"
+        },
+        {
+          "name": "Shared field practice comparisons",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-09-25T13:15:34Z",
+          "completed_at": "2026-09-25T13:17:41Z"
+        },
+        {
+          "name": "Supply screens and chest design review",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-09-25T13:17:41Z",
+          "completed_at": "2026-09-25T13:18:18Z"
+        },
+        {
+          "name": "Mission supply preparation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-09-25T13:18:18Z",
+          "completed_at": "2026-09-25T13:18:54Z"
+        },
+        {
+          "name": "Carried supplies and loot decisions",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-09-25T13:18:54Z",
+          "completed_at": "2026-09-25T13:19:50Z"
+        },
+        {
+          "name": "Save review evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-09-25T13:19:50Z",
+          "completed_at": "2026-09-25T13:19:57Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27,
+          "started_at": "2026-09-25T13:19:57Z",
+          "completed_at": "2026-09-25T13:19:57Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 28,
+          "started_at": "2026-09-25T13:19:57Z",
+          "completed_at": "2026-09-25T13:19:58Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 29,
+          "started_at": "2026-09-25T13:19:58Z",
+          "completed_at": "2026-09-25T13:19:58Z"
+        }
+      ]
+    },
+    {
+      "id": 108083182849,
+      "name": "combat_regression",
+      "conclusion": "success",
+      "startedAt": "2026-09-25T13:05:28Z",
+      "completedAt": "2026-09-25T13:18:25Z",
+      "durationMinutes": 12.95,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-09-25T13:05:29Z",
+          "completed_at": "2026-09-25T13:05:30Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-09-25T13:05:30Z",
+          "completed_at": "2026-09-25T13:05:54Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-09-25T13:05:54Z",
+          "completed_at": "2026-09-25T13:05:55Z"
+        },
+        {
+          "name": "Verify original artwork",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-09-25T13:05:55Z",
+          "completed_at": "2026-09-25T13:05:56Z"
+        },
+        {
+          "name": "Install game and browser dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-09-25T13:05:56Z",
+          "completed_at": "2026-09-25T13:06:10Z"
+        },
+        {
+          "name": "Phone battlefield and simultaneous spread",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-09-25T13:06:10Z",
+          "completed_at": "2026-09-25T13:08:07Z"
+        },
+        {
+          "name": "Save phone combat evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-09-25T13:08:07Z",
+          "completed_at": "2026-09-25T13:08:08Z"
+        },
+        {
+          "name": "Nao herb learning and preparation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-09-25T13:08:08Z",
+          "completed_at": "2026-09-25T13:08:23Z"
+        },
+        {
+          "name": "Save Nao learning evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-09-25T13:08:23Z",
+          "completed_at": "2026-09-25T13:08:24Z"
+        },
+        {
+          "name": "Shuriken Fan target selection",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-09-25T13:08:24Z",
+          "completed_at": "2026-09-25T13:09:10Z"
+        },
+        {
+          "name": "Save Shuriken Fan review evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-09-25T13:09:10Z",
+          "completed_at": "2026-09-25T13:09:11Z"
+        },
+        {
+          "name": "Transformation disguise controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-09-25T13:09:11Z",
+          "completed_at": "2026-09-25T13:10:01Z"
+        },
+        {
+          "name": "Save Transformation review evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-09-25T13:10:01Z",
+          "completed_at": "2026-09-25T13:10:02Z"
+        },
+        {
+          "name": "Beginner Genjutsu roles and counters",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-09-25T13:10:02Z",
+          "completed_at": "2026-09-25T13:11:28Z"
+        },
+        {
+          "name": "Save Genjutsu review evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-09-25T13:11:28Z",
+          "completed_at": "2026-09-25T13:11:29Z"
+        },
+        {
+          "name": "Academy decoy and substitution controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-09-25T13:11:29Z",
+          "completed_at": "2026-09-25T13:12:31Z"
+        },
+        {
+          "name": "Save Academy review evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-09-25T13:12:31Z",
+          "completed_at": "2026-09-25T13:12:32Z"
+        },
+        {
+          "name": "Combat cooldowns, conditions and medical cures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-09-25T13:12:32Z",
+          "completed_at": "2026-09-25T13:18:21Z"
+        },
+        {
+          "name": "Save combat review evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-09-25T13:18:21Z",
+          "completed_at": "2026-09-25T13:18:23Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-09-25T13:18:23Z",
+          "completed_at": "2026-09-25T13:18:23Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 38,
+          "started_at": "2026-09-25T13:18:23Z",
+          "completed_at": "2026-09-25T13:18:24Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 39,
+          "started_at": "2026-09-25T13:18:24Z",
+          "completed_at": "2026-09-25T13:18:24Z"
+        }
+      ]
+    }
+  ],
+  "laterCombinedTitleWorkflow": {
+    "source": "fcb34ba41439272ae9bfee40385979923599d6b7",
+    "run": 36143622201,
+    "conclusion": "success"
+  },
+  "earlierAttempts": [
+    {
+      "source": "c4ac440e5e714e0699d12119d3812c8ce160d392",
+      "run": 36137547310,
+      "result": "Browser failure exposed weapon bonus damage on Dust Marker; corrected."
+    },
+    {
+      "source": "885bd6761fece03de219202a9eefd750e11ed061",
+      "run": 36138019678,
+      "result": "Materials checks passed; phone workshop capture procedure corrected after inspection. Superseded run, not claimed as full pass."
+    }
+  ]
+}

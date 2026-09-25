@@ -1,0 +1,111 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "move": "dust-marker",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "dust-marker",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "dust-marker",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "dust-marker",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "paper-skitter",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "paper-skitter",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "paper-skitter",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "paper-skitter",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "bitterleaf-flick",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "bitterleaf-flick",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "bitterleaf-flick",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "bitterleaf-flick",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "workshop": true,
+      "width": 1440,
+      "noHorizontalOverflow": true
+    },
+    {
+      "workshop": true,
+      "width": 768,
+      "noHorizontalOverflow": true
+    },
+    {
+      "workshop": true,
+      "width": 390,
+      "noHorizontalOverflow": true
+    },
+    {
+      "workshop": true,
+      "width": 390,
+      "studyButtonFullyVisible": true
+    },
+    {
+      "workshop": true,
+      "paidLearning": true,
+      "threePurchases": true,
+      "reload": true,
+      "questLeavesPreserved": true
+    }
+  ],
+  "errors": []
+}
