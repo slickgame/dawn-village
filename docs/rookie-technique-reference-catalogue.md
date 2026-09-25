@@ -1,5 +1,7 @@
 # Rookie technique reference catalogue
 
+Latest implementation: [Contact and cover batch v69](contact-cover-batch-v69.md). Low Feint, Covering Retreat and revised existing Guard Break are implemented. The linked v69 rules supersede proposal rows 4, 7 and 8. No duplicate Compact Guard Break command.
+
 Latest implementation: [Defense and illusion batch v68](defense-illusion-batch-v68.md). Anchored Step, Low Berm and Heavy Sleeves are implemented. Previous [weapon/teamwork batch v67](weapon-team-batch-v67.md) remains implemented. Continue in batches of 3–5 compatible moves with shared learning, regression and visual checks. Unmarked rows remain proposals.
 
 Research and adaptation pass, 22 September 2026. Companion to [implemented v48 rules](status-synergies-v48.md). PR #38 stays draft and unmerged.

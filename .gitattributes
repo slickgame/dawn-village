@@ -61,3 +61,5 @@ docs/visual-review-v66/*.webp -filter -diff -merge -text
 docs/visual-review-v67/*.webp -filter -diff -merge -text
 
 docs/visual-review-v68/*.webp -filter -diff -merge -text
+
+docs/visual-review-v69/*.webp -filter -diff -merge -text
