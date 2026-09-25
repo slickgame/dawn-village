@@ -2,7 +2,7 @@ import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
 import {expireAcademyPreparations} from './academyDefenses.js';
-import {expireFootingAtOwnTurn,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
+import {expireContactCoverAtOwnTurn,expireFootingAtOwnTurn,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
 import {initializeGauge,advanceGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
 import {resolveSupplyBandit} from './supplyBandits.js';
@@ -59,7 +59,7 @@ function normalizeTimeline(inputState) {
       };
     }
     const actor = state.combatants.find(candidate => candidate.id === state.order[state.turnIndex]);
-    if (actor?.hp > 0) return replaceActor(state,expireFootingAtOwnTurn(expireAcademyPreparations(actor)));
+    if (actor?.hp > 0) return replaceActor(state,expireContactCoverAtOwnTurn(expireFootingAtOwnTurn(expireAcademyPreparations(actor))));
     state = { ...state, turnIndex: state.turnIndex + 1 };
   }
   return state;

@@ -11,14 +11,15 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`Veiled: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`Veiled: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
  if(id==='slow'&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
- if(id==='defense-up'&&options.projectileOnly&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly)return actor;
+ if(id==='defense-up'&&(options.projectileOnly||options.contactOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].contactOnly)return actor;
+ if(id==='defense-down'&&options.turns&&hasCondition(actor,id)&&actor.conditions[id].remaining>options.turns)return actor;
  if(id==='damage-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
  if(id==='accuracy-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
  if(id==='damage-up'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
@@ -40,6 +41,7 @@ export function cureCondition(actor,id){return canCure(actor,id)?removeCondition
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target||target.hp<=0||actor.side!==target.side)return false;
+ if(action.id==='covering-retreat')return actor.id!==target.id;
  if(action.id==='rallying-signal')return actor.id!==target.id&&canCure(target,'off-balance')&&target.conditions['off-balance'].source!=='injury';
  if(action.effect==='pivot')return actor.id===target.id&&canCure(target,'off-balance');
  if(action.effect==='rinse')return canCure(target,'burn');
@@ -75,7 +77,9 @@ export function controlSkips(actor,roll=Math.random()){
 export const conditionPower=(a,id,fallback)=>hasCondition(a,id)?Number(a.conditions[id].power??fallback):0;
 export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0);
 export const projectileCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].projectileOnly&&action?.basePower>0&&action.tags?.includes('Ranged')&&!action.area;
-export const defenseReduction=(a,action)=>hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly||projectileCoverApplies(a,action))?.15:0;
+export const contactCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].contactOnly&&action?.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&!action.tags?.includes('Ranged')&&!action.area&&!action.tags?.includes('AoE');
+export const defenseReduction=(a,action)=>hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly&&!a.conditions['defense-up'].contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action))?.15:0;
+export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up']?.contactOnly?removeCondition(actor,'defense-up'):actor;
 export const defenseFactor=(a,action)=>1+(hasCondition(a,'defense-down')?.15:0)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
@@ -112,3 +116,4 @@ export function advanceGauge(before,after,actorId){
 export function releaseChance(actor,target){const id=releasableIllusions(target)[0],strength=Number(target?.conditions?.[id]?.strength||60);return Math.round(Math.max(35,Math.min(90,65+(Number(actor?.stats?.Control||50)+Number(target?.stats?.Resolve||50)*.25-strength)*.25)));}
 
 export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&Number(actor.conditionTurn||0)>actor.footingProtection.armedAt?{...actor,footingProtection:null}:actor;}
+

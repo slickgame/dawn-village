@@ -1,6 +1,7 @@
 export function outcomeLabels(beat) {
   if (!beat) return [];
   const labels = [];
+  if(beat.type==='support'&&beat.action==='Covering Retreat')labels.push('CONTACT COVER');
   if(beat.type==='support'&&beat.action==='Anchored Step')labels.push('PHYSICAL SLOW WARD');
   if(beat.type==='support'&&beat.action==='Low Berm')labels.push('PROJECTILE COVER');
   if(beat.type==='support'&&beat.action==='Prepared Draw')labels.push('NEXT SWORD +10 ACCURACY');
@@ -52,3 +53,4 @@ export function castingReadout(actor, resolving = false) {
     : 'Forming hand signs';
   return { label: cast.label, text, remaining: resolving ? null : remaining };
 }
+

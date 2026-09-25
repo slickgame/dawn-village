@@ -4,10 +4,10 @@ export const STARTER_STUDIES={
  'Straight Punch':['Quick Footwork','Chakra Reinforcement'],
  'Quick Footwork':['Shoulder Check'],
  'Shoulder Check':['Heel Pivot'],
- 'Sweeping Kick':['Wrist Tap'],
+ 'Sweeping Kick':['Wrist Tap','Low Feint'],
  'Staff Strike':['Braced Thrust'],
  'Basic Slash':['Hilt Check'],
- 'Hilt Check':['Prepared Draw'], 'Senbon Pin':['Double Needle'], 'Guard':['Rallying Signal'],
+ 'Hilt Check':['Prepared Draw'], 'Senbon Pin':['Double Needle'], 'Guard':['Rallying Signal','Covering Retreat'],
  'Water Splash':['Rinsing Stream'],
  'Gravel Rise':['Low Berm'],
  'Earthen Brace':['Gravel Rise'],'Stone Spear':['Gravel Rise'],
@@ -25,3 +25,4 @@ export const STARTER_STUDIES={
  'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']
 };
 export const STARTER_NEW_LESSONS=[...new Set(Object.values(STARTER_STUDIES).flat())];
+

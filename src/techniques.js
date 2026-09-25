@@ -89,6 +89,8 @@ const action = ({
 });
 
 export const TECHNIQUE_LIBRARY = {
+  'Low Feint': action({id:'low-feint',label:'Low Feint',category:'Taijutsu',rank:'D',cost:0,cooldown:2,basePower:5,accuracyBase:94,tags:['Taijutsu','Melee','Control'],debuff:{label:'Defense Down',baseChance:40,options:{turns:1}},description:'A quarter-strength setup hit with a resisted 40% base chance of Defense Down: 15% more incoming direct damage for one target turn. No Off-Balance or automatic interrupt. Does not stack with an Off-Balance opening or shorten an existing longer Defense Down. Guard Recovery cures it.'}),
+  'Covering Retreat': action({id:'covering-retreat',label:'Covering Retreat',category:'Taijutsu',rank:'D',cost:0,cooldown:3,targetType:'ally',formula:'support',pose:'guard',effect:'buff',buff:{id:'defense-up',contactOnly:true,turns:1},description:'Spend your action to cover another conscious ally until the start of their next turn. Reduce direct contact physical technique damage by 15%. Projectiles, ninjutsu, area damage, Burn and Poison bypass it. Shares Defense Up; preserves broader Chakra Padding. No healing, damage, Guard preparation or extra turn.'}),
   'Anchored Step': action({id:'anchored-step',label:'Anchored Step',category:'Ninjutsu',rank:'D',cost:4,cooldown:2,targetType:'self',formula:'support',pose:'ninjutsu',effect:'buff',buff:{id:'slow-ward',turns:1},description:'Spend your action to clear ordinary physical Off-Balance and block one successful physical Slow application through the end of your next own turn. Can prepare while balanced. Does not cure existing Slow, injuries or illusions, block damage, or resist chakra Slow, Chill or Freeze. No extra action.'}),
   'Low Berm': action({id:'low-berm',label:'Low Berm',category:'Ninjutsu',rank:'D',element:'Earth',cost:5,cooldown:3,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'buff',buff:{id:'defense-up',projectileOnly:true,turns:2},description:'Protect one conscious ally from the next damaging ranged projectile hit: 15% less damage, then cover is spent. Expires after two recipient turns. Contact and area attacks bypass it. Shares Defense Up with Chakra Padding; no stacking or elemental armor. Misses, clones and successful Substitution preserve cover.'}),
   'Heavy Sleeves': action({id:'heavy-sleeves',label:'Heavy Sleeves',category:'Genjutsu',rank:'D',cost:5,cooldown:2,basePower:0,accuracyBase:90,formula:'genjutsu',pose:'ninjutsu',tags:['Genjutsu','Visual','Disruption'],debuff:{label:'Damage Output Decrease',baseChance:40,options:{consumeOnAttack:true}},description:'A sight-based illusion with no direct damage. Resisted 40% base chance to reduce the next damaging technique by 15%, expiring within two target turns. Physical and chakra attacks are affected; misses and clone diversion spend the penalty. Repeat exposure improves resistance. Genjutsu Release removes it; Strength Recovery does not.'}),
@@ -158,11 +160,11 @@ export const TECHNIQUE_LIBRARY = {
   'Wrist Tap': action({id:'wrist-tap',label:'Wrist Tap',category:'Taijutsu',rank:'D',cost:0,cooldown:2,basePower:7,accuracyBase:94,tags:['Taijutsu','Melee','Control'],debuff:{label:'Damage Output Decrease',baseChance:35,options:{physicalOnly:true,consumeOnAttack:true}},description:'A light precision hit. A resisted 35% chance weakens the next physical attack by 15%, including a missed attack. Expires within two target turns. Does not weaken ninjutsu or drain chakra.'}),
   'Braced Thrust': action({id:'braced-thrust',label:'Braced Thrust',category:'Weapon Arts',rank:'D',cost:0,cooldown:2,basePower:9,accuracyBase:93,formula:'weapon',weaponSkill:'Staff',requiredEquipment:['Staff'],tags:['Weapon Arts','Staff','Melee'],description:'A staff strike with +15% damage while holding ordinary Guard. Commits that Guard even on a miss; chakra barriers and allied Protect are neither boosted nor spent. Requires a staff.'}),
   'Guard Break': action({
-    id: 'guard-break', label: 'Guard Break', category: 'Taijutsu', cost: 0, cooldown: 2,
+    id: 'guard-break', label: 'Guard Break', category: 'Taijutsu', cost: 0, cooldown: 3,
     basePower: 8, accuracyBase: 93, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
-    tags: ['Taijutsu', 'Unarmed', 'Control'],
+    tags: ['Taijutsu', 'Unarmed', 'Melee', 'Control'],
     
-    description: 'A compact combination that removes ordinary Guard on a landed hit before dealing damage.'
+    description: 'A light contact strike at 60% of its stat-scaled attack value. Bypasses and removes ordinary Guard only on an actual damaging hit. Allied Protect and chakra preparations still mitigate the hit and are spent normally. Misses, clone diversion and successful Substitution do not break Guard. No Defense Down.'
   }),
 
   'Chakra Focus': action({
@@ -492,3 +494,4 @@ export function buildEnemyCombatProfile(role, affinity = null) {
 }
 
 for(const [source,lessons] of Object.entries(STARTER_STUDIES)){if(TECHNIQUE_LIBRARY[source])TECHNIQUE_LIBRARY[source].description+=` Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: ${lessons.join(", ")}. 100 learning unlocks use, not mastery.`;}
+

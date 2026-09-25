@@ -101,8 +101,8 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
         for (const impact of beatImpacts(beat)) {
           const beat = impact;
           const target = actors[beat.targetId];
-          if(target&&beat.type==='support'&&['Crosswind Nudge','Prepared Draw','Firm Grip','Low Berm','Anchored Step'].includes(beat.action)){
-            const id=beat.action==='Low Berm'?'defense-up':beat.action==='Anchored Step'?'slow-ward':beat.action==='Firm Grip'?'damage-up':'accuracy-up';
+          if(target&&beat.type==='support'&&['Crosswind Nudge','Prepared Draw','Firm Grip','Low Berm','Anchored Step','Covering Retreat'].includes(beat.action)){
+            const id=['Low Berm','Covering Retreat'].includes(beat.action)?'defense-up':beat.action==='Anchored Step'?'slow-ward':beat.action==='Firm Grip'?'damage-up':'accuracy-up';
             const buff=after.combatants.find(a=>a.id===beat.targetId)?.conditions?.[id];
             if(buff)target.conditions={...target.conditions,[id]:{...buff}};
           }
@@ -144,3 +144,4 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
     actor: actor => frame?.actors[actor.id] || { ...actor, pose: restingPose(actor, battle?.winner) }
   };
 }
+
