@@ -72,3 +72,6 @@ docs/visual-review-v71/*.webp -filter -diff -merge -text
 public/images/title/*.webp -filter -diff -merge -text
 docs/visual-review-title-screen/*.webp -filter -diff -merge -text
 
+# Optimized v72/v73 evidence is stored as ordinary Git blobs, like earlier reviews.
+docs/visual-review-v72/*.webp -filter -diff -merge -text
+docs/visual-review-v73/*.webp -filter -diff -merge -text
