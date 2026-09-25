@@ -38,7 +38,7 @@ try {
  for(const [name,width,height] of [['desktop',1672,941],['tablet',768,1024],['phone',390,844],['small-phone',320,568],['landscape',844,390]]) {
   await page.setViewportSize({width,height});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow: '+name);
-  for(const b of await page.locator('.dv-overlook-navigation button').all()){const box=await b.boundingBox();assert.ok(box.width>=44&&box.height>=44,'Touch targets: '+name);}
+  for(const b of await page.locator('.dv-overlook-navigation button').all()){const box=await b.boundingBox();assert.ok(box.width>=44&&box.height>=44,'Touch targets: '+name);assert.ok(await b.evaluate(e=>e.scrollWidth<=e.clientWidth),'Navigation label fits: '+name);}
   await capture(name);
  }
  checks.push('original portraits and rear sprites decode','four live squad members','five responsive layouts and touch targets');
