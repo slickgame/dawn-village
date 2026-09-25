@@ -13,7 +13,7 @@ function clamp(value, min = 0, max = 9999) {
 }
 
 function weaponBalanceBonus(action) {
-  if (!action || action.formula !== 'weapon' || action._playtestWeaponBalanceV2) return 0;
+  if (!action || action.id === 'dust-marker' || action.formula !== 'weapon' || action._playtestWeaponBalanceV2) return 0;
 
   const tags = new Set(action.tags || []);
   const rankBonus = action.rank === 'D' ? 2 : 0;
@@ -27,6 +27,9 @@ function weaponBalanceBonus(action) {
 }
 
 function balanceAction(action) {
+  // Utility powder is not an equipped-weapon strike. Also repair a checkpoint
+  // decorated by the initial v72 preview without touching resources or order.
+  if (action?.id === 'dust-marker' && action.basePower !== 0) return {...action,basePower:0,description:action.description.split(' Playtest balance:')[0]};
   const bonus = weaponBalanceBonus(action);
   if (!bonus) return action;
   return {

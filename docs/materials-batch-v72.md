@@ -16,7 +16,7 @@ Paper's prop is paid when a delayed cast starts and the payment is stored in the
 
 Dust Marker fills a material-funded, target-bound projectile role. Call the Opening still requires the caller's own Analyze and supports another ally's damaging technique; Crosswind Nudge remains Wind-affinity ally preparation. None stacks accuracy above the existing +10 family. Dust Marker is a utility throw, so its mark applies on a landed dry hit rather than rolling a second resistance check. Rain remains deferred because combat has no weather state; the catalogue's rain proposal is not claimed as implemented.
 
-[Controlled comparison](balance-review-v72/comparison.json): at matched stats 35/50/80, Kunai Throw accuracy is 91/92/94%, then 99% with a mark; combining all applicable preparations still gives 99%. Dust alone leaves contact and ninjutsu accuracy unchanged. Bitterleaf deals 3/4/6 damage versus Kunai Throw's 17/21/29 in these fixed resolver examples, while retaining 35% Poison. These twelve examples do not establish encounter frequency or whole-game balance.
+[Controlled comparison](balance-review-v72/comparison.json): at matched stats 35/50/80, Kunai Throw accuracy is 91/92/94%, then 99% with a mark; combining all applicable preparations still gives 99%. Dust alone leaves contact and ninjutsu accuracy unchanged. Bitterleaf deals 5/6/8 damage versus Kunai Throw's 24/28/36 in these fixed resolver examples, while retaining 35% Poison. These twelve examples do not establish encounter frequency or whole-game balance.
 
 ## Learning and preparation
 
@@ -28,7 +28,9 @@ The existing Field Service → Rewards page contains a compact Field materials s
 
 ## Validation
 
-All 287 canonical gameplay tests pass locally, including fifteen new material, targeting, accuracy, counter, payment, delayed-cast, reload, packing and learning checks. The twelve controlled production comparisons pass. Local production build is blocked by missing original-art files in the scratch checkout; the complete GitHub LFS checkout is authoritative for the build and visual review.
+The initial v72 browser run 36137547310 failed because the public game weapon-balance decorator added damage to Dust Marker. The correction excludes the utility from that bonus and repairs already-decorated Dust command metadata while keeping resources, order and cooldown counters. A public-pipeline regression now checks zero damage, and controlled comparisons include production weapon/Jōnin adjustments. The failed run is not a full pass.
+
+All 288 canonical gameplay tests pass locally, including sixteen new material, targeting, accuracy, counter, payment, delayed-cast, reload, packing and learning checks. The twelve controlled production comparisons pass. Local production build is blocked by missing original-art files in the scratch checkout; the complete GitHub LFS checkout is authoritative for the build and visual review.
 
 Full remote workflow, original-art checks, production build, mission/supply comparisons and the thirteen new desktop/tablet/phone images plus confirmation/reload and workshop checks are pending. Do not claim a full pass until the entire workflow finishes and images are inspected.
 

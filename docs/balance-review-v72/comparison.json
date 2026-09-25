@@ -26,8 +26,8 @@
     {
       "stat": 35,
       "action": "bitterleaf-flick",
-      "damage": 3,
-      "kunaiDamage": 17,
+      "damage": 5,
+      "kunaiDamage": 24,
       "poisonChance": 35,
       "packetSpent": 1
     },
@@ -55,8 +55,8 @@
     {
       "stat": 50,
       "action": "bitterleaf-flick",
-      "damage": 4,
-      "kunaiDamage": 21,
+      "damage": 6,
+      "kunaiDamage": 28,
       "poisonChance": 35,
       "packetSpent": 1
     },
@@ -84,8 +84,8 @@
     {
       "stat": 80,
       "action": "bitterleaf-flick",
-      "damage": 6,
-      "kunaiDamage": 29,
+      "damage": 8,
+      "kunaiDamage": 36,
       "poisonChance": 35,
       "packetSpent": 1
     }

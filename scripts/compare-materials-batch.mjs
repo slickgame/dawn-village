@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {applyPlaytestCombatFixes} from '../src/combat.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as base from '../src/combatBase.js';
@@ -28,7 +29,7 @@ import {studyHerbalIrritant} from '../src/naoHerbLearning.js';
 function village(){return {day:1,ryo:200,jonin:{name:'Sensei',specialty:'Medical',knownTechniques:['Dust Marker','Paper Skitter']},squad:[{id:'student',name:'Learner',hidden:{attributes:{Control:50},specialtyAptitudes:{'Medical Arts':60}},visible:{techniques:['Straight Punch']},development:{fatigue:0}}],missionContacts:{nao:{helped:true,lastOutcome:'give',encounterRetired:true}},missions:{history:[{engine:'herb-v28',actualRank:'C',finalized:true,resolution:'give',leaves:4,actors:[{id:'student',hp:20},{id:'player-jonin',hp:100}]}]}};}
 
 const comparisons=[];
-for(const stat of [35,50,80]){const plain=fixture();for(const a of plain.combatants){a.stats=Object.fromEntries(Object.keys(a.stats).map(k=>[k,stat]));a.disciplines=Object.fromEntries(Object.keys(a.disciplines).map(k=>[k,stat]));a.tool=stat;}const mark=reload(plain);mark.combatants[2]=applyCondition(target(mark),'dust-mark','physical',{callerSide:'ally'});const stacked=reload(mark);stacked.combatants[0]=applyCondition(actor(stacked),'accuracy-up','support');stacked.combatants[2]=applyCondition(target(stacked),'called-opening','teamwork',{callerId:'partner',callerSide:'ally'});
+for(const stat of [35,50,80]){const plain=applyPlaytestCombatFixes(fixture());for(const a of plain.combatants){a.stats=Object.fromEntries(Object.keys(a.stats).map(k=>[k,stat]));a.disciplines=Object.fromEntries(Object.keys(a.disciplines).map(k=>[k,stat]));a.tool=stat;}const mark=reload(plain);mark.combatants[2]=applyCondition(target(mark),'dust-mark','physical',{callerSide:'ally'});const stacked=reload(mark);stacked.combatants[0]=applyCondition(actor(stacked),'accuracy-up','support');stacked.combatants[2]=applyCondition(target(stacked),'called-opening','teamwork',{callerId:'partner',callerSide:'ally'});
  for(const action of ['kunai-throw','straight-punch','static-pulse']){const baseline=preview(plain,action),marked=preview(mark,action),combined=preview(stacked,action);comparisons.push({stat,action,baselineHit:baseline.hitChance,markedHit:marked.hitChance,combinedHit:combined.hitChance});if(action==='kunai-throw')assert.equal(marked.hitChance,combined.hitChance);else assert.equal(marked.hitChance,baseline.hitChance);}
  const bitter=fixed(()=>base.playerAct(plain,'bitterleaf-flick','target')),kunai=fixed(()=>base.playerAct(plain,'kunai-throw','target'));comparisons.push({stat,action:'bitterleaf-flick',damage:1000-target(bitter).hp,kunaiDamage:1000-target(kunai).hp,poisonChance:preview(plain,'bitterleaf-flick').debuffChance,packetSpent:plain.inventory['bitterleaf-packet']-bitter.inventory['bitterleaf-packet']});
 }

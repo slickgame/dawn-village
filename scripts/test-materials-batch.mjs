@@ -90,3 +90,9 @@ test('Paper cast commits its prop once, persists that payment, and finishes even
 test('a failed or invalidated paid Paper cast does not refund or double-charge its prop',()=>fixed(()=>{
  for(const failure of ['execution','sight']){const s=fixture();actor(s).jonin={...actor(s).jonin,handSignSpeed:20};s.inventory['paper-prop']=1;s.order=[actor(s).id,'partner',actor(s).id];let started=reload(timeline.playerAct(s,'paper-skitter','target'));if(failure==='execution')actor(started).casting.proficiencyFailureApplied=true;else target(started).sightAvailable=false;const out=timeline.playerAct(started,'guard','partner');assert.equal(out.inventory['paper-prop'],0);assert.ok(!actor(out).casting);assert.ok(!hasCondition(target(out),'accuracy-down'));}
 }));
+
+import * as production from '../src/combat.js';
+test('the public game pipeline keeps Dust and Paper at zero damage, including cached Dust weapon bonuses',()=>fixed(()=>{
+ for(const id of ['dust-marker','paper-skitter']){const s=fixture(),prepared=production.applyPlaytestCombatFixes(s);assert.equal(production.getActionPreview(prepared,actor(prepared).id,id,'target').maxDamage,0);const out=production.playerAct(prepared,id,'target');assert.equal(target(out).hp,target(prepared).hp);}
+ const s=fixture();actor(s).actions=actor(s).actions.map(a=>a.id==='dust-marker'?{...a,basePower:9,_playtestWeaponBalanceV2:true,_joninEarlyBalanceV1:true,description:a.description+' Playtest balance: stale bonus.'}:a);actor(s).cooldowns={'dust-marker':1};const corrected=production.applyPlaytestCombatFixes(s);assert.equal(actor(corrected).actions.find(a=>a.id==='dust-marker').basePower,0);assert.deepEqual(actor(corrected).cooldowns,actor(s).cooldowns);assert.deepEqual(corrected.inventory,s.inventory);assert.deepEqual(corrected.order,s.order);
+}));
