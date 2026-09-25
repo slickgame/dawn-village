@@ -1,5 +1,7 @@
 # Rookie technique reference catalogue
 
+Latest implementation: [Disruption batch v71](disruption-batch-v71.md). Offset Throw and Static Clasp are implemented as revisions of existing Kunai Feint and Static Touch, keeping names/knowledge. Swaying Floor is implemented. Rows 9, 32 and 36 below reflect shipped rules; unmarked rows remain proposals.
+
 Latest implementation: [Accuracy and teamwork batch v70](accuracy-team-batch-v70.md). Clearing Gust, Quiet Footfall and Call the Opening are implemented. Rows 23, 29 and 46 reflect the shipped scope below. The original v69 cancellation is recovered by a separate fully passing workflow; see the v70 evidence.
 
 Latest implementation: [Contact and cover batch v69](contact-cover-batch-v69.md). Low Feint, Covering Retreat and revised existing Guard Break are implemented. The linked v69 rules supersede proposal rows 4, 7 and 8. No duplicate Compact Guard Break command.
@@ -88,7 +90,7 @@ All contact moves face normal accuracy/defense and any contact counter. They can
 
 | # / move | Reference principle | Chakra / CD | Proposed effect and counter | Learning / disposition |
 | --- | --- | --- | --- | --- |
-| 9. Offset Throw | R: Tenten's tool expertise; K: props | 0 / 2 | One kunai, light hit, 35% Defense Down for one target turn. | Revise Kunai Feint before adding a competing move. |
+| 9. Offset Throw / Kunai Feint | R: tool expertise; K: props | 0 / 2 | Implemented v71 as revised Kunai Feint: one kunai, half attack value, 35% physical Defense Down for one target turn. No new Off-Balance. Guard Recovery cures; misses/diversion spend ammunition. | Existing Kunai Feint learning and equipment; keep knowledge/name/ID. No Offset Throw duplicate. [Batch rules](disruption-batch-v71.md). |
 | 10. Pinning Pair / Double Needle | R: projectile specialization | 0 / 2 | Implemented as Double Needle in v67: two senbon, half-strength attack value, one resisted 60% base Slow roll. Revised from 40% to distinguish it from existing Senbon Pin. | Four Senbon Pin milestones and equipped senbon kit; Genin familiarity 55. [Batch review](weapon-team-batch-v67.md). |
 | 11. Split-Angle Toss | R, C: covering more than one threat | 0 / 3 | Two shuriken, choose up to two enemies; 45% standard projectile damage each, separate hit rolls, no status. | Shuriken Fan redesign; requires real multi-target preview/resolver. |
 | 12. Hilt Check | T: scabbard/weapon versatility | 0 / 2 | Sword equipped, setup hit, 35% Off-Balance. Lower damage than Basic Slash. | Sword sparring; first new candidate. |
@@ -123,7 +125,7 @@ These are novel beginner applications. Source F supports deliberate elemental st
 | 29. Clearing Gust (Wind) | K: remove an obstacle | 4 / 2 | Implemented v70: clear explicitly smoke/dust-tagged Accuracy Down from one conscious ally, including self. Soot Wisp carries the smoke tag; illusions, injury, irritation, lightning and untagged causes remain. | Four Focused Gust milestones after Fan the Embers and Crosswind Nudge; Wind affinity. [Rules](accuracy-team-batch-v70.md). |
 | 30. Gravel Rise (Earth) | H: scaled terrain disruption | 5 / 2 | Setup hit; 40% Off-Balance against grounded target. No burial or stone spike impalement. | Earthen Brace branch; first new candidate. |
 | 31. Low Berm (Earth) | H: constrained terrain cover | 5 / 3 | Implemented v68: one ally takes 15% less damage from the next ranged non-area projectile technique hit within two turns; contact/area bypass. Shares Defense Up. | Four Gravel Rise milestones; Earth affinity. [Batch review](defense-illusion-batch-v68.md). |
-| 32. Static Clasp (Lightning) | Original restrained contact disruption | 6 / 3 | Contact setup hit; 30% Paralysis for four target turns under shared lock protection. No guaranteed stun. | Static Touch refinement; avoid adding duplicate. |
+| 32. Static Clasp / Static Touch (Lightning) | Original restrained contact disruption | 6 / 3 | Implemented v71 as revised Static Touch: quarter attack value, resisted 30% base Paralysis for four target turns. Contact only; shared lock protection, no consecutive skips. Wet changes damage, not status odds. Nerve Release cures. | Existing Static Touch knowledge/learning/affinity. No Static Clasp duplicate. [Batch rules](disruption-batch-v71.md). |
 | 33. Spark Flinch (Lightning) | Original ranged interference | 5 / 2 | Implemented v66: restrained hit, 35% base resisted next-attack Accuracy Down. Wet changes damage, not status odds. | Static Pulse study; Lightning affinity. [Batch review](support-move-batch-v66.md). |
 
 ### Genjutsu (7)
@@ -134,7 +136,7 @@ Reference R supplies the plant-illusion family; K supplies sensory pattern-readi
 | --- | --- | --- | --- | --- |
 | 34. Misplaced Footfall | K: misleading sensory timing | 4 / 2 | Sound cue; zero damage, 40% Accuracy Down on next attack. | False Sound redesign; audible target only. |
 | 35. False Reach | R, Y: localized perception change | 5 / 2 | Sight; zero damage, 35% Defense Down for one target turn. Enemy misjudges distance. | Distracting Image redesign; preserves ally follow-up role. |
-| 36. Swaying Floor | R, H: false terrain | 5 / 3 | Sight; zero damage, 35% illusion-sourced Off-Balance. Can interrupt casting through existing rules. | Basic Genjutsu lesson; medical balance cure cannot dispel it. |
+| 36. Swaying Floor | R, H: false terrain | 5 / 3 | Implemented v71: sight, zero damage, resisted 35% illusion Off-Balance for one target turn. May interrupt pending casting through a separate resistance check. Exposure resists; Genjutsu Release cures, medical/Footing do not. | Four Minor Veil milestones after Genjutsu Release; existing instruction. No terrain change or guaranteed skipped action. [Batch rules](disruption-batch-v71.md). |
 | 37. Heavy Sleeves | R: constrained illusory restraint | 5 / 2 | Implemented v68: sight-based zero-damage illusion, 40% base resisted chance of −15% next damaging technique output within two turns. Release counters. | Four Distracting Image milestones after Minor Veil. [Batch review](defense-illusion-batch-v68.md). |
 | 38. Borrowed Shadow | R: hiding in perception | 5 / 3 | Minor Veil refinement: one opponent's next attack against user suffers Accuracy Down. | Existing Minor Veil; no global untargetability. |
 | 39. Wrong Cue | K: readable action patterns | 6 / 3 | Hearing; zero damage, 30% illusion Off-Balance, chiefly to threaten a pending cast. No second “Shaken” status. | False Sound follow-on; compare overlap with 36 before adding. |
