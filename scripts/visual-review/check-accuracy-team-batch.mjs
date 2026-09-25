@@ -32,7 +32,7 @@ try{
   if(move.id==='call-the-opening'){
    await p.getByRole('button',{name:move.tab,exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:move.label}).click();await p.locator(`.m3-fighter[data-actor-id="${target.id}"]`).click();
    assert.ok(!await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled(),'Call requires current-battle Analyze');
-   await p.getByRole('button',{name:'Tactics',exact:true}).click();await p.getByRole('button',{name:'Analyze',exact:true}).click();if(!await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled())await p.locator(`.m3-fighter[data-actor-id="${target.id}"]`).click();await p.getByRole('button',{name:'Confirm Action',exact:true}).click();
+   await p.getByRole('button',{name:'Tactics',exact:true}).click();await p.locator('.m31-action-list button').filter({hasText:'Analyze'}).click();if(!await p.getByRole('button',{name:'Confirm Action',exact:true}).isEnabled())await p.locator(`.m3-fighter[data-actor-id="${target.id}"]`).click();await p.getByRole('button',{name:'Confirm Action',exact:true}).click();
    await p.waitForFunction(({id,enemy})=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(a=>a.id===enemy).analyzedBy?.includes(id),{id:actor.id,enemy:target.id});
    await p.getByRole('button',{name:'Fight',exact:true}).click();
   }
