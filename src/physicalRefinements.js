@@ -19,6 +19,7 @@ export const pursuitAccuracy=(actor,target,action)=>action?.id==='driving-strike
 export const hasOrdinaryGuard=actor=>!!actor?.guarding&&(!actor.guardSource||actor.guardSource==='guard');
 export const bracedMultiplier=(actor,action)=>action?.id==='braced-thrust'&&hasOrdinaryGuard(actor)?1.15:1;
 export function physicalInteraction(actor,target,action){
+ if(action.id==='kunai-feint')return 'Spends 1 kunai on commitment. Defense Down: 1 turn. Guard Recovery cures.';
  if(action.id==='low-feint')return 'Defense Down: 1 turn. Guard Recovery cures. No balance opening or stacked bonus.';
  if(action.id==='covering-retreat')return 'Other ally until their turn. Contact physical only. Shares Defense Up; no stacking.';
  if(action.id==='guard-break')return hasOrdinaryGuard(target)?'Breaks ordinary Guard on a hit. Misses and Substitution preserve it.':'Light hit. Protect and chakra defenses still reduce damage.';

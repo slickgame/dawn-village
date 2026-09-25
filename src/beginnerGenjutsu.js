@@ -1,7 +1,7 @@
 import {disguisePenalty} from './transformation.js';
 import {hasCondition,removeCondition,isOffensiveAction} from './combatConditions.js';
 import {isAreaAttack} from './academyDefenses.js';
-export const BEGINNER_ILLUSIONS=new Set(['false-sound','distracting-image','minor-veil','heavy-sleeves']);
+export const BEGINNER_ILLUSIONS=new Set(['false-sound','distracting-image','minor-veil','heavy-sleeves','swaying-floor']);
 export const isBeginnerIllusion=action=>BEGINNER_ILLUSIONS.has(action?.id);
 export const exposurePenalty=(target,action)=>isBeginnerIllusion(action)?Math.min(3,Math.max(0,Number(target?.illusionExposure?.[action.id]||0)))*10:0;
 export function recordIllusionExposure(target,action){

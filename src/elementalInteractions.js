@@ -11,6 +11,8 @@ export function elementalTargetReason(target,action){
 export function elementalInteraction(target,action){
  if(action.id==='anchored-step')return 'Spends your turn. Blocks one physical Slow through next turn; no Ice, injury or illusion cure.';
  if(action.id==='low-berm')return 'One projectile hit within 2 ally turns. Contact/area bypass. Shares Defense Up; no stacking.';
+ if(action.id==='swaying-floor')return 'Illusion, 1 turn. May interrupt casts. Release cures; medical cannot. Exposure resists.';
+ if(action.id==='static-touch')return 'Contact only. Paralysis: 4 turns, no consecutive skips. Nerve Release cures.';
  if(action.id==='heavy-sleeves')return 'Next damaging move, 2 turns. Release cures; medical cannot. Exposure resists.';
  if(action.id==='soot-wisp')return hasCondition(target,'wet')?'Wet blocks the penalty and is consumed. No damage or Burn.':'Next attack within 2 turns. Clear Sight cures; Release cannot. No damage or Burn.';
  if(action.id==='spark-flinch')return 'Next attack within 2 turns. Wet: damage +20%, same status odds. Clear Sight cures.';

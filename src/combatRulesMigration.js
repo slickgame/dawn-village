@@ -15,7 +15,7 @@ function upgradeLegacyCombatRules(battle) {
   });
   const known=actor.sourceStudent?.visible?.techniques||actor.jonin?.knownTechniques||[];
   if(known.includes('Transformation')&&!actions.some(a=>a.id==='transformation'))actions.push(decorateActionWithProficiency(actor,{...TECHNIQUE_LIBRARY.Transformation}));
-  const casting=actor.casting&&!actor.casting.rolledAction&&['false-sound','distracting-image','minor-veil'].includes(actor.casting.actionId)?{...actor.casting,rolledAction:{...actor.actions.find(a=>a.id===actor.casting.actionId)}}:actor.casting;
+  const casting=actor.casting&&!actor.casting.rolledAction&&['false-sound','distracting-image','minor-veil','static-touch'].includes(actor.casting.actionId)?{...actor.casting,rolledAction:{...actor.actions.find(a=>a.id===actor.casting.actionId)}}:actor.casting;
   return {...actor,actions,...(casting?{casting}:{})};
  });
  let gauge=battle.gauge;
@@ -30,7 +30,7 @@ function upgradeLegacyCombatRules(battle) {
 
 // Refresh the revised existing command in checkpoints already upgraded to v53.
 // Keep active cooldown counters, pending casts and every battle resource intact.
-export function upgradeCombatRules(battle){
+function refreshGuardBreak(battle){
  const next=upgradeLegacyCombatRules(battle);if(!next)return next;
  const current=TECHNIQUE_LIBRARY['Guard Break'];let changed=false;
  const combatants=next.combatants.map(actor=>{
@@ -39,4 +39,28 @@ export function upgradeCombatRules(battle){
    changed=true;actorChanged=true;return {...action,cost:0,cooldown:current.cooldown,tags:[...current.tags],description:current.description};
   });return actorChanged?{...actor,actions}:actor;
  });return changed?{...next,combatants}:next;
+}
+
+
+// Refresh only revised command metadata. Existing knowledge and battle state stay
+// in place; a paid cast keeps its original action snapshot, costs and timing.
+export function upgradeCombatRules(battle){
+ const next=refreshGuardBreak(battle);if(!next)return next;
+ const revised=new Map(['Kunai Feint','Static Touch'].map(label=>{const a=TECHNIQUE_LIBRARY[label];return [a.id,a];}));
+ let changed=false;
+ const combatants=next.combatants.map(actor=>{
+  let actorChanged=false;
+  const actions=actor.actions.map(action=>{
+   const current=revised.get(action.id);
+   if(!current||action.damageScale===current.damageScale&&action.cooldown===current.cooldown&&action.description===current.description&&JSON.stringify(action.debuff)===JSON.stringify(current.debuff))return action;
+   actorChanged=true;
+   const updated={...action,cost:current.cost,originalCost:current.cost,cooldown:current.cooldown,damageScale:current.damageScale,debuff:current.debuff,description:current.description,tags:[...current.tags]};
+   return actor.side==='ally'?decorateActionWithProficiency(actor,updated):updated;
+  });
+  if(!actorChanged)return actor;
+  changed=true;
+  const cast=actor.casting,oldAction=cast&&!cast.rolledAction&&revised.has(cast.actionId)&&actor.actions.find(a=>a.id===cast.actionId);
+  return {...actor,actions,...(oldAction?{casting:{...cast,rolledAction:{...oldAction}}}:{})};
+ });
+ return changed?{...next,combatants}:next;
 }

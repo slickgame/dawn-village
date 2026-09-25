@@ -22,7 +22,7 @@ export const STARTER_STUDIES={
  'Ember Shot':['Cinder Flick','Soot Wisp'],'Spark Needle':['Static Pulse'],'Static Touch':['Static Pulse'],
  'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers','Crosswind Nudge','Clearing Gust'],
  'False Sound':['Drowsy Whisper','Distracting Image'],
- 'Distracting Image':['Minor Veil','Heavy Sleeves'],'Minor Veil':['Genjutsu Release'],
+ 'Distracting Image':['Minor Veil','Heavy Sleeves'],'Minor Veil':['Genjutsu Release','Swaying Floor'],
  'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']
 };
 export const STARTER_NEW_LESSONS=[...new Set(Object.values(STARTER_STUDIES).flat())];

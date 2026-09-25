@@ -57,7 +57,8 @@ const action = ({
   buff = null,
   material = null,
   area = false,
-  maxTargets = 1
+  maxTargets = 1,
+  damageScale = null
 }) => ({
   id,
   label,
@@ -85,7 +86,8 @@ const action = ({
   buff,
   material,
   area,
-  maxTargets
+  maxTargets,
+  ...(damageScale == null ? {} : {damageScale})
 });
 
 export const TECHNIQUE_LIBRARY = {
@@ -97,6 +99,7 @@ export const TECHNIQUE_LIBRARY = {
   'Covering Retreat': action({id:'covering-retreat',label:'Covering Retreat',category:'Taijutsu',rank:'D',cost:0,cooldown:3,targetType:'ally',formula:'support',pose:'guard',effect:'buff',buff:{id:'defense-up',contactOnly:true,turns:1},description:'Spend your action to cover another conscious ally until the start of their next turn. Reduce direct contact physical technique damage by 15%. Projectiles, ninjutsu, area damage, Burn and Poison bypass it. Shares Defense Up; preserves broader Chakra Padding. No healing, damage, Guard preparation or extra turn.'}),
   'Anchored Step': action({id:'anchored-step',label:'Anchored Step',category:'Ninjutsu',rank:'D',cost:4,cooldown:2,targetType:'self',formula:'support',pose:'ninjutsu',effect:'buff',buff:{id:'slow-ward',turns:1},description:'Spend your action to clear ordinary physical Off-Balance and block one successful physical Slow application through the end of your next own turn. Can prepare while balanced. Does not cure existing Slow, injuries or illusions, block damage, or resist chakra Slow, Chill or Freeze. No extra action.'}),
   'Low Berm': action({id:'low-berm',label:'Low Berm',category:'Ninjutsu',rank:'D',element:'Earth',cost:5,cooldown:3,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'buff',buff:{id:'defense-up',projectileOnly:true,turns:2},description:'Protect one conscious ally from the next damaging ranged projectile hit: 15% less damage, then cover is spent. Expires after two recipient turns. Contact and area attacks bypass it. Shares Defense Up with Chakra Padding; no stacking or elemental armor. Misses, clones and successful Substitution preserve cover.'}),
+  'Swaying Floor': action({id:'swaying-floor',label:'Swaying Floor',category:'Genjutsu',rank:'D',cost:5,cooldown:3,basePower:0,accuracyBase:90,formula:'genjutsu',pose:'ninjutsu',tags:['Genjutsu','Visual','Disruption'],debuff:{label:'Off-Balance',baseChance:35},description:'A sight-based false-floor illusion with no direct damage. Resisted 35% base chance of illusion-sourced Off-Balance for one target turn. A successful application can interrupt a pending cast through the existing resistance check; interruption is not guaranteed. Repeat exposure improves resistance. Genjutsu Release counters it; physical recovery and Footing do not. No real terrain change or forced skipped turn.'}),
   'Heavy Sleeves': action({id:'heavy-sleeves',label:'Heavy Sleeves',category:'Genjutsu',rank:'D',cost:5,cooldown:2,basePower:0,accuracyBase:90,formula:'genjutsu',pose:'ninjutsu',tags:['Genjutsu','Visual','Disruption'],debuff:{label:'Damage Output Decrease',baseChance:40,options:{consumeOnAttack:true}},description:'A sight-based illusion with no direct damage. Resisted 40% base chance to reduce the next damaging technique by 15%, expiring within two target turns. Physical and chakra attacks are affected; misses and clone diversion spend the penalty. Repeat exposure improves resistance. Genjutsu Release removes it; Strength Recovery does not.'}),
   'Prepared Draw': action({id:'prepared-draw',label:'Prepared Draw',category:'Weapon Arts',rank:'D',cost:0,cooldown:3,targetType:'self',formula:'support',pose:'guard',effect:'buff',weaponSkill:'Blade',requiredEquipment:['Sword'],tags:['Kenjutsu','Sword'],buff:{id:'accuracy-up',swordOnly:true,turns:2},description:'Prepare the next damaging sword command: +10 accuracy points before the cap, within two own turns. No extra strike. Misses or clone diversion consume it. Shares Accuracy Up with Steady Aim; no stacking. Requires an equipped sword.'}),
   'Double Needle': action({id:'double-needle',label:'Double Needle',category:'Weapon Arts',rank:'D',cost:0,cooldown:2,basePower:6,accuracyBase:96,formula:'weapon',pose:'ranged',weaponSkill:'Senbon',requiredEquipment:['Senbon'],tags:['Bukijutsu','Senbon','Ranged','Precision','Control'],debuff:{label:'Slow',baseChance:60},description:'Commit two carried senbon in one attack sequence. Half-strength setup damage and one resisted 60% base Slow chance for two target turns. One hit roll and one status roll, not two. Both needles are spent on a miss, clone diversion or Substitution.'}),
@@ -137,7 +140,7 @@ export const TECHNIQUE_LIBRARY = {
   'Burn Treatment': action({id:'burn-treatment',label:'Burn Treatment',category:'Medical',rank:'D',cost:5,cooldown:1,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'cure',cure:'burn',description:'Remove the matching physical condition from one conscious ally. No HP healing; cannot remove Genjutsu.'}),
   'Water Jet': action({id:'water-jet',label:'Water Jet',category:'Ninjutsu',element:'Water',rank:'D',cost:8,basePower:9,accuracyBase:96,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Water Release','Ranged','Precision'],description:'A narrow, reliable stream of water against one enemy. No knockback or area damage.'}),
   'Focused Gust': action({id:'focused-gust',label:'Focused Gust',category:'Ninjutsu',element:'Wind',rank:'D',cost:8,basePower:8,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Wind Release','Ranged'],debuff:{label:'Off-Balance',baseChance:25},description:'A compact gust deals light damage with a chance to upset one enemy’s footing.'}),
-  'Static Touch': action({id:'static-touch',label:'Static Touch',category:'Ninjutsu',element:'Lightning',rank:'D',cost:7,basePower:7,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Lightning Release','Melee'],debuff:{label:'Paralysis',baseChance:35},description:'A brief contact discharge deals light damage and may cause four target turns of Paralysis. It cannot force consecutive lost actions.'}),
+  'Static Touch': action({id:'static-touch',label:'Static Touch',category:'Ninjutsu',element:'Lightning',rank:'D',cost:6,cooldown:3,basePower:7,damageScale:.25,accuracyBase:94,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Lightning Release','Melee'],debuff:{label:'Paralysis',baseChance:30},description:'A restrained contact discharge at one-quarter attack value, including stat scaling. Resisted 30% base chance of Paralysis for four target turns; each eligible action has a 25% skip roll, never consecutive skips. Contact reach is required. Wet boosts damage, not status odds. Nerve Release cures it.'}),
   'Earthen Brace': action({id:'earthen-brace',label:'Earthen Brace',category:'Ninjutsu',element:'Earth',rank:'D',cost:6,targetType:'self',formula:'support',pose:'ninjutsu',effect:'veil',tags:['Ninjutsu','Earth Release','Defensive'],description:'Brace behind a low earth ridge, reducing the next clean hit. Does not restore chakra.'}),
   'Healing Palm': action({id:'healing-palm',label:'Healing Palm',category:'Medical',rank:'D',cost:10,basePower:20,targetType:'ally',formula:'support',pose:'ninjutsu',effect:'heal',tags:['Medical','Healing'],description:'Restore up to 20 HP to one conscious ally. Cannot revive, remove lasting injuries, or restore chakra.'}),
   'Mutant Cat Form: Swipe': action({id:'mutant-form-swipe',label:'Mutant Cat Form: Swipe',category:'Ninjutsu',cost:18,basePower:24,accuracyBase:88,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],description:'Briefly assume a giant cat form and deliver a diagonal claw strike, then revert. A learned imitation, not a permanent mutation.'}),
@@ -326,11 +329,11 @@ export const TECHNIQUE_LIBRARY = {
     description: 'A basic staff strike enabled by an equipped combat staff.'
   }),
   'Kunai Feint': action({
-    id: 'kunai-feint', label: 'Kunai Feint', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    id: 'kunai-feint', label: 'Kunai Feint', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0, cooldown: 2, damageScale: .5,
     basePower: 9, accuracyBase: 94, formula: 'weapon', pose: 'ranged', rank: 'D', weaponSkill: 'Kunai',
     tags: ['Bukijutsu', 'Kunai', 'Ranged', 'Feint', 'Control'], requiredEquipment: ['Kunai'],
-    debuff: { label: 'Off-Balance', baseChance: 42 },
-    description: 'Sell one throwing line, then release on another angle. A learned kunai technique that trades raw force for disruption.'
+    debuff: { label: 'Defense Down', baseChance: 35, options: {turns:1} },
+    description: 'Spend one kunai, including on a miss, for a half-strength throwing attack including stat scaling. A 35% base chance lowers Defense by 15% for one target turn. No Off-Balance or extra opening bonus. Guard Recovery cures the physical penalty.'
   }),
   'Shuriken Fan': action({
     id: 'shuriken-fan', label: 'Shuriken Fan', area: true, maxTargets: 2, category: 'Weapon Arts', type: 'Bukijutsu', cost: 0, cooldown: 2,
