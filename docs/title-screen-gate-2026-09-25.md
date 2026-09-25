@@ -29,7 +29,7 @@ Generation prompts: remove only the title/menu/gold highlight from the approved 
 - Native buttons support mouse/touch, Tab, Enter/Space and arrow/Home/End navigation. Native modal dialogs contain focus and support Escape, with focus returned to the invoking control.
 - Desktop keeps the approved left-menu composition. Portrait screens place the scene above a readable navy menu. Short portrait and landscape layouts retain usable touch targets.
 
-No campaign/checkpoint persistence functions are replaced. Existing pending combat remains available through the hub resume action. No other UI, techniques, inventory, growth caps or approved art are changed.
+Hub entry now refreshes checkpoint availability against the current campaign identity so a completed new assignment cannot retain a stale Resume battle button from the previous campaign. No campaign/checkpoint persistence functions are replaced. Existing pending combat remains available through the hub resume action. No other UI, techniques, inventory, growth caps or approved art are changed.
 
 ## Validation
 

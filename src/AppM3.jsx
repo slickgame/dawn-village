@@ -130,6 +130,13 @@ export default function AppM3() {
   const [bondsRun, setBondsRun] = useState(null);
   const [devOpen, setDevOpen] = useState(false);
 
+  const handleHubScreenChange = useCallback(screen => {
+    setHubScreen(screen);
+    // A newly completed assignment has a different checkpoint identity. Refresh
+    // when entering its hub so a previous campaign's Resume button cannot linger.
+    if (screen === 'squad') setResumeStatus(initialResumeStatus());
+  }, []);
+
   const openCombat = () => {
     const savedRun = loadSavedRun();
     const checkpoint = savedRun ? loadCombatCheckpoint(savedRun) : null;
@@ -294,7 +301,7 @@ export default function AppM3() {
 
   return (
     <>
-      <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={setHubScreen}
+      <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
         onTraining={openTraining} onCombat={openCombat} onDevelopment={openDevelopment}
         onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, travel: () => setTravelRun(loadSavedRun()) }}/>
 

@@ -82,6 +82,11 @@ try {
   await page.getByRole('heading',{name:'Squad Assignment Approved',exact:true}).waitFor();
   const replacement=JSON.parse((await raw())[0]);assert.notEqual(replacement.run.seed,run.seed);assert.equal(replacement.screen,'reveal');
   assert.equal((await raw())[1],checkpoint,'Title flow never deletes or rewrites combat data');
+  await page.getByRole('button',{name:'Meet Next Student',exact:true}).click();
+  await page.getByRole('button',{name:'Meet Next Student',exact:true}).click();
+  await page.getByRole('button',{name:'Accept Assignment',exact:true}).click();
+  await page.getByText('COMMAND MENU',{exact:true}).waitFor();
+  assert.equal(await page.locator('.m4-resume-battle').count(),0,'New campaign never offers a stale previous-campaign battle');
   assert.deepEqual(errors,[]);assert.deepEqual(failedResources,[]);
   fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,checks:['five responsive layouts','original art loads','disabled no-save actions','hover and arrow/Home/End navigation','native modal focus and Escape','persistent appearance controls','current campaign preview','Continue and Load Game reach real hub','pending combat resume remains available','unchanged saved campaign and checkpoint','cancel and return from creation preserve save','replacement only after completing new assignment'],errors,failedResources},null,2)+'\n');
   console.log('Title screen, real campaign navigation, responsive layouts and save preservation passed.');
