@@ -17,5 +17,7 @@ export function accuracyPenalty(actor,target,action){
 export function consumeVeilAttempt(actor,target,action){return targetedVeilApplies(actor,target,action)?removeCondition(actor,'veiled-target'):actor;}
 export function illusionOptions(actor,action){return {...action.debuff?.options,strength:Number(actor.stats?.Control||50)+Number(actor.disciplines?.Genjutsu||0)*.3,...(action.id==='minor-veil'?{casterId:actor.id,casterName:actor.name}:{})};}
 export function illusionRead(target,action,chance){
+ const role={'false-sound':'Hearing; aim −15, 2 turns.','distracting-image':'Sight; next physical hit, 1 turn.','minor-veil':'Sight; caster only, 2 turns.'}[action.id];
+ if(role)return `${role} After delivery: ${chance}%. Exposure −${exposurePenalty(target,action)}. Release cures.`;
  return `No direct damage. ${chance}% effect chance after a successful delivery, resisted by Resolve and Perception. Repeat exposure: −${exposurePenalty(target,action)} percentage points (up to −30). Genjutsu Release can remove this illusion.`;
 }

@@ -27,7 +27,9 @@ jobs:
       - name: Install game and browser dependencies
         run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Focused gameplay checks
-        run: node --test scripts/test-materials-batch.mjs scripts/test-disruption-batch.mjs scripts/test-accuracy-team-batch.mjs scripts/test-contact-cover-batch.mjs scripts/test-defense-illusion-batch.mjs scripts/test-weapon-team-batch.mjs scripts/test-support-batch.mjs scripts/test-elemental-batch.mjs scripts/test-physical-batch.mjs scripts/test-physical-teaching.mjs scripts/test-heel-pivot.mjs scripts/test-combat-animation.mjs scripts/test-shuriken-fan.mjs scripts/test-transformation.mjs scripts/test-beginner-genjutsu.mjs scripts/test-academy-defenses.mjs scripts/test-beginner-batch.mjs scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
+        run: node --test scripts/test-illusion-reconciliation.mjs scripts/test-materials-batch.mjs scripts/test-disruption-batch.mjs scripts/test-accuracy-team-batch.mjs scripts/test-contact-cover-batch.mjs scripts/test-defense-illusion-batch.mjs scripts/test-weapon-team-batch.mjs scripts/test-support-batch.mjs scripts/test-elemental-batch.mjs scripts/test-physical-batch.mjs scripts/test-physical-teaching.mjs scripts/test-heel-pivot.mjs scripts/test-combat-animation.mjs scripts/test-shuriken-fan.mjs scripts/test-transformation.mjs scripts/test-beginner-genjutsu.mjs scripts/test-academy-defenses.mjs scripts/test-beginner-batch.mjs scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs
+      - name: Existing illusion role comparisons
+        run: node scripts/compare-illusion-reconciliation.mjs
       - name: Materials batch controlled comparisons
         run: node scripts/compare-materials-batch.mjs
       - name: Heel Pivot repeated pressure and earned learning
@@ -47,6 +49,15 @@ jobs:
         run: node scripts/playtest-five-missions.mjs
       - name: Full game production build
         run: npm run build
+      - name: Existing illusion previews and persistence
+        run: node scripts/visual-review/check-illusion-reconciliation.mjs
+      - name: Save illusion reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-illusion-reconciliation-${{ github.sha }}
+          path: docs/visual-review-v73/**
+          retention-days: 14
       - name: Title screen and campaign save preservation
         run: node scripts/visual-review/check-title-screen.mjs
       - name: Save title screen evidence
@@ -101,6 +112,41 @@ jobs:
           name: dawn-defense-illusion-batch-${{ github.sha }}
           path: docs/visual-review-v68/**
           retention-days: 14
+      - name: Physical teaching practice preview and persistence
+        run: node scripts/visual-review/check-physical-teaching.mjs
+      - name: Save physical teaching evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-physical-teaching-${{ github.sha }}
+          path: docs/visual-review-v61/**
+          retention-days: 14
+      - name: Heel Pivot recovery and retained action
+        run: node scripts/visual-review/check-heel-pivot.mjs
+      - name: Save Heel Pivot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-heel-pivot-${{ github.sha }}
+          path: docs/visual-review-v60/**
+          retention-days: 14
+  combat_regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Weapon and teamwork batch preview and persistence
         run: node scripts/visual-review/check-weapon-team-batch.mjs
       - name: Save weapon and teamwork evidence
@@ -137,41 +183,6 @@ jobs:
           name: dawn-physical-batch-${{ github.sha }}
           path: docs/visual-review-v64/**
           retention-days: 14
-      - name: Physical teaching practice preview and persistence
-        run: node scripts/visual-review/check-physical-teaching.mjs
-      - name: Save physical teaching evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dawn-physical-teaching-${{ github.sha }}
-          path: docs/visual-review-v61/**
-          retention-days: 14
-      - name: Heel Pivot recovery and retained action
-        run: node scripts/visual-review/check-heel-pivot.mjs
-      - name: Save Heel Pivot evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dawn-heel-pivot-${{ github.sha }}
-          path: docs/visual-review-v60/**
-          retention-days: 14
-  combat_regression:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          lfs: true
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Verify original artwork
-        run: |
-          git lfs fsck
-          node scripts/check-review-assets.mjs
-      - name: Install game and browser dependencies
-        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
       - name: Phone battlefield and simultaneous spread
         run: node scripts/visual-review/check-phone-combat.mjs
       - name: Save phone combat evidence

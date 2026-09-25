@@ -289,7 +289,7 @@ function baseDamageRange(actor, target, action) {
   if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
   let base = attackValue(actor, action);
   if (actor.weakened > 0) base *= 0.7;
-  const opening=['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
+  const opening=action.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
   base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(target,'defense-down')?.15:0))-defenseReduction(target,action);
   base*=wetMultiplier(target,action);
   base=guardDamage(target,action,base);
@@ -620,7 +620,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         nextActor.weakenedLabel = null;
       }
       const physical=['taijutsu','weapon'].includes(action.formula);
-      const opening=physical&&hasCondition(nextTarget,'off-balance');
+      const opening=action.basePower>0&&physical&&hasCondition(nextTarget,'off-balance');
       damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(nextTarget,'defense-down')?.15:0))-defenseReduction(nextTarget,action);
       damage*=wetMultiplier(nextTarget,action);
       damage=guardDamage(nextTarget,action,damage);
@@ -805,4 +805,3 @@ export function playerUseItem(inputState, itemId, targetId) {
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
-

@@ -44,7 +44,7 @@ function refreshGuardBreak(battle){
 
 // Refresh only revised command metadata. Existing knowledge and battle state stay
 // in place; a paid cast keeps its original action snapshot, costs and timing.
-export function upgradeCombatRules(battle){
+function refreshDisruptionCommands(battle){
  const next=refreshGuardBreak(battle);if(!next)return next;
  const revised=new Map(['Kunai Feint','Static Touch'].map(label=>{const a=TECHNIQUE_LIBRARY[label];return [a.id,a];}));
  let changed=false;
@@ -56,6 +56,28 @@ export function upgradeCombatRules(battle){
    actorChanged=true;
    const updated={...action,cost:current.cost,originalCost:current.cost,cooldown:current.cooldown,damageScale:current.damageScale,debuff:current.debuff,description:current.description,tags:[...current.tags]};
    return actor.side==='ally'?decorateActionWithProficiency(actor,updated):updated;
+  });
+  if(!actorChanged)return actor;
+  changed=true;
+  const cast=actor.casting,oldAction=cast&&!cast.rolledAction&&revised.has(cast.actionId)&&actor.actions.find(a=>a.id===cast.actionId);
+  return {...actor,actions,...(oldAction?{casting:{...cast,rolledAction:{...oldAction}}}:{})};
+ });
+ return changed?{...next,combatants}:next;
+}
+
+// Reconcile the existing illusion commands without re-pricing or re-rolling them.
+// Already-paid casts retain their committed definition, including legacy targeting.
+export function upgradeCombatRules(battle){
+ const next=refreshDisruptionCommands(battle);if(!next)return next;
+ const revised=new Map(['False Sound','Distracting Image','Minor Veil'].map(label=>{const a=TECHNIQUE_LIBRARY[label];return [a.id,a];}));
+ let changed=false;
+ const combatants=next.combatants.map(actor=>{
+  let actorChanged=false;
+  const actions=actor.actions.map(action=>{
+   const current=revised.get(action.id);
+   if(!current||action.description===current.description&&JSON.stringify(action.tags)===JSON.stringify(current.tags))return action;
+   actorChanged=true;
+   return {...action,tags:[...current.tags],description:current.description};
   });
   if(!actorChanged)return actor;
   changed=true;

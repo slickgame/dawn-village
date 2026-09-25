@@ -265,21 +265,21 @@ export const TECHNIQUE_LIBRARY = {
     basePower: 0, accuracyBase: 90, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Auditory', 'Disruption'],
     debuff: { label: 'Accuracy Down', baseChance: 55 },
-    description: 'Misdirect one enemy with a false sound. No damage; a resisted illusion lowers attack accuracy by 15 percentage points for two target turns. Repeat exposure improves resistance. Genjutsu Release counters it.'
+    description: 'Misdirect one hearing enemy with a false sound. No damage; after delivery, a separate Resolve/Perception contest can lower attack accuracy by 15 points for two target turns. Repeat exposure adds up to 30 points of resistance. Genjutsu Release counters it; Clear Sight cannot.'
   }),
   'Distracting Image': action({
     id: 'distracting-image', label: 'Distracting Image', category: 'Genjutsu', cost: 6, cooldown: 2,
     basePower: 0, accuracyBase: 88, formula: 'genjutsu', pose: 'ninjutsu', rank: 'D',
     tags: ['Genjutsu', 'Visual', 'Disruption'],
     debuff: { label: 'Off-Balance', baseChance: 45 },
-    description: 'Show one enemy a false opening. No damage; a resisted Off-Balance illusion strengthens the next physical follow-up and can interrupt a forming jutsu. Expires after one target turn or when exploited. Release can remove it, but cannot undo an interruption.'
+    description: 'Show one seeing enemy a false opening. No damage; after delivery, a separate Resolve/Perception contest can cause Off-Balance. The next landed damaging physical hit exploits it; utility throws leave it intact. May interrupt a forming jutsu through a separate contest. Expires after one target turn. Repeat exposure adds up to 30 points of resistance. Release removes it; medical cures cannot undo it or a completed interruption.'
   }),
   'Minor Veil': action({
     id: 'minor-veil', label: 'Minor Veil', category: 'Genjutsu', cost: 6, cooldown: 2,
     targetType: 'enemy', formula: 'genjutsu', basePower: 0, accuracyBase: 92, pose: 'ninjutsu', rank: 'D',
     debuff: {label:'Veiled Target',baseChance:55},
-    tags: ['Genjutsu', 'Defensive'],
-    description: 'Choose one enemy observer. If the illusion takes hold, their next direct attack against you loses 20 percentage points of accuracy. The illusion then ends even on a miss. Other targets and area attacks are unaffected. Expires after two observer turns; Genjutsu Release removes it.'
+    tags: ['Genjutsu', 'Visual', 'Defensive'],
+    description: 'Choose one seeing enemy observer. After delivery, a separate Resolve/Perception contest can make their next direct attack against you lose 20 accuracy points. The illusion then ends even on a miss. Other targets and area attacks are unaffected. Expires after two observer turns; Genjutsu Release removes it. Repeat exposure adds up to 30 points of resistance. Aim penalties use the strongest applicable value, never their sum.'
   }),
 
   'Clone Technique': action({
@@ -504,4 +504,3 @@ export function buildEnemyCombatProfile(role, affinity = null) {
 }
 
 for(const [source,lessons] of Object.entries(STARTER_STUDIES)){if(TECHNIQUE_LIBRARY[source])TECHNIQUE_LIBRARY[source].description+=` Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: ${lessons.join(", ")}. 100 learning unlocks use, not mastery.`;}
-

@@ -3,6 +3,7 @@ import {hasCondition} from './combatConditions.js';
 // Authored combatant flags; unspecified combatants retain ordinary reach.
 export function elementalTargetReason(target,action){
  if(!target||!action)return null;
+ if(action.id==='false-sound'&&target.hearingAvailable===false)return 'Requires the target to hear the illusion.';
  if(action.tags?.includes('Visual')&&target.sightAvailable===false)return action.category==='Genjutsu'?'Requires the target to see the illusion.':'Requires the target to see the distraction.';
  if(action.tags?.includes('Grounded')&&(target.grounded===false||target.airborne===true))return 'Requires a grounded target.';
  if(action.tags?.includes('Melee')&&target.contactReachable===false)return 'Target is outside contact reach.';
