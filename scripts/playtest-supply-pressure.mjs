@@ -8,7 +8,23 @@ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'dawn-supply-review-'));
 const scenarios=[];
 // v64–v67 add study guidance to existing move descriptions. Preserve strict
 // comparison of every other field, including uses, learned moves and resources.
-const comparableHistory=value=>JSON.parse(JSON.stringify(value,(key,value)=>key==='description'&&typeof value==='string'?value.replace(/ Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: (Wrist Tap(?:, Low Feint)?|Braced Thrust|Kindling Touch|Spark Flinch|Firm Grip|Prepared Draw|Double Needle|Rallying Signal(?:, Covering Retreat)?|Call the Opening|Low Berm)\. 100 learning unlocks use, not mastery\.$/,'').replace('in order: Chakra Padding, Genjutsu Release, Anchored Step.','in order: Chakra Padding, Genjutsu Release.').replace('in order: Genjutsu Release, Swaying Floor.','in order: Genjutsu Release.').replace('in order: Minor Veil, Heavy Sleeves.','in order: Minor Veil.').replace('in order: Cinder Flick, Soot Wisp.','in order: Cinder Flick.').replace('in order: Water Splash, Ankle Wash.','in order: Water Splash.').replace('in order: Shoulder Check, Quiet Footfall.','in order: Shoulder Check.').replace('in order: Fan the Embers, Crosswind Nudge, Clearing Gust.','in order: Fan the Embers.').replace('in order: Fan the Embers, Crosswind Nudge.','in order: Fan the Embers.'):value));
+// v73 changes these exact explanations only; retain every mechanical field.
+const revisedIllusionCopy=[
+  [
+    "Misdirect one hearing enemy with a false sound. No damage; after delivery, a separate Resolve/Perception contest can lower attack accuracy by 15 points for two target turns. Repeat exposure adds up to 30 points of resistance. Genjutsu Release counters it; Clear Sight cannot.",
+    "Misdirect one enemy with a false sound. No damage; a resisted illusion lowers attack accuracy by 15 percentage points for two target turns. Repeat exposure improves resistance. Genjutsu Release counters it."
+  ],
+  [
+    "Show one seeing enemy a false opening. No damage; after delivery, a separate Resolve/Perception contest can cause Off-Balance. The next landed damaging physical hit exploits it; utility throws leave it intact. May interrupt a forming jutsu through a separate contest. Expires after one target turn. Repeat exposure adds up to 30 points of resistance. Release removes it; medical cures cannot undo it or a completed interruption.",
+    "Show one enemy a false opening. No damage; a resisted Off-Balance illusion strengthens the next physical follow-up and can interrupt a forming jutsu. Expires after one target turn or when exploited. Release can remove it, but cannot undo an interruption."
+  ],
+  [
+    "Choose one seeing enemy observer. After delivery, a separate Resolve/Perception contest can make their next direct attack against you lose 20 accuracy points. The illusion then ends even on a miss. Other targets and area attacks are unaffected. Expires after two observer turns; Genjutsu Release removes it. Repeat exposure adds up to 30 points of resistance. Aim penalties use the strongest applicable value, never their sum.",
+    "Choose one enemy observer. If the illusion takes hold, their next direct attack against you loses 20 percentage points of accuracy. The illusion then ends even on a miss. Other targets and area attacks are unaffected. Expires after two observer turns; Genjutsu Release removes it."
+  ]
+];
+const previousIllusionCopy=text=>revisedIllusionCopy.reduce((value,[current,previous])=>value.replace(current,previous),text);
+const comparableHistory=value=>JSON.parse(JSON.stringify(value,(key,value)=>key==='description'&&typeof value==='string'?previousIllusionCopy(value).replace(/ Beginner study: every four recorded uses gives 25 learning toward the first eligible unlearned lesson, in order: (Wrist Tap(?:, Low Feint)?|Braced Thrust|Kindling Touch|Spark Flinch|Firm Grip|Prepared Draw|Double Needle|Rallying Signal(?:, Covering Retreat)?|Call the Opening|Low Berm)\. 100 learning unlocks use, not mastery\.$/,'').replace('in order: Chakra Padding, Genjutsu Release, Anchored Step.','in order: Chakra Padding, Genjutsu Release.').replace('in order: Genjutsu Release, Swaying Floor.','in order: Genjutsu Release.').replace('in order: Minor Veil, Heavy Sleeves.','in order: Minor Veil.').replace('in order: Cinder Flick, Soot Wisp.','in order: Cinder Flick.').replace('in order: Water Splash, Ankle Wash.','in order: Water Splash.').replace('in order: Shoulder Check, Quiet Footfall.','in order: Shoulder Check.').replace('in order: Fan the Embers, Crosswind Nudge, Clearing Gust.','in order: Fan the Embers.').replace('in order: Fan the Embers, Crosswind Nudge.','in order: Fan the Embers.'):value));
 try {
  for(const containment of [false,true])for(const practice of [false,true])for(const conserve of [false,true]){
   const id=`${containment?'containment':'ordinary'}-${practice?'practice':'loot'}-${conserve?'conserve':'damage'}`;
@@ -19,7 +35,7 @@ try {
   if(!containment&&!practice&&!conserve){
    const baseline=JSON.parse(fs.readFileSync('docs/visual-review-v55/five-missions.json','utf8'));
    assert.deepEqual(data.final,baseline.final,'original final save remains identical');
-   assert.deepEqual(comparableHistory(data.reports.map(({consumed,...r})=>r)),comparableHistory(baseline.reports.map(({consumed,...r})=>r)),'original mission sequence remains identical apart from added study guidance');
+   assert.deepEqual(comparableHistory(data.reports.map(({consumed,...r})=>r)),comparableHistory(baseline.reports.map(({consumed,...r})=>r)),'original mission sequence remains identical apart from reviewed command descriptions and study guidance');
   }
   const consumed={};for(const row of data.reports)for(const[id,n]of Object.entries(row.consumed))consumed[id]=(consumed[id]||0)+n;
   assert.equal(data.reports.reduce((n,r)=>n+r.learningCost+r.preparationCost,0),55);
