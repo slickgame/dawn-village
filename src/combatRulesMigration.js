@@ -3,7 +3,7 @@ import {TECHNIQUE_LIBRARY} from './techniques.js';
 
 // Upgrade an in-progress checkpoint once without resetting its combat resources,
 // pending casts, inventory, or the already-promised current actor.
-export function upgradeCombatRules(battle) {
+function upgradeLegacyCombatRules(battle) {
  if(!battle||battle.combatRulesVersion>=53)return battle;
  const changed=new Set(['transformation','minor-veil','clone-technique','substitution','sweeping-kick','driving-strike','guard-break','shuriken-fan','crosscut','staff-sweep','chakra-focus','static-touch','spark-needle','false-sound','distracting-image','senbon-pin','mutant-form-intimidate','ember-shot']);
  const definitions=new Map(Object.values(TECHNIQUE_LIBRARY).map(a=>[a.id,a]));
@@ -26,4 +26,17 @@ export function upgradeCombatRules(battle) {
   return {...battle,combatants,gauge,order:queued,turnIndex:0,combatRulesVersion:53};
  }
  return {...battle,combatants,gauge,combatRulesVersion:53};
+}
+
+// Refresh the revised existing command in checkpoints already upgraded to v53.
+// Keep active cooldown counters, pending casts and every battle resource intact.
+export function upgradeCombatRules(battle){
+ const next=upgradeLegacyCombatRules(battle);if(!next)return next;
+ const current=TECHNIQUE_LIBRARY['Guard Break'];let changed=false;
+ const combatants=next.combatants.map(actor=>{
+  let actorChanged=false;const actions=actor.actions.map(action=>{
+   if(action.id!=='guard-break'||action.cooldown===current.cooldown&&action.cost===0&&action.tags?.includes('Melee')&&action.description===current.description)return action;
+   changed=true;actorChanged=true;return {...action,cost:0,cooldown:current.cooldown,tags:[...current.tags],description:current.description};
+  });return actorChanged?{...actor,actions}:actor;
+ });return changed?{...next,combatants}:next;
 }
