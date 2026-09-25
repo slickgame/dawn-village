@@ -113,7 +113,7 @@ export function animationBeats(before, after) {
     const delivery = effectDelivery(kind, action);
     const actorPose = ['Prepared Draw','Rallying Signal','Covering Retreat','Call the Opening'].includes(beat.action)?'guard':beat.recovery ? 'dodge' : actor?.aiType === 'herb-claimant' ? (beat.action==='Field Dressing'?'fieldDressing':beat.action==='Herbal Irritant'?'herbalIrritant':action.pose||'attack')
       : actor?.aiType === 'chakra-mutated-cat' && ['attack','miss'].includes(beat.type) ? action.pose || 'swipe'
-      : action.id==='kindling-touch'&&['attack','miss'].includes(beat.type)?'attack'
+      : ['kindling-touch','static-touch'].includes(action.id)&&['attack','miss'].includes(beat.type)?'attack'
       : beat.type === 'protective' ? 'idle'
       : ['guard', 'protect'].includes(beat.type) ? 'guard'
       : beat.type === 'interrupt' ? 'hitLight'
