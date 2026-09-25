@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawn} from 'node:child_process';
+import {chromium} from 'playwright-core';
+import packed from '@sparticuz/chromium';
+import {generateSquad} from '../../src/generator.js';
+import {ensureIntegratedRun} from '../../src/trainingIntegration.js';
+import {ensurePrototypeVisuals} from '../../src/geninAssets.js';
+import {ensureMissionState} from '../../src/missionGeneration.js';
+import {createCombat} from '../../src/combatTimeline.js';
+import {combatCheckpointIdentity} from '../../src/combatCheckpoint.js';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const dir=path.join(root,'docs/visual-review-title-screen');
+fs.mkdirSync(dir,{recursive:true});
+const saveKey='dawn-village-m1-save', checkpointKey='dawn-village-m3-combat-checkpoint';
+const run=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed:'title-screen-review',day:12,squadNumber:17,ryo:150,jonin:{name:'Sensei',affinity:'Wind',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad('title-screen-review')})));
+const saved=JSON.stringify({screen:'squad',run});
+const battle=createCombat(run);
+const checkpoint=JSON.stringify({version:1,identity:combatCheckpointIdentity(run),savedAt:'2026-09-25T13:00:00.000Z',battle,telemetry:null});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5198'],{cwd:root,stdio:'ignore'});
+let browser,page;const errors=[],failedResources=[];
+try {
+  for(let i=0;i<80;i++){try{if((await fetch('http://127.0.0.1:5198')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+  browser=await chromium.launch({args:packed.args,executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
+  page=await browser.newPage({viewport:{width:1672,height:941}});page.setDefaultTimeout(20000);
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('response',r=>{if(r.status()>=400)failedResources.push({url:r.url(),status:r.status()});});
+  const capture=async name=>page.screenshot({path:path.join(dir,name+'.png'),fullPage:true});
+  const raw=()=>page.evaluate(({saveKey,checkpointKey})=>[localStorage.getItem(saveKey),localStorage.getItem(checkpointKey)],{saveKey,checkpointKey});
+  const checkUntouched=async()=>assert.deepEqual(await raw(),[saved,checkpoint],'Campaign and combat checkpoint remain byte-for-byte intact');
+
+  await page.goto('http://127.0.0.1:5198/');
+  assert.equal(await page.getByRole('button',{name:'Continue',exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:'Load Game',exact:true}).isDisabled(),true);
+  await page.getByRole('button',{name:'New Game',exact:true}).click();
+  await page.getByRole('button',{name:'Begin Assignment',exact:true}).waitFor();
+  await page.getByRole('button',{name:'← Title',exact:true}).click();
+  assert.deepEqual(await raw(),[null,null]);
+  await page.evaluate(({saveKey,checkpointKey,saved,checkpoint})=>{localStorage.setItem(saveKey,saved);localStorage.setItem(checkpointKey,checkpoint);},{saveKey,checkpointKey,saved,checkpoint});
+  await page.reload();
+  await page.locator('.dv-title img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+  for(const [name,width,height] of [['desktop',1672,941],['tablet',768,1024],['phone',390,844],['small-phone',320,568],['landscape',844,390]]){
+    await page.setViewportSize({width,height});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow at '+name);
+    for(const button of await page.locator('.dv-title-option').all()){
+      const box=await button.boundingBox();assert.ok(box.width>=44&&box.height>=44,'Touch target '+name);
+    }
+    await capture(name);
+  }
+  await page.setViewportSize({width:1672,height:941});
+  await page.getByRole('button',{name:'New Game',exact:true}).hover();
+  await page.waitForTimeout(220);await capture('hover-new-game');
+  assert.equal(await page.locator('.dv-title-option.is-selected').textContent(),'New Game');
+  await page.getByRole('button',{name:'Continue',exact:true}).focus();
+  await page.keyboard.press('ArrowDown');assert.equal(await page.locator(':focus').textContent(),'New Game');
+  await page.keyboard.press('End');assert.equal(await page.locator(':focus').textContent(),'Settings');
+  await page.keyboard.press('Enter');await page.getByRole('dialog').waitFor();
+  await page.getByLabel('Larger menu text').check();await page.getByLabel('Reduce menu motion').check();
+  await capture('settings');await page.keyboard.press('Escape');
+  assert.equal(await page.locator(':focus').textContent(),'Settings');
+  await checkUntouched();await page.reload();
+  await page.locator('.dv-title-large.dv-title-still').waitFor();
+  await page.getByRole('button',{name:'Load Game',exact:true}).click();
+  await page.getByRole('heading',{name:'Squad 17',exact:true}).waitFor();
+  await capture('load-game');await checkUntouched();
+  await page.getByRole('button',{name:'Resume campaign',exact:true}).click();
+  await page.getByText('COMMAND MENU',{exact:true}).waitFor();
+  await page.getByRole('button',{name:/Resume Combat in Progress/}).waitFor();await checkUntouched();
+  await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();
+  await page.getByText('COMMAND MENU',{exact:true}).waitFor();await checkUntouched();
+  await page.reload();await page.getByRole('button',{name:'New Game',exact:true}).click();
+  await capture('new-game-confirmation');await page.getByRole('button',{name:'Keep current game'}).click();await checkUntouched();
+  await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Create new assignment'}).click();
+  await page.getByRole('button',{name:'Begin Assignment',exact:true}).waitFor();await checkUntouched();
+  await page.getByRole('button',{name:'← Title',exact:true}).click();await checkUntouched();
+  assert.equal(await page.getByRole('button',{name:'Continue',exact:true}).isEnabled(),true);
+  await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Create new assignment'}).click();
+  await page.getByRole('button',{name:'Begin Assignment',exact:true}).click();
+  await page.getByRole('heading',{name:'Squad Assignment Approved',exact:true}).waitFor();
+  const replacement=JSON.parse((await raw())[0]);assert.notEqual(replacement.run.seed,run.seed);assert.equal(replacement.screen,'reveal');
+  assert.equal((await raw())[1],checkpoint,'Title flow never deletes or rewrites combat data');
+  assert.deepEqual(errors,[]);assert.deepEqual(failedResources,[]);
+  fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,checks:['five responsive layouts','original art loads','disabled no-save actions','hover and arrow/Home/End navigation','native modal focus and Escape','persistent appearance controls','current campaign preview','Continue and Load Game reach real hub','pending combat resume remains available','unchanged saved campaign and checkpoint','cancel and return from creation preserve save','replacement only after completing new assignment'],errors,failedResources},null,2)+'\n');
+  console.log('Title screen, real campaign navigation, responsive layouts and save preservation passed.');
+} catch(error) {
+  await page?.screenshot({path:path.join(dir,'failure.png'),fullPage:true}).catch(()=>{});
+  fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:false,error:String(error),errors,failedResources},null,2)+'\n');throw error;
+} finally {await browser?.close();server.kill();}

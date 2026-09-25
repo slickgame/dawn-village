@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import TitleScreen from './TitleScreen.jsx';
 import {
   ATTRIBUTES, PRIORITIES, PRIORITY_LIMITS, DISCIPLINES, SPECIALTIES, AFFINITIES,
   DOCTRINES, MENTOR_STYLES, DOCTRINE_COPY, MENTOR_COPY, SPECIALTY_COPY, ATTRIBUTE_COPY
@@ -63,24 +64,6 @@ function getBestAcademyRead(student) {
     .sort((a, b) => (weights[b[1]] || 0) - (weights[a[1]] || 0));
   if (!ranked.length || (weights[ranked[0][1]] || 0) <= 3) return 'No clear standout';
   return ranked[0][0];
-}
-
-function TitleScreen({ onNew, onContinue, hasSave }) {
-  return (
-    <main className="title-screen shell">
-      <div className="title-card">
-        <Crest size={72} />
-        <p className="eyebrow">{MILESTONE} · Training & Discovery</p>
-        <h1>DAWN VILLAGE</h1>
-        <p className="title-copy">Receive three Genin, train them over time, and learn who they really are instead of seeing their future as a stat sheet.</p>
-        <div className="button-stack">
-          <button className="primary big" onClick={onNew}>New Assignment</button>
-          <button className="secondary big" onClick={onContinue} disabled={!hasSave}>Continue</button>
-        </div>
-        <p className="small-note">M2 adds five-day training blocks, fatigue, affinity testing, and Suspected → Confirmed discoveries.</p>
-      </div>
-    </main>
-  );
 }
 
 function PriorityEditor({ priorities, setPriorities }) {
@@ -327,10 +310,11 @@ export default function App({ initialScreen = 'title', onTraining, onCombat, onD
   if (screen === 'training' && run) return <ResumeTraining onResume={() => { setScreen('squad'); onTraining?.(); }}/>;
   if (screen === 'training-results' && run && trainingReport) return <TrainingResults run={run} report={trainingReport} onContinue={finishResults}/>;
   if (screen === 'squad' && run) return <HomeHub run={run} onTitle={()=>setScreen('title')} onTraining={onTraining} onSquad={onDevelopment} onBattlePreview={onCombat} onNavigate={onNavigate}/>;
-  return <TitleScreen onNew={startNew} onContinue={continueRun} hasSave={!!existing?.run || !!loadGame()?.run}/>;
+  return <TitleScreen onNew={startNew} onContinue={continueRun} savedRun={existing?.run || loadGame()?.run}/>;
 }
 
 function ResumeTraining({ onResume }) {
   useEffect(() => { onResume(); }, []);
   return null;
 }
+

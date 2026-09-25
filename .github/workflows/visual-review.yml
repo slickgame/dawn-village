@@ -47,6 +47,15 @@ jobs:
         run: node scripts/playtest-five-missions.mjs
       - name: Full game production build
         run: npm run build
+      - name: Title screen and campaign save preservation
+        run: node scripts/visual-review/check-title-screen.mjs
+      - name: Save title screen evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-title-screen-${{ github.sha }}
+          path: docs/visual-review-title-screen/**
+          retention-days: 14
       - name: Materials batch preview, learning and persistence
         run: node scripts/visual-review/check-materials-batch.mjs
       - name: Save materials batch evidence
@@ -299,5 +308,6 @@ jobs:
             docs/visual-review-v47/**
             docs/visual-review-v48/**
             docs/visual-review-v49/**
+
 
 

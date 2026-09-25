@@ -67,3 +67,8 @@ docs/visual-review-v69/*.webp -filter -diff -merge -text
 docs/visual-review-v70/*.webp -filter -diff -merge -text
 
 docs/visual-review-v71/*.webp -filter -diff -merge -text
+
+# Title screen derivatives and review captures load without LFS hydration.
+public/images/title/*.webp -filter -diff -merge -text
+docs/visual-review-title-screen/*.webp -filter -diff -merge -text
+
