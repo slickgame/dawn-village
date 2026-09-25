@@ -4,7 +4,7 @@ import {isBeginnerIllusion,exposurePenalty,recordIllusionExposure,accuracyPenalt
 import {pursuitAccuracy,bracedMultiplier,hasOrdinaryGuard,physicalInteraction} from './physicalRefinements.js';
 import {elementalTargetReason,elementalInteraction} from './elementalInteractions.js';
 import {prepareClone,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
-import {attackAccuracyBonus,calledOpeningApplies,breakQuietPreparations,CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
+import {attackAccuracyBonus,calledOpeningApplies,dustMarkApplies,breakQuietPreparations,CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
 import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
 import {
@@ -267,6 +267,7 @@ function accuracyFor(actor, target, action) {
 
 function debuffChance(actor, target, action) {
   if (!actor || !target || !action?.debuff) return null;
+  if(action.id==='dust-marker')return hasCondition(target,'wet')?0:100;
   let modifier = 0;
   if (action.formula === 'genjutsu') {
     const pressure = (actor.stats.Control || 50) + (actor.disciplines.Genjutsu || 50) * 0.55;
@@ -385,7 +386,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     hitChance: accuracyFor(actor, target, sourceAction),
     supportLabel:['heavy-sleeves','swaying-floor'].includes(sourceAction.id)?'No damage':sourceAction.id==='soot-wisp'?'0 damage':sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?`${sourceAction.debuff.label}; no damage`:null,
     debuffChance: chance,
-    debuffLabel: sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
+    debuffLabel: sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null,
     defenseLabel:(target!==intendedTarget?`Disguise redirects this attack to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
     interactionLabel:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
@@ -600,6 +601,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
     const chance = accuracyFor(attackActor, nextTarget, action);
     if(calledOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'called-opening'));logs.push(`${nextTarget.name}’s called opening is spent.`);}
+    if(dustMarkApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'dust-mark'));logs.push(`${nextTarget.name}’s dust mark is spent.`);}
     consumeDisguise(nextTarget,nextActor,action);
     nextActor.herbalIrritant = false;
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
@@ -656,7 +658,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(powderBlocked){nextTarget.guarding=false;nextTarget.guardSource=null;nextTarget.relationshipCover=null;logs.push(`${nextTarget.name}'s Guard blocks the herbal powder.`);}
       const statusChance = powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
-        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(action.debuff.options||{})});
+        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(action.debuff.options||{})});
         if(applied!==nextTarget){const slowBlocked=hasCondition(nextTarget,'slow-ward')&&!hasCondition(applied,'slow-ward');const footingBlocked=!!nextTarget.footingProtection&&!applied.footingProtection;Object.assign(nextTarget,applied);logs.push(slowBlocked?`${nextTarget.name}'s physical Slow ward is spent; Slow is blocked.`:footingBlocked?`${nextTarget.name}'s Footing blocks Off-Balance and is spent.`:`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 

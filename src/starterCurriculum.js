@@ -14,6 +14,7 @@ export const STARTER_STUDIES={
  'Earthen Brace':['Gravel Rise'],'Stone Spear':['Gravel Rise'],
  'Chakra Focus':['Chakra Padding','Genjutsu Release','Anchored Step'],
  'Clone Technique':['Genjutsu Release','Chakra Padding'],
+ 'Steady Aim':['Dust Marker'], 'Chakra Padding':['Paper Skitter'],
  'Kunai Throw':['Steady Aim'], 'Shuriken Toss':['Steady Aim'],
  'Senbon Throw':['Steady Aim','Poisoned Senbon'],
  'Water Jet':['Water Splash','Ankle Wash'],'Water Bullet':['Water Splash'],

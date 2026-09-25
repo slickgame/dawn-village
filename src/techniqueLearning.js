@@ -132,6 +132,7 @@ function affinityLearningFactor(student, technique) {
 }
 
 export function studentLearningRestriction(student,technique){
+ if(technique?.id==='bitterleaf-flick'&&Number(student?.hidden?.attributes?.Control||0)<45)return 'Requires 45 Control for safe handling.';
  if(technique?.id==='herbal-irritant'&&(Number(student?.hidden?.attributes?.Control||0)<45||Number(student?.hidden?.specialtyAptitudes?.['Medical Arts']||0)<50))return 'Requires 45 Control and 50 Medical Arts aptitude for safe preparation.';
  if(technique?.element&&student?.hidden?.affinity!==technique.element)return `Requires ${technique.element} affinity.`;
  if(technique?.category==='Medical'&&(Number(student?.hidden?.attributes?.Control||0)<45||Number(student?.hidden?.specialtyAptitudes?.['Medical Arts']||0)<50))return 'Requires 45 Control and 50 Medical Arts aptitude.';

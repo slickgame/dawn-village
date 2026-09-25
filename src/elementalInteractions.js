@@ -3,12 +3,15 @@ import {hasCondition} from './combatConditions.js';
 // Authored combatant flags; unspecified combatants retain ordinary reach.
 export function elementalTargetReason(target,action){
  if(!target||!action)return null;
- if(action.tags?.includes('Visual')&&target.sightAvailable===false)return 'Requires the target to see the illusion.';
+ if(action.tags?.includes('Visual')&&target.sightAvailable===false)return action.category==='Genjutsu'?'Requires the target to see the illusion.':'Requires the target to see the distraction.';
  if(action.tags?.includes('Grounded')&&(target.grounded===false||target.airborne===true))return 'Requires a grounded target.';
  if(action.tags?.includes('Melee')&&target.contactReachable===false)return 'Target is outside contact reach.';
  return null;
 }
 export function elementalInteraction(target,action){
+ if(action.id==='dust-marker')return hasCondition(target,'wet')?'Wet blocks the mark. Sachet still spent on a throw.':'Next weapon projectile +10, 2 turns. No stacking. Water washes off; misses spend.';
+ if(action.id==='paper-skitter')return 'Next attack −15, 2 turns. Clear Sight cures; Release and Clearing Gust cannot.';
+ if(action.id==='bitterleaf-flick')return 'Light hit; Poison for 4 turns. Poison Purge cures. One packet spent, even on misses.';
  if(action.id==='anchored-step')return 'Spends your turn. Blocks one physical Slow through next turn; no Ice, injury or illusion cure.';
  if(action.id==='low-berm')return 'One projectile hit within 2 ally turns. Contact/area bypass. Shares Defense Up; no stacking.';
  if(action.id==='swaying-floor')return 'Illusion, 1 turn. May interrupt casts. Release cures; medical cannot. Exposure resists.';

@@ -274,6 +274,7 @@ function castSnapshot(action, cast, targetId, reservedChakra) {
     totalSteps: cast.delaySteps,
     remainingSteps: cast.delaySteps,
     reservedChakra,
+    ...(action.material?{spentMaterial:action.material}:{}),
     proficiencyScore: Number(action.proficiency?.score || 0),
     proficiencyFailureApplied: !!action.proficiencyFailureApplied,
     proficiencySpikeApplied: !!action.proficiencySpikeApplied,
@@ -297,6 +298,7 @@ function startCast(state, actor, action, targetId, impulse = false) {
   if (action.proficiencySpikeApplied) logs.push(`${actor.name}'s chakra control wavers while forming ${action.label}; extra Chakra is tied up in the cast.`);
   return {
     ...state,
+    inventory:action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory,
     combatants: nextCombatants,
     log: [...(state.log || []), ...logs].slice(-18),
     lastImpulse: impulse ? actor.name : null,
@@ -317,6 +319,7 @@ function failImmediateJutsu(state, actor, action, impulse = false) {
   if (action.proficiencySpikeApplied) logs.push(`${actor.name}'s chakra control wavers; the failed attempt still costs extra chakra.`);
   return {
     ...state,
+    inventory:action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory,
     combatants,
     log: [...(state.log || []), ...logs].slice(-18),
     lastImpulse: impulse ? actor.name : null,
@@ -380,6 +383,7 @@ function forceCastAction(actor, cast) {
     ...rolled,
     cost: 0,
     reservedExecution:true,
+    ...(cast.spentMaterial?{material:null}:{}),
     proficiencyFailureApplied: false,
     proficiencySpikeApplied: false
   };

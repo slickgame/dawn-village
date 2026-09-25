@@ -16,6 +16,9 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+  'marking-sachet':{id:'marking-sachet',label:'Marking Sachet',category:'Material',targetType:'self',effect:'material',description:'Dry marking powder for Dust Marker. One carried sachet and one pack slot per use.'},
+  'paper-prop':{id:'paper-prop',label:'Paper Prop',category:'Material',targetType:'self',effect:'material',description:'A prepared paper strip for Paper Skitter. One carried prop and one pack slot per use.'},
+  'bitterleaf-packet':{id:'bitterleaf-packet',label:'Bitterleaf Packet',category:'Material',targetType:'self',effect:'material',description:'Prepared field herb for Bitterleaf Flick. One pack slot per packet. Separate from quest silverleaf and ordinary Poison Doses.'},
   'herbal-pouch':{id:'herbal-pouch',label:'Herbal Pouch',category:'Material',targetType:'self',effect:'material',description:'Prepared nonlethal irritant blend for Herbal Irritant. Pack one slot per pouch; the technique spends one. Separate from medicinal silverleaf.'},
   'poison-dose':{id:'poison-dose',label:'Poison Dose',category:'Material',targetType:'self',effect:'material',description:'One ordinary weapon-coating dose. Poisoned Senbon consumes this and a senbon; not usable by itself.'},
   'field-medicine': {id:'field-medicine',label:'Field Medicine',category:'Recovery',targetType:'ally',effect:'heal',amount:70,description:'Restore 70 HP to a conscious ally.'},

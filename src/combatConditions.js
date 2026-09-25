@@ -4,6 +4,7 @@ export const CONDITIONS = {
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
  slow:{label:'Slow',turns:2},'damage-down':{label:'Damage Output Decrease',turns:2},
  'veiled-target':{label:'Veiled Target',turns:2},
+ 'dust-mark':{label:'Dust Mark',turns:2},
  'called-opening':{label:'Called Opening · next ally',turns:2},
  'accuracy-down':{label:'Accuracy Down',turns:2},burn:{label:'Burn',turns:4},paralysis:{label:'Paralysis',turns:4},
  poison:{label:'Poison',turns:4},wet:{label:'Wet',turns:3},sleep:{label:'Sleep',turns:1},chill:{label:'Chill',turns:2},freeze:{label:'Freeze',turns:1},
@@ -18,6 +19,8 @@ export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ if(id==='dust-mark'&&hasCondition(actor,'wet'))return actor;
+ if(id==='wet'&&hasCondition(actor,'dust-mark'))actor=removeCondition(actor,'dust-mark');
  if(id==='veiled-target'&&hasCondition(actor,id)&&Number(actor.conditions[id].power??20)>Number(options.power??20))return actor;
  if(id==='slow'&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
  if(id==='defense-up'&&(options.projectileOnly||options.contactOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].contactOnly)return actor;
@@ -126,7 +129,8 @@ export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&N
 
 export const isOffensiveAction=action=>action?.targetType==='enemy'&&!['quiet-footfall','call-opening'].includes(action.effect);
 export const calledOpeningApplies=(actor,target,action)=>action?.basePower>0&&hasCondition(target,'called-opening')&&target.conditions['called-opening'].callerSide===actor.side&&target.conditions['called-opening'].callerId!==actor.id&&actor.side!==target.side;
-export const attackAccuracyBonus=(actor,target,action)=>Math.max(accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)?10:0);
+export const dustMarkApplies=(actor,target,action)=>action?.basePower>0&&action.formula==='weapon'&&action.tags?.includes('Ranged')&&hasCondition(target,'dust-mark')&&!hasCondition(target,'wet')&&target.conditions['dust-mark'].callerSide===actor.side&&actor.side!==target.side;
+export const attackAccuracyBonus=(actor,target,action)=>Math.max(accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)?10:0);
 export function breakQuietPreparations(combatants,actor,action){
  if(!isOffensiveAction(action))return combatants;
  return combatants.map(a=>a.conditions?.['veiled-target']?.source==='footwork'&&a.conditions['veiled-target'].casterId===actor.id?removeCondition(a,'veiled-target'):a);
