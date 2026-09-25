@@ -123,6 +123,7 @@ export default function AppM3() {
   const [trainingOpen, setTrainingOpen] = useState(false);
   const [trainingRun, setTrainingRun] = useState(null);
   const [developmentOpen, setDevelopmentOpen] = useState(false);
+  const [developmentStudentId, setDevelopmentStudentId] = useState(null);
   const [developmentRun, setDevelopmentRun] = useState(null);
   const [missionOpen, setMissionOpen] = useState(false);
   const [missionRun, setMissionRun] = useState(null);
@@ -163,7 +164,7 @@ export default function AppM3() {
   const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentOpen(true); };
   const openBingoBook = () => { setBingoRun(loadSavedRun()); setBingoOpen(true); };
   const openTraining = () => { setTrainingRun(loadSavedRun()); setTrainingOpen(true); };
-  const openDevelopment = () => { setDevelopmentRun(loadSavedRun()); setDevelopmentOpen(true); };
+  const openDevelopment = (studentId = null) => { setDevelopmentStudentId(typeof studentId === 'string' ? studentId : null); setDevelopmentRun(loadSavedRun()); setDevelopmentOpen(true); };
   const openMissionBoard = () => { setMissionRun(loadSavedRun()); setMissionOpen(true); };
   const openBonds = () => { setBondsRun(loadSavedRun()); setBondsOpen(true); };
 
@@ -303,18 +304,16 @@ export default function AppM3() {
     <>
       <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
         onTraining={openTraining} onCombat={openCombat} onDevelopment={openDevelopment}
+        resumeBattle={resumeStatus ? { round: resumeStatus.round, label: resumeLabel, onResume: resumeBattle } : null}
         onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, travel: () => setTravelRun(loadSavedRun()) }}/>
 
-      {resumeStatus && hubScreen === 'squad' && !combatOpen && !trainingOpen && !missionOpen && !equipmentOpen && !bingoOpen && !developmentOpen && !bondsOpen && <button className="m4-resume-battle" type="button" onClick={resumeBattle}>
-        <span>Autosave available · Round {resumeStatus.round}</span>
-        <b>Resume {resumeLabel}</b>
-      </button>}
+
 
       {travelRun && <TravelMenu run={travelRun} battlePending={!!resumeStatus} onClose={() => setTravelRun(null)} />}
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
       {trainingOpen && trainingRun && <IntegratedTraining run={trainingRun} onChange={updateTraining} onClose={() => setTrainingOpen(false)} />}
-      {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} onClose={() => setDevelopmentOpen(false)} />}
+      {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} initialStudentId={developmentStudentId} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
       {combatOpen && <CombatSandbox
@@ -329,3 +328,4 @@ export default function AppM3() {
     </>
   );
 }
+

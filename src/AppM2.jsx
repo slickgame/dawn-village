@@ -16,7 +16,7 @@ import {
 } from './techniqueLearning.js';
 import { ensurePrototypeVisuals, getGeninAsset, getPrototypeVisualLabel } from './geninAssets.js';
 import './m2.css';
-import { HomeHub } from './M2Hub.jsx';
+import { HomeHub } from './OverlookHub.jsx';
 import { ensureIntegratedRun } from './trainingIntegration.js';
 
 const SAVE_KEY = 'dawn-village-m1-save';
@@ -279,7 +279,7 @@ function TrainingResults({ run, report, onContinue }) {
   );
 }
 
-export default function App({ initialScreen = 'title', onTraining, onCombat, onDevelopment, onNavigate, onScreenChange }) {
+export default function App({ initialScreen = 'title', onTraining, onCombat, onDevelopment, onNavigate, onScreenChange, resumeBattle }) {
   const existing = loadGame();
   const [screen, setScreen] = useState(initialScreen);
   const [run, setRun] = useState(existing?.run ? hydrateRun(existing.run) : null);
@@ -309,7 +309,7 @@ export default function App({ initialScreen = 'title', onTraining, onCombat, onD
   if (screen === 'reveal' && run) return <Reveal run={run} onAccept={accept}/>;
   if (screen === 'training' && run) return <ResumeTraining onResume={() => { setScreen('squad'); onTraining?.(); }}/>;
   if (screen === 'training-results' && run && trainingReport) return <TrainingResults run={run} report={trainingReport} onContinue={finishResults}/>;
-  if (screen === 'squad' && run) return <HomeHub run={run} onTitle={()=>setScreen('title')} onTraining={onTraining} onSquad={onDevelopment} onBattlePreview={onCombat} onNavigate={onNavigate}/>;
+  if (screen === 'squad' && run) return <HomeHub run={run} onTitle={()=>setScreen('title')} onTraining={onTraining} onSquad={onDevelopment} onBattlePreview={onCombat} onNavigate={onNavigate} resumeBattle={resumeBattle}/>;
   return <TitleScreen onNew={startNew} onContinue={continueRun} savedRun={existing?.run || loadGame()?.run}/>;
 }
 
@@ -317,4 +317,5 @@ function ResumeTraining({ onResume }) {
   useEffect(() => { onResume(); }, []);
   return null;
 }
+
 

@@ -42,8 +42,8 @@ function Empty({ children }) {
   return <p className="m33e-empty">{children}</p>;
 }
 
-export default function NinjaDevelopment({ run, onClose }) {
-  const [selectedId, setSelectedId] = useState(run?.squad?.[0]?.id || null);
+export default function NinjaDevelopment({ run, onClose, initialStudentId = null }) {
+  const [selectedId, setSelectedId] = useState(initialStudentId || run?.squad?.[0]?.id || null);
   const student = run?.squad?.find(member => member.id === selectedId) || run?.squad?.[0] || null;
   const record = useMemo(() => buildStudentDevelopmentRecord(run, student), [run, student]);
 
@@ -153,3 +153,4 @@ export default function NinjaDevelopment({ run, onClose }) {
     </div>
   );
 }
+

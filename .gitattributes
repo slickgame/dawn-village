@@ -75,3 +75,8 @@ docs/visual-review-title-screen/*.webp -filter -diff -merge -text
 # Optimized v72/v73 evidence is stored as ordinary Git blobs, like earlier reviews.
 docs/visual-review-v72/*.webp -filter -diff -merge -text
 docs/visual-review-v73/*.webp -filter -diff -merge -text
+
+
+# Approved modular village overlook and its review captures.
+public/images/hub/*.webp -filter -diff -merge -text
+docs/visual-review-overlook-hub/*.webp -filter -diff -merge -text
