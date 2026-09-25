@@ -2,6 +2,12 @@
 
 The user selected the squad-at-the-gate concept, approved removal of every Dawn emblem, then authorized separating the art and integrating the interactive menu. This changes the actual title entry in `src/AppM2.jsx`, reached through `src/main.jsx` and `src/AppM3.jsx`. It does not change gameplay balance or the materials-batch continuation. Keep PR #38 draft and unmerged.
 
+## User approval: September 25, 2026
+
+After receiving an interactive in-conversation menu preview, the user approved it with “looks good” and requested a GitHub commit. The approved presentation is the symbol-free gate scene, ivory title, moving gold highlight, four menu actions and their dialogs. The preview used a sample campaign and did not run gameplay or access the user's real save. The actual game implementation and artwork were already committed and are retained unchanged; this commit records the approval. PR #38 remains draft and unmerged.
+
+The complete workflow [36143622201](https://github.com/slickgame/dawn-village/actions/runs/36143622201) was rechecked at approval: all three jobs succeeded, including the production build, title-screen/save-preservation checks, and broader combat and field/supply regressions.
+
 ## Artwork and provenance
 
 The approved composite is preserved unchanged. Three derived assets were generated with the built-in image tool: an opaque background without UI, a transparent ivory title, and one transparent gold selection brushstroke. Menu text, hit targets, focus rings, dimmed states, backing gradients and movement are code. No separate screenshots per button state and no Dawn emblems.
