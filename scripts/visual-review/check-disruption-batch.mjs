@@ -19,7 +19,7 @@ try{
  for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:5227')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
  for(const move of [{label:'Kunai Feint',id:'kunai-feint',tab:'Weapon Arts',read:'Spends 1 kunai',cost:0},{label:'Static Touch',id:'static-touch',tab:'Ninjutsu',read:'Contact only',cost:6},{label:'Swaying Floor',id:'swaying-floor',tab:'Genjutsu',read:'Illusion, 1 turn',cost:5}]){
-  const run=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed:'status-review-48',day:1,jonin:{name:'Sensei',primary:'Ninjutsu',specialty:'Medical',affinity:'Lightning',equipmentLoadout:{weapon:'field-sword',tool:'senbon-kit'},knownTechniques:['Straight Punch',move.label]},squad:generateSquad('status-review-48')})));
+  const run=ensureMissionState(ensurePrototypeVisuals(ensureIntegratedRun({seed:'status-review-48',day:1,jonin:{name:'Sensei',primary:'Ninjutsu',specialty:'Medical',affinity:'Lightning',equipmentLoadout:{weapon:'field-sword',tool:'standard-kunai-pouch'},knownTechniques:['Straight Punch',move.label]},squad:generateSquad('status-review-48')})));
   const battle=createCombat(run),actor=battle.combatants.find(a=>a.kind==='jonin'),target=battle.combatants.find(a=>a.side==='enemy');
   actor.supplies={...actor.supplies,Kunai:4};
   battle.order=[actor.id,...battle.order.filter(id=>id!==actor.id)];battle.turnIndex=0;battle.gauge.readyAt[actor.id]=0;
