@@ -6,7 +6,7 @@ Date: 2026-09-27
 Branch: `feature/mission-routes-v33`  
 PR #38 remains draft and unmerged.
 
-Drive review surface: [02 - Jutsu & Moves Database](https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit), tab `Medical-Sensory Simple Pool`.
+Drive review surface: [02 - Jutsu & Moves Database](https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit), tabs `Medical Simple Pool` and `Sensory Simple Pool`.
 
 This pass deliberately simplifies technique design. Early and creation-eligible techniques should be understandable from one short rules line. Exceptional, secret, forbidden, derived, bloodline, contract and highly specialized techniques are campaign rewards rather than ordinary creator choices.
 
@@ -69,7 +69,7 @@ The creator and Move Details UI should show:
 | Burn Treatment | D | 5 | 2 |
 | Nerve Release | D | 5 | 2 |
 | Clear Sight | D | 5 | 2 |
-| Field Tonic | D | 6 | 2 |
+| Chakra Stimulus | D | 6 | 0 |
 | Chakra Diagnostic | D | 3 | 1 |
 | Restorative Palm | C | 12 | 5 |
 | Pain Suppression | C | 8 | 4 |
@@ -207,7 +207,7 @@ Creation-eligible D/C/B/A moves should be relatively straightforward. Exceptiona
 | Burn Treatment | 5 | Remove **Burn** from one ally. |
 | Nerve Release | 5 | Remove **Paralysis** from one ally. |
 | Clear Sight | 5 | Remove **Accuracy Down** from one ally. |
-| Field Tonic | 6 | Advance one ally's turn gauge by **10%** immediately. |
+| Chakra Stimulus | 6 | Advance one ally's turn gauge by **15%** immediately. |
 | Chakra Diagnostic | 3 | Reveal the target ally's injury tier (Minor/Serious/Critical) and all currently known physiological status effects. |
 
 These are intentionally simple one-purpose tools.
@@ -441,4 +441,4 @@ First compare this simplified pool against:
 
 Then consolidate overlapping names/roles, map old IDs safely, and preserve old saves before changing canonical rows.
 
-The Drive tab **Medical-Sensory Simple Pool** is the working review surface for this simplified design.
+The Drive tabs **Medical Simple Pool** and **Sensory Simple Pool** are the working review surfaces for this simplified design.
