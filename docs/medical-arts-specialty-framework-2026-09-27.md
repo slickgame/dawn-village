@@ -326,7 +326,7 @@ This planning document does not silently grant new techniques, rewrite old saves
 
 The follow-up [simplified Medical & Sensory technique pool](medical-sensory-simple-technique-pool-2026-09-27.md) gives the creation-facing and campaign-only Medical techniques concrete power/heal values, accuracy, chakra costs, hand-sign counts, cooldowns, exact buffs/debuffs and acquisition classes. Use that document for move-level tuning while this file remains the specialty-level framework.
 
-Drive review surface: [02 - Jutsu & Moves Database](https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit), tab `Medical-Sensory Simple Pool`.
+Drive review surface: [02 - Jutsu & Moves Database](https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit), tab `Medical Simple Pool` for Medical techniques; Sensory uses the separate `Sensory Simple Pool` tab.
 
 ## 21. Next design pass
 
