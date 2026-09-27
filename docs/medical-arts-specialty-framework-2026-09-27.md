@@ -7,6 +7,8 @@ Repository: `slickgame/dawn-village`
 Branch: `feature/mission-routes-v33`  
 PR #38 must remain draft and unmerged.
 
+Drive planning copy: https://docs.google.com/document/d/1bVlWiNKJgqkbOI9tZD3CDCqFbGKn2IVyPoC0VLfQFfI/edit
+
 This document defines Medical Arts as a broad specialty proficiency. It complements the approved attribute/proficiency framework and the existing per-technique proficiency/mastery system. It does not claim that these rules are implemented in production combat.
 
 ## 1. System separation
