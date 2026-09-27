@@ -168,6 +168,12 @@ This approved planning baseline is ready for a separate implementation pass. Bef
 - Check that Agility does not dominate action economy, Control does not replace Chakra investment, and Perception produces useful combat outcomes.
 - Preserve individual growth ceilings, rank-gap design, and the separate character-creation budget decision.
 
+## HP and damage calibration companion
+
+The follow-up [HP and damage calibration baseline](attribute-hp-damage-calibration-2026-09-27.md) keeps the approved HP and offensive formulas, checks them against the current E/D/C move powers, supplies rounding and variance recommendations, defines reference hits-to-KO gates, and specifies the automated balance tests required before implementation can be called balanced.
+
+Its main planning conclusion is that the current early move catalogue already falls into a usable damage range under the approved formulas, so a wholesale base-power rewrite is not required before proficiency design. The calibration remains a test baseline rather than a claim that the production resolver has been migrated or fully balanced.
+
 ## Source references
 
 - User approval and proficiency correction in the attribute planning conversation, 2026-09-27.
