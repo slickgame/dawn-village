@@ -174,6 +174,12 @@ The follow-up [HP and damage calibration baseline](attribute-hp-damage-calibrati
 
 Its main planning conclusion is that the current early move catalogue already falls into a usable damage range under the approved formulas, so a wholesale base-power rewrite is not required before proficiency design. The calibration remains a test baseline rather than a claim that the production resolver has been migrated or fully balanced.
 
+## Medical Arts specialty companion
+
+The follow-up [Medical Arts specialty framework](medical-arts-specialty-framework-2026-09-27.md) defines Medical Arts as a broad specialty distinct from per-technique mastery. It records the approved Healing / Combat Medicine / Toxins branch structure, starting Medical-Jōnin package, creation-cap guardrail, self-healing direction, 0-HP stabilization rule, injury/hospital role, modest medical-item scaling, poison ownership, cross-specialty branches and the rule that passives can be unlocked through proficiency, branches, mastery, training, mentors, traits, quests and breakthroughs rather than being automatic at every score threshold.
+
+Its numeric tuning that has not been explicitly balance-tested remains provisional. The structural decisions are planning direction only and do not claim production implementation.
+
 ## Source references
 
 - User approval and proficiency correction in the attribute planning conversation, 2026-09-27.
