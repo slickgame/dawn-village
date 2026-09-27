@@ -178,7 +178,7 @@ Its main planning conclusion is that the current early move catalogue already fa
 
 The follow-up [Medical Arts specialty framework](medical-arts-specialty-framework-2026-09-27.md) defines Medical Arts as a broad specialty distinct from per-technique mastery. It records the approved Healing / Combat Medicine / Toxins branch structure, starting Medical-Jōnin package, creation-cap guardrail, self-healing direction, 0-HP stabilization rule, injury/hospital role, modest medical-item scaling, poison ownership, cross-specialty branches and the rule that passives can be unlocked through proficiency, branches, mastery, training, mentors, traits, quests and breakthroughs rather than being automatic at every score threshold.
 
-Its numeric tuning that has not been explicitly balance-tested remains provisional. The structural decisions are planning direction only and do not claim production implementation.
+Its numeric tuning that has not been explicitly balance-tested remains provisional. The structural decisions are planning direction only and do not claim production implementation. [Drive planning copy](https://docs.google.com/document/d/1bVlWiNKJgqkbOI9tZD3CDCqFbGKn2IVyPoC0VLfQFfI/edit).
 
 ## Source references
 
