@@ -26,6 +26,90 @@ D-rank should usually contain **one mechanic**. C-rank usually contains one stro
 
 Technique rank still represents difficulty/utility as well as power. A non-damaging A-rank team technique is valid.
 
+## 2. Chakra cost and hand-sign / cast-time tradeoffs
+
+Chakra cost and hand signs are first-class balance levers.
+
+The current combat engine already converts a move's **hand-sign count** into an actual cast burden using the actor's Hand Sign Speed and that specific technique's mastery. More signs can create one or more interruptible cast steps; skilled Jōnin and highly mastered techniques compress that burden.
+
+Use one system only. Do not add a separate arbitrary cast-time stat.
+
+Recommended authoring bands:
+
+| Hand signs | Intended feel |
+| ---: | --- |
+| 0 | Physical/tactical action; no casting |
+| 1–2 | Very quick/simple chakra technique |
+| 3 | Typical simple D-rank jutsu |
+| 4–5 | Typical C-rank jutsu |
+| 6–7 | Typical B-rank jutsu |
+| 8–10 | Typical A-rank jutsu with a meaningful cast window |
+| 11–14 | S-rank / exceptional long-form technique |
+
+These are defaults, not rank laws. A high-damage B-rank can be balanced by 7 signs; a fast B-rank can use 3 signs but should pay elsewhere through higher chakra cost, lower accuracy, melee range, cooldown, recoil, or fewer effects.
+
+When two moves provide similar value:
+- **lower chakra + fewer signs** must give up power, accuracy, targets, duration or utility;
+- **higher chakra** can buy more damage, more targets or a stronger effect;
+- **more hand signs** can buy more power/utility because the caster risks interruption and delayed resolution;
+- **0-sign and reaction techniques** should generally be restrained by cooldown, targeting restrictions or weaker effects;
+- area/team effects should normally cost more chakra and/or take longer to cast than equivalent single-target effects.
+
+The creator and Move Details UI should show:
+**Chakra Cost | Hand Signs | projected current Cast Burden**.
+
+### Proposed Medical creation cast costs
+
+| Technique | Rank | Chakra | Hand signs |
+| --- | --- | ---: | ---: |
+| Healing Palm | D | 10 | 3 |
+| Emergency Stabilization | D | 5 | 2 |
+| Burn Treatment | D | 5 | 2 |
+| Nerve Release | D | 5 | 2 |
+| Clear Sight | D | 5 | 2 |
+| Field Tonic | D | 6 | 2 |
+| Chakra Diagnostic | D | 3 | 1 |
+| Restorative Palm | C | 12 | 5 |
+| Pain Suppression | C | 8 | 4 |
+| Adrenal Push | C | 8 | 3 |
+| Nerve Tap | C | 6 | 1 |
+| Precision Palm | C | 7 | 1 |
+| Cellular Mend | B | 16 | 7 |
+| Chakra Scalpel | B | 10 | 3 |
+| Combat Stimulant | B | 12 | 5 |
+| Trauma Guard | B | 12 | 5 |
+| Purifying Pulse | B | 12 | 6 |
+| Regenerative Surge | A | 20 | 9 |
+| Recovery Wave | A | 22 | 10 |
+| Battle Stimulant | A | 22 | 8 |
+
+### Proposed Sensory creation cast costs
+
+Some Sensory moves are trained **tactical abilities**, not chakra jutsu. Those appropriately use 0 chakra / 0 hand signs but still consume the actor's action unless explicitly written as a reaction.
+
+| Technique | Rank | Chakra | Hand signs |
+| --- | --- | ---: | ---: |
+| Basic Chakra Sense | D | 2 | 1 |
+| Analyze | D | 0 | 0 |
+| Chakra Pulse | D | 7 | 3 |
+| Target Callout | D | 0 | 0 |
+| Threat Read | D | 0 | 0 |
+| Chakra Suppression | D | 4 + 2/turn | 2 |
+| Signature Focus | D | 4 | 1 |
+| Opening Call | C | 0 | 0 |
+| Threat Relay | C | 6 | 2 |
+| Blindspot Entry | C | 8 | 2 |
+| Signature Pursuit | C | 8 | 3 |
+| Concealment Veil | C | 10 | 5 |
+| Combat Relay | B | 12 | 5 |
+| Cast Read | B | 8 | 2 |
+| Predicted Counter | B | 8 | 0 |
+| Tactical Advance | B | 14 | 5 |
+| Hunter's Lock | B | 12 | 5 |
+| Battlefield Sense | A | 18 | 8 |
+| Coordinated Opening | A | 20 | 6 |
+| Wide Signature Sweep | A | 18 | 10 |
+
 ## 2. Damage/healing scaling
 
 Standard damaging jutsu continue to use the approved combat model:
