@@ -6,6 +6,8 @@ Date: 2026-09-27
 Branch: `feature/mission-routes-v33`  
 PR #38 remains draft and unmerged.
 
+Drive review surface: [02 - Jutsu & Moves Database](https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit), tab `Medical-Sensory Simple Pool`.
+
 This pass deliberately simplifies technique design. Early and creation-eligible techniques should be understandable from one short rules line. Exceptional, secret, forbidden, derived, bloodline, contract and highly specialized techniques are campaign rewards rather than ordinary creator choices.
 
 The existing Jutsu & Moves database remains intact. A separate Drive planning tab holds the simplified Medical/Sensory pool until the pool is approved for canonical database replacement.
