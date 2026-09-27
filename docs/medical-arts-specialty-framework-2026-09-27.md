@@ -322,6 +322,12 @@ Preserve those systems and saves.
 
 This planning document does not silently grant new techniques, rewrite old saves, replace existing technique proficiency or claim the new Medical Arts equations are already wired into the combat resolver.
 
+## Simplified technique-pool companion
+
+The follow-up [simplified Medical & Sensory technique pool](medical-sensory-simple-technique-pool-2026-09-27.md) gives the creation-facing and campaign-only Medical techniques concrete power/heal values, accuracy, chakra costs, hand-sign counts, cooldowns, exact buffs/debuffs and acquisition classes. Use that document for move-level tuning while this file remains the specialty-level framework.
+
+Drive review surface: [02 - Jutsu & Moves Database](https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit), tab `Medical-Sensory Simple Pool`.
+
 ## 21. Next design pass
 
 Medical Arts is structurally defined well enough to move to **Sensory Arts**.
