@@ -1,3 +1,4 @@
+import {joninAttribute} from './joninAttributes.js';
 import { rngFromSeed } from './generator.js';
 import { ensureHandSignGrowthState } from './handSignTimeline.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
@@ -281,8 +282,8 @@ function resolveJoninPlan(joninInput, run, plan) {
 
   if (plan.type === 'handsigns') {
     const before = Number(jonin.handSignSpeed || 78);
-    const priority = jonin?.priorities?.Control === 'Exceptional' ? 92 : jonin?.priorities?.Control === 'Strong' ? 82 : jonin?.priorities?.Control === 'Weak' ? 64 : 72;
-    const agility = jonin?.priorities?.Agility === 'Exceptional' ? 92 : jonin?.priorities?.Agility === 'Strong' ? 82 : jonin?.priorities?.Agility === 'Weak' ? 64 : 72;
+    const priority = joninAttribute(jonin, 'Control');
+    const agility = joninAttribute(jonin, 'Agility');
     const aptitude = priority * 0.7 + agility * 0.3;
     const gained = handSignGain(before, aptitude, 0, rng, 1);
     const after = clamp(before + gained, 20, 100);

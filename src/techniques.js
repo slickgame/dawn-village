@@ -379,6 +379,10 @@ export const TECHNIQUE_LIBRARY = {
   })
 };
 
+for(const [label,id,skill] of [['Chain & Sickle','chain-sickle','Chain & Sickle'],['War Fan','war-fan','War Fan'],['Chakra Blades','chakra-blades','Chakra Blades']]) {
+ TECHNIQUE_LIBRARY[label+' Strike']=action({id:id+'-strike',label:label+' Strike',category:'Weapon Arts',rank:'E',basePower:9,formula:'weapon',weaponSkill:skill,requiredEquipment:[skill],description:'A basic physical weapon attack. No automatic elemental effect, binding, or chakra enhancement.',tags:['Bukijutsu','Melee']});
+}
+
 const PRIMARY_PACKAGES = {
   Ninjutsu: ['Chakra Focus', 'Projected Strike', 'Chakra Burst'],
   Taijutsu: ['Sweeping Kick', 'Driving Strike', 'Guard Break'],
@@ -401,13 +405,18 @@ function maxGeneratedToolFamiliarity(student) {
 function joninWeaponFamiliarities(jonin) {
   const toolSpecialist = jonin?.specialty === 'Ninja Tools';
   const taijutsuWeight = jonin?.primary === 'Taijutsu' ? 1 : jonin?.secondary === 'Taijutsu' ? 0.5 : 0;
-  return {
+  const values = {
     Kunai: toolSpecialist ? 94 : 78,
     Shuriken: toolSpecialist ? 92 : 75,
     Senbon: toolSpecialist ? 86 : 66,
     Blade: Math.min(94, 70 + Math.round(taijutsuWeight * 14) + (toolSpecialist ? 4 : 0)),
     Staff: Math.min(92, 68 + Math.round(taijutsuWeight * 12) + (toolSpecialist ? 4 : 0))
   };
+  if (jonin?.creationVersion === 1) {
+    for (const k of ['Kunai','Shuriken','Senbon','Blade','Staff','Chain & Sickle','War Fan','Chakra Blades']) values[k] = toolSpecialist ? 82 : 70;
+    for (const w of jonin.priorityWeapons || []) values[w === 'Sword' ? 'Blade' : w] = 92;
+  }
+  return values;
 }
 
 function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {

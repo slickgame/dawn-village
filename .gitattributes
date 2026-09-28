@@ -80,3 +80,7 @@ docs/visual-review-v73/*.webp -filter -diff -merge -text
 # Approved modular village overlook and its review captures.
 public/images/hub/*.webp -filter -diff -merge -text
 docs/visual-review-overlook-hub/*.webp -filter -diff -merge -text
+
+# New creator background and review derivatives.
+public/images/creator/*.webp -filter -diff -merge -text
+docs/visual-review-creator/*.webp -filter -diff -merge -text

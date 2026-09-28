@@ -1,9 +1,6 @@
+import JoninCreator from './JoninCreator.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import TitleScreen from './TitleScreen.jsx';
-import {
-  ATTRIBUTES, PRIORITIES, PRIORITY_LIMITS, DISCIPLINES, SPECIALTIES, AFFINITIES,
-  DOCTRINES, MENTOR_STYLES, DOCTRINE_COPY, MENTOR_COPY, SPECIALTY_COPY, ATTRIBUTE_COPY
-} from './gameData.js';
 import { generateSquad, makeSeed } from './generator.js';
 import {
   TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, ensureRunDevelopment,
@@ -40,19 +37,6 @@ function saveGame(data) { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); 
 function loadGame() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
 function hydrateRun(run) { return run ? ensurePrototypeVisuals(ensureIntegratedRun(run)) : null; }
 
-const defaultPriorities = {
-  Vitality: 'Standard', Strength: 'Weak', Agility: 'Exceptional', Chakra: 'Strong',
-  Control: 'Exceptional', Perception: 'Strong', Resolve: 'Standard'
-};
-
-function makeJonin() {
-  return {
-    priorities: { ...defaultPriorities },
-    primary: 'Ninjutsu', secondary: 'Taijutsu', specialty: 'Sensory Arts',
-    affinity: 'Wind', doctrine: 'Tactical', mentorStyle: 'Protective'
-  };
-}
-
 function getFirstImpression(student) {
   return student.firstImpression || 'Still difficult to read from a first meeting.';
 }
@@ -64,81 +48,6 @@ function getBestAcademyRead(student) {
     .sort((a, b) => (weights[b[1]] || 0) - (weights[a[1]] || 0));
   if (!ranked.length || (weights[ranked[0][1]] || 0) <= 3) return 'No clear standout';
   return ranked[0][0];
-}
-
-function PriorityEditor({ priorities, setPriorities }) {
-  const counts = useMemo(() => {
-    const c = Object.fromEntries(PRIORITIES.map(p => [p, 0]));
-    Object.values(priorities).forEach(p => c[p]++);
-    return c;
-  }, [priorities]);
-  const valid = PRIORITIES.every(p => counts[p] === PRIORITY_LIMITS[p]);
-  return (
-    <section className="creator-section">
-      <div className="section-heading">
-        <div><p className="step">1</p><h2>Attribute Priorities</h2></div>
-        <div className={`validity ${valid ? 'ok' : 'bad'}`}>{valid ? 'Valid profile' : 'Use 2 Exceptional · 2 Strong · 2 Standard · 1 Weak'}</div>
-      </div>
-      <p className="muted">These are strengths and weaknesses <em>for a Jonin</em>. Even a Weak attribute represents professional competence.</p>
-      <div className="attribute-grid">
-        {ATTRIBUTES.map(attr => (
-          <label className="attribute-card" key={attr}>
-            <div><strong>{attr}</strong><span>{ATTRIBUTE_COPY[attr]}</span></div>
-            <select value={priorities[attr]} onChange={e => setPriorities({ ...priorities, [attr]: e.target.value })}>
-              {PRIORITIES.map(p => <option key={p}>{p}</option>)}
-            </select>
-          </label>
-        ))}
-      </div>
-      <div className="count-row">
-        {PRIORITIES.map(p => <span key={p} className={counts[p] === PRIORITY_LIMITS[p] ? 'count-good' : ''}>{p}: {counts[p]}/{PRIORITY_LIMITS[p]}</span>)}
-      </div>
-    </section>
-  );
-}
-
-function OptionCards({ options, value, onChange, descriptions = {} }) {
-  return <div className="option-grid">{options.map(opt => (
-    <button key={opt} className={`option-card ${value === opt ? 'selected' : ''}`} onClick={() => onChange(opt)} type="button">
-      <strong>{opt}</strong>{descriptions[opt] && <span>{descriptions[opt]}</span>}
-    </button>
-  ))}</div>;
-}
-
-function JoninCreator({ onComplete, onBack }) {
-  const [jonin, setJonin] = useState(makeJonin);
-  const counts = useMemo(() => Object.values(jonin.priorities).reduce((a,p)=>(a[p]=(a[p]||0)+1,a),{}), [jonin.priorities]);
-  const valid = Object.entries(PRIORITY_LIMITS).every(([p,n]) => counts[p] === n);
-  const secondaryChoices = DISCIPLINES.filter(d => d !== jonin.primary);
-  const secondary = secondaryChoices.includes(jonin.secondary) ? jonin.secondary : secondaryChoices[0];
-  return (
-    <main className="shell creator-page">
-      <header className="topbar">
-        <button className="ghost" onClick={onBack}>← Title</button>
-        <div className="brand"><Crest size={34}/><span>DAWN VILLAGE</span></div>
-        <span className="prototype-pill">{MILESTONE}</span>
-      </header>
-      <section className="jonin-hero">
-        <div className="faceless-jonin"><div className="head"><div className="headband"><Crest size={28} dark/></div></div><div className="shoulders"></div></div>
-        <div><p className="eyebrow">Jonin Registration</p><h1>Define your sensei.</h1><p>Your Jonin stays visually generic for MVP. The Genin are the stars; your build determines how you fight, teach, and protect them.</p></div>
-      </section>
-      <PriorityEditor priorities={jonin.priorities} setPriorities={p => setJonin({...jonin, priorities:p})}/>
-      <section className="creator-section"><div className="section-heading"><div><p className="step">2</p><h2>Primary Discipline</h2></div></div><OptionCards options={DISCIPLINES} value={jonin.primary} onChange={primary => { const allowed = DISCIPLINES.filter(d => d !== primary); setJonin({...jonin, primary, secondary: allowed.includes(jonin.secondary) ? jonin.secondary : allowed[0]}); }}/></section>
-      <section className="creator-section"><div className="section-heading"><div><p className="step">3</p><h2>Secondary Discipline</h2></div></div><OptionCards options={secondaryChoices} value={secondary} onChange={nextSecondary => setJonin({...jonin, secondary: nextSecondary})}/></section>
-      <section className="creator-section"><div className="section-heading"><div><p className="step">4</p><h2>Specialty</h2></div></div><OptionCards options={SPECIALTIES} value={jonin.specialty} onChange={specialty => setJonin({...jonin, specialty})} descriptions={SPECIALTY_COPY}/></section>
-      <section className="creator-section compact-two">
-        <div><div className="section-heading"><div><p className="step">5</p><h2>Natural Affinity</h2></div></div><OptionCards options={AFFINITIES} value={jonin.affinity} onChange={affinity => setJonin({...jonin, affinity})}/></div>
-        <div><div className="section-heading"><div><p className="step">6</p><h2>Combat Doctrine</h2></div></div><OptionCards options={DOCTRINES} value={jonin.doctrine} onChange={doctrine => setJonin({...jonin, doctrine})} descriptions={DOCTRINE_COPY}/></div>
-      </section>
-      <section className="creator-section"><div className="section-heading"><div><p className="step">7</p><h2>Mentor Style</h2></div></div><OptionCards options={MENTOR_STYLES} value={jonin.mentorStyle} onChange={mentorStyle => setJonin({...jonin, mentorStyle})} descriptions={MENTOR_COPY}/></section>
-      <section className="evaluation-card">
-        <p className="eyebrow">Jonin Evaluation</p><h2>{jonin.primary} / {jonin.specialty} Specialist</h2>
-        <p>A {jonin.doctrine.toLowerCase()} {jonin.primary.toLowerCase()} specialist with a natural {jonin.affinity} affinity and secondary training in {secondary.toLowerCase()}. Their {jonin.mentorStyle.toLowerCase()} mentoring style will shape student development.</p>
-        <div className="chip-row"><span>{jonin.affinity}</span><span>{jonin.primary}</span><span>{secondary}</span><span>{jonin.specialty}</span><span>{jonin.doctrine}</span><span>{jonin.mentorStyle}</span></div>
-        <button className="primary big" disabled={!valid} onClick={() => onComplete({...jonin, secondary})}>Begin Assignment</button>
-      </section>
-    </main>
-  );
 }
 
 function StudentAvatar({ student, large=false, fullBody=false }) {
@@ -289,7 +198,7 @@ export default function App({ initialScreen = 'title', onTraining, onCombat, onD
   const startNew = () => { setRun(null); setTrainingReport(null); setScreen('creator'); };
   const completeCreator = jonin => {
     const seed = makeSeed();
-    const newRun = hydrateRun({ version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, squad: generateSquad(seed), createdAt: new Date().toISOString() });
+    const newRun = hydrateRun({ version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, ...(jonin.startingReserveEquipment?.length ? {armoryStock: Object.fromEntries(jonin.startingReserveEquipment.map(id=>[id,1]))} : {}), squad: generateSquad(seed), createdAt: new Date().toISOString() });
     setRun(newRun); setScreen('reveal'); saveGame({screen:'reveal', run:newRun});
   };
   const accept = () => { setScreen('squad'); saveGame({screen:'squad', run}); };

@@ -841,7 +841,7 @@ export function HomeHub({ run, onTraining, onSquad, onBattlePreview, onTitle, on
           <span className="m2-kicker">JONIN MENTOR</span>
           <h2>{run.jonin.name?.trim() || 'Unnamed Jonin'}</h2>
           <p>{run.jonin.primary} · {run.jonin.specialty}</p>
-          <p>{run.jonin.affinity} affinity · {run.jonin.mentorStyle} mentor</p>
+          <p>{run.jonin.affinity} affinity{run.jonin.mentorStyle ? ` · ${run.jonin.mentorStyle} mentor` : ''}</p>
         </aside>
 
         <section

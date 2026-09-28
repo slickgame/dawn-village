@@ -42,7 +42,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'Continue',exact:true}).isDisabled(),true);
   assert.equal(await page.getByRole('button',{name:'Load Game',exact:true}).isDisabled(),true);
   await page.getByRole('button',{name:'New Game',exact:true}).click();
-  await page.getByRole('button',{name:'Begin Assignment',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Identity & Attributes',exact:true}).waitFor();
   await page.getByRole('button',{name:'← Title',exact:true}).click();
   assert.deepEqual(await raw(),[null,null]);
   await page.evaluate(({saveKey,checkpointKey,saved,checkpoint})=>{localStorage.setItem(saveKey,saved);localStorage.setItem(checkpointKey,checkpoint);},{saveKey,checkpointKey,saved,checkpoint});
@@ -80,10 +80,13 @@ try {
   await page.reload();await page.getByRole('button',{name:'New Game',exact:true}).click();
   await capture('new-game-confirmation');await page.getByRole('button',{name:'Keep current game'}).click();await checkUntouched();
   await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Create new assignment'}).click();
-  await page.getByRole('button',{name:'Begin Assignment',exact:true}).waitFor();await checkUntouched();
+  await page.getByRole('heading',{name:'Identity & Attributes',exact:true}).waitFor();await checkUntouched();
   await page.getByRole('button',{name:'← Title',exact:true}).click();await checkUntouched();
   assert.equal(await page.getByRole('button',{name:'Continue',exact:true}).isEnabled(),true);
   await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Create new assignment'}).click();
+  await page.getByLabel('Jōnin name').fill('New Sensei');
+  await page.getByRole('button',{name:'05 Final Review'}).click();
+  await page.getByRole('button',{name:'Confirm & Begin',exact:true}).click();
   await page.getByRole('button',{name:'Begin Assignment',exact:true}).click();
   await page.getByRole('heading',{name:'Squad Assignment Approved',exact:true}).waitFor();
   const replacement=JSON.parse((await raw())[0]);assert.notEqual(replacement.run.seed,run.seed);assert.equal(replacement.screen,'reveal');

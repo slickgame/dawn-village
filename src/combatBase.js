@@ -1,3 +1,4 @@
+import {joninAttribute} from './joninAttributes.js';
 import {isShurikenFan,fanChoices,validFanTargets} from './shurikenFan.js';
 import {disguiseContext,disguiseChoice,prepareDisguise,disguiseSummary,disguiseRedirect,consumeDisguise} from './transformation.js';
 import {isBeginnerIllusion,exposurePenalty,recordIllusionExposure,accuracyPenalty,consumeVeilAttempt,illusionOptions,illusionRead} from './beginnerGenjutsu.js';
@@ -58,7 +59,7 @@ function clamp(value, min = 0, max = 9999) {
 }
 
 function priorityStat(jonin, key) {
-  return PRIORITY_VALUE[jonin?.priorities?.[key]] || 72;
+  return joninAttribute(jonin, key);
 }
 
 function maxTool(student) {
