@@ -66,11 +66,10 @@ The creator and Move Details UI should show:
 | --- | --- | ---: | ---: |
 | Healing Palm | D | 10 | 3 |
 | Emergency Stabilization | D | 5 | 2 |
-| Burn Treatment | D | 5 | 2 |
-| Nerve Release | D | 5 | 2 |
-| Clear Sight | D | 5 | 2 |
+| Burn Treatment | D | 5 | 1 |
+| Nerve Release | D | 5 | 1 |
+| Clear Sight | D | 5 | 1 |
 | Chakra Stimulus | D | 6 | 0 |
-| Chakra Diagnostic | D | 3 | 1 |
 | Restorative Palm | C | 12 | 5 |
 | Pain Suppression | C | 8 | 4 |
 | Adrenal Push | C | 8 | 3 |
@@ -120,15 +119,9 @@ Standard damaging jutsu continue to use the approved combat model:
 
 For ordinary Ninjutsu, the main offensive attribute is **Control** and the relevant broad proficiency is **Ninjutsu**.
 
-For offensive Medical contact techniques:
+For **physical-contact Medical attacks**, use the approved contact rule: base damage scales from **Strength + Taijutsu** (or the relevant weapon proficiency when a weapon is delivering the hit). Medical Arts governs medical-effect application, specialist prerequisites, and move-specific secondary effects unless an individual technique explicitly defines a different non-contact chakra formula.
 
-`Medical combat proficiency score = 70% E(Medical Arts) + 30% E(Taijutsu)`
-
-`Medical combat proficiency multiplier = 1 + 0.004 × medical combat proficiency score`
-
-The main damage attribute is **Control** unless a move explicitly defines a Strength/Control split.
-
-Medical weapon-delivery moves do not use Medical Arts to inflate weapon damage. The weapon uses its own damage formula; Medical Arts governs the toxin/treatment effect.
+Do not let Medical Arts silently replace the normal physical-damage proficiency simply because the move is medical. Medical weapon-delivery moves use their own weapon damage formula; Medical Arts governs the toxin/treatment effect.
 
 Healing keeps the approved planning formula:
 
@@ -208,7 +201,6 @@ Creation-eligible D/C/B/A moves should be relatively straightforward. Exceptiona
 | Nerve Release | 5 | Remove **Paralysis** from one ally. |
 | Clear Sight | 5 | Remove **Accuracy Down** from one ally. |
 | Chakra Stimulus | 6 | Advance one ally's turn gauge by **15%** immediately. |
-| Chakra Diagnostic | 3 | Reveal the target ally's injury tier (Minor/Serious/Critical) and all currently known physiological status effects. |
 
 These are intentionally simple one-purpose tools.
 
@@ -218,29 +210,29 @@ These are intentionally simple one-purpose tools.
 | --- | ---: | ---: | ---: | --- | --- |
 | Restorative Palm | 12 | Base Heal 28 | Automatic | Restore HP. No extra effect. | Healing Palm |
 | Pain Suppression | 8 | 0 | Automatic | One ally takes **15% less damage from the next 2 hits**; expires after 2 own turns. | Medical Arts |
-| Adrenal Push | 8 | 0 | Automatic | Advance one ally's turn gauge by **20%** immediately. | Medical Arts |
-| Nerve Tap | 6 | Power 8 | 94 | Low damage; **55% chance to Slow** target (-20% turn-meter speed) for 2 target turns. | Medical Arts + Taijutsu 35 |
-| Precision Palm | 7 | Power 16 | 96 | Reliable medium damage. **No special effect.** | Medical Arts + Taijutsu 35 |
+| Adrenal Push | 8 | 0 | Automatic | Advance one ally's turn gauge by **25%** immediately. | Medical Arts |
+| Nerve Tap | 6 | Power 8 | 94 | Strength + Taijutsu damage; **55% base chance to Slow** target (-20% turn-meter speed) for 2 target turns. Medical Arts improves Slow application. | Medical Arts + Taijutsu 35 |
+| Precision Palm | 7 | Power 16 | 96 | Strength + Taijutsu damage; **45% base chance of Damage Down -10%** for 2 target turns. Medical Arts improves debuff application. | Medical Arts + Taijutsu 35 |
 
-Nerve Tap is the early **low-damage + status** example. Precision Palm is the **medium-damage + high-accuracy + no-effect** example.
+Nerve Tap is the early **low-damage + Slow** option. Precision Palm is the **medium-damage + Damage Down** option.
 
 ### B-rank creation choices — 3 TP
 
 | Technique | Chakra | Power/Heal | Accuracy | Exact gameplay effect | Prerequisite |
 | --- | ---: | ---: | ---: | --- | --- |
-| Cellular Mend | 16 | Base Heal 40 | Automatic | Strong single-target heal. No extra effect. | Restorative Palm |
-| Chakra Scalpel | 10 | Power 30 | 84 | High contact damage. **No special effect.** | Medical Arts + Taijutsu 45 |
+| Cellular Mend | 16 | Base Heal 40 | Automatic | Strong single-target heal; also removes one physical **Damage Down, Defense Down, or Slow** effect. | Restorative Palm |
+| Chakra Scalpel | 10 | Power 28 | 84 | Strength + Taijutsu damage; **40% base chance to inflict Bleed**. Bleed deals **20% of the triggering attack's final damage** at the start of each of the target's next 3 turns. Bleed does not stack; a stronger reapplication replaces the value and refreshes duration. Medical Arts improves Bleed application. | Medical Arts + Taijutsu 45 |
 | Combat Stimulant | 12 | 0 | Automatic | One ally gains **Damage Up +15%** and **Speed Up +20%** for 2 own turns. | Medical Arts |
 | Trauma Guard | 12 | 0 | Automatic | One ally takes **30% less damage from the next hit**. | Medical Arts |
 | Purifying Pulse | 12 | 0 | Automatic | Remove **Poison and Burn** from one ally. | Medical Arts |
 
-Chakra Scalpel is the **high-damage / lower-accuracy / no-effect** example.
+Chakra Scalpel is the **high-damage / lower-accuracy + Bleed** combat-medic option.
 
 ### A-rank creation choices — 5 TP
 
 | Technique | Chakra | Heal | Exact gameplay effect |
 | --- | ---: | ---: | --- |
-| Regenerative Surge | 20 | Base Heal 50 | Very strong single-target heal. No extra effect. |
+| Regenerative Surge | 20 | Base Heal 32 | Heal immediately, then apply **Regeneration**: at the start of the target's next 3 turns, heal for **20% of the initial final healing amount**. |
 | Recovery Wave | 22 | Base Heal 22 to each ally | Heal all conscious allies. No extra effect. |
 | Battle Stimulant | 22 | 0 | All conscious allies gain **Damage Up +10%** and **Speed Up +15%** for 2 own turns. |
 
@@ -252,14 +244,14 @@ The following should **not** be ordinary Jōnin-creation purchases even when the
 
 | Technique | Rank | Acquisition | Clear gameplay role |
 | --- | --- | --- | --- |
-| Antidote Infusion | C | Toxicology mentor + materials | Remove one known Poison; consumes prepared antidote material. |
-| Poison Extraction | B | Specialist mentor/clinic mission | Remove or sharply reduce advanced Poison that ordinary cures cannot handle. |
-| Critical Trauma Stabilization | B | Derived from Emergency Stabilization + crisis/mentor | Pause worsening for the rest of the encounter; target remains at 0 HP and incapacitated. |
-| Disruptive Scalpel | B | Derived from Chakra Scalpel | Power 18, Accuracy 88; 60% chance of **Damage Down -15%** for 2 target turns. |
-| Surgical Restoration | A | Hospital specialist/major medical quest | Downtime treatment that reduces eligible severe-injury recovery time by 25%. |
+| Antidote Infusion | C | Toxicology mentor + prepared antidote | **0 Chakra / 0 hand signs**; consume one prepared antidote to remove Poison from one ally. |
+| Critical Trauma Stabilization | B | Derived from Emergency Stabilization + crisis/mentor | **28 Chakra, 8 hand signs; once per target per encounter.** Suspend the 0-HP target's critical deterioration for the rest of the encounter; target remains incapacitated. Does not heal, revive, remove existing injuries, cancel permanent-consequence checks, or make the target mission-ready. An interrupted cast still spends **14 Chakra (50%)**. |
+| Disruptive Scalpel | B | Derived from Chakra Scalpel | Power 18, Accuracy 88, Strength + Taijutsu damage; **60% base chance of Chakra Disruption**. The target's next chakra-costing technique costs **25% more Chakra**; consumed on use or expires after 2 target turns. Medical Arts improves application. |
 | Restoration Field | A | Medical + Sealing | All allies Base Heal 18 and **Damage Taken Down -10%** for 2 own turns. |
 | Life-Sustaining Network | S | Rare endgame mentor/quest | Stabilize up to 3 incapacitated allies for the encounter; no resurrection. |
 | Cellular Renewal | S | Rare endgame research | Exceptional severe-injury treatment during downtime; cannot regrow missing limbs. |
+
+**Surgical Restoration is removed from the technique list.** Its useful campaign role belongs to the hospital system instead: Expert Medical Arts can unlock **Personally Assist Treatment**, a downtime hospital action that spends one downtime/training block to provide working benefits such as about **25% lower treatment cost**, about **10–15% lower remaining recovery time**, improved appropriate complication/permanent-consequence outcomes, a small Trust/relationship benefit with the patient, and Medical Arts/procedure experience. Exact repeatability and stacking remain balance-tuning decisions. This hospital action consumes no technique slot or Technique Points and does not replace hospital staff, supplies, required procedures, injury-specific recovery floors, or unavoidable consequences.
 
 Forbidden, bloodline, contract or unique medical techniques remain outside the ordinary pool.
 
@@ -368,7 +360,6 @@ Standard D examples:
 - Emergency Stabilization
 - Burn Treatment
 - Nerve Release
-- Chakra Diagnostic
 
 Rare C prodigy examples:
 - Restorative Palm
