@@ -3,6 +3,7 @@ import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {getJoninReference} from './joninAssets.js';
 import {techniqueById} from './techniques.js';
 import {createCombat, getActionPreview} from './combatTimeline.js';
+import {ensureIntegratedRun} from './trainingIntegration.js';
 import {castProfileForAction, handSignCountForAction} from './handSignTimeline.js';
 import {CONDITIONS, statusId} from './combatConditions.js';
 import {CREATION_RULES as RULES, CONTRACTS, WEAPONS, SPECIALTY_PATHS, CREATOR_CATALOGUE, freshCreator, attributeCost, attributeSpent, techniqueSpent, includedIds, creationTechnique, accessChannel, techniqueReason, creatorErrors, finalizeCreator, startingLoadout, startingEquipment} from './joninCreation.js';
@@ -39,7 +40,7 @@ function Choice({selected,children,onClick,disabled=false}){return <button type=
 function TechniqueDetails({technique:t,jonin,onClose}){
  const simulation=useMemo(()=>{
   const j={...jonin,knownTechniques:[...new Set([...includedIds(jonin),...jonin.selectedTechniqueIds,t.id])].map(id=>techniqueById(id)?.label).filter(Boolean),equipmentLoadout:startingLoadout(jonin)};
-  const battle=createCombat({jonin:j,squad:[]});const actor=battle.combatants.find(c=>c.kind==='jonin');
+  const battle=createCombat(ensureIntegratedRun({jonin:j,squad:[]}));const actor=battle.combatants.find(c=>c.kind==='jonin');
   const target=t.targetType==='enemy'?battle.combatants.find(c=>c.side==='enemy'):actor;
   actor.hp=Math.max(1,actor.hp-80);
   return {preview:getActionPreview(battle,actor.id,t.id,target.id),cast:castProfileForAction(actor,actor.actions.find(a=>a.id===t.id)||t)};
@@ -50,7 +51,7 @@ function TechniqueDetails({technique:t,jonin,onClose}){
  const scaling={taijutsu:'Taijutsu • Strength',ninjutsu:'Ninjutsu • Chakra / Control',genjutsu:'Genjutsu • Control',weapon:'Weapon familiarity • Agility',medical:'Medical Arts'}[t.formula]||t.formula;
  return <Dialog title={t.label} onClose={onClose}>
   <p className="jc-eyebrow">{t.rank||'E'} Rank · {t.category}{t.element?' · '+t.element:''}</p><p>{t.description}</p>
-  <dl className="jc-detail-grid"><div><dt>Hand signs</dt><dd>{cast.handSigns} <small>· {cast.delaySteps?`${cast.delaySteps} casting beats`:'immediate'}</small></dd></div><div><dt>Chakra cost</dt><dd>{p?.action?.cost??t.cost}</dd></div><div><dt>Damage</dt><dd>{p?.maxDamage?`${p.minDamage}–${p.maxDamage}`:'None'}</dd></div><div><dt>Target</dt><dd>{t.targetType}{t.area?` · up to ${t.maxTargets}`:''}</dd></div><div><dt>Scaling</dt><dd>{t.effect==='heal'?'Fixed healing':t.basePower>0?scaling:'No damage scaling'}</dd></div><div><dt>Cooldown</dt><dd>{t.cooldown?`${t.cooldown} turns`:'None'}</dd></div></dl>
+  <dl className="jc-detail-grid"><div><dt>Hand signs</dt><dd>{cast.handSigns} <small>· {cast.delaySteps?`${cast.delaySteps} casting beat${cast.delaySteps===1?'':'s'}`:'immediate'}</small></dd></div><div><dt>Chakra cost</dt><dd>{p?.action?.cost??t.cost}</dd></div><div><dt>Damage</dt><dd>{p?.maxDamage?`${p.minDamage}–${p.maxDamage}`:'None'}</dd></div><div><dt>Target</dt><dd>{t.targetType}{t.area?` · up to ${t.maxTargets}`:''}</dd></div><div><dt>Scaling</dt><dd>{t.effect==='heal'?'Fixed healing':t.basePower>0?scaling:'No damage scaling'}</dd></div><div><dt>Cooldown</dt><dd>{t.cooldown?`${t.cooldown} turns`:'None'}</dd></div></dl>
   {p?.maxDamage>0&&<p className="jc-muted">Damage and {p.hitChance}% hit chance preview against a Roadside Scout. Defenses, conditions and technique proficiency change the result.</p>}
   <section className="jc-inset"><h3>Effects</h3><p>{p?.debuffLabel||p?.supportLabel||t.debuff?.label||t.buff?.id||t.cure||t.effect||'No additional effect.'}</p>{p?.debuffChance!=null&&<p>Effect chance: {p.debuffChance}% against the preview target.</p>}{(t.buff?.turns||t.debuff?.options?.turns||condition?.turns)&&<p>Duration: {t.buff?.turns||t.debuff?.options?.turns||condition.turns} target turns.</p>}{p?.healing!=null&&<p>Healing: {p.healing} HP on an injured, unpoisoned ally.</p>}{p?.interactionLabel&&<p>{p.interactionLabel}</p>}</section>
   <p><strong>Requirements:</strong> {t.element?`${t.element} affinity`:t.category==='Medical'?'Medical Arts or eligible Generalist flex':t.category==='Weapon Arts'?'Ninja Tools or eligible Generalist flex':`${t.category} training`}{t.requires?` · ${creationTechnique(t.requires)?.label}`:''}{t.requiredEquipment?.length?` · ${t.requiredEquipment.join(', ')}`:''}</p>
