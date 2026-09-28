@@ -2,6 +2,8 @@
 
 The New Game route now opens Identity & Attributes → Disciplines & Specialty → Chakra Nature → Starting Techniques → Final Review, then the existing three-student reveal and squad hub. PR #38 stays draft and unmerged.
 
+Implementation: `0c05d849f969975c41c81a99ab0ac0322dfb3394`; casting-preview initialization correction: `8977be639af18d353e762365593b1e5b9364e6c7`. Current [CI workflow](https://github.com/slickgame/dawn-village/actions/runs/36473144284).
+
 ## Approved art and behavior
 
 - [Exact approved Final Review concept](https://drive.google.com/file/d/1enXiOTFwUkNWKfo3GHSsEyn3DG4WJ3tN/view).
@@ -29,10 +31,10 @@ Approved animal concept artwork has not been extracted into individual productio
 
 - Creator rules test: allocation boundaries, names, duplicate disciplines, equipment/affinity, flex limits, contracts, exact repertoire hydration, combat actions and legacy attribute compatibility.
 - All 299 canonical gameplay checks passed locally, plus the existing Jōnin proficiency/balance regressions.
-- Local browser test covers five steps, modal details, keyboard overflow, desktop/tablet/phone/320px/landscape, cancellation, draft reload, exact confirmed save and real squad reveal/hub. Local missing legacy artwork was substituted only by an uncommitted preview configuration; original-art evidence must come from CI.
+- Local browser test covers five steps, modal details, keyboard overflow, desktop/tablet/phone/320px/landscape, cancellation, draft reload, exact confirmed save and real squad reveal/hub. Local missing legacy artwork was substituted only by an uncommitted preview configuration; original-art evidence is checked in CI. The initial implementation run passed original-art integrity, production build, creator rules and the complete five-step browser path before being superseded by the casting-preview correction. Evidence upload failed because GitHub Actions artifact storage quota was exhausted (reported 2026-09-28 19:34 UTC); this was an infrastructure limit, not a creator test failure. Do not delete existing artifacts or disable upload gates without an authorized retention decision. Check the current linked run before claiming latest-source verification.
 - Dedicated CI job checks original LFS artwork, builds the full game and runs `check-creator.mjs`. Existing title-save test now navigates the creator before confirming. No prior CI gate was removed.
 - An exploratory all-files test glob also includes obsolete historical checks and a local missing-art check; those are not reported as passing. Canonical CI remains the regression gate.
 
 ## Next
 
-Inspect and save original-art CI screenshots. Then implement planned specialty foundations and advanced creator techniques in compatible batches, with their real combat behavior and learning routes. Migrate the separately approved attribute/proficiency formulas with comparison tests before treating creation balance as final.
+Finish latest-source CI and retrieve original-art screenshots after artifact storage becomes available. The initial build and browser path passed, but final screenshots have not been visually inspected with repository character artwork. Then implement planned specialty foundations and advanced creator techniques in compatible batches, with their real combat behavior and learning routes. Migrate the separately approved attribute/proficiency formulas with comparison tests before treating creation balance as final.
