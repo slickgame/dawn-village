@@ -279,18 +279,20 @@ Higher Medical Arts may later expose more precise injury information, treatment 
 
 Both the village hospital and a Medical-specialist player Jōnin remain valuable.
 
-Shiori/the hospital remains the primary institutional treatment location.
+Shiori/the hospital remains the primary institutional treatment location. **Surgical Restoration is not a standalone learnable technique.** Its campaign value belongs to the hospital system.
 
-A Medical Jōnin can personally participate during downtime and materially improve appropriate outcomes, such as:
+A Medical-specialist player Jōnin with Expert Medical Arts can unlock **Personally Assist Treatment** as a hospital/downtime action. Working benefits when personally assisting a hospitalized squad member are:
 
-- reducing hospitalization time;
-- improving stabilization;
-- reducing permanent consequences;
-- enabling treatment options that would otherwise be unavailable;
-- assisting difficult procedures;
-- contributing specialty passives or techniques.
+- spend one downtime/training block;
+- reduce treatment cost by about **25%**;
+- reduce remaining recovery time by about **10–15%**;
+- improve appropriate complication/permanent-consequence outcomes;
+- gain a small **Trust/relationship** benefit with the patient;
+- gain Medical Arts/procedure experience.
 
-The player medic does not make the hospital NPC, supplies or recovery time obsolete.
+Exact repeatability and stacking remain balance-tuning decisions.
+
+Personally Assist Treatment does **not** consume a technique slot or Technique Points and does not replace Shiori, hospital staff, supplies, required procedures, injury-specific recovery floors, or consequences that the injury system says cannot be medically avoided.
 
 ## 19. Cross-specialty branches
 
