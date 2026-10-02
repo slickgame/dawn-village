@@ -39,10 +39,10 @@ test('summon size tempo participates in the production gauge speed',()=>{
  const maro=summonActor(called.state),raw=maro.stats.Agility+maro.stats.Perception*.35;assert.ok(Math.abs(meterSpeed(maro)-raw*.85)<1e-9);
 });
 
-test('temporary Hold Position resolves without restoring summon Chakra',()=>{
- const {battle}=fixture(),called=callSummonIntoBattle(battle,'SUM-022',{ownerId:'player-jonin',ownerTurnToken:'hold-test'}),maro=summonActor(called.state);assert.ok(called.ok);
- const isolated={...called.state,gauge:null,order:[maro.id,maro.id],turnIndex:0,winner:null},out=base.playerAct(isolated,'summon-hold',maro.id),after=summonActor(out);
- assert.equal(after.chakra,12);assert.equal(after.guarding,true);assert.ok(out.log.some(line=>line.includes('Hold Position')));
+test('temporary Hold Position remains on unmigrated C+ summons and does not restore Chakra',()=>{
+ const {battle}=fixture(['SUM-023']),called=callSummonIntoBattle(battle,'SUM-023',{ownerId:'player-jonin',ownerTurnToken:'hold-test'}),rinbo=summonActor(called.state,'SUM-023');assert.ok(called.ok);
+ const isolated={...called.state,gauge:null,order:[rinbo.id,rinbo.id],turnIndex:0,winner:null},out=base.playerAct(isolated,'summon-hold',rinbo.id),after=summonActor(out,'SUM-023');
+ assert.equal(after.chakra,18);assert.equal(after.guarding,true);assert.ok(out.log.some(line=>line.includes('Hold Position')));
 });
 
 test('free dismiss stores exact live state and blocks same-turn re-call',()=>{
