@@ -7,12 +7,25 @@ import {
   objectiveSummary,
   relationshipHookSummary
 } from './missionObjectives.js';
+import {
+  beginSummonEncounter,
+  createSummonMissionState,
+  endSummonEncounter,
+  knownSummonIds,
+  normalizeSummonMissionState
+} from './summoning.js';
 
 const MAX_MISSION_HISTORY = 30;
 const REP_BY_RANK = { D: 1, C: 2, B: 4, A: 7, S: 12 };
 
 function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
 function copySupplies(value) { return Object.fromEntries(Object.entries(value || {}).map(([key, amount]) => [key, Number(amount || 0)])); }
+
+function missionSummonResources(run, existing = null) {
+  const ids = knownSummonIds(run);
+  if (!ids.length && !existing) return null;
+  return normalizeSummonMissionState(existing || createSummonMissionState(ids), ids);
+}
 
 function resourceFromActor(actor) {
   return {
@@ -27,17 +40,30 @@ function resourceFromActor(actor) {
 function makeInitialResources(run) {
   const battle = createCombat(run);
   const allies = battle.combatants.filter(actor => actor.side === 'ally');
+  const summons = missionSummonResources(run);
   return {
     allies: Object.fromEntries(allies.map(actor => [actor.id, resourceFromActor(actor)])),
     inventory: { ...(battle.inventory || {}) }, encountersCompleted: 0,
-    initializedDay: run.day || 1, lastCombatReportId: null
+    initializedDay: run.day || 1, lastCombatReportId: null,
+    ...(summons ? { summons } : {})
   };
 }
 
 export function initializeMissionResources(runInput) {
   const withObjective = ensureMissionObjectiveState(runInput);
   const mission = withObjective?.missions?.activeMission;
-  if (!mission || mission.resources) return withObjective;
+  if (!mission) return withObjective;
+  if (mission.resources) {
+    const summons = missionSummonResources(withObjective, mission.resources.summons);
+    if (!summons) return withObjective;
+    return {
+      ...withObjective,
+      missions: {
+        ...withObjective.missions,
+        activeMission: { ...mission, resources: { ...mission.resources, summons } }
+      }
+    };
+  }
   return { ...withObjective, missions: { ...withObjective.missions, activeMission: { ...mission, resources: makeInitialResources(withObjective) } } };
 }
 
@@ -56,7 +82,11 @@ export function applyMissionResourcesToBattle(run, battleInput) {
       reservedChakra: 0
     };
   });
-  return { ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } };
+  const next = { ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } };
+  const summonResources = missionSummonResources(run, resources.summons);
+  return summonResources
+    ? { ...next, summonState: beginSummonEncounter(summonResources, knownSummonIds(run)) }
+    : next;
 }
 
 export function updateMissionResourcesFromCombatReport(runInput, report) {
@@ -64,10 +94,14 @@ export function updateMissionResourcesFromCombatReport(runInput, report) {
   const ending = report?.endingState;
   if (!mission?.resources || !ending || mission.resources.lastCombatReportId === report.id) return runInput;
   const allies = { ...mission.resources.allies };
-  for (const actor of ending.allies || []) allies[actor.id] = resourceFromActor(actor);
+  for (const actor of ending.allies || []) {
+    if (actor.kind !== 'summon') allies[actor.id] = resourceFromActor(actor);
+  }
+  const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
   const resources = {
     ...mission.resources, allies, inventory: { ...(ending.inventory || mission.resources.inventory || {}) },
-    encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id
+    encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id,
+    ...(summons ? { summons } : {})
   };
   return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, resources } } };
 }
