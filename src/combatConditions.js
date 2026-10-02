@@ -92,7 +92,7 @@ export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up'
 export const defenseFactor=(a,action)=>1+(hasCondition(a,'defense-down')?.15:0)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
-export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0)));
+export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){
  if(damage>0&&projectileCoverApplies(target,action))target=removeCondition(target,'defense-up');

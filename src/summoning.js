@@ -2,6 +2,13 @@ const SIZE_TEMPO = Object.freeze({ Small: 0.85, Medium: 0.70, Large: 0.55, Giant
 const THREAT_VALUE = Object.freeze({ Low: 0, Moderate: 1, High: 2, Crisis: 3 });
 const RANK_VALUE = Object.freeze({ D: 0, C: 1, B: 2, A: 3, S: 4 });
 
+export const SUMMON_HOLD_ACTION = Object.freeze({
+  id: 'summon-hold', label: 'Hold Position', category: 'Tactics', type: 'Tactics', cost: 0,
+  targetType: 'self', formula: 'support', pose: 'idle', effect: 'guard',
+  tags: ['Tactics', 'Defense', 'Summon'],
+  description: 'Hold position and brace without restoring Chakra. Temporary actor-plumbing action until the approved named summon move lists are implemented.'
+});
+
 export const SUMMON_CATALOG = Object.freeze({
   "SUM-001": Object.freeze({"id":"SUM-001","name":"Mito","contract":"Frog","rank":"D","callCost":6,"handSigns":2,"size":"Small","maxHp":40,"maxChakra":10,"progressionOnly":false,"oncePerMission":false,"spaceRequired":false,"authoredStats":{"vitality":22,"strength":20,"agility":36,"chakra":16,"control":20,"perception":34,"resolve":20},"proficiencies":{"taijutsu":30},"roles":["mobility","rescue","formation"]}),
   "SUM-002": Object.freeze({"id":"SUM-002","name":"Gamae","contract":"Frog","rank":"C","callCost":10,"handSigns":3,"size":"Medium","maxHp":70,"maxChakra":18,"progressionOnly":false,"oncePerMission":false,"spaceRequired":false,"authoredStats":{"vitality":34,"strength":34,"agility":40,"chakra":22,"control":24,"perception":42,"resolve":28},"proficiencies":{"taijutsu":44},"roles":["formation","rescue","control"]}),
@@ -67,6 +74,72 @@ function recordFor(definition) {
     mentorUnlockState: null,
     suspendedEncounterState: null
   };
+}
+
+
+function combatStatsFor(definition) {
+  const s = definition.authoredStats || {};
+  return { Vitality:Number(s.vitality||0), Strength:Number(s.strength||0), Agility:Number(s.agility||0), Chakra:Number(s.chakra||0), Control:Number(s.control||0), Perception:Number(s.perception||0), Resolve:Number(s.resolve||0) };
+}
+function combatDisciplinesFor(definition) {
+  const p=definition.proficiencies||{};
+  return { Ninjutsu:Number(p.ninjutsu||0), Taijutsu:Number(p.taijutsu||p.staff||0), Genjutsu:0 };
+}
+function initialSummonMeterSpeed(actor) {
+  const raw=Number(actor.stats?.Agility||0)+Number(actor.stats?.Perception||0)*.35;
+  return Math.max(1,raw*Number(actor.summonTempoMult||1));
+}
+export function summonActorId(id){return \`summon-\${String(id||'').toLowerCase()}\`;}
+export function summonActorFromState(id,encounterState=null,{side='ally',ownerId='player-jonin'}={}) {
+  const definition=SUMMON_CATALOG[id]; if(!definition)return null;
+  const state={...blankEncounterState(definition),...(clone(encounterState)||{})};
+  const profValues=Object.values(definition.proficiencies||{}).map(value=>Number(value||0));
+  return {
+    id:summonActorId(id),summonId:id,ownerId,side,kind:'summon',missionSummon:true,name:definition.name,
+    role:\`\${definition.contract} Summon\`,contractFamily:definition.contract,summonRank:definition.rank,summonSize:definition.size,
+    summonTempoMult:SIZE_TEMPO[definition.size]||1,stats:combatStatsFor(definition),disciplines:combatDisciplinesFor(definition),
+    tool:Math.max(0,...profValues),equipment:[],supplies:{},actions:[{...SUMMON_HOLD_ACTION}],affinity:null,affinityKnown:false,coreTrait:null,
+    hp:clamp(state.hp,0,definition.maxHp),maxHp:definition.maxHp,chakra:clamp(state.chakra,0,definition.maxChakra),maxChakra:definition.maxChakra,
+    guarding:!!state.guarding,guardSource:state.guardSource||null,weakened:0,weakenedLabel:null,conditions:clone(state.statuses||{}),
+    cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
+    summonEncounterFlags:clone(state.encounterFlags||{}),formationBand:state.formationBand||'Mid',pose:'idle'
+  };
+}
+function encounterStateFromActor(actor,battle){
+  return {summonId:actor.summonId,formationBand:actor.formationBand||'Mid',nextActionAt:battle?.gauge?.readyAt?.[actor.id]??null,
+    cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
+    encounterFlags:clone(actor.summonEncounterFlags||{}),guarding:!!actor.guarding,guardSource:actor.guardSource||null,
+    conditionTurn:Number(actor.conditionTurn||0),hp:Math.max(0,Number(actor.hp||0)),chakra:Math.max(0,Number(actor.chakra||0))};
+}
+export function syncSummonStateFromBattle(battle){
+  let state=normalizeSummonMissionState(battle?.summonState);const id=state.activeSummonId;if(!id)return state;
+  const actor=(battle?.combatants||[]).find(candidate=>candidate.kind==='summon'&&candidate.summonId===id);if(!actor)return state;
+  state=patchActiveSummonEncounter(state,encounterStateFromActor(actor,battle));return actor.hp<=0?defeatSummon(state,id):state;
+}
+export function callSummonIntoBattle(battleInput,id,{ownerId='player-jonin',ownerTurnToken=null,spaceEligible=true}={}){
+  if(!battleInput?.summonState)return {ok:false,reason:'no-summon-state',state:battleInput};
+  const owner=(battleInput.combatants||[]).find(actor=>actor.id===ownerId&&actor.hp>0);if(!owner)return {ok:false,reason:'invalid-owner',state:battleInput};
+  const called=callSummon(battleInput.summonState,id,{ownerChakra:owner.chakra,ownerMaxChakra:owner.maxChakra,ownerTurnToken,spaceEligible});
+  if(!called.ok)return {...called,state:battleInput};
+  const actor=summonActorFromState(id,called.state.activeEncounterState,{ownerId,side:owner.side});
+  let combatants=(battleInput.combatants||[]).filter(candidate=>!(candidate.kind==='summon'&&candidate.summonId===id))
+    .map(candidate=>candidate.id===ownerId?{...candidate,chakra:called.ownerChakra}:candidate);
+  combatants=[...combatants,actor];
+  let gauge=battleInput.gauge?{...battleInput.gauge,readyAt:{...(battleInput.gauge.readyAt||{})},turns:{...(battleInput.gauge.turns||{})}}:null;
+  if(gauge){const requested=called.state.activeEncounterState?.nextActionAt,clock=Number(gauge.clock||0);
+    gauge.readyAt[actor.id]=Number.isFinite(requested)?Number(requested):clock+100/initialSummonMeterSpeed(actor);gauge.turns[actor.id]=Number(gauge.turns[actor.id]||0);}
+  return {ok:true,state:{...battleInput,combatants,order:[...(battleInput.order||[]).filter(actorId=>actorId!==actor.id),actor.id],...(gauge?{gauge}:{}),summonState:called.state},actor,callCost:called.callCost,handSigns:called.handSigns};
+}
+export function dismissSummonFromBattle(battleInput,{ownerTurnToken=null}={}){
+  if(!battleInput?.summonState)return {ok:false,reason:'no-summon-state',state:battleInput};
+  const syncedDomain=syncSummonStateFromBattle(battleInput),id=syncedDomain.activeSummonId;
+  if(!id)return {ok:false,reason:'no-active-summon',state:{...battleInput,summonState:syncedDomain}};
+  const actorId=summonActorId(id),dismissed=dismissSummon(syncedDomain,{ownerTurnToken});if(!dismissed.ok)return {...dismissed,state:battleInput};
+  const combatants=(battleInput.combatants||[]).filter(actor=>actor.id!==actorId),oldOrder=battleInput.order||[];const removedIndex=oldOrder.indexOf(actorId);
+  let turnIndex=Number(battleInput.turnIndex||0);if(removedIndex>=0&&removedIndex<turnIndex)turnIndex=Math.max(0,turnIndex-1);
+  let order=oldOrder.filter(candidate=>candidate!==actorId),gauge=battleInput.gauge?{...battleInput.gauge,readyAt:{...(battleInput.gauge.readyAt||{})},turns:{...(battleInput.gauge.turns||{})}}:null;
+  if(gauge){delete gauge.readyAt[actorId];delete gauge.turns[actorId];order=combatants.filter(actor=>actor.hp>0).map(actor=>actor.id).sort((a,b)=>(gauge.readyAt[a]??Infinity)-(gauge.readyAt[b]??Infinity)||a.localeCompare(b));turnIndex=0;}
+  return {ok:true,state:{...battleInput,combatants,order,turnIndex,...(gauge?{gauge}:{}),summonState:dismissed.state}};
 }
 
 export function summonDefinition(id) {

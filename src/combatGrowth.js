@@ -1,4 +1,4 @@
-import { serializeSummonState } from './summoning.js';
+import { serializeSummonState, syncSummonStateFromBattle } from './summoning.js';
 import * as base from './combatGrowthBase.js';
 
 export const appendedCombatLogs = base.appendedCombatLogs;
@@ -38,7 +38,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
     endingState: {
       allies: (battle.combatants || []).filter(actor => actor.side === 'ally').map(endingActorSnapshot),
       inventory: { ...(battle.inventory || {}) },
-      ...(battle.summonState ? { summons: serializeSummonState(battle.summonState) } : {})
+      ...(battle.summonState ? { summons: serializeSummonState(syncSummonStateFromBattle(battle)) } : {})
     }
   };
 }

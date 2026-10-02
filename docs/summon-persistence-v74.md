@@ -46,7 +46,7 @@ The file also checks the 26-entry catalogue and low-HP auto-dismiss guard.
 
 ## Validation status
 
-Before repository commit, the standalone module/tests passed **18/18** under Node. Full repository CI is required before this batch is called PASS. In particular, artifact-upload quota failures from prior creator work are infrastructure failures and must not be reported as gameplay validation failures or silently ignored.
+Standalone module/tests passed **18/18** under Node, and full workflow **37039467125** passed all five jobs on commit `88babbacac91042a6ac8af8124d921affdebe111`, including focused gameplay checks, original-art integrity, production build, combat regressions, field/supply regressions, overlook hub and Jōnin creator validation. The Drive P-01–P-16 result is therefore PASS for the v74 domain layer. These tests still predate targetable summon actors, so v75 re-runs persistence coverage against the actor bridge.
 
 ## Next after green persistence tests
 
