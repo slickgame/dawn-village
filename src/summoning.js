@@ -89,14 +89,14 @@ function initialSummonMeterSpeed(actor) {
   const raw=Number(actor.stats?.Agility||0)+Number(actor.stats?.Perception||0)*.35;
   return Math.max(1,raw*Number(actor.summonTempoMult||1));
 }
-export function summonActorId(id){return \`summon-\${String(id||'').toLowerCase()}\`;}
+export function summonActorId(id){return `summon-${String(id||'').toLowerCase()}`;}
 export function summonActorFromState(id,encounterState=null,{side='ally',ownerId='player-jonin'}={}) {
   const definition=SUMMON_CATALOG[id]; if(!definition)return null;
   const state={...blankEncounterState(definition),...(clone(encounterState)||{})};
   const profValues=Object.values(definition.proficiencies||{}).map(value=>Number(value||0));
   return {
     id:summonActorId(id),summonId:id,ownerId,side,kind:'summon',missionSummon:true,name:definition.name,
-    role:\`\${definition.contract} Summon\`,contractFamily:definition.contract,summonRank:definition.rank,summonSize:definition.size,
+    role:`${definition.contract} Summon`,contractFamily:definition.contract,summonRank:definition.rank,summonSize:definition.size,
     summonTempoMult:SIZE_TEMPO[definition.size]||1,stats:combatStatsFor(definition),disciplines:combatDisciplinesFor(definition),
     tool:Math.max(0,...profValues),equipment:[],supplies:{},actions:[{...SUMMON_HOLD_ACTION}],affinity:null,affinityKnown:false,coreTrait:null,
     hp:clamp(state.hp,0,definition.maxHp),maxHp:definition.maxHp,chakra:clamp(state.chakra,0,definition.maxChakra),maxChakra:definition.maxChakra,

@@ -570,14 +570,14 @@ function defaultEnemyTarget(state) {
 
 
 function summonerTurnToken(state,ownerId){
- if(state?.gauge)return \`\${ownerId}:\${Number(state.gauge.turns?.[ownerId]||0)}:\${Number(state.gauge.readyAt?.[ownerId]||0)}\`;
- return \`\${ownerId}:\${Number(state?.round||1)}:\${Number(state?.turnIndex||0)}\`;
+ if(state?.gauge)return `${ownerId}:${Number(state.gauge.turns?.[ownerId]||0)}:${Number(state.gauge.readyAt?.[ownerId]||0)}`;
+ return `${ownerId}:${Number(state?.round||1)}:${Number(state?.turnIndex||0)}`;
 }
 export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
  let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);
  if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
  const called=callSummonIntoBattle(state,summonId,{ownerId,ownerTurnToken:summonerTurnToken(state,ownerId),spaceEligible});if(!called.ok)return inputState;
- const after={...called.state,turnIndex:state.turnIndex+1,log:[...(state.log||[]),\`\${actor.name} calls \${called.actor.name}. \${called.callCost} Chakra is spent.\`].slice(-18)};
+ const after={...called.state,turnIndex:state.turnIndex+1,log:[...(state.log||[]),`${actor.name} calls ${called.actor.name}. ${called.callCost} Chakra is spent.`].slice(-18)};
  state=finishTimelineStep(state,after);return advanceEnemies(state);
 }
 export function playerDismissSummon(inputState,{ownerId='player-jonin'}={}){
@@ -585,7 +585,7 @@ export function playerDismissSummon(inputState,{ownerId='player-jonin'}={}){
  if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
  const activeId=state.summonState?.activeSummonId,summonName=activeId?state.combatants.find(candidate=>candidate.kind==='summon'&&candidate.summonId===activeId)?.name:null;
  const dismissed=dismissSummonFromBattle(state,{ownerTurnToken:summonerTurnToken(state,ownerId)});if(!dismissed.ok)return inputState;
- return normalizeTimeline({...dismissed.state,log:[...(state.log||[]),\`\${summonName||'The summon'} returns to the contract realm.\`].slice(-18)});
+ return normalizeTimeline({...dismissed.state,log:[...(state.log||[]),`${summonName||'The summon'} returns to the contract realm.`].slice(-18)});
 }
 
 export function playerAct(inputState, actionId, targetId) {

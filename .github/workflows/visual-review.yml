@@ -40,6 +40,7 @@ jobs:
         run: node scripts/playtest-supply-pressure.mjs
       - name: Save supply pressure evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-supply-pressure-${{ github.sha }}
@@ -53,6 +54,7 @@ jobs:
         run: node scripts/visual-review/check-illusion-reconciliation.mjs
       - name: Save illusion reconciliation evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-illusion-reconciliation-${{ github.sha }}
@@ -62,6 +64,7 @@ jobs:
         run: node scripts/visual-review/check-title-screen.mjs
       - name: Save title screen evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-title-screen-${{ github.sha }}
@@ -71,6 +74,7 @@ jobs:
         run: node scripts/visual-review/check-materials-batch.mjs
       - name: Save materials batch evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-materials-batch-${{ github.sha }}
@@ -80,6 +84,7 @@ jobs:
         run: node scripts/visual-review/check-disruption-batch.mjs
       - name: Save disruption batch evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-disruption-batch-${{ github.sha }}
@@ -89,6 +94,7 @@ jobs:
         run: node scripts/visual-review/check-accuracy-team-batch.mjs
       - name: Save accuracy and teamwork evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-accuracy-team-batch-${{ github.sha }}
@@ -98,6 +104,7 @@ jobs:
         run: node scripts/visual-review/check-contact-cover-batch.mjs
       - name: Save contact and cover evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-contact-cover-batch-${{ github.sha }}
@@ -107,6 +114,7 @@ jobs:
         run: node scripts/visual-review/check-defense-illusion-batch.mjs
       - name: Save defense and illusion evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-defense-illusion-batch-${{ github.sha }}
@@ -116,6 +124,7 @@ jobs:
         run: node scripts/visual-review/check-physical-teaching.mjs
       - name: Save physical teaching evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-physical-teaching-${{ github.sha }}
@@ -125,6 +134,7 @@ jobs:
         run: node scripts/visual-review/check-heel-pivot.mjs
       - name: Save Heel Pivot evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-heel-pivot-${{ github.sha }}
@@ -151,6 +161,7 @@ jobs:
         run: node scripts/visual-review/check-weapon-team-batch.mjs
       - name: Save weapon and teamwork evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-weapon-team-batch-${{ github.sha }}
@@ -160,6 +171,7 @@ jobs:
         run: node scripts/visual-review/check-support-batch.mjs
       - name: Save support batch evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-support-batch-${{ github.sha }}
@@ -169,6 +181,7 @@ jobs:
         run: node scripts/visual-review/check-elemental-batch.mjs
       - name: Save elemental batch evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-elemental-batch-${{ github.sha }}
@@ -178,6 +191,7 @@ jobs:
         run: node scripts/visual-review/check-physical-batch.mjs
       - name: Save physical batch evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-physical-batch-${{ github.sha }}
@@ -187,6 +201,7 @@ jobs:
         run: node scripts/visual-review/check-phone-combat.mjs
       - name: Save phone combat evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-phone-combat-${{ github.sha }}
@@ -196,6 +211,7 @@ jobs:
         run: node scripts/visual-review/check-nao-herb-learning.mjs
       - name: Save Nao learning evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-nao-learning-review-${{ github.sha }}
@@ -205,6 +221,7 @@ jobs:
         run: node scripts/visual-review/check-shuriken-fan.mjs
       - name: Save Shuriken Fan review evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-fan-review-${{ github.sha }}
@@ -214,6 +231,7 @@ jobs:
         run: node scripts/visual-review/check-transformation.mjs
       - name: Save Transformation review evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-transformation-review-${{ github.sha }}
@@ -223,6 +241,7 @@ jobs:
         run: node scripts/visual-review/check-beginner-genjutsu.mjs
       - name: Save Genjutsu review evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-genjutsu-review-${{ github.sha }}
@@ -233,6 +252,7 @@ jobs:
         run: node scripts/visual-review/check-academy-defenses.mjs
       - name: Save Academy review evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-academy-review-${{ github.sha }}
@@ -246,6 +266,7 @@ jobs:
           node scripts/visual-review/check-beginner-batch.mjs
       - name: Save combat review evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-combat-review-${{ github.sha }}
@@ -298,6 +319,7 @@ jobs:
         run: node scripts/visual-review/check-carried.mjs
       - name: Save review evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-visual-review-${{ github.sha }}
@@ -347,6 +369,7 @@ jobs:
         run: node scripts/visual-review/check-overlook-hub.mjs
       - name: Save overlook hub evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-overlook-hub-${{ github.sha }}
@@ -378,6 +401,7 @@ jobs:
         run: node scripts/visual-review/check-creator.mjs
       - name: Save creator evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dawn-creator-${{ github.sha }}
