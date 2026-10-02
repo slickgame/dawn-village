@@ -46,9 +46,11 @@ export function formationPlanForAction(state,actor,action,target){
  const required=requiredBandFor(actor,mode);
  const origin=formationBandOf(actor);
  const bands=['contact','reach'].includes(mode)?Math.max(0,bandIndex(origin)-bandIndex(required)):0;
- if(bands&&formationMovementBlocked(actor))return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded:bands*FORMATION_RECOVERY_PER_BAND,reason:'Formation movement is blocked.'};
- if(Number(actor?.formationShiftBandsThisTurn||0)+bands>2)return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded:bands*FORMATION_RECOVERY_PER_BAND,reason:'Formation shift limit reached for this turn.'};
- return {...base,relevant:bands>0||actor.formationBand!=null||target.formationBand!=null,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded:bands*FORMATION_RECOVERY_PER_BAND};
+ const markedFree=!!(bands&&action.freeAdvanceIfCondition&&Number(target?.conditions?.[action.freeAdvanceIfCondition]?.remaining||0)>0);
+ const recoveryAdded=Math.max(0,bands-(markedFree?1:0))*FORMATION_RECOVERY_PER_BAND;
+ if(bands&&formationMovementBlocked(actor))return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded,reason:'Formation movement is blocked.'};
+ if(Number(actor?.formationShiftBandsThisTurn||0)+bands>2)return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded,reason:'Formation shift limit reached for this turn.'};
+ return {...base,relevant:bands>0||actor.formationBand!=null||target.formationBand!=null,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded};
 }
 export function applyFormationPlan(state,actorId,plan,{free=false}={}){
  if(!plan?.legal||!plan.bandsMoved)return state;
@@ -61,13 +63,16 @@ export function shiftFormationActor(state,actorId,destination,{free=false}={}){
  if(!bands)return {ok:true,state,bandsMoved:0,recoveryAdded:0,originBand:origin,destinationBand:origin};
  if(bands>2||Number(actor.formationShiftBandsThisTurn||0)+bands>2)return {ok:false,state,reason:'Formation shift limit reached for this turn.'};
  if(formationMovementBlocked(actor))return {ok:false,state,reason:'Formation movement is blocked.'};
- const recoveryAdded=free?0:bands*FORMATION_RECOVERY_PER_BAND;
- return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded}:candidate)}};
+ const pursuitFree=!free&&bands===1&&bandIndex(destination)===bandIndex(origin)-1&&actor.summonPassives?.includes('serpentine-pursuit')&&!actor.summonPerTurnFlags?.pursuitUsed;
+ const effectiveFree=free||pursuitFree,recoveryAdded=effectiveFree?0:bands*FORMATION_RECOVERY_PER_BAND;
+ return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded,...(pursuitFree?{summonPerTurnFlags:{...(candidate.summonPerTurnFlags||{}),pursuitUsed:true}}:{})}:candidate)}};
 }
 export function legalFormationTargets(state,actor,action,candidates){
  return (candidates||[]).filter(target=>formationPlanForAction(state,actor,action,target).legal);
 }
 export function clearFormationTurnState(actor){
  if(!actor)return actor;
- const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;return next;
+ const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;
+ if(next.summonPerTurnFlags?.pursuitUsed){const flags={...next.summonPerTurnFlags};delete flags.pursuitUsed;next.summonPerTurnFlags=flags;}
+ return next;
 }

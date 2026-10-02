@@ -2,7 +2,7 @@ import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
 import {expireAcademyPreparations} from './academyDefenses.js';
-import {breakQuietPreparations,expireContactCoverAtOwnTurn,expireFootingAtOwnTurn,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
+import {breakQuietPreparations,expireContactCoverAtOwnTurn,expireFootingAtOwnTurn,expireOwnTurnStartConditions,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
 import {initializeGauge,advanceGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
 import {resolveSupplyBandit} from './supplyBandits.js';
@@ -61,7 +61,7 @@ function normalizeTimeline(inputState) {
       };
     }
     const actor = state.combatants.find(candidate => candidate.id === state.order[state.turnIndex]);
-    if (actor?.hp > 0) return replaceActor(state,expireContactCoverAtOwnTurn(expireFootingAtOwnTurn(expireAcademyPreparations(actor))));
+    if (actor?.hp > 0) return replaceActor(state,expireOwnTurnStartConditions(expireContactCoverAtOwnTurn(expireFootingAtOwnTurn(expireAcademyPreparations(actor)))));
     state = { ...state, turnIndex: state.turnIndex + 1 };
   }
   return state;
@@ -452,7 +452,7 @@ function executePendingCast(inputState, actorId) {
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
   if(elementalTargetReason(target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
-  if(['cure','wake','release','buff','rinse','clearing-gust','quiet-footfall','call-opening'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
@@ -639,7 +639,7 @@ export function playerAct(inputState, actionId, targetId) {
     return {...replaceActor(state,recovered),log:[...(state.log||[]),`${actor.name} uses Heel Pivot and recovers footing; act again immediately.`].slice(-18)};
   }
   if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;
-  if(['cure','wake','release','buff','rinse','clearing-gust','quiet-footfall','call-opening'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
   let rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
@@ -649,7 +649,7 @@ export function playerAct(inputState, actionId, targetId) {
   const actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<1)return inputState;
-  if(['cure','buff','wake','release','rinse','clearing-gust','quiet-footfall','call-opening'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
+  if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}

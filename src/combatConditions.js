@@ -6,6 +6,8 @@ export const CONDITIONS = {
  'veiled-target':{label:'Veiled Target',turns:2},
  'dust-mark':{label:'Dust Mark',turns:2},
  'called-opening':{label:'Called Opening · next ally',turns:2},
+ 'coordination-opening':{label:'Coordination Opening',turns:1},
+ 'mark-prey':{label:'Mark Prey',turns:2},
  'accuracy-down':{label:'Accuracy Down',turns:2},burn:{label:'Burn',turns:4},paralysis:{label:'Paralysis',turns:4},
  poison:{label:'Poison',turns:4},wet:{label:'Wet',turns:3},sleep:{label:'Sleep',turns:1},chill:{label:'Chill',turns:2},freeze:{label:'Freeze',turns:1},
  'damage-up':{label:'Damage Up',turns:2,buff:true},'speed-up':{label:'Speed Up',turns:2,buff:true},
@@ -38,7 +40,8 @@ export function applyCondition(actor,id,source='physical',options={}){
  if(lockIds.includes(id)&&(hasCondition(actor,id)||actor.controlRecovery>0||actor.controlProtected||id==='paralysis'&&actor.paralysisRecovery>0))return actor;
  const revision=Number(actor.conditionRevision||0)+1;
  const remaining=options.turns||CONDITIONS[id].turns+(id==='chill'&&hasCondition(actor,'wet')?1:0);
- return {...actor,conditionRevision:revision,conditions:{...actor.conditions,[id]:{remaining,source,revision,...options}}};
+ const normalizedOptions=options.expireAtOwnTurnStart?{...options,armedAtConditionTurn:Number(actor.conditionTurn||0)}:options;
+ return {...actor,conditionRevision:revision,conditions:{...actor.conditions,[id]:{remaining,source,revision,...normalizedOptions}}};
 }
 export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
 export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion';}
@@ -46,6 +49,15 @@ export function cureCondition(actor,id){return canCure(actor,id)?removeCondition
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target||target.hp<=0)return false;
+ const actorBand=actor.formationBand||'Front',targetBand=target.formationBand||'Front';
+ if(action.sameBand&&actorBand!==targetBand)return false;
+ if(action.effect==='formation-shift-ally'){
+  if(actor.side!==target.side||actor.id===target.id)return false;
+  const bands=['Front','Mid','Back'],index=bands.indexOf(targetBand),delta=action.shiftDirection==='Front'?-1:1,next=index+delta;
+  const blocked=!!target.formationMovementBlocked||['bind','restrained','immobilized'].some(id=>Number(target.conditions?.[id]?.remaining||0)>0);
+  return !blocked&&index>=0&&next>=0&&next<bands.length;
+ }
+ if(action.effect==='cleanse-one')return actor.side===target.side&&canCure(target,action.cure);
  if(action.effect==='quiet-footfall')return actor.side!==target.side;
  if(action.effect==='call-opening')return actor.side!==target.side&&target.analyzedBy?.includes(actor.id);
  if(actor.side!==target.side)return false;
@@ -60,7 +72,7 @@ export function supportTargetValid(actor,target,action){
  return true;
 }
 export const cooldownRemaining=(a,id)=>Math.max(0,Number(a?.cooldowns?.[id]||0));
-export function startCooldown(actor,action){return action?.cooldown?{...actor,cooldowns:{...actor.cooldowns,[action.id]:action.cooldown+1}}:actor;}
+export function startCooldown(actor,action){const key=action?.cooldownKey||action?.id;return action?.cooldown&&key?{...actor,cooldowns:{...actor.cooldowns,[key]:action.cooldown+1}}:actor;}
 export const poisonHealing=(a,amount)=>Math.max(0,Math.floor(amount*(hasCondition(a,'poison')?.75:1)));
 export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
 export function endConditionTurn(before,actor){
@@ -68,7 +80,7 @@ export function endConditionTurn(before,actor){
  for(const[id,old]of Object.entries(before.conditions||{})){
   const current=conditions[id];if(!current||current.revision!==old.revision)continue;
   if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
-  if(id==='poison'&&actor.hp>0)poisonDamage=Math.min(actor.hp,4,Math.max(1,Math.ceil(actor.maxHp*.01)));
+  if(id==='poison'&&actor.hp>0){const fallback=Math.min(4,Math.max(1,Math.ceil(actor.maxHp*.01)));poisonDamage=Math.min(actor.hp,Math.max(1,Number(current?.tickDamage??fallback)));}
   if(current.remaining<=1)delete conditions[id];else conditions[id]={...current,remaining:current.remaining-1};
  }
  poisonDamage=Math.min(poisonDamage,Math.max(0,actor.hp-burnDamage));
@@ -89,6 +101,13 @@ export const projectileCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.
 export const contactCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].contactOnly&&action?.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&!action.tags?.includes('Ranged')&&!action.area&&!action.tags?.includes('AoE');
 export const defenseReduction=(a,action)=>hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly&&!a.conditions['defense-up'].contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action))?.15:0;
 export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up']?.contactOnly?removeCondition(actor,'defense-up'):actor;
+export function expireOwnTurnStartConditions(actor){
+ let next=actor;
+ for(const [id,condition] of Object.entries(actor?.conditions||{})){
+  if(condition?.expireAtOwnTurnStart&&Number(condition.armedAtConditionTurn??-1)===Number(actor?.conditionTurn||0))next=removeCondition(next,id);
+ }
+ return next;
+}
 export const defenseFactor=(a,action)=>1+(hasCondition(a,'defense-down')?.15:0)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
@@ -136,7 +155,10 @@ export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&N
 export const isOffensiveAction=action=>action?.targetType==='enemy'&&!['quiet-footfall','call-opening'].includes(action.effect);
 export const calledOpeningApplies=(actor,target,action)=>action?.basePower>0&&hasCondition(target,'called-opening')&&target.conditions['called-opening'].callerSide===actor.side&&target.conditions['called-opening'].callerId!==actor.id&&actor.side!==target.side;
 export const dustMarkApplies=(actor,target,action)=>action?.basePower>0&&action.formula==='weapon'&&action.tags?.includes('Ranged')&&hasCondition(target,'dust-mark')&&!hasCondition(target,'wet')&&target.conditions['dust-mark'].callerSide===actor.side&&actor.side!==target.side;
-export const attackAccuracyBonus=(actor,target,action)=>Math.max(accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)?10:0);
+const contactAttempt=action=>!!(action?.tags?.includes('Contact')||action?.formula==='taijutsu'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged')||action?.formula==='weapon'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged'));
+export const coordinationOpeningApplies=(actor,target,action)=>action?.basePower>0&&contactAttempt(action)&&hasCondition(target,'coordination-opening')&&target.conditions['coordination-opening'].callerSide===actor.side&&target.conditions['coordination-opening'].callerId!==actor.id&&actor.side!==target.side;
+export const conditionalAccuracyBonus=(target,action)=>action?.accuracyBonusIfCondition?.id&&hasCondition(target,action.accuracyBonusIfCondition.id)?Number(action.accuracyBonusIfCondition.bonus||0):0;
+export const attackAccuracyBonus=(actor,target,action)=>Math.max(accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)||coordinationOpeningApplies(actor,target,action)?10:0,conditionalAccuracyBonus(target,action));
 export function breakQuietPreparations(combatants,actor,action){
  if(!isOffensiveAction(action))return combatants;
  return combatants.map(a=>a.conditions?.['veiled-target']?.source==='footwork'&&a.conditions['veiled-target'].casterId===actor.id?removeCondition(a,'veiled-target'):a);

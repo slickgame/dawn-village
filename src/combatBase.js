@@ -6,7 +6,7 @@ import {pursuitAccuracy,bracedMultiplier,hasOrdinaryGuard,physicalInteraction} f
 import {elementalTargetReason,elementalInteraction} from './elementalInteractions.js';
 import {prepareClone,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
 import {attackAccuracyBonus,calledOpeningApplies,dustMarkApplies,breakQuietPreparations,CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
-import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining} from './combatConditions.js';
+import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining,coordinationOpeningApplies,meterSpeed} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
 import {
   buildEnemyCombatProfile,
@@ -268,6 +268,7 @@ function accuracyFor(actor, target, action) {
 
 function debuffChance(actor, target, action) {
   if (!actor || !target || !action?.debuff) return null;
+  if(action.debuff.guaranteed)return 100;
   if(action.id==='dust-marker')return hasCondition(target,'wet')?0:100;
   let modifier = 0;
   if (action.formula === 'genjutsu') {
@@ -322,8 +323,9 @@ function elementPreviewLabel(state, target, action) {
 
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
-  if(action.effect==='pivot'&&cooldownRemaining(actor,action.id)>action.cooldown)return 'Cooldown: finish this action, then two own turns.';
-  if(!action.reservedExecution&&cooldownRemaining(actor,action.id)>0)return `Cooldown: ${cooldownRemaining(actor,action.id)} own turn(s).`;
+  const cooldownKey=action.cooldownKey||action.id;
+  if(action.effect==='pivot'&&cooldownRemaining(actor,cooldownKey)>action.cooldown)return 'Cooldown: finish this action, then two own turns.';
+  if(!action.reservedExecution&&cooldownRemaining(actor,cooldownKey)>0)return `Cooldown: ${cooldownRemaining(actor,cooldownKey)} own turn(s).`;
   if(action.effect==='pivot'&&!canCure(actor,'off-balance'))return 'Requires physical Off-Balance.';
   if(action.effect==='transformation'&&state&&!disguiseContext(state,actor))return 'Choose a living disguise model and observer.';
   if(action.material&&state&&Number(state.inventory?.[action.material]||0)<1)return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
@@ -361,6 +363,9 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
   if(elementalTargetReason(target,sourceAction))return null;
+  if(sourceAction.effect==='formation-shift-ally')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift 1 band toward ${sourceAction.shiftDirection} · no recovery`,interactionLabel:'Willing ally movement; normal movement blocks still apply.'}:null;
+  if(sourceAction.effect==='cleanse-one')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Remove ${sourceAction.cure}`,interactionLabel:'Same-band Slug cleanse; does not heal.'}:null;
+  if(sourceAction.effect==='mark-prey')return target.side!==actor.side?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Mark Prey · 2 target turns',interactionLabel:'Tracking tag only: no damage bonus, screening bypass, or extra hidden information.'}:null;
   if(['clearing-gust','quiet-footfall','call-opening'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:({'clearing-gust':'Smoke / dust','quiet-footfall':'Observer aim −10','call-opening':'Ally accuracy +10'})[sourceAction.effect],interactionLabel:({'clearing-gust':'Smoke/dust only. No illusion or injury cure.','quiet-footfall':'One observer, 2 turns. Your attacks break it; area attacks bypass.','call-opening':'After your Analyze. Other ally, 2 target turns. No stacking; misses spend.'})[sourceAction.effect]}:null;
   if(sourceAction.id==='covering-retreat')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Contact damage −15%',interactionLabel:physicalInteraction(actor,target,sourceAction)}:null;
   if(['anchored-step','low-berm'].includes(sourceAction.id))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.id==='anchored-step'?'Balance + Slow ward':'Next projectile: −15%',interactionLabel:elementalInteraction(target,sourceAction)}:null;
@@ -557,7 +562,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(elementalTargetReason(target,action))return state;
-  if(['cure','wake','release','buff','rinse','clearing-gust','quiet-footfall','call-opening'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
 
@@ -566,6 +571,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
   let nextElementReads = state.elementReads || {};
+  let nextGauge=state.gauge?{...state.gauge,readyAt:{...(state.gauge.readyAt||{})},turns:{...(state.gauge.turns||{})}}:state.gauge;
   const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory;
 
   const supplyCost = projectileCostLabel(action.id);
@@ -579,7 +585,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(action.effect==='transformation'){const prepared=prepareDisguise(state,actor,action.disguiseChoice||disguiseChoice(state,actor));nextActor.disguise=prepared.prepared;const observer=nextCombatants.find(a=>a.id===prepared.observer.id);observer.disguiseRecognition={...observer.disguiseRecognition,[prepared.key]:Math.min(3,Number(observer.disguiseRecognition?.[prepared.key]||0)+1)};logs.push(`${nextActor.name} takes ${prepared.model.name}'s appearance. ${prepared.observer.name} ${prepared.fooled?'is fooled':'recognizes the disguise'}. ${prepared.mode==='ally'?'The disguised caster risks taking the model ally’s next direct hit.':'The fooled observer hesitates when attacking the caster.'}`);
+  if(action.effect==='formation-shift-ally'){
+    const bands=['Front','Mid','Back'],current=nextTarget.formationBand||'Front',index=bands.indexOf(current),delta=action.shiftDirection==='Front'?-1:1,destination=bands[index+delta];
+    if(destination){nextTarget.formationBand=destination;logs.push(`${nextActor.name} uses ${action.label} to move ${nextTarget.name} ${current} → ${destination} with no Formation Shift recovery.`);}
+  } else if(action.effect==='cleanse-one'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
+  } else if(action.effect==='mark-prey'){Object.assign(nextTarget,applyCondition(nextTarget,'mark-prey','tracking',{turns:2,markerSide:nextActor.side,markerId:nextActor.id}));logs.push(`${nextActor.name} uses Scent Mark on ${nextTarget.name}.`);
+  } else if(action.effect==='transformation'){const prepared=prepareDisguise(state,actor,action.disguiseChoice||disguiseChoice(state,actor));nextActor.disguise=prepared.prepared;const observer=nextCombatants.find(a=>a.id===prepared.observer.id);observer.disguiseRecognition={...observer.disguiseRecognition,[prepared.key]:Math.min(3,Number(observer.disguiseRecognition?.[prepared.key]||0)+1)};logs.push(`${nextActor.name} takes ${prepared.model.name}'s appearance. ${prepared.observer.name} ${prepared.fooled?'is fooled':'recognizes the disguise'}. ${prepared.mode==='ally'?'The disguised caster risks taking the model ally’s next direct hit.':'The fooled observer hesitates when attacking the caster.'}`);
   } else if(action.effect==='clearing-gust'){Object.assign(nextTarget,removeCondition(nextTarget,'accuracy-down'));logs.push(`${nextActor.name} uses Clearing Gust on ${nextTarget.name}.`);
   } else if(action.effect==='quiet-footfall'){Object.assign(nextTarget,applyCondition(nextTarget,'veiled-target','footwork',{power:10,turns:2,casterId:actor.id,casterName:actor.name}));logs.push(`${nextActor.name} uses Quiet Footfall on ${nextTarget.name}.`);
   } else if(action.effect==='call-opening'){Object.assign(nextTarget,applyCondition(nextTarget,'called-opening','teamwork',{turns:2,callerId:actor.id,callerSide:actor.side}));logs.push(`${nextActor.name} uses Call the Opening on ${nextTarget.name}.`);
@@ -600,7 +611,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     nextTarget=nextCombatants.find(a=>a.id===targetId);
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
+    const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
     const chance = accuracyFor(attackActor, nextTarget, action);
+    if(coordinationOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'coordination-opening'));logs.push(`${nextTarget.name}'s Coordination Opening is spent.`);}
     if(calledOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'called-opening'));logs.push(`${nextTarget.name}’s called opening is spent.`);}
     if(dustMarkApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'dust-mark'));logs.push(`${nextTarget.name}’s dust mark is spent.`);}
     consumeDisguise(nextTarget,nextActor,action);
@@ -659,11 +672,17 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(powderBlocked){nextTarget.guarding=false;nextTarget.guardSource=null;nextTarget.relationshipCover=null;logs.push(`${nextTarget.name}'s Guard blocks the herbal powder.`);}
       const statusChance = powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
-        const applied=applyCondition(nextTarget,statusId(action.debuff.label),action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(action.debuff.options||{})});
+        const debuffId=statusId(action.debuff.label);
+        const applied=applyCondition(nextTarget,debuffId,action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(debuffId==='coordination-opening'?{callerId:nextActor.id,callerSide:nextActor.side}:{}),...(action.debuff.options||{})});
         if(applied!==nextTarget){const slowBlocked=hasCondition(nextTarget,'slow-ward')&&!hasCondition(applied,'slow-ward');const footingBlocked=!!nextTarget.footingProtection&&!applied.footingProtection;Object.assign(nextTarget,applied);logs.push(slowBlocked?`${nextTarget.name}'s physical Slow ward is spent; Slow is blocked.`:footingBlocked?`${nextTarget.name}'s Footing blocks Off-Balance and is spent.`:`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 
       Object.assign(nextTarget,recordIllusionExposure(nextTarget,action));
+      const delayPoints=Number(action.timelineDelayPoints||0)+(delayBonusActive?Number(action.timelineDelayBonusIfCondition?.points||0):0);
+      if(delayPoints>0&&nextTarget.hp>0&&nextGauge?.readyAt?.[nextTarget.id]!=null){
+        nextGauge.readyAt[nextTarget.id]=Number(nextGauge.readyAt[nextTarget.id])+delayPoints/meterSpeed(nextTarget);
+        logs.push(`${nextTarget.name} is delayed by ${delayPoints} timeline points.`);
+      }
       }
       logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
@@ -676,6 +695,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     combatants: nextCombatants,
     elementReads: nextElementReads,
     inventory,
+    ...(nextGauge?{gauge:nextGauge}:{}),
     log: [...state.log, ...(impulse ? [`${actor.name} acts on instinct instead of following the original command.`] : []), ...logs].slice(-18),
     lastImpulse: impulse ? actor.name : null,
     turnIndex: state.turnIndex + 1

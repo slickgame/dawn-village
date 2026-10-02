@@ -9,6 +9,41 @@ export const SUMMON_HOLD_ACTION = Object.freeze({
   description: 'Hold position and brace without restoring Chakra. Temporary actor-plumbing action until the approved named summon move lists are implemented.'
 });
 
+
+export const D_RANK_SUMMON_ACTIONS = Object.freeze({
+  'SUM-001': Object.freeze([
+    Object.freeze({id:'mito-spring-assist-front',label:'Spring Assist · Forward',category:'Tactics',type:'Tactics',cost:0,cooldown:0,targetType:'ally',formula:'support',pose:'idle',effect:'formation-shift-ally',shiftDirection:'Front',tags:['Tactics','Formation','Summon'],description:'Help one willing ally shift one band toward Front with no Formation Shift recovery.'}),
+    Object.freeze({id:'mito-spring-assist-back',label:'Spring Assist · Back',category:'Tactics',type:'Tactics',cost:0,cooldown:0,targetType:'ally',formula:'support',pose:'idle',effect:'formation-shift-ally',shiftDirection:'Back',tags:['Tactics','Formation','Summon'],description:'Help one willing ally shift one band toward Back with no Formation Shift recovery.'}),
+    Object.freeze({id:'mito-tongue-snap',label:'Tongue Snap',category:'Taijutsu',type:'Taijutsu',cost:0,cooldown:0,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:4,accuracyBase:82,tags:['Taijutsu','Contact','Summon'],description:'A light tongue strike.'})
+  ]),
+  'SUM-007': Object.freeze([
+    Object.freeze({id:'nagi-venom-bite',label:'Venom Bite',category:'Taijutsu',type:'Taijutsu',cost:0,cooldown:1,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:5,accuracyBase:88,tags:['Taijutsu','Contact','Summon'],debuff:{label:'Poison',baseChance:45,options:{turns:3,tier:1,tickDamage:3}},description:'A quick bite with a 45% base Poison I application.'}),
+    Object.freeze({id:'nagi-coil-check',label:'Coil Check',category:'Taijutsu',type:'Taijutsu',cost:2,cooldown:1,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:3,accuracyBase:84,tags:['Taijutsu','Contact','Summon'],timelineDelayPoints:10,timelineDelayBonusIfCondition:{id:'poison',points:5},description:'A light checking strike that delays the target; Poisoned targets are delayed more.'})
+  ]),
+  'SUM-012': Object.freeze([
+    Object.freeze({id:'mitsu-soothing-mucus',label:'Soothing Mucus',category:'Ninjutsu',type:'Ninjutsu',cost:3,cooldown:1,targetType:'ally',formula:'support',pose:'cast',effect:'heal',basePower:8,sameBand:true,tags:['Support','Heal','Summon'],description:'Restore 8 HP to one same-band ally.'}),
+    Object.freeze({id:'mitsu-cleansing-film-burn',cooldownKey:'mitsu-cleansing-film',label:'Cleansing Film · Burn',category:'Ninjutsu',type:'Ninjutsu',cost:3,cooldown:2,targetType:'ally',formula:'support',pose:'cast',effect:'cleanse-one',cure:'burn',sameBand:true,tags:['Support','Cleanse','Summon'],description:'Remove one eligible Burn from a same-band ally.'}),
+    Object.freeze({id:'mitsu-cleansing-film-poison',cooldownKey:'mitsu-cleansing-film',label:'Cleansing Film · Poison',category:'Ninjutsu',type:'Ninjutsu',cost:3,cooldown:2,targetType:'ally',formula:'support',pose:'cast',effect:'cleanse-one',cure:'poison',sameBand:true,tags:['Support','Cleanse','Summon'],description:'Remove one eligible Poison from a same-band ally.'}),
+    Object.freeze({id:'mitsu-mucus-dab',label:'Mucus Dab',category:'Ninjutsu',type:'Ninjutsu',cost:0,cooldown:0,targetType:'enemy',formula:'ninjutsu',pose:'cast',basePower:2,accuracyBase:82,tags:['Ninjutsu','Ranged','Summon'],description:'A negligible ranged mucus projectile.'})
+  ]),
+  'SUM-017': Object.freeze([
+    Object.freeze({id:'kobu-staff-jab',label:'Staff Jab',category:'Weapon Arts',type:'Weapon Arts',cost:0,cooldown:0,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:7,accuracyBase:86,tags:['Weapon Arts','Reach','Staff','Summon'],description:'A reliable staff jab that can attack from Front or Mid.'}),
+    Object.freeze({id:'kobu-staff-feint',label:'Staff Feint',category:'Weapon Arts',type:'Weapon Arts',cost:2,cooldown:1,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:4,accuracyBase:88,tags:['Weapon Arts','Reach','Staff','Summon'],debuff:{label:'Coordination Opening',baseChance:100,guaranteed:true,options:{turns:1,expireAtOwnTurnStart:true}},description:'On hit, creates a one-use +10 Accuracy opening for another ally’s next Contact attack before the target acts.'})
+  ]),
+  'SUM-022': Object.freeze([
+    Object.freeze({id:'maro-scent-mark',label:'Scent Mark',category:'Tactics',type:'Tactics',cost:2,cooldown:1,targetType:'enemy',formula:'support',pose:'idle',effect:'mark-prey',accuracyBase:100,tags:['Tracking','Ranged','Summon'],description:'Mark one currently targetable enemy as Prey for two target turns.'}),
+    Object.freeze({id:'maro-pursuit-bite',label:'Pursuit Bite',category:'Taijutsu',type:'Taijutsu',cost:0,cooldown:0,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:7,accuracyBase:86,tags:['Taijutsu','Contact','Summon'],accuracyBonusIfCondition:{id:'mark-prey',bonus:10},freeAdvanceIfCondition:'mark-prey',description:'A Contact bite that gains +10 Accuracy against Marked Prey and waives the first required one-band advance recovery.'})
+  ])
+});
+
+const D_RANK_SUMMON_TRAITS = Object.freeze({
+  'SUM-001': Object.freeze({passives:['amphibious-leap']}),
+  'SUM-007': Object.freeze({passives:['serpentine-pursuit','low-profile']}),
+  'SUM-012': Object.freeze({passives:['clinging-crawl'],forcedMovementResistance:15}),
+  'SUM-017': Object.freeze({passives:['nimble-climber']}),
+  'SUM-022': Object.freeze({passives:['keen-nose'],missionBonuses:{scentTracking:10}})
+});
+
 export const SUMMON_CATALOG = Object.freeze({
   "SUM-001": Object.freeze({"id":"SUM-001","name":"Mito","contract":"Frog","rank":"D","callCost":6,"handSigns":2,"size":"Small","maxHp":40,"maxChakra":10,"progressionOnly":false,"oncePerMission":false,"spaceRequired":false,"authoredStats":{"vitality":22,"strength":20,"agility":36,"chakra":16,"control":20,"perception":34,"resolve":20},"proficiencies":{"taijutsu":30},"roles":["mobility","rescue","formation"]}),
   "SUM-002": Object.freeze({"id":"SUM-002","name":"Gamae","contract":"Frog","rank":"C","callCost":10,"handSigns":3,"size":"Medium","maxHp":70,"maxChakra":18,"progressionOnly":false,"oncePerMission":false,"spaceRequired":false,"authoredStats":{"vitality":34,"strength":34,"agility":40,"chakra":22,"control":24,"perception":42,"resolve":28},"proficiencies":{"taijutsu":44},"roles":["formation","rescue","control"]}),
@@ -98,7 +133,8 @@ export function summonActorFromState(id,encounterState=null,{side='ally',ownerId
     id:summonActorId(id),summonId:id,ownerId,side,kind:'summon',missionSummon:true,name:definition.name,
     role:`${definition.contract} Summon`,contractFamily:definition.contract,summonRank:definition.rank,summonSize:definition.size,
     summonTempoMult:SIZE_TEMPO[definition.size]||1,stats:combatStatsFor(definition),disciplines:combatDisciplinesFor(definition),
-    tool:Math.max(0,...profValues),equipment:[],supplies:{},actions:[{...SUMMON_HOLD_ACTION}],affinity:null,affinityKnown:false,coreTrait:null,
+    tool:Math.max(0,...profValues),equipment:[],supplies:{},actions:(D_RANK_SUMMON_ACTIONS[id]||[SUMMON_HOLD_ACTION]).map(action=>({...action})),affinity:null,affinityKnown:false,coreTrait:null,
+    summonPassives:[...(D_RANK_SUMMON_TRAITS[id]?.passives||[])],forcedMovementResistance:Number(D_RANK_SUMMON_TRAITS[id]?.forcedMovementResistance||0),missionBonuses:clone(D_RANK_SUMMON_TRAITS[id]?.missionBonuses||{}),
     hp:clamp(state.hp,0,definition.maxHp),maxHp:definition.maxHp,chakra:clamp(state.chakra,0,definition.maxChakra),maxChakra:definition.maxChakra,
     guarding:!!state.guarding,guardSource:state.guardSource||null,weakened:0,weakenedLabel:null,conditions:clone(state.statuses||{}),
     cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
