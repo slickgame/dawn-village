@@ -9,6 +9,7 @@ import {resolveSupplyBandit} from './supplyBandits.js';
 import { projectedTimeline, castProjectionForAction, rebuildTimelineOrder } from './stableTimeline.js';
 import { MUTANT_CAT_ID, resolveMutantCatTurn } from './mutantCat.js';
 import { callSummonIntoBattle, dismissSummonFromBattle } from './summoning.js';
+import { applyFormationPlan, formationActionAvailabilityReason, formationPlanForAction, legalFormationTargets, shiftFormationActor } from './formation.js';
 import * as base from './combatBase.js';
 import {
   decorateCombatStateWithProficiency,
@@ -129,7 +130,10 @@ function decorateActionRow(actor, row) {
 }
 
 export function getAvailableActions(actor,state=null) {
-  return base.getAvailableActions(actor,state).map(row => decorateActionRow(actor, row));
+  return base.getAvailableActions(actor,state).map(row => {
+    const decorated=decorateActionRow(actor,row),formationReason=formationActionAvailabilityReason(actor,decorated);
+    return formationReason&&!decorated.disabled?{...decorated,disabled:true,disabledReason:formationReason}:decorated;
+  });
 }
 
 export function getCastProjection(state, actorId, actionId) {
@@ -158,15 +162,20 @@ export function getTimelineEntries(state, proposedActionId = null, actorId = nul
 }
 
 export function getActionPreview(state, actorId, actionId, targetId) {
+  const actor = state?.combatants?.find(candidate => candidate.id === actorId);
+  const actionRow=actor?getAvailableActions(actor,state).find(candidate=>candidate.id===actionId):null;
+  const target=state?.combatants?.find(candidate=>candidate.id===targetId);
+  const formation=actionRow&&target?formationPlanForAction(state,actor,actionRow,target):null;
+  if(formation&&!formation.legal)return null;
   const preview = base.getActionPreview(state, actorId, actionId, targetId);
   if (!preview) return null;
-  const actor = state?.combatants?.find(candidate => candidate.id === actorId);
   const action = decorateActionRow(actor, preview.action);
   return {
     ...preview,
     action,
     proficiency: action?.proficiency || null,
-    castProjection: actor && action ? castProjectionForAction(state, actor, action) : null
+    castProjection: actor && action ? castProjectionForAction(state, actor, action) : null,
+    ...(formation?.relevant?{formation}: {})
   };
 }
 
@@ -241,8 +250,13 @@ function resolveAllySingle(state, actor, action, targetId) {
 function resolveEnemySingle(state, actor, action, targetId) {
   if(base.getAvailableActions({...actor,actions:[action]})[0]?.disabled) action=base.actionById('straight-punch',actor);
   const livingAllies = living(state.combatants, 'ally');
-  const target = livingAllies.find(candidate => candidate.id === targetId) || livingAllies[0];
+  const legalAllies=legalFormationTargets(state,actor,action,livingAllies);
+  const target = legalAllies.find(candidate => candidate.id === targetId) || legalAllies[0];
   if (!target) return state;
+  const formation=formationPlanForAction(state,actor,action,target);
+  if(!formation.legal)return state;
+  state=applyFormationPlan(state,actor.id,formation);
+  actor=state.combatants.find(candidate=>candidate.id===actor.id)||actor;
 
   const tempCombatants = state.combatants.map(candidate => {
     if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };
@@ -523,7 +537,10 @@ function chooseEnemyIntent(state, actor) {
 
   let targetId = null;
   if (action.targetType === 'enemy') {
-    targetId = Math.random() < 0.38 ? weakest?.id : allies[Math.floor(Math.random() * allies.length)]?.id;
+    const legal=legalFormationTargets(state,actor,action,allies);
+    if(!legal.length)return guard?{action:guard,targetId:null}:null;
+    const legalWeakest=[...legal].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
+    targetId = Math.random() < 0.38 ? legalWeakest?.id : legal[Math.floor(Math.random() * legal.length)]?.id;
   }
   return { action, targetId };
 }
@@ -535,6 +552,15 @@ function resolveEnemyTurn(state, actor) {
   const intent = chooseEnemyIntent(state, actor);
   if (!intent) return finishTimelineStep(state,{ ...state, turnIndex: state.turnIndex + 1 });
   const { action, targetId } = intent;
+  if(action.targetType==='enemy'){
+    const target=state.combatants.find(candidate=>candidate.id===targetId&&candidate.hp>0);
+    const formation=formationPlanForAction(state,actor,action,target);
+    if(!formation.legal)return finishTimelineStep(state,{...state,turnIndex:state.turnIndex+1});
+    if(formation.bandsMoved){
+      state=applyFormationPlan(state,actor.id,formation);
+      actor=state.combatants.find(candidate=>candidate.id===actor.id)||actor;
+    }
+  }
   const cast = castProfileForAction(actor, action);
   const after = cast.delaySteps > 0
     ? startCast(state, actor, action, targetId, false)
@@ -563,15 +589,23 @@ export function completeManualTurn(beforeState, steppedState) {
   return advanceEnemies(finishTimelineStep(beforeState, steppedState));
 }
 
-function defaultEnemyTarget(state) {
+function defaultEnemyTarget(state,actor=null,action=null) {
   const enemies = living(state.combatants, 'enemy');
-  return enemies.length ? enemies[Math.floor(Math.random() * enemies.length)].id : null;
+  const legal=actor&&action?legalFormationTargets(state,actor,action,enemies):enemies;
+  return legal.length ? legal[Math.floor(Math.random() * legal.length)].id : null;
 }
 
 
 function summonerTurnToken(state,ownerId){
  if(state?.gauge)return `${ownerId}:${Number(state.gauge.turns?.[ownerId]||0)}:${Number(state.gauge.readyAt?.[ownerId]||0)}`;
  return `${ownerId}:${Number(state?.round||1)}:${Number(state?.turnIndex||0)}`;
+}
+export function playerShiftFormation(inputState,destination,{actorId=null}={}){
+ const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
+ if(!actor||state.winner||actor.side!=='ally'||actor.casting||actorId&&actor.id!==actorId)return inputState;
+ const shifted=shiftFormationActor(state,actor.id,destination);if(!shifted.ok)return inputState;
+ if(!shifted.bandsMoved)return state;
+ return normalizeTimeline({...shifted.state,log:[...(state.log||[]),`${actor.name} shifts ${shifted.originBand} → ${shifted.destinationBand} (+${shifted.recoveryAdded} recovery).`].slice(-18)});
 }
 export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
  let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);
@@ -606,7 +640,7 @@ export function playerAct(inputState, actionId, targetId) {
   }
   if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;
   if(['cure','wake','release','buff','rinse','clearing-gust','quiet-footfall','call-opening'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
-  const rolledActor = rollJutsuExecutionForActor(actor);
+  let rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
   if (!requested) return state;
@@ -620,7 +654,14 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
   const cast = castProfileForAction(rolledActor, actualAction);
-  const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state));
+  const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
+  const formationTarget=state.combatants.find(a=>a.id===actualTargetId);
+  const formation=actualAction.targetType==='enemy'?formationPlanForAction(state,rolledActor,actualAction,formationTarget):null;
+  if(formation&&!formation.legal)return inputState;
+  if(formation?.bandsMoved){
+    state=applyFormationPlan(state,rolledActor.id,formation);
+    rolledActor=state.combatants.find(a=>a.id===rolledActor.id)||rolledActor;
+  }
   if(elementalTargetReason(state.combatants.find(a=>a.id===actualTargetId),actualAction))return inputState;
 
   state={...state,combatants:breakQuietPreparations(state.combatants,rolledActor,actualAction)};

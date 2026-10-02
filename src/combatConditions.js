@@ -113,13 +113,19 @@ export function orderGauge(state){
  const order=state.combatants.filter(a=>a.hp>0).map(a=>a.id).sort((a,b)=>(ready[a]??Infinity)-(ready[b]??Infinity)||a.localeCompare(b));
  return {...state,order,turnIndex:0};
 }
+function clearFormationRecovery(actor){
+ if(!actor)return actor;const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;return next;
+}
 export function advanceGauge(before,after,actorId){
- if(!before.gauge)return after;const clock=before.gauge.readyAt[actorId]??before.gauge.clock,readyAt={...before.gauge.readyAt,...after.gauge?.readyAt};
+ if(!before.gauge)return {...after,combatants:after.combatants.map(a=>a.id===actorId?clearFormationRecovery(a):a)};
+ const clock=before.gauge.readyAt[actorId]??before.gauge.clock,readyAt={...before.gauge.readyAt,...after.gauge?.readyAt};
  for(const a of after.combatants){const old=before.combatants.find(b=>b.id===a.id);if(!old)continue;
-  readyAt[a.id]=a.id===actorId?clock+100/meterSpeed(a):clock+Math.max(0,(readyAt[a.id]??clock)-clock)*meterSpeed(old)/meterSpeed(a);
+  const recovery=a.id===actorId?Math.max(0,Number(a.pendingFormationRecovery||0)):0;
+  readyAt[a.id]=a.id===actorId?clock+(100+recovery)/meterSpeed(a):clock+Math.max(0,(readyAt[a.id]??clock)-clock)*meterSpeed(old)/meterSpeed(a);
  }
  const turns={...before.gauge.turns,[actorId]:Number(before.gauge.turns?.[actorId]||0)+1};
- return orderGauge({...after,gauge:{clock,readyAt,turns},round:1+Math.min(...after.combatants.filter(a=>a.hp>0).map(a=>turns[a.id]||0))});
+ const combatants=after.combatants.map(a=>a.id===actorId?clearFormationRecovery(a):a);
+ return orderGauge({...after,combatants,gauge:{clock,readyAt,turns},round:1+Math.min(...combatants.filter(a=>a.hp>0).map(a=>turns[a.id]||0))});
 }
 
 export function releaseChance(actor,target){const id=releasableIllusions(target)[0],strength=Number(target?.conditions?.[id]?.strength||60);return Math.round(Math.max(35,Math.min(90,65+(Number(actor?.stats?.Control||50)+Number(target?.stats?.Resolve||50)*.25-strength)*.25)));}

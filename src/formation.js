@@ -1,0 +1,73 @@
+// Three-band combat formation substrate.
+// Undefined legacy bands intentionally read as Front so existing encounters keep their old targeting shape.
+export const FORMATION_BANDS=['Front','Mid','Back'];
+export const FORMATION_RECOVERY_PER_BAND=10;
+const bandIndex=band=>FORMATION_BANDS.indexOf(band);
+export const formationBandOf=actor=>FORMATION_BANDS.includes(actor?.formationBand)?actor.formationBand:'Front';
+export function frontmostOccupiedBand(state,side){
+ const living=(state?.combatants||[]).filter(actor=>actor.side===side&&actor.hp>0);
+ for(const band of FORMATION_BANDS)if(living.some(actor=>formationBandOf(actor)===band))return band;
+ return null;
+}
+export function formationMode(action){
+ if(!action||action.targetType!=='enemy')return 'none';
+ const tags=action.tags||[];
+ if(tags.includes('Ranged'))return 'ranged';
+ if(tags.includes('Reach'))return 'reach';
+ if(tags.includes('Contact')||tags.includes('Melee'))return 'contact';
+ if(action.formula==='taijutsu')return 'contact';
+ if(action.formula==='weapon'&&!tags.includes('Ranged'))return 'contact';
+ return 'noncontact';
+}
+export const formationMovementBlocked=actor=>!!actor?.formationMovementBlocked||['bind','restrained','immobilized'].some(id=>Number(actor?.conditions?.[id]?.remaining||0)>0);
+function requiredBandFor(actor,mode){
+ const band=formationBandOf(actor);
+ if(mode==='contact')return 'Front';
+ if(mode==='reach'&&band==='Back')return 'Mid';
+ return band;
+}
+export function formationActionAvailabilityReason(actor,action){
+ const mode=formationMode(action);
+ if(!['contact','reach'].includes(mode))return null;
+ const current=formationBandOf(actor),required=requiredBandFor(actor,mode);
+ const bands=Math.max(0,bandIndex(current)-bandIndex(required));
+ if(!bands)return null;
+ if(formationMovementBlocked(actor))return 'Formation movement is blocked.';
+ if(Number(actor?.formationShiftBandsThisTurn||0)+bands>2)return 'Formation shift limit reached for this turn.';
+ return null;
+}
+export function formationPlanForAction(state,actor,action,target){
+ const mode=formationMode(action);
+ const base={legal:true,relevant:false,mode,originBand:formationBandOf(actor),destinationBand:formationBandOf(actor),bandsMoved:0,recoveryAdded:0,frontmostBand:null,targetBand:target?formationBandOf(target):null,reason:null};
+ if(!actor||!action||action.targetType!=='enemy'||!target)return base;
+ if(target.side===actor.side)return {...base,legal:false,relevant:true,reason:'Invalid target side.'};
+ const frontmost=frontmostOccupiedBand(state,target.side),targetBand=formationBandOf(target),bypass=(action.tags||[]).includes('Bypass Front');
+ if(['contact','reach'].includes(mode)&&!bypass&&frontmost&&targetBand!==frontmost)return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,reason:`Screened by the ${frontmost} band.`};
+ const required=requiredBandFor(actor,mode);
+ const origin=formationBandOf(actor);
+ const bands=['contact','reach'].includes(mode)?Math.max(0,bandIndex(origin)-bandIndex(required)):0;
+ if(bands&&formationMovementBlocked(actor))return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded:bands*FORMATION_RECOVERY_PER_BAND,reason:'Formation movement is blocked.'};
+ if(Number(actor?.formationShiftBandsThisTurn||0)+bands>2)return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded:bands*FORMATION_RECOVERY_PER_BAND,reason:'Formation shift limit reached for this turn.'};
+ return {...base,relevant:bands>0||actor.formationBand!=null||target.formationBand!=null,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded:bands*FORMATION_RECOVERY_PER_BAND};
+}
+export function applyFormationPlan(state,actorId,plan,{free=false}={}){
+ if(!plan?.legal||!plan.bandsMoved)return state;
+ return {...state,combatants:(state.combatants||[]).map(actor=>actor.id===actorId?{...actor,formationBand:plan.destinationBand,formationShiftBandsThisTurn:Number(actor.formationShiftBandsThisTurn||0)+plan.bandsMoved,pendingFormationRecovery:Number(actor.pendingFormationRecovery||0)+(free?0:plan.recoveryAdded)}:actor)};
+}
+export function shiftFormationActor(state,actorId,destination,{free=false}={}){
+ const actor=(state?.combatants||[]).find(candidate=>candidate.id===actorId);
+ if(!actor||!FORMATION_BANDS.includes(destination))return {ok:false,state,reason:'Invalid formation shift.'};
+ const origin=formationBandOf(actor),bands=Math.abs(bandIndex(origin)-bandIndex(destination));
+ if(!bands)return {ok:true,state,bandsMoved:0,recoveryAdded:0,originBand:origin,destinationBand:origin};
+ if(bands>2||Number(actor.formationShiftBandsThisTurn||0)+bands>2)return {ok:false,state,reason:'Formation shift limit reached for this turn.'};
+ if(formationMovementBlocked(actor))return {ok:false,state,reason:'Formation movement is blocked.'};
+ const recoveryAdded=free?0:bands*FORMATION_RECOVERY_PER_BAND;
+ return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded}:candidate)}};
+}
+export function legalFormationTargets(state,actor,action,candidates){
+ return (candidates||[]).filter(target=>formationPlanForAction(state,actor,action,target).legal);
+}
+export function clearFormationTurnState(actor){
+ if(!actor)return actor;
+ const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;return next;
+}
