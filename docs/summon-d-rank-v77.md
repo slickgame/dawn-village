@@ -31,3 +31,6 @@ Focused v77 checks cover move-list replacement, Spring Assist, authored Poison I
 The existing v74 P-01–P-16, v75 actor, and v76 formation suites remain in CI. The first locked SUM-SIM neutral D-tier comparison remains the next executable balance step after this integration is green; v77 mechanics tests are not a balance PASS by themselves.
 
 PR #38 stays draft and unmerged.
+
+## CI correction
+The first v77 workflow exposed two integration issues: Mitsu's heal preview was not consulting the same-band support validator, and the v75 Hold Position regression still used Maro even though D-rank actors had intentionally migrated off the temporary action. The correction routes heal previews through supportTargetValid and moves the legacy Hold Position regression to unmigrated C-rank Rinbo. No summon mechanics or balance values changed.
