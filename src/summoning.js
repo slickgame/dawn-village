@@ -106,7 +106,9 @@ export function summonActorFromState(id,encounterState=null,{side='ally',ownerId
   };
 }
 function encounterStateFromActor(actor,battle){
-  return {summonId:actor.summonId,formationBand:actor.formationBand||'Mid',nextActionAt:battle?.gauge?.readyAt?.[actor.id]??null,
+  const nextActionAt=battle?.gauge?.readyAt?.[actor.id]??null;
+  const timelineDelay=Number.isFinite(nextActionAt)?Math.max(0,Number(nextActionAt)-Number(battle?.gauge?.clock||0)):null;
+  return {summonId:actor.summonId,formationBand:actor.formationBand||'Mid',nextActionAt,timelineDelay,
     cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
     encounterFlags:clone(actor.summonEncounterFlags||{}),guarding:!!actor.guarding,guardSource:actor.guardSource||null,
     conditionTurn:Number(actor.conditionTurn||0),hp:Math.max(0,Number(actor.hp||0)),chakra:Math.max(0,Number(actor.chakra||0))};
@@ -126,8 +128,8 @@ export function callSummonIntoBattle(battleInput,id,{ownerId='player-jonin',owne
     .map(candidate=>candidate.id===ownerId?{...candidate,chakra:called.ownerChakra}:candidate);
   combatants=[...combatants,actor];
   let gauge=battleInput.gauge?{...battleInput.gauge,readyAt:{...(battleInput.gauge.readyAt||{})},turns:{...(battleInput.gauge.turns||{})}}:null;
-  if(gauge){const requested=called.state.activeEncounterState?.nextActionAt,clock=Number(gauge.clock||0);
-    gauge.readyAt[actor.id]=Number.isFinite(requested)?Number(requested):clock+100/initialSummonMeterSpeed(actor);gauge.turns[actor.id]=Number(gauge.turns[actor.id]||0);}
+  if(gauge){const requested=called.state.activeEncounterState?.nextActionAt,remaining=called.state.activeEncounterState?.timelineDelay,clock=Number(gauge.clock||0);
+    gauge.readyAt[actor.id]=Number.isFinite(remaining)?clock+Math.max(0,Number(remaining)):Number.isFinite(requested)&&Number(requested)>=clock?Number(requested):clock+100/initialSummonMeterSpeed(actor);gauge.turns[actor.id]=Number(gauge.turns[actor.id]||0);}
   return {ok:true,state:{...battleInput,combatants,order:[...(battleInput.order||[]).filter(actorId=>actorId!==actor.id),actor.id],...(gauge?{gauge}:{}),summonState:called.state},actor,callCost:called.callCost,handSigns:called.handSigns};
 }
 export function dismissSummonFromBattle(battleInput,{ownerTurnToken=null}={}){

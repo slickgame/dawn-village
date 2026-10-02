@@ -7,7 +7,7 @@ import { createCombatTelemetry, finalizeCombatTelemetry } from '../src/combatGro
 import { generateSquad } from '../src/generator.js';
 import { ensureIntegratedRun } from '../src/trainingIntegration.js';
 import {
-  beginSummonEncounter, callSummonIntoBattle, createSummonMissionState,
+  beginSummonEncounter, callSummonIntoBattle, createSummonMissionState, dismissSummonFromBattle,
   summonActorId, syncSummonStateFromBattle
 } from '../src/summoning.js';
 
@@ -63,6 +63,18 @@ test('later summoner turn pays to re-call exact suspended actor state',()=>{
  const ownerBefore=dismissed.combatants.find(a=>a.id==='player-jonin').chakra,recalled=timeline.playerCallSummon(dismissed,'SUM-022'),maro=summonActor(recalled);assert.ok(maro);
  assert.equal(maro.hp,30);assert.equal(maro.chakra,3);assert.deepEqual(maro.cooldowns,{'scent-mark':2});assert.deepEqual(maro.conditions,{burn:{remaining:2,source:'test'}});
  assert.equal(recalled.combatants.find(a=>a.id==='player-jonin').chakra,ownerBefore-6);
+});
+
+
+test('dismissed summon freezes remaining timeline delay rather than an obsolete absolute clock',()=>{
+ const {battle}=fixture(),called=callSummonIntoBattle(battle,'SUM-022',{ownerId:'player-jonin',ownerTurnToken:'delay-1'});assert.ok(called.ok);
+ const actorId=summonActorId('SUM-022');
+ let active={...called.state,gauge:{...called.state.gauge,clock:20,readyAt:{...called.state.gauge.readyAt,[actorId]:65}}};
+ const domainDismissed=dismissSummonFromBattle(active,{ownerTurnToken:'delay-1'});
+ assert.ok(domainDismissed.ok);assert.equal(domainDismissed.state.summonState.records['SUM-022'].suspendedEncounterState.timelineDelay,45);
+ const later={...domainDismissed.state,gauge:{...domainDismissed.state.gauge,clock:200,readyAt:{...domainDismissed.state.gauge.readyAt,'player-jonin':200}}};
+ const recalled=callSummonIntoBattle(later,'SUM-022',{ownerId:'player-jonin',ownerTurnToken:'delay-2'});assert.ok(recalled.ok);
+ assert.equal(recalled.state.gauge.readyAt[actorId],245);
 });
 
 test('live summon actor resources synchronize into mission telemetry',()=>{
