@@ -1,0 +1,37 @@
+name: Dawn Village C-rank command integration
+on:
+  push:
+    branches: [feature/mission-routes-v33]
+    paths: ['src/**', 'scripts/test-summon*.mjs', 'scripts/test-formation-substrate.mjs', '.github/workflows/summon-c-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c_runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: C commands and all retained summon/control regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/test-summon-c-runtime.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
+      - name: Preserve test result without artifact dependencies
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '# C-rank command integration v80'
+            echo "Source: $GITHUB_SHA"
+            echo 'Staged runtime integration only. Hostile contests and cross-contract balance remain gated; no screenshot review is claimed.'
+            echo '```text'
+            tail -12 /tmp/dawn-c-runtime.tap || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

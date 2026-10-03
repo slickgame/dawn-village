@@ -1,0 +1,737 @@
+import {isShurikenFan,validFanTargets} from './shurikenFan.js';
+import {elementalTargetReason} from './elementalInteractions.js';
+import {disguiseChoice,disguiseContext} from './transformation.js';
+import {expireAcademyPreparations} from './academyDefenses.js';
+import {breakQuietPreparations,expireContactCoverAtOwnTurn,expireFootingAtOwnTurn,expireOwnTurnStartConditions,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
+import {initializeGauge,advanceGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
+import {resolveHerbMedic} from './herbThreat.js';
+import {resolveSupplyBandit} from './supplyBandits.js';
+import { projectedTimeline, castProjectionForAction, rebuildTimelineOrder } from './stableTimeline.js';
+import { MUTANT_CAT_ID, resolveMutantCatTurn } from './mutantCat.js';
+import { callSummonIntoBattle, dismissSummonFromBattle } from './summoning.js';
+import { applyFormationPlan, formationActionAvailabilityReason, formationPlanForAction, legalFormationTargets, shiftFormationActor } from './formation.js';
+import * as base from './combatBase.js';
+import {
+  decorateCombatStateWithProficiency,
+  getJutsuProficiencyProfile,
+  rollJutsuExecutionForActor
+} from './jutsuProficiency.js';
+import {
+  castProfileForAction,
+  decorateActionWithHandSigns,
+  handSignSpeedForActor,
+  interruptionChanceForCast,
+  interruptionRefund,
+} from './handSignTimeline.js';
+
+export const actionById = base.actionById;
+export const getAvailableItems = base.getAvailableItems;
+export const getItemPreview = base.getItemPreview;
+
+function clamp(value, min = 0, max = 9999) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function living(combatants, side) {
+  return (combatants || []).filter(actor => actor.side === side && actor.hp > 0);
+}
+
+function winnerFor(combatants) {
+  if (!living(combatants, 'enemy').length) return 'ally';
+  if (!living(combatants, 'ally').length) return 'enemy';
+  return null;
+}
+
+const rebuildOrder = rebuildTimelineOrder;
+
+function normalizeTimeline(inputState) {
+  if (!inputState) return inputState;
+  let state = { ...inputState };
+  const winner = winnerFor(state.combatants);
+  if (winner) return { ...state, winner, combatants:state.combatants.map(a=>({...a,cloneDecoy:null,substitutionPrepared:null})) };
+
+  let safety = 0;
+  while (safety++ < 40) {
+    if (!state.order?.length || state.turnIndex >= state.order.length) {
+      state = {
+        ...state,
+        round: (state.round || 1) + 1,
+        order: rebuildOrder(state.combatants),
+        turnIndex: 0
+      };
+    }
+    const actor = state.combatants.find(candidate => candidate.id === state.order[state.turnIndex]);
+    if (actor?.hp > 0) return replaceActor(state,expireOwnTurnStartConditions(expireContactCoverAtOwnTurn(expireFootingAtOwnTurn(expireAcademyPreparations(actor)))));
+    state = { ...state, turnIndex: state.turnIndex + 1 };
+  }
+  return state;
+}
+
+export function getCurrentActor(inputState) {
+  const state = normalizeTimeline(inputState);
+  if (!state || state.winner) return null;
+  return state.combatants.find(candidate => candidate.id === state.order[state.turnIndex] && candidate.hp > 0) || null;
+}
+
+function replaceActor(state, nextActor) {
+  if (!state || !nextActor) return state;
+  return {
+    ...state,
+    combatants: state.combatants.map(actor => actor.id === nextActor.id ? nextActor : actor)
+  };
+}
+
+function appendedLogs(beforeLog = [], afterLog = []) {
+  const max = Math.min(beforeLog.length, afterLog.length);
+  for (let retained = max; retained >= 0; retained -= 1) {
+    const oldTail = beforeLog.slice(beforeLog.length - retained);
+    const newHead = afterLog.slice(0, retained);
+    if (oldTail.length === newHead.length && oldTail.every((line, index) => line === newHead[index])) {
+      return afterLog.slice(retained);
+    }
+  }
+  return afterLog;
+}
+
+function decorateActionRow(actor, row) {
+  if (!row) return row;
+  let next = row;
+  if (row.proficiency) {
+    const profile = getJutsuProficiencyProfile(actor, row) || row.proficiency;
+    if (profile) {
+      const normalCost = row.cost || 0;
+      const rawBase = row.proficiency?.normalCost || normalCost;
+      const rawSpike = row.proficiency?.spikeCost || rawBase;
+      const affinityRatio = rawBase > 0 ? normalCost / rawBase : 1;
+      const spikeCost = rawSpike > 0 ? Math.max(normalCost, Math.round(rawSpike * affinityRatio)) : 0;
+      const instability = profile.spikeChance > 0
+        ? ` Chakra instability: ${profile.spikeChance}% chance to rise from ${normalCost} to as much as ${spikeCost}.`
+        : ' Chakra cost is stable.';
+      const proficiencyText = `Proficiency: ${profile.tier} (${profile.score}%). ${profile.uses} recorded use${profile.uses === 1 ? '' : 's'}. Execution reliability ${profile.executionReliability}%.${instability}`;
+      next = {
+        ...row,
+        description: `${row.description} ${proficiencyText}`,
+        proficiency: {
+          ...profile,
+          effectiveNormalCost: normalCost,
+          effectiveSpikeCost: spikeCost
+        }
+      };
+    }
+  }
+
+  const withSigns = decorateActionWithHandSigns(actor, next);
+  const cast = withSigns.handSignCast;
+  if (!cast || cast.handSigns <= 0) return withSigns;
+  return {
+    ...withSigns,
+    description: `${withSigns.description} Hand signs: ${cast.handSigns}; current cast burden: ${cast.burden} at Hand Sign Speed ${cast.handSignSpeed}.`
+  };
+}
+
+export function getAvailableActions(actor,state=null) {
+  return base.getAvailableActions(actor,state).map(row => {
+    const decorated=decorateActionRow(actor,row),formationReason=formationActionAvailabilityReason(actor,decorated);
+    return formationReason&&!decorated.disabled?{...decorated,disabled:true,disabledReason:formationReason}:decorated;
+  });
+}
+
+export function getCastProjection(state, actorId, actionId) {
+  const actor = state?.combatants?.find(candidate => candidate.id === actorId);
+  if (!actor) return null;
+  const action = getAvailableActions(actor).find(candidate => candidate.id === actionId);
+  if (!action) return null;
+  return castProjectionForAction(state, actor, action);
+}
+
+export function getTimelineEntries(state, proposedActionId = null, actorId = null, limit = 12) {
+  if (!state) return [];
+  if (proposedActionId && actorId) {
+    const actor = state.combatants.find(candidate => candidate.id === actorId);
+    const action = actor ? getAvailableActions(actor).find(candidate => candidate.id === proposedActionId) : null;
+    if (actor && action) {
+      const cast = castProfileForAction(actor, action);
+      return projectedTimeline(state, cast.delaySteps > 0 ? {
+        actorId: actor.id,
+        label: action.label,
+        delaySteps: cast.delaySteps
+      } : null, limit);
+    }
+  }
+  return projectedTimeline(state, null, limit);
+}
+
+export function getActionPreview(state, actorId, actionId, targetId) {
+  const actor = state?.combatants?.find(candidate => candidate.id === actorId);
+  const actionRow=actor?getAvailableActions(actor,state).find(candidate=>candidate.id===actionId):null;
+  const target=state?.combatants?.find(candidate=>candidate.id===targetId);
+  const formation=actionRow&&target?formationPlanForAction(state,actor,actionRow,target):null;
+  if(formation&&!formation.legal)return null;
+  const preview = base.getActionPreview(state, actorId, actionId, targetId);
+  if (!preview) return null;
+  const action = decorateActionRow(actor, preview.action);
+  return {
+    ...preview,
+    action,
+    proficiency: action?.proficiency || null,
+    castProjection: actor && action ? castProjectionForAction(state, actor, action) : null,
+    ...(formation?.relevant?{formation}: {})
+  };
+}
+
+function firstUsable(actor, predicate = () => true) {
+  return getAvailableActions(actor).find(action => !action.disabled && predicate(action)) || null;
+}
+
+function impulseOverride(actor, chosenActionId, state) {
+  if (actor.kind !== 'genin' || Math.random() >= 0.14) return null;
+  const lowAlly = living(state.combatants, 'ally').some(a => a.hp / a.maxHp < 0.35);
+  let override = null;
+
+  if (actor.coreTrait === 'Protective' && lowAlly) override = firstUsable(actor, action => action.id === 'guard');
+  else if (actor.coreTrait === 'Reckless') override = firstUsable(actor, action => action.category === 'Taijutsu' && action.targetType === 'enemy');
+  else if (actor.coreTrait === 'Cautious') override = firstUsable(actor, action => action.id === 'guard');
+  else if (['Competitive', 'Ambitious', 'Proud'].includes(actor.coreTrait)) {
+    override = getAvailableActions(actor)
+      .filter(action => !action.disabled && action.targetType === 'enemy')
+      .sort((a, b) => (b.basePower || 0) - (a.basePower || 0))[0] || null;
+  } else if (actor.coreTrait === 'Independent') override = firstUsable(actor, action => action.category === 'Weapon Arts');
+  else if (actor.coreTrait === 'Curious') {
+    override = firstUsable(actor, action => action.element && action.targetType === 'enemy')
+      || firstUsable(actor, action => action.category === 'Genjutsu')
+      || firstUsable(actor, action => action.category === 'Ninjutsu');
+  }
+
+  if (!override || override.id === chosenActionId) return null;
+  return override.id;
+}
+
+function effectiveRolledCost(actor, action) {
+  let cost = action?.cost || 0;
+  if (cost > 0 && actor?.affinityKnown && actor?.affinity && action?.element === actor.affinity) {
+    cost = Math.max(1, Math.round(cost * 0.9));
+  }
+  return cost;
+}
+
+function mergeTempCombatants(originalState, resultState, restore = {}) {
+  const originalById = new Map(originalState.combatants.map(actor => [actor.id, actor]));
+  return resultState.combatants.map(resultActor => {
+    const original = originalById.get(resultActor.id);
+    if (!original) return resultActor;
+    return {
+      ...resultActor,
+      side: original.side,
+      kind: restore.kindActorId === resultActor.id ? original.kind : resultActor.kind,
+      actions: restore.actionsActorId === resultActor.id ? original.actions : resultActor.actions
+    };
+  });
+}
+
+function resolveAllySingle(state, actor, action, targetId) {
+  const tempCombatants = state.combatants.map(candidate => {
+    if (candidate.id !== actor.id) return candidate;
+    const forcedActions = candidate.actions.map(row => row.id === action.id ? { ...action } : row);
+    return { ...candidate, kind: candidate.kind === 'genin' ? 'jonin' : candidate.kind, actions: forcedActions };
+  });
+  const tempState = { ...state, combatants: tempCombatants, order: [actor.id, actor.id], turnIndex: 0, winner: null };
+  const result = base.playerAct(tempState, action.id, targetId);
+  const combatants = mergeTempCombatants(state, result, { kindActorId: actor.id });
+  return {
+    ...result,
+    combatants,
+    winner: winnerFor(combatants),
+    order: state.order,
+    turnIndex: state.turnIndex + 1,
+    round: state.round
+  };
+}
+
+function resolveEnemySingle(state, actor, action, targetId) {
+  if(base.getAvailableActions({...actor,actions:[action]})[0]?.disabled) action=base.actionById('straight-punch',actor);
+  const livingAllies = living(state.combatants, 'ally');
+  const legalAllies=legalFormationTargets(state,actor,action,livingAllies);
+  const target = legalAllies.find(candidate => candidate.id === targetId) || legalAllies[0];
+  if (!target) return state;
+  const formation=formationPlanForAction(state,actor,action,target);
+  if(!formation.legal)return state;
+  state=applyFormationPlan(state,actor.id,formation);
+  actor=state.combatants.find(candidate=>candidate.id===actor.id)||actor;
+
+  const tempCombatants = state.combatants.map(candidate => {
+    if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };
+    if (candidate.side === 'ally' && candidate.id !== target.id) return { ...candidate, side: 'neutral' };
+    return candidate;
+  });
+  const tempState = { ...state, combatants: tempCombatants, order: [actor.id, target.id], turnIndex: 0, winner: null };
+  const result = base.advanceEnemies(tempState);
+  const combatants = mergeTempCombatants(state, result, { actionsActorId: actor.id }).map(a=>a.id===actor.id&&!actor.casting?startCooldown(a,action):a);
+  return {
+    ...result,
+    combatants,
+    winner: winnerFor(combatants),
+    order: state.order,
+    turnIndex: state.turnIndex + 1,
+    round: state.round
+  };
+}
+
+function castSnapshot(action, cast, targetId, reservedChakra) {
+  return {
+    actionId: action.id,
+    label: action.label,
+    targetId: targetId || null,
+    targetType: action.targetType,
+    rank: action.rank || null,
+    handSigns: cast.handSigns,
+    effectiveSigns: cast.effectiveSigns,
+    handSignSpeed: cast.handSignSpeed,
+    totalSteps: cast.delaySteps,
+    remainingSteps: cast.delaySteps,
+    reservedChakra,
+    ...(action.material?{spentMaterial:action.material}:{}),
+    proficiencyScore: Number(action.proficiency?.score || 0),
+    proficiencyFailureApplied: !!action.proficiencyFailureApplied,
+    proficiencySpikeApplied: !!action.proficiencySpikeApplied,
+    rolledAction: { ...action }
+  };
+}
+
+function startCast(state, actor, action, targetId, impulse = false) {
+  const cast = castProfileForAction(actor, action);
+  const cost = effectiveRolledCost(actor, action);
+  const nextCombatants = state.combatants.map(candidate => candidate.id === actor.id ? {
+    ...candidate,
+    chakra: clamp(candidate.chakra - cost, 0, candidate.maxChakra),
+    casting: castSnapshot(action, cast, targetId, cost),
+    reservedChakra: cost,
+    pose: action.pose || candidate.pose
+  } : candidate);
+  const logs = [];
+  if (impulse) logs.push(`${actor.name} acts on instinct instead of following the original command.`);
+  logs.push(`${actor.name} uses ${action.label}, beginning ${cast.handSigns} hand sign${cast.handSigns === 1 ? '' : 's'}. ${cost} Chakra is reserved.`);
+  if (action.proficiencySpikeApplied) logs.push(`${actor.name}'s chakra control wavers while forming ${action.label}; extra Chakra is tied up in the cast.`);
+  return {
+    ...state,
+    inventory:action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory,
+    combatants: nextCombatants,
+    log: [...(state.log || []), ...logs].slice(-18),
+    lastImpulse: impulse ? actor.name : null,
+    turnIndex: state.turnIndex + 1
+  };
+}
+
+function failImmediateJutsu(state, actor, action, impulse = false) {
+  const cost = effectiveRolledCost(actor, action);
+  const combatants = state.combatants.map(candidate => candidate.id === actor.id ? {
+    ...candidate,
+    chakra: clamp(candidate.chakra - cost, 0, candidate.maxChakra),
+    pose: action.pose || candidate.pose
+  } : candidate);
+  const logs = [];
+  if (impulse) logs.push(`${actor.name} acts on instinct instead of following the original command.`);
+  logs.push(`${actor.name} uses ${action.label}, but the technique breaks down during execution.`);
+  if (action.proficiencySpikeApplied) logs.push(`${actor.name}'s chakra control wavers; the failed attempt still costs extra chakra.`);
+  return {
+    ...state,
+    inventory:action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory,
+    combatants,
+    log: [...(state.log || []), ...logs].slice(-18),
+    lastImpulse: impulse ? actor.name : null,
+    turnIndex: state.turnIndex + 1
+  };
+}
+
+function insertGaugeRefund(state, actorId, slots) {
+  if(state.gauge){const currentTime=Math.min(...state.combatants.filter(a=>a.hp>0).map(a=>state.gauge.readyAt[a.id]??Infinity));return {...state,gauge:{...state.gauge,readyAt:{...state.gauge.readyAt,[actorId]:Math.min(state.gauge.readyAt[actorId],currentTime+.25*Math.max(1,slots))}}};}
+  const start = state.turnIndex;
+  const order = [...state.order];
+  const existing = order.findIndex((id, index) => index >= start && id === actorId);
+  if (existing >= 0) order.splice(existing, 1);
+  const insertion = Math.min(order.length, start + Math.max(1, slots));
+  order.splice(insertion, 0, actorId);
+  return { ...state, order };
+}
+
+function applyCastInterruptions(beforeState, afterState) {
+  let state = afterState;
+  for (const beforeActor of beforeState.combatants.filter(actor => actor.hp > 0 && actor.casting)) {
+    const afterActor = state.combatants.find(candidate => candidate.id === beforeActor.id);
+    if (!afterActor?.casting) continue;
+    const damage = Math.max(0, beforeActor.hp - afterActor.hp);
+    const offBalance=hasCondition(afterActor,'off-balance')&&afterActor.conditions['off-balance'].revision!==beforeActor.conditions?.['off-balance']?.revision;
+    if (damage <= 0&&!offBalance) continue;
+
+    const footingChance=offBalance?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0;
+    const chance = afterActor.hp <= 0 ? 100 : Math.max(footingChance,interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor));
+    const interrupted = afterActor.hp <= 0 || Math.random() * 100 < chance;
+    if (!interrupted) {
+      state = {
+        ...state,
+        log: [...(state.log || []), `${afterActor.name} holds the hand signs for ${afterActor.casting.label} through the hit.`].slice(-18)
+      };
+      continue;
+    }
+
+    const refund = interruptionRefund(afterActor.casting);
+    const combatants = state.combatants.map(candidate => candidate.id === afterActor.id ? {
+      ...candidate,
+      chakra: clamp(candidate.chakra + refund.chakraRefund, 0, candidate.maxChakra),
+      casting: null,
+      reservedChakra: 0,
+      pose: candidate.hp <= 0 ? 'ko' : 'hitLight'
+    } : candidate);
+    state = {
+      ...state,
+      combatants,
+      log: [...(state.log || []), `${afterActor.name}'s ${afterActor.casting.label} is interrupted! ${refund.chakraRefund} reserved Chakra returns; ${refund.wasted} Chakra is lost.`].slice(-18)
+    };
+    if (afterActor.hp > 0) state = insertGaugeRefund(state, afterActor.id, refund.gaugeRefundSlots);
+  }
+  return state;
+}
+
+function forceCastAction(actor, cast) {
+  const rolled = cast.rolledAction || actor.actions.find(action => action.id === cast.actionId) || base.actionById(cast.actionId, actor);
+  if (!rolled) return null;
+  return {
+    ...rolled,
+    cost: 0,
+    reservedExecution:true,
+    ...(cast.spentMaterial?{material:null}:{}),
+    proficiencyFailureApplied: false,
+    proficiencySpikeApplied: false
+  };
+}
+
+function clearCastingActor(state, actorId, pose = 'idle') {
+  return {
+    ...state,
+    combatants: state.combatants.map(candidate => candidate.id === actorId ? {
+      ...candidate,
+      casting: null,
+      reservedChakra: 0,
+      pose: candidate.hp <= 0 ? 'ko' : pose
+    } : candidate)
+  };
+}
+
+function executePendingCast(inputState, actorId) {
+  let state = inputState;
+  const actor = state.combatants.find(candidate => candidate.id === actorId);
+  const cast = actor?.casting;
+  if (!actor || !cast) return state;
+  if (actor.hp <= 0) return clearCastingActor(state, actorId);
+
+  const target = cast.targetType === 'self'
+    ? actor
+    : state.combatants.find(candidate => candidate.id === cast.targetId && candidate.hp > 0);
+
+  if (cast.targetType !== 'self' && !target) {
+    const partialRefund = Math.round((cast.reservedChakra || 0) * 0.25);
+    return {
+      ...state,
+      combatants: state.combatants.map(candidate => candidate.id === actor.id ? {
+        ...candidate,
+        chakra: clamp(candidate.chakra + partialRefund, 0, candidate.maxChakra),
+        casting: null,
+        reservedChakra: 0,
+        pose: 'idle'
+      } : candidate),
+      log: [...(state.log || []), `${actor.name} completes the signs for ${cast.label}, but the committed target is no longer valid. The jutsu dissipates.`].slice(-18)
+    };
+  }
+
+  if (cast.proficiencyFailureApplied) {
+    return {
+      ...clearCastingActor(state, actor.id),
+      log: [...(state.log || []), `${actor.name} completes the hand signs for ${cast.label}, but the technique breaks down at execution.`].slice(-18)
+    };
+  }
+
+  const action = forceCastAction(actor, cast);
+  if (!action) return clearCastingActor(state, actor.id);
+  if(elementalTargetReason(target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
+  const beforeExecution = state;
+  const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
+  const executionState = replaceActor(state, tempActor);
+  let resolved = actor.side === 'ally'
+    ? resolveAllySingle(executionState, tempActor, action, cast.targetId)
+    : resolveEnemySingle(executionState, tempActor, action, cast.targetId);
+
+  resolved = {
+    ...resolved,
+    order: state.order,
+    turnIndex: state.turnIndex,
+    round: state.round,
+    log: [...(resolved.log || []), `${actor.name}'s ${cast.label} finishes casting.`].slice(-18)
+  };
+  resolved = clearCastingActor(resolved, actor.id, action.pose || 'idle');
+  resolved=replaceActor(resolved,{...resolved.combatants.find(a=>a.id===actor.id),actions:actor.actions});
+  resolved = applyCastInterruptions(beforeExecution, resolved);
+  return resolved;
+}
+
+function tickPendingCasts(beforeState, afterState) {
+  const activeBefore = new Set(beforeState.combatants.filter(actor => actor.casting).map(actor => actor.id));
+  let state = {
+    ...afterState,
+    combatants: afterState.combatants.map(actor => {
+      if (!actor.casting || !activeBefore.has(actor.id)) return actor;
+      return {
+        ...actor,
+        casting: {
+          ...actor.casting,
+          remainingSteps: Math.max(0, Number(actor.casting.remainingSteps || 0) - 1)
+        }
+      };
+    })
+  };
+
+  let safety = 0;
+  while (safety++ < 8) {
+    const due = state.combatants.find(actor => actor.hp > 0 && actor.casting && actor.casting.remainingSteps <= 0);
+    if (!due) break;
+    state = executePendingCast(state, due.id);
+    state = normalizeTimeline(state);
+    if (state.winner) break;
+  }
+  return state;
+}
+
+function finishTimelineStep(beforeState, afterState) {
+  let state = applyCastInterruptions(beforeState, afterState);
+  state = tickPendingCasts(beforeState, state);
+  const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
+  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
+  return normalizeTimeline(state);
+}
+
+function skipCastingTurn(state, actor) {
+  const next = {
+    ...state,
+    log: [...(state.log || []), `${actor.name} continues forming hand signs for ${actor.casting.label}.`].slice(-18),
+    turnIndex: state.turnIndex + 1
+  };
+  return finishTimelineStep(state, next);
+}
+
+function chooseEnemyIntent(state, actor) {
+  const allies = living(state.combatants, 'ally');
+  if (!allies.length) return null;
+  const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+  const available = getAvailableActions(actor,state).filter(action => !action.disabled);
+  const targeted = available.filter(action => action.targetType === 'enemy');
+  const guard = available.find(action => action.id === 'guard');
+  const elemental = targeted.filter(action => action.element);
+
+  let action = null;
+  if (actor.hp / actor.maxHp < 0.3 && guard && Math.random() < 0.28) action = guard;
+  else if (actor.role === 'Trickster' && Math.random() < 0.45) action = targeted.find(item => item.category === 'Genjutsu');
+  else if (actor.role === 'Scout' && Math.random() < 0.42) action = targeted.find(item => item.category === 'Weapon Arts');
+  else if (actor.role === 'Bruiser' && Math.random() < 0.55) action = targeted.find(item => item.label === 'Driving Strike');
+  else if (elemental.length && Math.random() < 0.3) action = elemental[Math.floor(Math.random() * elemental.length)];
+  if (!action) action = targeted[Math.floor(Math.random() * targeted.length)] || guard || available[0];
+  if (!action) return null;
+
+  let targetId = null;
+  if (action.targetType === 'enemy') {
+    const legal=legalFormationTargets(state,actor,action,allies);
+    if(!legal.length)return guard?{action:guard,targetId:null}:null;
+    const legalWeakest=[...legal].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
+    targetId = Math.random() < 0.38 ? legalWeakest?.id : legal[Math.floor(Math.random() * legal.length)]?.id;
+  }
+  return { action, targetId };
+}
+
+function resolveEnemyTurn(state, actor) {
+  if(actor.aiType==='herb-claimant')return finishTimelineStep(state,resolveHerbMedic(state,actor,resolveEnemySingle));
+  if (['supply-scout','supply-bruiser'].includes(actor.aiType)) return finishTimelineStep(state, resolveSupplyBandit(state, actor, resolveEnemySingle));
+  if (actor.aiType === MUTANT_CAT_ID) return finishTimelineStep(state, resolveMutantCatTurn(state, actor, resolveEnemySingle));
+  const intent = chooseEnemyIntent(state, actor);
+  if (!intent) return finishTimelineStep(state,{ ...state, turnIndex: state.turnIndex + 1 });
+  const { action, targetId } = intent;
+  if(action.targetType==='enemy'){
+    const target=state.combatants.find(candidate=>candidate.id===targetId&&candidate.hp>0);
+    const formation=formationPlanForAction(state,actor,action,target);
+    if(!formation.legal)return finishTimelineStep(state,{...state,turnIndex:state.turnIndex+1});
+    if(formation.bandsMoved){
+      state=applyFormationPlan(state,actor.id,formation);
+      actor=state.combatants.find(candidate=>candidate.id===actor.id)||actor;
+    }
+  }
+  const cast = castProfileForAction(actor, action);
+  const after = cast.delaySteps > 0
+    ? startCast(state, actor, action, targetId, false)
+    : resolveEnemySingle(state, actor, action, targetId);
+  return finishTimelineStep(state,replaceActor(after,startCooldown(after.combatants.find(a=>a.id===actor.id),action)));
+}
+
+export function advanceEnemies(inputState) {
+  let state = normalizeTimeline(inputState);
+  let safety = 0;
+  while (!state?.winner && safety++ < 40) {
+    const actor = getCurrentActor(state);
+    if (!actor) break;
+    if(needsLockCheck(actor)){const skipped=controlSkips(actor);const prepared={...actor,controlProtected:skipped,paralysisProtected:skipped,controlCheckedAt:lockToken(actor),...(skipped?{controlSkippedTurn:actor.conditionTurn||0,controlRecovery:1}:{})};if(skipped){state=finishTimelineStep(state,{...replaceActor(state,prepared),turnIndex:state.turnIndex+1,log:[...state.log,`${actor.name} loses this action to ${hasCondition(actor,'sleep')?'Sleep':hasCondition(actor,'freeze')?'Freeze':'Paralysis'}.`].slice(-18)});continue;}state=replaceActor(state,prepared);}
+    if (actor.casting) {
+      state = skipCastingTurn(state, actor);
+      continue;
+    }
+    if (actor.side === 'ally') break;
+    state = resolveEnemyTurn(state, actor);
+  }
+  return state;
+}
+
+export function completeManualTurn(beforeState, steppedState) {
+  return advanceEnemies(finishTimelineStep(beforeState, steppedState));
+}
+
+function defaultEnemyTarget(state,actor=null,action=null) {
+  const enemies = living(state.combatants, 'enemy');
+  const legal=actor&&action?legalFormationTargets(state,actor,action,enemies):enemies;
+  return legal.length ? legal[Math.floor(Math.random() * legal.length)].id : null;
+}
+
+
+function summonerTurnToken(state,ownerId){
+ if(state?.gauge)return `${ownerId}:${Number(state.gauge.turns?.[ownerId]||0)}:${Number(state.gauge.readyAt?.[ownerId]||0)}`;
+ return `${ownerId}:${Number(state?.round||1)}:${Number(state?.turnIndex||0)}`;
+}
+export function playerShiftFormation(inputState,destination,{actorId=null}={}){
+ const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
+ if(!actor||state.winner||actor.side!=='ally'||actor.casting||actorId&&actor.id!==actorId)return inputState;
+ const shifted=shiftFormationActor(state,actor.id,destination);if(!shifted.ok)return inputState;
+ if(!shifted.bandsMoved)return state;
+ return normalizeTimeline({...shifted.state,log:[...(state.log||[]),`${actor.name} shifts ${shifted.originBand} → ${shifted.destinationBand} (+${shifted.recoveryAdded} recovery).`].slice(-18)});
+}
+export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
+ let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);
+ if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
+ const called=callSummonIntoBattle(state,summonId,{ownerId,ownerTurnToken:summonerTurnToken(state,ownerId),spaceEligible});if(!called.ok)return inputState;
+ const after={...called.state,turnIndex:state.turnIndex+1,log:[...(state.log||[]),`${actor.name} calls ${called.actor.name}. ${called.callCost} Chakra is spent.`].slice(-18)};
+ state=finishTimelineStep(state,after);return advanceEnemies(state);
+}
+export function playerDismissSummon(inputState,{ownerId='player-jonin'}={}){
+ const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
+ if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
+ const activeId=state.summonState?.activeSummonId,summonName=activeId?state.combatants.find(candidate=>candidate.kind==='summon'&&candidate.summonId===activeId)?.name:null;
+ const dismissed=dismissSummonFromBattle(state,{ownerTurnToken:summonerTurnToken(state,ownerId)});if(!dismissed.ok)return inputState;
+ return normalizeTimeline({...dismissed.state,log:[...(state.log||[]),`${summonName||'The summon'} returns to the contract realm.`].slice(-18)});
+}
+
+export function playerAct(inputState, actionId, targetId) {
+  let state = normalizeTimeline(inputState);
+  let actor = getCurrentActor(state);
+  if (!actor || state.winner || actor.side !== 'ally' || actor.casting) return state;
+  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
+
+  const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
+  if(!selected||selected.disabled)return inputState;
+  if(elementalTargetReason(state.combatants.find(a=>a.id===targetId),selected))return inputState;
+  // A conditional recovery retains this action window. Do not tick the timeline,
+  // damage-over-time, pending casts, control checks or other cooldowns twice.
+  if(selected.effect==='pivot'){
+    if(!supportTargetValid(actor,actor,selected))return inputState;
+    const recovered=startCooldown({...cureCondition(actor,'off-balance'),footingProtection:{armedAt:Number(actor.conditionTurn||0)},pose:'dodge'},selected);
+    return {...replaceActor(state,recovered),log:[...(state.log||[]),`${actor.name} uses Heel Pivot and recovers footing; act again immediately.`].slice(-18)};
+  }
+  if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
+  let rolledActor = rollJutsuExecutionForActor(actor);
+  state = replaceActor(state, rolledActor);
+  const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
+  if (!requested) return state;
+
+  const overrideId = impulseOverride(rolledActor, actionId, state);
+  const actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
+  const impulse = !!overrideId;
+  if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<1)return inputState;
+  if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
+  if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&a.hp>0))return inputState;
+  if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
+  if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
+  const cast = castProfileForAction(rolledActor, actualAction);
+  const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
+  const formationTarget=state.combatants.find(a=>a.id===actualTargetId);
+  const formation=actualAction.targetType==='enemy'?formationPlanForAction(state,rolledActor,actualAction,formationTarget):null;
+  if(formation&&!formation.legal)return inputState;
+  if(formation?.bandsMoved){
+    state=applyFormationPlan(state,rolledActor.id,formation);
+    rolledActor=state.combatants.find(a=>a.id===rolledActor.id)||rolledActor;
+  }
+  if(elementalTargetReason(state.combatants.find(a=>a.id===actualTargetId),actualAction))return inputState;
+
+  state={...state,combatants:breakQuietPreparations(state.combatants,rolledActor,actualAction)};
+  let after;
+  if (cast.delaySteps > 0) {
+    after = startCast(state, rolledActor, actualAction, actualTargetId, impulse);
+  } else if (actualAction.proficiencyFailureApplied) {
+    after = failImmediateJutsu(state, rolledActor, actualAction, impulse);
+  } else {
+    after = resolveAllySingle(state, rolledActor, actualAction, actualTargetId);
+    if (impulse) {
+      const newLogs = appendedLogs(state.log || [], after.log || []);
+      after = {
+        ...after,
+        log: [...(state.log || []), `${rolledActor.name} acts on instinct instead of following the original command.`, ...newLogs].slice(-18),
+        lastImpulse: rolledActor.name
+      };
+    }
+    if (actualAction.proficiencySpikeApplied) {
+      after = {
+        ...after,
+        log: [...(after.log || []), `${rolledActor.name}'s chakra control wavers while forming ${actualAction.label}; the technique costs extra chakra.`].slice(-18)
+      };
+    }
+  }
+
+  after=replaceActor(after,startCooldown(after.combatants.find(a=>a.id===actor.id),actualAction));
+  state = finishTimelineStep(state, after);
+  return advanceEnemies(state);
+}
+
+export function playerUseItem(inputState, itemId, targetId) {
+  let state = normalizeTimeline(inputState);
+  let actor = getCurrentActor(state);
+  if (!actor || actor.side !== 'ally' || actor.casting) return state;
+  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
+
+  const tempState = { ...state, order: [actor.id, actor.id], turnIndex: 0, winner: null };
+  const result = base.playerUseItem(tempState, itemId, targetId);
+  const combatants = mergeTempCombatants(state, result);
+  const after = {
+    ...result,
+    combatants,
+    winner: winnerFor(combatants),
+    order: state.order,
+    turnIndex: state.turnIndex + 1,
+    round: state.round
+  };
+  state = finishTimelineStep(state, after);
+  return advanceEnemies(state);
+}
+
+function attachHandSignSpeed(state) {
+  return {
+    ...state,
+    combatants: state.combatants.map(actor => ({
+      ...actor,
+      handSignSpeed: handSignSpeedForActor(actor),
+      casting: actor.casting || null,
+      reservedChakra: actor.reservedChakra || 0
+    }))
+  };
+}
+
+export function createCombat(run) {
+  const created = attachHandSignSpeed(decorateCombatStateWithProficiency(base.createCombat(run)));
+  const order = rebuildOrder(created.combatants);
+  return normalizeTimeline(initializeGauge({ ...created, order, turnIndex: 0, round: 1, winner: null }));
+}
+
+export function restartCombat(run) {
+  return advanceEnemies(createCombat(run));
+}
