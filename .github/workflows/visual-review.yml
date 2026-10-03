@@ -412,9 +412,6 @@ jobs:
   summon_balance_foundation:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -424,45 +421,18 @@ jobs:
         with:
           node-version: 22
       - name: Announce SUM-SIM-001 run
-        continue-on-error: true
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const marker = '<!-- dawn-sum-sim-001-v78 -->';
-            const runUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
-            const body = [
-              marker,
-              '## SUM-SIM-001 v78 engine evidence',
-              '',
-              'Status: **RUNNING — SIX VARIANT SHARDS**',
-              'Source: `' + context.sha + '`',
-              'Run: ' + runUrl,
-              '',
-              'Retained summon foundation tests run first. Baseline / Mito / Nagi / Mitsu / Kobu / Maro then each execute the full 3,000 paired seeds on separate runners; a final job merges the six complete aggregates before any rubric label is assigned.'
-            ].join('\n');
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: 38,
-              per_page: 100
-            });
-            const previous = comments.find(comment => comment.body && comment.body.includes(marker));
-            if (previous) {
-              await github.rest.issues.updateComment({ owner: context.repo.owner, repo: context.repo.repo, comment_id: previous.id, body });
-            } else {
-              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: 38, body });
-            }
+        run: |
+          echo "SUM-SIM-001 v78: retained foundation tests, then six independent 3,000-trial variant runners."
+          echo "Artifact storage and Actions-token PR comments are not part of the evidence transport path."
       - name: Retained summon foundation tests
         run: node --test scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs
 
-  summon_balance_variant:
+  summon_balance_baseline:
     needs: summon_balance_foundation
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [baseline, mito, nagi, mitsu, kobu, maro]
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -471,32 +441,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run SUM-SIM-001 shard — ${{ matrix.variant }}
+      - name: Run SUM-SIM-001 shard — baseline
+        id: sim
+        shell: bash
         run: |
-          mkdir -p docs/summon-validation-v78/partials
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
           node scripts/sim-summon-d-neutral.mjs \
             --trials=3000 \
-            --variant="${{ matrix.variant }}" \
-            --output="docs/summon-validation-v78/partials/${{ matrix.variant }}.json" \
-            --markdown="docs/summon-validation-v78/partials/${{ matrix.variant }}.md"
-      - name: Save shard evidence — ${{ matrix.variant }}
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dawn-sum-sim-001-${{ matrix.variant }}-${{ github.sha }}
-          path: |
-            docs/summon-validation-v78/partials/${{ matrix.variant }}.json
-            docs/summon-validation-v78/partials/${{ matrix.variant }}.md
-          if-no-files-found: warn
-          retention-days: 14
+            --variant="baseline" \
+            --output="/tmp/dawn-sum-sim-001/baseline.json" \
+            --markdown="/tmp/dawn-sum-sim-001/baseline.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/baseline.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
 
-  summon_balance:
-    needs: summon_balance_variant
+
+  summon_balance_mito:
+    needs: summon_balance_foundation
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -505,19 +473,201 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download SUM-SIM-001 shard evidence
-        uses: actions/download-artifact@v4
+      - name: Run SUM-SIM-001 shard — Mito
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="mito" \
+            --output="/tmp/dawn-sum-sim-001/mito.json" \
+            --markdown="/tmp/dawn-sum-sim-001/mito.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/mito.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_nagi:
+    needs: summon_balance_foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
         with:
-          pattern: dawn-sum-sim-001-*-${{ github.sha }}
-          path: docs/summon-validation-v78/partials
-          merge-multiple: true
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Nagi
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="nagi" \
+            --output="/tmp/dawn-sum-sim-001/nagi.json" \
+            --markdown="/tmp/dawn-sum-sim-001/nagi.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/nagi.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_mitsu:
+    needs: summon_balance_foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Mitsu
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="mitsu" \
+            --output="/tmp/dawn-sum-sim-001/mitsu.json" \
+            --markdown="/tmp/dawn-sum-sim-001/mitsu.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/mitsu.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_kobu:
+    needs: summon_balance_foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Kobu
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="kobu" \
+            --output="/tmp/dawn-sum-sim-001/kobu.json" \
+            --markdown="/tmp/dawn-sum-sim-001/kobu.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/kobu.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_maro:
+    needs: summon_balance_foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Maro
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="maro" \
+            --output="/tmp/dawn-sum-sim-001/maro.json" \
+            --markdown="/tmp/dawn-sum-sim-001/maro.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/maro.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+  summon_balance:
+    needs:
+      - summon_balance_baseline
+      - summon_balance_mito
+      - summon_balance_nagi
+      - summon_balance_mitsu
+      - summon_balance_kobu
+      - summon_balance_maro
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Materialize SUM-SIM-001 shard outputs
+        shell: bash
+        env:
+          BASELINE_JSON: ${{ needs.summon_balance_baseline.outputs.result }}
+          MITO_JSON: ${{ needs.summon_balance_mito.outputs.result }}
+          NAGI_JSON: ${{ needs.summon_balance_nagi.outputs.result }}
+          MITSU_JSON: ${{ needs.summon_balance_mitsu.outputs.result }}
+          KOBU_JSON: ${{ needs.summon_balance_kobu.outputs.result }}
+          MARO_JSON: ${{ needs.summon_balance_maro.outputs.result }}
+        run: |
+          set -euo pipefail
+          mkdir -p docs/summon-validation-v78/partials
+          printf '%s\n' "$BASELINE_JSON" > docs/summon-validation-v78/partials/baseline.json
+          printf '%s\n' "$MITO_JSON" > docs/summon-validation-v78/partials/mito.json
+          printf '%s\n' "$NAGI_JSON" > docs/summon-validation-v78/partials/nagi.json
+          printf '%s\n' "$MITSU_JSON" > docs/summon-validation-v78/partials/mitsu.json
+          printf '%s\n' "$KOBU_JSON" > docs/summon-validation-v78/partials/kobu.json
+          printf '%s\n' "$MARO_JSON" > docs/summon-validation-v78/partials/maro.json
       - name: Merge SUM-SIM-001 D-rank neutral rotation
         run: |
           node scripts/sim-summon-d-neutral.mjs \
             --merge=docs/summon-validation-v78/partials \
             --output=docs/summon-validation-v78/sum-sim-001.json \
             --markdown=docs/summon-validation-v78/sum-sim-001.md
-      - name: Save SUM-SIM-001 evidence
+      - name: Print merged SUM-SIM-001 evidence
+        run: |
+          cat docs/summon-validation-v78/sum-sim-001.md
+          echo "SUM_SIM_001_JSON_BEGIN"
+          cat docs/summon-validation-v78/sum-sim-001.json
+          echo "SUM_SIM_001_JSON_END"
+          cat docs/summon-validation-v78/sum-sim-001.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save SUM-SIM-001 evidence when artifact quota permits
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -528,68 +678,3 @@ jobs:
             docs/summon-validation-v78/sum-sim-001.md
           if-no-files-found: warn
           retention-days: 14
-      - name: Publish SUM-SIM-001 evidence to draft PR
-        if: always()
-        continue-on-error: true
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const jsonPath = 'docs/summon-validation-v78/sum-sim-001.json';
-            const mdPath = 'docs/summon-validation-v78/sum-sim-001.md';
-            if (!fs.existsSync(jsonPath) || !fs.existsSync(mdPath)) {
-              core.warning('SUM-SIM-001 merged evidence files were not produced.');
-              return;
-            }
-            const report = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-            const markdown = fs.readFileSync(mdPath, 'utf8');
-            const marker = '<!-- dawn-sum-sim-001-v78 -->';
-            const runUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
-            const details = JSON.stringify({
-              sourceSha: report.sourceSha,
-              resultLabel: report.resultLabel,
-              hardFailure: report.hardFailure,
-              fixtureBlocked: report.fixtureBlocked,
-              shellCalibration: report.shellCalibration,
-              results: report.results,
-              deferred: report.deferred
-            }, null, 2);
-            const body = [
-              marker,
-              '## SUM-SIM-001 v78 engine evidence',
-              '',
-              'Run: ' + runUrl,
-              'Source: `' + report.sourceSha + '`',
-              'Result gate: **' + report.resultLabel + '**',
-              '',
-              markdown,
-              '',
-              '<details><summary>Machine-readable summary</summary>',
-              '',
-              '```json',
-              details,
-              '```',
-              '</details>'
-            ].join('\n');
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: 38,
-              per_page: 100
-            });
-            const previous = comments.find(comment => comment.body && comment.body.includes(marker));
-            if (previous) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: previous.id,
-                body
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: 38,
-                body
-              });
-            }

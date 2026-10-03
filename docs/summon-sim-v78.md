@@ -118,3 +118,17 @@ The six-process single-runner attempt preserved the evidence model but remained 
 - final `summon_balance` downloads all six shards, verifies matching trial counts/seed sets, merges them, applies baseline drift and hard-fail gates, uploads final evidence, and publishes the result to draft PR #38.
 
 This is runner allocation only. Trial counts, random seed pairing, combat actions, summon policies, target rules, stats, call costs, cooldowns, persistence, progression, and production encounter creation are unchanged.
+
+## Evidence transport correction
+
+The six-runner sharded execution at source `4491b6f1f60b93be44f8583cfecf3169f2ec0866` proved the compute split works: all six 3,000-trial variant simulations completed successfully. The workflow failed only when each shard attempted to upload its JSON/Markdown because the repository's GitHub Actions artifact storage quota was exhausted. The Actions token also cannot read/write PR issue comments in this repository (`403 Resource not accessible by integration`), so Actions comments are not a reliable transport.
+
+v78 now transports evidence through native job outputs instead:
+
+- baseline, Mito, Nagi, Mitsu, Kobu and Maro each run on their own runner;
+- each shard writes its full partial JSON into a small job output after all 3,000 paired seeds complete;
+- the final `summon_balance` job receives the six JSON outputs directly, materializes them, verifies matching seeds/trial counts through the existing merge routine, and prints the full merged JSON/Markdown to the workflow log and job summary;
+- artifact upload remains optional/continue-on-error only, so storage quota can no longer fail the evidence gate;
+- ChatGPT's connected GitHub/Drive tools mirror the final inspected result to draft PR #38 and the locked Drive result surface.
+
+No simulation inputs, policies, trial counts, seed pairing, summon mechanics, stats, costs, cooldowns, persistence, progression, or production encounter rules changed.
