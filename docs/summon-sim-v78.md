@@ -1,0 +1,93 @@
+# SUM-SIM-001 D-rank neutral rotation — v78
+
+## Status
+
+Implementation/evidence batch only. No summon power, stat, call-cost, cooldown, progression, or unlock value is changed here.
+
+The v77 D-rank summon integration gate is fully green in GitHub Actions run 37076461615 at source `4431dc16d9f8564b6a46aa9a670519a920d4859e`: all five jobs completed successfully, including focused v74–v77 summon coverage, production build, field/supply, combat regression, Jōnin creator, and overlook hub.
+
+v78 begins the first locked cross-contract battle simulation: `SUM-SIM-001`.
+
+## Locked scenario
+
+- Variants: no-summon baseline, Mito, Nagi, Mitsu, Kobu, Maro.
+- Shell: locked T-SIM-002 dangerous early patrol reference.
+- Player side: one representative Jōnin, two fresh Genin, one fresh Genin with Healing Palm.
+- Enemy side: five calibrated stronger low-tier opponents, 110 HP each.
+- Starting resources: full.
+- Summon call: available on the owner's first main action and pays the normal D-rank call cost.
+- Control mode: manual-optimal scripted policy first.
+- Trials: 3,000 paired seeds per variant.
+- Primary output: Genin incap %, any-player incap %, win %, timeline duration, actions resolved, owner Chakra spent, summon actions, summon end HP/Chakra, summon defeat %, invalid-state/exploit count.
+
+The script is `scripts/sim-summon-d-neutral.mjs`. It writes CI evidence to:
+
+- `docs/summon-validation-v78/sum-sim-001.json`
+- `docs/summon-validation-v78/sum-sim-001.md`
+
+Those paths are generated evidence; CI uploads them as the `dawn-sum-sim-001-<sha>` artifact.
+
+## Production-boundary note
+
+The current mission-combat factory starts from three base enemy actors. The locked T-SIM-002 shell requires five enemies. v78 therefore expands the enemy side to five only inside the simulation fixture. It does not alter production mission encounter counts.
+
+The fixture reuses the production combat timeline/action resolver, formation rules, summon call/action plumbing, conditions, gauge, and persistence synchronization. All non-summon combatant signatures are asserted identical across variants before the summon call.
+
+Because the old T-SIM-002 reference came from an earlier analytical model, the no-summon baseline is explicitly compared against its 10.6% Genin-incap reference. Material fixture drift is a calibration problem to fix before changing summon numbers.
+
+## Manual-optimal policy
+
+The harness neutralizes Genin personality impulse only for this controlled manual-command scenario. Ordinary allies prefer useful healing and expected-damage actions; Kobu's Coordination Opening is consumed when a legal Contact attack exists.
+
+Named summon policies exercise their authored roles:
+
+- Mito: rescue/formation repositioning when a Genin is in danger, otherwise damage.
+- Nagi: establish Poison, then exploit it with Coil Check when available.
+- Mitsu: cleanse, heal endangered same-band allies, otherwise attack; she may make a legal formation shift to reach a hurt front-line ally.
+- Kobu: create Coordination Opening, then use staff pressure.
+- Maro: establish Mark Prey, then pursue the marked target.
+
+Paired random seeds are shared across variants.
+
+## Hard-fail and balance interpretation
+
+The run is a HARD FAIL if it records an invalid action, timeout, or failed normal summon call. Rules/fixture defects are fixed before balance interpretation.
+
+The locked Drive rubric remains authoritative:
+
+- <5 percentage points: minor/noise
+- 5–10: WATCH
+- 10–15: MATERIAL
+- >15: STRONG OUTLIER
+- any reproducible exploit, illegal targeting, hidden-information cheating, or resource reset: HARD FAIL
+
+No numeric retuning occurs from a single unexplained result. Fix implementation violations first, then AI/fixture issues, then repeated cross-shell outliers. Use one main balance lever per retest.
+
+## Named-AI replay
+
+The locked scenario asks for a named-AI replay after manual-optimal evidence. The production engine currently has global summon auto-call/selection logic but no allied named-summon turn AI that chooses and executes Mito/Nagi/Mitsu/Kobu/Maro actions.
+
+Therefore the named-AI replay remains BLOCKED. v78 does not create a harness-only substitute and mislabel it as production AI evidence.
+
+## CI
+
+`.github/workflows/visual-review.yml` now contains a separate `summon_balance` job:
+
+1. re-run retained v74–v77 summon foundation tests;
+2. execute `SUM-SIM-001` at 3,000 trials per variant;
+3. upload the generated JSON/Markdown evidence even if the simulation job fails.
+
+Harness commit: `e5a6c233be0ee2485782ee60f4db17eceffc4002`.
+
+CI-wiring commit: `c6be59e5dd14691b1125cf6ba19779fddd5daf29`.
+
+Do not label SUM-SIM-001 PASS/WATCH/RETUNE until the CI-produced metrics are inspected and entered in the locked Drive results surface.
+
+## Next gate
+
+1. Run the final documented source in GitHub Actions.
+2. Inspect `summon_balance` output and artifact.
+3. Record exact metrics, source SHA, run ID, result label, failure reason, and any tuning action in Drive.
+4. If the fixture is valid, interpret each D-rank summon against the no-summon baseline under the locked rubric.
+5. Do not tune values without evidence.
+6. Keep PR #38 draft and unmerged.
