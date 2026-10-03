@@ -408,16 +408,17 @@ jobs:
           path: docs/visual-review-creator/**
           retention-days: 14
 
-  summon_balance:
+
+  summon_balance_foundation:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write
     steps:
       - uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -433,11 +434,11 @@ jobs:
               marker,
               '## SUM-SIM-001 v78 engine evidence',
               '',
-              'Status: **RUNNING**',
+              'Status: **RUNNING — SIX VARIANT SHARDS**',
               'Source: `' + context.sha + '`',
               'Run: ' + runUrl,
               '',
-              'The dedicated summon-balance job has started. No PASS/WATCH/RETUNE label is assigned until executable evidence is produced.'
+              'Retained summon foundation tests run first. Baseline / Mito / Nagi / Mitsu / Kobu / Maro then each execute the full 3,000 paired seeds on separate runners; a final job merges the six complete aggregates before any rubric label is assigned.'
             ].join('\n');
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
@@ -453,26 +454,65 @@ jobs:
             }
       - name: Retained summon foundation tests
         run: node --test scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs
-      - name: SUM-SIM-001 D-rank neutral rotation
-        shell: bash
+
+  summon_balance_variant:
+    needs: summon_balance_foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, mito, nagi, mitsu, kobu, maro]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — ${{ matrix.variant }}
         run: |
-          set -euo pipefail
           mkdir -p docs/summon-validation-v78/partials
-          variants=(baseline mito nagi mitsu kobu maro)
-          pids=()
-          for variant in "${variants[@]}"; do
-            node scripts/sim-summon-d-neutral.mjs \
-              --trials=3000 \
-              --variant="$variant" \
-              --output="docs/summon-validation-v78/partials/$variant.json" \
-              --markdown="docs/summon-validation-v78/partials/$variant.md" &
-            pids+=("$!")
-          done
-          status=0
-          for pid in "${pids[@]}"; do
-            if ! wait "$pid"; then status=1; fi
-          done
-          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="${{ matrix.variant }}" \
+            --output="docs/summon-validation-v78/partials/${{ matrix.variant }}.json" \
+            --markdown="docs/summon-validation-v78/partials/${{ matrix.variant }}.md"
+      - name: Save shard evidence — ${{ matrix.variant }}
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-sum-sim-001-${{ matrix.variant }}-${{ github.sha }}
+          path: |
+            docs/summon-validation-v78/partials/${{ matrix.variant }}.json
+            docs/summon-validation-v78/partials/${{ matrix.variant }}.md
+          if-no-files-found: warn
+          retention-days: 14
+
+  summon_balance:
+    needs: summon_balance_variant
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download SUM-SIM-001 shard evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dawn-sum-sim-001-*-${{ github.sha }}
+          path: docs/summon-validation-v78/partials
+          merge-multiple: true
+      - name: Merge SUM-SIM-001 D-rank neutral rotation
+        run: |
           node scripts/sim-summon-d-neutral.mjs \
             --merge=docs/summon-validation-v78/partials \
             --output=docs/summon-validation-v78/sum-sim-001.json \
@@ -483,7 +523,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dawn-sum-sim-001-${{ github.sha }}
-          path: docs/summon-validation-v78/**
+          path: |
+            docs/summon-validation-v78/sum-sim-001.json
+            docs/summon-validation-v78/sum-sim-001.md
           if-no-files-found: warn
           retention-days: 14
       - name: Publish SUM-SIM-001 evidence to draft PR
@@ -496,7 +538,7 @@ jobs:
             const jsonPath = 'docs/summon-validation-v78/sum-sim-001.json';
             const mdPath = 'docs/summon-validation-v78/sum-sim-001.md';
             if (!fs.existsSync(jsonPath) || !fs.existsSync(mdPath)) {
-              core.warning('SUM-SIM-001 evidence files were not produced.');
+              core.warning('SUM-SIM-001 merged evidence files were not produced.');
               return;
             }
             const report = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));

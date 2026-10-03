@@ -106,3 +106,15 @@ The runner now keeps the locked evidence unchanged while parallelizing only exec
 - no trial-count reduction, seed substitution, combat-rule change, or summon-value change is introduced.
 
 This is an evidence-runner optimization only. The final merged JSON/Markdown remains the authoritative SUM-SIM-001 output.
+
+## Runner sharding correction
+
+The six-process single-runner attempt preserved the evidence model but remained CPU-bound enough to threaten the same 25-minute job ceiling. v78 therefore moves each variant to its own GitHub Actions runner:
+
+- `summon_balance_foundation`: retained v74–v77 tests and run announcement;
+- six `summon_balance_variant` matrix jobs: baseline / Mito / Nagi / Mitsu / Kobu / Maro;
+- every matrix job independently executes the full 3,000 `SUM-SIM-001:paired:0..2999` seeds for exactly one variant;
+- each shard uploads its aggregate JSON/Markdown;
+- final `summon_balance` downloads all six shards, verifies matching trial counts/seed sets, merges them, applies baseline drift and hard-fail gates, uploads final evidence, and publishes the result to draft PR #38.
+
+This is runner allocation only. Trial counts, random seed pairing, combat actions, summon policies, target rules, stats, call costs, cooldowns, persistence, progression, and production encounter creation are unchanged.
