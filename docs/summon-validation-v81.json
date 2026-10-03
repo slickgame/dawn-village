@@ -1,0 +1,78 @@
+{
+  "batch": "v81-authored-hostile-control-delivery",
+  "testedSourceSha": "6cf1bd79a0907318c5551805eda8f37246bd8286",
+  "parentSourceSha": "ec01db2b93bed4e295943b0da37901ff24077cd1",
+  "resultLabel": "PASS",
+  "resultScope": "Explicit authored/test hostile-control delivery and production turn finalization. Not normal-command release, numerical-profile approval, complete C-rank kits, visual approval or balance validation.",
+  "ci": {
+    "workflowRunId": 37151975946,
+    "workflowUrl": "https://github.com/slickgame/dawn-village/actions/runs/37151975946",
+    "jobId": 111287543385,
+    "jobName": "c_runtime",
+    "conclusion": "success",
+    "nodeVersion": "22.23.3",
+    "tests": 152,
+    "passed": 152,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "testDurationMs": 1356.450008,
+    "breakdown": { "newHostileDeliveryTests": 27, "retainedV80AndEarlierTests": 125 },
+    "retainedFoundationWorkflowRunId": 37151976027,
+    "retainedFoundationConclusion": "success",
+    "evidence": "Observed completed workflow and job steps, checked source SHA and full TAP log. Result is retained in logs and step summary without artifact-storage dependencies."
+  },
+  "entryPoints": [
+    "previewAuthoredSummonControl",
+    "resolveAuthoredSummonControl",
+    "playerActAuthoredSummonControl"
+  ],
+  "requiredAuthoredInputs": [
+    "Nonempty profileId and pure resolveContest callback",
+    "Finite final applicationChance in [0,100], calculated for the actual recipient",
+    "Independent finite nonnegative bindStrength for Bind",
+    "Explicit interception adapter when a recognized active Protect condition exists",
+    "Explicit control-delivery rule when a recognized active barrier exists"
+  ],
+  "verified": [
+    "All three ordinary command gates stay closed without a numerical profile",
+    "Immutable zero-damage previews distinguish authored base application from final application chance",
+    "Malformed or missing profile inputs reject without committing movement, Chakra or a turn",
+    "One-band Pull, exact immediate Delay 10, Anchored consumption and resisted-attempt behavior",
+    "One-turn movement-only Bind with strength independent of application chance",
+    "Seki Contact screening, blocked boundaries, Bind and normal advance recovery",
+    "Poison contributes exactly +10 base application for the actual recipient",
+    "Existing Clone diversion stops control application without an extra application roll",
+    "Existing disguise redirection precedes recipient-specific application",
+    "Explicit Protect adapter routes once and consumes only the intended active Protect state",
+    "Recognized barriers without delivery policy reject; declared blocks preserve integrity and Clone",
+    "Zero-damage control leaves Guard and damage-triggered Substitution unspent",
+    "Exactly one caster Chakra payment, condition/cooldown tick, pending-cast tick and gauge turn",
+    "Real checkpoint API preserves result metadata, resources, Bind and timeline without serialized callbacks",
+    "Single-action resolver works with mirrored actor sides",
+    "Already committed main actions cannot be replayed"
+  ],
+  "testProfile": {
+    "id": "TEST-ONLY-v81",
+    "canonical": false,
+    "note": "Test callbacks supply controlled chances and independent strength to exercise resolution. They do not define or approve a gameplay balance formula."
+  },
+  "ordinaryCommandsStillGated": ["gamae-tongue-pull", "gamae-tongue-snare", "seki-constricting-coil"],
+  "unchangedLiveCommands": ["gamae-rescue-tongue", "gamae-tongue-lash", "seki-venom-fang", "seki-coiling-advance"],
+  "notCompleted": [
+    "Approved physical Pull/Bind pressure, resistance, size and independent strength coefficients",
+    "Default hostile-command enablement and Hold Position retirement",
+    "Named summon AI or ordinary enemy decision integration for the new bridge",
+    "Yura, Roku, Rinbo and higher-rank kits",
+    "Actual-game desktop/mobile target selection, confirmation, animation and screenshot review",
+    "Canonical formula alignment or cross-contract balance validation"
+  ],
+  "localValidation": "Syntax checks only; no complete local repository test execution claimed.",
+  "visualValidation": { "broaderWorkflowRunId": 37151975985, "completionClaimed": false, "newScreenshotsReviewed": false },
+  "balanceGate": { "scenario": "SUM-SIM-001", "resultLabel": "BLOCKED", "reason": "Existing historical/canonical-versus-production fixture mismatch; no numerical retune performed." },
+  "unchanged": ["Ordinary combat formulas", "Summon stats and resource pools", "Call costs", "Creator/campaign unlocks", "Original artwork", "Growth rules", "Existing v80 live commands", "Default hostile-control gates"],
+  "planningScope": "Record separately in Battle Simulations; do not mark an approved numerical profile or complete kit release in the canonical move tabs.",
+  "next": "Make an explicitly labeled numerical design proposal for physical Pull/Bind and independent strength, obtain approval before enabling normal commands, then complete ordinary command, enemy decision and browser validation. Do not repeat infrastructure work.",
+  "pr": { "number": 38, "keepDraft": true, "mergeAuthorized": false }
+}

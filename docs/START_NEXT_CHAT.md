@@ -1,27 +1,35 @@
-# Dawn Village — continue from validated v80 staged C-rank commands
+# Dawn Village — continue from validated v81 hostile-control delivery
 
-Repository `slickgame/dawn-village` · branch `feature/mission-routes-v33` · PR #38 **draft and unmerged**. Read the current remote head and preserve concurrent work.
+Repository `slickgame/dawn-village` · branch `feature/mission-routes-v33` · PR #38 **draft and unmerged**. Read the current remote head and preserve concurrent work and the complete repository tree.
 
-## Current batch and verified result
+## Latest completed work
 
-Read [v80 staged C-rank runtime](summon-c-runtime-v80.md), [machine-readable validation](summon-validation-v80.json), `src/summonCCommands.js`, the public combat/summoning adapters, and both `scripts/test-summon-c-runtime.mjs` and `scripts/test-summon-c-boundaries.mjs`.
+Source `6cf1bd79a0907318c5551805eda8f37246bd8286` adds an explicit authored/test delivery path for Tongue Pull, Tongue Snare and Constricting Coil. Read `docs/summon-hostile-delivery-v81.md`, `docs/summon-validation-v81.json`, `src/summonHostileCommands.js` and `scripts/test-summon-hostile-commands.mjs`.
 
-Gameplay source `0510c2655b806ace0a891bd67d37c0fc09a9a428`; expanded tested source `e7391982cc7b8e154574ad1d16bc82fbe2ad799c`. Dedicated workflow **37148600252**, job **111277550881**, completed successfully: **125 pass, 0 fail, 0 skipped, 0 cancelled**. This includes 25 runtime, 7 checkpoint/boundary and 93 retained control/compatibility/summon/formation tests. Initial runtime workflow 37148320528 passed 118 tests before the seven extra checks were added.
+Focused GitHub Actions run `37151975946`, job `111287543385`, completed successfully with **152 passed / 0 failed / 0 skipped / 0 cancelled**: 27 new delivery tests plus all 125 retained checks. The retained foundation workflow `37151976027` also completed successfully. The broader visual workflow `37151975985` is separate; no new screenshot review or full visual-workflow approval is claimed.
 
-Rescue Tongue, Tongue Lash, Venom Fang and Coiling Advance are connected to the live combat API. Coiling Advance uses one payment, one main action and one existing timeline finish. Its preview identifies the normal strike target; Back→Mid grants no illegal strike. Clone, Guard and Substitution checks pass. The actual checkpoint save/load API round-trips after all four moves; enemy-side Rescue/Advance tests pass. Placeholder actor metadata upgrades without resetting saved resources/counters. Paid dismissal/re-call remains intact.
+`previewAuthoredSummonControl` and `playerActAuthoredSummonControl` require an explicit profile ID and a pure contest resolver. The bridge applies legal targeting/advance, recipient-specific contests, existing Clone/disguise behavior, explicit Protect/barrier adapter boundaries, exactly one payment and production turn finalization, and serializable result metadata. The single-action resolver is side-symmetric; this does not implement named enemy/allied summon AI.
 
-**This is staged, not a completed C-rank kit release or visual approval.** Hold Position remains as a no-Chakra-recovery fallback. Tongue Pull, Tongue Snare and Constricting Coil are explicitly disabled until their final resistance and independent Bind-strength profile is authored/confirmed. Do not invent the missing coefficients or substitute base application for a resolved contest. Yura/Roku/Rinbo, higher kits and named-summon AI are unchanged.
+## Important release boundary
 
-The previous ordinary combat/timeline/summon implementation is byte-preserved in `combatBaseCore.js`, `combatTimelineCore.js` and `summoningCore.js`; public adapters delegate unrelated behavior. v79 foundation source `6f7b089556cc87e04ca2464698e8be77bd2f492d` and its 93-test evidence remain intact in `docs/summon-validation-v79.json`.
+**Normal Tongue Pull, Tongue Snare and Constricting Coil commands remain disabled.** No numerical resistance profile or independent Bind-strength formula was approved or installed. `TEST-ONLY-v81` probabilities and strength are test fixtures, not canonical balance. Do not remove the gates just because these tests pass.
 
-## Immediate next work
+The four v80 live commands remain unchanged: Gamae Rescue Tongue/Tongue Lash and Seki Venom Fang/Coiling Advance. Hold Position remains the no-Chakra-recovery fallback. Summon stats, call costs, ordinary combat formulas, unlocks and artwork remain unchanged.
 
-Inspect the latest broader visual workflow separately; no complete visual-workflow success or new screenshots were claimed for v80. Confirm the missing Pull/Bind contest/strength profile, connect hostile delivery/interception/decoy handling, and complete actual-game target selection, confirmation, animation and reload visual checks. API checkpoint validation already passes; do not confuse it with browser review. Retire Hold only after complete kits are safe. Keep summon balance provisional.
+## Immediate next work — make the design decision, not another adapter
 
-## SUM-SIM remains blocked
+The missing work is now an explicitly labeled numerical design proposal for physical Pull/Bind: attacking pressure, defending resistance, any size adjustment and independent Bind strength. Ground it in the current planning rules, distinguish new proposed coefficients from locked values, and obtain approval before promoting the normal commands. Preserve Pull 75, Snare 70, Coil 80 (+10 against the actual Poisoned recipient), costs, duration and cooldowns.
 
-Do not repeat the already-fixed evidence transport work or force-match historical T-SIM-002 by arbitrary numeric tuning. Source `2d819b860890663c10b1db013ab783cca5768d53`, workflow 37142592953, produced 84.6% Genin incapacitation against the historical 10.6% reference; five summon variants were gated off. Canonical formula alignment or an explicitly approved production-native replacement shell is required.
+Drive Scaling Rules row 144 defines a **Fuinjutsu** restraint-resistance profile; it has not been approved as the physical-summon profile. Do not relabel it silently. Once the physical profile is approved, connect it through the existing bridge, define the actual Protect/barrier policy, and test ordinary command previews, enemy decisions, targeting, confirmation, animation and desktop/mobile reload before retiring Hold. Do not repeat v78 evidence transport or build another general delivery layer.
 
-## Planning/history
+Yura's regeneration/barrier kit and Roku/Rinbo's protection/reaction kits remain later compatible batches. The new Protect/barrier callbacks are integration boundaries, not those kits.
 
-Drive: 02 - Jutsu & Moves Database; Summoning Rebuild, Formation Integration, Status Effects, Scaling Rules, Battle Simulations. The complete previous handoff is preserved byte-for-byte in [START_NEXT_CHAT through v79](START_NEXT_CHAT-through-v79.md). Its links retain all earlier decisions and visual history. No merge, new unlock, stat retune or art replacement is authorized by this batch.
+## Separate SUM-SIM gate
+
+SUM-SIM-001 remains **BLOCKED** by the historical/canonical-versus-production formula/fixture mismatch. The normalized v78 no-summon baseline was 84.6% Genin incapacitation versus historical T-SIM-002's 10.6%; the five contract shards were gated off. Do not retune summons or arbitrary encounter numbers to force a match. Canonical formula alignment or an explicitly approved replacement shell is required for cross-contract balance interpretation.
+
+## Planning and preserved history
+
+Planning workbook: [02 - Jutsu & Moves Database](https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit). Relevant tabs: Battle Simulations, Summoning Rebuild, Formation Integration, Status Effects and Scaling Rules. v80 is recorded at Battle Simulations row 165; record v81 separately with its explicit test-entry scope.
+
+The entire preceding handoff is preserved byte-for-byte in `docs/START_NEXT_CHAT-through-v80.md` (source blob `262ea33abc73dfaca5f430d231aa72f641b61da6`). Earlier handoffs and `docs/CONTINUE_VISUAL_REVIEW.md` retain historical context. Preserve saves, known techniques, paid supplies, growth caps, retired outcomes, approved art and PR draft status. No merge without authorization.
