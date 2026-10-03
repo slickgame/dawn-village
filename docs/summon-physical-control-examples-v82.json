@@ -1,0 +1,119 @@
+{
+  "proposal": "v82-physical-pull-bind",
+  "status": "PROPOSED — AWAITING USER APPROVAL",
+  "basisSha": "b493d29fff9ee286e808f3557a3d351c9245746c",
+  "validation": {
+    "kind": "Local standalone numerical assertions; not engine battles or CI",
+    "passed": 16,
+    "failed": 0,
+    "checks": [
+      "Canonical effective-stat boundaries, clamping and nonfinite rejection",
+      "Neutral equal-score, equal-size chances preserve authored bases",
+      "Catalogue pressures and independent Bind strengths",
+      "Fresh Genin worked examples",
+      "Chunin and Jonin examples",
+      "All size pairs use the bounded antisymmetric size modifier",
+      "Poison adds exactly ten before clamping; does not change other moves",
+      "Adhesive resistance points enter only the Pull resistance score",
+      "Explicit Bind resistance does not leak into Pull",
+      "Disguise penalty applied once before clamp",
+      "Explicit modifiers clamp but never make the contest guaranteed",
+      "Monotonic attacker and defender attributes across raw 0..100",
+      "Independent Bind strength unaffected by target, poison, accuracy, or Agility",
+      "Owner stats, rank, HP, Chakra and damage bonuses do not enter the proposal",
+      "Mitsu concrete example and clone-delivery probability",
+      "Missing stats, unknown moves, and malformed explicit modifiers reject"
+    ]
+  },
+  "scores": {
+    "gamae": {
+      "pressure": 38.2,
+      "bindStrength": 37
+    },
+    "seki": {
+      "pressure": 41.6,
+      "bindStrength": 41.2
+    }
+  },
+  "examples": [
+    {
+      "target": "Fresh Genin neutral",
+      "rawStrength": 24,
+      "rawAgility": 24,
+      "size": "Medium",
+      "resistance": 24,
+      "forcedMovementResistance": 0,
+      "pull": 78.55,
+      "snare": 73.55,
+      "coil": 84.4,
+      "poisonedCoil": 94.4
+    },
+    {
+      "target": "Chunin neutral",
+      "rawStrength": 39,
+      "rawAgility": 39,
+      "size": "Medium",
+      "resistance": 39,
+      "forcedMovementResistance": 0,
+      "pull": 74.8,
+      "snare": 69.8,
+      "coil": 80.65,
+      "poisonedCoil": 90.65
+    },
+    {
+      "target": "Starting Jonin neutral",
+      "rawStrength": 60,
+      "rawAgility": 60,
+      "size": "Medium",
+      "resistance": 60,
+      "forcedMovementResistance": 0,
+      "pull": 69.55,
+      "snare": 64.55,
+      "coil": 75.4,
+      "poisonedCoil": 85.4
+    },
+    {
+      "target": "Large neutral (raw 39; hypothetical size comparison)",
+      "rawStrength": 39,
+      "rawAgility": 39,
+      "size": "Large",
+      "resistance": 39,
+      "forcedMovementResistance": 0,
+      "pull": 64.8,
+      "snare": 59.8,
+      "coil": 70.65,
+      "poisonedCoil": 80.65
+    },
+    {
+      "target": "Giant neutral (raw 68; hypothetical size comparison)",
+      "rawStrength": 68,
+      "rawAgility": 68,
+      "size": "Giant",
+      "resistance": 64,
+      "forcedMovementResistance": 0,
+      "pull": 48.55,
+      "snare": 43.55,
+      "coil": 54.4,
+      "poisonedCoil": 64.4
+    },
+    {
+      "target": "Mitsu catalogue + Adhesive Body",
+      "rawStrength": 12,
+      "rawAgility": 14,
+      "size": "Small",
+      "resistance": 12.8,
+      "forcedMovementResistance": 15,
+      "pull": 87.6,
+      "snare": 86.35,
+      "coil": 95,
+      "poisonedCoil": 95
+    }
+  ],
+  "notClaimed": [
+    "User approval",
+    "Production enablement",
+    "New engine tests",
+    "Balance simulation",
+    "Browser or screenshot review"
+  ]
+}
