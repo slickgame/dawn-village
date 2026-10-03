@@ -1,0 +1,54 @@
+name: Dawn Village summon control foundation
+on:
+  push:
+    branches: [feature/mission-routes-v33]
+    paths:
+      - 'src/**'
+      - 'scripts/test-summon*.mjs'
+      - 'scripts/test-formation-substrate.mjs'
+      - '.github/workflows/summon-control.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dawn-summon-control-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  control_foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Control rules, production compatibility and retained summon regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test \
+            scripts/test-summon-control.mjs \
+            scripts/test-summon-control-compatibility.mjs \
+            scripts/test-summoning-persistence.mjs \
+            scripts/test-summoning-actors.mjs \
+            scripts/test-formation-substrate.mjs \
+            scripts/test-summon-d-rank.mjs | tee /tmp/dawn-summon-control.tap
+      - name: Preserve result summary without artifact storage or PR permissions
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '# C-rank control foundation v79'
+            echo "Tested source: $GITHUB_SHA"
+            echo 'Deterministic mechanics and existing-engine compatibility only. Live C-rank command migration and SUM-SIM balance validation are not claimed.'
+            echo '```text'
+            if [ -f /tmp/dawn-summon-control.tap ]; then
+              tail -12 /tmp/dawn-summon-control.tap
+            else
+              echo 'No test output was produced; inspect preceding steps.'
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
