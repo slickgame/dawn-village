@@ -22,15 +22,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test scripts/test-summon-c-runtime.mjs scripts/test-summon-c-boundaries.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
+          node --test scripts/test-summon-hostile-commands.mjs scripts/test-summon-c-runtime.mjs scripts/test-summon-c-boundaries.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
       - name: Preserve test result without artifact dependencies
         if: always()
         shell: bash
         run: |
           {
-            echo '# C-rank command integration v80'
+            echo '# C-rank authored hostile-control bridge v81'
             echo "Source: $GITHUB_SHA"
-            echo 'Staged runtime integration only. Hostile contests and cross-contract balance remain gated; no screenshot review is claimed.'
+            echo 'Explicit test/authored resolver only. Ordinary hostile commands remain gated. No balance profile or screenshot approval is claimed.'
             echo '```text'
             tail -12 /tmp/dawn-c-runtime.tap || true
             echo '```'
