@@ -1,0 +1,72 @@
+{
+  "batch": "v79-control-foundation",
+  "testedSourceSha": "6f7b089556cc87e04ca2464698e8be77bd2f492d",
+  "parentSourceSha": "2d819b860890663c10b1db013ab783cca5768d53",
+  "resultLabel": "PASS",
+  "resultScope": "Control-state foundation and existing-engine API compatibility only; not live C-rank command-kit migration or summon balance validation.",
+  "ci": {
+    "workflowRunId": 37145672256,
+    "workflowUrl": "https://github.com/slickgame/dawn-village/actions/runs/37145672256",
+    "jobId": 111268973055,
+    "jobName": "control_foundation",
+    "conclusion": "success",
+    "nodeVersion": "22.23.3",
+    "tests": 93,
+    "passed": 93,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "testDurationMs": 555.959604,
+    "breakdown": {
+      "newControlTests": 43,
+      "newProductionApiCompatibilityTests": 6,
+      "retainedSummonFormationTests": 44
+    },
+    "evidence": "Observed completed workflow, job steps and full TAP log. Evidence is retained in job logs and the step summary without artifact-upload dependencies."
+  },
+  "local": {
+    "tests": 43,
+    "passed": 43,
+    "failed": 0,
+    "sourceBlobSha": "88b6fb0a372295fa9f49504e6d8200e87b6ecf48",
+    "testBlobSha": "b713e623d1f368f879d452f2d058437c416b6dbc",
+    "byteIdentity": "Both committed blobs match locally executed files by Git blob hash."
+  },
+  "implemented": [
+    "Immutable control previews with authored base application distinct from final resistance-adjusted chance",
+    "Gamae one-band Pull and Delay 10 fallback, shared Pull/Rescue cooldown, willing conscious ally rescue, one-turn Bind",
+    "Seki Poison-assisted Bind base application and at-most-one-band advance with same-action strike continuation metadata",
+    "Movement screening and boundary guardrails, Anchored consumption and Bound forced-movement distinction",
+    "Paid attempt and own-turn commitment protection; no condition, timeline or damage double-resolution",
+    "Real catalogue, formation, condition-tick and summon dismiss/re-call compatibility checks"
+  ],
+  "notImplemented": [
+    "Production command routing and complete Gamae/Seki action-kit migration",
+    "Live targeting UI and new original-art visual review",
+    "Tongue Lash, Venom Fang and ordinary damage resolution for the Coiling Advance continuation",
+    "New generic size/resistance coefficients or independent Bind-strength formula",
+    "Yura regeneration/barriers and Roku/Rinbo reaction/interception kits",
+    "Named-summon AI replay or canonical formula migration"
+  ],
+  "balanceGate": {
+    "scenario": "SUM-SIM-001",
+    "resultLabel": "BLOCKED",
+    "baselineSourceSha": "2d819b860890663c10b1db013ab783cca5768d53",
+    "baselineWorkflowRunId": 37142592953,
+    "trials": 3000,
+    "playerWinPct": 89.1,
+    "geninIncapPct": 84.6,
+    "anyPlayerIncapPct": 86.2,
+    "referenceGeninIncapPct": 10.6,
+    "geninIncapDeltaPercentagePoints": 74.0,
+    "interpretation": "The normalized-profile production fixture materially differs from the historical reference; five summon variants were skipped. No summon retune is justified from this mismatch."
+  },
+  "next": "Connect the foundation to actual Gamae/Seki command previews, legal delivery and authored resistance, normal attacks and exactly-once turn completion; add live checkpoint and UI checks before replacing Hold Position.",
+  "broaderVisualWorkflow": {
+    "runId": 37145672197,
+    "completionClaimed": false
+  },
+  "pr": { "number": 38, "keepDraft": true, "mergeAuthorized": false },
+  "unchanged": "Existing actor kits, creation access, campaign learning, artwork, combat formulas, summon stats, call costs and production encounter creation."
+}
