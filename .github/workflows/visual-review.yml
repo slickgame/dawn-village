@@ -433,6 +433,7 @@ jobs:
     timeout-minutes: 25
     outputs:
       result: ${{ steps.sim.outputs.result }}
+      calibrated: ${{ steps.sim.outputs.calibrated }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -457,10 +458,20 @@ jobs:
             cat "/tmp/dawn-sum-sim-001/baseline.json"
             echo 'SUM_SIM_EOF'
           } >> "$GITHUB_OUTPUT"
+          node --input-type=module - <<'NODE' >> "$GITHUB_OUTPUT"
+          import fs from 'node:fs';
+          const report=JSON.parse(fs.readFileSync('/tmp/dawn-sum-sim-001/baseline.json','utf8'));
+          const observed=Number(report.variantResult.geninIncapPct||0);
+          const reference=10.6;
+          const delta=Math.abs(observed-reference);
+          console.log('calibrated='+(delta<=10?'true':'false'));
+          console.error('SUM-SIM-001 baseline calibration: observed '+observed+'% vs locked '+reference+'% (|delta| '+delta.toFixed(1)+' pp).');
+          NODE
 
 
   summon_balance_mito:
-    needs: summon_balance_foundation
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -492,7 +503,8 @@ jobs:
 
 
   summon_balance_nagi:
-    needs: summon_balance_foundation
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -524,7 +536,8 @@ jobs:
 
 
   summon_balance_mitsu:
-    needs: summon_balance_foundation
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -556,7 +569,8 @@ jobs:
 
 
   summon_balance_kobu:
-    needs: summon_balance_foundation
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -588,7 +602,8 @@ jobs:
 
 
   summon_balance_maro:
-    needs: summon_balance_foundation
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:

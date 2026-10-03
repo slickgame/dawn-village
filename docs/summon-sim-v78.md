@@ -132,3 +132,23 @@ v78 now transports evidence through native job outputs instead:
 - ChatGPT's connected GitHub/Drive tools mirror the final inspected result to draft PR #38 and the locked Drive result surface.
 
 No simulation inputs, policies, trial counts, seed pairing, summon mechanics, stats, costs, cooldowns, persistence, progression, or production encounter rules changed.
+
+## First merged engine result
+
+Workflow **37141604220** at source `01cd19aef8f3040a4d4f6bd7dd06eaba3a7eca12` produced the first complete 18,000-trial manual-optimal SUM-SIM-001 result. All six variants executed with 100% legal summon-call success, zero invalid actions and zero timeouts, but the locked T-SIM-002 calibration gate failed before contract balance could be interpreted.
+
+- no-summon baseline: 100% win, **0% Genin incapacitation**, 0% any-player incapacitation;
+- locked T-SIM-002 reference: 100% win, **10.6% Genin incapacitation**;
+- baseline drift: **−10.6 percentage points = MATERIAL** under the locked rubric;
+- result: **BLOCKED — T-SIM-002 FIXTURE DRIFT**;
+- no Mito/Nagi/Mitsu/Kobu/Maro number is being tuned from the blocked comparison.
+
+The production engine itself remained stable: every summon action policy ran legally, every D-rank call succeeded, and mission-state HP/Chakra data was captured. Those resource reads are diagnostic only until the neutral shell is valid.
+
+## Fixture calibration correction
+
+The blocked fixture mixed generated current-game player profiles with an older neutral-shell reference. Current locked `Scaling Rules` explicitly define the balance-test centers as **Fresh Genin raw 24 / 88 HP / 44 Chakra** and **Starting Jōnin raw 60 / 160 HP / 80 Chakra**. These Locked profiles supersede older Working attrition examples.
+
+The simulation fixture now normalizes only the four player combat actors to those locked profiles after production actor/action construction. Enemy stats, 110 HP, Pressure Strike, target behavior, action selection, summon kits, call costs, seeds and all production code remain unchanged.
+
+CI now treats the no-summon 3,000-trial shard as a calibration gate. The five summon shards run only if the corrected baseline is outside the locked MATERIAL/STRONG drift band (absolute Genin-incap difference ≤10 pp). This prevents spending another 15,000 trials or interpreting summon balance while the baseline is still invalid.

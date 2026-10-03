@@ -34,7 +34,17 @@ function squad(){
   return rows;
 }
 function run(summonId){
-  return ensureIntegratedRun({seed:SEED,day:1,ryo:0,jonin:{name:'Representative Jōnin',primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Summoning',affinity:'Water',knownTechniques:['Straight Punch','Guard','Water Bullet'],summoning:{knownSummonIds:summonId?[summonId]:[]}},squad:squad()});
+  return ensureIntegratedRun({seed:SEED,day:1,ryo:0,jonin:{name:'Representative Jōnin',primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Summoning',affinity:'Water',attributes:{Vitality:60,Strength:60,Agility:60,Chakra:60,Control:60,Perception:60,Resolve:60},knownTechniques:['Straight Punch','Guard','Water Bullet'],summoning:{knownSummonIds:summonId?[summonId]:[]}},squad:squad()});
+}
+const LOCKED_PLAYER_CALIBRATION=Object.freeze({
+  genin:Object.freeze({raw:24,maxHp:88,maxChakra:44}),
+  jonin:Object.freeze({raw:60,maxHp:160,maxChakra:80})
+});
+function lockedPlayerActor(actor){
+  const p=actor.kind==='jonin'?LOCKED_PLAYER_CALIBRATION.jonin:LOCKED_PLAYER_CALIBRATION.genin;
+  const stats={Vitality:p.raw,Strength:p.raw,Agility:p.raw,Chakra:p.raw,Control:p.raw,Perception:p.raw,Resolve:p.raw};
+  const disciplines={Ninjutsu:p.raw,Taijutsu:p.raw,Genjutsu:p.raw};
+  return {...actor,stats,disciplines,tool:p.raw,maxHp:p.maxHp,hp:p.maxHp,maxChakra:p.maxChakra,chakra:p.maxChakra,formationBand:'Front',coreTrait:actor.kind==='genin'?'Simulation Manual':actor.coreTrait};
 }
 function foe(source,i){
   const strike={id:'sum-sim-001-pressure-strike',label:'Pressure Strike',category:'Taijutsu',type:'Taijutsu',cost:0,cooldown:0,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:4,accuracyBase:75,tags:['Taijutsu','Contact','Simulation'],description:'T-SIM-002 calibration pressure strike.'};
@@ -42,7 +52,7 @@ function foe(source,i){
 }
 function build(summonId){
   const base=timeline.createCombat(run(summonId));
-  const allies=base.combatants.filter(a=>a.side==='ally').map(a=>({...a,formationBand:'Front',coreTrait:a.kind==='genin'?'Simulation Manual':a.coreTrait}));
+  const allies=base.combatants.filter(a=>a.side==='ally').map(lockedPlayerActor);
   const src=base.combatants.filter(a=>a.side==='enemy');
   assert.ok(src.length,'Production combat must expose enemy templates.');
   const enemies=Array.from({length:5},(_,i)=>foe(src[i%src.length],i));
@@ -162,7 +172,7 @@ function reportFromResults(results,trials){
   const base=results.find(r=>r.id==='baseline');assert.ok(base,'Baseline result is required.');
   for(const r of results)r.vsBaseline=r.id==='baseline'?null:{playerWinDeltaPP:round(r.playerWinPct-base.playerWinPct,1),anyPlayerIncapDeltaPP:round(r.anyPlayerIncapPct-base.anyPlayerIncapPct,1),geninIncapDeltaPP:round(r.geninIncapPct-base.geninIncapPct,1),medianTimelineDeltaPct:base.medianTimelineUnits?round((r.medianTimelineUnits/base.medianTimelineUnits-1)*100,1):null,ownerChakraSpendDelta:round(r.meanOwnerChakraSpent-base.meanOwnerChakraSpent),geninIncapBand:band(r.geninIncapPct-base.geninIncapPct)};
   const drift=round(base.geninIncapPct-REFERENCE.geninIncapPct,1),driftBand=band(drift),hard=results.some(r=>r.invalidActionCount||r.timeoutCount||(r.summonId&&r.summonCallSuccessPct<100)),fixtureBlocked=['MATERIAL','STRONG OUTLIER'].includes(driftBand);
-  return {scenarioId:SCENARIO,generatedAt:new Date().toISOString(),sourceSha:process.env.GITHUB_SHA||null,controlMode:'manual-optimal scripted policy',seedSet:SCENARIO+':paired:0..'+(trials-1),trialsPerVariant:trials,fixture:{playerSide:'1 representative Jōnin + 2 fresh Genin + 1 fresh Genin with Healing Palm',enemySide:'5 calibrated stronger low-tier foes, 110 HP each',enemyResolution:'production timeline/action resolver with one calibrated Contact strike',currentEnemyFocusBehavior:'production generic AI uses 38% weakest legal target, otherwise random legal target',productionFactoryBoundary:'Five-enemy T-SIM-002 shell is expanded only inside this simulation fixture; production mission factory remains unchanged.',manualCommandBoundary:'Genin personality impulse is neutralized only in this manual-optimal fixture.',summonCall:'full resources; named D-rank summon called on owner first main action'},lockedReference:REFERENCE,shellCalibration:{baselineGeninIncapPct:base.geninIncapPct,referenceGeninIncapPct:REFERENCE.geninIncapPct,geninIncapDeltaPP:drift,band:driftBand,note:'Fix fixture/rule mismatch before summon numbers if baseline drift is material.'},hardFailure:hard,fixtureBlocked,resultLabel:hard?'HARD FAIL':fixtureBlocked?'BLOCKED — T-SIM-002 FIXTURE DRIFT':'ENGINE EVIDENCE — RUBRIC REVIEW REQUIRED',results,deferred:{namedAiReplay:'BLOCKED until production allied summon-turn AI exists; no harness-only policy is counted as production AI evidence.',balanceChanges:'None. Evidence collection only.'}};
+  return {scenarioId:SCENARIO,generatedAt:new Date().toISOString(),sourceSha:process.env.GITHUB_SHA||null,controlMode:'manual-optimal scripted policy',seedSet:SCENARIO+':paired:0..'+(trials-1),trialsPerVariant:trials,fixture:{playerSide:'Locked neutral profiles: Starting Jōnin raw 60 / 160 HP / 80 Chakra + 3 Fresh Genin raw 24 / 88 HP / 44 Chakra; one Genin has Healing Palm',enemySide:'5 calibrated stronger low-tier foes, 110 HP each',enemyResolution:'production timeline/action resolver with one calibrated Contact strike',currentEnemyFocusBehavior:'production generic AI uses 38% weakest legal target, otherwise random legal target',productionFactoryBoundary:'Five-enemy T-SIM-002 shell is expanded only inside this simulation fixture; production mission factory remains unchanged.',manualCommandBoundary:'Genin personality impulse is neutralized only in this manual-optimal fixture.',summonCall:'full resources; named D-rank summon called on owner first main action'},lockedReference:REFERENCE,shellCalibration:{baselineGeninIncapPct:base.geninIncapPct,referenceGeninIncapPct:REFERENCE.geninIncapPct,geninIncapDeltaPP:drift,band:driftBand,note:'Fix fixture/rule mismatch before summon numbers if baseline drift is material.'},hardFailure:hard,fixtureBlocked,resultLabel:hard?'HARD FAIL':fixtureBlocked?'BLOCKED — T-SIM-002 FIXTURE DRIFT':'ENGINE EVIDENCE — RUBRIC REVIEW REQUIRED',results,deferred:{namedAiReplay:'BLOCKED until production allied summon-turn AI exists; no harness-only policy is counted as production AI evidence.',balanceChanges:'None. Evidence collection only.'}};
 }
 function simulateVariant(v,trials){
   validateFixture();const rows=[];for(let i=0;i<trials;i++)rows.push(one(v,i));return aggregate(v,rows);
