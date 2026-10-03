@@ -411,6 +411,9 @@ jobs:
   summon_balance:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -432,3 +435,68 @@ jobs:
           path: docs/summon-validation-v78/**
           if-no-files-found: warn
           retention-days: 14
+      - name: Publish SUM-SIM-001 evidence to draft PR
+        if: always()
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const jsonPath = 'docs/summon-validation-v78/sum-sim-001.json';
+            const mdPath = 'docs/summon-validation-v78/sum-sim-001.md';
+            if (!fs.existsSync(jsonPath) || !fs.existsSync(mdPath)) {
+              core.warning('SUM-SIM-001 evidence files were not produced.');
+              return;
+            }
+            const report = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+            const markdown = fs.readFileSync(mdPath, 'utf8');
+            const marker = '<!-- dawn-sum-sim-001-v78 -->';
+            const runUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId;
+            const details = JSON.stringify({
+              sourceSha: report.sourceSha,
+              resultLabel: report.resultLabel,
+              hardFailure: report.hardFailure,
+              fixtureBlocked: report.fixtureBlocked,
+              shellCalibration: report.shellCalibration,
+              results: report.results,
+              deferred: report.deferred
+            }, null, 2);
+            const body = [
+              marker,
+              '## SUM-SIM-001 v78 engine evidence',
+              '',
+              'Run: ' + runUrl,
+              'Source: `' + report.sourceSha + '`',
+              'Result gate: **' + report.resultLabel + '**',
+              '',
+              markdown,
+              '',
+              '<details><summary>Machine-readable summary</summary>',
+              '',
+              '```json',
+              details,
+              '```',
+              '</details>'
+            ].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 38,
+              per_page: 100
+            });
+            const previous = comments.find(comment => comment.body && comment.body.includes(marker));
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: previous.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: 38,
+                body
+              });
+            }
