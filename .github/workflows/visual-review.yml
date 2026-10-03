@@ -407,3 +407,28 @@ jobs:
           name: dawn-creator-${{ github.sha }}
           path: docs/visual-review-creator/**
           retention-days: 14
+
+  summon_balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Retained summon foundation tests
+        run: node --test scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs
+      - name: SUM-SIM-001 D-rank neutral rotation
+        run: node scripts/sim-summon-d-neutral.mjs --trials=3000
+      - name: Save SUM-SIM-001 evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-sum-sim-001-${{ github.sha }}
+          path: docs/summon-validation-v78/**
+          if-no-files-found: warn
+          retention-days: 14
