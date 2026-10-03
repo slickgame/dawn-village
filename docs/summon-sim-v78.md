@@ -91,3 +91,18 @@ Do not label SUM-SIM-001 PASS/WATCH/RETUNE until the CI-produced metrics are ins
 4. If the fixture is valid, interpret each D-rank summon against the no-summon baseline under the locked rubric.
 5. Do not tune values without evidence.
 6. Keep PR #38 draft and unmerged.
+
+## CI timeout correction
+
+The first full serial SUM-SIM-001 execution on workflow run 37088132657 reached the 25-minute `summon_balance` job budget before all 18,000 production-engine battles completed. The retained v74–v77 foundation tests passed, and the cancellation occurred during the simulation step; it is CI throughput evidence, not a summon balance result.
+
+The runner now keeps the locked evidence unchanged while parallelizing only execution:
+
+- six independent processes: baseline / Mito / Nagi / Mitsu / Kobu / Maro;
+- each process runs the full 3,000 paired seeds for its one variant;
+- every process uses the same `SUM-SIM-001:paired:0..2999` seed set;
+- variant outputs are merged only after all six complete;
+- the final rubric calculation still compares the six full 3,000-trial aggregates;
+- no trial-count reduction, seed substitution, combat-rule change, or summon-value change is introduced.
+
+This is an evidence-runner optimization only. The final merged JSON/Markdown remains the authoritative SUM-SIM-001 output.

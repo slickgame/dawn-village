@@ -158,12 +158,31 @@ function aggregate(v,rows){
   return {id:v.id,label:v.label,summonId:v.summonId,trials:rows.length,playerWinPct:pct(rows.filter(r=>r.playerWin).length,rows.length),engineAllyWinPct:pct(rows.filter(r=>r.winner==='ally').length,rows.length),anyPlayerIncapPct:pct(rows.filter(r=>r.anyIncap).length,rows.length),geninIncapPct:pct(rows.filter(r=>r.geninIncap).length,rows.length),joninIncapPct:pct(rows.filter(r=>r.joninIncap).length,rows.length),meanGeninIncapCount:round(mean(rows.map(r=>r.geninIncapCount))),medianTimelineUnits:round(median(rows.map(r=>r.timeline)),1),meanTimelineUnits:round(mean(rows.map(r=>r.timeline)),1),meanActionsResolved:round(mean(rows.map(r=>r.turns)),1),meanPlayerSurvivors:round(mean(rows.map(r=>r.survivors))),meanOwnerChakraSpent:round(mean(rows.map(r=>r.ownerSpent))),summonCallCost:v.summonId?Number(summonDefinition(v.summonId)?.callCost||0):0,summonCallSuccessPct:v.summonId?pct(rows.filter(r=>r.called).length,rows.length):null,meanSummonActions:v.summonId?round(mean(rows.map(r=>r.summonActions))):null,summonActionCounts:v.summonId?counts:null,meanSummonEndHP:v.summonId?round(mean(rows.map(r=>r.endHP??0))):null,meanSummonEndChakra:v.summonId?round(mean(rows.map(r=>r.endChakra??0))):null,summonDefeatPct:v.summonId?pct(rows.filter(r=>r.defeated).length,rows.length):null,invalidActionCount:rows.reduce((x,r)=>x+r.invalid,0),timeoutCount:rows.filter(r=>r.timeout).length};
 }
 function band(delta){const n=Math.abs(Number(delta||0));return n<5?'MINOR/NOISE':n<=10?'WATCH':n<=15?'MATERIAL':'STRONG OUTLIER';}
-function simulate(trials){
-  validateFixture();const results=[];
-  for(const v of VARIANTS){const rows=[];for(let i=0;i<trials;i++)rows.push(one(v,i));results.push(aggregate(v,rows));}
-  const base=results[0];for(const r of results)r.vsBaseline=r.id==='baseline'?null:{playerWinDeltaPP:round(r.playerWinPct-base.playerWinPct,1),anyPlayerIncapDeltaPP:round(r.anyPlayerIncapPct-base.anyPlayerIncapPct,1),geninIncapDeltaPP:round(r.geninIncapPct-base.geninIncapPct,1),medianTimelineDeltaPct:base.medianTimelineUnits?round((r.medianTimelineUnits/base.medianTimelineUnits-1)*100,1):null,ownerChakraSpendDelta:round(r.meanOwnerChakraSpent-base.meanOwnerChakraSpent),geninIncapBand:band(r.geninIncapPct-base.geninIncapPct)};
+function reportFromResults(results,trials){
+  const base=results.find(r=>r.id==='baseline');assert.ok(base,'Baseline result is required.');
+  for(const r of results)r.vsBaseline=r.id==='baseline'?null:{playerWinDeltaPP:round(r.playerWinPct-base.playerWinPct,1),anyPlayerIncapDeltaPP:round(r.anyPlayerIncapPct-base.anyPlayerIncapPct,1),geninIncapDeltaPP:round(r.geninIncapPct-base.geninIncapPct,1),medianTimelineDeltaPct:base.medianTimelineUnits?round((r.medianTimelineUnits/base.medianTimelineUnits-1)*100,1):null,ownerChakraSpendDelta:round(r.meanOwnerChakraSpent-base.meanOwnerChakraSpent),geninIncapBand:band(r.geninIncapPct-base.geninIncapPct)};
   const drift=round(base.geninIncapPct-REFERENCE.geninIncapPct,1),driftBand=band(drift),hard=results.some(r=>r.invalidActionCount||r.timeoutCount||(r.summonId&&r.summonCallSuccessPct<100)),fixtureBlocked=['MATERIAL','STRONG OUTLIER'].includes(driftBand);
   return {scenarioId:SCENARIO,generatedAt:new Date().toISOString(),sourceSha:process.env.GITHUB_SHA||null,controlMode:'manual-optimal scripted policy',seedSet:SCENARIO+':paired:0..'+(trials-1),trialsPerVariant:trials,fixture:{playerSide:'1 representative Jōnin + 2 fresh Genin + 1 fresh Genin with Healing Palm',enemySide:'5 calibrated stronger low-tier foes, 110 HP each',enemyResolution:'production timeline/action resolver with one calibrated Contact strike',currentEnemyFocusBehavior:'production generic AI uses 38% weakest legal target, otherwise random legal target',productionFactoryBoundary:'Five-enemy T-SIM-002 shell is expanded only inside this simulation fixture; production mission factory remains unchanged.',manualCommandBoundary:'Genin personality impulse is neutralized only in this manual-optimal fixture.',summonCall:'full resources; named D-rank summon called on owner first main action'},lockedReference:REFERENCE,shellCalibration:{baselineGeninIncapPct:base.geninIncapPct,referenceGeninIncapPct:REFERENCE.geninIncapPct,geninIncapDeltaPP:drift,band:driftBand,note:'Fix fixture/rule mismatch before summon numbers if baseline drift is material.'},hardFailure:hard,fixtureBlocked,resultLabel:hard?'HARD FAIL':fixtureBlocked?'BLOCKED — T-SIM-002 FIXTURE DRIFT':'ENGINE EVIDENCE — RUBRIC REVIEW REQUIRED',results,deferred:{namedAiReplay:'BLOCKED until production allied summon-turn AI exists; no harness-only policy is counted as production AI evidence.',balanceChanges:'None. Evidence collection only.'}};
+}
+function simulateVariant(v,trials){
+  validateFixture();const rows=[];for(let i=0;i<trials;i++)rows.push(one(v,i));return aggregate(v,rows);
+}
+function simulate(trials){
+  const results=[];for(const v of VARIANTS)results.push(simulateVariant(v,trials));return reportFromResults(results,trials);
+}
+function partialReport(v,trials){
+  const result=simulateVariant(v,trials);
+  const hard=!!(result.invalidActionCount||result.timeoutCount||(result.summonId&&result.summonCallSuccessPct<100));
+  return {scenarioId:SCENARIO,generatedAt:new Date().toISOString(),sourceSha:process.env.GITHUB_SHA||null,controlMode:'manual-optimal scripted policy',seedSet:SCENARIO+':paired:0..'+(trials-1),trialsPerVariant:trials,variantId:v.id,variantResult:result,hardFailure:hard};
+}
+function mergePartials(dir){
+  const partials=VARIANTS.map(v=>{
+    const file=path.join(dir,v.id+'.json');assert.ok(fs.existsSync(file),'Missing partial result: '+file);
+    const p=JSON.parse(fs.readFileSync(file,'utf8'));assert.equal(p.scenarioId,SCENARIO);assert.equal(p.variantId,v.id);return p;
+  });
+  const trials=Number(partials[0].trialsPerVariant||0);assert.ok(trials>0,'Partial trial count missing.');
+  for(const p of partials){assert.equal(Number(p.trialsPerVariant),trials,'Partial trial counts must match.');assert.equal(p.seedSet,partials[0].seedSet,'Partial seed sets must match.');}
+  return reportFromResults(partials.map(p=>p.variantResult),trials);
 }
 function markdown(r){
   const lines=['# '+SCENARIO+' manual-optimal engine result','','Source SHA: '+(r.sourceSha||'recorded by CI'),'Trials: '+r.trialsPerVariant+' per variant','','| Variant | Win % | Genin incap % | Any player incap % | Median timeline | Owner Chakra spent | Summon HP | Summon Chakra |','| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
@@ -171,9 +190,20 @@ function markdown(r){
   lines.push('','Baseline T-SIM-002 Genin-incap drift: '+r.shellCalibration.geninIncapDeltaPP+' pp ('+r.shellCalibration.band+').','','No balance value is changed by this script. Named summon AI replay remains a separate gate.');
   return lines.join('\n')+'\n';
 }
-const {values}=parseArgs({options:{trials:{type:'string',default:String(DEFAULT_TRIALS)},output:{type:'string',default:'docs/summon-validation-v78/sum-sim-001.json'},markdown:{type:'string',default:'docs/summon-validation-v78/sum-sim-001.md'}}});
-const trials=Math.max(1,Number(values.trials||DEFAULT_TRIALS));assert.ok(Number.isInteger(trials),'--trials must be an integer');
-const report=simulate(trials);fs.mkdirSync(path.dirname(values.output),{recursive:true});fs.writeFileSync(values.output,JSON.stringify(report,null,2)+'\n');fs.mkdirSync(path.dirname(values.markdown),{recursive:true});fs.writeFileSync(values.markdown,markdown(report));
-console.table(report.results.map(r=>({variant:r.label,win:r.playerWinPct,geninIncap:r.geninIncapPct,anyIncap:r.anyPlayerIncapPct,timeline:r.medianTimelineUnits,ownerChakra:r.meanOwnerChakraSpent,summonHP:r.meanSummonEndHP,summonChakra:r.meanSummonEndChakra,invalid:r.invalidActionCount,timeouts:r.timeoutCount})));
-console.log(JSON.stringify({scenarioId:report.scenarioId,shellCalibration:report.shellCalibration,resultLabel:report.resultLabel},null,2));
-if(report.hardFailure)process.exitCode=1;
+function partialMarkdown(p){
+  const x=p.variantResult;return ['# '+SCENARIO+' partial — '+x.label,'','Source SHA: '+(p.sourceSha||'recorded by CI'),'Trials: '+p.trialsPerVariant,'Seed set: '+p.seedSet,'','Win %: '+x.playerWinPct,'Genin incap %: '+x.geninIncapPct,'Any player incap %: '+x.anyPlayerIncapPct,'Invalid actions: '+x.invalidActionCount,'Timeouts: '+x.timeoutCount,''].join('\n');
+}
+function write(file,content){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,content);}
+const {values}=parseArgs({options:{trials:{type:'string',default:String(DEFAULT_TRIALS)},output:{type:'string',default:'docs/summon-validation-v78/sum-sim-001.json'},markdown:{type:'string',default:'docs/summon-validation-v78/sum-sim-001.md'},variant:{type:'string'},merge:{type:'string'}}});
+const trials=Math.max(1,Number(values.trials||DEFAULT_TRIALS));assert.ok(Number.isInteger(trials),'--trials must be an integer');assert.ok(!(values.variant&&values.merge),'Use either --variant or --merge, not both.');
+if(values.variant){
+  const v=VARIANTS.find(row=>row.id===values.variant);assert.ok(v,'Unknown variant: '+values.variant);
+  const partial=partialReport(v,trials);write(values.output,JSON.stringify(partial,null,2)+'\n');write(values.markdown,partialMarkdown(partial));
+  console.table([partial.variantResult].map(r=>({variant:r.label,win:r.playerWinPct,geninIncap:r.geninIncapPct,anyIncap:r.anyPlayerIncapPct,timeline:r.medianTimelineUnits,ownerChakra:r.meanOwnerChakraSpent,summonHP:r.meanSummonEndHP,summonChakra:r.meanSummonEndChakra,invalid:r.invalidActionCount,timeouts:r.timeoutCount})));
+  if(partial.hardFailure)process.exitCode=1;
+}else{
+  const report=values.merge?mergePartials(values.merge):simulate(trials);write(values.output,JSON.stringify(report,null,2)+'\n');write(values.markdown,markdown(report));
+  console.table(report.results.map(r=>({variant:r.label,win:r.playerWinPct,geninIncap:r.geninIncapPct,anyIncap:r.anyPlayerIncapPct,timeline:r.medianTimelineUnits,ownerChakra:r.meanOwnerChakraSpent,summonHP:r.meanSummonEndHP,summonChakra:r.meanSummonEndChakra,invalid:r.invalidActionCount,timeouts:r.timeoutCount})));
+  console.log(JSON.stringify({scenarioId:report.scenarioId,shellCalibration:report.shellCalibration,resultLabel:report.resultLabel},null,2));
+  if(report.hardFailure)process.exitCode=1;
+}

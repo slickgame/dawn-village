@@ -454,7 +454,29 @@ jobs:
       - name: Retained summon foundation tests
         run: node --test scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs
       - name: SUM-SIM-001 D-rank neutral rotation
-        run: node scripts/sim-summon-d-neutral.mjs --trials=3000
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p docs/summon-validation-v78/partials
+          variants=(baseline mito nagi mitsu kobu maro)
+          pids=()
+          for variant in "${variants[@]}"; do
+            node scripts/sim-summon-d-neutral.mjs \
+              --trials=3000 \
+              --variant="$variant" \
+              --output="docs/summon-validation-v78/partials/$variant.json" \
+              --markdown="docs/summon-validation-v78/partials/$variant.md" &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do
+            if ! wait "$pid"; then status=1; fi
+          done
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          node scripts/sim-summon-d-neutral.mjs \
+            --merge=docs/summon-validation-v78/partials \
+            --output=docs/summon-validation-v78/sum-sim-001.json \
+            --markdown=docs/summon-validation-v78/sum-sim-001.md
       - name: Save SUM-SIM-001 evidence
         if: always()
         continue-on-error: true
