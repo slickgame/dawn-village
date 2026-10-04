@@ -1,3 +1,4 @@
+import {chooseSummonTactic,hasSummonTactics} from './summonTactics.js';
 import {summonArt} from './summonArt.js';
 import {isShurikenFan,fanChoices,chooseFanTargets,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
@@ -401,6 +402,7 @@ export default function CombatSandbox({
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
   const actions = useMemo(() => summonMenuActions(current, getAvailableActions(current,battle)), [current,battle]);
+  const summonTactic = useMemo(() => chooseSummonTactic(battle), [battle]);
   const items = useMemo(() => battle && current ? getAvailableItems(battle, current.id) : [], [battle, current?.id]);
   const tacticActions = useMemo(() => battle && current ? getAvailableTacticActions(battle, current) : [], [battle, current?.id]);
   const selectedAction = selectedActionId ? actions.find(a => a.id === selectedActionId) || null : null;
@@ -762,6 +764,7 @@ export default function CombatSandbox({
           <div className="m31-command-center">
             <nav className="m31-main-nav" aria-label="Combat commands">{['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label} className={menu===label?'active':''} onClick={()=>chooseMenu(label)}>{label}</button>)}</nav>
             {menu==='Fight'&&<nav className="m31-subtabs" aria-label="Fight disciplines">{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
+            {hasSummonTactics(current)&&<div className="dv89-tactical-choice"><button type="button" disabled={!summonTactic||animation.busy} onClick={()=>{if(!summonTactic)return;setMenu('Fight');setFightTab('Summon');setSelectedActionId(summonTactic.actionId);setSelectedItemId(null);setSelectedTacticId(null);setPreviewTargetId(summonTactic.targetId);}}>Tactical choice</button><span>{summonTactic?`${summonTactic.label} → ${summonTactic.targetName}. ${summonTactic.reason} Confirm to act.`:'No tactical choice available.'}</span></div>}
             <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${menu} choices`}>
               {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}><span><b>{command.label}</b><small>{command.disabledReason||(command.cooldown?`${command.cooldown} own-turn cooldown`:command.type||command.category)}</small></span><em>{menu==='Items'?`×${command.quantity}`:command.supplyCost||`${command.cost||0} chakra`}</em></button>)}
               {menu==='Fight'&&!fightActions.length&&<p>This ninja has no learned actions in this category.</p>}
