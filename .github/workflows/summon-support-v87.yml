@@ -10,6 +10,12 @@ jobs:
   support:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        command: [yura-regenerative-coat, yura-protective-mucus, rinbo-loyal-rush, roku-staff-thrust]
+    env:
+      SUPPORT_REVIEW_ID: ${{ matrix.command }}
     steps:
       - uses: actions/checkout@v4
         with:

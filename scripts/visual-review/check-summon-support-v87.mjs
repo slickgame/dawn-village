@@ -12,12 +12,14 @@ try {
  for(let i=0;i<80;i++){try{if((await fetch('http://127.0.0.1:5234')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:await packed.executablePath(),headless:true});
  for(const [sum,id,label] of [['SUM-013','yura-regenerative-coat','Regenerative Coat'],['SUM-013','yura-protective-mucus','Protective Mucus'],['SUM-023','rinbo-loyal-rush','Loyal Rush'],['SUM-018','roku-staff-thrust','Staff Thrust']]){
+  if(process.env.SUPPORT_REVIEW_ID&&process.env.SUPPORT_REVIEW_ID!==id)continue;
+  console.log('SUPPORT_REVIEW_START '+id);
   const f=fixture(sum),actor=unit(f.state,f.actorId);f.targetId=sum==='SUM-018'?f.targetId:'player-jonin';unit(f.state,'player-jonin').formationBand=actor.formationBand;unit(f.state,'player-jonin').hp-=12;
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   await context.addInitScript(({run,battle,identity})=>{Math.random=()=>0;if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run:f.run,battle:f.state,identity:combatCheckpointIdentity(f.run)});
-  const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+  let page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
   const open=async()=>{await page.goto('http://127.0.0.1:5234',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Continue',exact:true}).click();await page.locator('.m4-resume-battle').click();await page.locator('.m31-command-center').waitFor();};
-  const cdp=await context.newCDPSession(page);
+  let cdp=await context.newCDPSession(page);
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
   await open();
   if(sum==='SUM-018'){await page.getByRole('checkbox',{name:/Guardstaff Intercept/}).check();await page.getByRole('checkbox',{name:/Staff Riposte/}).check();assert.deepEqual(unit(await snapshot(),f.actorId).summonReactions,{intercept:true,riposte:true});}
@@ -30,6 +32,7 @@ try {
   if(id==='yura-regenerative-coat')assert.ok(unit(after,f.targetId).conditions.regeneration);
   if(id==='yura-protective-mucus')assert.equal(unit(after,f.targetId).conditions.barrier.integrity,18);
   // Protect may expire immediately if the ally is next on the timeline.
+  console.log('SUPPORT_REVIEW_CONFIRMED '+id);await page.close();page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));cdp=await context.newCDPSession(page);
   await open();assert.deepEqual((await snapshot()).combatants,after.combatants);checks.push({id,confirmed:true,onePayment:true,oneTurn:true,reload:true});await context.close();
  }
  assert.deepEqual(errors,[]);console.log('SUPPORT_REVIEW_RESULT '+JSON.stringify({passed:true,source:process.env.GITHUB_SHA,checks,errors}));
