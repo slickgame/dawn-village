@@ -9,14 +9,15 @@ import {fixture,scenarios,unit,withRoll} from '../summon-presentation-fixture.mj
 import {playerAct,getActionPreview} from '../../src/combat.js';
 import {combatCheckpointIdentity} from '../../src/combatCheckpoint.js';
 import {animationBeats} from '../../src/combatAnimation.js';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=path.join(root,'docs/visual-review-v84');fs.mkdirSync(dir,{recursive:true});
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5234'],{cwd:root,stdio:'ignore'});
+const group=process.env.SUMMON_REVIEW_GROUP||'all';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=path.join(root,'docs/visual-review-v84',group);fs.mkdirSync(dir,{recursive:true});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','5234'],{cwd:root,stdio:'ignore'});
 let browser;const errors=[],checks=[];
 const watchdog=setTimeout(()=>{console.error('Summon presentation review exceeded eight minutes');process.exit(1);},480000);
 try{
  for(let i=0;i<80;i++){try{if((await fetch('http://127.0.0.1:5234')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
- for(const scenario of scenarios){
+ for(const scenario of scenarios.filter(s=>group==='all'||(group==='gamae'?s.sum==='SUM-002':s.sum==='SUM-008'))){
   console.log('Review',scenario.key);const f=fixture(scenario.sum);scenario.setup?.(f);
   const actor=unit(f.state,f.actorId),action=actor.actions.find(a=>a.id===scenario.id);
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
@@ -26,6 +27,8 @@ try{
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
   let cdp=await context.newCDPSession(page);
   const shot=async name=>{
+   const keep=/^(pull-shift|snare|coil)-(1440|768|390)-preview$/.test(name)||['rescue-1440-preview','clone-1440-details','protect-1440-details','advance-strike-1440-preview','pull-delay-outcome','snare-outcome','protect-outcome'].includes(name);
+   if(!keep)return;
    console.log('Capture',name);
    if(name.endsWith('preview'))await page.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
    const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:65,captureBeyondViewport:false});
@@ -50,6 +53,8 @@ try{
   for(const width of (['pull-shift','snare','coil'].includes(scenario.key)?[1440,768,390]:[1440])){
    await page.setViewportSize({width,height:width===1440?1000:width===768?1024:844});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    assert.ok(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),'No page horizontal overflow');
+   if(width>500){const summon=await page.locator(`.m3-fighter[data-actor-id="${f.actorId}"]`).boundingBox(),rail=await page.locator('.m31-turn-order').boundingBox();assert.ok(summon.x>=rail.x+rail.width,'Summon clears timeline rail');assert.ok(summon.x+summon.width<=width,'Summon fits battlefield');}
+   const detailsBox=await page.getByRole('button',{name:'View Details',exact:true}).boundingBox(),inspectorBox=await panel.boundingBox();assert.ok(detailsBox.y>=inspectorBox.y&&detailsBox.y+detailsBox.height<=inspectorBox.y+inspectorBox.height,'Details button is visible in inspector');
    await shot(`${scenario.key}-${width}-preview`);
    await page.getByRole('button',{name:'View Details',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.waitFor();assert.match(await dialog.innerText(),/0 hand signs/);
    if(preview.applicationChance!=null){assert.match(await dialog.innerText(),/Overall application/);assert.ok(!/Hit chance/i.test(await dialog.innerText()));}
@@ -75,8 +80,8 @@ try{
   for(const a of expected.combatants){const actual=unit(after,a.id);assert.equal(actual.hp,a.hp);assert.equal(actual.formationBand,a.formationBand);assert.deepEqual(actual.conditions,a.conditions);}
   await page.close();page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});cdp=await context.newCDPSession(page);
   await open();const restored=await snapshot();assert.deepEqual(restored.combatants,after.combatants);assert.deepEqual(restored.summonPresentationEvents,after.summonPresentationEvents);
-  checks.push({scenario:scenario.key,confirmed:true,onePayment:true,oneTurn:true,actualRecipient:true,reload:true,reducedMotion:true});await context.close();
+  checks.push({scenario:scenario.key,confirmed:true,onePayment:true,oneTurn:true,actualRecipient:true,reload:true,reducedMotion:true});console.log('Verified',scenario.key);fs.writeFileSync(path.join(dir,'progress.json'),JSON.stringify({group,checks,errors},null,2));await context.close();
  }
- assert.deepEqual(errors,[]);fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,source:process.env.GITHUB_SHA||'local',checks,errors},null,2)+'\n');
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,group,source:process.env.GITHUB_SHA||'local',checks,errors},null,2)+'\n');
 } catch(error){console.error(JSON.stringify({checks,errors}));fs.writeFileSync(path.join(dir,'failure.json'),JSON.stringify({error:error.stack,checks,errors},null,2));throw error;}
 finally{clearTimeout(watchdog);await browser?.close();server.kill();}

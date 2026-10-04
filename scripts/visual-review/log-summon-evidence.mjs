@@ -1,8 +1,8 @@
 // Preserve a bounded visual review set when Actions artifact storage is full.
 // Only named screenshots and the review result are emitted; no environment data.
 import fs from 'node:fs';
-const dir='docs/visual-review-v84';
-for(const name of ['checks.json','failure.json'])if(fs.existsSync(`${dir}/${name}`))console.log('SUMMON_REVIEW_RESULT '+fs.readFileSync(`${dir}/${name}`,'utf8'));
+const dir='docs/visual-review-v84/'+(process.env.SUMMON_REVIEW_GROUP||'all');
+for(const name of ['checks.json','failure.json','progress.json'])if(fs.existsSync(`${dir}/${name}`))console.log('SUMMON_REVIEW_RESULT '+fs.readFileSync(`${dir}/${name}`,'utf8'));
 const names=['pull-shift','snare','coil'].flatMap(move=>[1440,768,390].map(width=>`${move}-${width}-preview.jpg`));
 names.push('rescue-1440-preview.jpg','rescue-outcome.jpg','clone-1440-details.jpg','protect-1440-details.jpg','advance-strike-1440-preview.jpg','pull-delay-outcome.jpg','snare-outcome.jpg','protect-outcome.jpg');
 for(const name of names){const file=`${dir}/${name}`;if(!fs.existsSync(file))continue;
