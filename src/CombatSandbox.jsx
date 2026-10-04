@@ -17,7 +17,7 @@ import { getJoninBattleAsset, getJoninPortrait } from './joninAssets.js';
 import useCombatAnimation from './useCombatAnimation.js';
 import CombatAnimationEffects from './CombatAnimationEffects.jsx';
 import { getEnemyAsset } from './enemyAssets.js';
-import { summonMenuActions, summonTargetReason, chanceRows } from './summonPresentation.js';
+import { summonMenuActions, summonTargetReason, chanceRows, summonRange } from './summonPresentation.js';
 import './summon-presentation.css';
 import { getGeninAsset } from './geninAssets.js';
 import { equipmentLabels } from './equipment.js';
@@ -759,8 +759,9 @@ export default function CombatSandbox({
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div></div>
               {activeCommand&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:activeCommand.cost||0}</strong></div>
-                {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}
+                {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{preview.followUpTargetId&&<div><small>Strike damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div>}{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
+                {current.kind==='summon'&&<div><small>Range</small><strong>{summonRange(activeCommand)}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}

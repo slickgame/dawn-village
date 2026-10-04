@@ -2,7 +2,7 @@ name: Dawn Village summon presentation
 on:
   push:
     branches: [feature/mission-routes-v33]
-    paths: ['src/**', 'scripts/summon-presentation-fixture.mjs', 'scripts/test-summon-presentation.mjs', 'scripts/visual-review/check-summon-presentation.mjs', '.github/workflows/summon-presentation.yml']
+    paths: ['src/**', 'scripts/summon-presentation-fixture.mjs', 'scripts/test-summon-presentation.mjs', 'scripts/visual-review/check-summon-presentation.mjs', 'scripts/visual-review/log-summon-evidence.mjs', '.github/workflows/summon-presentation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,12 +30,6 @@ jobs:
         run: npm run build
       - name: Actual battle UI, effects, checkpoints and three viewports
         run: node scripts/visual-review/check-summon-presentation.mjs
-      - name: Save original-art review evidence
+      - name: Preserve compact original-art screenshots and checks in job logs
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: summon-presentation-v84
-          path: |
-            docs/visual-review-v84/
-            docs/visual-review-v36/artwork-check.json
-          retention-days: 30
+        run: node scripts/visual-review/log-summon-evidence.mjs

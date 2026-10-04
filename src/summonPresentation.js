@@ -1,6 +1,6 @@
 import { isCCommand, cCommand, cTargetable } from './summonCCommands.js';
 import { isPhysicalSummonControl, previewPhysicalSummonControl } from './summonPhysicalControl.js';
-import { previewSummonControl } from './summonControl.js';
+import { previewSummonControl, C_RANK_CONTROL_RULES } from './summonControl.js';
 import { formationPlanForAction } from './formation.js';
 
 export function summonMenuActions(actor, actions) {
@@ -31,4 +31,8 @@ export function chanceRows(preview) {
   ];
   if (preview.action?.effect === 'summon-control' && !preview.followUpTargetId) return [];
   return preview.hitChance == null ? [] : [{ label: preview.followUpTargetId ? 'Strike hit chance' : 'Hit chance', value: chanceText(preview.hitChance) }];
+}
+
+export function summonRange(command) {
+  return C_RANK_CONTROL_RULES[command?.id]?.range || (command?.tags?.includes('Contact') ? 'Contact' : command?.tags?.includes('Ranged') ? 'Ranged' : command?.targetType === 'self' ? 'Self' : 'Ally');
 }
