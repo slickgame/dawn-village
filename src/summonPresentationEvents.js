@@ -8,7 +8,9 @@ export function recordSummonPresentation(state) {
   const actor = state.combatants.find(a => a.id === record.actorId);
   const label = actor?.actions?.find(a => a.id === record.actionId)?.label;
   const logMarker = [...(state.log || [])].reverse().find(line => label && (line.startsWith(`${actor.name} uses ${label}`) || line.startsWith(`${actor.name}: ${label}`))) || null;
-  const receipt = { ...structuredClone(record), serial, targetId, logMarker,
+  const affectedIds = new Set([record.actorId, targetId, record.intendedTargetId]);
+  const updates = state.combatants.filter(a => affectedIds.has(a.id)).map(a => ({ id: a.id, chakra: a.chakra, formationBand: a.formationBand, conditions: structuredClone(a.conditions || {}), cloneDecoy: structuredClone(a.cloneDecoy || null) }));
+  const receipt = { updates, ...structuredClone(record), serial, targetId, logMarker,
     bind: structuredClone(target?.conditions?.bind || null) };
   return { ...state, summonPresentationSerial: serial,
     summonPresentationEvents: [...(state.summonPresentationEvents || []), receipt].slice(-12) };
@@ -26,6 +28,6 @@ export function summonControlBeats(before, after) {
       : e.bind ? 'BOUND · MOVEMENT ONLY' : 'NO FORMATION SHIFT';
     return { type: 'control', actorId: e.actorId, targetId: e.targetId, action,
       kind: 'melee', actorPose: 'idle', controlOutcome: outcome,
-      movement: e.movement || null, bind: e.bind, receiptSerial: e.serial, logMarker: e.logMarker };
+      updates: e.updates || [], movement: e.movement || null, bind: e.bind, receiptSerial: e.serial, logMarker: e.logMarker };
   });
 }

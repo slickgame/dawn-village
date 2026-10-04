@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [gamae, seki]
+        group: [gamae-utility, gamae-control, seki]
     env:
       SUMMON_REVIEW_GROUP: ${{ matrix.group }}
     steps:

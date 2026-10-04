@@ -19,7 +19,11 @@ for(const scenario of scenarios)test(`presentation: ${scenario.key}`,()=>{
  const beats=animationBeats(f.state,after),control=beats.find(b=>b.type==='control');
  assert.equal(JSON.stringify(f.state),before,'presentation and resolution do not mutate original');
  if(action.effect==='summon-control'){
-  assert.ok(control);assert.equal(control.actorId,f.actorId);assert.equal(control.damage,undefined);
+  assert.ok(control);
+  const actorUpdate=control.updates.find(u=>u.id===f.actorId);assert.equal(actorUpdate.chakra,actor.chakra-action.cost);assert.equal(actorUpdate.formationBand,unit(after,f.actorId).formationBand);assert.equal(actorUpdate.hp,undefined);
+  if(scenario.key==='clone')assert.equal(control.updates.find(u=>u.id===f.targetId).cloneDecoy,null);
+  if(scenario.key==='protect')assert.equal(control.updates.find(u=>u.id===f.targetId).conditions.protect,undefined);
+  assert.equal(control.actorId,f.actorId);assert.equal(control.damage,undefined);
   assert.equal(control.targetId,after.lastSummonControl.resolvedTargetId||after.lastSummonControl.movement?.actorId||f.actorId);
   assert.ok(!actionReadout(control,after.combatants,'impact').detail.includes('damage'));
   assert.equal(animationBeats(after,structuredClone(after)).length,0,'reload does not replay old controls');

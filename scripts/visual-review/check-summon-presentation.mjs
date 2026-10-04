@@ -17,7 +17,7 @@ const watchdog=setTimeout(()=>{console.error('Summon presentation review exceede
 try{
  for(let i=0;i<80;i++){try{if((await fetch('http://127.0.0.1:5234')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
- for(const scenario of scenarios.filter(s=>group==='all'||(group==='gamae'?s.sum==='SUM-002':s.sum==='SUM-008'))){
+ for(const scenario of scenarios.filter(s=>group==='all'||(group==='seki'?s.sum==='SUM-008':s.sum==='SUM-002'&&(group==='gamae-utility'?['rescue','lash','pull-shift','pull-delay'].includes(s.key):!['rescue','lash','pull-shift','pull-delay'].includes(s.key))))){
   console.log('Review',scenario.key);const f=fixture(scenario.sum);scenario.setup?.(f);
   const actor=unit(f.state,f.actorId),action=actor.actions.find(a=>a.id===scenario.id);
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
@@ -27,7 +27,7 @@ try{
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
   let cdp=await context.newCDPSession(page);
   const shot=async name=>{
-   const keep=/^(pull-shift|snare|coil)-(1440|768|390)-preview$/.test(name)||['rescue-1440-preview','clone-1440-details','protect-1440-details','advance-strike-1440-preview','pull-delay-outcome','snare-outcome','protect-outcome'].includes(name);
+   const keep=['pull-delay-outcome','snare-outcome','protect-outcome'].includes(name);
    if(!keep)return;
    console.log('Capture',name);
    if(name.endsWith('preview'))await page.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
@@ -69,6 +69,7 @@ try{
    const cue=page.locator('.m4-reaction-cue').filter({hasText:expectedBeat.controlOutcome}).first();await cue.waitFor({timeout:10000});
    assert.equal(await cue.locator('xpath=ancestor::button[@data-actor-id]').getAttribute('data-actor-id'),expectedBeat.targetId);
    assert.equal(await page.locator(`.m3-fighter[data-actor-id="${expectedBeat.targetId}"] .m4-combat-popup.damage`).count(),0);
+   const shown=await page.locator(`.m3-fighter[data-actor-id="${f.actorId}"] .dv84-formation`).innerText();assert.equal(shown,unit(expected,f.actorId).formationBand+' band');
    await shot(`${scenario.key}-outcome`);
   }
   await page.waitForFunction(({id,prior})=>Number(JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(a=>a.id===id).conditionTurn||0)>prior,{id:f.actorId,prior:Number(actor.conditionTurn||0)});

@@ -101,6 +101,9 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
         for (const impact of beatImpacts(beat)) {
           const beat = impact;
           const target = actors[beat.targetId];
+          if (beat.type === 'control') {
+            for (const update of beat.updates || []) if (actors[update.id]) Object.assign(actors[update.id], structuredClone(update));
+          }
           if (target && beat.type === 'control') {
             if (beat.movement) target.formationBand = beat.movement.to;
             if (beat.bind) target.conditions = { ...target.conditions, bind: { ...beat.bind } };
