@@ -1,0 +1,164 @@
+{
+  "passed": true,
+  "group": "gamae",
+  "source": "1961c393ff520b91afc0210425d5787387fecb44",
+  "checks": [
+    {
+      "scenario": "rescue",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "rescue",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "lash",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "lash",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "pull-shift",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-shift",
+      "width": 768,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-shift",
+      "width": 390,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-shift",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "pull-delay",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-delay",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "snare",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "width": 768,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "width": 390,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "resisted",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "resisted",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "clone",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "clone",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "stronger-bind",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "stronger-bind",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    }
+  ],
+  "errors": []
+}

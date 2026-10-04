@@ -1,0 +1,86 @@
+{
+  "passed": true,
+  "group": "gamae-control",
+  "source": "c4a8b540b6da16ee876de02d2e8b9b2433d1e1a6",
+  "checks": [
+    {
+      "scenario": "snare",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "width": 768,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "width": 390,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "resisted",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "resisted",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "clone",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "clone",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    },
+    {
+      "scenario": "stronger-bind",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "stronger-bind",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": true
+    }
+  ],
+  "errors": []
+}
