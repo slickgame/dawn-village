@@ -18,6 +18,7 @@ import { getJoninBattleAsset, getJoninPortrait } from './joninAssets.js';
 import useCombatAnimation from './useCombatAnimation.js';
 import CombatAnimationEffects from './CombatAnimationEffects.jsx';
 import { getEnemyAsset } from './enemyAssets.js';
+import { chooseRokuReactions } from './summonGuard.js';
 import { summonMenuActions, summonTargetReason, chanceRows, summonRange } from './summonPresentation.js';
 import './summon-presentation.css';
 import { getGeninAsset } from './geninAssets.js';
@@ -713,6 +714,12 @@ export default function CombatSandbox({
 
         <section className="m3-playtest-banner"><b>M3.3C:</b> jutsu with longer hand-sign sequences now reserve Chakra and execute later on the action timeline. Enemy turns before completion create interruption risk; once committed, casting cannot be voluntarily cancelled.</section>
 
+        {allies.filter(a=>a.summonId==='SUM-018'&&a.hp>0).map(roku=><fieldset key={roku.id} className="dv50-substitution" disabled={!canFocusBattlefield}>
+          <legend>{roku.name} · Optional reactions</legend>
+          <label><input type="checkbox" checked={!!roku.summonReactions?.intercept} onChange={e=>setBattle(s=>chooseRokuReactions(s,roku.id,{intercept:e.target.checked}))}/>Guardstaff Intercept · 3 Chakra · cooldown 2 Roku turns</label>
+          <label><input type="checkbox" checked={!!roku.summonReactions?.riposte} onChange={e=>setBattle(s=>chooseRokuReactions(s,roku.id,{riposte:e.target.checked}))}/>Staff Riposte · 2 Chakra · cooldown 2 Roku turns</label>
+          <small>Intercept: another conscious same-band ally, direct Contact only. Riposte: after a Contact miss against Roku, Reach Power 8 / Accuracy 88. No counter chains. Enabled reactions spend Chakra only when triggered.</small>
+        </fieldset>)}
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield" ref={stageRef} aria-busy={animation.busy}>
             <div className="dv10-combat-tools"><div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>

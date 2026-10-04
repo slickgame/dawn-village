@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test scripts/test-summon-physical-control.mjs scripts/test-summon-hostile-commands.mjs scripts/test-summon-c-runtime.mjs scripts/test-summon-c-boundaries.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
+          node --test scripts/test-summon-support-v87.mjs scripts/test-summon-physical-control.mjs scripts/test-summon-hostile-commands.mjs scripts/test-summon-c-runtime.mjs scripts/test-summon-c-boundaries.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
       - name: Preserve test result without artifact dependencies
         if: always()
         shell: bash
@@ -35,3 +35,4 @@ jobs:
             tail -12 /tmp/dawn-c-runtime.tap || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+

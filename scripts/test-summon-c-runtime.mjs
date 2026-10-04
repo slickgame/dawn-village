@@ -47,7 +47,7 @@ test('Gamae/Seki kits expose approved commands and retain Hold pending visual re
     assert.ok(a.actions.some(x => x.id === 'summon-hold'));
     assert.ok(base.getAvailableActions(a).every(row => !row.disabled));
   }
-  assert.deepEqual(summonActorFromState('SUM-013').actions.map(a => a.id), ['summon-hold']);
+  assert.ok(summonActorFromState('SUM-013').actions.some(a => a.id === 'yura-regenerative-coat'));
 });
 test('unknown C-rank contracts remain inaccessible', () => {
   const s = called('SUM-002');
@@ -187,3 +187,4 @@ test('ordinary non-C previews delegate unchanged to the original resolver', () =
   const s = called('SUM-001'), a = summon(s), t = enemy(s);
   assert.deepEqual(base.getActionPreview(s, a.id, 'mito-tongue-snap', t.id), coreBase.getActionPreview(s, a.id, 'mito-tongue-snap', t.id));
 });
+

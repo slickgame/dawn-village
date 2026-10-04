@@ -180,6 +180,9 @@ test('only the two intended timeline integration changes differ from the previou
   let source=fs.readFileSync(new URL('../src/combatTimelineCore.js',import.meta.url),'utf8');
   source=source.replace('  // v83: retain real sides and all possible interceptors for physical controls.\n  // The outer timeline remains the only owner of turn completion.\n  if (base.isPhysicalSummonControl(actor, action.id)) {\n    const resolved = base.resolvePhysicalSummonControl(state, actor.id, action.id, targetId);\n    return resolved.ok ? resolved.state : state;\n  }\n','');
   source=source.replace("const legal=legalFormationTargets(state,actor,action,allies).filter(target =>\n      !base.isPhysicalSummonControl(actor, action.id) || base.previewPhysicalSummonControl(state, actor.id, action.id, target.id).legal);","const legal=legalFormationTargets(state,actor,action,allies);");
+  source=source.replace('const result = base.resolveSingleAction(tempState, actor.id, action.id, target.id);','const result = base.advanceEnemies(tempState);');
+  source=source.replace("    if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };\n\n", "    if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };\n    if (candidate.side === 'ally' && candidate.id !== target.id) return { ...candidate, side: 'neutral' };\n");
   const hash=text=>createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex');
   assert.ok([source,source.trimEnd(),source.trimEnd()+'\n'].some(s=>hash(s)==='bac6090a7e98767e77b4c27caed17faa56887885'),'Unrelated timeline source changed.');
 });
+

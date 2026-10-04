@@ -137,7 +137,7 @@ export function summonActorFromState(id,encounterState=null,{side='ally',ownerId
     summonPassives:[...(D_RANK_SUMMON_TRAITS[id]?.passives||[])],forcedMovementResistance:Number(D_RANK_SUMMON_TRAITS[id]?.forcedMovementResistance||0),missionBonuses:clone(D_RANK_SUMMON_TRAITS[id]?.missionBonuses||{}),
     hp:clamp(state.hp,0,definition.maxHp),maxHp:definition.maxHp,chakra:clamp(state.chakra,0,definition.maxChakra),maxChakra:definition.maxChakra,
     guarding:!!state.guarding,guardSource:state.guardSource||null,weakened:0,weakenedLabel:null,conditions:clone(state.statuses||{}),
-    cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
+    summonReactions:clone(state.summonReactions||{}),cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
     summonEncounterFlags:clone(state.encounterFlags||{}),formationBand:state.formationBand||'Mid',pose:'idle'
   };
 }
@@ -145,7 +145,7 @@ function encounterStateFromActor(actor,battle){
   const nextActionAt=battle?.gauge?.readyAt?.[actor.id]??null;
   const timelineDelay=Number.isFinite(nextActionAt)?Math.max(0,Number(nextActionAt)-Number(battle?.gauge?.clock||0)):null;
   return {summonId:actor.summonId,formationBand:actor.formationBand||'Mid',nextActionAt,timelineDelay,
-    cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
+    summonReactions:clone(actor.summonReactions||{}),cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
     encounterFlags:clone(actor.summonEncounterFlags||{}),guarding:!!actor.guarding,guardSource:actor.guardSource||null,
     conditionTurn:Number(actor.conditionTurn||0),hp:Math.max(0,Number(actor.hp||0)),chakra:Math.max(0,Number(actor.chakra||0))};
 }
@@ -560,3 +560,4 @@ export function autoDismissReason({
   if (alternateRoleGain) return 'urgent-role-switch';
   return null;
 }
+

@@ -86,6 +86,11 @@ export function playerAct(input, actionId, targetId) {
   return cCommand(actor, actionId).effect === 'summon-control'
     ? resolveUtility(state, actor, actionId, targetId) : core.playerAct(state, actionId, targetId);
 }
+export function resolveSingleAction(state, actorId, actionId, targetId) {
+  const actor=state.combatants.find(a=>a.id===actorId);
+  if(cCommand(actor,actionId)?.effect==='summon-control'){const row=cCommand(actor,actionId),target=row.targetType==='self'?actor:state.combatants.find(t=>controlPreview(state,actor,actionId,t.id));return target?resolveUtility(state,actor,actionId,target.id):state;}
+  return core.resolveSingleAction(state,actorId,actionId,targetId);
+}
 export function advanceEnemies(input) {
   const state = upgradeCState(input), actor = core.getCurrentActor(state);
   if (actor?.side === 'enemy' && actor.actions?.length === 1 && isCCommand(actor, actor.actions[0].id)) {

@@ -49,7 +49,7 @@ export function physicalControlContest({ actor, target, rule, baseApplication, d
   const disguise = finite(disguiseAccuracyPenalty, 'Disguise penalty');
   const base = finite(baseApplication, 'Base application');
   const immune = target.physicalControlImmune === true || target[rule.effect === 'bind' ? 'bindImmune' : 'pullApplicationImmune'] === true;
-  const applicationChance = immune ? 0 : clamp(10, 95, base + 0.25 * (pressure - resistance - namedResistance) + sizeAdjustment + modifier - disguise);
+  const applicationChance = immune ? 0 : clamp(10, 95, base + 0.25 * (pressure - resistance - namedResistance) + sizeAdjustment + modifier - disguise - (rule.effect==='pull'&&target.summonPassives?.includes('adhesive-body')?20:0));
   return { applicationChance, bindStrength: 0.70 * strength + 0.30 * taijutsu,
     pressure, resistance, namedResistance, attackerSize, targetSize, sizeAdjustment, modifier, disguisePenalty: disguise, immune };
 }

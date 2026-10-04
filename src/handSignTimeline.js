@@ -57,6 +57,7 @@ export function ensureHandSignGrowthState(run) {
 
 export function handSignCountForAction(action) {
   if (!action) return 0;
+  if(action.tags?.includes('Summon')&&Number.isInteger(action.handSigns)&&action.handSigns>=0)return action.handSigns;
   if (HAND_SIGN_COUNTS[action.label] != null) return HAND_SIGN_COUNTS[action.label];
   if (action.category === 'Taijutsu' || action.category === 'Weapon Arts' || action.category === 'Tactics') return 0;
   if ((action.cost || 0) <= 0) return 0;
@@ -242,3 +243,4 @@ export function interruptionRefund(cast) {
   const gaugeRefundSlots = progress >= 0.66 ? 1 : progress >= 0.33 ? 2 : 3;
   return { progress, wasted, chakraRefund, gaugeRefundSlots };
 }
+

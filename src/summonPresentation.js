@@ -1,3 +1,4 @@
+import { isSummonSupport, supportPlan } from './summonSupport.js';
 import { isCCommand, cCommand, cTargetable } from './summonCCommands.js';
 import { isPhysicalSummonControl, previewPhysicalSummonControl } from './summonPhysicalControl.js';
 import { previewSummonControl, C_RANK_CONTROL_RULES } from './summonControl.js';
@@ -7,6 +8,9 @@ export function summonMenuActions(actor, actions) {
   return actor?.kind === 'summon' ? actions.map(a => ({ ...a, menu: 'Fight', tab: 'Summon' })) : actions;
 }
 export function summonTargetReason(state, actor, actionId, target) {
+  const support=actor?.actions?.find(a=>a.id===actionId);
+  if(isSummonSupport(support)&&!supportPlan(actor,target,support,state))return 'Requires an eligible conscious ally, correct band, and an open movement path where needed.';
+  if(isSummonSupport(support))return null;
   if (!isCCommand(actor, actionId)) return null;
   if (!target) return 'Choose a target.';
   if (isPhysicalSummonControl(actor, actionId)) {
@@ -34,5 +38,5 @@ export function chanceRows(preview) {
 }
 
 export function summonRange(command) {
-  return C_RANK_CONTROL_RULES[command?.id]?.range || (command?.tags?.includes('Contact') ? 'Contact' : command?.tags?.includes('Ranged') ? 'Ranged' : command?.targetType === 'self' ? 'Self' : 'Ally');
+  return C_RANK_CONTROL_RULES[command?.id]?.range || (command?.tags?.includes('Contact') ? 'Contact' : command?.tags?.includes('Ranged') ? 'Ranged' : command?.tags?.includes('Reach') ? 'Reach' : command?.targetType === 'self' ? 'Self' : 'Ally');
 }

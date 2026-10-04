@@ -78,7 +78,7 @@ test('paid control state survives real actor dismiss and later paid recall', () 
   assert.equal(resolveSummonControl(recalled.state, g.id, 'gamae-tongue-pull', enemy.id, { ...ctx, targetMeterSpeed: meterSpeed(enemy) }).ok, false);
 });
 test('unmigrated peers retain Hold and staged Gamae/Seki retain a fallback without unlocking contracts', () => {
-  for (const id of ['SUM-013', 'SUM-018', 'SUM-023']) {
+  for (const id of ['SUM-003', 'SUM-009', 'SUM-014']) {
     assert.deepEqual(summonActorFromState(id).actions.map(a => a.id), ['summon-hold']);
   }
   for (const id of ['SUM-002', 'SUM-008']) {
@@ -87,3 +87,4 @@ test('unmigrated peers retain Hold and staged Gamae/Seki retain a fallback witho
     assert.ok(actor.actions.length > 1);
   }
 });
+

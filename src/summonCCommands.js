@@ -17,6 +17,19 @@ function control(id) {
     ...(r.baseApplication == null ? {} : { baseApplication: r.baseApplication }), description });
 }
 export const C_RANK_SUMMON_ACTIONS = Object.freeze({
+  'SUM-013': Object.freeze([
+    command({id:'yura-regenerative-coat',label:'Regenerative Coat',category:'Ninjutsu',type:'Ninjutsu',cost:4,cooldown:1,targetType:'ally',formula:'support',pose:'cast',effect:'summon-regeneration',sameBand:true,tags:['Support','Summon'],description:'Same-band conscious ally: Regeneration I, base Heal 4 at the end of each of the next 2 target turns. Continues after movement.'}),
+    command({id:'yura-protective-mucus',label:'Protective Mucus',category:'Ninjutsu',type:'Ninjutsu',cost:4,cooldown:2,targetType:'ally',formula:'support',pose:'cast',effect:'summon-barrier',sameBand:true,tags:['Support','Summon'],description:'Same-band conscious ally: 18 Barrier integrity until broken or 2 target turns. Reapplication refreshes one barrier; no layers.'}),
+    command({id:'yura-purifying-film',label:'Purifying Film',category:'Ninjutsu',type:'Ninjutsu',cost:4,cooldown:2,targetType:'ally',formula:'support',pose:'cast',effect:'summon-purify',sameBand:true,tags:['Support','Summon'],description:'Remove one Burn or Poison up to Tier II from a conscious same-band ally. No other cleanse or healing.'}),
+    command({id:'yura-mucus-flick',label:'Mucus Flick',category:'Ninjutsu',type:'Ninjutsu',cost:0,cooldown:0,targetType:'enemy',formula:'ninjutsu',pose:'cast',basePower:3,accuracyBase:82,tags:['Ninjutsu','Ranged','Summon'],description:'Ranged Power 3 / Accuracy 82; no rider.'})
+  ]),
+  'SUM-018': Object.freeze([
+    command({id:'roku-staff-thrust',label:'Staff Thrust',category:'Weapon Arts',type:'Weapon Arts',cost:0,cooldown:0,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:10,accuracyBase:86,tags:['Weapon Arts','Reach','Staff','Summon'],description:'Reach Power 10 / Accuracy 86. Front or Mid against the opposing frontmost band; Back requires normal movement. Optional Intercept and Riposte are configured separately.'})
+  ]),
+  'SUM-023': Object.freeze([
+    command({id:'rinbo-watchdog-bite',label:'Watchdog Bite',category:'Taijutsu',type:'Taijutsu',cost:0,cooldown:0,targetType:'enemy',formula:'taijutsu',pose:'attack',basePower:10,accuracyBase:86,tags:['Taijutsu','Contact','Summon'],accuracyBonusIfCondition:{id:'mark-prey',bonus:10},description:'Contact Power 10 / Accuracy 86; +10 Accuracy against Marked Prey. Normal Front screening.'}),
+    command({id:'rinbo-loyal-rush',label:'Loyal Rush',category:'Tactics',type:'Tactics',cost:3,cooldown:2,targetType:'ally',formula:'support',pose:'idle',effect:'loyal-rush',tags:['Support','Formation','Summon'],description:'Shift at most 1 band toward another conscious ally, with no recovery. If in the same band afterward, Protect until one direct packet redirects or that ally begins their next main action. Marked Guard reduces final HP damage 15% only for a redirected attack from Marked Prey.'})
+  ]),
   'SUM-002': Object.freeze([
     control('gamae-rescue-tongue'),
     command({ id: 'gamae-tongue-lash', label: 'Tongue Lash', category: 'Taijutsu', type: 'Taijutsu', cost: 0, cooldown: 0,
@@ -44,11 +57,11 @@ export const cTargetable = actor => !!actor && actor.hp > 0 && actor.targetable 
 // list or a pending cast. Preserve all resources, cooldowns and paid state.
 export function upgradeCActor(actor) {
   const kit = C_RANK_SUMMON_ACTIONS[actor?.summonId];
-  if (actor?.kind !== 'summon' || !kit || !actor.actions?.some(a => a.id === 'summon-hold') || actor.summonKitVersion === 'v83-physical-control') return actor;
+  if (actor?.kind !== 'summon' || !kit || !actor.actions?.some(a => a.id === 'summon-hold') || actor.summonKitVersion === (['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control')) return actor;
   const hold = actor.actions.find(a => a.id === 'summon-hold');
   const extras = actor.actions.filter(a => a.id !== 'summon-hold' && !kit.some(row => row.id === a.id));
-  return { ...actor, summonKitVersion: 'v83-physical-control', actions: [...kit.map(a => structuredClone(a)), ...extras, { ...hold }],
-    summonPassives: [...new Set([...(actor.summonPassives || []), actor.summonId === 'SUM-002' ? 'amphibious-leap' : 'low-profile'])] };
+  return { ...actor, summonKitVersion: ['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control', actions: [...kit.map(a => structuredClone(a)), ...extras, { ...hold }],
+    summonPassives: [...new Set([...(actor.summonPassives || []), ...({'SUM-002':['amphibious-leap'],'SUM-008':['low-profile'],'SUM-013':['adhesive-body','clinging-crawl'],'SUM-018':['nimble-climber'],'SUM-023':['keen-nose']}[actor.summonId]||[])])] };
 }
 export function upgradeCState(state) {
   if (!state?.combatants) return state;
@@ -66,3 +79,4 @@ export function controlPreview(state, actor, id, targetId) {
   const p = previewSummonControl(state, actor.id, id, targetId);
   return p.legal ? p : null;
 }
+

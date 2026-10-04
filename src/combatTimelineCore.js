@@ -266,11 +266,11 @@ function resolveEnemySingle(state, actor, action, targetId) {
 
   const tempCombatants = state.combatants.map(candidate => {
     if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };
-    if (candidate.side === 'ally' && candidate.id !== target.id) return { ...candidate, side: 'neutral' };
+
     return candidate;
   });
   const tempState = { ...state, combatants: tempCombatants, order: [actor.id, target.id], turnIndex: 0, winner: null };
-  const result = base.advanceEnemies(tempState);
+  const result = base.resolveSingleAction(tempState, actor.id, action.id, target.id);
   const combatants = mergeTempCombatants(state, result, { actionsActorId: actor.id }).map(a=>a.id===actor.id&&!actor.casting?startCooldown(a,action):a);
   return {
     ...result,

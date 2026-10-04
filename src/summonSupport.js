@@ -1,0 +1,19 @@
+import { formationBandOf, formationMovementBlocked } from './formation.js';
+export const conscious = a => !!a && a.hp > 0 && !a.incapacitated && !['sleep','freeze','stun'].some(id => Number(a.conditions?.[id]?.remaining || 0)>0);
+export const purifiable = a => ['burn','poison'].find(id => Number(a?.conditions?.[id]?.remaining||0)>0 && a.conditions[id].source!=='illusion' && Number(a.conditions[id].tier||1)<=2);
+export const isSummonSupport = action => ['summon-regeneration','summon-barrier','summon-purify','loyal-rush'].includes(action?.effect);
+export function supportPlan(actor,target,action,state=null) {
+ if(!conscious(actor)||!conscious(target)||actor.side!==target.side)return null;
+ const origin=formationBandOf(actor), destination=formationBandOf(target);
+ if(action.effect!=='loyal-rush')return origin===destination && (action.effect!=='summon-purify'||purifiable(target))?{band:origin}:null;
+ if(actor.id===target.id)return null;
+ const bands=['Front','Mid','Back'],i=bands.indexOf(origin),j=bands.indexOf(destination);
+ if(i!==j&&(formationMovementBlocked(actor)||Number(actor.formationShiftBandsThisTurn||0)>=2))return null;
+ const band=bands[i+Math.sign(j-i)];
+ if(i!==j&&(state?.formationBlockedBoundaries||[]).some(b=>b.blocked!==false&&b.side===actor.side&&((b.from===origin&&b.to===band)||(b.to===origin&&b.from===band))))return null;
+ return {band,moved:i!==j,protect:band===destination};
+}
+export function supportSummary(actor,target,action) {
+ const plan=supportPlan(actor,target,action);if(!plan)return null;
+ return action.effect==='summon-regeneration'?'Regeneration I · Heal 4 at end of next 2 target turns':action.effect==='summon-barrier'?'Barrier 18 · 2 target turns':action.effect==='summon-purify'?`Remove one ${purifiable(target)} (up to Tier II)`:`${formationBandOf(actor)} → ${plan.band} · ${plan.protect?'Protect one direct attack':'movement only; ally still out of reach'}`;
+}

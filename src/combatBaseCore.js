@@ -1,3 +1,5 @@
+import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summonSupport.js';
+import { routeSummonPacket, absorbSummonBarrier, riposteAction, spendReaction } from './summonGuard.js';
 import {joninAttribute} from './joninAttributes.js';
 import {isShurikenFan,fanChoices,validFanTargets} from './shurikenFan.js';
 import {disguiseContext,disguiseChoice,prepareDisguise,disguiseSummary,disguiseRedirect,consumeDisguise} from './transformation.js';
@@ -363,6 +365,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
   if(elementalTargetReason(target,sourceAction))return null;
+  if(isSummonSupport(sourceAction))return supportPlan(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:supportSummary(actor,target,sourceAction),interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='formation-shift-ally')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift 1 band toward ${sourceAction.shiftDirection} · no recovery`,interactionLabel:'Willing ally movement; normal movement blocks still apply.'}:null;
   if(sourceAction.effect==='cleanse-one')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Remove ${sourceAction.cure}`,interactionLabel:'Same-band Slug cleanse; does not heal.'}:null;
   if(sourceAction.effect==='mark-prey')return target.side!==actor.side?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Mark Prey · 2 target turns',interactionLabel:'Tracking tag only: no damage bonus, screening bypass, or extra hidden information.'}:null;
@@ -380,9 +383,10 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
   if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,healing:Math.min(poisonHealing(target,sourceAction.basePower),target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
-  const intendedTarget=target;target=disguiseRedirect(state.combatants,actor,target,sourceAction);
+  const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   const action = displayAction(actor, sourceAction);
-  const [minDamage, maxDamage] = previewDamageRange(state, actor, target, sourceAction);
+  const barrier=hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0;
+  const [minDamage,maxDamage]=previewDamageRange(state,actor,target,sourceAction).map(n=>Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));
   const chance = sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
@@ -393,7 +397,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     supportLabel:['heavy-sleeves','swaying-floor'].includes(sourceAction.id)?'No damage':sourceAction.id==='soot-wisp'?'0 damage':sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?'No damage':null,
     debuffChance: chance,
     debuffLabel: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
-    defenseLabel:(target!==intendedTarget?`Disguise redirects this attack to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
+    defenseLabel:(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
     interactionLabel:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
@@ -543,11 +547,13 @@ function cloneCombatants(state) {
   }));
 }
 
-function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false) {
+export function resolveSingleAction(state, actorId, actionId, targetId) { return resolveAction(state,actorId,actionId,targetId); }
+
+function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null) {
   const actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
 
-  let action = actionForActor(actor, requestedActionId);
+  let action = reactionAction || actionForActor(actor, requestedActionId);
   // Conditional turn retention belongs to the timeline resolver.
   if(action?.effect==='pivot')return state;
   if (!action || !canUse(actor, action)) {
@@ -563,6 +569,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (action.targetType !== 'self' && !target) return state;
   if(elementalTargetReason(target,action))return state;
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
 
@@ -585,7 +592,18 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(action.effect==='formation-shift-ally'){
+  if(isSummonSupport(action)){
+    const plan=supportPlan(nextActor,nextTarget,action,state);
+    if(action.effect==='summon-regeneration')Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','summon',{turns:2,tier:1,heal:4}));
+    if(action.effect==='summon-barrier')Object.assign(nextTarget,applyCondition(nextTarget,'barrier','summon',{turns:2,integrity:Math.max(18,Number(nextTarget.conditions?.barrier?.integrity||0)),damageOnly:true}));
+    if(action.effect==='summon-purify')Object.assign(nextTarget,cureCondition(nextTarget,purifiable(nextTarget)));
+    if(action.effect==='loyal-rush'){
+      nextActor.formationBand=plan.band;
+      if(plan.moved)nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+1;
+      if(plan.protect)Object.assign(nextTarget,applyCondition(nextTarget,'protect','loyal-rush',{turns:1,protectorId:nextActor.id,sameBand:true,damageOnly:true,interceptsControl:false,expireAtOwnTurnStart:true}));
+    }
+    logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: ${supportSummary(actor,target,action)}.`);
+  } else if(action.effect==='formation-shift-ally'){
     const bands=['Front','Mid','Back'],current=nextTarget.formationBand||'Front',index=bands.indexOf(current),delta=action.shiftDirection==='Front'?-1:1,destination=bands[index+delta];
     if(destination){nextTarget.formationBand=destination;logs.push(`${nextActor.name} uses ${action.label} to move ${nextTarget.name} ${current} → ${destination} with no Formation Shift recovery.`);}
   } else if(action.effect==='cleanse-one'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
@@ -609,6 +627,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
     for(const targetId of fanIds||[nextTarget.id]){
     nextTarget=nextCombatants.find(a=>a.id===targetId);
+    const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,action,logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
@@ -625,6 +644,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(diversion.diverted){logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
     } else if (!hit) {
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
+      const counter=riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
+      if(counter){
+        spendReaction(nextTarget,'roku-staff-riposte',2);logs.push(`${nextTarget.name} triggers Staff Riposte.`);
+        const reply=resolveAction({...state,combatants:nextCombatants,log:[],order:state.order},nextTarget.id,counter.id,nextActor.id,false,counter);
+        nextCombatants.splice(0,nextCombatants.length,...reply.combatants);logs.push(...reply.log);
+      }
     } else {
       const wasWet=hasCondition(nextTarget,'wet');
       let damage = attackValue(attackActor, action) * (0.88 + Math.random() * 0.24);
@@ -663,6 +688,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        nextTarget.guarding=false;nextTarget.guardSource=null;
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
+      damage=absorbSummonBarrier(nextTarget,damage,logs);
+      if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
@@ -737,6 +764,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     nextTarget.guarding = true;
     logs.push(`${nextTarget.name} disappears into cover; the next clean hit will be partially absorbed.`);
   } else if (item.effect === 'damage') {
+    const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,{...item,basePower:item.amount},logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,item);if(nextTarget!==intended)logs.push(`The disguise draws the item attack onto ${nextTarget.name}.`);
     const itemChance=(item.accuracy??100)-accuracyPenalty(nextActor,nextTarget,item);
     consumeDisguise(nextTarget,nextActor,item);
@@ -754,6 +782,8 @@ function resolveItem(state, actorId, itemId, targetId) {
        if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
        nextTarget.guarding=false;nextTarget.guardSource=null;
       }
+      damage=absorbSummonBarrier(nextTarget,damage,logs);
+      if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
       Object.assign(nextTarget,directHitConditions(nextTarget,{},damage));
@@ -826,3 +856,4 @@ export function playerUseItem(inputState, itemId, targetId) {
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
+
