@@ -1,0 +1,537 @@
+{
+  "scenario": "snare",
+  "reducedMotion": false,
+  "frames": [
+    {
+      "stage": "ready",
+      "busy": false,
+      "phases": [],
+      "commandsVisible": true,
+      "actors": [
+        {
+          "id": "road-scout-0",
+          "band": "Front band",
+          "chakra": 57,
+          "hp": 130,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-bruiser-1",
+          "band": "Front band",
+          "chakra": 53,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-trickster-2",
+          "band": "Front band",
+          "chakra": 71,
+          "hp": 133,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "player-jonin",
+          "band": "Front band",
+          "chakra": 129,
+          "hp": 235,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-0-457328215",
+          "band": "Front band",
+          "chakra": 92,
+          "hp": 148,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-1-578247721",
+          "band": "Front band",
+          "chakra": 82,
+          "hp": 147,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-2-916588002",
+          "band": "Front band",
+          "chakra": 93,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "summon-sum-002",
+          "band": "Mid band",
+          "chakra": 18,
+          "hp": 70,
+          "cue": "",
+          "damage": false
+        }
+      ],
+      "time": 23715.800000000003
+    },
+    {
+      "stage": "action",
+      "busy": true,
+      "phases": [
+        {
+          "phase": "windup",
+          "targetId": "road-scout-0"
+        }
+      ],
+      "commandsVisible": false,
+      "actors": [
+        {
+          "id": "road-scout-0",
+          "band": "Front band",
+          "chakra": 57,
+          "hp": 130,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-bruiser-1",
+          "band": "Front band",
+          "chakra": 53,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-trickster-2",
+          "band": "Front band",
+          "chakra": 71,
+          "hp": 133,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "player-jonin",
+          "band": "Front band",
+          "chakra": 129,
+          "hp": 235,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-0-457328215",
+          "band": "Front band",
+          "chakra": 92,
+          "hp": 148,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-1-578247721",
+          "band": "Front band",
+          "chakra": 82,
+          "hp": 147,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-2-916588002",
+          "band": "Front band",
+          "chakra": 93,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "summon-sum-002",
+          "band": "Mid band",
+          "chakra": 18,
+          "hp": 70,
+          "cue": "",
+          "damage": false
+        }
+      ],
+      "time": 25278.100000000006
+    },
+    {
+      "stage": "action",
+      "busy": true,
+      "phases": [
+        {
+          "phase": "release",
+          "targetId": "road-scout-0"
+        }
+      ],
+      "commandsVisible": false,
+      "actors": [
+        {
+          "id": "road-scout-0",
+          "band": "Front band",
+          "chakra": 57,
+          "hp": 130,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-bruiser-1",
+          "band": "Front band",
+          "chakra": 53,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-trickster-2",
+          "band": "Front band",
+          "chakra": 71,
+          "hp": 133,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "player-jonin",
+          "band": "Front band",
+          "chakra": 129,
+          "hp": 235,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-0-457328215",
+          "band": "Front band",
+          "chakra": 92,
+          "hp": 148,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-1-578247721",
+          "band": "Front band",
+          "chakra": 82,
+          "hp": 147,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-2-916588002",
+          "band": "Front band",
+          "chakra": 93,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "summon-sum-002",
+          "band": "Mid band",
+          "chakra": 18,
+          "hp": 70,
+          "cue": "",
+          "damage": false
+        }
+      ],
+      "time": 25387.800000000003
+    },
+    {
+      "stage": "action",
+      "busy": true,
+      "phases": [
+        {
+          "phase": "impact",
+          "targetId": "road-scout-0"
+        }
+      ],
+      "commandsVisible": false,
+      "actors": [
+        {
+          "id": "road-scout-0",
+          "band": "Front band",
+          "chakra": 57,
+          "hp": 130,
+          "cue": "BOUND · MOVEMENT ONLY",
+          "damage": false
+        },
+        {
+          "id": "road-bruiser-1",
+          "band": "Front band",
+          "chakra": 53,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-trickster-2",
+          "band": "Front band",
+          "chakra": 71,
+          "hp": 133,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "player-jonin",
+          "band": "Front band",
+          "chakra": 129,
+          "hp": 235,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-0-457328215",
+          "band": "Front band",
+          "chakra": 92,
+          "hp": 148,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-1-578247721",
+          "band": "Front band",
+          "chakra": 82,
+          "hp": 147,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-2-916588002",
+          "band": "Front band",
+          "chakra": 93,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "summon-sum-002",
+          "band": "Mid band",
+          "chakra": 14,
+          "hp": 70,
+          "cue": "",
+          "damage": false
+        }
+      ],
+      "time": 25613.5
+    },
+    {
+      "stage": "action",
+      "busy": true,
+      "phases": [
+        {
+          "phase": "recover",
+          "targetId": "road-scout-0"
+        }
+      ],
+      "commandsVisible": false,
+      "actors": [
+        {
+          "id": "road-scout-0",
+          "band": "Front band",
+          "chakra": 57,
+          "hp": 130,
+          "cue": "BOUND · MOVEMENT ONLY",
+          "damage": false
+        },
+        {
+          "id": "road-bruiser-1",
+          "band": "Front band",
+          "chakra": 53,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-trickster-2",
+          "band": "Front band",
+          "chakra": 71,
+          "hp": 133,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "player-jonin",
+          "band": "Front band",
+          "chakra": 129,
+          "hp": 235,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-0-457328215",
+          "band": "Front band",
+          "chakra": 92,
+          "hp": 148,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-1-578247721",
+          "band": "Front band",
+          "chakra": 82,
+          "hp": 147,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-2-916588002",
+          "band": "Front band",
+          "chakra": 93,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "summon-sum-002",
+          "band": "Mid band",
+          "chakra": 14,
+          "hp": 70,
+          "cue": "",
+          "damage": false
+        }
+      ],
+      "time": 25976.5
+    },
+    {
+      "stage": "handoff",
+      "busy": false,
+      "phases": [],
+      "commandsVisible": true,
+      "actors": [
+        {
+          "id": "road-scout-0",
+          "band": "Front band",
+          "chakra": 57,
+          "hp": 130,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-bruiser-1",
+          "band": "Front band",
+          "chakra": 53,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-trickster-2",
+          "band": "Front band",
+          "chakra": 71,
+          "hp": 133,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "player-jonin",
+          "band": "Front band",
+          "chakra": 129,
+          "hp": 235,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-0-457328215",
+          "band": "Front band",
+          "chakra": 92,
+          "hp": 148,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-1-578247721",
+          "band": "Front band",
+          "chakra": 82,
+          "hp": 147,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-2-916588002",
+          "band": "Front band",
+          "chakra": 93,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "summon-sum-002",
+          "band": "Mid band",
+          "chakra": 14,
+          "hp": 70,
+          "cue": "",
+          "damage": false
+        }
+      ],
+      "time": 26088.800000000003
+    },
+    {
+      "stage": "ready",
+      "busy": false,
+      "phases": [],
+      "commandsVisible": true,
+      "actors": [
+        {
+          "id": "road-scout-0",
+          "band": "Front band",
+          "chakra": 57,
+          "hp": 130,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-bruiser-1",
+          "band": "Front band",
+          "chakra": 53,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "road-trickster-2",
+          "band": "Front band",
+          "chakra": 71,
+          "hp": 133,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "player-jonin",
+          "band": "Front band",
+          "chakra": 129,
+          "hp": 235,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-0-457328215",
+          "band": "Front band",
+          "chakra": 92,
+          "hp": 148,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-1-578247721",
+          "band": "Front band",
+          "chakra": 82,
+          "hp": 147,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "genin-2-916588002",
+          "band": "Front band",
+          "chakra": 93,
+          "hp": 152,
+          "cue": "",
+          "damage": false
+        },
+        {
+          "id": "summon-sum-002",
+          "band": "Mid band",
+          "chakra": 14,
+          "hp": 70,
+          "cue": "",
+          "damage": false
+        }
+      ],
+      "time": 26344.199999999997
+    }
+  ]
+}

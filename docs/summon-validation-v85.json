@@ -1,0 +1,471 @@
+{
+  "version": 85,
+  "source": "d18623b43bd520db3e75ca403c181242bb7cc286",
+  "date": "2026-10-04",
+  "status": "PASS_NORMAL_SPEED_STATE_AND_FEEDBACK",
+  "gameplaySource": "c4a8b540b6da16ee876de02d2e8b9b2433d1e1a6",
+  "gameplayAndArtworkUnchanged": true,
+  "presentationAnimationTestsRerun": 34,
+  "runtime187Evidence": "v84 Actions37180630223; retained, not rerun by this harness-only batch",
+  "run": 37209682771,
+  "jobs": [
+    {
+      "id": 111458130659,
+      "name": "presentation (gamae-utility)",
+      "conclusion": "success"
+    },
+    {
+      "id": 111458130815,
+      "name": "presentation (gamae-control)",
+      "conclusion": "success"
+    },
+    {
+      "id": 111458130824,
+      "name": "presentation (seki)",
+      "conclusion": "success"
+    }
+  ],
+  "browser": {
+    "scenarios": 14,
+    "confirmationsAndReloads": 13,
+    "previewDetailsViewportChecks": 19,
+    "invalidBlocked": 1,
+    "errors": 0,
+    "reducedMotion": false,
+    "confirmationViewport": [
+      1440,
+      1000
+    ],
+    "previewViewports": [
+      [
+        1440,
+        1000
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "results": [
+      {
+        "passed": true,
+        "group": "gamae-utility",
+        "source": "d18623b43bd520db3e75ca403c181242bb7cc286",
+        "checks": [
+          {
+            "scenario": "rescue",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "rescue",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "lash",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "lash",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "pull-shift",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-shift",
+            "width": 768,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-shift",
+            "width": 390,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-shift",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "pull-delay",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-delay",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "group": "gamae-control",
+        "source": "d18623b43bd520db3e75ca403c181242bb7cc286",
+        "checks": [
+          {
+            "scenario": "snare",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "snare",
+            "width": 768,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "snare",
+            "width": 390,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "snare",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "resisted",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "resisted",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "clone",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "clone",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "stronger-bind",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "stronger-bind",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "group": "seki",
+        "source": "d18623b43bd520db3e75ca403c181242bb7cc286",
+        "checks": [
+          {
+            "scenario": "fang",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "fang",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "advance-strike",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "advance-strike",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 11
+          },
+          {
+            "scenario": "advance-only",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "advance-only",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 6
+          },
+          {
+            "scenario": "coil",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "coil",
+            "width": 768,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "coil",
+            "width": 390,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "coil",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "protect",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "protect",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "screened",
+            "invalidBlocked": true
+          }
+        ],
+        "errors": []
+      }
+    ]
+  },
+  "motionTraces": 13,
+  "manuallyInspectedSettledScreenshots": 3,
+  "completeAuthoredCreatureMotionApproval": false,
+  "artworkAndBuildGate": "passed; all three jobs",
+  "priorAttempts": [
+    {
+      "run": 37209364870,
+      "result": "Failed LFS classification of v84 evidence JPEGs; repaired narrow review directory attributes, not artwork rules."
+    },
+    {
+      "run": 37209456648,
+      "result": "Remote cue visibility race; replaced with in-page observed frames."
+    }
+  ],
+  "priorBroader": {
+    "run": 37180630212,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "jonin_creator",
+        "id": 111372354799,
+        "conclusion": "success"
+      },
+      {
+        "name": "combat_regression",
+        "id": 111372354888,
+        "conclusion": "success"
+      },
+      {
+        "name": "review",
+        "id": 111372354896,
+        "conclusion": "success"
+      },
+      {
+        "name": "overlook_hub",
+        "id": 111372354898,
+        "conclusion": "success"
+      },
+      {
+        "name": "summon_balance_foundation",
+        "id": 111372354903,
+        "conclusion": "success"
+      },
+      {
+        "name": "field_supplies",
+        "id": 111372354941,
+        "conclusion": "success"
+      },
+      {
+        "name": "summon_balance_baseline",
+        "id": 111372373347,
+        "conclusion": "success"
+      },
+      {
+        "name": "summon_balance_maro",
+        "id": 111372877817,
+        "conclusion": "skipped"
+      },
+      {
+        "name": "summon_balance_mitsu",
+        "id": 111372877839,
+        "conclusion": "skipped"
+      },
+      {
+        "name": "summon_balance_nagi",
+        "id": 111372878116,
+        "conclusion": "skipped"
+      },
+      {
+        "name": "summon_balance_kobu",
+        "id": 111372878119,
+        "conclusion": "skipped"
+      },
+      {
+        "name": "summon_balance_mito",
+        "id": 111372878155,
+        "conclusion": "skipped"
+      },
+      {
+        "name": "summon_balance",
+        "id": 111372878256,
+        "conclusion": "skipped"
+      }
+    ]
+  },
+  "currentBroader": {
+    "id": 37209682734,
+    "status": "in_progress",
+    "conclusion": null
+  },
+  "planning": {
+    "spreadsheet": "1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0",
+    "ranges": [
+      "Battle Simulations!A170:N170",
+      "Summoning Rebuild!A696:F698"
+    ],
+    "valuesAndFormattingReadbackVerified": true,
+    "googleRenderedScreenshot": false
+  },
+  "remaining": [
+    "Dedicated creature sprites and tongue/coil motion",
+    "Complete authored visual sign-off",
+    "Hold Position retained without Chakra recovery",
+    "Yura/Roku/Rinbo and named tactical AI",
+    "SUM-SIM-001 BLOCKED"
+  ],
+  "pr": {
+    "number": 38,
+    "draft": true,
+    "merged": false
+  }
+}

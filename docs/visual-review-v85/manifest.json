@@ -1,0 +1,29 @@
+{
+  "screenshots": [
+    {
+      "path": "gamae-control/snare-outcome.jpg",
+      "source": "d18623b43bd520db3e75ca403c181242bb7cc286",
+      "run": 37209682771,
+      "sha256": "0e056014b9d10877e32419bf0a233bc9f3fb8c74f7d37713a473cc99400ab8d2",
+      "manuallyInspected": true,
+      "capture": "Settled outcome, not a motion recording"
+    },
+    {
+      "path": "gamae-utility/pull-delay-outcome.jpg",
+      "source": "d18623b43bd520db3e75ca403c181242bb7cc286",
+      "run": 37209682771,
+      "sha256": "78385c50c87b46a6b8cde8b1fd4168d23c2313a50be047cde5e5435bb53f27aa",
+      "manuallyInspected": true,
+      "capture": "Settled outcome, not a motion recording"
+    },
+    {
+      "path": "seki/protect-outcome.jpg",
+      "source": "d18623b43bd520db3e75ca403c181242bb7cc286",
+      "run": 37209682771,
+      "sha256": "2b660801ebd45c5cf04ac01b9b14bcf37f22e3dffed78c343d30e4356ad792fe",
+      "manuallyInspected": true,
+      "capture": "Settled outcome, not a motion recording"
+    }
+  ],
+  "motionEvidence": "Thirteen *-motion.json files contain in-page DOM observations including actual phase/target/state, with reduced motion disabled."
+}
