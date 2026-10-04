@@ -445,7 +445,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   const quantity = state.inventory?.[itemId] || 0;
   if (!itemTargetValid(actor, target, item) || quantity <= 0) return null;
 
-  const intendedTarget=target;if(item.effect==='damage')target=disguiseRedirect(state.combatants,actor,target,item);
+  const intendedTarget=target;let routing=null;if(item.effect==='damage'){const copies=structuredClone(state.combatants);routing=routeSummonPacket(copies,actor,copies.find(a=>a.id===target.id),{...item,basePower:item.amount});target=disguiseRedirect(copies,actor,routing.target,item);}
   let amount = item.amount || 0;
   let effectLabel = item.description;
   if (item.effect === 'heal') {
@@ -460,10 +460,12 @@ export function getItemPreview(state, actorId, itemId, targetId) {
     effectLabel = 'Reduce the next incoming clean hit.';
   } else if (item.effect === 'damage') {
     amount=Math.max(1,Math.round(guardDamage(target,item,item.amount)));
+    amount=Math.max(0,amount-(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0));
+    if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*.85);
     effectLabel = `${amount} explosive damage on a real hit after prepared defense. ${academyDefenseSummary(target)}`;
   }
 
-  if(target!==intendedTarget)effectLabel+=` Disguise redirects this attack to ${target.name}.`;
+  if(target.id!==intendedTarget.id)effectLabel+=` Protection or disguise redirects this attack to ${target.name}.`;
   return { actor, target, item, quantity, amount, hitChance: (item.accuracy ?? 100)-(item.effect==='damage'?accuracyPenalty(actor,target,item):0), effectLabel };
 }
 
