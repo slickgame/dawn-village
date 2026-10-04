@@ -1,25 +1,29 @@
-# Dawn Village — continue after v89 tactical choices
+# Dawn Village — continue after v90 Gamae/Seki tactics
 
-Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 stays draft and unmerged. Read remote head and preserve the full tree; no merge authorized.
+Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 remains draft and unmerged. Read latest remote head and preserve the complete tree. No merge authorized.
 
 ## Latest batch
 
-The user said “ready. continue.” after v88's proposed named tactical AI. v89 implements deterministic player-confirmed main-action selection for Yura/Roku/Rinbo. Policy source `d92d534c8de654473c866c85d1bebd565d5acacd`; fixture correction `4a6f91bac62639319fc984e27d76454c6a4ab446`; final presentation source `5fad20eb187d71bffeddf00abb474b8bc1d9d1e1`; browser sprite-wait correction `39dbaab7afe6a7cb71ae0e9b569c4529d8956350`. Read `docs/summon-tactics-v89.md` and `docs/summon-validation-v89.json` for the exact policy, scope and verification.
+After v89, the user said “ready. continue.” to extending Tactical choice to Gamae and Seki. Source `f14c2c7e2ea55033a82a8771fbbed6ff53a521fa`. Read `docs/summon-tactics-v90.md` and `docs/summon-validation-v90.json` for exact decision policy and evidence.
 
-**Tactical choice** fills the command inspector and recipient; **Confirm Action** still commits through the existing resolver. Repeated selection does not spend resources or advance the timeline. Manual choices remain available. No autonomous battle loop, automatic summon call/dismiss, enemy summon spawn, or changed reaction toggles were introduced. Explicitly describe this as player-confirmed tactical selection rather than unattended AI.
+Gamae considers a useful vulnerable-ally Rescue first, then real Pull repositioning, movement-only Bind where the recipient needs to advance, a casting-target Delay fallback with no interruption claim, and free Lash. Seki considers Coil against a movable recipient (favoring Poison), advancement with explicit included-strike/movement-only wording, and Fang without wasting control on an already-bound recipient. Actual redirected recipient, available actions, delivery and overall application chance come from existing production previews.
 
-Yura prioritizes eligible cleanse, useful Regen, then preventative Barrier; avoids refreshing active support. Rinbo protects reachable vulnerable allies and can approach a critically injured ally with explicit movement-only wording; prefers legal Marked Prey for Bite. Roku uses stationary Reach where possible and preserves enabled same-band Intercept coverage when an attack would otherwise move him. Current legal available opponent attacks inform possible threat; the policy does not predict the next enemy choice or guarantee protection triggers before expiry.
+Tactical choice remains player-confirmed. It selects a command/target without spending resources or changing state; Confirm Action resolves normally. No autonomous allied-turn loop, automatic call/dismiss, new persisted setting, balance retuning or artwork changes. Preserve v89 Yura/Roku/Rinbo policies and player-owned reaction toggles. Calls remain three signs; creature commands zero signs; Hold restores no Chakra.
 
-The 65%/35% HP cutoffs are documented decision heuristics, not balance-rule changes. Preserve all locked kits, resources, costs, cooldowns, formation and damage formulas. Three-sign calls and zero-sign creature commands remain. Hold grants no Chakra. Reaction preferences remain player-owned and paid only by actual triggers.
+317 targeted local tests pass, including 15 new v90 policy/resolver cases. Exact CI/browser outcomes are in validation JSON. Full production builds use CI with original LFS assets; local original art is incomplete. Preserve all legacy failure/blocked records rather than claiming a fully green universal suite.
 
-## Prior work / constraints
+## Prior work and limits
 
-v88 added draft transparent Yura/Roku/Rinbo idle art and support/reaction feedback. Art is one pose per creature, still pending final design approval. See `docs/summon-art-v88.md`, asset/prompt JSON and style lock. Preserve approved original human/Gamae/Seki art. v87 catalogue extracts and support docs remain the numerical source; do not infer mechanics from art or names.
+v88 added draft single-pose transparent trio sprites and support/reaction feedback. No final art approval inferred. Approved human/Gamae/Seki art and style lock are unchanged. v87 support docs and catalogue extracts remain the numerical source. Original kits, costs, cooldowns, damage, progression, supplies, saves and archives are preserved.
 
-302 local targeted tests pass, including 13 new v89 policy/resolver tests. Production build uses CI with complete LFS assets; local original assets are incomplete. Exact browser outcome is in validation JSON. SUM-SIM-001 remains BLOCKED by canonical/reference/production mismatch; no cross-contract balance PASS or retuning. Legacy pending-cast projection failure reproduces on unchanged v86 and remains separate. Mission traversal traits are metadata, without fabricated check call sites.
+SUM-SIM-001 remains BLOCKED by canonical/reference-versus-production mismatch. These player-confirmed policies do not unblock autonomous summon AI replay. No cross-contract balance PASS. Legacy pending-cast projection failure reproduces on unchanged v86 and remains separate. Mission traversal traits remain metadata without invented check call sites.
 
-## Next
+## Immediate next — validation blocked
 
-Extend the same player-confirmed tactical selector to Gamae and Seki as a compatible batch: use their locked rescue/pull/bind/poison/advance kits and existing legal preview, avoiding repeated control on already-disabled targets. Test shared cooldowns, actual formation, delivery defenses and one payment/turn. Full autonomous combat is a separate feature requiring clear player opt-in behavior.
+v90 implementation and 317 local tests are complete, but production/browser review is NOT complete. GitHub Actions run 37220800948 failed all six jobs with zero steps; no checkout/build/browser ran. Logs return 404 BlobNotFound and connector cannot read check-run annotations. Do not guess the exact startup cause (billing/runner/account status unverified). Local build also stops on missing original LFS artwork. Resolve startup and rerun `.github/workflows/summon-tactics-v90.yml`; inspect all six actual-game scenarios and captures before declaring v90 validated. Do not fabricate screenshots or use substitute art as production evidence.
 
-Archived prior handoff exactly as `docs/START_NEXT_CHAT-through-v88.md`. Save the v89 changed-files/evidence package to Dawn Village - Game Planning. Preserve all prior archives and workbook rules.
+## After validation
+
+Extend player-confirmed tactical choices to the five modest starting summons (Mito, Nagi, Mitsu, Kobu, Maro) as a compatible batch after reading their current locked kits and actual production commands. Reuse legal previews, conserve resources on redundant support/marks, and preserve one payment/turn. Autonomous combat and mission trait call sites remain distinct features.
+
+The prior handoff is archived exactly as `docs/START_NEXT_CHAT-through-v89.md`. Save the v90 changed-files/review package in Dawn Village - Game Planning. Keep all earlier archives and workbook rules.
