@@ -16,6 +16,7 @@ jobs:
         group: [gamae-utility, gamae-control, seki]
     env:
       SUMMON_REVIEW_GROUP: ${{ matrix.group }}
+      SUMMON_REVIEW_MOTION: no-preference
     steps:
       - uses: actions/checkout@v4
         with:
