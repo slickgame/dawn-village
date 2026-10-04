@@ -1,0 +1,423 @@
+{
+  "spreadsheetId": "1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0",
+  "sheet": "Summoning Rebuild",
+  "readDate": "2026-10-04",
+  "rows": [
+    {
+      "row": 245,
+      "values": [
+        "YURA — MENDING SLUG — LOCKED"
+      ]
+    },
+    {
+      "row": 246,
+      "values": [
+        "Field",
+        "Working Value",
+        "Purpose",
+        "Status",
+        "Notes"
+      ]
+    },
+    {
+      "row": 247,
+      "values": [
+        "Technique",
+        "Summoning: Yura",
+        "Calls the C-rank Mending Slug, the first regeneration/protection specialist in the Slug contract.",
+        "LOCKED",
+        "Slug contract only; separate named summon rather than a Mitsu upgrade."
+      ]
+    },
+    {
+      "row": 248,
+      "values": [
+        "Rank / creator cost",
+        "C-rank / 2 TP",
+        "Matches the normal creator curve while adding sustained protection instead of burst healing.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 249,
+      "values": [
+        "Call cost / cast",
+        "10 Chakra / 3 hand signs / Standard Wind-Up",
+        "Higher call cost reflects a sturdier Medium support unit with persistent effects.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 250,
+      "values": [
+        "Size / tempo",
+        "Medium / ×0.70 summon tempo",
+        "Yura acts more slowly than Mitsu and relies on effects that continue between her turns.",
+        "LOCKED",
+        "Final gauge = normal calculation from Yura's low-to-moderate Agility ×0.70."
+      ]
+    },
+    {
+      "row": 251,
+      "values": [
+        "HP",
+        "78",
+        "Sturdy enough to remain on the field as a support anchor without approaching frontline-summon durability.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 252,
+      "values": [
+        "Chakra",
+        "24",
+        "Supports repeated regeneration, barrier, and cleanse actions.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 253,
+      "values": [
+        "Combat identity",
+        "Regeneration + protection + stronger cleanse",
+        "Yura prevents attrition from snowballing instead of competing with burst Medical healing.",
+        "LOCKED",
+        "High Control/Chakra, good Resolve, low Strength/Agility; exact raw attributes later."
+      ]
+    },
+    {
+      "row": 254,
+      "values": [
+        "Regenerative Coat",
+        "4 Chakra; one ally in Yura's current formation band; apply Regeneration Tier I for 2 target turns; cooldown 1 Yura turn.",
+        "Creates sustained healing that continues while Yura spends later turns protecting or cleansing.",
+        "LOCKED",
+        "Regeneration Tier I = base Heal 4 at end of each of the target's next 2 turns. Same-band requirement applies only at cast time; the status continues if the ally later shifts bands."
+      ]
+    },
+    {
+      "row": 255,
+      "values": [
+        "Protective Mucus",
+        "4 Chakra; one ally in Yura's current formation band; create 18 Barrier integrity until broken or 2 target turns; cooldown 2 Yura turns.",
+        "Adds preventative support without becoming a universal team barrier.",
+        "LOCKED",
+        "Single-target barrier. Ordinary barrier stacking rules apply; reapplication should not create infinite layered barriers."
+      ]
+    },
+    {
+      "row": 256,
+      "values": [
+        "Purifying Film",
+        "4 Chakra; one ally in Yura's current formation band; remove one eligible Burn or Poison effect up to Tier II; cooldown 2 Yura turns.",
+        "Upgrades Mitsu's cleanse while staying narrow to the Slug family's anti-attrition role.",
+        "LOCKED",
+        "Does not remove Bind, Paralysis, Sleep, Freeze, Chakra Seal, or unrelated debuffs. One eligible effect removed per use."
+      ]
+    },
+    {
+      "row": 257,
+      "values": [
+        "Mucus Flick",
+        "0 Chakra; Ranged single enemy; Power 3 / Accuracy 82.",
+        "Negligible fallback offense.",
+        "LOCKED",
+        "No status rider."
+      ]
+    },
+    {
+      "row": 258,
+      "values": [
+        "Innate — Adhesive Body",
+        "Yura gains +20 resistance points against ordinary hostile Push/Pull/forced formation shifts.",
+        "Makes the Medium Slug difficult to dislodge while supporting a band.",
+        "LOCKED",
+        "Not full Anchored immunity; voluntary shifts remain normal."
+      ]
+    },
+    {
+      "row": 259,
+      "values": [
+        "Innate — Clinging Crawl",
+        "Ignores ordinary minor penalties from slick surfaces, mud, low obstacles, and climbable walls/vertical surfaces where a Medium slug can physically adhere.",
+        "Preserves the Slug traversal identity at a larger size.",
+        "LOCKED",
+        "Does not bypass barriers, impassable terrain, or tiny passages too small for Yura."
+      ]
+    },
+    {
+      "row": 260,
+      "values": [
+        "Role distinction",
+        "Mitsu = cheap direct heal/basic cleanse; Yura = ongoing Regeneration + single-target Barrier + Tier II Burn/Poison cleanse.",
+        "Keeps both Slugs useful and leaves burst/emergency healing to Medical Ninjutsu.",
+        "LOCKED",
+        "Yura has no stabilization and no party-wide healing."
+      ]
+    },
+    {
+      "row": 340,
+      "values": [
+        "ROKU — GUARDSTAFF MONKEY — LOCKED"
+      ]
+    },
+    {
+      "row": 341,
+      "values": [
+        "Field",
+        "Working Value",
+        "Purpose",
+        "Status",
+        "Notes"
+      ]
+    },
+    {
+      "row": 342,
+      "values": [
+        "Technique",
+        "Summoning: Roku",
+        "Calls the C-rank Guardstaff Monkey, the first counter/intercept specialist in the Monkey contract.",
+        "LOCKED",
+        "Monkey contract only; separate named summon rather than a Kobu upgrade."
+      ]
+    },
+    {
+      "row": 343,
+      "values": [
+        "Rank / creator cost",
+        "C-rank / 2 TP",
+        "Matches the creator curve while introducing reactive ally protection and counterplay.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 344,
+      "values": [
+        "Call cost / cast",
+        "10 Chakra / 3 hand signs / Standard Wind-Up",
+        "Higher cost reflects a sturdier Medium weapon partner with reaction tools.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 345,
+      "values": [
+        "Size / tempo",
+        "Medium / ×0.70 summon tempo",
+        "Roku is less nimble than Kobu but sturdier and more reliable in defensive positioning.",
+        "LOCKED",
+        "Final gauge = normal calculation from Roku's authored Agility ×0.70."
+      ]
+    },
+    {
+      "row": 346,
+      "values": [
+        "HP",
+        "76",
+        "Enough durability to intercept a meaningful hit without becoming a dedicated tank summon.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 347,
+      "values": [
+        "Chakra",
+        "16",
+        "Supports a limited number of intercept/counter reactions while keeping the kit mostly physical.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 348,
+      "values": [
+        "Combat identity",
+        "Same-band interception + miss-triggered counter",
+        "Roku protects one nearby ally from Contact pressure and punishes attackers that fail to connect.",
+        "LOCKED",
+        "Good Strength/Agility/Perception and weapon proficiency; moderate Vitality; exact raw attributes later."
+      ]
+    },
+    {
+      "row": 349,
+      "values": [
+        "Staff Thrust",
+        "0 Chakra; Reach; Power 10 / Accuracy 86. Usable from Front or Mid against the opposing frontmost occupied band; no rider.",
+        "Gives Roku a dependable weapon action without copying Kobu's coordination setup.",
+        "LOCKED",
+        "From Mid, Reach avoids Contact auto-advance. From Back, normal movement is required."
+      ]
+    },
+    {
+      "row": 350,
+      "values": [
+        "Guardstaff Intercept",
+        "3 Chakra; Reaction; cooldown 2 Roku turns. When another conscious ally in Roku's current formation band is targeted by one eligible direct Contact attack, Roku may redirect that attack packet to himself before hit resolution.",
+        "Introduces Monkey interception using the existing Protect routing model.",
+        "LOCKED",
+        "Resolve target redirection before Roku's own Barrier/Defense/Guard. Does not intercept AoE/zone attacks, non-Contact attacks, attacks that explicitly bypass Protect/interception, or while Roku is Incapacitated/Stunned/Asleep. One redirect per triggering attack packet."
+      ]
+    },
+    {
+      "row": 351,
+      "values": [
+        "Staff Riposte",
+        "2 Chakra; Reaction; cooldown 2 Roku turns. When an eligible direct Contact attack targeting Roku misses, immediately make a Reach counterattack against the attacker at Power 8 / Accuracy 88 if the attacker remains a legal target.",
+        "Introduces Monkey counterattacks with a narrow, readable trigger.",
+        "LOCKED",
+        "Uses the existing Counterattack rule: the counter cannot trigger another Counterattack or recurse. A miss after Guardstaff Intercept may trigger Staff Riposte. No counter occurs if the attacker is no longer legally targetable."
+      ]
+    },
+    {
+      "row": 352,
+      "values": [
+        "Innate — Nimble Climber",
+        "Ignores ordinary minor movement penalties from climbable trees, walls, branches, low obstacles, and similar routes a Medium monkey can physically traverse.",
+        "Preserves Monkey terrain identity.",
+        "LOCKED",
+        "Does not reduce normal Formation Shift recovery or bypass barriers/impassable terrain."
+      ]
+    },
+    {
+      "row": 353,
+      "values": [
+        "Role distinction",
+        "Kobu = Reach + ally accuracy setup; Roku = Reach + defensive interception + reactive counter.",
+        "Keeps the C-rank upgrade focused on reactions rather than simply bigger staff damage.",
+        "LOCKED",
+        "Roku has no hard control, healing, or elemental attack."
+      ]
+    },
+    {
+      "row": 424,
+      "values": [
+        "RINBO — GUARD DOG — LOCKED"
+      ]
+    },
+    {
+      "row": 425,
+      "values": [
+        "Field",
+        "Working Value",
+        "Purpose",
+        "Status",
+        "Notes"
+      ]
+    },
+    {
+      "row": 426,
+      "values": [
+        "Technique",
+        "Summoning: Rinbo",
+        "Calls the C-rank Guard Dog, the first proactive ally-protection specialist in the Dog contract.",
+        "LOCKED",
+        "Dog contract only; separate named summon rather than a Maro upgrade."
+      ]
+    },
+    {
+      "row": 427,
+      "values": [
+        "Rank / creator cost",
+        "C-rank / 2 TP",
+        "Matches the creator curve while adding loyal protection without copying Roku's reactive Contact intercept niche.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 428,
+      "values": [
+        "Call cost / cast",
+        "10 Chakra / 3 hand signs / Standard Wind-Up",
+        "Higher cost reflects a sturdier Medium protector with movement-assisted guarding.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 429,
+      "values": [
+        "Size / tempo",
+        "Medium / ×0.70 summon tempo",
+        "Rinbo is sturdier and more deliberate than Maro while still mobile enough to reposition toward allies.",
+        "LOCKED",
+        "Final gauge = normal calculation from Rinbo's authored Agility ×0.70."
+      ]
+    },
+    {
+      "row": 430,
+      "values": [
+        "HP",
+        "82",
+        "Enough durability to absorb one meaningful redirected attack without becoming a dedicated tank summon.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 431,
+      "values": [
+        "Chakra",
+        "18",
+        "Supports repeated proactive protection while keeping the kit mostly physical.",
+        "LOCKED"
+      ]
+    },
+    {
+      "row": 432,
+      "values": [
+        "Combat identity",
+        "Proactive bodyguard + Mark Prey-aware mitigation",
+        "Rinbo moves toward an ally, establishes Protect in advance, and withstands redirected attacks better when they come from Marked Prey.",
+        "LOCKED",
+        "Good Vitality/Agility/Perception, moderate Strength, low Control; exact raw attributes later."
+      ]
+    },
+    {
+      "row": 433,
+      "values": [
+        "Watchdog Bite",
+        "0 Chakra; Contact / Front; Power 10 / Accuracy 86. If the legal target is Marked Prey, gain +10 Accuracy; no other rider.",
+        "Keeps Rinbo connected to Dog pursuit without adding extra control or damage scaling.",
+        "LOCKED",
+        "Still obeys ordinary Contact screening and attacks the opposing frontmost occupied band."
+      ]
+    },
+    {
+      "row": 434,
+      "values": [
+        "Loyal Rush",
+        "3 Chakra; choose one conscious ally in any allied formation band; Rinbo may shift 1 band toward that ally with 0 Formation Shift recovery. If Rinbo ends in the ally's band, that ally gains Protect until one eligible direct attack packet is redirected or until the ally begins their next main action; cooldown 2 Rinbo turns.",
+        "Makes Dog protection proactive and movement-linked rather than another on-demand reaction.",
+        "LOCKED",
+        "If Rinbo is already in the ally's band, no shift is needed and Protect may still be applied. Normal movement blocks apply. Protect uses STATE-PROTECT routing before Rinbo's mitigation. AoE/zone attacks and attacks that explicitly bypass Protect are ineligible."
+      ]
+    },
+    {
+      "row": 435,
+      "values": [
+        "Marked Guard",
+        "When Loyal Rush redirects an eligible direct attack from an attacker currently under Mark Prey, Rinbo takes 15% less final HP damage from that redirected packet.",
+        "Makes Mark Prey matter defensively instead of only improving pursuit.",
+        "LOCKED",
+        "Applies only to the redirected packet from the Marked Prey attacker. It does not create a persistent Damage Taken Down buff and does not reduce unrelated hits."
+      ]
+    },
+    {
+      "row": 436,
+      "values": [
+        "Innate — Keen Nose",
+        "Rinbo gains +10 on authored mission checks involving scent trails, following a recently passed target, or similar tracking work.",
+        "Preserves Dog's non-combat tracking identity.",
+        "LOCKED",
+        "Does not replace Sensory Arts or reveal chakra/stat information."
+      ]
+    },
+    {
+      "row": 437,
+      "values": [
+        "Role distinction",
+        "Maro = mark/trail/pursuit; Rinbo = proactive ally protection that becomes tougher specifically against Marked Prey.",
+        "Keeps C rank focused on loyalty/protection rather than simply stronger tracking or a Roku-style counter package.",
+        "LOCKED",
+        "Rinbo has no counterattack, healing, barrier, hard control, or Front-screen bypass."
+      ]
+    }
+  ]
+}

@@ -1,23 +1,25 @@
-# Dawn Village — continue from v86 Gamae / Seki sprites and effects
+# Dawn Village — continue after v87 support summon mechanics
 
-Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 draft/unmerged. Read the latest remote head and preserve the full tree and concurrent work. No merge authorized.
+Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 draft/unmerged. Read the latest remote head and preserve the complete tree. No merge authorized.
 
 ## Completed
-The user continued after the explicit next step of Gamae/Seki sprites and tongue/coil animations, authorizing this new draft art/integration. The prior handoff's “no new artwork authorized” described the earlier state and does not block this batch. This does not claim final design approval.
 
-Source `63c67cbc1d08f51c3256704c151427d2dc7ae6e8` adds two original transparent idle sprites, active portraits, summon-specific preload/fallback, measured-mouth tongue effects and actual-recipient Bind coils. Failed/resisted/Clone-diverted controls never show a successful binding wrap. Reduced-motion mode suppresses moving effects. Existing art and gameplay rules remain unchanged.
+The user said “ready. continue.” following the agreed Yura/Roku/Rinbo mechanics batch. Source commit `1582c45f60305c58378496af89dbfe36049298fb` implements their locked main commands and optional Roku reactions. Read `docs/summon-support-v87.md`, `docs/summon-source-v87.json`, and `docs/summon-validation-v87.json` before continuing. Exact catalogue rows were read from the live Planning workbook, not invented from role names.
 
-Read `docs/summon-art-v86.md`, `docs/summon-validation-v86.json`, `docs/summon-art-prompts-v86.json`, `docs/summon-art-assets-v86.json` and `docs/visual-review-v86/manifest.json`. Both generated PNGs are preserved byte-for-byte in `public/images/summons/v86/`, with genuine alpha. The exact approved rendering reference was fetched and inspected; its named Naruto characters were not added to gameplay.
+Yura: Regen I (Heal4 ×2 recipient turns), Barrier18 ×2, one Burn/Poison cleanse through Tier II, P3/A82 ranged fallback. Adhesive Body grants the authored +20 percentage-point ordinary Pull resistance. Roku: P10/A86 Reach fallback, optional 3-Chakra Intercept and 2-Chakra P8/A88 miss-triggered Riposte, both two-own-turn cooldowns. Rinbo: P10/A86 Contact fallback (+10 Accuracy vs Marked Prey), one-band Loyal Rush/Protect, packet-only 15% Marked Guard. No counter recursion. Player controls reaction preferences through checkboxes, default off; only a triggered reaction spends Chakra.
 
-## Evidence
-221 distinct tests passed:187 runtime (run37211722118) +34 presentation/animation. Foundation37211722139 passed. All three production UI jobs in37211722114 passed:14 scenarios,13 confirmations/reloads,19 preview/details viewport checks,1 invalid blocked and zero page/HTTP errors. Ten screenshots inspected:4 previews,3 settled outcomes and3 explicitly frozen impact DOM references. Thirteen live traces verify normal-speed phases/effects before static captures. Confirmations are desktop; responsive previews/details use1440/768/390 widths. These are one sprite each plus transforms/effects, not a multi-pose sheet or motion-video approval.
+Keep Hold Position without Chakra recovery. Stats/resources/call costs, three-sign summon calls, unlocks and original art were preserved. New command signs display zero. Existing original Gamae/Seki sprites and effects remain. Yura/Roku/Rinbo currently use named summon fallback presentation; no new artwork created this batch. Traversal and mission traits have metadata, not new invented terrain/check call sites.
 
-v85 broader37209682734 finished successfully. Current broader37211722183 was still running at evidence recording; check its final result separately and distinguish skipped balance jobs.
+## Verification
+
+279 local targeted tests pass, including 20 new mechanics tests, real enemy routing, and dismiss/recall preserving paid reactions. Exact CI/build/browser outcomes are in the validation JSON. One separately executed old `test-timeline-projection-v10.mjs` assertion (pending cast absent) reproduces on unchanged v86 source. Preserve that finding rather than silently claiming an entirely green suite. Local original LFS artwork is incomplete; production build runs in CI with original assets.
+
+The first screenshot attempt and second battle reopen timed out. The final four isolated fresh-page scenarios all passed (workflow 37214289128): 8 desktop/phone previews, 4 confirmations and reloads, zero page errors. All four production builds passed. Five screenshots manually inspected. Do not infer visual approval from runtime tests. Inspect the final validation evidence and any captured images before claiming browser coverage.
 
 ## Next
-Continue the compatible Yura/Roku/Rinbo mechanic batch from the existing catalogue and approved conventions, keeping named tactical AI separate. Incorporate any user feedback on the new creature designs. Hold Position remains without Chakra recovery during the presentation rollout; this batch does not retire it. Do not repeat the already-approved v82 numeric proposal or create another delivery adapter.
 
-## Planning and constraints
-Original sprites, prompts, hashes, captures, traces and handoff are saved in the v86 review package in Dawn Village - Game Planning. The planning workbook's prior v85 records (Battle Simulations A170:N170 and Summoning Rebuild A696:F698) are preserved; v86 evidence is in this package and repository.
+Review the new trio's presentation and make their protection/regen/reaction outcomes clearly readable in game, then move to named tactical AI using the locked kits. New creature art should use the existing exact approved early-anime style reference, preserve original roster designs, and remain reviewable drafts. Do not reopen already-approved Gamae/Seki numerical controls or invent more delivery scaffolding.
 
-The full v82 physical-control profile is already user-approved; do not ask again. SUM-SIM-001 remains BLOCKED by canonical/reference-versus-production mismatch. No retuning or cross-contract balance PASS. Preserve stats, costs, ordinary formulas, sealing, growth, unlocks, supplies, saves and original artwork. Explicit nonhuman size and control-aware defense metadata remain required; do not infer from HP/name/art. Exact prior handoff archived as `docs/START_NEXT_CHAT-through-v85.md`; earlier archives remain.
+SUM-SIM-001 remains BLOCKED by canonical/reference-versus-production mismatch. No balance retuning or cross-contract PASS. The old timeline projection fixture needs a separately scoped reconciliation with current casting rules. Preserve growth, supplies, unlocks, saves, full history, explicit nonhuman size and defense metadata. Do not infer rules from HP, artwork, or names.
+
+The v86 broader workflow 37211722183 finished successfully. The prior handoff is archived exactly as `docs/START_NEXT_CHAT-through-v86.md`; earlier archives remain. Planning evidence is saved as a v87 package in Dawn Village - Game Planning; workbook rows were read but not rewritten.
