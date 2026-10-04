@@ -51,7 +51,7 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
   const end = origin && target ? effectEndpoint(origin, target, beat.type === 'miss') : null;
   const strong = beat.damage / Math.max(1, frame.actors?.[targetId]?.maxHp || 100) >= .18;
   return <div className="m4-combat-fx-layer" data-effect-target={targetId} data-effect-phase={phase} aria-hidden="true">
-    {summon&&<SummonEffect kind={summon} beat={beat} phase={phase} from={mouth||from} to={beat.type==='miss'?end:to} timing={timing}/>}
+    {summon&&<SummonEffect kind={summon} beat={beat} phase={phase} from={summon==='tongue'?(mouth||from):from} to={beat.type==='miss'?end:to} timing={timing}/>}
     {self && phase !== 'recover' && from &&
       <JutsuEffect key={`self-${beat.eventId}`} kind={beat.type === 'protective' ? 'chakra' : beat.kind} phase="self" point={from} duration={timing.recover} guard={beat.type === 'guard'}/>}
     {charge && from && <JutsuEffect key={`charge-${beat.eventId}`} kind={beat.kind} phase="charge" point={from} duration={timing.windup}/>}

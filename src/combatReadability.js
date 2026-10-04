@@ -1,6 +1,7 @@
 export function outcomeLabels(beat) {
   if (!beat) return [];
   const labels = [];
+  if(beat.supportOutcome)labels.push(beat.supportOutcome);
   if (beat.type === 'control') labels.push(beat.controlOutcome);
   if(beat.type==='support'&&beat.action==='Clearing Gust')labels.push('SMOKE / DUST CLEARED');
   if(beat.type==='support'&&beat.action==='Quiet Footfall')labels.push('QUIET FOOTFALL');

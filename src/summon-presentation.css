@@ -33,3 +33,13 @@
 @keyframes dv86-extend{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes dv86-retract{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){[data-kind="summon"] .m4-motion{animation:none!important;transition:none!important;transform:none!important}.dv86-summon-fx{display:none}}
+
+/* Exact-recipient support feedback; no health gain is implied by Coat application. */
+.dv88-support-fx .dv88-shield{fill:#83caca22;stroke:#bde9dd;stroke-width:4px}
+.dv88-support-fx.protect .dv88-shield,.dv88-support-fx.intercept .dv88-shield{fill:#d5b77522;stroke:#edc879}
+.dv88-support-fx .dv88-sustain path,.dv88-support-fx .dv88-sustain ellipse{stroke:#9adeb0;stroke-width:4px}
+.dv88-support-fx.cleanse .dv88-sustain path,.dv88-support-fx.cleanse .dv88-sustain ellipse{stroke:#c3e9f5}
+.dv88-support-fx .dv88-staff{stroke:#dcac70;stroke-width:8px}
+.dv88-support-fx .dv88-rush{stroke:#ebce93;stroke-width:4px}
+.dv88-support-fx.phase-impact{animation:dv88-support-pulse 300ms ease-out both}
+@keyframes dv88-support-pulse{from{opacity:.4}to{opacity:1}}

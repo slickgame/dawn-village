@@ -90,6 +90,7 @@ export function addCombatReactions(beats, before, after, lines) {
 export function reactionLabel(beat, actorId, phase) {
   if (!beat || phase === 'recover') return '';
   if (phase === 'impact' && beat.targetId === actorId) {
+    if(beat.supportOutcome)return beat.supportOutcome;
     if (beat.interrupted) return 'INTERRUPTED';
     if (beat.failed) return 'JUTSU DISSIPATES';
     if (beat.defense) return beat.defense.label;
@@ -108,6 +109,7 @@ export function reactionAnnouncement(beat, actors, phase) {
   if (!beat) return '';
   const name = id => actors?.find(a => a.id === id)?.name || 'A teammate';
   const action = `${name(beat.actorId)}: ${beat.action || (beat.type === 'heal' ? 'Recovery' : 'Impact')}`;
+  if(phase==='impact'&&beat.supportOutcome)return `${name(beat.targetId)}: ${beat.supportOutcome}.`;
   if (phase === 'impact' && beat.interrupted) return `${name(beat.targetId)}: ${beat.interrupted} interrupted.`;
   if (phase === 'impact' && beat.failed) return `${action} dissipates.`;
   if (phase === 'impact' && beat.defense) return `${name(beat.targetId)}: ${beat.defense.label.toLowerCase()}, ${beat.damage} damage taken.`;
@@ -115,3 +117,4 @@ export function reactionAnnouncement(beat, actors, phase) {
   if (beat.type === 'protect') return `${name(beat.actorId)} protects ${name(beat.targetId)}.`;
   return beat.instinct ? `${name(beat.actorId)} acts on instinct: ${beat.action}.` : action;
 }
+

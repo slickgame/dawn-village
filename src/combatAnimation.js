@@ -1,3 +1,4 @@
+import { addSummonSupportBeats } from './summonSupportPresentation.js';
 import { summonControlBeats } from './summonPresentationEvents.js';
 import { addCombatReactions } from './combatReactions.js';
 import { TECHNIQUE_LIBRARY } from './techniques.js';
@@ -66,6 +67,10 @@ export function animationBeats(before, after) {
     } else if ((m = line.match(/^(.+?) uses (.+?), beginning \d+ hand signs?/))) {
       const actorId = find(m[1]);
       if (actorId) add({ type: 'cast', actorId, beginsCast: true, action: m[2], kind: effectKind(m[2]) });
+    } else if ((m = line.match(/^(.+?) regenerates (\d+) HP\.$/))) {
+      const targetId=find(m[1]);if(targetId){add({type:'heal',actorId:targetId,targetId,action:'Regeneration',amount:+m[2],kind:'heal',summonVisual:'regeneration',supportOutcome:`REGEN +${m[2]}`});healingShown.add(targetId);}
+    } else if ((m = line.match(/^(.+?) takes (\d+) (Burn|Poison) damage\.$/))) {
+      const targetId=find(m[1]);if(targetId){add({type:'hit',targetId,damage:+m[2],kind:m[3]==='Burn'?'fire':'chakra'});damageShown.add(targetId);}
     } else if ((m = line.match(/^(.+?) recovers (\d+) HP\.$/))) {
       const targetId = find(m[1]);
       if (targetId) {
@@ -102,6 +107,7 @@ export function animationBeats(before, after) {
     }
     logIndex++;
   }
+  addSummonSupportBeats(beats,before,after,lines);
   addCombatReactions(beats, before, after, lines);
   // Combat logs are capped. Preserve feedback for changes whose lines rolled off,
   // damage-over-time, and future actions not yet recognized above.

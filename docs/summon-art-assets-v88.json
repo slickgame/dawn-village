@@ -1,0 +1,50 @@
+[
+  {
+    "name": "yura",
+    "path": "public/images/summons/v88/yura-idle.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "ad29e750a5337e6cde8ff4f50e3a65b0b5e6a602b719a999164649b2ad267e26",
+    "bytes": 782625,
+    "alphaBounds": [
+      92,
+      21,
+      1425,
+      1037
+    ]
+  },
+  {
+    "name": "roku",
+    "path": "public/images/summons/v88/roku-idle.png",
+    "size": [
+      1312,
+      1199
+    ],
+    "sha256": "3a11b91648b4d80a2ad5dc8d7830aa05b7bcb4e0739330d9c1843207658e7fc3",
+    "bytes": 972570,
+    "alphaBounds": [
+      33,
+      41,
+      1298,
+      1162
+    ]
+  },
+  {
+    "name": "rinbo",
+    "path": "public/images/summons/v88/rinbo-idle.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "d69a03ba405fc1833f729488829dcbbf5c32e8213f70e20931cd9e66042caf75",
+    "bytes": 797965,
+    "alphaBounds": [
+      57,
+      22,
+      1438,
+      1056
+    ]
+  }
+]

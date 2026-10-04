@@ -510,7 +510,7 @@ function finishTimelineStep(beforeState, afterState) {
   let state = applyCastInterruptions(beforeState, afterState);
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
-  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
+  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
   return normalizeTimeline(state);
 }
 

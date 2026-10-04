@@ -1,0 +1,31 @@
+name: Dawn Village summon artwork and effects v88
+on:
+  push:
+    branches: [feature/mission-routes-v33]
+    paths: ['public/images/summons/v88/**', '.gitattributes', 'src/**', 'scripts/test-summon-support-v87.mjs', 'scripts/visual-review/check-summon-art-v88.mjs', '.github/workflows/summon-art-v88.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        command: [yura-regenerative-coat, yura-protective-mucus, rinbo-loyal-rush, roku-staff-thrust, roku-reaction]
+    env:
+      SUPPORT_REVIEW_ID: ${{ matrix.command }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: git lfs fsck && node scripts/check-review-assets.mjs
+      - run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - run: node --test scripts/test-summon-art-v88.mjs scripts/test-summon-support-v87.mjs scripts/test-academy-defenses.mjs scripts/test-combat-conditions.mjs
+      - run: npm run build
+      - run: node scripts/visual-review/check-summon-art-v88.mjs

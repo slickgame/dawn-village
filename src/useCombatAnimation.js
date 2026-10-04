@@ -102,6 +102,11 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
         for (const impact of beatImpacts(beat)) {
           const beat = impact;
           const target = actors[beat.targetId];
+          if(beat.summonVisual){
+            for(const update of beat.updates||[])if(actors[update.id])Object.assign(actors[update.id],structuredClone(update));
+            if(target&&beat.recipientConditions)target.conditions=structuredClone(beat.recipientConditions);
+            if(target&&beat.summonVisual==='barrier-hit'){target.conditions={...target.conditions};if(beat.barrierAfter)target.conditions.barrier=structuredClone(beat.barrierAfter);else delete target.conditions.barrier;}
+          }
           if (beat.type === 'control') {
             for (const update of beat.updates || []) if (actors[update.id]) Object.assign(actors[update.id], structuredClone(update));
           }

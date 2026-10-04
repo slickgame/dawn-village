@@ -182,6 +182,7 @@ test('only the two intended timeline integration changes differ from the previou
   source=source.replace("const legal=legalFormationTargets(state,actor,action,allies).filter(target =>\n      !base.isPhysicalSummonControl(actor, action.id) || base.previewPhysicalSummonControl(state, actor.id, action.id, target.id).legal);","const legal=legalFormationTargets(state,actor,action,allies);");
   source=source.replace('const result = base.resolveSingleAction(tempState, actor.id, action.id, target.id);','const result = base.advanceEnemies(tempState);');
   source=source.replace("    if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };\n\n", "    if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };\n    if (candidate.side === 'ally' && candidate.id !== target.id) return { ...candidate, side: 'neutral' };\n");
+  source=source.replace("if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};",'');
   const hash=text=>createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex');
   assert.ok([source,source.trimEnd(),source.trimEnd()+'\n'].some(s=>hash(s)==='bac6090a7e98767e77b4c27caed17faa56887885'),'Unrelated timeline source changed.');
 });
