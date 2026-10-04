@@ -1,3 +1,4 @@
+import {summonArt} from './summonArt.js';
 import {isShurikenFan,fanChoices,chooseFanTargets,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseOptions,chooseTransformation,disguiseSummary} from './transformation.js';
@@ -64,6 +65,8 @@ function Crest({ size = 30 }) {
 
 function BattleArt({ actor }) {
   const [failedSrc, setFailedSrc] = useState(null);
+  const creatureArt=summonArt(actor);
+  if(creatureArt&&failedSrc!==creatureArt)return <img className="m3-character-img dv86-summon-art" src={creatureArt} alt={`${actor.name}, ${actor.contractFamily} summon`} onError={()=>setFailedSrc(creatureArt)}/>;
   if (actor.kind === 'summon') return <div className="dv84-summon-token" role="img" aria-label={`${actor.name}, ${actor.contractFamily} summon`}><b>{actor.name}</b><span>{actor.contractFamily}</span><small>Rank {actor.summonRank} · {actor.summonSize}</small></div>;
   const art = actor.catFormPose ? `/assets/enemies/mutant_cat/mutant_cat_${actor.catFormPose}.png` : actor.kind === 'jonin' ? getJoninBattleAsset('rear', actor.pose || 'idle') : actor.kind === 'enemy' ? getEnemyAsset(actor, actor.pose || 'idle') : getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle');
   const failed = failedSrc === art;
@@ -109,7 +112,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
   const outcomes = impacted ? outcomeLabels(frame.beat).filter(label => label !== 'MISS') : [];
   const cast = castingReadout(actor, !!frame);
   const reaction = outcomes.length ? outcomes.join(' · ') : reactionLabel(frame?.beat, actor.id, frame?.phase);
-  const motion = acting && ['attack', 'miss', 'cast', 'heal'].includes(frame.beat.type) ? (actor.pose === 'handSign' ? 'channel' : frame.phase === 'impact' ? 'follow-through' : frame.phase) : '';
+  const motion = acting && ['attack', 'miss', 'cast', 'heal', 'control'].includes(frame.beat.type) ? (actor.pose === 'handSign' ? 'channel' : frame.phase === 'impact' ? 'follow-through' : frame.phase) : '';
   const popup = impacted ? frame.beat.type === 'miss' ? 'MISS' : frame.beat.type === 'heal' ? `+${frame.beat.amount}` : frame.beat.damage > 0 ? `-${frame.beat.damage}` : null : null;
   return (
     <button
@@ -117,6 +120,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
       className={`m3-fighter ${actor.side} ${current ? 'current' : ''} ${selected ? 'selected-target' : ''} ${focusable ? 'focusable' : ''} ${validTarget ? 'targetable' : ''} ${actor.casting ? 'casting' : ''} ${ko ? 'ko' : ''}`}
       data-actor-id={actor.id}
       data-kind={actor.kind}
+      data-summon-id={actor.summonId}
       data-creature={actor.aiType || undefined}
       data-cat-phase={actor.catAI?.phase}
       style={{ '--entry-delay': `${Math.min(entryIndex || 0, 4) * 45 + (actor.side === 'ally' ? 140 : 0)}ms` }}

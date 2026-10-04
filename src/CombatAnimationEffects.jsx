@@ -1,3 +1,5 @@
+import SummonEffect from './SummonEffect.jsx';
+import {summonEffect} from './summonArt.js';
 import React, { useLayoutEffect, useState } from 'react';
 import JutsuEffect, { GroundTrail, CoverLink } from './JutsuEffect.jsx';
 import { effectDelivery, effectEndpoint, effectTiming } from './combatEffectProfiles.js';
@@ -19,15 +21,15 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
       const area = stage.getBoundingClientRect();
       const scaleX = area.width / (stage.clientWidth || area.width || 1);
       const scaleY = area.height / (stage.clientHeight || area.height || 1);
-      const anchor = (id, ground = false) => {
+      const anchor = (id, ground = false, mouth = false) => {
         const fighter = [...stage.querySelectorAll('[data-actor-id]')].find(node => node.dataset.actorId === id);
-        const rect = fighter?.querySelector('.m3-fighter-art')?.getBoundingClientRect();
+        const rect = fighter?.querySelector(mouth?'.dv86-summon-art':'.m3-fighter-art')?.getBoundingClientRect();
         return rect ? {
-          x: (rect.left - area.left + rect.width / 2) / scaleX,
-          y: (rect.top - area.top + rect.height * (ground ? .91 : .5)) / scaleY
+          x: (rect.left - area.left + rect.width * (mouth ? .11 : .5)) / scaleX,
+          y: (rect.top - area.top + rect.height * (ground ? .91 : mouth ? .23 : .5)) / scaleY
         } : null;
       };
-      setPoints({ protector: anchor(protectorId), from: anchor(actorId), to: anchor(targetId), fromGround: anchor(actorId, true), toGround: anchor(targetId, true) });
+      setPoints({ mouth: anchor(actorId, false, true), protector: anchor(protectorId), from: anchor(actorId), to: anchor(targetId), fromGround: anchor(actorId, true), toGround: anchor(targetId, true) });
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -38,7 +40,8 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
   const { beat, phase } = frame;
   const timing = beat.timing || effectTiming(beat);
   const delivery = beat.delivery || effectDelivery(beat.kind);
-  const { from, to, fromGround, toGround, protector } = points;
+  const { from, to, fromGround, toGround, protector, mouth } = points;
+  const summon=summonEffect(beat,frame.actors?.[actorId]);
   const self = ['cast', 'guard', 'protective'].includes(beat.type);
   const attacks = ['attack', 'miss'].includes(beat.type);
   const charge = !suppressCharge && phase === 'windup' && attacks && !['weapon', 'melee'].includes(beat.kind);
@@ -48,6 +51,7 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
   const end = origin && target ? effectEndpoint(origin, target, beat.type === 'miss') : null;
   const strong = beat.damage / Math.max(1, frame.actors?.[targetId]?.maxHp || 100) >= .18;
   return <div className="m4-combat-fx-layer" data-effect-target={targetId} data-effect-phase={phase} aria-hidden="true">
+    {summon&&<SummonEffect kind={summon} beat={beat} phase={phase} from={mouth||from} to={beat.type==='miss'?end:to} timing={timing}/>}
     {self && phase !== 'recover' && from &&
       <JutsuEffect key={`self-${beat.eventId}`} kind={beat.type === 'protective' ? 'chakra' : beat.kind} phase="self" point={from} duration={timing.recover} guard={beat.type === 'guard'}/>}
     {charge && from && <JutsuEffect key={`charge-${beat.eventId}`} kind={beat.kind} phase="charge" point={from} duration={timing.windup}/>}
@@ -73,3 +77,4 @@ function SingleTargetEffects({ frame, stageRef, reduced, suppressCharge = false 
     {beat.type==='support'&&!['Rallying Signal','Covering Retreat','Call the Opening'].includes(beat.action)&&phase==='impact'&&to&&<JutsuEffect kind={beat.kind} phase="self" point={to} duration={timing.recover-timing.impact}/>}
   </div>;
 }
+

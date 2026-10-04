@@ -1,3 +1,4 @@
+import {summonArt} from './summonArt.js';
 import {catFormPose} from './catFormPresentation.js';
 import { useEffect, useRef, useState } from 'react';
 import { getJoninBattleAsset } from './joninAssets.js';
@@ -15,7 +16,7 @@ export default function useCombatAnimation(battle, { opening = false } = {}) {
     const sources = new Set();
     for (const actor of battle?.combatants || []) {
       for (const pose of poses) {
-        const src = actor.kind === 'jonin' ? getJoninBattleAsset('rear', pose) : actor.kind === 'enemy' ? getEnemyAsset(actor, pose) : getGeninAsset(actor.sourceStudent, 'battle', pose);
+        const src = actor.kind === 'summon' ? summonArt(actor) : actor.kind === 'jonin' ? getJoninBattleAsset('rear', pose) : actor.kind === 'enemy' ? getEnemyAsset(actor, pose) : getGeninAsset(actor.sourceStudent, 'battle', pose);
         if (src) sources.add(src);
       }
     }

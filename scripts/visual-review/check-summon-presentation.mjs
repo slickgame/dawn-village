@@ -11,7 +11,7 @@ import {combatCheckpointIdentity} from '../../src/combatCheckpoint.js';
 import {animationBeats} from '../../src/combatAnimation.js';
 const group=process.env.SUMMON_REVIEW_GROUP||'all';
 const reducedMotion=process.env.SUMMON_REVIEW_MOTION==='reduce';
-const reviewVersion=reducedMotion?'v84':'v85';
+const reviewVersion='v86';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=path.join(root,'docs/visual-review-'+reviewVersion,group);fs.mkdirSync(dir,{recursive:true});
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','5234'],{cwd:root,stdio:'ignore'});
 let browser;const errors=[],checks=[];
@@ -29,7 +29,7 @@ try{
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
   let cdp=await context.newCDPSession(page);
   const shot=async name=>{
-   const keep=['pull-delay-outcome','snare-outcome','protect-outcome'].includes(name);
+   const keep=['rescue-1440-preview','snare-390-preview','coil-768-preview','coil-390-preview','pull-delay-outcome','snare-outcome','protect-outcome'].includes(name);
    if(!keep)return;
    console.log('Capture',name);
    if(name.endsWith('preview'))await page.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
@@ -38,6 +38,7 @@ try{
    console.log('Captured',name);
   };
   await open();await page.getByRole('button',{name:'Summon',exact:true}).click();
+  const sprite=page.locator(`.m3-fighter[data-actor-id="${f.actorId}"] .dv86-summon-art`);await sprite.waitFor();assert.ok(await sprite.evaluate(im=>im.complete&&im.naturalWidth>0),'Summon sprite loaded');
   const list=page.locator('.m31-action-list');for(const a of actor.actions)assert.ok((await list.innerText()).includes(a.label),`${a.label} is visible`);
   await list.locator('button').filter({hasText:action.label}).click();
   // Clicking a target that is already selected confirms in this game's UI.
@@ -74,7 +75,8 @@ try{
     const busy=document.querySelector('.m3-battlefield')?.getAttribute('aria-busy')==='true';
     const actors=[...document.querySelectorAll('.m3-fighter')].map(el=>({id:el.dataset.actorId,band:el.querySelector('.dv84-formation')?.textContent,chakra:Number(el.querySelector('[role="meter"][aria-label="Chakra"]')?.getAttribute('aria-valuenow')),hp:Number(el.querySelector('[role="meter"][aria-label="HP"]')?.getAttribute('aria-valuenow')),cue:el.querySelector('.m4-reaction-cue')?.textContent||'',damage:!!el.querySelector('.m4-combat-popup.damage')}));
     const phases=[...document.querySelectorAll('[data-effect-phase]')].map(el=>({phase:el.dataset.effectPhase,targetId:el.dataset.effectTarget}));
-    const frame={stage,busy,phases,commandsVisible:!!document.querySelector('.m31-command-panel'),actors};
+    const summonEffects=[...document.querySelectorAll('[data-summon-effect]')].map(el=>({kind:el.dataset.summonEffect,targetId:el.dataset.summonRecipient,wrap:el.dataset.summonWrap==='true'}));
+    const frame={stage,busy,phases,summonEffects,commandsVisible:!!document.querySelector('.m31-command-panel'),actors};
     const key=JSON.stringify(frame);
     if(key!==window.summonLastMotionFrame){window.summonLastMotionFrame=key;window.summonMotionFrames.push({...frame,time:performance.now()});}
    };
@@ -95,6 +97,12 @@ try{
    if(!reducedMotion)for(const phase of ['windup','release','impact','recover'])assert.ok(motionFrames.some(f=>f.phases.some(p=>p.phase===phase&&p.targetId===expectedBeat.targetId)),`Observed ${phase} on actual recipient`);
    for(const update of expectedBeat.updates||[]){const shown=impact.actors.find(a=>a.id===update.id);assert.equal(shown.chakra,update.chakra,'Impact shows paid Chakra');assert.equal(shown.band,update.formationBand+' band','Impact shows resolved band');}
    assert.ok(!impact.actors.find(a=>a.id===expectedBeat.targetId).damage,'Control impact has no damage popup');
+  }
+  if(!reducedMotion){
+   const fx=motionFrames.flatMap(f=>f.summonEffects);
+   if(scenario.sum==='SUM-002')assert.ok(fx.some(e=>e.kind==='tongue'),'Frog tongue is rendered');
+   if(scenario.id==='seki-constricting-coil'&&expectedBeat&&!/RESISTED|BLOCKED|CLONE/.test(expectedBeat.controlOutcome))assert.ok(fx.some(e=>e.kind==='coil'&&e.wrap&&e.targetId===expectedBeat.targetId),'Coil wraps actual recipient');
+   if(['resisted','clone'].includes(scenario.key))assert.ok(!fx.some(e=>e.wrap),'Failed control never shows a successful wrap');
   }
   fs.writeFileSync(path.join(dir,scenario.key+'-motion.json'),JSON.stringify({scenario:scenario.key,reducedMotion,frames:motionFrames},null,2));
   if(expectedBeat)await shot(`${scenario.key}-outcome`);
