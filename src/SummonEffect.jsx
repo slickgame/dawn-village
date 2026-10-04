@@ -4,7 +4,7 @@ import { controlLands } from './summonArt.js';
 // A presentation-only stroke follows measured art anchors, never the HUD or rules.
 export default function SummonEffect({kind, beat, phase, from, to, timing}) {
   if (!from || !to || !['release','impact','recover'].includes(phase)) return null;
-  const landed=controlLands(beat), wrap=phase==='impact'&&landed&&beat.bind;
+  const landed=controlLands(beat), wrap=phase==='impact'&&landed&&beat.bind&&['Tongue Snare','Constricting Coil'].includes(beat.action);
   if(kind==='coil'&&!wrap)return null;
   const dx=to.x-from.x,dy=to.y-from.y;
   const curve=`M ${from.x} ${from.y} Q ${from.x+dx*.48} ${from.y+dy*.48+Math.min(25,Math.abs(dx)*.08)} ${to.x} ${to.y}`;

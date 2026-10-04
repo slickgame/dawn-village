@@ -29,7 +29,7 @@ try{
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
   let cdp=await context.newCDPSession(page);
   const shot=async name=>{
-   const keep=['rescue-1440-preview','snare-390-preview','coil-768-preview','coil-390-preview','pull-delay-outcome','snare-outcome','protect-outcome'].includes(name);
+   const keep=['rescue-1440-preview','snare-390-preview','coil-768-preview','coil-390-preview','pull-delay-outcome','snare-outcome','protect-outcome','pull-delay-impact','snare-impact','protect-impact'].includes(name);
    if(!keep)return;
    console.log('Capture',name);
    if(name.endsWith('preview'))await page.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
@@ -68,8 +68,8 @@ try{
   assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),reducedMotion);
   const expected=withRoll(scenario.roll??0,()=>playerAct(before,scenario.id,f.targetId));
   const expectedBeat=animationBeats(before,expected).find(b=>b.type==='control');
-  await page.evaluate(()=>{
-   window.summonMotionFrames=[];
+  await page.evaluate(captureImpact=>{
+   window.summonMotionFrames=[];window.summonImpactSnapshot=null;
    const sample=()=>{
     const stage=document.querySelector('[data-battle-stage]')?.dataset.battleStage;
     const busy=document.querySelector('.m3-battlefield')?.getAttribute('aria-busy')==='true';
@@ -77,12 +77,18 @@ try{
     const phases=[...document.querySelectorAll('[data-effect-phase]')].map(el=>({phase:el.dataset.effectPhase,targetId:el.dataset.effectTarget}));
     const summonEffects=[...document.querySelectorAll('[data-summon-effect]')].map(el=>({kind:el.dataset.summonEffect,targetId:el.dataset.summonRecipient,wrap:el.dataset.summonWrap==='true'}));
     const frame={stage,busy,phases,summonEffects,commandsVisible:!!document.querySelector('.m31-command-panel'),actors};
+    if(captureImpact&&!window.summonImpactSnapshot&&phases.some(p=>p.phase==='impact')&&summonEffects.length){
+     const live=document.querySelector('.m3-backdrop'),copy=live.cloneNode(true);
+     const liveNodes=[live,...live.querySelectorAll('*')],copyNodes=[copy,...copy.querySelectorAll('*')];
+     liveNodes.forEach((el,i)=>{const cs=getComputedStyle(el);copyNodes[i].style.animation='none';copyNodes[i].style.transition='none';if(cs.transform!=='none')copyNodes[i].style.transform=cs.transform;});
+     window.summonImpactSnapshot=copy;
+    }
     const key=JSON.stringify(frame);
     if(key!==window.summonLastMotionFrame){window.summonLastMotionFrame=key;window.summonMotionFrames.push({...frame,time:performance.now()});}
    };
    window.summonMotionObserver=new MutationObserver(sample);
    window.summonMotionObserver.observe(document.querySelector('.m3-shell'),{attributes:true,childList:true,subtree:true,characterData:true});sample();
-  });
+  },['pull-delay','snare','protect'].includes(scenario.key));
   await confirm.click();
   await page.waitForFunction(({id,prior})=>Number(JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(a=>a.id===id).conditionTurn||0)>prior,{id:f.actorId,prior:Number(actor.conditionTurn||0)});
   // Wait until the presentation settles before navigating, without advancing gameplay.
@@ -110,6 +116,10 @@ try{
   assert.equal(unit(after,f.actorId).conditionTurn,Number(unit(before,f.actorId).conditionTurn||0)+1);
   assert.deepEqual(after.lastSummonControl,expected.lastSummonControl);
   for(const a of expected.combatants){const actual=unit(after,a.id);assert.equal(actual.hp,a.hp);assert.equal(actual.formationBand,a.formationBand);assert.deepEqual(actual.conditions,a.conditions);}
+  if(await page.evaluate(()=>!!window.summonImpactSnapshot)){
+   await page.evaluate(()=>document.querySelector('.m3-backdrop').replaceWith(window.summonImpactSnapshot));
+   await shot(`${scenario.key}-impact`);
+  }
   await page.close();page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});cdp=await context.newCDPSession(page);
   await open();const restored=await snapshot();assert.deepEqual(restored.combatants,after.combatants);assert.deepEqual(restored.summonPresentationEvents,after.summonPresentationEvents);
   assert.equal(await page.locator('.m4-reaction-cue').count(),0,'Reload does not replay old outcomes');
