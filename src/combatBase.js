@@ -1,5 +1,6 @@
 // C-rank command adapter. Ordinary hit, damage, Poison and defense formulas
 // remain in combatBaseCore.js. v83 enables only the approved physical profile.
+import { recordSummonPresentation } from './summonPresentationEvents.js';
 import * as core from './combatBaseCore.js';
 import { resolveSummonControl } from './summonControl.js';
 import { C_CONTROL_GATES, C_ADVANCE_STRIKE, isCCommand, cCommand, cTargetable,
@@ -73,9 +74,9 @@ function resolveUtility(state, actor, actionId, targetId) {
     next = { ...hit, combatants: hit.combatants.map(a => ({ ...a, side: originals.get(a.id)?.side || a.side,
       ...(a.id === actor.id ? { actions: moved.actions } : {}) })), order: state.order, round: state.round };
   }
-  return { ...next, turnIndex: state.turnIndex + 1, lastImpulse: null,
+  return recordSummonPresentation({ ...next, turnIndex: state.turnIndex + 1, lastImpulse: null,
     lastSummonControl: { actionId, actorId: actor.id, paidChakra: out.paidChakra,
-      movement: out.movement, followUpTargetId: victim?.id || null } };
+      movement: out.movement, followUpTargetId: victim?.id || null } });
 }
 export function playerAct(input, actionId, targetId) {
   const state = upgradeCState(input), actor = core.getCurrentActor(state);
@@ -100,3 +101,4 @@ export function advanceEnemies(input) {
   }
   return core.advanceEnemies(state);
 }
+

@@ -17,6 +17,8 @@ import { getJoninBattleAsset, getJoninPortrait } from './joninAssets.js';
 import useCombatAnimation from './useCombatAnimation.js';
 import CombatAnimationEffects from './CombatAnimationEffects.jsx';
 import { getEnemyAsset } from './enemyAssets.js';
+import { summonMenuActions, summonTargetReason, chanceRows } from './summonPresentation.js';
+import './summon-presentation.css';
 import { getGeninAsset } from './geninAssets.js';
 import { equipmentLabels } from './equipment.js';
 import {
@@ -62,6 +64,7 @@ function Crest({ size = 30 }) {
 
 function BattleArt({ actor }) {
   const [failedSrc, setFailedSrc] = useState(null);
+  if (actor.kind === 'summon') return <div className="dv84-summon-token" role="img" aria-label={`${actor.name}, ${actor.contractFamily} summon`}><b>{actor.name}</b><span>{actor.contractFamily}</span><small>Rank {actor.summonRank} · {actor.summonSize}</small></div>;
   const art = actor.catFormPose ? `/assets/enemies/mutant_cat/mutant_cat_${actor.catFormPose}.png` : actor.kind === 'jonin' ? getJoninBattleAsset('rear', actor.pose || 'idle') : actor.kind === 'enemy' ? getEnemyAsset(actor, actor.pose || 'idle') : getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle');
   const failed = failedSrc === art;
   if(actor.catFormPose && !failed)return <img className="m3-character-img dv27-cat-form" src={art} alt={`${actor.name} · temporary giant cat form`} onError={()=>setFailedSrc(art)}/>;
@@ -130,7 +133,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
       </div>
       <div className="m3-fighter-copy">
         <p className="m3-role">{actor.role}</p>
-        <h3>{actor.name}</h3>
+        <h3>{actor.name}</h3><p className="dv84-formation">{actor.formationBand || 'Front'} band</p>
         {ko ? <p className="m3-ko-label">{actor.aiType ? "Subdued · alive" : "Knocked Out"}</p> : <>
           <Meter label="HP" value={actor.hp} max={actor.maxHp} kind="hp" animate={impacted}/>
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
@@ -188,8 +191,9 @@ function supplyDisplay(actor) {
   return entries.length ? entries.map(([kind, amount]) => `${kind} ${amount}`).join(' · ') : 'No projectile supply';
 }
 
-function targetMatches(actor, target, targetType, commandId = null) {
+function targetMatches(actor, target, targetType, commandId = null, state = null) {
   if (!actor || !target || !targetType) return false;
+  if (state && summonTargetReason(state, actor, commandId, target)) return false;
   const koStabilize = commandId === 'stabilizing-salve' && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
   if (targetType === 'enemy') {const action=techniqueById(commandId);return target.side !== actor.side&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
@@ -256,7 +260,7 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
       <dl>
         <div><dt>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</dt><dd className={preview.healing!=null?'good':'damage'}>{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</dd></div>
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
-        <div><dt>Hit Chance</dt><dd className="good">{preview.hitChance}%</dd></div>
+        {chanceRows(preview).map(row=><div key={row.label}><dt>{row.label}</dt><dd className="good">{row.value}</dd></div>)}
         {preview.action.supplyCost && <div><dt>Supply Cost</dt><dd>{preview.action.supplyCost}</dd></div>}
         {preview.element && <div><dt>Element</dt><dd>{preview.element}</dd></div>}
         {preview.action.weaponSkill && <div><dt>Weapon Skill</dt><dd>{preview.action.weaponSkill}</dd></div>}
@@ -390,7 +394,7 @@ export default function CombatSandbox({
   const currentEquipment = useMemo(() => equippedDisplay(current), [current]);
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
-  const actions = useMemo(() => getAvailableActions(current,battle), [current,battle]);
+  const actions = useMemo(() => summonMenuActions(current, getAvailableActions(current,battle)), [current,battle]);
   const items = useMemo(() => battle && current ? getAvailableItems(battle, current.id) : [], [battle, current?.id]);
   const tacticActions = useMemo(() => battle && current ? getAvailableTacticActions(battle, current) : [], [battle, current?.id]);
   const selectedAction = selectedActionId ? actions.find(a => a.id === selectedActionId) || null : null;
@@ -424,7 +428,7 @@ export default function CombatSandbox({
   }, [battle, animation.busy, selectedAction?.id, current?.id]);
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
-  const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId);
+  const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId, battle);
 
   const keepTargetIfValid = (targetType, commandId = null) => {
     if (!previewTargetId) return;
@@ -687,7 +691,7 @@ export default function CombatSandbox({
   else if (activeCommand?.targetType === 'enemy') targetingInstruction = 'Select a valid enemy once to preview · click target or action again to commit.';
   else if (focusedTarget) targetingInstruction = `Target held: ${focusedTarget.name} · choose a compatible action.`;
 
-  const isValidForActiveCommand = actor => !!(activeCommand && targetMatches(current, actor, activeCommand.targetType, activeCommand.id));
+  const isValidForActiveCommand = actor => !!(activeCommand && targetMatches(current, actor, activeCommand.targetType, activeCommand.id, battle));
 
   return (
     <div className="m3-backdrop">
@@ -735,7 +739,7 @@ export default function CombatSandbox({
             <div>
               <p className="m3-eyebrow">Active Unit</p>
               <h2>{current.name}</h2>
-              <p>{current.kind === 'jonin' ? 'Jonin' : `${current.coreTrait} · Genin`}</p>
+              <p>{current.kind === 'summon' ? current.role : current.kind === 'jonin' ? 'Jonin' : `${current.coreTrait} · Genin`}</p>
               <Meter label="HP" value={current.hp} max={current.maxHp} kind="hp"/>
               <Meter label="Chakra" value={current.chakra} max={current.maxChakra} kind="chakra"/>
               <p className="m32-equipment">Affinity: {current.affinityKnown ? current.affinity : 'Untested'}<br/>Hand Sign Speed: {Math.round(current.handSignSpeed || 0)}<br/>Equipped: {currentEquipment.join(', ') || 'None'}<br/>Supply: {supplyDisplay(current)}</p>
@@ -755,7 +759,7 @@ export default function CombatSandbox({
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div></div>
               {activeCommand&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:activeCommand.cost||0}</strong></div>
-                {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div><div><small>Hit Chance</small><strong className="good">{preview.hitChance}%</strong></div></>}
+                {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
@@ -780,10 +784,12 @@ export default function CombatSandbox({
                 {substitutionChoice(current.substitutionChoice).mode==='heavy'&&<label>Minimum damage<select aria-label="Substitution damage threshold" value={substitutionChoice(current.substitutionChoice).percent} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,percent:Number(e.target.value)}))}>{[20,30,50].map(n=><option value={n} key={n}>{n}% max HP ({Math.ceil(current.maxHp*n/100)} HP)</option>)}</select></label>}
                 <p>{substitutionLabel(current)}. Costs {selectedAction.cost} chakra when cast; expires at the start of your next turn. Existing Burn and Poison still tick.</p>
               </fieldset>}
-              {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence">{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
+              {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence"><b>{selectedCastProjection?.handSigns ?? selectedAction.handSigns ?? 0} hand signs · </b>{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
               {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ')} can act before release.</p>}
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
               {menu==='Tactics'&&selectedTactic&&<p className="dv10-command-description">{tacticPreview?.effectLabel||selectedTactic.description}</p>}
+              {menu==='Fight'&&selectedAction&&focusedTarget&&summonTargetReason(battle,current,selectedAction.id,focusedTarget)&&<p className="dv10-command-warning">{summonTargetReason(battle,current,selectedAction.id,focusedTarget)}</p>}
+              {preview?.resolvedTargetId&&preview.resolvedTargetId!==previewTargetId&&<p className="dv10-target-conditions">Actual recipient: <b>{preview.target.name}</b> (Protect / redirection)</p>}
               {preview?.defenseLabel&&<p className="dv10-target-conditions">{preview.defenseLabel}</p>}
               {preview?.interactionLabel&&<p className="dv10-target-conditions">{preview.interactionLabel}</p>}
               {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.remaining} target turn${s.remaining===1?'':'s'}`).join(' · ')}</p>}
@@ -807,3 +813,4 @@ export default function CombatSandbox({
     </div>
   );
 }
+

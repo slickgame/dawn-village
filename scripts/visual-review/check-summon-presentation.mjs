@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawn} from 'node:child_process';
+import {chromium} from 'playwright-core';
+import packed from '@sparticuz/chromium';
+import {fixture,scenarios,unit,withRoll} from '../summon-presentation-fixture.mjs';
+import {playerAct,getActionPreview} from '../../src/combat.js';
+import {combatCheckpointIdentity} from '../../src/combatCheckpoint.js';
+import {animationBeats} from '../../src/combatAnimation.js';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=path.join(root,'docs/visual-review-v84');fs.mkdirSync(dir,{recursive:true});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5234'],{cwd:root,stdio:'ignore'});
+let browser;const errors=[],checks=[];
+const watchdog=setTimeout(()=>{console.error('Summon presentation review exceeded eight minutes');process.exit(1);},480000);
+try{
+ for(let i=0;i<80;i++){try{if((await fetch('http://127.0.0.1:5234')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+ browser=await chromium.launch({args:packed.args.filter(x=>x!=='--single-process'),executablePath:process.env.BROWSER_EXECUTABLE_PATH||await packed.executablePath(),headless:true});
+ for(const scenario of scenarios){
+  console.log('Review',scenario.key);const f=fixture(scenario.sum);scenario.setup?.(f);
+  const actor=unit(f.state,f.actorId),action=actor.actions.find(a=>a.id===scenario.id);
+  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
+  await context.addInitScript(({run,battle,identity,roll})=>{Math.random=()=>roll;if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run:f.run,battle:f.state,identity:combatCheckpointIdentity(f.run),roll:scenario.roll??0});
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
+  const open=async()=>{await page.goto('http://127.0.0.1:5234',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Continue',exact:true}).click();await page.locator('.m4-resume-battle').click();await page.locator('.m31-command-center').waitFor();};
+  const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
+  const shot=async name=>{await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(dir,name+'.png'),fullPage:true});};
+  await open();await page.getByRole('button',{name:'Summon',exact:true}).click();
+  const list=page.locator('.m31-action-list');for(const a of actor.actions)assert.ok((await list.innerText()).includes(a.label),`${a.label} is visible`);
+  await list.locator('button').filter({hasText:action.label}).click();
+  // Clicking a target that is already selected confirms in this game's UI.
+  const card=page.locator(`.m3-fighter[data-actor-id="${f.targetId}"]`);
+  if(!(await card.getAttribute('class')).includes('selected-target')&&action.targetType!=='self')await card.click();
+  const confirm=page.getByRole('button',{name:'Confirm Action',exact:true});
+  if(scenario.invalid){assert.ok(!await confirm.isEnabled());assert.match(await page.locator('.dv10-command-inspector').innerText(),/Screened/i);await shot(scenario.key+'-blocked');checks.push({scenario:scenario.key,invalidBlocked:true});await context.close();continue;}
+  assert.ok(await confirm.isEnabled());
+  const before=await snapshot(),preview=getActionPreview(before,f.actorId,scenario.id,f.targetId);
+  assert.ok(preview);const panel=page.locator('.dv10-command-inspector');
+  assert.match(await panel.innerText(),/0 hand signs/);
+  if(preview.applicationChance!=null){assert.match(await panel.innerText(),/Application after delivery/);assert.match(await panel.innerText(),/Overall application/);assert.ok(!/Hit Chance/i.test(await panel.innerText()));}
+  if(scenario.key==='protect')assert.match(await panel.innerText(),new RegExp(`Actual recipient: ${preview.target.name}`));
+  for(const width of (['pull-shift','snare','coil'].includes(scenario.key)?[1440,768,390]:[1440])){
+   await page.setViewportSize({width,height:width===1440?1000:width===768?1024:844});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   assert.ok(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),'No page horizontal overflow');
+   await shot(`${scenario.key}-${width}-preview`);
+   await page.getByRole('button',{name:'View Details',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.waitFor();assert.match(await dialog.innerText(),/0 hand signs/);
+   if(preview.applicationChance!=null){assert.match(await dialog.innerText(),/Overall application/);assert.ok(!/Hit chance/i.test(await dialog.innerText()));}
+   await shot(`${scenario.key}-${width}-details`);await page.getByRole('button',{name:'Back to Action',exact:true}).click();
+   checks.push({scenario:scenario.key,width,preview:true,details:true,noHorizontalOverflow:true});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  const expected=withRoll(scenario.roll??0,()=>playerAct(before,scenario.id,f.targetId));
+  const expectedBeat=animationBeats(before,expected).find(b=>b.type==='control');
+  await confirm.click();
+  if(expectedBeat){
+   const cue=page.locator('.m4-reaction-cue').filter({hasText:expectedBeat.controlOutcome}).first();await cue.waitFor({timeout:10000});
+   assert.equal(await cue.locator('xpath=ancestor::button[@data-actor-id]').getAttribute('data-actor-id'),expectedBeat.targetId);
+   assert.equal(await page.locator(`.m3-fighter[data-actor-id="${expectedBeat.targetId}"] .m4-combat-popup.damage`).count(),0);
+   await shot(`${scenario.key}-outcome`);
+  }
+  await page.waitForFunction(({id,prior})=>Number(JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(a=>a.id===id).conditionTurn||0)>prior,{id:f.actorId,prior:Number(actor.conditionTurn||0)});
+  // Wait until the presentation settles before navigating, without advancing gameplay.
+  await page.waitForTimeout(1800);
+  const after=await snapshot();assert.equal(unit(after,f.actorId).chakra,unit(before,f.actorId).chakra-action.cost);
+  assert.equal(unit(after,f.actorId).conditionTurn,Number(unit(before,f.actorId).conditionTurn||0)+1);
+  assert.deepEqual(after.lastSummonControl,expected.lastSummonControl);
+  for(const a of expected.combatants){const actual=unit(after,a.id);assert.equal(actual.hp,a.hp);assert.equal(actual.formationBand,a.formationBand);assert.deepEqual(actual.conditions,a.conditions);}
+  await open();const restored=await snapshot();assert.deepEqual(restored.combatants,after.combatants);assert.deepEqual(restored.summonPresentationEvents,after.summonPresentationEvents);
+  checks.push({scenario:scenario.key,confirmed:true,onePayment:true,oneTurn:true,actualRecipient:true,reload:true});await context.close();
+ }
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,source:process.env.GITHUB_SHA||'local',checks,errors},null,2)+'\n');
+} catch(error){fs.writeFileSync(path.join(dir,'failure.json'),JSON.stringify({error:error.stack,checks,errors},null,2));throw error;}
+finally{clearTimeout(watchdog);await browser?.close();server.kill();}

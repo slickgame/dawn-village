@@ -1,3 +1,4 @@
+import { summonControlBeats } from './summonPresentationEvents.js';
 import { addCombatReactions } from './combatReactions.js';
 import { TECHNIQUE_LIBRARY } from './techniques.js';
 import { effectKind, effectDelivery } from './combatEffectProfiles.js';
@@ -32,7 +33,7 @@ export function animationBeats(before, after) {
     const matches = actors.filter(actor => actor.name === name);
     return matches.length === 1 ? matches[0].id : null;
   };
-  const beats = [];
+  const beats = summonControlBeats(before, after);
   const damageShown = new Set();
   const healingShown = new Set();
   let itemUse = null;
@@ -105,7 +106,7 @@ export function animationBeats(before, after) {
     if (actor.hp > old.hp && !healingShown.has(actor.id)) beats.push({ type: 'heal', actorId: actor.id, targetId: actor.id, amount: actor.hp - old.hp, kind: 'heal' });
   }
   const enriched = beats.map(({ logIndex, ...beat }) => {
-    if (!beat.action) return beat;
+    if (!beat.action || beat.type === 'control') return beat;
     const actor = actors.find(candidate => candidate.id === beat.actorId);
     const action = actor?.actions?.find(candidate => candidate.label === beat.action)
       || TECHNIQUE_LIBRARY[beat.action] || {};
@@ -135,4 +136,5 @@ export function animationBeats(before, after) {
 }
 
 export const beatImpacts = beat => beat?.impacts || (beat ? [beat] : []);
+
 

@@ -2,6 +2,7 @@
 // This is summon-specific. Ordinary hit/damage and sealing rules are unchanged.
 import { C_RANK_CONTROL_RULES } from './summonControl.js';
 import { previewAuthoredSummonControl, resolveAuthoredSummonControl, isHostileSummonControl } from './summonHostileCommands.js';
+import { recordSummonPresentation } from './summonPresentationEvents.js';
 import { disguisePenalty } from './transformation.js';
 
 export const PHYSICAL_CONTROL_PROFILE = 'physical-pull-bind-v82';
@@ -128,5 +129,7 @@ export function resolvePhysicalSummonControl(state, actorId, actionId, targetId)
   result.state.lastSummonControl = { ...result.state.lastSummonControl,
     bindStrength: p.bindStrength, retainsStrongerBind: p.retainsStrongerBind, controlBreakdown: p.controlBreakdown };
   if (p.retainsStrongerBind && result.applicationSucceeded) result.state.log = [...result.state.log, `${p.target.name}'s stronger existing Bind is retained.`].slice(-18);
+  result.state = recordSummonPresentation(result.state);
   return result;
 }
+
