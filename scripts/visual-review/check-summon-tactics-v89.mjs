@@ -26,7 +26,7 @@ try {
   let cdp=await context.newCDPSession(page);
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
   await open();
-  const sprite=page.locator(`.m3-fighter[data-actor-id="${f.actorId}"] .dv86-summon-art`);assert.ok(await sprite.evaluate(el=>el.complete&&el.naturalWidth>0),'Own creature sprite loaded');
+  const sprite=page.locator(`.m3-fighter[data-actor-id="${f.actorId}"] .dv86-summon-art`);await page.waitForFunction(id=>{const el=document.querySelector(`.m3-fighter[data-actor-id="${id}"] .dv86-summon-art`);return el?.complete&&el.naturalWidth>0;},f.actorId);assert.ok(await sprite.evaluate(el=>el.complete&&el.naturalWidth>0),'Own creature sprite loaded');
   if(sum==='SUM-018'){await page.getByRole('checkbox',{name:/Guardstaff Intercept/}).check();await page.getByRole('checkbox',{name:/Staff Riposte/}).check();assert.deepEqual(unit(await snapshot(),f.actorId).summonReactions,{intercept:true,riposte:true});}
   const beforeChoice=await snapshot();
   await page.getByRole('button',{name:'Tactical choice',exact:true}).click();
