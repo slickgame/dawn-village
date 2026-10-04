@@ -17,6 +17,7 @@ try {
   console.log('SUPPORT_REVIEW_START '+id);
   const f=fixture(sum),actor=unit(f.state,f.actorId);f.targetId=sum==='SUM-018'?f.targetId:'player-jonin';unit(f.state,'player-jonin').formationBand=actor.formationBand;unit(f.state,'player-jonin').hp=40;
   const commandId=id==='roku-reaction'?'summon-hold':id;
+  if(id==='roku-staff-thrust')unit(f.state,f.targetId).hp-=20;
   if(id==='roku-reaction'){const enemy=unit(f.state,f.targetId),friend=unit(f.state,'player-jonin');friend.hp=10;f.state.combatants=[...f.state.combatants.filter(a=>a.id!==friend.id),friend];for(const ally of f.state.combatants.filter(a=>a.side==='ally'))ally.formationBand='Mid';enemy.actions=[{id:'v88-contact',label:'Straight Punch',category:'Taijutsu',formula:'taijutsu',targetType:'enemy',cost:0,basePower:10,accuracyBase:80,tags:['Contact']}];enemy.formationBand='Front';f.state.gauge.readyAt=Object.fromEntries(f.state.combatants.map(a=>[a.id,a.id===actor.id?0:a.id===enemy.id?.01:1000]));f.targetId=actor.id;}
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
   await context.addInitScript(({run,battle,identity,roll})=>{Math.random=()=>roll;if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run:f.run,battle:f.state,identity:combatCheckpointIdentity(f.run),roll:id==='roku-reaction'?.99:0});
