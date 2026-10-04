@@ -1,25 +1,25 @@
-# Dawn Village — continue after v88 summon art and feedback
+# Dawn Village — continue after v89 tactical choices
 
-Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 remains draft and unmerged. Read current remote head and preserve the full tree. No merge authorized.
+Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 stays draft and unmerged. Read remote head and preserve the full tree; no merge authorized.
 
-## Completed scope
+## Latest batch
 
-Following v87, the user said “ready. continue.” to the proposed Yura/Roku/Rinbo art and protection/regeneration/reaction feedback batch. See `docs/summon-art-v88.md`, `docs/summon-art-assets-v88.json`, `docs/summon-art-prompts-v88.json`, and `docs/summon-validation-v88.json` for exact source, images and evidence. Source: `2ef7f02aa3c711cf4fdc4ad42aba424fca5f1798`; browser-harness corrections: `30204a2b2dbefcd2dc0446219b9b99e15dff2e7a`.
+The user said “ready. continue.” after v88's proposed named tactical AI. v89 implements deterministic player-confirmed main-action selection for Yura/Roku/Rinbo. Policy source `d92d534c8de654473c866c85d1bebd565d5acacd`; fixture correction `4a6f91bac62639319fc984e27d76454c6a4ab446`; final presentation source `5fad20eb187d71bffeddf00abb474b8bc1d9d1e1`; browser sprite-wait correction `39dbaab7afe6a7cb71ae0e9b569c4529d8956350`. Read `docs/summon-tactics-v89.md` and `docs/summon-validation-v89.json` for the exact policy, scope and verification.
 
-Three transparent original idle sprites replace the trio's placeholders. The exact approved September 23 early-anime reference was inspected and supplied to imagegen. New sprites are reviewable drafts, not final user-approved designs. These are single poses with existing transforms and effects, not complete animation sheets. All prior human/Gamae/Seki art remains.
+**Tactical choice** fills the command inspector and recipient; **Confirm Action** still commits through the existing resolver. Repeated selection does not spend resources or advance the timeline. Manual choices remain available. No autonomous battle loop, automatic summon call/dismiss, enemy summon spawn, or changed reaction toggles were introduced. Explicitly describe this as player-confirmed tactical selection rather than unattended AI.
 
-Resolved support outcomes now produce actual-recipient regeneration, barrier, cleanse, protection, interception and Riposte feedback. Regeneration logs exact capped/Poison-adjusted healing already applied by the resolver; DOT is separately animated. Barrier labels show integrity. Movement-only Loyal Rush never shows a protection shield. Reduced-motion retains text/numeric outcomes through the existing motion gate.
+Yura prioritizes eligible cleanse, useful Regen, then preventative Barrier; avoids refreshing active support. Rinbo protects reachable vulnerable allies and can approach a critically injured ally with explicit movement-only wording; prefers legal Marked Prey for Bite. Roku uses stationary Reach where possible and preserves enabled same-band Intercept coverage when an attack would otherwise move him. Current legal available opponent attacks inform possible threat; the policy does not predict the next enemy choice or guarantee protection triggers before expiry.
 
-## Preserve
+The 65%/35% HP cutoffs are documented decision heuristics, not balance-rule changes. Preserve all locked kits, resources, costs, cooldowns, formation and damage formulas. Three-sign calls and zero-sign creature commands remain. Hold grants no Chakra. Reaction preferences remain player-owned and paid only by actual triggers.
 
-Read `docs/summon-support-v87.md` and `docs/summon-source-v87.json` for catalogue-grounded kits. No costs, probabilities, cooldowns, call costs/signs, progression, unlocks or damage formulas were retuned. Three-sign summon calls and zero-sign creature commands remain. Hold Position restores no Chakra. Roku reaction checkboxes default off and spend only when triggered. Preserve saves, paid-reaction persistence, nonhuman sizes and defense metadata.
+## Prior work / constraints
 
-Local targeted suite: 289 pass, zero failures/skips, including 10 new v88 cases. Production builds use CI with complete original LFS art; local original assets are incomplete. Browser verification and exact workflow outcomes are in `summon-validation-v88.json`; do not infer visual approval from passing tests. Initial v88 browser failures were review-harness errors (recipient-variable shadowing and a deterministic fixture targeting Roku directly); retain those findings in the record.
+v88 added draft transparent Yura/Roku/Rinbo idle art and support/reaction feedback. Art is one pose per creature, still pending final design approval. See `docs/summon-art-v88.md`, asset/prompt JSON and style lock. Preserve approved original human/Gamae/Seki art. v87 catalogue extracts and support docs remain the numerical source; do not infer mechanics from art or names.
 
-SUM-SIM-001 remains BLOCKED by canonical/reference-versus-production mismatch. No cross-contract balance PASS or retuning. Legacy pending-cast projection test reproduces on unchanged v86 and needs separately scoped reconciliation. Mission/traversal traits remain metadata, not invented terrain/check call sites.
+302 local targeted tests pass, including 13 new v89 policy/resolver tests. Production build uses CI with complete LFS assets; local original assets are incomplete. Exact browser outcome is in validation JSON. SUM-SIM-001 remains BLOCKED by canonical/reference/production mismatch; no cross-contract balance PASS or retuning. Legacy pending-cast projection failure reproduces on unchanged v86 and remains separate. Mission traversal traits are metadata, without fabricated check call sites.
 
 ## Next
 
-Review the trio's draft visuals, then implement named tactical AI using locked catalogue kits and actual legal targets/resources. Batch compatible behaviors. Reuse the established combat resolver and no-extra-payment/turn guarantees. Do not reopen approved controls or invent new combat rules from names/art. Final art approval, additional poses, AI and mission trait integrations are distinct work.
+Extend the same player-confirmed tactical selector to Gamae and Seki as a compatible batch: use their locked rescue/pull/bind/poison/advance kits and existing legal preview, avoiding repeated control on already-disabled targets. Test shared cooldowns, actual formation, delivery defenses and one payment/turn. Full autonomous combat is a separate feature requiring clear player opt-in behavior.
 
-Prior handoff is archived byte-for-byte as `docs/START_NEXT_CHAT-through-v87.md`; all older archives remain. Save this batch's changes/evidence package to Dawn Village - Game Planning. Do not rewrite workbook rules as part of presentation work.
+Archived prior handoff exactly as `docs/START_NEXT_CHAT-through-v88.md`. Save the v89 changed-files/evidence package to Dawn Village - Game Planning. Preserve all prior archives and workbook rules.

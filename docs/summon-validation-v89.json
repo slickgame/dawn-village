@@ -1,0 +1,231 @@
+{
+  "version": "v89",
+  "date": "2026-10-04",
+  "policySource": "d92d534c8de654473c866c85d1bebd565d5acacd",
+  "fixtureCorrection": "4a6f91bac62639319fc984e27d76454c6a4ab446",
+  "presentationSource": "5fad20eb187d71bffeddf00abb474b8bc1d9d1e1",
+  "reviewSource": "39dbaab7afe6a7cb71ae0e9b569c4529d8956350",
+  "localTests": {
+    "tests": 302,
+    "pass": 302,
+    "fail": 0,
+    "skip": 0,
+    "newTests": 13
+  },
+  "browser": {
+    "run": 37217593994,
+    "jobs": [
+      {
+        "id": 111481179140,
+        "name": "support (roku-staff-thrust)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111481179295,
+        "name": "support (yura-regenerative-coat)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111481179383,
+        "name": "support (rinbo-loyal-rush)",
+        "conclusion": "success"
+      }
+    ],
+    "results": [
+      {
+        "passed": true,
+        "source": "39dbaab7afe6a7cb71ae0e9b569c4529d8956350",
+        "checks": [
+          {
+            "id": "roku-staff-thrust",
+            "selectionOnly": true,
+            "repeatedClickSafe": true
+          },
+          {
+            "id": "roku-staff-thrust",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-staff-thrust",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-staff-thrust",
+            "observedEffects": [],
+            "impactFrames": 0
+          },
+          {
+            "id": "roku-staff-thrust",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "39dbaab7afe6a7cb71ae0e9b569c4529d8956350",
+        "checks": [
+          {
+            "id": "yura-regenerative-coat",
+            "selectionOnly": true,
+            "repeatedClickSafe": true
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "observedEffects": [
+              "regeneration"
+            ],
+            "impactFrames": 1
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "39dbaab7afe6a7cb71ae0e9b569c4529d8956350",
+        "checks": [
+          {
+            "id": "rinbo-loyal-rush",
+            "selectionOnly": true,
+            "repeatedClickSafe": true
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "observedEffects": [
+              "protect"
+            ],
+            "impactFrames": 1
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      }
+    ],
+    "productionBuilds": 3,
+    "runtimeTestsPerJob": 71,
+    "screenshots": [
+      "roku-staff-thrust-1440.jpg",
+      "roku-staff-thrust-390.jpg",
+      "yura-regenerative-coat-1440.jpg",
+      "yura-regenerative-coat-390.jpg",
+      "yura-regenerative-coat-impact.jpg",
+      "rinbo-loyal-rush-1440.jpg",
+      "rinbo-loyal-rush-390.jpg",
+      "rinbo-loyal-rush-impact.jpg"
+    ],
+    "manuallyInspected": [
+      "yura-regenerative-coat-390.jpg",
+      "rinbo-loyal-rush-1440.jpg",
+      "rinbo-loyal-rush-390.jpg",
+      "roku-staff-thrust-1440.jpg"
+    ],
+    "captureMethod": "CDP JPEG viewport previews; impact screenshots are frozen copies of observed live DOM."
+  },
+  "otherWorkflows": [
+    {
+      "id": 37217476994,
+      "name": "Dawn Village summon presentation",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 37217477037,
+      "name": "Dawn Village visual review",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 37217476986,
+      "name": "Dawn Village summon tactical choices v89",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37217476985,
+      "name": "Dawn Village summon control foundation",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 37217476989,
+      "name": "Dawn Village C-rank command integration",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 37217477018,
+      "name": "Dawn Village support summons v87",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 37217477042,
+      "name": "Dawn Village summon artwork and effects v88",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "reviewCorrections": [
+    {
+      "run": 37217226713,
+      "issue": "Roku expected Scout despite equal-health tie. Fixture now wounds Scout."
+    },
+    {
+      "run": 37217476986,
+      "issue": "Roku sprite assertion ran before image load. Added bounded wait for complete/naturalWidth."
+    },
+    {
+      "commit": "5fad20eb187d71bffeddf00abb474b8bc1d9d1e1",
+      "issue": "Gold tactical button label inherited pale generic combat text. Corrected selector specificity after phone inspection."
+    }
+  ],
+  "scope": "Player-confirmed tactical selection for Yura/Roku/Rinbo, not autonomous combat.",
+  "knownLimitations": [
+    "Policy thresholds are decision heuristics, not catalogue balance changes.",
+    "Threat is a possible currently legal attack, not prediction or guarantee of a protection trigger.",
+    "No standalone browser cases for every policy branch; those branches have unit/resolver coverage.",
+    "No new HTTP-error audit; browser pageerror collection is empty in all three scenarios.",
+    "SUM-SIM-001 stays blocked; no cross-contract balance PASS.",
+    "Legacy pending-cast projection failure reproduces on unchanged v86 and is excluded from passing total.",
+    "Original local LFS artwork incomplete; production builds use CI.",
+    "v88 art remains single-pose drafts pending final art approval."
+  ]
+}
