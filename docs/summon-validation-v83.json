@@ -1,0 +1,93 @@
+{
+  "batch": "v83-approved-physical-control-runtime",
+  "resultLabel": "PASS",
+  "resultScope": "Normal public player commands, ordinary enemy resolution, approved-profile previews and checkpoint persistence. Not full browser/animation approval, all C-rank kits, named tactical AI or cross-contract balance.",
+  "testedSourceSha": "bdfdb5943ab9ff3bcf775b19e57fdbc1f17a2009",
+  "parentSourceSha": "ec5e919d7cc7a6b8bb7728d1847eaae55af59f6d",
+  "approval": {
+    "status": "USER APPROVED",
+    "profileId": "physical-pull-bind-v82",
+    "userResponse": "good. continue",
+    "scope": "v82 physical pressure/resistance, relative-size modifier, resistance-score convention and independent Bind strength; normal integration authorized"
+  },
+  "ci": {
+    "workflowRunId": 37166400981,
+    "workflowUrl": "https://github.com/slickgame/dawn-village/actions/runs/37166400981",
+    "jobId": 111330079712,
+    "jobName": "c_runtime",
+    "conclusion": "success",
+    "nodeVersion": "22.23.3",
+    "tests": 187,
+    "passed": 187,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0,
+    "durationMs": 3736.017989,
+    "newPhysicalControlChecks": 35,
+    "retainedChecks": 152,
+    "retainedContractUpdates": "Obsolete pre-approval gate assertions now verify approved availability or atomic rejection of unauthored nonhuman size. No test was skipped.",
+    "evidence": "Completed job steps and full source-matched TAP log were inspected."
+  },
+  "enabledNormalCommands": [
+    { "id": "gamae-tongue-pull", "cost": 2, "baseApplication": 75, "cooldown": 1, "sharedCooldown": "gamae-tongue-reposition", "effect": "One band toward Front; successful application uses Delay 10 if shift is prevented" },
+    { "id": "gamae-tongue-snare", "cost": 4, "baseApplication": 70, "cooldown": 2, "effect": "Movement-only Bind for one target turn" },
+    { "id": "seki-constricting-coil", "cost": 3, "baseApplication": 80, "poisonBonus": 10, "cooldown": 2, "effect": "Contact/Front movement-only Bind for one target turn" }
+  ],
+  "profile": {
+    "pressure": "0.50 E(own Strength) + 0.20 E(own Agility) + 0.30 E(own Taijutsu)",
+    "resistance": "0.60 E(actual recipient Strength) + 0.40 E(actual recipient Agility)",
+    "chance": "clamp(10,95,Base + 0.25*(Pressure-Resistance-namedResistance) + size + explicitControlModifier - disguisePenalty)",
+    "size": "clamp(-20,20,10*(attackerIndex-recipientIndex)); Small0 Medium1 Large2 Giant3",
+    "independentBindStrength": "0.70 E(own Strength) + 0.30 E(own Taijutsu)",
+    "gamae": { "pressure": 38.2, "bindStrength": 37.0 },
+    "seki": { "pressure": 41.6, "bindStrength": 41.2 },
+    "delivery": "One application roll after delivery defenses; no second ordinary attack roll; explicit immunity outside chance floor"
+  },
+  "verified": [
+    "Normal commands use approved profile without caller-provided test adapters",
+    "Public combat previews reproduce approved raw24/39/60 Medium and Large/Giant numerical examples without mutating state",
+    "Exactly one payment and own main-action finish for successful and resisted attempts",
+    "Actual-recipient Poison, size and resistance after eligible interception",
+    "Adhesive resistance points affect Pull only and are converted before coefficient",
+    "Independent Bind strength and stronger-existing-Bind retention",
+    "Precise Pull movement versus Delay 10 and Anchored fallback",
+    "Separate Clone delivery probability and existing disguise penalty",
+    "Explicit control-eligible Protect and physical versus damage-only barrier handling",
+    "Unclassified active defense or nonhuman size rejects before commitment",
+    "Ordinary enemy timeline executes all three controls with allied interceptors still present",
+    "Old staged kits retain resources, cooldowns, pending casts, flags and gauge during metadata upgrade",
+    "Actual checkpoint round-trips after all three normal commands",
+    "Paid dismissal and later full-cost recall preserve resources and shared cooldown",
+    "Timeline source preservation outside two intended enemy integration changes"
+  ],
+  "broaderValidation": {
+    "workflowRunId": 37166400983,
+    "originalArtworkSteps": "success observed",
+    "productionBuildSteps": "success observed",
+    "reviewFocusedGameplayStep": "success observed",
+    "summonFoundationJob": "success observed",
+    "completeWorkflowSuccessClaimed": false,
+    "newScreenshotsReviewed": false,
+    "note": "Broader browser jobs were still in progress at inspection; no new target-selection or animation review claimed."
+  },
+  "boundaries": [
+    "Hold Position remains without Chakra recovery pending actual-game presentation review",
+    "Enemy tests isolate ordinary resolver behavior; full named tactical AI is not claimed",
+    "Other nonhuman actors require authored size; explicit unknown defense policies remain fail-closed",
+    "Yura/Roku/Rinbo and higher-rank kits are not implemented by this batch"
+  ],
+  "unchanged": ["Four v80 commands", "Summon authored stats and resource pools", "Call costs", "Ordinary damage and hit formulas", "Sealing profile", "Creator/campaign unlocks", "Original artwork", "Growth rules"],
+  "balanceGate": { "scenario": "SUM-SIM-001", "status": "BLOCKED", "reason": "Separate historical/canonical-versus-production formula/reference mismatch; no retuning performed" },
+  "planning": {
+    "spreadsheetId": "1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0",
+    "approvedProfileRange": "Summoning Rebuild!A666:F689",
+    "historicalProposalRange": "Battle Simulations!A167:N167",
+    "runtimeEvidenceRange": "Battle Simulations!A168:N168",
+    "readbackVerified": true,
+    "visualVerification": "Cell and formatting metadata only"
+  },
+  "localValidation": "No complete local repository test execution claimed; focused tests executed in GitHub Actions.",
+  "next": "Actual-game desktop/mobile targeting, confirmation, control feedback/animation and reload review before retiring Hold. Profile is already approved; do not repeat approval or infrastructure work.",
+  "pr": { "number": 38, "keepDraft": true, "mergeAuthorized": false }
+}
