@@ -1,0 +1,285 @@
+{
+  "version": "v88",
+  "date": "2026-10-04",
+  "source": "2ef7f02aa3c711cf4fdc4ad42aba424fca5f1798",
+  "reviewSource": "30204a2b2dbefcd2dc0446219b9b99e15dff2e7a",
+  "localTests": {
+    "tests": 289,
+    "pass": 289,
+    "fail": 0,
+    "skip": 0,
+    "newTests": 10
+  },
+  "browser": {
+    "run": 37216145529,
+    "jobs": [
+      {
+        "id": 111476937138,
+        "name": "support (yura-protective-mucus)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111476937209,
+        "name": "support (roku-reaction)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111476937212,
+        "name": "support (yura-regenerative-coat)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111476937226,
+        "name": "support (rinbo-loyal-rush)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111476937234,
+        "name": "support (roku-staff-thrust)",
+        "conclusion": "success"
+      }
+    ],
+    "results": [
+      {
+        "passed": true,
+        "source": "30204a2b2dbefcd2dc0446219b9b99e15dff2e7a",
+        "checks": [
+          {
+            "id": "yura-protective-mucus",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-protective-mucus",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-protective-mucus",
+            "observedEffects": [
+              "barrier"
+            ],
+            "impactFrames": 1
+          },
+          {
+            "id": "yura-protective-mucus",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "30204a2b2dbefcd2dc0446219b9b99e15dff2e7a",
+        "checks": [
+          {
+            "id": "roku-reaction",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-reaction",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-reaction",
+            "observedEffects": [
+              "intercept",
+              "riposte"
+            ],
+            "impactFrames": 2
+          },
+          {
+            "id": "roku-reaction",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "30204a2b2dbefcd2dc0446219b9b99e15dff2e7a",
+        "checks": [
+          {
+            "id": "yura-regenerative-coat",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "observedEffects": [
+              "regeneration"
+            ],
+            "impactFrames": 1
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "30204a2b2dbefcd2dc0446219b9b99e15dff2e7a",
+        "checks": [
+          {
+            "id": "rinbo-loyal-rush",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "observedEffects": [
+              "protect"
+            ],
+            "impactFrames": 1
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "30204a2b2dbefcd2dc0446219b9b99e15dff2e7a",
+        "checks": [
+          {
+            "id": "roku-staff-thrust",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-staff-thrust",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-staff-thrust",
+            "observedEffects": [],
+            "impactFrames": 0
+          },
+          {
+            "id": "roku-staff-thrust",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      }
+    ],
+    "builds": 5,
+    "runtimeTestsPerJob": 58,
+    "screenshots": [
+      "yura-protective-mucus-1440.jpg",
+      "yura-protective-mucus-390.jpg",
+      "yura-protective-mucus-impact.jpg",
+      "roku-reaction-1440.jpg",
+      "roku-reaction-390.jpg",
+      "roku-reaction-impact.jpg",
+      "yura-regenerative-coat-1440.jpg",
+      "yura-regenerative-coat-390.jpg",
+      "yura-regenerative-coat-impact.jpg",
+      "rinbo-loyal-rush-1440.jpg",
+      "rinbo-loyal-rush-390.jpg",
+      "rinbo-loyal-rush-impact.jpg",
+      "roku-staff-thrust-1440.jpg",
+      "roku-staff-thrust-390.jpg"
+    ],
+    "manuallyInspected": [
+      "roku-staff-thrust-1440.jpg",
+      "yura-protective-mucus-impact.jpg",
+      "yura-protective-mucus-390.jpg",
+      "roku-reaction-impact.jpg",
+      "yura-regenerative-coat-impact.jpg",
+      "rinbo-loyal-rush-impact.jpg",
+      "rinbo-loyal-rush-390.jpg"
+    ],
+    "captureMethod": "Preview: viewport CDP JPEG. Impact: frozen clone of observed live DOM. Effects independently observed during live impact."
+  },
+  "otherWorkflows": [
+    {
+      "id": 37215688807,
+      "name": "Dawn Village summon control foundation",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 37215688800,
+      "name": "Dawn Village C-rank command integration",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 37215688818,
+      "name": "Dawn Village summon presentation",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 37215688804,
+      "name": "Dawn Village support summons v87",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 37215688887,
+      "name": "Dawn Village summon artwork and effects v88",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37215688817,
+      "name": "Dawn Village visual review",
+      "status": "completed",
+      "conclusion": "cancelled"
+    }
+  ],
+  "initialAttempt": {
+    "run": 37215688887,
+    "passed": 1,
+    "failed": 4,
+    "causes": [
+      "Three recipient assertions shadowed the fixture variable with an observed frame variable.",
+      "Roku fixed .99 roll chose Roku directly, spending only Riposte cost. Reordered test actors to select the intended ally and verified the real resolver sequence."
+    ],
+    "correction": "Review harness only; no gameplay-rule changes."
+  },
+  "knownLimitations": [
+    "New art is draft and single-pose, pending user design approval.",
+    "Reaction fixture reorders actors to force enemy target selection; the protected ally is partly clipped at the left in its static capture. Intercept and Riposte recipients were verified in live DOM; this is not a general formation-layout certification.",
+    "Phone previews scroll to commands and crop parts of the battlefield; document-width overflow checks pass.",
+    "Purifying Film, barrier absorption, movement-only protection, actual regeneration ticks and reduced-motion behavior have code/unit evidence, not separate new browser scenarios.",
+    "SUM-SIM-001 remains blocked. No cross-contract balance PASS or retuning.",
+    "Legacy pending-cast projection failure reproduces on unchanged v86; excluded from passing total.",
+    "Local original LFS artwork incomplete; production builds performed in CI.",
+    "No new HTTP-error audit or final art approval claimed."
+  ]
+}
