@@ -1,0 +1,94 @@
+{
+  "passed": true,
+  "group": "gamae-control",
+  "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+  "checks": [
+    {
+      "scenario": "snare",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "width": 768,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "width": 390,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "snare",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 7
+    },
+    {
+      "scenario": "resisted",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "resisted",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 6
+    },
+    {
+      "scenario": "clone",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "clone",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 7
+    },
+    {
+      "scenario": "stronger-bind",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "stronger-bind",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 6
+    }
+  ],
+  "errors": []
+}

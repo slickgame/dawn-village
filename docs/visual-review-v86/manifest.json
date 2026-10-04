@@ -1,0 +1,85 @@
+{
+  "screenshots": [
+    {
+      "path": "gamae-control/snare-390-preview.jpg",
+      "kind": "ordinary preview",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "529d5d3dfe80e91226809cec0149a1d99bdd41a500b69b807747eee34e920b92",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae-control/snare-impact.jpg",
+      "kind": "frozen impact DOM reference",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "470fedd948ebd3ec2da5da47d6f20151ae10d3a7d963296efed6731eeaee90be",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae-control/snare-outcome.jpg",
+      "kind": "settled outcome",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "f39768e93ec9c9d7ed92295763a1b662a85e8b2834595ecb5c9191cfe7007583",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae-utility/pull-delay-impact.jpg",
+      "kind": "frozen impact DOM reference",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "ab563592f32a2bec24f40bad6fefad6151c252285b5ae5d62bd9ca62dd4f4718",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae-utility/pull-delay-outcome.jpg",
+      "kind": "settled outcome",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "7122f528d381f4074d6dc6040feff42092099e600c4417d329b1a450ec0d65ba",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae-utility/rescue-1440-preview.jpg",
+      "kind": "ordinary preview",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "d89b13204cd874a6a490615414a737ac8c9084925b478309a8f77d8a63a8a0ad",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/coil-390-preview.jpg",
+      "kind": "ordinary preview",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "be52a7316098b5f9ae67f344f29fd896aa9669ca078ff59e9e7574ecd45e2cb1",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/coil-768-preview.jpg",
+      "kind": "ordinary preview",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "3b59af27343e5dc0ef3d48d7c680d19241d64c6044a3027913ab43682e732c7e",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/protect-impact.jpg",
+      "kind": "frozen impact DOM reference",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "07cd7091f9899e05927cc9079b7e84d1306e5e5ffdfc2af08808efbf6d827091",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/protect-outcome.jpg",
+      "kind": "settled outcome",
+      "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+      "run": 37211722114,
+      "sha256": "621cc90646e19b94554f94eb4fb1bf66af6dd8f90bff7b401ea278f1503ab886",
+      "manuallyInspected": true
+    }
+  ],
+  "normalSpeedEvidence": "Thirteen *-motion.json files. Frozen frames are static copies of observed impact DOM, not complete motion recordings."
+}

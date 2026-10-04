@@ -1,0 +1,116 @@
+{
+  "passed": true,
+  "group": "seki",
+  "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+  "checks": [
+    {
+      "scenario": "fang",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "fang",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 7
+    },
+    {
+      "scenario": "advance-strike",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "advance-strike",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 10
+    },
+    {
+      "scenario": "advance-only",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "advance-only",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 7
+    },
+    {
+      "scenario": "coil",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "coil",
+      "width": 768,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "coil",
+      "width": 390,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "coil",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 7
+    },
+    {
+      "scenario": "protect",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "protect",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 6
+    },
+    {
+      "scenario": "screened",
+      "invalidBlocked": true
+    }
+  ],
+  "errors": []
+}

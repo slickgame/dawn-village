@@ -1,0 +1,408 @@
+{
+  "version": 86,
+  "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+  "date": "2026-10-04",
+  "status": "PASS_SCOPED_CREATURE_PRESENTATION",
+  "tests": {
+    "unique": 221,
+    "runtime": 187,
+    "presentationAndAnimation": 34,
+    "failed": 0
+  },
+  "runtime": {
+    "run": 37211722118,
+    "job": 111464086142,
+    "passed": 187
+  },
+  "foundation": {
+    "run": 37211722139,
+    "conclusion": "success"
+  },
+  "browser": {
+    "run": 37211722114,
+    "jobs": [
+      {
+        "id": 111464086161,
+        "name": "presentation (gamae-control)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111464086226,
+        "name": "presentation (gamae-utility)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111464086242,
+        "name": "presentation (seki)",
+        "conclusion": "success"
+      }
+    ],
+    "scenarios": 14,
+    "confirmationsAndReloads": 13,
+    "previewDetailsViewportChecks": 19,
+    "invalidBlocked": 1,
+    "errors": 0,
+    "reducedMotion": false,
+    "confirmationViewport": [
+      1440,
+      1000
+    ],
+    "previewViewports": [
+      [
+        1440,
+        1000
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "results": [
+      {
+        "passed": true,
+        "group": "gamae-control",
+        "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+        "checks": [
+          {
+            "scenario": "snare",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "snare",
+            "width": 768,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "snare",
+            "width": 390,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "snare",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "resisted",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "resisted",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 6
+          },
+          {
+            "scenario": "clone",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "clone",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "stronger-bind",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "stronger-bind",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 6
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "group": "gamae-utility",
+        "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+        "checks": [
+          {
+            "scenario": "rescue",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "rescue",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 6
+          },
+          {
+            "scenario": "lash",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "lash",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 6
+          },
+          {
+            "scenario": "pull-shift",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-shift",
+            "width": 768,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-shift",
+            "width": 390,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-shift",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "pull-delay",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "pull-delay",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 6
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "group": "seki",
+        "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+        "checks": [
+          {
+            "scenario": "fang",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "fang",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "advance-strike",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "advance-strike",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 10
+          },
+          {
+            "scenario": "advance-only",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "advance-only",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "coil",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "coil",
+            "width": 768,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "coil",
+            "width": 390,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "coil",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 7
+          },
+          {
+            "scenario": "protect",
+            "width": 1440,
+            "preview": true,
+            "details": true,
+            "noHorizontalOverflow": true
+          },
+          {
+            "scenario": "protect",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "actualRecipient": true,
+            "reload": true,
+            "reducedMotion": false,
+            "commandLock": true,
+            "observedFrames": 6
+          },
+          {
+            "scenario": "screened",
+            "invalidBlocked": true
+          }
+        ],
+        "errors": []
+      }
+    ]
+  },
+  "art": {
+    "assets": "summon-art-assets-v86.json",
+    "prompts": "summon-art-prompts-v86.json",
+    "generationTool": "built-in image_gen",
+    "originalPngBytesPreserved": true,
+    "designs": "New draft creature designs using approved rendering style",
+    "poses": "One idle full-body sprite per summon, plus pose transforms and code-rendered tongue/coil effects"
+  },
+  "screenshots": {
+    "count": 10,
+    "manuallyInspected": 10,
+    "regularPreviews": 4,
+    "settledOutcomes": 3,
+    "frozenImpactReferences": 3,
+    "manifest": "visual-review-v86/manifest.json",
+    "note": "Impact references are copies of the observed impact DOM with animations stopped; normal-speed traces and assertions are recorded before static presentation. They are not motion videos."
+  },
+  "motionTraces": 13,
+  "priorV85Broader": {
+    "id": 37209682734,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "currentBroader": {
+    "id": 37211722183,
+    "status": "in_progress",
+    "conclusion": null
+  },
+  "gameplayRulesUnchanged": true,
+  "existingArtworkUnchanged": true,
+  "hold": "retained without Chakra recovery",
+  "balance": "SUM-SIM-001 remains BLOCKED",
+  "pr": {
+    "number": 38,
+    "draft": true,
+    "merged": false
+  }
+}

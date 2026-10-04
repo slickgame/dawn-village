@@ -1,22 +1,23 @@
-# Dawn Village — continue from v85 normal-speed summon playback
+# Dawn Village — continue from v86 Gamae / Seki sprites and effects
 
-Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 draft and unmerged. Read the fresh remote head and preserve the complete tree and concurrent work. No merge authorized.
+Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR38 draft/unmerged. Read the latest remote head and preserve the full tree and concurrent work. No merge authorized.
 
-The complete v82 numerical profile is already user-approved; do not ask again. v83 enabled normal Pull/Snare/Coil. v84 gameplay source `c4a8b540b6da16ee876de02d2e8b9b2433d1e1a6` adds summon commands, numeric hand signs, cost/range/damage/effects, delivery/application chances, actual-recipient feedback, fifth-actor layout and bounded control receipts.
+## Completed
+The user continued after the explicit next step of Gamae/Seki sprites and tongue/coil animations, authorizing this new draft art/integration. The prior handoff's “no new artwork authorized” described the earlier state and does not block this batch. This does not claim final design approval.
 
-## Current completed review
-v85 source `d18623b43bd520db3e75ca403c181242bb7cc286`, Actions `37209682771`: all three normal-speed browser groups passed. Fourteen scenarios; thirteen confirmations/reloads; nineteen preview/details viewport checks; one invalid target blocked; zero page/HTTP errors. Thirty-four presentation/animation tests rerun. Gameplay unchanged; v84's187 runtime checks remain their separately identified evidence.
+Source `63c67cbc1d08f51c3256704c151427d2dc7ae6e8` adds two original transparent idle sprites, active portraits, summon-specific preload/fallback, measured-mouth tongue effects and actual-recipient Bind coils. Failed/resisted/Clone-diverted controls never show a successful binding wrap. Reduced-motion mode suppresses moving effects. Existing art and gameplay rules remain unchanged.
 
-Read `docs/summon-motion-v85.md`, `docs/summon-validation-v85.json`, and `docs/visual-review-v85/manifest.json`. Thirteen DOM traces record windup/release/impact/recovery with reduced motion disabled, command locking, actual recipients, visible cost/band changes at impact and reload without replay. Three inspected screenshots deliberately show settled outcomes, not complete animation recordings. Confirmations are desktop; responsive preview/details checks use1440/768/390 widths.
+Read `docs/summon-art-v86.md`, `docs/summon-validation-v86.json`, `docs/summon-art-prompts-v86.json`, `docs/summon-art-assets-v86.json` and `docs/visual-review-v86/manifest.json`. Both generated PNGs are preserved byte-for-byte in `public/images/summons/v86/`, with genuine alpha. The exact approved rendering reference was fetched and inspected; its named Naruto characters were not added to gameplay.
 
-Fixed v84 JPEG evidence classification with the same narrow ordinary-Git screenshot exceptions used by earlier reviews. Artwork LFS rules and the original-art gate remain intact. Replaced remote transient-cue polling with in-page observations; prior failed attempts remain documented.
+## Evidence
+221 distinct tests passed:187 runtime (run37211722118) +34 presentation/animation. Foundation37211722139 passed. All three production UI jobs in37211722114 passed:14 scenarios,13 confirmations/reloads,19 preview/details viewport checks,1 invalid blocked and zero page/HTTP errors. Ten screenshots inspected:4 previews,3 settled outcomes and3 explicitly frozen impact DOM references. Thirteen live traces verify normal-speed phases/effects before static captures. Confirmations are desktop; responsive previews/details use1440/768/390 widths. These are one sprite each plus transforms/effects, not a multi-pose sheet or motion-video approval.
 
-## Next work and release boundary
-Dedicated Gamae/Seki sprites and authored tongue/coil motion remain missing. Named contract tokens are temporary. Normal-speed state/feedback validation is complete; it is not full authored creature-animation approval. No new artwork generated or authorized. Keep Hold Position without Chakra recovery until the complete presentation is safe. Then continue compatible Yura/Roku/Rinbo mechanic batches; named tactical AI remains separate.
+v85 broader37209682734 finished successfully. Current broader37211722183 was still running at evidence recording; check its final result separately and distinguish skipped balance jobs.
 
-v84 broader workflow37180630212 completed successfully, with five named summon-balance jobs and final balance skipped. Current broader workflow37209682734 was still running at evidence recording; check its final result separately. Do not equate skipped balance jobs with passes.
+## Next
+Continue the compatible Yura/Roku/Rinbo mechanic batch from the existing catalogue and approved conventions, keeping named tactical AI separate. Incorporate any user feedback on the new creature designs. Hold Position remains without Chakra recovery during the presentation rollout; this batch does not retire it. Do not repeat the already-approved v82 numeric proposal or create another delivery adapter.
 
-## Planning and preserved constraints
-Workbook https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit : Battle Simulations A170:N170 (RUN-V85-SUMMON-NORMAL-MOTION) and Summoning Rebuild A696:F698 were updated and read back with formatting/validation metadata. No Google-rendered screenshot check claimed. Preserve earlier approved/historical rows and the v84 record. v85 review package saved in Dawn Village - Game Planning.
+## Planning and constraints
+Original sprites, prompts, hashes, captures, traces and handoff are saved in the v86 review package in Dawn Village - Game Planning. The planning workbook's prior v85 records (Battle Simulations A170:N170 and Summoning Rebuild A696:F698) are preserved; v86 evidence is in this package and repository.
 
-SUM-SIM-001 remains BLOCKED by canonical/reference-versus-production mismatch. No retuning or cross-contract balance PASS. Preserve stats, costs, ordinary formulas, sealing, growth, unlocks, paid supplies, saves and original artwork. Nonhuman size and active control-aware defenses require explicit metadata; do not infer from HP/name/art. Previous handoff archived byte-for-byte as `docs/START_NEXT_CHAT-through-v84.md`; earlier archives remain.
+The full v82 physical-control profile is already user-approved; do not ask again. SUM-SIM-001 remains BLOCKED by canonical/reference-versus-production mismatch. No retuning or cross-contract balance PASS. Preserve stats, costs, ordinary formulas, sealing, growth, unlocks, supplies, saves and original artwork. Explicit nonhuman size and control-aware defense metadata remain required; do not infer from HP/name/art. Exact prior handoff archived as `docs/START_NEXT_CHAT-through-v85.md`; earlier archives remain.

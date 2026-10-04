@@ -1,0 +1,94 @@
+{
+  "passed": true,
+  "group": "gamae-utility",
+  "source": "63c67cbc1d08f51c3256704c151427d2dc7ae6e8",
+  "checks": [
+    {
+      "scenario": "rescue",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "rescue",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 6
+    },
+    {
+      "scenario": "lash",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "lash",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 6
+    },
+    {
+      "scenario": "pull-shift",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-shift",
+      "width": 768,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-shift",
+      "width": 390,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-shift",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 7
+    },
+    {
+      "scenario": "pull-delay",
+      "width": 1440,
+      "preview": true,
+      "details": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "scenario": "pull-delay",
+      "confirmed": true,
+      "onePayment": true,
+      "oneTurn": true,
+      "actualRecipient": true,
+      "reload": true,
+      "reducedMotion": false,
+      "commandLock": true,
+      "observedFrames": 6
+    }
+  ],
+  "errors": []
+}
