@@ -1,4 +1,5 @@
 import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summonSupport.js';
+import {medicalExtractionPlan,painSuppressionDamage} from './medicalSupport.js';
 import { routeSummonPacket, absorbSummonBarrier, riposteAction, spendReaction } from './summonGuard.js';
 import {joninAttribute} from './joninAttributes.js';
 import {isShurikenFan,fanChoices,validFanTargets} from './shurikenFan.js';
@@ -363,7 +364,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   let target = state.combatants.find(c => c.id === targetId);
   const sourceAction = actionForActor(actor, actionId);
   if(sourceAction?.targetType==='self')target=actor;
-  if (!actor || !target || !sourceAction || (target.hp <= 0 && sourceAction.effect!=='medical-stabilize')) return null;
+  if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
+  if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(elementalTargetReason(target,sourceAction))return null;
   if(isSummonSupport(sourceAction))return supportPlan(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:supportSummary(actor,target,sourceAction),interactionLabel:sourceAction.description}:null;
@@ -387,7 +389,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   const action = displayAction(actor, sourceAction);
   const barrier=hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0;
-  const [minDamage,maxDamage]=previewDamageRange(state,actor,target,sourceAction).map(n=>Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));
+  const [minDamage,maxDamage]=previewDamageRange(state,actor,target,sourceAction).map(n=>painSuppressionDamage(target,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1))));
   const chance = sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
@@ -463,6 +465,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
     amount=Math.max(1,Math.round(guardDamage(target,item,item.amount)));
     amount=Math.max(0,amount-(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0));
     if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*.85);
+    amount=painSuppressionDamage(target,amount);
     effectLabel = `${amount} explosive damage on a real hit after prepared defense. ${academyDefenseSummary(target)}`;
   }
 
@@ -568,10 +571,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(fanIds&&!validFanTargets(state,actor,fanIds))return state;
   if(fanIds)preferredTargetId=fanIds[0];
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(action.effect==='medical-stabilize'?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
+  const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(elementalTargetReason(target,action))return state;
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-tempo','medical-stimulant','medical-purify'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(action.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
@@ -595,7 +599,21 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(action.effect==='medical-stabilize'){
+  if(action.effect==='medical-extraction'){
+    const plan=medicalExtractionPlan(nextActor,nextTarget,state);
+    for(const participant of [nextActor,nextTarget]){
+      participant.formationBand=plan.to;
+      participant.formationShiftBandsThisTurn=Number(participant.formationShiftBandsThisTurn||0)+1;
+    }
+    logs.push(`${nextActor.name} uses Field Extraction: both move ${plan.from} → ${plan.to}; no added Formation Shift recovery, healing or stabilization.`);
+  } else if(action.effect==='medical-triage'){
+    const band=nextTarget.formationBand||'Front';
+    logs.push(`${nextActor.name} uses Triage Pulse on the allied ${band} band.`);
+    for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&(a.formationBand||'Front')===band)){
+      const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);
+      recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP.`);
+    }
+  } else if(action.effect==='medical-stabilize'){
     nextTarget.emergencyStabilizationUsed=true;
     nextTarget.emergencyStabilizationUntil=Number(state.gauge?.clock||0)+300/meterSpeed(nextTarget);
     logs.push(`${nextActor.name} uses Emergency Stabilization on ${nextTarget.name}: remains incapacitated at 0 HP; stabilization protection recorded for three nominal target turns. Existing injuries remain.`);
@@ -706,6 +724,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       damage=absorbSummonBarrier(nextTarget,damage,logs);
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
+      damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
@@ -800,6 +819,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       }
       damage=absorbSummonBarrier(nextTarget,damage,logs);
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
+      damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
       Object.assign(nextTarget,directHitConditions(nextTarget,{},damage));

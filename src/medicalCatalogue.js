@@ -274,12 +274,16 @@ export const MEDICAL_CATALOGUE = [
     "prerequisiteText": "Medical Arts",
     "sourceId": "PLN-MED-021",
     "medicalTouch": true,
-    "combatUsable": false,
+    "combatUsable": true,
     "foundation": false,
     "later": false,
-    "effect": null,
+    "effect": "buff",
     "requiredEquipment": [],
-    "unavailableReason": "Medical runtime not implemented for this technique yet."
+    "buff": {
+      "id": "pain-suppression",
+      "turns": 2,
+      "hits": 2
+    }
   },
   {
     "id": "adrenal-push",
@@ -416,12 +420,11 @@ export const MEDICAL_CATALOGUE = [
     "prerequisiteText": "Medical Arts; valid Backward band",
     "sourceId": "PLN-MED-025",
     "medicalTouch": false,
-    "combatUsable": false,
+    "combatUsable": true,
     "foundation": false,
     "later": false,
-    "effect": null,
-    "requiredEquipment": [],
-    "unavailableReason": "Medical runtime not implemented for this technique yet."
+    "effect": "medical-extraction",
+    "requiredEquipment": []
   },
   {
     "id": "cellular-mend",
@@ -632,12 +635,11 @@ export const MEDICAL_CATALOGUE = [
     "prerequisiteText": "Restorative Palm",
     "sourceId": "PLN-MED-035",
     "medicalTouch": false,
-    "combatUsable": false,
+    "combatUsable": true,
     "foundation": false,
     "later": false,
-    "effect": null,
+    "effect": "medical-triage",
     "requiredEquipment": [],
-    "unavailableReason": "Medical runtime not implemented for this technique yet.",
     "requires": "restorative-palm"
   },
   {
