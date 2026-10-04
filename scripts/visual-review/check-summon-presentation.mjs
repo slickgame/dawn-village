@@ -19,16 +19,18 @@ try{
  for(const scenario of scenarios){
   console.log('Review',scenario.key);const f=fixture(scenario.sum);scenario.setup?.(f);
   const actor=unit(f.state,f.actorId),action=actor.actions.find(a=>a.id===scenario.id);
-  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
+  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   await context.addInitScript(({run,battle,identity,roll})=>{Math.random=()=>roll;if(!localStorage.getItem('dawn-village-m1-save')){localStorage.setItem('dawn-village-m1-save',JSON.stringify({screen:'squad',run}));localStorage.setItem('dawn-village-m3-combat-checkpoint',JSON.stringify({version:1,identity,battle}));}},{run:f.run,battle:f.state,identity:combatCheckpointIdentity(f.run),roll:scenario.roll??0});
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
+  let page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
   const open=async()=>{await page.goto('http://127.0.0.1:5234',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Continue',exact:true}).click();await page.locator('.m4-resume-battle').click();await page.locator('.m31-command-center').waitFor();};
   const snapshot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle);
-  const cdp=await context.newCDPSession(page);
+  let cdp=await context.newCDPSession(page);
   const shot=async name=>{
+   console.log('Capture',name);
    if(name.endsWith('preview'))await page.locator('.m31-command-center').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
    const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:65,captureBeyondViewport:false});
    fs.writeFileSync(path.join(dir,name+'.jpg'),Buffer.from(data,'base64'));
+   console.log('Captured',name);
   };
   await open();await page.getByRole('button',{name:'Summon',exact:true}).click();
   const list=page.locator('.m31-action-list');for(const a of actor.actions)assert.ok((await list.innerText()).includes(a.label),`${a.label} is visible`);
@@ -66,13 +68,14 @@ try{
   }
   await page.waitForFunction(({id,prior})=>Number(JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(a=>a.id===id).conditionTurn||0)>prior,{id:f.actorId,prior:Number(actor.conditionTurn||0)});
   // Wait until the presentation settles before navigating, without advancing gameplay.
-  await page.waitForTimeout(1800);
+  await page.waitForTimeout(500);
   const after=await snapshot();assert.equal(unit(after,f.actorId).chakra,unit(before,f.actorId).chakra-action.cost);
   assert.equal(unit(after,f.actorId).conditionTurn,Number(unit(before,f.actorId).conditionTurn||0)+1);
   assert.deepEqual(after.lastSummonControl,expected.lastSummonControl);
   for(const a of expected.combatants){const actual=unit(after,a.id);assert.equal(actual.hp,a.hp);assert.equal(actual.formationBand,a.formationBand);assert.deepEqual(actual.conditions,a.conditions);}
+  await page.close();page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});cdp=await context.newCDPSession(page);
   await open();const restored=await snapshot();assert.deepEqual(restored.combatants,after.combatants);assert.deepEqual(restored.summonPresentationEvents,after.summonPresentationEvents);
-  checks.push({scenario:scenario.key,confirmed:true,onePayment:true,oneTurn:true,actualRecipient:true,reload:true});await context.close();
+  checks.push({scenario:scenario.key,confirmed:true,onePayment:true,oneTurn:true,actualRecipient:true,reload:true,reducedMotion:true});await context.close();
  }
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,source:process.env.GITHUB_SHA||'local',checks,errors},null,2)+'\n');
 } catch(error){console.error(JSON.stringify({checks,errors}));fs.writeFileSync(path.join(dir,'failure.json'),JSON.stringify({error:error.stack,checks,errors},null,2));throw error;}

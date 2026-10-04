@@ -38,3 +38,11 @@ test('multiple controls retain distinct actual recipients and serial order',()=>
  const beats=animationBeats(f.state,second).filter(b=>b.type==='control');
  assert.deepEqual(beats.map(b=>b.targetId),[f.targetId,'player-jonin']);
 });
+test('control feedback follows preceding damage in a combined resolved turn',()=>{
+ const f=fixture();const after=withRoll(0,()=>combat.playerAct(f.state,'gamae-tongue-snare',f.targetId));
+ const attacker=unit(after,'player-jonin'),target=unit(after,f.targetId);
+ const line=`${attacker.name} uses Straight Punch on ${target.name} for 1 damage.`;
+ after.log.splice(f.state.log.length,0,line);target.hp--;
+ const beats=animationBeats(f.state,after);
+ assert.equal(beats[0].type,'attack');assert.equal(beats[1].type,'control');
+});

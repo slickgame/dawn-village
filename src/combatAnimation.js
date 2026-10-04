@@ -38,6 +38,12 @@ export function animationBeats(before, after) {
   const healingShown = new Set();
   let itemUse = null;
   const lines = appendedLogs(before?.log, after?.log);
+  let receiptIndex = -1;
+  for (const beat of beats) {
+    const index = lines.findIndex((line, i) => i > receiptIndex && line === beat.logMarker);
+    beat.logIndex = index >= 0 ? index : receiptIndex;
+    if (index >= 0) receiptIndex = index;
+  }
   let logIndex = 0;
   const add = beat => beats.push({ ...beat, logIndex });
   for (const line of lines) {
@@ -105,6 +111,7 @@ export function animationBeats(before, after) {
     if (actor.hp < old.hp && !damageShown.has(actor.id)) beats.push({ type: 'hit', targetId: actor.id, damage: old.hp - actor.hp, kind: 'melee' });
     if (actor.hp > old.hp && !healingShown.has(actor.id)) beats.push({ type: 'heal', actorId: actor.id, targetId: actor.id, amount: actor.hp - old.hp, kind: 'heal' });
   }
+  beats.sort((a, b) => (a.logIndex ?? Infinity) - (b.logIndex ?? Infinity));
   const enriched = beats.map(({ logIndex, ...beat }) => {
     if (!beat.action || beat.type === 'control') return beat;
     const actor = actors.find(candidate => candidate.id === beat.actorId);
