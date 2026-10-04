@@ -64,6 +64,7 @@ try{
    checks.push({scenario:scenario.key,width,preview:true,details:true,noHorizontalOverflow:true});
   }
   await page.setViewportSize({width:1440,height:1000});
+  assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),reducedMotion);
   const expected=withRoll(scenario.roll??0,()=>playerAct(before,scenario.id,f.targetId));
   const expectedBeat=animationBeats(before,expected).find(b=>b.type==='control');
   await page.evaluate(()=>{
@@ -72,7 +73,8 @@ try{
     const stage=document.querySelector('[data-battle-stage]')?.dataset.battleStage;
     const busy=document.querySelector('.m3-battlefield')?.getAttribute('aria-busy')==='true';
     const actors=[...document.querySelectorAll('.m3-fighter')].map(el=>({id:el.dataset.actorId,band:el.querySelector('.dv84-formation')?.textContent,chakra:Number(el.querySelector('[role="meter"][aria-label="Chakra"]')?.getAttribute('aria-valuenow')),hp:Number(el.querySelector('[role="meter"][aria-label="HP"]')?.getAttribute('aria-valuenow')),cue:el.querySelector('.m4-reaction-cue')?.textContent||'',damage:!!el.querySelector('.m4-combat-popup.damage')}));
-    const frame={stage,busy,commandsVisible:!!document.querySelector('.m31-command-panel'),actors};
+    const phases=[...document.querySelectorAll('[data-effect-phase]')].map(el=>({phase:el.dataset.effectPhase,targetId:el.dataset.effectTarget}));
+    const frame={stage,busy,phases,commandsVisible:!!document.querySelector('.m31-command-panel'),actors};
     const key=JSON.stringify(frame);
     if(key!==window.summonLastMotionFrame){window.summonLastMotionFrame=key;window.summonMotionFrames.push({...frame,time:performance.now()});}
    };
@@ -80,13 +82,6 @@ try{
    window.summonMotionObserver.observe(document.querySelector('.m3-shell'),{attributes:true,childList:true,subtree:true,characterData:true});sample();
   });
   await confirm.click();
-  if(expectedBeat){
-   const cue=page.locator('.m4-reaction-cue').filter({hasText:expectedBeat.controlOutcome}).first();await cue.waitFor({timeout:10000});
-   assert.equal(await cue.locator('xpath=ancestor::button[@data-actor-id]').getAttribute('data-actor-id'),expectedBeat.targetId);
-   assert.equal(await page.locator(`.m3-fighter[data-actor-id="${expectedBeat.targetId}"] .m4-combat-popup.damage`).count(),0);
-   const shown=await page.locator(`.m3-fighter[data-actor-id="${f.actorId}"] .dv84-formation`).innerText();assert.equal(shown,unit(expected,f.actorId).formationBand+' band');
-   await shot(`${scenario.key}-outcome`);
-  }
   await page.waitForFunction(({id,prior})=>Number(JSON.parse(localStorage.getItem('dawn-village-m3-combat-checkpoint')).battle.combatants.find(a=>a.id===id).conditionTurn||0)>prior,{id:f.actorId,prior:Number(actor.conditionTurn||0)});
   // Wait until the presentation settles before navigating, without advancing gameplay.
   await page.waitForFunction(()=>document.querySelector('.m3-battlefield')?.getAttribute('aria-busy')==='false');
@@ -97,10 +92,12 @@ try{
   if(expectedBeat){
    const impact=motionFrames.find(f=>f.actors.some(a=>a.id===expectedBeat.targetId&&a.cue.includes(expectedBeat.controlOutcome)));
    assert.ok(impact,'Observed actual-recipient outcome during playback');
+   if(!reducedMotion)for(const phase of ['windup','release','impact','recover'])assert.ok(motionFrames.some(f=>f.phases.some(p=>p.phase===phase&&p.targetId===expectedBeat.targetId)),`Observed ${phase} on actual recipient`);
    for(const update of expectedBeat.updates||[]){const shown=impact.actors.find(a=>a.id===update.id);assert.equal(shown.chakra,update.chakra,'Impact shows paid Chakra');assert.equal(shown.band,update.formationBand+' band','Impact shows resolved band');}
    assert.ok(!impact.actors.find(a=>a.id===expectedBeat.targetId).damage,'Control impact has no damage popup');
   }
   fs.writeFileSync(path.join(dir,scenario.key+'-motion.json'),JSON.stringify({scenario:scenario.key,reducedMotion,frames:motionFrames},null,2));
+  if(expectedBeat)await shot(`${scenario.key}-outcome`);
   const after=await snapshot();assert.equal(unit(after,f.actorId).chakra,unit(before,f.actorId).chakra-action.cost);
   assert.equal(unit(after,f.actorId).conditionTurn,Number(unit(before,f.actorId).conditionTurn||0)+1);
   assert.deepEqual(after.lastSummonControl,expected.lastSummonControl);
