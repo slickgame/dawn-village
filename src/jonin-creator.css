@@ -6,3 +6,5 @@
 @media(prefers-reduced-motion:reduce){.jc-scene *,.jc-dialog *{transition:none!important;scroll-behavior:auto!important}}
 
 .jc-nature-symbol svg{width:46px;height:46px}.jc-help span{display:inline-block;border:1px solid #aebdc8;border-radius:50%;width:12px;height:12px;line-height:11px;text-align:center;font-size:9px}.jc-check{width:9px;height:5px;border-left:2px solid #e3c276;border-bottom:2px solid #e3c276;transform:rotate(-45deg)}
+
+.jc-invalid{color:#ffc29e!important}.jc-search select{width:100%;padding:10px;background:#152b3b;color:#eef0e9;border:1px solid #b49a62}.jc-foundations .jc-technique{margin-top:8px}

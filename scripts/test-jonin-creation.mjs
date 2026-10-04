@@ -25,7 +25,7 @@ assert.equal(techniqueReason({...base(),specialty:'Ninja Tools'},creationTechniq
 assert.throws(()=>finalizeCreator({...base(),specialty:'Ninja Tools',priorityWeapons:['War Fan'],affinity:'Earth'}));
 assert.throws(()=>finalizeCreator({...base(),specialty:'Ninja Tools',priorityWeapons:['Sword','Staff','Senbon']}));
 for(const species of CONTRACTS){const j=finalizeCreator({...base(),specialty:'Summoning',contractSpecies:species});assert.equal(j.summonContract.species,species);assert.equal(j.summonContract.sage,false);}
-const flex={...base(),specialty:'Generalist',selectedTechniqueIds:['false-sound','healing-palm']};assert.equal(creatorErrors(flex).length,0);assert.throws(()=>finalizeCreator({...flex,selectedTechniqueIds:[...flex.selectedTechniqueIds,'minor-veil']}));
+const flex={...base(),specialty:'Generalist',selectedTechniqueIds:['false-sound','minor-veil']};assert.equal(creatorErrors(flex).length,0);assert.throws(()=>finalizeCreator({...flex,selectedTechniqueIds:[...flex.selectedTechniqueIds,'swaying-floor']}));
 assert.equal(creatorErrors({...base(),specialty:'Medical Arts',selectedTechniqueIds:['healing-palm']}).length,1);
 const finalized=finalizeCreator({...base(),selectedTechniqueIds:seven});
 assert.equal('mentorStyle' in finalized,false);assert.equal('doctrine' in finalized,false);
@@ -41,3 +41,4 @@ const two=finalizeCreator({...base(),specialty:'Ninja Tools',priorityWeapons:['W
 assert.equal(joninAttribute({priorities:{Control:'Exceptional'}},'Control'),92);assert.equal(joninAttribute({},'Control'),72);
 for(const t of CREATOR_CATALOGUE){assert.ok(Number.isFinite(t.tp));assert.ok(Number.isInteger(handSignCountForAction(t)));}
 console.log('Creator allocation, access, flex limits, equipment, contracts, save hydration and combat integration passed.');
+

@@ -57,7 +57,7 @@ export function ensureHandSignGrowthState(run) {
 
 export function handSignCountForAction(action) {
   if (!action) return 0;
-  if(action.tags?.includes('Summon')&&Number.isInteger(action.handSigns)&&action.handSigns>=0)return action.handSigns;
+  if(Number.isInteger(action.handSigns)&&action.handSigns>=0)return action.handSigns;
   if (HAND_SIGN_COUNTS[action.label] != null) return HAND_SIGN_COUNTS[action.label];
   if (action.category === 'Taijutsu' || action.category === 'Weapon Arts' || action.category === 'Tactics') return 0;
   if ((action.cost || 0) <= 0) return 0;

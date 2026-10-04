@@ -1,6 +1,8 @@
 import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {techniqueById} from './techniques.js';
 import {equipmentById} from './equipment.js';
+import {SUMMON_CATALOG, D_RANK_SUMMON_ACTIONS, C_RANK_SUMMON_ACTIONS} from './summoning.js';
+import {MEDICAL_CATALOGUE} from './medicalCatalogue.js';
 
 export const CREATION_RULES = {version:1, baseline:60, budget:140, softLimit:80, cap:90, techniqueBudget:14, techniqueLimit:7};
 export const CONTRACTS = ['Frog','Snake','Slug','Monkey','Dog'];
@@ -12,7 +14,7 @@ export const SPECIALTY_PATHS = {
  'Medical Arts':['Healing','Combat Medicine','Toxins'],
  'Sensory Arts':['Detection & Tracking','Tactical Relay','Hunter & Stealth'],
  'Ninja Tools':['Thrown weapons','Close weapons','Traps & utility'],
- Summoning:['Scout','Guardian','Striker'],
+ Summoning:['Frog','Snake','Slug','Monkey','Dog'],
  'Sealing Arts':['Storage & logistics','Alarms & detection','Restraint & containment','Barriers & protection'],
  Generalist:['Combat','Fieldcraft','Support']
 };
@@ -29,13 +31,24 @@ const IDS = `sweeping-kick driving-strike guard-break shoulder-check low-feint w
  kunai-feint shuriken-fan senbon-pin crosscut staff-sweep prepared-draw hilt-check braced-thrust double-needle steady-aim
  healing-palm steadying-touch guard-recovery mobility-recovery strength-recovery clear-sight nerve-release burn-treatment poison-purge warming-touch muscle-support firm-grip numbing-touch quiet-footfall`.split(/\s+/);
 const SENSOR_IDS = ['quiet-footfall','clearing-gust'];
-export const CREATOR_CATALOGUE = IDS.map(id=>techniqueById(id)).filter(Boolean).map(t=>({...t,tp:({E:1,D:1,C:2,B:3,A:5})[t.rank]||1,requires:null}));
+const TP={D:1,C:2,B:3,A:5};
+export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
+ id:`call-${s.id}`,summonId:s.id,label:`Summon: ${s.name}`,category:'Summoning',rank:s.rank,contract:s.contract,branch:s.contract,
+ tp:TP[s.rank]||0,cost:s.callCost,handSigns:s.handSigns,cooldown:0,targetType:'self',targetLabel:'Summoner · one active summon',tags:['Summon'],
+ description:`Learn ${s.name}'s call (${s.contract}). ${s.roles.join(', ')}. Calling costs ${s.callCost} Chakra; learning does not deploy the summon or teach its attacks.`,
+ prerequisiteText:`Summoning specialty · ${s.contract} contract`,later:s.progressionOnly,
+ unavailableReason:s.progressionOnly?'Later / restricted summon.':!(D_RANK_SUMMON_ACTIONS[s.id]||C_RANK_SUMMON_ACTIONS[s.id])?'Creature kit pending implementation.':null
+}));
+export const CREATOR_CATALOGUE = [
+ ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical').map(t=>({...t,tp:TP[t.rank]||1})),
+ ...MEDICAL_CATALOGUE, ...SUMMON_CALLS
+];
 export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
 export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fromEntries(ATTRIBUTES.map(a=>[a,80])),primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Sensory Arts',affinity:'Wind',priorityWeapons:['Sword'],contractSpecies:'Frog',selectedTechniqueIds:[]});
 export const attributeCost = value=>Math.max(0,Math.min(value,80)-60)+Math.max(0,value-80)*2;
 export const attributeSpent = j=>ATTRIBUTES.reduce((n,k)=>n+attributeCost(Number(j.attributes?.[k]||0)),0);
 export const techniqueSpent = j=>(Array.isArray(j.selectedTechniqueIds)?j.selectedTechniqueIds:[]).reduce((n,id)=>n+(creationTechnique(id)?.tp||0),0);
-export const includedIds = j=>[...FUNDAMENTALS,...(j.specialty==='Medical Arts'?['healing-palm']:[])];
+export const includedIds = j=>[...FUNDAMENTALS,...(j.specialty==='Medical Arts'?['healing-palm','emergency-stabilization']:[])];
 export const selectedWeapons = j=>j.specialty==='Ninja Tools'?(j.priorityWeapons||[]):[];
 export const startingEquipmentIds = j=>[...new Set(['standard-kunai-pouch',...selectedWeapons(j).map(w=>WEAPONS[w])].filter(Boolean))];
 export const startingEquipment = j=>startingEquipmentIds(j).map(equipmentById).filter(Boolean);
@@ -45,7 +58,8 @@ export function startingLoadout(j){
 }
 export function accessChannel(j,t){
  if(!t)return null;
- if(t.element)return t.element===j.affinity?'Affinity':null;
+ if(t.summonId)return j.specialty==='Summoning'?'Specialty':null;
+ if(t.element)return t.element===j.affinity?'Nature':null;
  if(SENSOR_IDS.includes(t.id))return j.specialty==='Sensory Arts'?'Specialty':null;
  if(t.category==='Medical')return j.specialty==='Medical Arts'?'Specialty':j.specialty==='Generalist'?'Flex':null;
  if(t.category==='Weapon Arts')return j.specialty==='Ninja Tools'?'Specialty':j.specialty==='Generalist'?'Flex':null;
@@ -56,13 +70,20 @@ export function accessChannel(j,t){
 }
 export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(!t)return 'Technique is not in the starting catalogue.';
+ if(t.unavailableReason)return t.unavailableReason;
+ if(t.rank==='S')return 'S-rank techniques are unavailable at creation.';
  if(includedIds(j).includes(t.id))return 'Included foundation — no purchase needed.';
  const channel=accessChannel(j,t);
  if(!channel)return t.element?`Requires ${t.element} affinity.`:`Requires ${t.category==='Medical'?'Medical Arts':t.category==='Weapon Arts'?'Ninja Tools':SENSOR_IDS.includes(t.id)?'Sensory Arts':t.category} training.`;
- if(t.rank==='A'&&channel!=='Primary')return 'Requires the primary discipline.';
- if(t.element&&['B','A'].includes(t.rank)&&!([j.primary,j.secondary].includes('Ninjutsu')))return 'Requires Ninjutsu discipline.';
+ if(t.summonId&&t.contract!==j.contractSpecies)return `Requires the ${t.contract} contract.`;
+ if(t.rank==='A'&&channel==='Secondary')return 'A rank requires the primary discipline.';
+ if(t.element&&t.rank==='A'&&j.primary!=='Ninjutsu')return 'A-rank nature techniques require Primary Ninjutsu.';
+ if(t.element&&t.rank==='B'&&![j.primary,j.secondary].includes('Ninjutsu'))return 'B-rank nature techniques require Secondary or Primary Ninjutsu.';
+ if(t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+; numerical specialty proficiency is not connected yet.`;
+ if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;
+ if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
  if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label}.`;
- const capabilities=startingEquipment(j).flatMap(i=>i.capabilities);
+ const capabilities=Object.values(startingLoadout(j)).map(equipmentById).filter(Boolean).flatMap(i=>i.capabilities);
  const missing=(t.requiredEquipment||[]).filter(x=>!capabilities.includes(x));
  if(missing.length)return `Requires starting equipment: ${missing.join(', ')}.`;
  const selected=j.selectedTechniqueIds.includes(t.id);
@@ -97,7 +118,8 @@ export function finalizeCreator(j){
  const ids=[...new Set([...includedIds(j),...j.selectedTechniqueIds])];
  return {creationVersion:1,name:j.name.trim(),attributes:{...j.attributes},primary:j.primary,secondary:j.secondary,specialty:j.specialty,affinity:j.affinity,
   priorityWeapons:selectedWeapons(j),summonContract:j.specialty==='Summoning'?{species:j.contractSpecies,established:true,sage:false}:null,
+  knownSummonIds:j.selectedTechniqueIds.map(creationTechnique).filter(t=>t?.summonId).map(t=>t.summonId),
   specialtyFoundations:j.specialty==='Sealing Arts'?['Basic Fuinjutsu literacy']:j.specialty==='Sensory Arts'?['Basic Chakra Sense','Analyze']:[],
-  purchasedTechniqueIds:[...j.selectedTechniqueIds],fundamentalTechniqueIds:includedIds(j),knownTechniques:ids.map(id=>techniqueById(id)?.label).filter(Boolean),
+  purchasedTechniqueIds:[...j.selectedTechniqueIds],fundamentalTechniqueIds:includedIds(j),knownTechniques:ids.filter(id=>!creationTechnique(id)?.summonId).map(id=>techniqueById(id)?.label).filter(Boolean),
   equipmentLoadout:loadout,startingReserveEquipment:reserve,creationPointsSpent:techniqueSpent(j)};
 }

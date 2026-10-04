@@ -49,7 +49,12 @@ export function canCure(actor,id){return hasCondition(actor,id)&&actor.condition
 export function cureCondition(actor,id){return canCure(actor,id)?removeCondition(actor,id,true):actor;}
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
- if(!actor||!target||target.hp<=0)return false;
+ if(!actor||!target)return false;
+ if(action.effect==='medical-stabilize')return actor.hp>0&&actor.side===target.side&&target.hp===0&&target.kind!=='summon'&&!target.emergencyStabilizationUsed&&(actor.formationBand||'Front')===(target.formationBand||'Front');
+ if(target.hp<=0)return false;
+ if(action.medicalTouch&&(actor.formationBand||'Front')!==(target.formationBand||'Front'))return false;
+ if(action.effect==='medical-tempo'&&actor.id===target.id)return false;
+ if(action.effect==='medical-purify')return actor.side===target.side&&(canCure(target,'poison')||canCure(target,'burn'));
  const actorBand=actor.formationBand||'Front',targetBand=target.formationBand||'Front';
  if(action.sameBand&&actorBand!==targetBand)return false;
  if(action.effect==='formation-shift-ally'){
@@ -74,6 +79,8 @@ export function supportTargetValid(actor,target,action){
 }
 export const cooldownRemaining=(a,id)=>Math.max(0,Number(a?.cooldowns?.[id]||0));
 export function startCooldown(actor,action){const key=action?.cooldownKey||action?.id;return action?.cooldown&&key?{...actor,cooldowns:{...actor.cooldowns,[key]:action.cooldown+1}}:actor;}
+export const medicalHealing=(actor,target,action)=>poisonHealing(target,action.basePower*(action.category==='Medical' && actor.id===target.id ? .8 : 1));
+export function criticalDeteriorationPaused(actor,clock){return actor.hp===0&&Number(actor.emergencyStabilizationUntil||0)>Number(clock||0);}
 export const poisonHealing=(a,amount)=>Math.max(0,Math.floor(amount*(hasCondition(a,'poison')?.75:1)));
 export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
 export function endConditionTurn(before,actor){
@@ -145,7 +152,7 @@ export function advanceGauge(before,after,actorId){
   readyAt[a.id]=a.id===actorId?clock+(100+recovery)/meterSpeed(a):clock+Math.max(0,(readyAt[a.id]??clock)-clock)*meterSpeed(old)/meterSpeed(a);
  }
  const turns={...before.gauge.turns,[actorId]:Number(before.gauge.turns?.[actorId]||0)+1};
- const combatants=after.combatants.map(a=>a.id===actorId?clearFormationRecovery(a):a);
+ const combatants=after.combatants.map(a=>{let next=a.id===actorId?clearFormationRecovery(a):a;return next.hp>0&&next.emergencyStabilizationUsed?{...next,emergencyStabilizationUsed:false,emergencyStabilizationUntil:null}:next;});
  return orderGauge({...after,combatants,gauge:{clock,readyAt,turns},round:1+Math.min(...combatants.filter(a=>a.hp>0).map(a=>turns[a.id]||0))});
 }
 

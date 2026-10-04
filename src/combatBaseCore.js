@@ -7,7 +7,7 @@ import {isBeginnerIllusion,exposurePenalty,recordIllusionExposure,accuracyPenalt
 import {pursuitAccuracy,bracedMultiplier,hasOrdinaryGuard,physicalInteraction} from './physicalRefinements.js';
 import {elementalTargetReason,elementalInteraction} from './elementalInteractions.js';
 import {prepareClone,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
-import {attackAccuracyBonus,calledOpeningApplies,dustMarkApplies,breakQuietPreparations,CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
+import {medicalHealing,attackAccuracyBonus,calledOpeningApplies,dustMarkApplies,breakQuietPreparations,CONDITIONS,releaseChance,supportTargetValid,releasableIllusions,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
 import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining,coordinationOpeningApplies,meterSpeed} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
 import {
@@ -363,7 +363,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   let target = state.combatants.find(c => c.id === targetId);
   const sourceAction = actionForActor(actor, actionId);
   if(sourceAction?.targetType==='self')target=actor;
-  if (!actor || !target || target.hp <= 0 || !sourceAction) return null;
+  if (!actor || !target || !sourceAction || (target.hp <= 0 && sourceAction.effect!=='medical-stabilize')) return null;
+  if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(elementalTargetReason(target,sourceAction))return null;
   if(isSummonSupport(sourceAction))return supportPlan(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:supportSummary(actor,target,sourceAction),interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='formation-shift-ally')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift 1 band toward ${sourceAction.shiftDirection} · no recovery`,interactionLabel:'Willing ally movement; normal movement blocks still apply.'}:null;
@@ -381,7 +382,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.effect==='rinse')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Removes Burn; Wet (3 turns), next Lightning +20%'}:null;
   if(['buff','wake','release'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sourceAction.effect==='release'?releaseChance(actor,target):100,supportLabel:sourceAction.effect==='buff'?CONDITIONS[sourceAction.buff.id].label:sourceAction.effect==='wake'?'Wake from Sleep':'Release one illusion'}:null;
   if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
-  if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,healing:Math.min(poisonHealing(target,sourceAction.basePower),target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
+  if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,healing:Math.min(medicalHealing(actor,target,sourceAction),target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   const action = displayAction(actor, sourceAction);
@@ -567,10 +568,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(fanIds&&!validFanTargets(state,actor,fanIds))return state;
   if(fanIds)preferredTargetId=fanIds[0];
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?living(state.combatants,targetSide).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
+  const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(action.effect==='medical-stabilize'?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(elementalTargetReason(target,action))return state;
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-tempo','medical-stimulant','medical-purify'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
@@ -594,7 +595,20 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(isSummonSupport(action)){
+  if(action.effect==='medical-stabilize'){
+    nextTarget.emergencyStabilizationUsed=true;
+    nextTarget.emergencyStabilizationUntil=Number(state.gauge?.clock||0)+300/meterSpeed(nextTarget);
+    logs.push(`${nextActor.name} uses Emergency Stabilization on ${nextTarget.name}: remains incapacitated at 0 HP; stabilization protection recorded for three nominal target turns. Existing injuries remain.`);
+  } else if(action.effect==='medical-tempo'){
+    if(nextGauge)nextGauge.readyAt[nextTarget.id]=Math.max(Number(state.gauge?.clock||0),Number(nextGauge.readyAt[nextTarget.id]||0)-action.advancePoints/meterSpeed(nextTarget));
+    logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: gauge advances ${action.advancePoints}%.`);
+  } else if(action.effect==='medical-purify'){
+    Object.assign(nextTarget,cureCondition(cureCondition(nextTarget,'poison'),'burn'));
+    logs.push(`${nextActor.name} uses Purifying Pulse on ${nextTarget.name}: Poison and Burn removed.`);
+  } else if(action.effect==='medical-stimulant'){
+    Object.assign(nextTarget,applyCondition(applyCondition(nextTarget,'damage-up','support',{power:.15,turns:2}),'speed-up','support',{power:.2,turns:2}));
+    logs.push(`${nextActor.name} uses Combat Stimulant on ${nextTarget.name}: Damage +15%, Speed +20% for two own turns.`);
+  } else if(isSummonSupport(action)){
     const plan=supportPlan(nextActor,nextTarget,action,state);
     if(action.effect==='summon-regeneration')Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','summon',{turns:2,tier:1,heal:4}));
     if(action.effect==='summon-barrier')Object.assign(nextTarget,applyCondition(nextTarget,'barrier','summon',{turns:2,integrity:Math.max(18,Number(nextTarget.conditions?.barrier?.integrity||0)),damageOnly:true}));
@@ -619,7 +633,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='wake'){Object.assign(nextTarget,removeCondition(nextTarget,'sleep',true));logs.push(`${nextActor.name} wakes ${nextTarget.name}.`);
   } else if(action.effect==='release'){const chance=releaseChance(nextActor,nextTarget);if(Math.random()*100<chance){const id=releasableIllusions(nextTarget)[0];Object.assign(nextTarget,removeCondition(nextTarget,id,true));logs.push(`${nextActor.name} uses Genjutsu Release and removes ${CONDITIONS[id].label}.`);}else logs.push(`${nextActor.name}'s Genjutsu Release does not break the illusion.`);
   } else if(action.effect==='cure'&&action.targetType==='ally'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
-  } else if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(poisonHealing(nextTarget,action.basePower),nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
+  } else if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(medicalHealing(nextActor,nextTarget,action),nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;const cure=action.medicalCleanseOne?.find(id=>canCure(nextTarget,id)&&nextTarget.conditions[id].source==='physical');if(cure)Object.assign(nextTarget,cureCondition(nextTarget,cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
   } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
     // handled above
   } else {
