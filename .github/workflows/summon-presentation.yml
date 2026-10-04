@@ -2,7 +2,7 @@ name: Dawn Village summon presentation
 on:
   push:
     branches: [feature/mission-routes-v33]
-    paths: ['src/**', 'scripts/summon-presentation-fixture.mjs', 'scripts/test-summon-presentation.mjs', 'scripts/visual-review/check-summon-presentation.mjs', 'scripts/visual-review/log-summon-evidence.mjs', '.github/workflows/summon-presentation.yml']
+    paths: ['.gitattributes', 'src/**', 'scripts/summon-presentation-fixture.mjs', 'scripts/test-summon-presentation.mjs', 'scripts/visual-review/check-summon-presentation.mjs', 'scripts/visual-review/log-summon-evidence.mjs', '.github/workflows/summon-presentation.yml']
   workflow_dispatch:
 permissions:
   contents: read

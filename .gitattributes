@@ -84,3 +84,7 @@ docs/visual-review-overlook-hub/*.webp -filter -diff -merge -text
 # New creator background and review derivatives.
 public/images/creator/*.webp -filter -diff -merge -text
 docs/visual-review-creator/*.webp -filter -diff -merge -text
+
+# Compact summon review screenshots are ordinary Git evidence, like earlier reviews.
+docs/visual-review-v84/**/*.jpg -filter -diff -merge -text
+docs/visual-review-v85/**/*.jpg -filter -diff -merge -text
