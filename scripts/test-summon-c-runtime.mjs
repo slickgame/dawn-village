@@ -37,14 +37,15 @@ function assertOneTurn(before, after) {
   assert.equal(after.gauge.turns[a.id], (before.gauge.turns[a.id] || 0) + 1);
 }
 
-test('staged Gamae/Seki kits expose four approved commands and retain a no-recovery Hold fallback', () => {
+test('Gamae/Seki kits expose approved commands and retain Hold pending visual review', () => {
   const g = summonActorFromState('SUM-002'), s = summonActorFromState('SUM-008');
   assert.equal(g.maxHp, 70); assert.equal(g.maxChakra, 18);
   assert.equal(s.maxHp, 68); assert.equal(s.maxChakra, 18);
+  assert.deepEqual(C_CONTROL_GATES, {});
   for (const a of [g, s]) {
     assert.deepEqual(a.actions.filter(x => x.id !== 'summon-hold').map(x => x.id), C_RANK_SUMMON_ACTIONS[a.summonId].map(x => x.id));
     assert.ok(a.actions.some(x => x.id === 'summon-hold'));
-    for (const row of a.actions.filter(x => C_CONTROL_GATES[x.id])) assert.equal(base.getAvailableActions(a).find(x => x.id === row.id).disabled, true);
+    assert.ok(base.getAvailableActions(a).every(row => !row.disabled));
   }
   assert.deepEqual(summonActorFromState('SUM-013').actions.map(a => a.id), ['summon-hold']);
 });
@@ -85,8 +86,11 @@ for (const [name, targetPatch, extra] of [
   assert.strictEqual(timeline.playerAct(s, 'gamae-rescue-tongue', t.id), s);
   assert.deepEqual(s, snapshot);
 });
-for (const [id, summonId] of Object.entries({ 'gamae-tongue-pull': 'SUM-002', 'gamae-tongue-snare': 'SUM-002', 'seki-constricting-coil': 'SUM-008' })) test(`${id} cannot bypass its unresolved-contest gate`, () => {
+// Approval replaces the old release gate; missing recipient data must still
+// reject atomically rather than manufacturing a size or resistance profile.
+for (const [id, summonId] of Object.entries({ 'gamae-tongue-pull': 'SUM-002', 'gamae-tongue-snare': 'SUM-002', 'seki-constricting-coil': 'SUM-008' })) test(`${id} rejects a nonhuman target with unauthored size`, () => {
   const s = called(summonId), a = summon(s), t = enemy(s);
+  t.kind = 'creature'; delete t.size; delete t.summonSize;
   assert.equal(timeline.getActionPreview(s, a.id, id, t.id), null);
   assert.strictEqual(timeline.playerAct(s, id, t.id), s);
   assert.strictEqual(base.playerAct(s, id, t.id), s);

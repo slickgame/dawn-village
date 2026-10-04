@@ -248,6 +248,12 @@ function resolveAllySingle(state, actor, action, targetId) {
 }
 
 function resolveEnemySingle(state, actor, action, targetId) {
+  // v83: retain real sides and all possible interceptors for physical controls.
+  // The outer timeline remains the only owner of turn completion.
+  if (base.isPhysicalSummonControl(actor, action.id)) {
+    const resolved = base.resolvePhysicalSummonControl(state, actor.id, action.id, targetId);
+    return resolved.ok ? resolved.state : state;
+  }
   if(base.getAvailableActions({...actor,actions:[action]})[0]?.disabled) action=base.actionById('straight-punch',actor);
   const livingAllies = living(state.combatants, 'ally');
   const legalAllies=legalFormationTargets(state,actor,action,livingAllies);
@@ -537,7 +543,8 @@ function chooseEnemyIntent(state, actor) {
 
   let targetId = null;
   if (action.targetType === 'enemy') {
-    const legal=legalFormationTargets(state,actor,action,allies);
+    const legal=legalFormationTargets(state,actor,action,allies).filter(target =>
+      !base.isPhysicalSummonControl(actor, action.id) || base.previewPhysicalSummonControl(state, actor.id, action.id, target.id).legal);
     if(!legal.length)return guard?{action:guard,targetId:null}:null;
     const legalWeakest=[...legal].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
     targetId = Math.random() < 0.38 ? legalWeakest?.id : legal[Math.floor(Math.random() * legal.length)]?.id;

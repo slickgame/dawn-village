@@ -1,10 +1,12 @@
-// C-rank command adapter. The pre-v80 ordinary resolver is byte-preserved in
-// combatBaseCore.js. No damage, hit, Poison, Guard or Substitution formula changes.
+// C-rank command adapter. Ordinary hit, damage, Poison and defense formulas
+// remain in combatBaseCore.js. v83 enables only the approved physical profile.
 import * as core from './combatBaseCore.js';
 import { resolveSummonControl } from './summonControl.js';
 import { C_CONTROL_GATES, C_ADVANCE_STRIKE, isCCommand, cCommand, cTargetable,
   upgradeCActor, upgradeCState, advanceTarget, controlPreview } from './summonCCommands.js';
+import { isPhysicalSummonControl, previewPhysicalSummonControl, resolvePhysicalSummonControl } from './summonPhysicalControl.js';
 export * from './combatBaseCore.js';
+export { isPhysicalSummonControl, previewPhysicalSummonControl, resolvePhysicalSummonControl } from './summonPhysicalControl.js';
 
 export function actionById(id, actor) {
   return cCommand(actor, id) || core.actionById(id, actor);
@@ -16,7 +18,10 @@ export function getAvailableActions(inputActor, inputState = null) {
     let reason = C_CONTROL_GATES[row.id] || row.disabledReason;
     if (!reason && row.effect === 'summon-control' && state) {
       const recipients = row.targetType === 'self' ? [actor] : state.combatants;
-      if (!recipients.some(t => controlPreview(state, actor, row.id, t.id))) reason = 'No eligible recipient or open movement path.';
+      const valid = isPhysicalSummonControl(actor, row.id)
+        ? recipients.some(t => previewPhysicalSummonControl(state, actor.id, row.id, t.id).legal)
+        : recipients.some(t => controlPreview(state, actor, row.id, t.id));
+      if (!valid) reason = 'No eligible recipient or open movement path.';
       if (actor.summonPerTurnFlags?.controlCommittedAt === `control:${Number(actor.conditionTurn || 0)}`) reason = 'This main action is already committed.';
     }
     return reason ? { ...row, disabled: true, disabledReason: reason } : row;
@@ -30,6 +35,10 @@ export function getActionPreview(input, actorId, actionId, targetId) {
   if (!isCCommand(actor, actionId)) return core.getActionPreview(state, actorId, actionId, targetId);
   const row = getAvailableActions(actor, state).find(a => a.id === actionId);
   if (!row || row.disabled) return null;
+  if (isPhysicalSummonControl(actor, actionId)) {
+    const p = previewPhysicalSummonControl(state, actorId, actionId, targetId);
+    return p.legal ? { ...p, action: row } : null;
+  }
   if (row.effect !== 'summon-control') {
     const target = state.combatants.find(a => a.id === targetId);
     if (!cTargetable(target)) return null;
@@ -57,8 +66,6 @@ function resolveUtility(state, actor, actionId, targetId) {
   const victim = out.followUp ? advanceTarget(next, moved) : null;
   if (out.movement) next.log = [...next.log, `${next.combatants.find(a => a.id === out.movement.actorId).name} shifts ${out.movement.from} → ${out.movement.to} with no Formation Shift recovery.`].slice(-18);
   if (victim) {
-    // Core resolves only the strike. The outer timeline still owns the one
-    // condition/cast/gauge finish tick and the one main-action cooldown.
     const temp = { ...strikeState(next, actor.id), order: [actor.id, actor.side === 'ally' ? actor.id : victim.id], turnIndex: 0, winner: null };
     const hit = actor.side === 'ally' ? core.playerAct(temp, C_ADVANCE_STRIKE.id, victim.id) : core.advanceEnemies({ ...temp,
       combatants: temp.combatants.map(a => a.side === 'ally' && a.id !== victim.id ? { ...a, side: 'neutral' } : a) });
@@ -74,16 +81,18 @@ export function playerAct(input, actionId, targetId) {
   const state = upgradeCState(input), actor = core.getCurrentActor(state);
   if (!isCCommand(actor, actionId)) return core.playerAct(state, actionId, targetId);
   if (actor.side !== 'ally' || !getActionPreview(state, actor.id, actionId, targetId)) return input;
+  if (isPhysicalSummonControl(actor, actionId)) return resolvePhysicalSummonControl(state, actor.id, actionId, targetId).state;
   return cCommand(actor, actionId).effect === 'summon-control'
     ? resolveUtility(state, actor, actionId, targetId) : core.playerAct(state, actionId, targetId);
 }
 export function advanceEnemies(input) {
   const state = upgradeCState(input), actor = core.getCurrentActor(state);
-  // The timeline presents one committed enemy action at this boundary. Keep
-  // the same control payment/transition for mirrored NPC fixtures and execution.
   if (actor?.side === 'enemy' && actor.actions?.length === 1 && isCCommand(actor, actor.actions[0].id)) {
     const row = actor.actions[0];
-    if (C_CONTROL_GATES[row.id]) return input;
+    if (isPhysicalSummonControl(actor, row.id)) {
+      const target = state.combatants.find(t => previewPhysicalSummonControl(state, actor.id, row.id, t.id).legal);
+      return target ? resolvePhysicalSummonControl(state, actor.id, row.id, target.id).state : input;
+    }
     if (row.effect === 'summon-control') {
       const target = row.targetType === 'self' ? actor : state.combatants.find(t => controlPreview(state, actor, row.id, t.id));
       return target ? resolveUtility(state, actor, row.id, target.id) : input;

@@ -18,19 +18,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: C commands and all retained summon/control regressions
+      - name: Approved physical controls and retained summon regressions
         shell: bash
         run: |
           set -euo pipefail
-          node --test scripts/test-summon-hostile-commands.mjs scripts/test-summon-c-runtime.mjs scripts/test-summon-c-boundaries.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
+          node --test scripts/test-summon-physical-control.mjs scripts/test-summon-hostile-commands.mjs scripts/test-summon-c-runtime.mjs scripts/test-summon-c-boundaries.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
       - name: Preserve test result without artifact dependencies
         if: always()
         shell: bash
         run: |
           {
-            echo '# C-rank authored hostile-control bridge v81'
+            echo '# Approved physical controls v83'
             echo "Source: $GITHUB_SHA"
-            echo 'Explicit test/authored resolver only. Ordinary hostile commands remain gated. No balance profile or screenshot approval is claimed.'
+            echo 'Normal player/enemy execution and checkpoint tests. Cross-contract balance and actual-game screenshot review are separate.'
             echo '```text'
             tail -12 /tmp/dawn-c-runtime.tap || true
             echo '```'

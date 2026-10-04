@@ -9,7 +9,8 @@ import { generateSquad } from '../src/generator.js';
 import { ensureIntegratedRun } from '../src/trainingIntegration.js';
 import { saveCombatCheckpoint, loadCombatCheckpoint } from '../src/combatCheckpoint.js';
 
-// Values in these resolvers are TEST FIXTURES, not approved balance formulas.
+// Explicit test adapters still exercise the bridge independently of v83's
+// approved default profile. These values are not production balance constants.
 const profile = (chance = 100, extra = {}) => ({ profileId: 'TEST-ONLY-v81',
   resolveContest: () => ({ applicationChance: chance, bindStrength: 40 }), roll: () => 0, ...extra });
 const get = (s, id) => s.combatants.find(a => a.id === id);
@@ -30,11 +31,11 @@ function fixture(id = 'SUM-002') {
 const preview = (f, id, adapters) => timeline.previewAuthoredSummonControl(f.state, f.actorId, id, f.targetId, adapters);
 const act = (f, id, adapters) => timeline.playerActAuthoredSummonControl(f.state, id, f.targetId, adapters);
 
-test('all three ordinary command gates remain closed without an approved resolver', () => {
+test('approved normal controls are available while the explicit test entry still requires its resolver', () => {
   for (const [summon, id] of [['SUM-002', 'gamae-tongue-pull'], ['SUM-002', 'gamae-tongue-snare'], ['SUM-008', 'seki-constricting-coil']]) {
     const f = fixture(summon);
-    assert.equal(timeline.getAvailableActions(get(f.state, f.actorId), f.state).find(a => a.id === id).disabled, true);
-    assert.strictEqual(timeline.playerAct(f.state, id, f.targetId), f.state);
+    assert.equal(timeline.getAvailableActions(get(f.state, f.actorId), f.state).find(a => a.id === id).disabled, false);
+    assert.ok(timeline.getActionPreview(f.state, f.actorId, id, f.targetId));
     assert.equal(preview(f, id).legal, false);
     assert.strictEqual(act(f, id), f.state);
   }
