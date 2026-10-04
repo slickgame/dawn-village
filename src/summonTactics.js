@@ -1,8 +1,9 @@
+import {offerControlTactics} from './summonControlTactics.js';
 // Decision policy only: previews and scores never resolve actions or spend resources.
 import {getCurrentActor,getAvailableActions,getActionPreview} from './combatTimeline.js';
 import {conscious,purifiable,supportPlan} from './summonSupport.js';
 import {formationBandOf,formationMode,formationPlanForAction} from './formation.js';
-const NAMED=new Set(['SUM-013','SUM-018','SUM-023']);
+const NAMED=new Set(['SUM-002','SUM-008','SUM-013','SUM-018','SUM-023']);
 const active=(a,id)=>Number(a.conditions?.[id]?.remaining||0)>0;
 const ratio=a=>a.hp/Math.max(1,a.maxHp);
 const direct=a=>a.targetType==='enemy'&&a.basePower>0&&!a.area&&!a.zone&&!a.counterattack&&!a.bypassProtect&&!a.bypassInterception&&!a.tags?.some(t=>['AoE','Area','Zone','Bypass Protect'].includes(t));
@@ -23,6 +24,7 @@ export function chooseSummonTactic(state){
  const allies=state.combatants.filter(a=>a.side===actor.side&&conscious(a));
  const covered=actor.summonId==='SUM-018'&&actor.summonReactions?.intercept&&actor.chakra>=3&&!Number(actor.cooldowns?.['roku-guardstaff-intercept']||0)&&allies.some(a=>a.id!==actor.id&&formationBandOf(a)===formationBandOf(actor)&&(ratio(a)<.65||a.casting)&&threatened(state,a,true));
  for(const action of actions){
+  if(offerControlTactics({state,actor,action,allies,offer,threatened}))continue;
   if(action.id==='summon-hold'){offer(action,actor,covered?50:0,covered?'Hold this band to keep Intercept available for a vulnerable ally.':'Hold position when no useful legal command is available.');continue;}
   if(actor.summonId==='SUM-013'&&['summon-purify','summon-regeneration','summon-barrier'].includes(action.effect)){
    for(const target of allies){if(!supportPlan(actor,target,action,state))continue;

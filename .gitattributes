@@ -100,3 +100,5 @@ public/images/summons/v88/*.png -filter -diff -merge -text
 docs/visual-review-v88/*.jpg -filter -diff -merge -text
 
 docs/visual-review-v89/*.jpg -filter -diff -merge -text
+
+docs/visual-review-v90/*.jpg -filter -diff -merge -text
