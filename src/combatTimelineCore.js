@@ -1,3 +1,4 @@
+import {isBandAttack,commitBandTargets,remainingBandTargets} from './bandTargets.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
@@ -430,9 +431,11 @@ function executePendingCast(inputState, actorId) {
   if (!actor || !cast) return state;
   if (actor.hp <= 0) return clearCastingActor(state, actorId);
 
+  const survivingBandIds=isBandAttack(cast.rolledAction)?remainingBandTargets(state,actor,cast.rolledAction):null;
+  const executionTargetId=survivingBandIds?survivingBandIds[0]:cast.targetId;
   const target = cast.targetType === 'self'
     ? actor
-    : state.combatants.find(candidate => candidate.id === cast.targetId && (candidate.hp > 0 || ['emergency-stabilization','field-extraction'].includes(cast.actionId)));
+    : state.combatants.find(candidate => candidate.id === executionTargetId && (candidate.hp > 0 || ['emergency-stabilization','field-extraction'].includes(cast.actionId)));
 
   if (cast.targetType !== 'self' && !target) {
     const partialRefund = Math.round((cast.reservedChakra || 0) * 0.25);
@@ -464,8 +467,8 @@ function executePendingCast(inputState, actorId) {
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
   let resolved = actor.side === 'ally'
-    ? resolveAllySingle(executionState, tempActor, action, cast.targetId)
-    : resolveEnemySingle(executionState, tempActor, action, cast.targetId);
+    ? resolveAllySingle(executionState, tempActor, action, executionTargetId)
+    : resolveEnemySingle(executionState, tempActor, action, executionTargetId);
 
   resolved = {
     ...resolved,
@@ -655,13 +658,14 @@ export function playerAct(inputState, actionId, targetId) {
   if (!requested) return state;
 
   const overrideId = impulseOverride(rolledActor, actionId, state);
-  const actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
+  let actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<1)return inputState;
   if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['medical-stabilize','medical-extraction'].includes(actualAction.effect))))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
+  if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);

@@ -1,3 +1,4 @@
+import {isBandAttack,bandChoices,validBandTargets,chooseBandTargets,bandTargetEligible} from './bandTargets.js';
 import {chooseSummonTactic,hasSummonTactics} from './summonTactics.js';
 import {summonArt} from './summonArt.js';
 import {isShurikenFan,fanChoices,chooseFanTargets,validFanTargets} from './shurikenFan.js';
@@ -203,7 +204,7 @@ function targetMatches(actor, target, targetType, commandId = null, state = null
   if (state && summonTargetReason(state, actor, commandId, target)) return false;
   const koStabilize = ['stabilizing-salve','emergency-stabilization','field-extraction'].includes(commandId) && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
-  if (targetType === 'enemy') {const action=techniqueById(commandId);return target.side !== actor.side&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
+  if (targetType === 'enemy') {const action=techniqueById(commandId);return target.side !== actor.side&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
     const action=techniqueById(commandId);if(action&&!supportTargetValid(actor,target,action))return false;
@@ -553,6 +554,7 @@ export default function CombatSandbox({
   const commitActiveCommand = targetId => {
     if (!activeCommand || activeCommand.disabled) return false;
     if(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))return false;
+    if(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))return false;
     if (!targetIsValid(targetId, activeCommand.targetType, activeCommand.id)) return false;
     if (menu === 'Items') useItem(activeCommand.id, targetId);
     else if (menu === 'Tactics') useTactic(activeCommand.id, targetId);
@@ -564,6 +566,7 @@ export default function CombatSandbox({
     const target = targetById(targetId);
     if (!target || !current || current.side !== 'ally' || battle?.winner) return;
 
+    if(isBandAttack(activeCommand)){if(bandTargetEligible(current,activeCommand,target)){setBattle(s=>chooseBandTargets(s,current.id,activeCommand,[targetId]));setPreviewTargetId(targetId);}return;}
     if(isShurikenFan(activeCommand)){const ids=fanChoices(battle,current);setBattle(s=>chooseFanTargets(s,current.id,[targetId,...ids.filter(id=>id!==targetId).slice(1)]));setPreviewTargetId(targetId);return;}
     const canCommit = activeCommand && !activeCommand.disabled && targetIsValid(targetId, activeCommand.targetType, activeCommand.id);
     if (previewTargetId === targetId && canCommit) {
@@ -592,7 +595,7 @@ export default function CombatSandbox({
     setSelectedActionId(action.id);
     setSelectedItemId(null);
     setSelectedTacticId(null);
-    if(isShurikenFan(action))setPreviewTargetId(fanChoices(battle,current)[0]||null);else keepTargetIfValid(action.targetType, action.id);
+    if(isBandAttack(action))setPreviewTargetId(bandChoices(battle,current,action)[0]||null);else if(isShurikenFan(action))setPreviewTargetId(fanChoices(battle,current)[0]||null);else keepTargetIfValid(action.targetType, action.id);
   };
 
   const chooseItem = item => {
@@ -727,14 +730,14 @@ export default function CombatSandbox({
             <div className="dv10-combat-tools"><div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {enemies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
 
             <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row allies">
-              {allies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {allies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
             <CombatAnimationEffects frame={animation.frame} stageRef={stageRef} reduced={animation.reduced}/>
             <CombatActionBanner frame={animation.frame} actors={battle.combatants} stageMessage={stageMessage}/>
@@ -780,6 +783,13 @@ export default function CombatSandbox({
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu==='Fight'&&isBandAttack(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
+                <legend>Choose 1–3 enemies in one band</legend>
+                <p>Click a fighter to start a new selection. Add or remove targets below, then confirm once.</p>
+                {enemies.filter(a=>bandTargetEligible(current,selectedAction,a)).map(a=>{const ids=bandChoices(battle,current,selectedAction),checked=ids.includes(a.id),candidate=checked?ids.filter(id=>id!==a.id):[...ids,a.id];return <label key={a.id}><input type="checkbox" checked={checked} disabled={!checked&&!validBandTargets(battle,current,selectedAction,candidate)} onChange={()=>{setBattle(s=>chooseBandTargets(s,current.id,selectedAction,candidate));setPreviewTargetId(candidate[0]||null);}}/>{a.name} · {a.formationBand||'Front'}</label>;})}
+                {bandChoices(battle,current,selectedAction).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance`:'Selected target is no longer eligible.'}</p>;})}
+                <p>One chakra payment and cooldown. Only selected targets still in this band when casting finishes can be hit.</p>
+              </fieldset>}
               {menu==='Fight'&&isShurikenFan(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
                 <legend>Controlled spread: up to two enemies</legend>
                 {[0,1].map(slot=><label key={slot}>{slot===0?'First target':'Second target'}<select aria-label={slot===0?'Fan first target':'Fan second target'} value={fanChoices(battle,current)[slot]||''} onChange={e=>{const ids=[...fanChoices(battle,current)];ids[slot]=e.target.value;const chosen=ids.filter(id=>enemies.some(a=>a.id===id&&a.hp>0));setBattle(s=>chooseFanTargets(s,current.id,chosen));setPreviewTargetId(chosen[0]);}}>{slot===1&&<option value="">None</option>}{enemies.filter(a=>a.hp>0).map(a=><option key={a.id} value={a.id} disabled={fanChoices(battle,current).some((id,i)=>i!==slot&&id===a.id)}>{a.name}</option>)}</select></label>)}
@@ -814,7 +824,7 @@ export default function CombatSandbox({
                {menu==='Items'?<ItemPreview preview={itemPreview} item={selectedItem}/>:menu==='Tactics'?<TacticPreview preview={tacticPreview} action={selectedTactic}/>:<ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>}
               </CombatDetailsModal>}
             </section></div>
-            <div className="dv10-command-confirm"><span>{menu==='Fight'&&isShurikenFan(activeCommand)?`Targets: ${fanChoices(battle,current).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
+            <div className="dv10-command-confirm"><span>{menu==='Fight'&&isBandAttack(activeCommand)?`Targets: ${bandChoices(battle,current,activeCommand).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:menu==='Fight'&&isShurikenFan(activeCommand)?`Targets: ${fanChoices(battle,current).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
           </div>
         </section>}
 

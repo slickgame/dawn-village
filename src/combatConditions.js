@@ -1,3 +1,4 @@
+import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
@@ -29,6 +30,7 @@ export function applyCondition(actor,id,source='physical',options={}){
  if(id==='veiled-target'&&hasCondition(actor,id)&&Number(actor.conditions[id].power??20)>Number(options.power??20))return actor;
  if(id==='slow'&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
  if(id==='defense-up'&&(options.projectileOnly||options.contactOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].contactOnly)return actor;
+ if(id==='defense-down'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.power??.15)>Number(options.power??.15)||!old.physicalOnly&&options.physicalOnly)return actor;options={...options,turns:Math.max(Number(options.turns||2),old.remaining)};}
  if(id==='defense-down'&&options.turns&&hasCondition(actor,id)&&actor.conditions[id].remaining>options.turns)return actor;
  if(id==='damage-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
  if(id==='accuracy-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
@@ -120,7 +122,7 @@ export function expireOwnTurnStartConditions(actor){
  }
  return next;
 }
-export const defenseFactor=(a,action)=>1+(hasCondition(a,'defense-down')?.15:0)-defenseReduction(a,action);
+export const defenseFactor=(a,action)=>1+defenseVulnerability(a,action)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
 export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));

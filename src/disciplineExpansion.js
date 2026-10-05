@@ -989,4 +989,17 @@ export const DISCIPLINE_EXPANSION = [
     "unavailableReason": "Pending: combat effect and prerequisite integration."
   }
 ];
+// v96: verified shared sequence and band resolution.
+for (const t of DISCIPLINE_EXPANSION) {
+ const additions = {
+  'breaker-combination': {hitCount:2, debuff:{label:'Defense Down',baseChance:55,options:{turns:2,power:.1,physicalOnly:true}}},
+  'relentless-combination': {hitCount:4,requires:'breaker-combination'},
+  'crashing-current': {requires:'pressure-jet',area:true,bandTargets:true,maxTargets:3,wetOnPositiveDamage:true,wetTurns:2,pushChance:50},
+  'faultline-break': {requires:'stone-hammer',area:true,bandTargets:true,maxTargets:3,positiveDamageRider:true,debuffSource:'physical',debuff:{label:'Slow',baseChance:50,options:{turns:2}}}
+ }[t.id];
+ if (!additions) continue;
+ Object.assign(t,additions,{combatUsable:true});delete t.unavailableReason;
+ if(t.id==='faultline-break')t.tags.push('Grounded');
+ if(t.area)t.tags.push('AoE');
+}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));

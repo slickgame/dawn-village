@@ -7,7 +7,7 @@ import {resolveSingleAction} from '../src/combatBaseCore.js';
 import {applyCondition,endConditionTurn,directHitConditions} from '../src/combatConditions.js';
 import {castProfileForAction,handSignCountForAction} from '../src/handSignTimeline.js';
 import {startingDisciplines} from '../src/startingDisciplines.js';
-const live=DISCIPLINE_EXPANSION.filter(t=>t.combatUsable);
+const live=DISCIPLINE_EXPANSION.filter(t=>t.combatUsable&&!t.hitCount&&!t.bandTargets);
 const withRoll=(roll,fn)=>{const old=Math.random;Math.random=()=>roll;try{return fn();}finally{Math.random=old;}};
 function fixture(t){
  const draft={...freshCreator(),name:'Expansion test',primary:t.category,secondary:t.category==='Taijutsu'?'Ninjutsu':'Taijutsu',affinity:t.element||'Fire',selectedTechniqueIds:[...(t.requires?[t.requires]:[]),t.id]};

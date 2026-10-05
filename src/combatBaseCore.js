@@ -1,3 +1,5 @@
+import {hitCount,defenseVulnerability,pushDestination} from './expansionCombat.js';
+import {isBandAttack,commitBandTargets,remainingBandTargets,bandTargetEligible} from './bandTargets.js';
 import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summonSupport.js';
 import {medicalExtractionPlan,painSuppressionDamage} from './medicalSupport.js';
 import {startingDisciplines} from './startingDisciplines.js';
@@ -294,10 +296,31 @@ function baseDamageRange(actor, target, action) {
   let base = attackValue(actor, action);
   if (actor.weakened > 0) base *= 0.7;
   const opening=action.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
-  base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(target,'defense-down')?.15:0))-defenseReduction(target,action);
+  base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(target,action))-defenseReduction(target,action);
   base*=wetMultiplier(target,action);
   base=guardDamage(target,action,base);
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
+}
+
+function multiHitPreview(actor,target,action,markedGuard=false){
+ return [.88,1.12].map(variance=>{
+  let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;
+  for(let i=0;i<hitCount(action);i++){
+   let damage=attackValue(actor,action)/hitCount(action)*variance*(actor.weakened>0?.7:1);
+   const opening=hasCondition(recipient,'off-balance');
+   damage*=Math.max(opening?1.15:1,1+defenseVulnerability(recipient,action))-defenseReduction(recipient,action);
+   damage=guardDamage(recipient,action,damage);
+   damage=Math.max(1,Math.round(damage));
+   if(recipient.substitutionPrepared){const escape=substituteHit(recipient,action,damage);recipient=escape.target;if(escape.escaped)break;}
+   if(opening)recipient=removeCondition(recipient,'off-balance');
+   recipient.guarding=false;recipient.guardSource=null;
+   damage=absorbSummonBarrier(recipient,damage);
+   if(markedGuard)damage=Math.round(damage*.85);
+   damage=painSuppressionDamage(recipient,damage,{consume:true});
+   total+=damage;recipient=directHitConditions(recipient,action,damage);
+  }
+  return total;
+ });
 }
 
 function previewDamageRange(state, actor, target, action) {
@@ -366,17 +389,17 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
   if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
-  if(elementalTargetReason(target,sourceAction))return null;
+  if(elementalTargetReason(target,sourceAction)||isBandAttack(sourceAction)&&!bandTargetEligible(actor,sourceAction,target))return null;
   if(isSummonSupport(sourceAction))return supportPlan(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:supportSummary(actor,target,sourceAction),interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='formation-shift-ally')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift 1 band toward ${sourceAction.shiftDirection} · no recovery`,interactionLabel:'Willing ally movement; normal movement blocks still apply.'}:null;
   if(sourceAction.effect==='cleanse-one')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Remove ${sourceAction.cure}`,interactionLabel:'Same-band Slug cleanse; does not heal.'}:null;
   if(sourceAction.effect==='mark-prey')return target.side!==actor.side?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Mark Prey · 2 target turns',interactionLabel:'Tracking tag only: no damage bonus, screening bypass, or extra hidden information.'}:null;
   if(['clearing-gust','quiet-footfall','call-opening'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:({'clearing-gust':'Smoke / dust','quiet-footfall':'Observer aim −10','call-opening':'Ally accuracy +10'})[sourceAction.effect],interactionLabel:({'clearing-gust':'Smoke/dust only. No illusion or injury cure.','quiet-footfall':'One observer, 2 turns. Your attacks break it; area attacks bypass.','call-opening':'After your Analyze. Other ally, 2 target turns. No stacking; misses spend.'})[sourceAction.effect]}:null;
   if(sourceAction.id==='covering-retreat')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Contact damage −15%',interactionLabel:physicalInteraction(actor,target,sourceAction)}:null;
-  if(['anchored-step','low-berm'].includes(sourceAction.id))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.id==='anchored-step'?'Balance + Slow ward':'Next projectile: −15%',interactionLabel:elementalInteraction(target,sourceAction)}:null;
+  if(['anchored-step','low-berm'].includes(sourceAction.id))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.id==='anchored-step'?'Balance + Slow ward':'Next projectile: −15%',interactionLabel:hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)}:null;
   if(['prepared-draw','rallying-signal'].includes(sourceAction.id))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.id==='prepared-draw'?'Next sword: +10 accuracy':'Clear Off-Balance',interactionLabel:physicalInteraction(actor,target,sourceAction)}:null;
-  if(sourceAction.id==='firm-grip')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Physical damage +10%',interactionLabel:elementalInteraction(target,sourceAction)}:null;
-  if(sourceAction.id==='crosswind-nudge')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Next projectile: +10 accuracy',interactionLabel:elementalInteraction(target,sourceAction)}:null;
+  if(sourceAction.id==='firm-grip')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Physical damage +10%',interactionLabel:hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)}:null;
+  if(sourceAction.id==='crosswind-nudge')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Next projectile: +10 accuracy',interactionLabel:hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)}:null;
   if(sourceAction.effect==='pivot')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Recover footing; act again immediately',interactionLabel:'Removes physical Off-Balance and blocks its next physical application before your next turn. Damage still applies; illusions bypass Footing. No extra condition/casting tick.'}:null;
   if(sourceAction.effect==='transformation')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Appearance only; no damage',interactionLabel:disguiseSummary(state,actor)};
   if(['clone','substitution'].includes(sourceAction.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='clone'?'One decoy; 50/50 diversion':substitutionLabel(actor)};
@@ -388,7 +411,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   const action = displayAction(actor, sourceAction);
   const barrier=hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0;
-  const [minDamage,maxDamage]=previewDamageRange(state,actor,target,sourceAction).map(n=>painSuppressionDamage(target,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1))));
+  const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard):previewDamageRange(state,actor,target,sourceAction).map(n=>painSuppressionDamage(target,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1))));
   const chance = sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
@@ -400,7 +423,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     debuffChance: chance,
     debuffLabel: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
     defenseLabel:(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
-    interactionLabel:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
+    interactionLabel:hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -566,6 +589,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   }
   if (!action) return state;
 
+  if(isBandAttack(action)&&!action.committedTargetIds){action=commitBandTargets(state,actor,action,preferredTargetId);if(!action)return state;}
+  const bandIds=isBandAttack(action)?remainingBandTargets(state,actor,action):null;
+  if(bandIds&&!bandIds.length)return state;
+  if(bandIds)preferredTargetId=bandIds[0];
   const fanIds=isShurikenFan(action)?fanChoices(state,actor):null;
   if(fanIds&&!validFanTargets(state,actor,fanIds))return state;
   if(fanIds)preferredTargetId=fanIds[0];
@@ -658,7 +685,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(nextActor.conditions?.['accuracy-down']?.consumeOnAttack)Object.assign(nextActor,removeCondition(nextActor,'accuracy-down'));
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
-    for(const targetId of fanIds||[nextTarget.id]){
+    for(const targetId of bandIds||fanIds||[nextTarget.id]){
     nextTarget=nextCombatants.find(a=>a.id===targetId);
     const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,action,logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
@@ -673,6 +700,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if((nextActor.conditions?.['accuracy-up']?.projectileOnly||nextActor.conditions?.['accuracy-up']?.swordOnly)&&accuracyBuffApplies(nextActor,action))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
+    let positiveSequenceDamage=false;
+    for(let strike=0;strike<hitCount(action);strike++){
+    if(nextTarget.hp<=0||nextActor.hp<=0)break;
     const hit = !diversion.diverted && Math.random() * 100 < chance;
     if(diversion.diverted){logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
     } else if (!hit) {
@@ -681,11 +711,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(counter){
         spendReaction(nextTarget,'roku-staff-riposte',2);logs.push(`${nextTarget.name} triggers Staff Riposte.`);
         const reply=resolveAction({...state,combatants:nextCombatants,log:[],order:state.order},nextTarget.id,counter.id,nextActor.id,false,counter);
-        nextCombatants.splice(0,nextCombatants.length,...reply.combatants);logs.push(...reply.log);
+        for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);
       }
     } else {
       const wasWet=hasCondition(nextTarget,'wet');
-      let damage = attackValue(attackActor, action) * (0.88 + Math.random() * 0.24);
+      let damage = attackValue(attackActor, action) / hitCount(action) * (0.88 + Math.random() * 0.24);
       if (attackActor.weakened > 0) {
         damage *= 0.7;
         nextActor.weakened = 0;
@@ -693,7 +723,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       const physical=['taijutsu','weapon'].includes(action.formula);
       const opening=action.basePower>0&&physical&&hasCondition(nextTarget,'off-balance');
-      damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+(hasCondition(nextTarget,'defense-down')?.15:0))-defenseReduction(nextTarget,action);
+      damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(nextTarget,action))-defenseReduction(nextTarget,action);
       damage*=wetMultiplier(nextTarget,action);
       damage=guardDamage(nextTarget,action,damage);
 
@@ -731,10 +761,15 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
       const powderBlocked=action.id==='herbal-irritant'&&nextTarget.guarding;
       if(powderBlocked){nextTarget.guarding=false;nextTarget.guardSource=null;nextTarget.relationshipCover=null;logs.push(`${nextTarget.name}'s Guard blocks the herbal powder.`);}
-      const statusChance = powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
+      if(damage>0)positiveSequenceDamage=true;
+      if(damage>0&&action.pushChance&&nextTarget.hp>0){
+        const to=pushDestination(state,nextTarget),chance=debuffChance(attackActor,nextTarget,{...action,debuff:{baseChance:action.pushChance}});
+        if(to&&Math.random()*100<chance){nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
+      }
+      const statusChance = hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const debuffId=statusId(action.debuff.label);
-        const applied=applyCondition(nextTarget,debuffId,action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical',action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(debuffId==='coordination-opening'?{callerId:nextActor.id,callerSide:nextActor.side}:{}),...(action.debuff.options||{})});
+        const applied=applyCondition(nextTarget,debuffId,action.debuffSource||(action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical'),action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(debuffId==='coordination-opening'?{callerId:nextActor.id,callerSide:nextActor.side}:{}),...(action.debuff.options||{}),...(action.positiveDamageRider&&debuffId==='slow'?{turns:Math.max(action.debuff.options?.turns||2,nextTarget.conditions?.slow?.remaining||0)}:{})});
         if(applied!==nextTarget){const slowBlocked=hasCondition(nextTarget,'slow-ward')&&!hasCondition(applied,'slow-ward');const footingBlocked=!!nextTarget.footingProtection&&!applied.footingProtection;Object.assign(nextTarget,applied);logs.push(slowBlocked?`${nextTarget.name}'s physical Slow ward is spent; Slow is blocked.`:footingBlocked?`${nextTarget.name}'s Footing blocks Off-Balance and is spent.`:`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 
@@ -745,8 +780,16 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         logs.push(`${nextTarget.name} is delayed by ${delayPoints} timeline points.`);
       }
       }
-      logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
+      if(hitCount(action)>1||isBandAttack(action))logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
+      else logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
+      if(escape.escaped&&hitCount(action)>1)break;
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
+    }
+    if(diversion.diverted)break;
+    }
+    if(hitCount(action)>1&&positiveSequenceDamage&&nextTarget.hp>0&&action.debuff){
+      const chance=debuffChance(attackActor,nextTarget,action);
+      if(Math.random()*100<chance){const applied=applyCondition(nextTarget,statusId(action.debuff.label),'physical',action.debuff.options);if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${action.label} applies ${action.debuff.label} once after the sequence.`);}}
     }
     }
   }
