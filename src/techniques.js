@@ -1,4 +1,5 @@
 import {MEDICAL_ACTIONS} from './medicalCatalogue.js';
+import {DISCIPLINE_ACTIONS} from './disciplineExpansion.js';
 import {STARTER_STUDIES} from './starterCurriculum.js';
 import {
   basicEquipmentTechniqueLabels,
@@ -441,6 +442,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
 }
 
 Object.assign(TECHNIQUE_LIBRARY, MEDICAL_ACTIONS);
+Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {
   return TECHNIQUE_LIBRARY[label] || null;

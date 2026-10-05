@@ -1,17 +1,13 @@
-# Dawn Village — Medical continuation / Vercel v93
+# Dawn Village — creator core attacks v95
 
-Repository `slickgame/dawn-village`, branch `feature/mission-routes-v33`, PR #38 DRAFT AND UNMERGED. No merge authorized. Read current remote head and preserve newer work / complete tree.
+Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR #38 must remain DRAFT and UNMERGED. Read latest remote head and preserve the full tree. No merge authorized.
 
-Read `docs/medical-vercel-v93.md` and `docs/vercel-playtest-setup.md`. v92 handoff archived exactly at `docs/START_NEXT_CHAT-through-v92.md`; earlier archives retained.
+Read `docs/discipline-expansion-v95.md`. Eleven B/A attacks now have creator purchases and real combat behavior. Nineteen other core expansion entries are displayed as pending. Puppetry and eight new Medical Toxins remain planning-only. Continue with complete prerequisite lines and shared multi-hit/band/control support, then Puppetry and Toxins; do not turn pending entries on without implementing their effects. Six disputed weapon families remain UNCONFIRMED, not approved additions.
 
-Current user priority: continue creator implementation AND set up Vercel so the user can test. Vercel was installed during this turn and installation was verified, but no Vercel deployment operations were exposed in the current session's tool registry. Do not tell the user to install again. Discover available Vercel tools on the next turn. If unavailable, browser fallback needs explicit approval per browser tool rules. No deployment or live URL is yet verified.
+Authoritative source: workbook https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit ; tabs Discipline Expansion, Puppetry Simple Pool, Creator Expansion Rules and Medical Simple Pool. v94 source snapshot for core moves: docs/discipline-expansion-source-v94.json. No workbook edits in v95.
 
-Vercel preparation: root vercel.json uses Vite, dist, SPA rewrites and a Git LFS image-pointer check. A dedicated dawn-village-playtest project can deploy feature/mission-routes-v33 for a stable testing URL without merging. Enable Vercel project's Git LFS setting before deployment; original art is LFS-backed. Do not replace it with placeholders. Current local source restoration lacks original assets, so no full art-backed build/visual pass has been claimed.
+Existing 14 TP/seven purchases, five-step creator, numerical signs, backgrounds, Medical twelve paid actions and D/C Summons remain. Primary/secondary discipline proficiency (92/80) now shared with creator gates and shown in Step 2.
 
-Medical v93: Pain Suppression, Field Extraction and Triage Pulse now enabled with runtime effects and prerequisites; twelve paid Medical choices total. Two free Medical foundations, ten playable D/C summon purchases, budget14TP/seven and five-step creator remain. Seven v93 tests plus v92 and original creator checks pass; changed JSX transformed; LFS check fixtures pass.
+Vercel IS SET UP: stable URL https://dawn-village-playtest.vercel.app/ ; project dawn-village-playtest in slickgames-projects; production branch is the feature branch; Git LFS enabled. Earlier v93 handoff claiming otherwise is stale. Vercel connector in v95 returned team-scope 403; browser fallback was approved earlier. Git integration should build commits; verify exact head and successful build before claiming live. Do not replace LFS artwork with placeholders or merge main.
 
-Remaining: broad numerical Medical proficiency/potency, Combat Medicine, regeneration, exact critical-deterioration/death outcomes. Emergency Stabilization still records finite protection without revival; it does not yet change post-battle injury outcomes. Next connect remaining Medical, then Sensory/Sealing/Tools/discipline-nature sources per v91. Keep Puppetry, fuller D/C Toxins and additional weapon families on the roadmap.
-
-Planning folder: https://drive.google.com/drive/folders/1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk . Save v93 code/notes package there after commit.
-
-Do not resume deferred Actions startup investigation or SUM-SIM-001 simulations; no cause/fix is established. Commit CI deliberately skipped for this batch.
+Archive code/notes/proof in Drive planning folder 1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk. Earlier live proof/records exist there. Squad intro has an observed unresolved age12–14 issue despite user18+Genin policy. Do not claim it fixed. No automatic addition of new moves to existing saved characters; test new purchases through a fresh creator draft.

@@ -129,7 +129,7 @@ export function directHitConditions(target,action,damage){
  if(damage>0&&projectileCoverApplies(target,action))target=removeCondition(target,'defense-up');
  let next=damage>0?{...target,disguise:null}:target;
  if(damage>0)for(const id of ['sleep','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);
- if(action.element==='Water'){next=removeCondition(next,'burn');next=applyCondition(next,'wet','water');}
+ if(action.element==='Water'&&(!action.wetOnPositiveDamage||damage>0)){next=removeCondition(next,'burn');next=applyCondition(next,'wet','water',action.wetTurns?{turns:Math.max(action.wetTurns,Number(next.conditions?.wet?.remaining||0))}:{});}
  if(action.element==='Fire'){for(const id of ['wet','chill','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);}
  if(action.element==='Lightning'&&hasCondition(next,'wet'))next=removeCondition(next,'wet');
  return next;
@@ -175,4 +175,3 @@ export function breakQuietPreparations(combatants,actor,action){
  if(!isOffensiveAction(action))return combatants;
  return combatants.map(a=>a.conditions?.['veiled-target']?.source==='footwork'&&a.conditions['veiled-target'].casterId===actor.id?removeCondition(a,'veiled-target'):a);
 }
-

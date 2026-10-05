@@ -1,5 +1,6 @@
 import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summonSupport.js';
 import {medicalExtractionPlan,painSuppressionDamage} from './medicalSupport.js';
+import {startingDisciplines} from './startingDisciplines.js';
 import { routeSummonPacket, absorbSummonBarrier, riposteAction, spendReaction } from './summonGuard.js';
 import {joninAttribute} from './joninAttributes.js';
 import {isShurikenFan,fanChoices,validFanTargets} from './shurikenFan.js';
@@ -109,9 +110,7 @@ function makeJonin(jonin) {
   const stats = Object.fromEntries([
     'Vitality', 'Strength', 'Agility', 'Chakra', 'Control', 'Perception', 'Resolve'
   ].map(key => [key, priorityStat(jonin, key)]));
-  const disciplines = Object.fromEntries(DISCIPLINE_KEYS.map(key => [key, 68]));
-  if (jonin?.secondary) disciplines[jonin.secondary] = 80;
-  if (jonin?.primary) disciplines[jonin.primary] = 92;
+  const disciplines = startingDisciplines(jonin);
   const maxHp = Math.round(80 + stats.Vitality * 1.8);
   const maxChakra = Math.round(35 + stats.Chakra * 1.2);
   const combatProfile = buildJoninCombatProfile(jonin);
@@ -401,7 +400,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     debuffChance: chance,
     debuffLabel: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
     defenseLabel:(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
-    interactionLabel:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?'Applies Wet and extinguishes Burn on a hit.':hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
+    interactionLabel:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -892,4 +891,3 @@ export function playerUseItem(inputState, itemId, targetId) {
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
-

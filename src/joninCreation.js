@@ -3,6 +3,8 @@ import {techniqueById} from './techniques.js';
 import {equipmentById} from './equipment.js';
 import {SUMMON_CATALOG, D_RANK_SUMMON_ACTIONS, C_RANK_SUMMON_ACTIONS} from './summoning.js';
 import {MEDICAL_CATALOGUE} from './medicalCatalogue.js';
+import {DISCIPLINE_EXPANSION} from './disciplineExpansion.js';
+import {startingDisciplines} from './startingDisciplines.js';
 
 export const CREATION_RULES = {version:1, baseline:60, budget:140, softLimit:80, cap:90, techniqueBudget:14, techniqueLimit:7};
 export const CONTRACTS = ['Frog','Snake','Slug','Monkey','Dog'];
@@ -41,7 +43,7 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
 }));
 export const CREATOR_CATALOGUE = [
  ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical').map(t=>({...t,tp:TP[t.rank]||1})),
- ...MEDICAL_CATALOGUE, ...SUMMON_CALLS
+ ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION
 ];
 export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
 export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fromEntries(ATTRIBUTES.map(a=>[a,80])),primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Sensory Arts',affinity:'Wind',priorityWeapons:['Sword'],contractSpecies:'Frog',selectedTechniqueIds:[]});
@@ -79,6 +81,12 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.rank==='A'&&channel==='Secondary')return 'A rank requires the primary discipline.';
  if(t.element&&t.rank==='A'&&j.primary!=='Ninjutsu')return 'A-rank nature techniques require Primary Ninjutsu.';
  if(t.element&&t.rank==='B'&&![j.primary,j.secondary].includes('Ninjutsu'))return 'B-rank nature techniques require Secondary or Primary Ninjutsu.';
+ if(t.minimumDiscipline){
+  const discipline=t.element?'Ninjutsu':t.category;
+  if(t.rank==='A'&&j.primary!==discipline)return `A rank requires Primary ${discipline}.`;
+  if(t.rank==='B'&&![j.primary,j.secondary].includes(discipline))return `B rank requires Primary or Secondary ${discipline}.`;
+  if((startingDisciplines(j)[discipline]||0)<t.minimumDiscipline)return `Requires ${discipline} ${t.minimumDiscipline}+.`;
+ }
  if(t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+; numerical specialty proficiency is not connected yet.`;
  if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;
  if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
