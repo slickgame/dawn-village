@@ -1,3 +1,4 @@
+import {WIND_ACTIONS} from './windTechniques.js';
 import {GENJUTSU_PREREQUISITE_ACTIONS} from './genjutsuPrerequisites.js';
 import {WALL_ACTIONS} from './bandWalls.js';
 import {CHAKRA_GUARD} from './chakraDefense.js';
@@ -445,7 +446,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
   });
 }
 
-Object.assign(TECHNIQUE_LIBRARY, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Guard':CHAKRA_GUARD});
+Object.assign(TECHNIQUE_LIBRARY, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Guard':CHAKRA_GUARD});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {

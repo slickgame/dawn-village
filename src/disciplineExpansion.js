@@ -1039,4 +1039,6 @@ for(const t of DISCIPLINE_EXPANSION){const patch={
 }[t.id];if(patch){Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Defensive'];}}
 // v103: both A-rank Genjutsu prerequisite chains are now playable.
 for(const t of DISCIPLINE_EXPANSION)if(['fractured-battlefield','hollow-victory'].includes(t.id)){t.combatUsable=true;delete t.unavailableReason;}
+// v104: Wind offensive/positioning chains. Defensive branch remains open.
+for(const t of DISCIPLINE_EXPANSION){const patch={'vacuum-spear':{requires:'cutting-gale'},'gale-front':{requires:'vacuum-pull',bandTargets:true,maxTargets:3,area:true,pushChance:60}}[t.id];if(patch){Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;if(t.area)t.tags.push('AoE');}}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));

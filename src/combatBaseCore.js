@@ -1,3 +1,4 @@
+import {gustStepPlan,moveThroughWindPath,pullDestination,windPullChance,windMoveRead} from './windMovement.js';
 import {illusionStat,falseOpeningBonus,fearResistance} from './illusionStats.js';
 import {wallAction,wallReason,wallBand,wallFor,absorbBandWall,createBandWall,wallClock} from './bandWalls.js';
 import {chakraGuardValue} from './chakraDefense.js';
@@ -181,6 +182,8 @@ export function createCombat(run) {
     log: ['A small group of road thieves blocks the patrol route. This M3 encounter is a non-persistent combat test.'],
     lastImpulse: null,
     elementReads: {},
+    formationBlockedBoundaries:structuredClone(run?.missions?.activeMission?.formationBlockedBoundaries||[]),
+    formationBoundaryHazards:structuredClone(run?.missions?.activeMission?.formationBoundaryHazards||[]),
     environment:{waterSource:run?.missions?.activeMission?.environment?.waterSource===true,groundAvailable:run?.missions?.activeMission?.environment?.groundAvailable!==false},
     inventory: createCombatItemInventory(run)
   });
@@ -366,6 +369,7 @@ function elementPreviewLabel(state, target, action) {
 
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
+  if(action?.effect==='gust-step'&&!['Front','Mid','Back'].some(b=>gustStepPlan(state,actor,{committedGustBand:b})))return 'No legal Gust Step destination (movement limit, Bind or boundary).';
   if(wallReason(state,actor,action))return wallReason(state,actor,action);
   const cooldownKey=action.cooldownKey||action.id;
   if(action.effect==='pivot'&&cooldownRemaining(actor,cooldownKey)>action.cooldown)return 'Cooldown: finish this action, then two own turns.';
@@ -409,6 +413,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
   if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction.effect==='gust-step'){const plan=gustStepPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift to ${plan.to} · 0 ordinary recovery${plan.recovery?` + ${plan.recovery} distortion recovery`:''}`,interactionLabel:'Spends the main action. Movement limits, restrictions and boundary hazards apply.'}:null;}
   if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${sourceAction.wallIntegrity} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
   if(['chakra-guard','chakra-barrier'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${sourceAction.barrierValue} Barrier · 2 recipient turns · does not stack`}:null;
   if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
@@ -448,7 +453,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     debuffChance: chance,
     debuffLabel:sourceAction.chanceDelay?`${chance}% Delay ${sourceAction.chanceDelay.points} · positive HP hit`: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
     defenseLabel:(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
-    interactionLabel:hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
+    interactionLabel:sourceAction.pullChance||sourceAction.id==='gale-front'?windMoveRead(state,actor,target,sourceAction):hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -608,7 +613,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
-  if(wallReason(state,actor,action))return state;
+  if(wallReason(state,actor,action)||action?.effect==='gust-step'&&!gustStepPlan(state,actor,action))return state;
   // Conditional turn retention belongs to the timeline resolver.
   if(action?.effect==='pivot')return state;
   if (!action || !canUse(actor, action)) {
@@ -653,7 +658,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
+  if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath(state,nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
+  } else if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
   } else if(action.effect==='chakra-guard'){
     Object.assign(nextActor,applyCondition(nextActor,'chakra-guard','chakra',{turns:1,integrity:chakraGuardValue(nextActor),armedAt:Number(nextActor.conditionTurn||0)}));logs.push(`${nextActor.name} arms Chakra Guard: ${chakraGuardValue(nextActor)} damage protection until next own turn.`);
   } else if(action.effect==='chakra-barrier'){
@@ -840,8 +846,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(damage>0)positiveSequenceDamage=true;
       if(damage>0&&action.pushChance&&nextTarget.hp>0){
         const to=pushDestination(state,nextTarget),chance=debuffChance(attackActor,nextTarget,{...action,debuff:{baseChance:action.pushChance}});
-        if(to&&Math.random()*100<chance){nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
+        if(to&&Math.random()*100<chance){if(action.id==='gale-front')moveThroughWindPath(state,nextTarget,to,logs);else nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
       }
+      if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to){moveThroughWindPath(state,nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
       const statusChance = hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const debuffId=statusId(action.debuff.label);

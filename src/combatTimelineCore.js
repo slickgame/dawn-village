@@ -1,3 +1,4 @@
+import {gustStepPlan,gustStepBand} from './windMovement.js';
 import {wallAction,wallBand,wallReason} from './bandWalls.js';
 import {chosenToxinCarrier,toxinMaterialCost,coatingAttempt} from './toxinState.js';
 import {medicalTurnStart} from './medicalTurnStart.js';
@@ -468,6 +469,7 @@ function executePendingCast(inputState, actorId) {
   if (!action) return clearCastingActor(state, actor.id);
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
+  if(action.effect==='gust-step'&&!gustStepPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s Gust Step has no legal destination.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
@@ -684,6 +686,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   actualAction=wallAction(actualAction,state);
   if(wallReason(state,rolledActor,actualAction))return inputState;
+  if(actualAction.effect==='gust-step'){actualAction={...actualAction,committedGustBand:gustStepBand(rolledActor)};if(!gustStepPlan(state,rolledActor,actualAction))return inputState;}
   if(actualAction.effect==='band-wall')actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
   if(rolledActor.chakra<effectiveRolledCost(rolledActor,actualAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
