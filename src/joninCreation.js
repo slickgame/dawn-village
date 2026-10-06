@@ -1,3 +1,4 @@
+import {DEFLECTION_CURRENT} from './windDefense.js';
 import {WIND_CATALOGUE} from './windTechniques.js';
 import {GENJUTSU_PREREQUISITES} from './genjutsuPrerequisites.js';
 import {WALL_CATALOGUE} from './bandWalls.js';
@@ -50,7 +51,7 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
 }));
 export const CREATOR_CATALOGUE = [
  ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical').map(t=>({...t,tp:TP[t.rank]||1})),
- ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE
+ ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT
 ];
 export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
 export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fromEntries(ATTRIBUTES.map(a=>[a,80])),primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Sensory Arts',affinity:'Wind',priorityWeapons:['Sword'],contractSpecies:'Frog',selectedTechniqueIds:[]});

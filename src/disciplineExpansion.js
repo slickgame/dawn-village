@@ -1041,4 +1041,6 @@ for(const t of DISCIPLINE_EXPANSION){const patch={
 for(const t of DISCIPLINE_EXPANSION)if(['fractured-battlefield','hollow-victory'].includes(t.id)){t.combatUsable=true;delete t.unavailableReason;}
 // v104: Wind offensive/positioning chains. Defensive branch remains open.
 for(const t of DISCIPLINE_EXPANSION){const patch={'vacuum-spear':{requires:'cutting-gale'},'gale-front':{requires:'vacuum-pull',bandTargets:true,maxTargets:3,area:true,pushChance:60}}[t.id];if(patch){Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;if(t.area)t.tags.push('AoE');}}
+// v105: the Wind projectile defense chain and alternative Pull prerequisite are live.
+for(const t of DISCIPLINE_EXPANSION)if(t.id==='crosswind-screen'){Object.assign(t,{requires:'deflection-current',effect:'wind-screen',bandTargets:true,friendlyBand:true,anyFriendlyBand:true,maxTargets:3,combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Wind Release','Defensive'];}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));

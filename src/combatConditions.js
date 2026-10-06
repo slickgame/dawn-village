@@ -6,6 +6,8 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'deflection-current':{label:'Deflection Current · next eligible landed projectile',turns:2,buff:true},
+ 'crosswind-screen':{label:'Crosswind Screen · weapon-projectile aim −15',turns:2,buff:true},
  'false-opening':{label:'Exposed to caster · next attack +10 accuracy',turns:2},
  'sensory-noise':{label:'Sensory interference · unreliable Perception',turns:2},
  'distance-distortion':{label:'Distorted Distance · ranged aim −15, movement recovery +10/band',turns:2},
