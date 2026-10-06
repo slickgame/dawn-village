@@ -82,10 +82,12 @@ test('A-rank support cast reserves once and preserves its effect across save/loa
  const {s,a,patient,t}=fixture('recovery-wave');a.jonin.handSignSpeed=20;
  patient.actions=[{id:'guard',label:'Guard',category:'Special',targetType:'self',effect:'guard',cost:0,combatUsable:true}];
  s.gauge.readyAt[patient.id]=.01;
+ const partner={...structuredClone(patient),id:'partner2'};s.combatants.push(partner);s.order.splice(2,0,partner.id);s.gauge.readyAt[partner.id]=.02;
  let out=playerAct(s,t.id,patient.id);assert.ok(get(out,a.id).casting);const paid=get(out,a.id).chakra;
- out=JSON.parse(JSON.stringify(out));
+ out=JSON.parse(JSON.stringify(out));get(out,patient.id).hp=0;
+ assert.equal(get(out,a.id).casting.targetType,'self');
  for(let step=0;step<12&&get(out,a.id).casting;step++)out=playerAct(out,'guard',null);
- assert.equal(get(out,a.id).casting,null);assert.equal(get(out,a.id).chakra,paid);assert.equal(get(out,patient.id).hp,136);assert.ok(get(out,a.id).cooldowns[t.id]>0);
+ assert.equal(get(out,a.id).casting,null);assert.equal(get(out,a.id).chakra,paid);assert.equal(get(out,patient.id).hp,0);assert.equal(get(out,'partner2').hp,136);assert.ok(get(out,a.id).cooldowns[t.id]>0);
 }));
 test('same-band medical support rejects other bands before payment; party support never targets enemies',()=>{
  const {s,a,patient,enemy,t}=fixture('regenerative-surge');

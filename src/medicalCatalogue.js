@@ -973,8 +973,8 @@ for(const t of MEDICAL_CATALOGUE){
   'chakra-scalpel':{formula:'taijutsu',medicalDamage:true,medicalHybrid:true,medicalApplication:true,positiveDamageRider:true,debuffSource:'physical',debuff:{label:'Bleed',baseChance:40,options:{turns:3,startTick:true}}},
   'trauma-guard':{effect:'buff',buff:{id:'trauma-guard',turns:999,hits:1,power:.3}},
   'regenerative-surge':{effect:'medical-regenerate'},
-  'recovery-wave':{effect:'medical-party-heal',medicalTouch:false},
-  'battle-stimulant':{effect:'medical-party-buff',medicalTouch:false}
+  'recovery-wave':{effect:'medical-party-heal',targetType:'self',medicalTouch:false},
+  'battle-stimulant':{effect:'medical-party-buff',targetType:'self',medicalTouch:false}
  }[t.id];
  if(patch){Object.assign(t,patch,{combatUsable:true});delete t.unavailableReason;if(t.targetType==='enemy')t.tags.push('Contact');}
  if(!t.later)t.medicalScaling=true;
