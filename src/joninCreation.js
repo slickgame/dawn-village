@@ -1,3 +1,4 @@
+import {TOXIN_CARRIERS} from './toxinState.js';
 import {startingMedicalScore} from './medicalMath.js';
 import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {techniqueById} from './techniques.js';
@@ -93,6 +94,7 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
  if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label}.`;
  const capabilities=Object.values(startingLoadout(j)).map(equipmentById).filter(Boolean).flatMap(i=>i.capabilities);
+ if(t.effect==='toxin-coat'&&!capabilities.some(x=>TOXIN_CARRIERS.includes(x)))return 'Requires a compatible starting weapon or projectile kit.';
  const missing=(t.requiredEquipment||[]).filter(x=>!capabilities.includes(x));
  if(missing.length)return `Requires starting equipment: ${missing.join(', ')}.`;
  const selected=j.selectedTechniqueIds.includes(t.id);

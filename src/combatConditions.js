@@ -1,8 +1,11 @@
+import {poisonSuppressed,toxinRiderPower} from './toxinState.js';
+import {toxinTargetValid} from './toxinCombat.js';
 import {medicalPotency} from './medicalMath.js';
 import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'antitoxin':{label:'Antitoxin protection',turns:2,buff:true},'toxin-suppression':{label:'Toxin Suppression',turns:2,buff:true},
  bleed:{label:'Bleed',turns:3},'trauma-guard':{label:'Trauma Guard · −30% next hit',turns:999,buff:true},
  'pain-suppression':{label:'Pain Suppression · −15% next two hits',turns:2,buff:true},
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
@@ -21,12 +24,17 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ if(id==='poison'){
+  if(hasCondition(actor,'antitoxin')&&!options.antidoteResistant)return actor;
+  const old=actor.conditions?.poison;
+  if(old?.remaining>0&&!poisonSuppressed(actor)&&Number(old.tickDamage??4)>Number(options.tickDamage??4))return actor;
+ }
  if(id==='bleed'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.tickDamage)>Number(options.tickDamage))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||3))};}
  if(id==='regeneration'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.heal||4)>Number(options.heal||4))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||2))};}
  if(id==='dust-mark'&&hasCondition(actor,'wet'))return actor;
@@ -59,6 +67,7 @@ export function cureCondition(actor,id){return canCure(actor,id)?removeCondition
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target)return false;
+ if(action.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,action);
  if(action.effect==='medical-extraction')return !!medicalExtractionPlan(actor,target);
  if(action.effect==='medical-stabilize')return actor.hp>0&&actor.side===target.side&&target.hp===0&&target.kind!=='summon'&&!target.emergencyStabilizationUsed&&(actor.formationBand||'Front')===(target.formationBand||'Front');
  if(target.hp<=0)return false;
@@ -96,26 +105,27 @@ export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
 export function endConditionTurn(before,actor){
  const conditions={...actor.conditions},cooldowns={...actor.cooldowns};let burnDamage=0,poisonDamage=0,regeneration=0;
  for(const[id,old]of Object.entries(before.conditions||{})){
-  const current=conditions[id];if(!current||current.revision!==old.revision||current.startTick||id==='trauma-guard')continue;
+  const current=conditions[id];if(!current||current.revision!==old.revision||current.startTick||id==='trauma-guard'||id==='poison'&&poisonSuppressed(before))continue;
   if(id==='regeneration'&&actor.hp>0)regeneration=poisonHealing(actor,Number(current.heal||4));
   if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
   if(id==='poison'&&actor.hp>0){const fallback=Math.min(4,Math.max(1,Math.ceil(actor.maxHp*.01)));poisonDamage=Math.min(actor.hp,Math.max(1,Number(current?.tickDamage??fallback)));}
-  if(current.remaining<=1)delete conditions[id];else conditions[id]={...current,remaining:current.remaining-1};
+  if(current.remaining<=1)delete conditions[id];else conditions[id]={...current,remaining:current.remaining-1,...(id==='poison'&&current.rider?{rider:{...current.rider,remaining:Math.max(0,current.rider.remaining-1)}}:{})};
  }
  poisonDamage=Math.min(poisonDamage,Math.max(0,actor.hp-burnDamage));
  for(const[id,n]of Object.entries(cooldowns))if(n<=1)delete cooldowns[id];else cooldowns[id]=n-1;
  const expiredParalysis=hasCondition(before,'paralysis')&&!conditions.paralysis;
  const expiredLock=lockIds.some(id=>hasCondition(before,id)&&!conditions[id]);
  const recovery=expiredLock?1:actor.controlRecovery>Number(before.controlRecovery||0)?actor.controlRecovery:Math.max(0,Number(before.controlRecovery||0)-1);
- return {actor:{...actor,conditionTurn:Number(actor.conditionTurn||0)+1,...(burnDamage+poisonDamage>0?{disguise:null}:{}),conditions,cooldowns,hp:actor.hp-burnDamage-poisonDamage>0?Math.min(actor.maxHp,actor.hp-burnDamage-poisonDamage+regeneration):0,...(burnDamage+poisonDamage>=actor.hp&&burnDamage+poisonDamage?{pose:'ko'}:{}),controlRecovery:recovery,controlProtected:actor.controlSkippedTurn===Number(before.conditionTurn||0),paralysisRecovery:expiredParalysis?1:actor.paralysisRecovery>Number(before.paralysisRecovery||0)?actor.paralysisRecovery:Math.max(0,Number(before.paralysisRecovery||0)-1),paralysisProtected:conditions.paralysis?!!actor.paralysisProtected:false},burnDamage,poisonDamage,regenerationHealing:actor.hp-burnDamage-poisonDamage>0?Math.max(0,Math.min(actor.maxHp,actor.hp-burnDamage-poisonDamage+regeneration)-(actor.hp-burnDamage-poisonDamage)):0};
+ const coating=actor.toxinCoating;const toxinCoating=coating&&coating.armedAt!==Number(actor.conditionTurn||0)?(coating.remaining>1?{...coating,remaining:coating.remaining-1}:null):coating;
+ return {actor:{...actor,toxinCoating,conditionTurn:Number(actor.conditionTurn||0)+1,...(burnDamage+poisonDamage>0?{disguise:null}:{}),conditions,cooldowns,hp:actor.hp-burnDamage-poisonDamage>0?Math.min(actor.maxHp,actor.hp-burnDamage-poisonDamage+regeneration):0,...(burnDamage+poisonDamage>=actor.hp&&burnDamage+poisonDamage?{pose:'ko'}:{}),controlRecovery:recovery,controlProtected:actor.controlSkippedTurn===Number(before.conditionTurn||0),paralysisRecovery:expiredParalysis?1:actor.paralysisRecovery>Number(before.paralysisRecovery||0)?actor.paralysisRecovery:Math.max(0,Number(before.paralysisRecovery||0)-1),paralysisProtected:conditions.paralysis?!!actor.paralysisProtected:false},burnDamage,poisonDamage,regenerationHealing:actor.hp-burnDamage-poisonDamage>0?Math.max(0,Math.min(actor.maxHp,actor.hp-burnDamage-poisonDamage+regeneration)-(actor.hp-burnDamage-poisonDamage)):0};
 }
 export function paralysisSkips(actor,roll=Math.random()){return hasCondition(actor,'paralysis')&&!actor.paralysisProtected&&!actor.controlProtected&&roll<.25;}
 export function controlSkips(actor,roll=Math.random()){
  if(actor.controlProtected||actor.controlRecovery>0)return false;
  return hasCondition(actor,'sleep')||hasCondition(actor,'freeze')||paralysisSkips(actor,roll);
 }
-export const conditionPower=(a,id,fallback)=>hasCondition(a,id)?Number(a.conditions[id].power??fallback):0;
-export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-down',.15):0);
+export const conditionPower=(a,id,fallback)=>Math.max(hasCondition(a,id)?Number(a.conditions[id].power??fallback):0,toxinRiderPower(a,id));
+export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-Math.max(toxinRiderPower(a,'damage-down'),hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-down',.15):0);
 export const projectileCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].projectileOnly&&action?.basePower>0&&action.tags?.includes('Ranged')&&!action.area;
 export const contactCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].contactOnly&&action?.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&!action.tags?.includes('Ranged')&&!action.area&&!action.tags?.includes('AoE');
 export const defenseReduction=(a,action)=>hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly&&!a.conditions['defense-up'].contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action))?.15:0;
@@ -130,7 +140,7 @@ export function expireOwnTurnStartConditions(actor){
 export const defenseFactor=(a,action)=>1+defenseVulnerability(a,action)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
-export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-(hasCondition(a,'slow')||hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
+export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+Number(a.stats?.Perception||0)*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){
  if(damage>0&&projectileCoverApplies(target,action))target=removeCondition(target,'defense-up');
@@ -171,7 +181,7 @@ export function releaseChance(actor,target){const id=releasableIllusions(target)
 export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&Number(actor.conditionTurn||0)>actor.footingProtection.armedAt?{...actor,footingProtection:null}:actor;}
 
 
-export const isOffensiveAction=action=>action?.targetType==='enemy'&&!['quiet-footfall','call-opening'].includes(action.effect);
+export const isOffensiveAction=action=>action?.targetType==='enemy'&&!['quiet-footfall','call-opening','toxin-assess'].includes(action.effect);
 export const calledOpeningApplies=(actor,target,action)=>action?.basePower>0&&hasCondition(target,'called-opening')&&target.conditions['called-opening'].callerSide===actor.side&&target.conditions['called-opening'].callerId!==actor.id&&actor.side!==target.side;
 export const dustMarkApplies=(actor,target,action)=>action?.basePower>0&&action.formula==='weapon'&&action.tags?.includes('Ranged')&&hasCondition(target,'dust-mark')&&!hasCondition(target,'wet')&&target.conditions['dust-mark'].callerSide===actor.side&&actor.side!==target.side;
 const contactAttempt=action=>!!(action?.tags?.includes('Contact')||action?.formula==='taijutsu'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged')||action?.formula==='weapon'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged'));

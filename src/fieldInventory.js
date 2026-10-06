@@ -16,6 +16,10 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+  'basic-toxin-dose':{id:'basic-toxin-dose',label:'Basic Toxin Dose',category:'Material',targetType:'self',effect:'material',description:'Medical coating material. One packed dose per preparation; no free refills.'},
+  'refined-toxin-dose':{id:'refined-toxin-dose',label:'Refined Toxin Dose',category:'Material',targetType:'self',effect:'material',description:'Advanced Medical coating material. One packed dose per preparation.'},
+  'antidote':{id:'antidote',label:'Antidote',category:'Material',targetType:'self',effect:'material',description:'Broad Antitoxin Treatment consumes one packed antidote per selected ally.'},
+
   'marking-sachet':{id:'marking-sachet',label:'Marking Sachet',category:'Material',targetType:'self',effect:'material',description:'Dry marking powder for Dust Marker. One carried sachet and one pack slot per use.'},
   'paper-prop':{id:'paper-prop',label:'Paper Prop',category:'Material',targetType:'self',effect:'material',description:'A prepared paper strip for Paper Skitter. One carried prop and one pack slot per use.'},
   'bitterleaf-packet':{id:'bitterleaf-packet',label:'Bitterleaf Packet',category:'Material',targetType:'self',effect:'material',description:'Prepared field herb for Bitterleaf Flick. One pack slot per packet. Separate from quest silverleaf and ordinary Poison Doses.'},
@@ -131,4 +135,5 @@ export function itemRows(inventory = {}) {
     quantity: Math.max(0, inventory?.[item.id] || 0)
   }));
 }
+
 

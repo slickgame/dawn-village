@@ -3,6 +3,9 @@ import {herbLearningLead} from './naoHerbLearning.js';
 import {getJoninKnownTechniqueLabels,grantJoninTechniqueProgress,grantStudentTechniqueProgress} from './techniqueLearning.js';
 
 export const FIELD_MATERIALS = [
+ {id:'basic-toxin-dose',label:'Basic Toxin Dose',technique:'Venom Coating',price:15},
+ {id:'refined-toxin-dose',label:'Refined Toxin Dose',technique:'Debilitating Coating',price:30},
+ {id:'antidote',label:'Antidote',technique:'Broad Antitoxin Treatment',price:20},
  {id:'marking-sachet',label:'Marking Sachet',technique:'Dust Marker',price:8},
  {id:'paper-prop',label:'Paper Prop',technique:'Paper Skitter',price:5},
  {id:'bitterleaf-packet',label:'Bitterleaf Packet',technique:'Bitterleaf Flick',price:12}
@@ -38,3 +41,4 @@ export function studyBitterleafFlick(run,id){
  else next.squad=run.squad.map(a=>{if(a.id!==id)return a;const s=grantStudentTechniqueProgress(a,'Bitterleaf Flick',25,source).student;return {...s,development:{...s.development,fatigue:Number(s.development.fatigue||0)+8}};});
  return next;
 }
+

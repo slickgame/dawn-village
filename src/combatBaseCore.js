@@ -1,3 +1,5 @@
+import {toxinTargetValid,prepareCoating,deliverCoating,assessToxin,antitoxinTreatment} from './toxinCombat.js';
+import {chosenToxinCarrier,coatingAttempt,toxinMaterialCost} from './toxinState.js';
 import {medicalAttackValue,medicalEffectChance} from './medicalMath.js';
 import {applyInstantDelay} from './instantDelay.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible,applyIllusionPackage,releaseIllusionGroup} from './advancedGenjutsu.js';
@@ -358,7 +360,8 @@ function disabledReason(actor, action, state=null) {
   if(!action.reservedExecution&&cooldownRemaining(actor,cooldownKey)>0)return `Cooldown: ${cooldownRemaining(actor,cooldownKey)} own turn(s).`;
   if(action.effect==='pivot'&&!canCure(actor,'off-balance'))return 'Requires physical Off-Balance.';
   if(action.effect==='transformation'&&state&&!disguiseContext(state,actor))return 'Choose a living disguise model and observer.';
-  if(action.material&&state&&Number(state.inventory?.[action.material]||0)<1)return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
+  if(action.effect==='toxin-coat'&&!chosenToxinCarrier(actor))return 'Requires a ready compatible weapon.';
+  if(action.material&&state&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
   const shortages = projectileShortage(actor.supplies, action.id);
@@ -380,7 +383,7 @@ function displayAction(actor, action) {
     ...action,
     baseCost: action?.cost || 0,
     cost,
-    supplyCost: [projectileCostLabel(action?.id),action.material?`1 ${itemById(action.material)?.label||action.material}`:null].filter(Boolean).join(' + ')||null,
+    supplyCost: [projectileCostLabel(action?.id),action.material?(action.friendlyBand?'1 Antidote per selected ally':`${toxinMaterialCost(action)} ${itemById(action.material)?.label||action.material}`):null].filter(Boolean).join(' + ')||null,
     affinitySynergy: hasConfirmedAffinitySynergy(actor, action)
   };
 }
@@ -392,6 +395,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const sourceAction = actionForActor(actor, actionId);
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
+  if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -603,14 +607,14 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(fanIds&&!validFanTargets(state,actor,fanIds))return state;
   if(fanIds)preferredTargetId=fanIds[0];
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
+  const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(action.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
-  if(action.material&&Number(state.inventory?.[action.material]||0)<1)return state;
+  if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
@@ -618,7 +622,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const logs = [];
   let nextElementReads = state.elementReads || {};
   let nextGauge=state.gauge?{...state.gauge,readyAt:{...(state.gauge.readyAt||{})},turns:{...(state.gauge.turns||{})}}:state.gauge;
-  const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-1}:state.inventory;
+  const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-toxinMaterialCost(action)}:state.inventory;
 
   const supplyCost = projectileCostLabel(action.id);
   if (supplyCost) {
@@ -631,7 +635,16 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(isAdvancedGenjutsu(action)){
+  if(action.effect==='toxin-coat'){
+    Object.assign(nextActor,prepareCoating(nextActor,action));logs.push(`${nextActor.name} prepares ${action.label} on ${nextActor.toxinCoating.carrier}: next compatible attempt, expires after two carrier turns.`);
+  } else if(action.effect==='toxin-assess'){
+    Object.assign(nextTarget,assessToxin(nextTarget,nextActor));const snapshot=nextTarget.toxinAssessments[nextActor.side];
+    logs.push(`${nextTarget.name}: ${snapshot.remainingTicks?`Poison ${snapshot.tier}, ${snapshot.remainingTicks} ticks left; linked riders: ${snapshot.riders.map(r=>`${r.id} ${r.power}, ${r.remaining} turns`).join(', ')||'none'}${snapshot.suppressed?' (suppressed)':''}`:'no current Poison'}. Assessment is a snapshot.`);
+  } else if(action.effect==='toxin-suppress'){
+    Object.assign(nextTarget,applyCondition(nextTarget,'toxin-suppression','medical',{turns:2,poisonRevision:nextTarget.conditions.poison.revision}));logs.push(`${nextTarget.name}'s existing Poison and linked riders pause for two target turns.`);
+  } else if(action.effect==='toxin-antidote'){
+    for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,antitoxinTreatment(recipient));logs.push(`${recipient.name} receives Antitoxin: ordinary Poison and linked riders removed; protection for two target turns.`);}
+  } else if(isAdvancedGenjutsu(action)){
     for(const id of bandIds||[nextTarget.id]){
       const recipient=nextCombatants.find(a=>a.id===id);
       if(!genjutsuTargetEligible(nextActor,recipient))continue;
@@ -655,7 +668,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const amount=medicalHealing(nextActor,nextTarget,action),healed=Math.min(amount,nextTarget.maxHp-nextTarget.hp);
     nextTarget.hp+=healed;Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','medical',{turns:3,startTick:true,heal:Math.floor(amount*.2)}));
     logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: ${healed} HP restored; Regeneration for three turn starts.`);
-  } else if(['medical-party-heal','medical-party-buff'].includes(action.effect)){
+  } else if(['medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote'].includes(action.effect)){
     for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0)){
       if(action.effect==='medical-party-heal'){const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP from ${action.label}.`);}
       else{Object.assign(recipient,applyCondition(applyCondition(recipient,'damage-up','medical',{power:.1,turns:2}),'speed-up','medical',{power:.15,turns:2}));logs.push(`${recipient.name} gains Battle Stimulant: Damage +10%, Speed +15%.`);}
@@ -713,6 +726,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(nextActor.conditions?.['accuracy-down']?.consumeOnAttack)Object.assign(nextActor,removeCondition(nextActor,'accuracy-down'));
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
+    let pendingCoating=action.toxinAttemptCommitted?action.toxinDelivery:coatingAttempt(actor,action);if(pendingCoating){nextActor.toxinCoating=null;logs.push(`${pendingCoating.carrier}'s prepared coating is spent on this attack attempt.`);}
     for(const targetId of bandIds||fanIds||[nextTarget.id]){
     nextTarget=nextCombatants.find(a=>a.id===targetId);
     const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,action,logs);nextTarget=routing.target;
@@ -785,6 +799,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
+      if(damage>0&&pendingCoating){const before=nextTarget.conditions?.poison;Object.assign(nextTarget,deliverCoating(nextTarget,nextActor,pendingCoating));logs.push(nextTarget.conditions?.poison!==before?`${nextTarget.name} receives Poison ${pendingCoating.tier}.`:`${nextTarget.name} resists the coating.`);pendingCoating=null;}
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
       const powderBlocked=action.id==='herbal-irritant'&&nextTarget.guarding;

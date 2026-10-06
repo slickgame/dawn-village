@@ -1,3 +1,5 @@
+import {toxinCarriers,chosenToxinCarrier} from './toxinState.js';
+import {toxinTargetValid} from './toxinCombat.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible} from './advancedGenjutsu.js';
 import {isBandAttack,bandChoices,validBandTargets,chooseBandTargets,bandTargetEligible} from './bandTargets.js';
 import {chooseSummonTactic,hasSummonTactics} from './summonTactics.js';
@@ -148,7 +150,7 @@ function FighterCard({ actor, current, selected, focusable, validTarget, onTarge
           <Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>
           <div className="m3-status-row">
             {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
-            {actor.disguise&&<span title={`Observer: ${actor.disguise.observerName}`}>Disguise: {actor.disguise.modelName}</span>}{actor.cloneDecoy&&<span title="One nonphysical clone; direct attacks divert 50/50">Clone</span>}{actor.substitutionPrepared&&<span title={academyDefenseSummary(actor)}>Substitution</span>}{actor.footingProtection&&<span title="Blocks one physical Off-Balance application before your next turn; damage and illusions still apply">Footing · 1</span>}{actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.durationText}`} aria-label={`${s.label}: ${s.durationText}`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.id==='trauma-guard'?'next hit':s.remaining}</span>)}
+            {actor.toxinCoating&&<span title="Spent on the next compatible attack attempt, even a miss">{actor.toxinCoating.carrier} coating · {actor.toxinCoating.remaining} turns</span>}{actor.disguise&&<span title={`Observer: ${actor.disguise.observerName}`}>Disguise: {actor.disguise.modelName}</span>}{actor.cloneDecoy&&<span title="One nonphysical clone; direct attacks divert 50/50">Clone</span>}{actor.substitutionPrepared&&<span title={academyDefenseSummary(actor)}>Substitution</span>}{actor.footingProtection&&<span title="Blocks one physical Off-Balance application before your next turn; damage and illusions still apply">Footing · 1</span>}{actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.durationText}`} aria-label={`${s.label}: ${s.durationText}`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.id==='trauma-guard'?'next hit':s.remaining}</span>)}
             {conditionRows(actor).length>2&&<span title={conditionRows(actor).map(s=>`${s.label}: ${s.id==='trauma-guard'?'next hit':s.remaining}`).join(', ')}>+{conditionRows(actor).length-2} effects</span>}
             {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
             {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
@@ -205,6 +207,7 @@ function targetMatches(actor, target, targetType, commandId = null, state = null
   if (state && summonTargetReason(state, actor, commandId, target)) return false;
   const koStabilize = ['stabilizing-salve','emergency-stabilization','field-extraction'].includes(commandId) && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
+  if(targetType==='any')return toxinTargetValid(actor,target,techniqueById(commandId));
   if (targetType === 'enemy') {const action=techniqueById(commandId);return target.side !== actor.side&&(!isAdvancedGenjutsu(action)||genjutsuTargetEligible(actor,target))&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
@@ -700,6 +703,7 @@ export default function CombatSandbox({
   else if (activeCommand?.targetType === 'self') targetingInstruction = 'Self action selected · click the acting ninja or selected action again to commit.';
   else if (focusedTarget && commandTargetValid) targetingInstruction = `Target held: ${focusedTarget.name} · compare compatible actions or click again to commit.`;
   else if (activeCommand?.targetType === 'ally') targetingInstruction = 'Select a valid ally once to preview · click target or action again to commit.';
+  else if (activeCommand?.targetType === 'any') targetingInstruction = 'Select a visible living unit to assess its current Poison.';
   else if (activeCommand?.targetType === 'enemy') targetingInstruction = 'Select a valid enemy once to preview · click target or action again to commit.';
   else if (focusedTarget) targetingInstruction = `Target held: ${focusedTarget.name} · choose a compatible action.`;
 
@@ -784,12 +788,13 @@ export default function CombatSandbox({
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu==='Fight'&&selectedAction?.effect==='toxin-coat'&&<label>Coating carrier <select disabled={animation.busy||!!current.casting} value={chosenToxinCarrier(current)||''} onChange={e=>{const carrier=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,toxinCarrier:carrier}:a)}));}}>{toxinCarriers(current).map(x=><option key={x} value={x}>{x}</option>)}</select></label>}
               {menu==='Fight'&&isBandAttack(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
-                <legend>Choose 1–3 enemies in one band</legend>
+                <legend>{selectedAction.friendlyBand?'Choose 1–3 allies in your band · one Antidote each':'Choose 1–3 enemies in one band'}</legend>
                 <p>Click a fighter to start a new selection. Add or remove targets below, then confirm once.</p>
-                {enemies.filter(a=>bandTargetEligible(current,selectedAction,a)).map(a=>{const ids=bandChoices(battle,current,selectedAction),checked=ids.includes(a.id),candidate=checked?ids.filter(id=>id!==a.id):[...ids,a.id];return <label key={a.id}><input type="checkbox" checked={checked} disabled={!checked&&!validBandTargets(battle,current,selectedAction,candidate)} onChange={()=>{setBattle(s=>chooseBandTargets(s,current.id,selectedAction,candidate));setPreviewTargetId(candidate[0]||null);}}/>{a.name} · {a.formationBand||'Front'}</label>;})}
-                {bandChoices(battle,current,selectedAction).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance`:'Selected target is no longer eligible.'}</p>;})}
-                <p>One chakra payment and cooldown. Only selected targets still in this band when casting finishes can be hit.</p>
+                {(selectedAction.friendlyBand?allies:enemies).filter(a=>bandTargetEligible(current,selectedAction,a)).map(a=>{const ids=bandChoices(battle,current,selectedAction),checked=ids.includes(a.id),candidate=checked?ids.filter(id=>id!==a.id):[...ids,a.id];return <label key={a.id}><input type="checkbox" checked={checked} disabled={!checked&&!validBandTargets(battle,current,selectedAction,candidate)} onChange={()=>{setBattle(s=>chooseBandTargets(s,current.id,selectedAction,candidate));setPreviewTargetId(candidate[0]||null);}}/>{a.name} · {a.formationBand||'Front'}</label>;})}
+                {bandChoices(battle,current,selectedAction).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?selectedAction.friendlyBand?`${p.target.name}: cure ordinary Poison and protect for 2 turns`:`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance`:'Selected target is no longer eligible.'}</p>;})}
+                <p>One chakra payment and cooldown. Only selected targets still eligible in this band when casting finishes are affected. Supplies are spent at commitment.</p>
               </fieldset>}
               {menu==='Fight'&&isShurikenFan(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
                 <legend>Controlled spread: up to two enemies</legend>
