@@ -1,13 +1,15 @@
-# Dawn Village — core sequences v96
+# Dawn Village — Genjutsu and Delay v97
 
-Repository `slickgame/dawn-village`; branch `feature/mission-routes-v33`; PR #38 remains DRAFT and UNMERGED. No merge authorized. Preserve the complete remote tree and LFS artwork.
+Repo slickgame/dawn-village; feature/mission-routes-v33; PR #38 must remain DRAFT and UNMERGED. Preserve the remote tree and original LFS art. No merge authorized.
 
-Read `docs/core-sequences-v96.md` and the archived v95 handoff. Four more core moves are implemented: Breaker Combination, Relentless Combination, Crashing Current, Faultline Break. Fifteen of thirty core expansion entries are playable; fifteen remain pending. New shared engines support multi-hit actions and selection of 1–3 enemies in one formation band, with committed targets surviving casts and JSON persistence.
+Read docs/genjutsu-delay-v97.md and archived v96 handoff. False Pursuit is now playable: B/3 TP, base15 Chakra, five signs, cooldown3, one status contest, Delay20. Sixteen of thirty core expansion moves are now purchasable. Fractured Battlefield and Hollow Victory have tested effect implementations but remain unavailable because Sensory Static and Dread Reflection are not implemented. Do not count them as playable or bypass their gates.
 
-Next: finish remaining core prerequisite lines and effects, then Puppetry and Medical Toxins. Barrier prerequisites require a shared band integrity pool; Chakra Guard/Water Wall/Earth Wall have unresolved runtime details in the source. Do not substitute independent per-character shields or enable effects that are not implemented. Six disputed weapon families remain UNCONFIRMED.
+Shared external Delay cap: 35 points between recipient turns, sourced from Combat Calibration row22. False Pursuit, existing attack Delay and summon Pull fallback share the cap. State survives JSON. Linked illusion statuses can be removed together by Genjutsu Release; ongoing debuffs do not reverse elapsed Delay.
 
-Authoritative workbook: https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit . Core source snapshot: docs/discipline-expansion-source-v94.json. No numerical workbook edits in v96. Drive planning folder: 1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk.
+Next: resolve the missing exact predecessor rules, then implement remaining core lines in batches. See v97 dependency audit. The barriers need their shared-band architecture and predecessor details. After core lines, Puppetry and Medical Toxins. Six disputed weapon families remain unconfirmed.
 
-Playtest: https://dawn-village-playtest.vercel.app/ . Feature branch auto-deploys to Vercel; verify exact commit status. The local restoration lacks original LFS assets, so full build verification runs on Vercel. Existing GitHub Actions startup failures are unresolved; do not claim all CI passes.
+Source workbook: https://docs.google.com/spreadsheets/d/1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0/edit . Planning folder: 1Raf7y2Mn9r-fl1gnyYsLLVXbnvwRlEkk. No numerical workbook edits in v97; delivery archive contains code, tests and notes.
 
-Preserve five-step creator, 14 TP/seven purchases, numeric hand signs, player-chosen styles, and existing art. New purchases are available to newly created characters; do not silently replace saved loadouts. The observed squad intro age12–14 issue remains unresolved despite the adult Genin policy. A previous automatic review blocked reopening Create new assignment because it could overwrite a campaign; do not bypass that block. v96 automated engine checks do not constitute live visual verification.
+Playtest https://dawn-village-playtest.vercel.app/ auto-deploys feature branch. Check exact commit Vercel status. Full local build is unavailable without original LFS assets; never replace art with placeholders. Existing unrelated GitHub Actions startup failures are unresolved. No fresh live visual test: previous automatic review blocked Create new assignment because it might replace a campaign; do not bypass that block.
+
+Preserve five-step creator,14 TP/seven purchases,numeric signs,existing player choices and art. Existing saved characters do not silently learn new purchases. Adult Genin18+ policy remains; observed age12–14 intro bug is unresolved.

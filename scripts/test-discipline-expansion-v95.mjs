@@ -7,7 +7,7 @@ import {resolveSingleAction} from '../src/combatBaseCore.js';
 import {applyCondition,endConditionTurn,directHitConditions} from '../src/combatConditions.js';
 import {castProfileForAction,handSignCountForAction} from '../src/handSignTimeline.js';
 import {startingDisciplines} from '../src/startingDisciplines.js';
-const live=DISCIPLINE_EXPANSION.filter(t=>t.combatUsable&&!t.hitCount&&!t.bandTargets);
+const live=DISCIPLINE_EXPANSION.filter(t=>t.combatUsable&&!t.hitCount&&!t.bandTargets&&!t.runtimeReady);
 const withRoll=(roll,fn)=>{const old=Math.random;Math.random=()=>roll;try{return fn();}finally{Math.random=old;}};
 function fixture(t){
  const draft={...freshCreator(),name:'Expansion test',primary:t.category,secondary:t.category==='Taijutsu'?'Ninjutsu':'Taijutsu',affinity:t.element||'Fire',selectedTechniqueIds:[...(t.requires?[t.requires]:[]),t.id]};
@@ -44,7 +44,7 @@ test('A rank requires primary, correct affinity, and predecessor; switching trai
  const b=creationTechnique('focused-chakra-lance');
  assert.equal(techniqueReason({...freshCreator(),primary:'Taijutsu',secondary:'Ninjutsu'},b),'');
  assert.ok(techniqueReason({...freshCreator(),primary:'Taijutsu',secondary:'Genjutsu',specialty:'Generalist'},b));
- for(const t of DISCIPLINE_EXPANSION.filter(t=>!t.combatUsable))assert.match(techniqueReason(freshCreator(),t),/Pending/);
+ for(const t of DISCIPLINE_EXPANSION.filter(t=>!t.combatUsable))assert.match(techniqueReason(freshCreator(),t),/Pending|predecessor gameplay/);
 });
 test('Water riders require HP damage: shields, misses, clones and Substitution block Wet',()=>{
  const t=creationTechnique('pressure-jet');

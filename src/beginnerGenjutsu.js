@@ -12,7 +12,7 @@ export function targetedVeilApplies(actor,target,action){
  return hasCondition(actor,'veiled-target')&&actor.conditions['veiled-target'].casterId===target?.id&&!isAreaAttack(action)&&isOffensiveAction(action);
 }
 export function accuracyPenalty(actor,target,action){
- return Math.max(disguisePenalty(actor,target,action),hasCondition(actor,'accuracy-down')?15:0,targetedVeilApplies(actor,target,action)?Number(actor.conditions['veiled-target'].power??20):0,actor.herbalIrritant?20:0);
+ return Math.max(disguisePenalty(actor,target,action),hasCondition(actor,'accuracy-down')?Number(actor.conditions['accuracy-down'].power??15):0,targetedVeilApplies(actor,target,action)?Number(actor.conditions['veiled-target'].power??20):0,actor.herbalIrritant?20:0);
 }
 export function consumeVeilAttempt(actor,target,action){return targetedVeilApplies(actor,target,action)?removeCondition(actor,'veiled-target'):actor;}
 export function illusionOptions(actor,action){return {...action.debuff?.options,strength:Number(actor.stats?.Control||50)+Number(actor.disciplines?.Genjutsu||0)*.3,...(action.id==='minor-veil'?{casterId:actor.id,casterName:actor.name}:{})};}
@@ -21,3 +21,4 @@ export function illusionRead(target,action,chance){
  if(role)return `${role} After delivery: ${chance}%. Exposure −${exposurePenalty(target,action)}. Release cures.`;
  return `No direct damage. ${chance}% effect chance after a successful delivery, resisted by Resolve and Perception. Repeat exposure: −${exposurePenalty(target,action)} percentage points (up to −30). Genjutsu Release can remove this illusion.`;
 }
+

@@ -1,9 +1,10 @@
+import {visibleTo} from './advancedGenjutsu.js';
 import {formationBandOf} from './formation.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 
 export const isBandAttack=action=>action?.bandTargets===true;
 export function bandTargetEligible(actor,action,target,band=null){
- return !!(actor&&target&&target.hp>0&&target.side!==actor.side&&target.targetable!==false&&!target.hidden&&!(target.conditions?.hidden?.remaining>0)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
+ return !!(actor&&target&&target.hp>0&&target.side!==actor.side&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
 }
 export function bandChoices(state,actor,action,preferredId=null){
  const saved=actor?.bandTargetSelections?.[action?.id];

@@ -1,3 +1,4 @@
+import {applyInstantDelay} from './instantDelay.js';
 // C-rank control foundation. No campaign unlocks or actor-kit migration here.
 // Application resistance/delivery is supplied by the combat adapter; this module
 // never substitutes an invented stat/size coefficient for an authored contest.
@@ -141,8 +142,8 @@ export function resolveSummonControl(state, actorId, actionId, targetId = null, 
     } else {
       // Independent of Bind/Anchored: an authored fallback, not another shift.
       const at = Math.max(next.gauge.clock, next.gauge.readyAt[target.id]);
-      next.gauge.readyAt[target.id] = at + rule.fallbackDelay / context.targetMeterSpeed;
-      result.delayPoints = rule.fallbackDelay;
+      next.gauge.readyAt[target.id] = at;
+      result.delayPoints = applyInstantDelay(next.gauge,target,rule.fallbackDelay,context.targetMeterSpeed);
     }
   } else if (rule.effect === 'rescue') {
     const origin = bandOf(target);
@@ -163,3 +164,4 @@ export function resolveSummonControl(state, actorId, actionId, targetId = null, 
   next.log = [...(next.log || []), `${actor.name || actor.id} uses ${rule.name}.`].slice(-18);
   return result;
 }
+

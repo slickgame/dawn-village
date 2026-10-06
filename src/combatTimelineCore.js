@@ -1,3 +1,4 @@
+import {isAdvancedGenjutsu,genjutsuTargetEligible} from './advancedGenjutsu.js';
 import {isBandAttack,commitBandTargets,remainingBandTargets} from './bandTargets.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 import {isShurikenFan,validFanTargets} from './shurikenFan.js';
@@ -461,7 +462,7 @@ function executePendingCast(inputState, actorId) {
 
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
-  if(elementalTargetReason(target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
+  if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
@@ -666,6 +667,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
   if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}
+  if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);

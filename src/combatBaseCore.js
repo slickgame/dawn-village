@@ -1,3 +1,5 @@
+import {applyInstantDelay} from './instantDelay.js';
+import {isAdvancedGenjutsu,genjutsuTargetEligible,applyIllusionPackage,releaseIllusionGroup} from './advancedGenjutsu.js';
 import {hitCount,defenseVulnerability,pushDestination} from './expansionCombat.js';
 import {isBandAttack,commitBandTargets,remainingBandTargets,bandTargetEligible} from './bandTargets.js';
 import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summonSupport.js';
@@ -387,6 +389,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const sourceAction = actionForActor(actor, actionId);
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
+  if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(elementalTargetReason(target,sourceAction)||isBandAttack(sourceAction)&&!bandTargetEligible(actor,sourceAction,target))return null;
@@ -599,7 +602,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
-  if(elementalTargetReason(target,action))return state;
+  if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(action.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
@@ -625,7 +628,20 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(action.effect==='medical-extraction'){
+  if(isAdvancedGenjutsu(action)){
+    for(const id of bandIds||[nextTarget.id]){
+      const recipient=nextCombatants.find(a=>a.id===id);
+      if(!genjutsuTargetEligible(nextActor,recipient))continue;
+      const diversion=divertToClone(recipient,action);Object.assign(recipient,diversion.target);
+      if(diversion.diverted){logs.push(`${action.label} targets ${recipient.name}'s clone; the illusion has no effect.`);continue;}
+      if(diversion.clearedByArea)logs.push(`${action.label} disperses ${recipient.name}'s clone.`);
+      const chance=debuffChance(nextActor,recipient,action);
+      if(Math.random()*100>=chance){logs.push(`${recipient.name} resists ${action.label}.`);continue;}
+      Object.assign(recipient,applyIllusionPackage(recipient,nextActor,action));
+      const delay=applyInstantDelay(nextGauge,recipient,action.instantDelay,meterSpeed(recipient));
+      logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}: illusion succeeds${delay?`; Delay ${delay}`:''}.`);
+    }
+  } else if(action.effect==='medical-extraction'){
     const plan=medicalExtractionPlan(nextActor,nextTarget,state);
     for(const participant of [nextActor,nextTarget]){
       participant.formationBand=plan.to;
@@ -675,7 +691,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='rinse'){Object.assign(nextTarget,applyCondition(cureCondition(nextTarget,'burn'),'wet','water'));logs.push(`${nextActor.name} uses Rinsing Stream on ${nextTarget.name}: Burn removed; Wet for three recipient turns. The next Lightning hit deals 20% more damage and consumes Wet.`);
   } else if(action.effect==='buff'){const recipient=nextTarget||nextActor;if(action.id==='anchored-step'&&canCure(recipient,'off-balance')&&recipient.conditions['off-balance'].source==='physical')Object.assign(recipient,cureCondition(recipient,'off-balance'));Object.assign(recipient,applyCondition(recipient,action.buff.id,'support',action.buff));logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}.`);
   } else if(action.effect==='wake'){Object.assign(nextTarget,removeCondition(nextTarget,'sleep',true));logs.push(`${nextActor.name} wakes ${nextTarget.name}.`);
-  } else if(action.effect==='release'){const chance=releaseChance(nextActor,nextTarget);if(Math.random()*100<chance){const id=releasableIllusions(nextTarget)[0];Object.assign(nextTarget,removeCondition(nextTarget,id,true));logs.push(`${nextActor.name} uses Genjutsu Release and removes ${CONDITIONS[id].label}.`);}else logs.push(`${nextActor.name}'s Genjutsu Release does not break the illusion.`);
+  } else if(action.effect==='release'){const chance=releaseChance(nextActor,nextTarget);if(Math.random()*100<chance){const released=releaseIllusionGroup(nextTarget);Object.assign(nextTarget,released.target);logs.push(`${nextActor.name} uses Genjutsu Release and removes ${released.ids.map(id=>CONDITIONS[id].label).join(' and ')}.`);}else logs.push(`${nextActor.name}'s Genjutsu Release does not break the illusion.`);
   } else if(action.effect==='cure'&&action.targetType==='ally'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
   } else if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(medicalHealing(nextActor,nextTarget,action),nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;const cure=action.medicalCleanseOne?.find(id=>canCure(nextTarget,id)&&nextTarget.conditions[id].source==='physical');if(cure)Object.assign(nextTarget,cureCondition(nextTarget,cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
   } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
@@ -776,8 +792,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       Object.assign(nextTarget,recordIllusionExposure(nextTarget,action));
       const delayPoints=Number(action.timelineDelayPoints||0)+(delayBonusActive?Number(action.timelineDelayBonusIfCondition?.points||0):0);
       if(delayPoints>0&&nextTarget.hp>0&&nextGauge?.readyAt?.[nextTarget.id]!=null){
-        nextGauge.readyAt[nextTarget.id]=Number(nextGauge.readyAt[nextTarget.id])+delayPoints/meterSpeed(nextTarget);
-        logs.push(`${nextTarget.name} is delayed by ${delayPoints} timeline points.`);
+        const appliedDelay=applyInstantDelay(nextGauge,nextTarget,delayPoints,meterSpeed(nextTarget));
+        if(appliedDelay)logs.push(`${nextTarget.name} is delayed by ${appliedDelay} timeline points.`);
       }
       }
       if(hitCount(action)>1||isBandAttack(action))logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);

@@ -1002,4 +1002,16 @@ for (const t of DISCIPLINE_EXPANSION) {
  if(t.id==='faultline-break')t.tags.push('Grounded');
  if(t.area)t.tags.push('AoE');
 }
+// v97: one contest per target; A-rank effects stay locked until predecessors ship.
+for(const t of DISCIPLINE_EXPANSION){
+ const additions={
+  'false-pursuit':{instantDelay:20,combatUsable:true},
+  'fractured-battlefield':{requires:'sensory-static',area:true,bandTargets:true,maxTargets:3,illusionStatuses:[{id:'accuracy-down',power:15,turns:2},{id:'slow',power:.2,turns:2}],unavailableReason:'Requires Sensory Static — predecessor gameplay is not implemented.'},
+  'hollow-victory':{requires:'dread-reflection',instantDelay:15,illusionStatuses:[{id:'damage-down',power:.2,turns:2}],unavailableReason:'Requires Dread Reflection — predecessor gameplay is not implemented.'}
+ }[t.id];
+ if(!additions)continue;
+ Object.assign(t,additions,{effect:'genjutsu-contest',runtimeReady:true,debuff:{baseChance:t.accuracyBase,label:'Genjutsu'}});
+ if(t.combatUsable)delete t.unavailableReason;
+ if(t.area)t.tags.push('AoE');
+}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));

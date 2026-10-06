@@ -29,6 +29,7 @@ export function applyCondition(actor,id,source='physical',options={}){
  if(id==='wet'&&hasCondition(actor,'dust-mark'))actor=removeCondition(actor,'dust-mark');
  if(id==='veiled-target'&&hasCondition(actor,id)&&Number(actor.conditions[id].power??20)>Number(options.power??20))return actor;
  if(id==='slow'&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
+ if(['accuracy-down','damage-down','slow'].includes(id)&&hasCondition(actor,id)){const old=actor.conditions[id],fallback=id==='accuracy-down'?15:id==='slow'?.2:.15;if(Number(old.power??fallback)>Number(options.power??fallback)||!old.physicalOnly&&options.physicalOnly)return actor;options={...options,turns:Math.max(Number(options.turns||CONDITIONS[id].turns),old.remaining)};}
  if(id==='defense-up'&&(options.projectileOnly||options.contactOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].contactOnly)return actor;
  if(id==='defense-down'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.power??.15)>Number(options.power??.15)||!old.physicalOnly&&options.physicalOnly)return actor;options={...options,turns:Math.max(Number(options.turns||2),old.remaining)};}
  if(id==='defense-down'&&options.turns&&hasCondition(actor,id)&&actor.conditions[id].remaining>options.turns)return actor;
@@ -110,7 +111,7 @@ export function controlSkips(actor,roll=Math.random()){
  return hasCondition(actor,'sleep')||hasCondition(actor,'freeze')||paralysisSkips(actor,roll);
 }
 export const conditionPower=(a,id,fallback)=>hasCondition(a,id)?Number(a.conditions[id].power??fallback):0;
-export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?.15:0);
+export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-(hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-down',.15):0);
 export const projectileCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].projectileOnly&&action?.basePower>0&&action.tags?.includes('Ranged')&&!action.area;
 export const contactCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].contactOnly&&action?.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&!action.tags?.includes('Ranged')&&!action.area&&!action.tags?.includes('AoE');
 export const defenseReduction=(a,action)=>hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly&&!a.conditions['defense-up'].contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action))?.15:0;
