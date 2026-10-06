@@ -19,12 +19,12 @@ function fixture(id='false-pursuit'){
  s.order=[a.id,...enemies.map(a=>a.id)];s.turnIndex=0;s.gauge={clock:0,readyAt:Object.fromEntries(s.combatants.map(c=>[c.id,c.id===a.id?0:100])),turns:{}};
  return {s,a,t,enemies};
 }
-test('False Pursuit is purchasable; A-rank effects remain unavailable through finalization',()=>{
+test('False Pursuit is purchasable; A-rank effects require their actual predecessors',()=>{
  const j={...freshCreator(),name:'Test',primary:'Genjutsu',secondary:'Ninjutsu',selectedTechniqueIds:[]};
  assert.equal(techniqueReason(j,creationTechnique('false-pursuit')),'');
  for(const id of ['fractured-battlefield','hollow-victory']){
-  assert.match(techniqueReason(j,creationTechnique(id)),/predecessor gameplay/);
-  assert.throws(()=>finalizeCreator({...j,selectedTechniqueIds:[id]}),/predecessor gameplay/);
+  assert.match(techniqueReason(j,creationTechnique(id)),/Requires (Sensory Static|Dread Reflection)/);
+  assert.throws(()=>finalizeCreator({...j,selectedTechniqueIds:[id]}),/Requires (Sensory Static|Dread Reflection)/);
  }
 });
 test('False Pursuit uses one resistance roll, deals zero damage and moves gauge exactly 20 points',()=>{

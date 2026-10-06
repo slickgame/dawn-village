@@ -1037,4 +1037,6 @@ for(const t of DISCIPLINE_EXPANSION){const patch={
  'bastion-shell':{requires:'earth-wall',effect:'chakra-barrier',sameBand:true,barrierValue:44},
  'rampart-enclosure':{requires:'bastion-shell',effect:'chakra-barrier',barrierValue:34,bandTargets:true,friendlyBand:true,anyFriendlyBand:true,maxTargets:3}
 }[t.id];if(patch){Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Defensive'];}}
+// v103: both A-rank Genjutsu prerequisite chains are now playable.
+for(const t of DISCIPLINE_EXPANSION)if(['fractured-battlefield','hollow-victory'].includes(t.id)){t.combatUsable=true;delete t.unavailableReason;}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));

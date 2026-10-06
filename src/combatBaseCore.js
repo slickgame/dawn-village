@@ -1,3 +1,4 @@
+import {illusionStat,falseOpeningBonus,fearResistance} from './illusionStats.js';
 import {wallAction,wallReason,wallBand,wallFor,absorbBandWall,createBandWall,wallClock} from './bandWalls.js';
 import {chakraGuardValue} from './chakraDefense.js';
 import {toxinTargetValid,prepareCoating,deliverCoating,assessToxin,antitoxinTreatment} from './toxinCombat.js';
@@ -272,10 +273,10 @@ function accuracyFor(actor, target, action) {
   const t = target.stats;
   const d = actor.disciplines;
   let chance = (action?.accuracyBase ?? 92)+pursuitAccuracy(actor,target,action);
-  if (action?.formula === 'taijutsu') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.18 + ((d.Taijutsu || 50) - 50) * 0.06;
+  if (action?.formula === 'taijutsu') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.18 + ((d.Taijutsu || 50) - 50) * 0.06;
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
-  if (action?.formula === 'weapon') chance += ((s.Perception || 50) - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
-  if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - (t.Resolve || 50)) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
+  if (action?.formula === 'weapon') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
+  if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
   return Math.round(clamp(chance + attackAccuracyBonus(actor,target,action) - (target.training?.evasion || 0), 60, 99)) - accuracyPenalty(actor,target,action);
 }
 
@@ -284,10 +285,11 @@ function debuffChance(actor, target, action) {
   if(action.debuff.guaranteed)return 100;
   if(action.medicalApplication)return medicalEffectChance(actor,target,action.debuff.baseChance);
   if(action.id==='dust-marker')return hasCondition(target,'wet')?0:100;
+  if(fearResistance(target,action)>=100)return 0;
   let modifier = 0;
   if (action.formula === 'genjutsu') {
     const pressure = (actor.stats.Control || 50) + (actor.disciplines.Genjutsu || 50) * 0.55;
-    const resistance = (target.stats.Resolve || 50) + (target.stats.Perception || 50) * 0.35;
+    const resistance = illusionStat(target,'Resolve') + illusionStat(target,'Perception') * 0.35;
     modifier = (pressure - resistance) * 0.45;
   } else if (action.formula === 'taijutsu') {
     const pressure = (actor.stats.Agility || 50) * 0.55 + (actor.disciplines.Taijutsu || 50) * 0.45;
@@ -298,7 +300,7 @@ function debuffChance(actor, target, action) {
     const resistance = (target.stats.Resolve || 50) * 0.45 + (target.stats.Agility || 50) * 0.35;
     modifier = (pressure - resistance) * 0.2;
   }
-  return Math.round(clamp(action.debuff.baseChance + modifier - exposurePenalty(target,action), 10, 90));
+  return Math.round(clamp(action.debuff.baseChance + modifier - exposurePenalty(target,action) - fearResistance(target,action), 10, 90));
 }
 
 function baseDamageRange(actor, target, action) {
@@ -673,9 +675,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(diversion.diverted){logs.push(`${action.label} targets ${recipient.name}'s clone; the illusion has no effect.`);continue;}
       if(diversion.clearedByArea)logs.push(`${action.label} disperses ${recipient.name}'s clone.`);
       const chance=debuffChance(nextActor,recipient,action);
-      if(Math.random()*100>=chance){logs.push(`${recipient.name} resists ${action.label}.`);continue;}
-      Object.assign(recipient,applyIllusionPackage(recipient,nextActor,action));
-      const delay=applyInstantDelay(nextGauge,recipient,action.instantDelay,meterSpeed(recipient));
+      const roll=Math.random()*100;
+      Object.assign(recipient,recordIllusionExposure(recipient,action));
+      if(roll>=chance){logs.push(`${recipient.name} resists ${action.label}.`);continue;}
+      Object.assign(recipient,applyIllusionPackage(recipient,nextActor,action,chance-roll));
+      const delay=applyInstantDelay(nextGauge,recipient,action.instantDelay||(chance-roll>=25?action.highMarginDelay:0),meterSpeed(recipient));
       logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}: illusion succeeds${delay?`; Delay ${delay}`:''}.`);
     }
   } else if(action.effect==='medical-extraction'){
@@ -759,6 +763,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
     const chance = accuracyFor(attackActor, nextTarget, action);
+    if(falseOpeningBonus(attackActor,nextTarget,action))Object.assign(nextTarget,removeCondition(nextTarget,'false-opening'));
     if(coordinationOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'coordination-opening'));logs.push(`${nextTarget.name}'s Coordination Opening is spent.`);}
     if(calledOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'called-opening'));logs.push(`${nextTarget.name}’s called opening is spent.`);}
     if(dustMarkApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'dust-mark'));logs.push(`${nextTarget.name}’s dust mark is spent.`);}

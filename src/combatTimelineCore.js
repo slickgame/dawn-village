@@ -372,10 +372,11 @@ function applyCastInterruptions(beforeState, afterState) {
     if (!afterActor?.casting) continue;
     const damage = Math.max(0, beforeActor.hp - afterActor.hp);
     const offBalance=hasCondition(afterActor,'off-balance')&&afterActor.conditions['off-balance'].revision!==beforeActor.conditions?.['off-balance']?.revision;
-    if (damage <= 0&&!offBalance) continue;
+    const sensoryStatic=hasCondition(afterActor,'sensory-noise')&&afterActor.conditions['sensory-noise'].sourceAction==='sensory-static'&&afterActor.conditions['sensory-noise'].revision!==beforeActor.conditions?.['sensory-noise']?.revision;
+    if (damage <= 0&&!offBalance&&!sensoryStatic) continue;
 
     const footingChance=offBalance?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0;
-    const chance = afterActor.hp <= 0 ? 100 : Math.max(footingChance,interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor));
+    const chance = afterActor.hp <= 0 ? 100 : Math.max(sensoryStatic?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0,footingChance,interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor));
     const interrupted = afterActor.hp <= 0 || Math.random() * 100 < chance;
     if (!interrupted) {
       state = {

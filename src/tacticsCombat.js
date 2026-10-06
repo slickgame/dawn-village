@@ -137,7 +137,9 @@ export function getTacticPreview(state, run, actorId, actionId, targetId) {
     return {
       action,
       target,
-      effectLabel: knownEntry
+      effectLabel: hasCondition(actor,'sensory-noise')
+        ? 'Sensory information is unreliable: Analyze will be inconclusive and will not record or reveal a profile. Use Release first.'
+        : knownEntry
         ? 'Refresh this known Bingo Book profile and restore full field-read information for this enemy type.'
         : 'Reveal role, affinity, combat strengths, known techniques, and equipment; save the profile to the Bingo Book.',
       knownEntry
@@ -188,6 +190,9 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
         : `${nextActor.name} moves to protect ${target.name}; the next clean hit against ${target.name} will be partially absorbed.`);
     } else if (action.id === 'analyze') {
       if (target.side === actor.side) return { state, analysis: null };
+      if(hasCondition(nextActor,'sensory-noise')){
+        logs.push(`${nextActor.name}'s sensory information is unreliable. Analysis is inconclusive; no hidden profile is revealed or recorded. Release the interference and try again.`);
+      }else{
       target.analyzedBy = [...new Set([...(target.analyzedBy||[]),nextActor.id])];
       target.affinityKnown = true;
       target.bingoKnown = true;
@@ -197,6 +202,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
       });
       target.bingoEntry = analysis;
       logs.push(`${nextActor.name} analyzes ${target.name}. Its combat profile is recorded in the Bingo Book.`);
+      }
     }
   }
 
@@ -210,3 +216,4 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
 
   return { state: advanced, analysis };
 }
+
