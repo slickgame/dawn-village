@@ -965,4 +965,18 @@ export const MEDICAL_CATALOGUE = [
     "unavailableReason": "Later / restricted acquisition."
   }
 ];
+// v98: remaining original paid Medical pool.
+for(const t of MEDICAL_CATALOGUE){
+ const patch={
+  'nerve-tap':{formula:'taijutsu',medicalDamage:true,positiveDamageRider:true,medicalApplication:true,debuffSource:'physical',debuff:{label:'Slow',baseChance:55,options:{power:.2,turns:2}}},
+  'precision-palm':{formula:'taijutsu',medicalDamage:true,positiveDamageRider:true,medicalApplication:true,debuffSource:'physical',debuff:{label:'Damage Output Decrease',baseChance:45,options:{power:.1,turns:2}}},
+  'chakra-scalpel':{formula:'taijutsu',medicalDamage:true,medicalHybrid:true,medicalApplication:true,positiveDamageRider:true,debuffSource:'physical',debuff:{label:'Bleed',baseChance:40,options:{turns:3,startTick:true}}},
+  'trauma-guard':{effect:'buff',buff:{id:'trauma-guard',turns:999,hits:1,power:.3}},
+  'regenerative-surge':{effect:'medical-regenerate'},
+  'recovery-wave':{effect:'medical-party-heal',medicalTouch:false},
+  'battle-stimulant':{effect:'medical-party-buff',medicalTouch:false}
+ }[t.id];
+ if(patch){Object.assign(t,patch,{combatUsable:true});delete t.unavailableReason;if(t.targetType==='enemy')t.tags.push('Contact');}
+ if(!t.later)t.medicalScaling=true;
+}
 export const MEDICAL_ACTIONS = Object.fromEntries(MEDICAL_CATALOGUE.filter(t=>t.combatUsable).map(t=>[t.label,t]));

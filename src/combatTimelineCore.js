@@ -1,3 +1,4 @@
+import {medicalTurnStart} from './medicalTurnStart.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible} from './advancedGenjutsu.js';
 import {isBandAttack,commitBandTargets,remainingBandTargets} from './bandTargets.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
@@ -463,7 +464,7 @@ function executePendingCast(inputState, actorId) {
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
@@ -580,12 +581,18 @@ function resolveEnemyTurn(state, actor) {
   return finishTimelineStep(state,replaceActor(after,startCooldown(after.combatants.find(a=>a.id===actor.id),action)));
 }
 
+function processMedicalStart(state,actor){
+ const start=medicalTurnStart(actor);if(start.actor===actor)return state;
+ return {...replaceActor(state,start.actor),log:[...(state.log||[]),...start.logs].slice(-18)};
+}
 export function advanceEnemies(inputState) {
   let state = normalizeTimeline(inputState);
   let safety = 0;
   while (!state?.winner && safety++ < 40) {
-    const actor = getCurrentActor(state);
+    let actor = getCurrentActor(state);
     if (!actor) break;
+    state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
+    if(actor.hp<=0){state=normalizeTimeline({...state,turnIndex:state.turnIndex+1});continue;}
     if(needsLockCheck(actor)){const skipped=controlSkips(actor);const prepared={...actor,controlProtected:skipped,paralysisProtected:skipped,controlCheckedAt:lockToken(actor),...(skipped?{controlSkippedTurn:actor.conditionTurn||0,controlRecovery:1}:{})};if(skipped){state=finishTimelineStep(state,{...replaceActor(state,prepared),turnIndex:state.turnIndex+1,log:[...state.log,`${actor.name} loses this action to ${hasCondition(actor,'sleep')?'Sleep':hasCondition(actor,'freeze')?'Freeze':'Paralysis'}.`].slice(-18)});continue;}state=replaceActor(state,prepared);}
     if (actor.casting) {
       state = skipCastingTurn(state, actor);
@@ -638,6 +645,8 @@ export function playerAct(inputState, actionId, targetId) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || state.winner || actor.side !== 'ally' || actor.casting) return state;
+  state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
+  if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
@@ -652,7 +661,7 @@ export function playerAct(inputState, actionId, targetId) {
     return {...replaceActor(state,recovered),log:[...(state.log||[]),`${actor.name} uses Heel Pivot and recovers footing; act again immediately.`].slice(-18)};
   }
   if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected))return inputState;
   let rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
@@ -662,7 +671,7 @@ export function playerAct(inputState, actionId, targetId) {
   let actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<1)return inputState;
-  if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
+  if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['medical-stabilize','medical-extraction'].includes(actualAction.effect))))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
@@ -712,6 +721,8 @@ export function playerUseItem(inputState, itemId, targetId) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
+  state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
+  if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
   const tempState = { ...state, order: [actor.id, actor.id], turnIndex: 0, winner: null };

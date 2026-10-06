@@ -1,7 +1,9 @@
+import {medicalPotency} from './medicalMath.js';
 import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ bleed:{label:'Bleed',turns:3},'trauma-guard':{label:'Trauma Guard · −30% next hit',turns:999,buff:true},
  'pain-suppression':{label:'Pain Suppression · −15% next two hits',turns:2,buff:true},
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
@@ -19,12 +21,14 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ if(id==='bleed'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.tickDamage)>Number(options.tickDamage))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||3))};}
+ if(id==='regeneration'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.heal||4)>Number(options.heal||4))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||2))};}
  if(id==='dust-mark'&&hasCondition(actor,'wet'))return actor;
  if(id==='wet'&&hasCondition(actor,'dust-mark'))actor=removeCondition(actor,'dust-mark');
  if(id==='veiled-target'&&hasCondition(actor,id)&&Number(actor.conditions[id].power??20)>Number(options.power??20))return actor;
@@ -85,14 +89,14 @@ export function supportTargetValid(actor,target,action){
 }
 export const cooldownRemaining=(a,id)=>Math.max(0,Number(a?.cooldowns?.[id]||0));
 export function startCooldown(actor,action){const key=action?.cooldownKey||action?.id;return action?.cooldown&&key?{...actor,cooldowns:{...actor.cooldowns,[key]:action.cooldown+1}}:actor;}
-export const medicalHealing=(actor,target,action)=>poisonHealing(target,action.basePower*(action.category==='Medical' && actor.id===target.id ? .8 : 1));
+export const medicalHealing=(actor,target,action)=>poisonHealing(target,action.basePower*(action.medicalScaling?1+medicalPotency(actor)/100:1)*(action.category==='Medical' && actor.id===target.id ? .8 : 1));
 export function criticalDeteriorationPaused(actor,clock){return actor.hp===0&&Number(actor.emergencyStabilizationUntil||0)>Number(clock||0);}
 export const poisonHealing=(a,amount)=>Math.max(0,Math.floor(amount*(hasCondition(a,'poison')?.75:1)));
 export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
 export function endConditionTurn(before,actor){
  const conditions={...actor.conditions},cooldowns={...actor.cooldowns};let burnDamage=0,poisonDamage=0,regeneration=0;
  for(const[id,old]of Object.entries(before.conditions||{})){
-  const current=conditions[id];if(!current||current.revision!==old.revision)continue;
+  const current=conditions[id];if(!current||current.revision!==old.revision||current.startTick||id==='trauma-guard')continue;
   if(id==='regeneration'&&actor.hp>0)regeneration=poisonHealing(actor,Number(current.heal||4));
   if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
   if(id==='poison'&&actor.hp>0){const fallback=Math.min(4,Math.max(1,Math.ceil(actor.maxHp*.01)));poisonDamage=Math.min(actor.hp,Math.max(1,Number(current?.tickDamage??fallback)));}

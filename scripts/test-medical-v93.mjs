@@ -24,7 +24,7 @@ test('three new Medical picks finalize as real actions with a Triage prerequisit
 });
 test('Triage heals only the selected allied band, applies self penalty and never revives',()=>{
  const {state,medic,patient,ko,back}=fixture();const out=resolveSingleAction(state,medic.id,'triage-pulse',patient.id);const hp=id=>out.combatants.find(a=>a.id===id).hp;
- assert.equal(hp(medic.id),112);assert.equal(hp(patient.id),116);assert.equal(hp(ko.id),0);assert.equal(hp(back.id),100);
+ assert.equal(hp(medic.id),121);assert.equal(hp(patient.id),126);assert.equal(hp(ko.id),0);assert.equal(hp(back.id),100);
  assert.equal(getActionPreview(state,medic.id,'triage-pulse',ko.id),null);
 });
 test('Field Extraction moves both actors free of extra recovery, including a KO patient',()=>{

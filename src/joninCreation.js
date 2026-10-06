@@ -1,3 +1,4 @@
+import {startingMedicalScore} from './medicalMath.js';
 import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {techniqueById} from './techniques.js';
 import {equipmentById} from './equipment.js';
@@ -87,7 +88,7 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
   if(t.rank==='B'&&![j.primary,j.secondary].includes(discipline))return `B rank requires Primary or Secondary ${discipline}.`;
   if((startingDisciplines(j)[discipline]||0)<t.minimumDiscipline)return `Requires ${discipline} ${t.minimumDiscipline}+.`;
  }
- if(t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+; numerical specialty proficiency is not connected yet.`;
+ if(t.minimumMedical&&startingMedicalScore(j)<t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+.`;
  if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;
  if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
  if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label}.`;
@@ -125,7 +126,7 @@ export function finalizeCreator(j){
  const reserve=startingEquipmentIds(j).filter(id=>!Object.values(loadout).includes(id));
  const ids=[...new Set([...includedIds(j),...j.selectedTechniqueIds])];
  return {creationVersion:1,name:j.name.trim(),attributes:{...j.attributes},primary:j.primary,secondary:j.secondary,specialty:j.specialty,affinity:j.affinity,
-  priorityWeapons:selectedWeapons(j),summonContract:j.specialty==='Summoning'?{species:j.contractSpecies,established:true,sage:false}:null,
+  medicalProficiency:startingMedicalScore(j),priorityWeapons:selectedWeapons(j),summonContract:j.specialty==='Summoning'?{species:j.contractSpecies,established:true,sage:false}:null,
   knownSummonIds:j.selectedTechniqueIds.map(creationTechnique).filter(t=>t?.summonId).map(t=>t.summonId),
   specialtyFoundations:j.specialty==='Sealing Arts'?['Basic Fuinjutsu literacy']:j.specialty==='Sensory Arts'?['Basic Chakra Sense','Analyze']:[],
   purchasedTechniqueIds:[...j.selectedTechniqueIds],fundamentalTechniqueIds:includedIds(j),knownTechniques:ids.filter(id=>!creationTechnique(id)?.summonId).map(id=>techniqueById(id)?.label).filter(Boolean),

@@ -1,3 +1,4 @@
+import {medicalAttackValue,medicalEffectChance} from './medicalMath.js';
 import {applyInstantDelay} from './instantDelay.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible,applyIllusionPackage,releaseIllusionGroup} from './advancedGenjutsu.js';
 import {hitCount,defenseVulnerability,pushDestination} from './expansionCombat.js';
@@ -249,7 +250,8 @@ function attackValue(actor, action) {
   const d = actor.disciplines;
   const base = action?.basePower || 0;
   let value = 0;
-  if (action?.formula === 'taijutsu') value = base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
+  if(action.medicalDamage)value=medicalAttackValue(actor,action);
+  else if (action?.formula === 'taijutsu') value = base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
   else if (action?.formula === 'ninjutsu') value = base + (s.Chakra || 45) * 0.22 + (s.Control || 45) * 0.16 + (d.Ninjutsu || 45) * 0.12;
   else if (action?.formula === 'weapon') value = base + (s.Agility || 45) * 0.14 + actor.tool * 0.16;
   else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
@@ -275,6 +277,7 @@ function accuracyFor(actor, target, action) {
 function debuffChance(actor, target, action) {
   if (!actor || !target || !action?.debuff) return null;
   if(action.debuff.guaranteed)return 100;
+  if(action.medicalApplication)return medicalEffectChance(actor,target,action.debuff.baseChance);
   if(action.id==='dust-marker')return hasCondition(target,'wet')?0:100;
   let modifier = 0;
   if (action.formula === 'genjutsu') {
@@ -603,7 +606,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const target = action.targetType === 'self' ? null : (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(action.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
@@ -648,6 +651,15 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       participant.formationShiftBandsThisTurn=Number(participant.formationShiftBandsThisTurn||0)+1;
     }
     logs.push(`${nextActor.name} uses Field Extraction: both move ${plan.from} → ${plan.to}; no added Formation Shift recovery, healing or stabilization.`);
+  } else if(action.effect==='medical-regenerate'){
+    const amount=medicalHealing(nextActor,nextTarget,action),healed=Math.min(amount,nextTarget.maxHp-nextTarget.hp);
+    nextTarget.hp+=healed;Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','medical',{turns:3,startTick:true,heal:Math.floor(amount*.2)}));
+    logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: ${healed} HP restored; Regeneration for three turn starts.`);
+  } else if(['medical-party-heal','medical-party-buff'].includes(action.effect)){
+    for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0)){
+      if(action.effect==='medical-party-heal'){const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP from ${action.label}.`);}
+      else{Object.assign(recipient,applyCondition(applyCondition(recipient,'damage-up','medical',{power:.1,turns:2}),'speed-up','medical',{power:.15,turns:2}));logs.push(`${recipient.name} gains Battle Stimulant: Damage +10%, Speed +15%.`);}
+    }
   } else if(action.effect==='medical-triage'){
     const band=nextTarget.formationBand||'Front';
     logs.push(`${nextActor.name} uses Triage Pulse on the allied ${band} band.`);
@@ -785,7 +797,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const statusChance = hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const debuffId=statusId(action.debuff.label);
-        const applied=applyCondition(nextTarget,debuffId,action.debuffSource||(action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical'),action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(debuffId==='coordination-opening'?{callerId:nextActor.id,callerSide:nextActor.side}:{}),...(action.debuff.options||{}),...(action.positiveDamageRider&&debuffId==='slow'?{turns:Math.max(action.debuff.options?.turns||2,nextTarget.conditions?.slow?.remaining||0)}:{})});
+        const applied=applyCondition(nextTarget,debuffId,action.debuffSource||(action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical'),action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(debuffId==='coordination-opening'?{callerId:nextActor.id,callerSide:nextActor.side}:{}),...(action.debuff.options||{}),...(debuffId==='bleed'?{tickDamage:Math.max(1,Math.floor(damage*.2))}:{}),...(action.positiveDamageRider&&debuffId==='slow'?{turns:Math.max(action.debuff.options?.turns||2,nextTarget.conditions?.slow?.remaining||0)}:{})});
         if(applied!==nextTarget){const slowBlocked=hasCondition(nextTarget,'slow-ward')&&!hasCondition(applied,'slow-ward');const footingBlocked=!!nextTarget.footingProtection&&!applied.footingProtection;Object.assign(nextTarget,applied);logs.push(slowBlocked?`${nextTarget.name}'s physical Slow ward is spent; Slow is blocked.`:footingBlocked?`${nextTarget.name}'s Footing blocks Off-Balance and is spent.`:`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);}
       }
 

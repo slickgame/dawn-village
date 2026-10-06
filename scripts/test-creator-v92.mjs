@@ -44,8 +44,8 @@ test('reserve gear cannot unlock a technique requiring equipped weapon',()=>{
 test('source signs, cooldown and base healing are reconciled, self heal uses 80%',()=>{
  const {s,a,b}=battle(['restorative-palm']);a.hp=100;
  assert.equal(handSignCountForAction(techniqueById('burn-treatment')),1);assert.equal(handSignCountForAction(techniqueById('chakra-stimulus')),0);assert.equal(techniqueById('healing-palm').cooldown,1);
- let r=resolveSingleAction(s,a.id,'healing-palm',a.id);assert.equal(r.combatants.find(c=>c.id===a.id).hp,116);
- r=resolveSingleAction(s,a.id,'restorative-palm',b.id);assert.equal(r.combatants.find(c=>c.id===b.id).hp,128);
+ let r=resolveSingleAction(s,a.id,'healing-palm',a.id);assert.equal(r.combatants.find(c=>c.id===a.id).hp,126);
+ r=resolveSingleAction(s,a.id,'restorative-palm',b.id);assert.equal(r.combatants.find(c=>c.id===b.id).hp,146);
  b.hp=0;assert.equal(getActionPreview(s,a.id,'healing-palm',b.id),null);
 });
 test('Medical support actually advances gauge, cleanses and buffs',()=>{
