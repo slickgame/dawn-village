@@ -2,6 +2,8 @@ import {visibleTo} from './advancedGenjutsu.js';
 import {formationBandOf} from './formation.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 
+const bandIndex=a=>['Front','Mid','Back'].indexOf(formationBandOf(a));
+export const adjacentChainLink=(a,b)=>!!a&&!!b&&Math.abs(bandIndex(a)-bandIndex(b))<=1;
 export const isBandAttack=action=>action?.bandTargets===true;
 export function bandTargetEligible(actor,action,target,band=null){
  return !!(actor&&target&&target.hp>0&&(action.friendlyBand?target.side===actor.side&&formationBandOf(target)===formationBandOf(actor):target.side!==actor.side)&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
@@ -13,7 +15,8 @@ export function bandChoices(state,actor,action,preferredId=null){
  return target?[target.id]:[];
 }
 export function validBandTargets(state,actor,action,ids=bandChoices(state,actor,action)){
- if(!isBandAttack(action)||!Array.isArray(ids)||ids.length<1||ids.length>3||new Set(ids).size!==ids.length)return false;
+ if(!isBandAttack(action)||!Array.isArray(ids)||ids.length<1||ids.length>Number(action.maxTargets||3)||new Set(ids).size!==ids.length)return false;
+ if(action.chainTargets)return ids.every((id,i)=>{const target=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,target)&&(!i||adjacentChainLink(state.combatants.find(a=>a.id===ids[i-1]),target));});
  const first=state.combatants.find(a=>a.id===ids[0]);
  return !!first&&ids.every(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id),formationBandOf(first)));
 }
@@ -27,5 +30,14 @@ export function commitBandTargets(state,actor,action,preferredId){
  return validBandTargets(state,actor,action,ids)?{...action,committedTargetIds:[...ids],...(action.friendlyBand?{materialCount:ids.length}:{}),committedBand:formationBandOf(state.combatants.find(a=>a.id===ids[0]))}:null;
 }
 export function remainingBandTargets(state,actor,action){
+ if(action.chainTargets){const ids=[];for(const id of action.committedTargetIds||[]){const target=state.combatants.find(a=>a.id===id),previous=state.combatants.find(a=>a.id===ids.at(-1));if(!bandTargetEligible(actor,action,target)||previous&&!adjacentChainLink(previous,target))break;ids.push(id);}return ids;}
+
  return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id),action.committedBand));
+}
+
+// Snapshot conductivity before Lightning consumes Wet. Preview and execution share this rule.
+export function chainScales(state,action,ids){
+ const scales={};let value=1;
+ for(let i=0;i<ids.length;i++){if(i){const previous=state.combatants.find(a=>a.id===ids[i-1]),target=state.combatants.find(a=>a.id===ids[i]);value*=previous?.conditions?.wet?.remaining>0&&target?.conditions?.wet?.remaining>0?Number(action.wetChainRetention||.85):Number(action.chainRetention||.75);}scales[ids[i]]=value;}
+ return scales;
 }

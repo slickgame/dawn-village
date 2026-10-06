@@ -1,3 +1,4 @@
+import {LIGHTNING_PREREQUISITE_ACTIONS} from './lightningPrerequisites.js';
 import {MEDICAL_ACTIONS} from './medicalCatalogue.js';
 import {DISCIPLINE_ACTIONS} from './disciplineExpansion.js';
 import {STARTER_STUDIES} from './starterCurriculum.js';
@@ -441,7 +442,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
   });
 }
 
-Object.assign(TECHNIQUE_LIBRARY, MEDICAL_ACTIONS);
+Object.assign(TECHNIQUE_LIBRARY, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS);
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {

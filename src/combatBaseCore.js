@@ -4,7 +4,7 @@ import {medicalAttackValue,medicalEffectChance} from './medicalMath.js';
 import {applyInstantDelay} from './instantDelay.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible,applyIllusionPackage,releaseIllusionGroup} from './advancedGenjutsu.js';
 import {hitCount,defenseVulnerability,pushDestination} from './expansionCombat.js';
-import {isBandAttack,commitBandTargets,remainingBandTargets,bandTargetEligible} from './bandTargets.js';
+import {isBandAttack,commitBandTargets,remainingBandTargets,bandTargetEligible,bandChoices,chainScales,adjacentChainLink} from './bandTargets.js';
 import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summonSupport.js';
 import {medicalExtractionPlan,painSuppressionDamage} from './medicalSupport.js';
 import {startingDisciplines} from './startingDisciplines.js';
@@ -392,7 +392,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if (!state) return null;
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
-  const sourceAction = actionForActor(actor, actionId);
+  let sourceAction = actionForActor(actor, actionId);
+  if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
   if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -422,7 +423,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const action = displayAction(actor, sourceAction);
   const barrier=hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0;
   const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard):previewDamageRange(state,actor,target,sourceAction).map(n=>painSuppressionDamage(target,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1))));
-  const chance = sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
+  const chance = sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
     target,
@@ -431,7 +432,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     hitChance: accuracyFor(actor, target, sourceAction),
     supportLabel:['heavy-sleeves','swaying-floor'].includes(sourceAction.id)?'No damage':sourceAction.id==='soot-wisp'?'0 damage':sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?'No damage':null,
     debuffChance: chance,
-    debuffLabel: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
+    debuffLabel:sourceAction.chanceDelay?`${chance}% Delay ${sourceAction.chanceDelay.points} · positive HP hit`: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
     defenseLabel:(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
     interactionLabel:hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
@@ -727,8 +728,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
     let pendingCoating=action.toxinAttemptCommitted?action.toxinDelivery:coatingAttempt(actor,action);if(pendingCoating){nextActor.toxinCoating=null;logs.push(`${pendingCoating.carrier}'s prepared coating is spent on this attack attempt.`);}
-    for(const targetId of bandIds||fanIds||[nextTarget.id]){
+    const orderedTargets=bandIds||fanIds||[nextTarget.id],scales=action.chainTargets?chainScales(state,action,orderedTargets):{};let chainConnected=true,previousChainTarget=null;
+    for(const targetId of orderedTargets){
+    if(action.chainTargets&&!chainConnected)break;
     nextTarget=nextCombatants.find(a=>a.id===targetId);
+    if(action.chainTargets&&previousChainTarget&&!adjacentChainLink(previousChainTarget,nextTarget))break;
+    if(action.chainTargets)previousChainTarget=nextTarget;
     const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,action,logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
@@ -746,8 +751,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     for(let strike=0;strike<hitCount(action);strike++){
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
     const hit = !diversion.diverted && Math.random() * 100 < chance;
-    if(diversion.diverted){logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
+    if(diversion.diverted){if(action.chainTargets)chainConnected=false;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
     } else if (!hit) {
+      if(action.chainTargets)chainConnected=false;
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
       const counter=riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
       if(counter){
@@ -757,7 +763,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
     } else {
       const wasWet=hasCondition(nextTarget,'wet');
-      let damage = attackValue(attackActor, action) / hitCount(action) * (0.88 + Math.random() * 0.24);
+      let damage = attackValue(attackActor, action) * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24);
       if (attackActor.weakened > 0) {
         damage *= 0.7;
         nextActor.weakened = 0;
@@ -778,7 +784,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
       damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
       const escape=substituteHit(nextTarget,action,damage);Object.assign(nextTarget,escape.target);
-      if(escape.escaped){logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);damage=0;}else{
+      if(escape.escaped){if(action.chainTargets)chainConnected=false;logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);damage=0;}else{
       if(action.element){
         if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
         if (relation === 'resisted') logs.push(`${nextTarget.name}'s nature resists part of the ${action.element} technique.`);
@@ -817,6 +823,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
 
       Object.assign(nextTarget,recordIllusionExposure(nextTarget,action));
+      if(action.chanceDelay&&damage>0&&nextTarget.hp>0&&nextGauge?.readyAt?.[nextTarget.id]!=null){
+        const chance=debuffChance(attackActor,nextTarget,{...action,debuff:{baseChance:action.chanceDelay.baseChance}});
+        if(Math.random()*100<chance){const delayed=applyInstantDelay(nextGauge,nextTarget,action.chanceDelay.points,meterSpeed(nextTarget));if(delayed)logs.push(`${nextTarget.name} is delayed by ${delayed} timeline points.`);}
+      }
       const delayPoints=Number(action.timelineDelayPoints||0)+(delayBonusActive?Number(action.timelineDelayBonusIfCondition?.points||0):0);
       if(delayPoints>0&&nextTarget.hp>0&&nextGauge?.readyAt?.[nextTarget.id]!=null){
         const appliedDelay=applyInstantDelay(nextGauge,nextTarget,delayPoints,meterSpeed(nextTarget));

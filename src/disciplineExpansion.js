@@ -1014,4 +1014,13 @@ for(const t of DISCIPLINE_EXPANSION){
  if(t.combatUsable)delete t.unavailableReason;
  if(t.area)t.tags.push('AoE');
 }
+// v100: complete Lightning expansion, retaining its real creator prerequisite chains.
+for(const t of DISCIPLINE_EXPANSION){
+ const patch={
+  'disrupting-current':{requires:'nerve-shock',positiveDamageRider:true,debuffSource:'chakra',debuff:{label:'Accuracy Down',baseChance:60,options:{power:10,turns:2}}},
+  'storm-circuit':{requires:'chain-arc',area:true,bandTargets:true,maxTargets:3,chanceDelay:{baseChance:40,points:15}}
+ }[t.id];
+ if(!patch)continue;Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;
+ if(t.area&&!t.tags.includes('AoE'))t.tags.push('AoE');
+}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));
