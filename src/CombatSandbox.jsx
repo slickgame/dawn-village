@@ -1,3 +1,4 @@
+import {wallBand,wallRows} from './bandWalls.js';
 import {toxinCarriers,chosenToxinCarrier} from './toxinState.js';
 import {toxinTargetValid} from './toxinCombat.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible} from './advancedGenjutsu.js';
@@ -732,7 +733,7 @@ export default function CombatSandbox({
         </fieldset>)}
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield" ref={stageRef} aria-busy={animation.busy}>
-            <div className="dv10-combat-tools"><div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
+            <div className="dv10-combat-tools">{wallRows(battle).map(w=><span key={`${w.side}:${w.band}`} title="One shared band pool; moving into/out of the band changes protection">{w.side} {w.band} · {w.element} Wall {Math.round(w.integrity)}</span>)}<div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
               {enemies.map((actor, index) => <FighterCard entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
@@ -788,6 +789,7 @@ export default function CombatSandbox({
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu==='Fight'&&selectedAction?.effect==='band-wall'&&<label>Protect friendly band <select disabled={animation.busy||!!current.casting} value={wallBand(current)} onChange={e=>{const band=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,wallBandChoice:band}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.effect==='toxin-coat'&&<label>Coating carrier <select disabled={animation.busy||!!current.casting} value={chosenToxinCarrier(current)||''} onChange={e=>{const carrier=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,toxinCarrier:carrier}:a)}));}}>{toxinCarriers(current).map(x=><option key={x} value={x}>{x}</option>)}</select></label>}
               {menu==='Fight'&&isBandAttack(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
                 <legend>{selectedAction.chainTargets?'Choose 1–3 enemies in jump order · each jump same/adjacent band':selectedAction.effect==='chakra-barrier'?'Choose 1–3 allies in one friendly band':selectedAction.friendlyBand?'Choose 1–3 allies in your band · one Antidote each':'Choose 1–3 enemies in one band'}</legend>

@@ -1,3 +1,4 @@
+import {wallAction,wallReason,wallBand,wallFor,absorbBandWall,createBandWall,wallClock} from './bandWalls.js';
 import {chakraGuardValue} from './chakraDefense.js';
 import {toxinTargetValid,prepareCoating,deliverCoating,assessToxin,antitoxinTreatment} from './toxinCombat.js';
 import {chosenToxinCarrier,coatingAttempt,toxinMaterialCost} from './toxinState.js';
@@ -179,6 +180,7 @@ export function createCombat(run) {
     log: ['A small group of road thieves blocks the patrol route. This M3 encounter is a non-persistent combat test.'],
     lastImpulse: null,
     elementReads: {},
+    environment:{waterSource:run?.missions?.activeMission?.environment?.waterSource===true,groundAvailable:run?.missions?.activeMission?.environment?.groundAvailable!==false},
     inventory: createCombatItemInventory(run)
   });
 }
@@ -310,15 +312,16 @@ function baseDamageRange(actor, target, action) {
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
-function multiHitPreview(actor,target,action,markedGuard=false){
+function multiHitPreview(actor,target,action,markedGuard=false,state=null){
  return [.88,1.12].map(variance=>{
-  let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;
+  let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;const walls=structuredClone(state?.bandWalls||{});
   for(let i=0;i<hitCount(action);i++){
    let damage=attackValue(actor,action)/hitCount(action)*variance*(actor.weakened>0?.7:1);
    const opening=hasCondition(recipient,'off-balance');
    damage*=Math.max(opening?1.15:1,1+defenseVulnerability(recipient,action))-defenseReduction(recipient,action);
-   damage=guardDamage(recipient,action,damage);
-   damage=Math.max(1,Math.round(damage));
+   const activeWall=wallFor(walls,recipient,action,wallClock(state));
+   damage=guardDamage(recipient,action,activeWall?absorbBandWall(walls,recipient,action,damage,wallClock(state)):damage);
+   damage=Math.max(activeWall?0:1,Math.round(damage));
    if(recipient.substitutionPrepared){const escape=substituteHit(recipient,action,damage);recipient=escape.target;if(escape.escaped)break;}
    if(opening)recipient=removeCondition(recipient,'off-balance');
    recipient.guarding=false;recipient.guardSource=null;
@@ -332,6 +335,11 @@ function multiHitPreview(actor,target,action,markedGuard=false){
 }
 
 function previewDamageRange(state, actor, target, action) {
+ if(wallFor(state?.bandWalls,target,action,wallClock(state))){
+  const raw=previewDamageRange({...state,bandWalls:{}},actor,{...target,guarding:false},action);
+  return raw.map(n=>Math.max(0,Math.round(guardDamage(target,action,absorbBandWall(structuredClone(state.bandWalls),target,action,n,wallClock(state))))));
+ }
+
   const [baseMin, baseMax] = baseDamageRange(actor, target, action);
   if (!action?.element || !baseMax) return [baseMin, baseMax];
 
@@ -356,6 +364,7 @@ function elementPreviewLabel(state, target, action) {
 
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
+  if(wallReason(state,actor,action))return wallReason(state,actor,action);
   const cooldownKey=action.cooldownKey||action.id;
   if(action.effect==='pivot'&&cooldownRemaining(actor,cooldownKey)>action.cooldown)return 'Cooldown: finish this action, then two own turns.';
   if(!action.reservedExecution&&cooldownRemaining(actor,cooldownKey)>0)return `Cooldown: ${cooldownRemaining(actor,cooldownKey)} own turn(s).`;
@@ -393,11 +402,12 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if (!state) return null;
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
-  let sourceAction = actionForActor(actor, actionId);
+  let sourceAction = wallAction(actionForActor(actor, actionId),state);
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
   if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${sourceAction.wallIntegrity} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
   if(['chakra-guard','chakra-barrier'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${sourceAction.barrierValue} Barrier · 2 recipient turns · does not stack`}:null;
   if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
@@ -424,7 +434,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
-  const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard):previewDamageRange(state,actor,target,sourceAction).map(n=>painSuppressionDamage(target,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1))));
+  const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state):previewDamageRange(state,actor,target,sourceAction).map(n=>painSuppressionDamage(target,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1))));
   const chance = sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
@@ -451,7 +461,8 @@ function chooseTarget(state, side, preferredId = null) {
 }
 
 export function getAvailableActions(actor,state=null) {
-  return (actor?.actions || []).map(action => {
+  return (actor?.actions || []).map(raw => {
+    const action=wallAction(raw,state);
     const reason = disabledReason(actor, action,state);
     return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };
   });
@@ -497,7 +508,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   } else if (item.effect === 'veil') {
     effectLabel = 'Reduce the next incoming clean hit.';
   } else if (item.effect === 'damage') {
-    amount=Math.max(1,Math.round(guardDamage(target,item,item.amount)));
+    amount=Math.max(0,Math.round(guardDamage(target,item,absorbBandWall(structuredClone(state.bandWalls||{}),target,{...item,basePower:item.amount},item.amount,wallClock(state)))));
     amount=Math.max(0,amount-(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)-(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0));
     if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*.85);
     amount=painSuppressionDamage(target,amount);
@@ -594,7 +605,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
 
-  let action = reactionAction || actionForActor(actor, requestedActionId);
+  let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(wallReason(state,actor,action))return state;
   // Conditional turn retention belongs to the timeline resolver.
   if(action?.effect==='pivot')return state;
   if (!action || !canUse(actor, action)) {
@@ -619,6 +631,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
+  const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
   let nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
@@ -638,7 +651,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(action.effect==='chakra-guard'){
+  if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
+  } else if(action.effect==='chakra-guard'){
     Object.assign(nextActor,applyCondition(nextActor,'chakra-guard','chakra',{turns:1,integrity:chakraGuardValue(nextActor),armedAt:Number(nextActor.conditionTurn||0)}));logs.push(`${nextActor.name} arms Chakra Guard: ${chakraGuardValue(nextActor)} damage protection until next own turn.`);
   } else if(action.effect==='chakra-barrier'){
     for(const id of bandIds||[nextTarget.id]){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'barrier','chakra',{turns:2,integrity:action.barrierValue,damageOnly:true}));logs.push(`${recipient.name} receives ${action.label}: ${recipient.conditions.barrier.integrity} Barrier for ${recipient.conditions.barrier.remaining} recipient turns.`);}
@@ -764,8 +778,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const counter=riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
       if(counter){
         spendReaction(nextTarget,'roku-staff-riposte',2);logs.push(`${nextTarget.name} triggers Staff Riposte.`);
-        const reply=resolveAction({...state,combatants:nextCombatants,log:[],order:state.order},nextTarget.id,counter.id,nextActor.id,false,counter);
-        for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);
+        const reply=resolveAction({...state,bandWalls:nextWalls,combatants:nextCombatants,log:[],order:state.order},nextTarget.id,counter.id,nextActor.id,false,counter);
+        Object.assign(nextWalls,reply.bandWalls||{});for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);
       }
     } else {
       const wasWet=hasCondition(nextTarget,'wet');
@@ -779,7 +793,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const opening=action.basePower>0&&physical&&hasCondition(nextTarget,'off-balance');
       damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(nextTarget,action))-defenseReduction(nextTarget,action);
       damage*=wetMultiplier(nextTarget,action);
-      damage=guardDamage(nextTarget,action,damage);
+      const activeWall=wallFor(nextWalls,nextTarget,action,wallClock(state));
+      if(!activeWall)damage=guardDamage(nextTarget,action,damage);
 
       let relation = null;
       if (action.element) {
@@ -789,6 +804,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
 
       damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
+      if(activeWall)damage=Math.max(0,Math.round(guardDamage(nextTarget,action,absorbBandWall(nextWalls,nextTarget,action,damage,wallClock(state),logs))));
       const escape=substituteHit(nextTarget,action,damage);Object.assign(nextTarget,escape.target);
       if(escape.escaped){if(action.chainTargets)chainConnected=false;logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);damage=0;}else{
       if(action.element){
@@ -856,6 +872,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   return {
     ...state,
     combatants: nextCombatants,
+    bandWalls:nextWalls,
     elementReads: nextElementReads,
     inventory,
     ...(nextGauge?{gauge:nextGauge}:{}),
@@ -872,6 +889,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   const quantity = state.inventory?.[itemId] || 0;
   if (!actor || actor.side !== 'ally' || !itemTargetValid(actor, target, item) || quantity <= 0) return state;
 
+  const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,item);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
   let nextTarget = nextCombatants.find(c => c.id === target.id);
@@ -911,7 +929,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     }else if (!hit) {
       logs.push(`${item.label} misses, but the prepared item is consumed.`);
     } else {
-      let damage = Math.max(1,Math.round(guardDamage(nextTarget,item,item.amount||0)));
+      let damage = Math.max(0,Math.round(guardDamage(nextTarget,item,absorbBandWall(nextWalls,nextTarget,{...item,basePower:item.amount},item.amount||0,wallClock(state),logs))));
       const escape=substituteHit(nextTarget,item,damage);Object.assign(nextTarget,escape.target);
       if(escape.escaped){logs.push(`${nextTarget.name}'s Substitution cancels ${damage} item damage.`);}else{
       if(nextTarget.guarding){
@@ -933,6 +951,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   return {
     ...state,
     combatants: nextCombatants,
+    bandWalls:nextWalls,
     inventory: nextInventory,
     log: [...state.log, ...logs].slice(-18),
     turnIndex: state.turnIndex + 1

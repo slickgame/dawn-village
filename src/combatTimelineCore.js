@@ -1,3 +1,4 @@
+import {wallAction,wallBand,wallReason} from './bandWalls.js';
 import {chosenToxinCarrier,toxinMaterialCost,coatingAttempt} from './toxinState.js';
 import {medicalTurnStart} from './medicalTurnStart.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible} from './advancedGenjutsu.js';
@@ -680,6 +681,10 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
 
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
+  actualAction=wallAction(actualAction,state);
+  if(wallReason(state,rolledActor,actualAction))return inputState;
+  if(actualAction.effect==='band-wall')actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
+  if(rolledActor.chakra<effectiveRolledCost(rolledActor,actualAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);

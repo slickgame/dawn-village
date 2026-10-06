@@ -1031,4 +1031,10 @@ for(const t of DISCIPLINE_EXPANSION){
  }[t.id];
  if(patch){Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Defensive'];}
 }
+// v102: Water and Earth defense chains; walls retain shared band integrity.
+for(const t of DISCIPLINE_EXPANSION){const patch={
+ 'flowing-bulwark':{requires:'water-wall',effect:'chakra-barrier',barrierValue:36},
+ 'bastion-shell':{requires:'earth-wall',effect:'chakra-barrier',sameBand:true,barrierValue:44},
+ 'rampart-enclosure':{requires:'bastion-shell',effect:'chakra-barrier',barrierValue:34,bandTargets:true,friendlyBand:true,anyFriendlyBand:true,maxTargets:3}
+}[t.id];if(patch){Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Defensive'];}}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));
