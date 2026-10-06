@@ -5,6 +5,7 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'chakra-guard':{label:'Chakra Guard · next hit',turns:1,buff:true},
  'antitoxin':{label:'Antitoxin protection',turns:2,buff:true},'toxin-suppression':{label:'Toxin Suppression',turns:2,buff:true},
  bleed:{label:'Bleed',turns:3},'trauma-guard':{label:'Trauma Guard · −30% next hit',turns:999,buff:true},
  'pain-suppression':{label:'Pain Suppression · −15% next two hits',turns:2,buff:true},
@@ -24,12 +25,15 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='chakra-guard'?`Chakra Guard · ${s.integrity} next hit`:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='chakra-guard'?'Until next own turn or one direct hit':id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(!CONDITIONS[id])return actor;
+ if(id==='barrier'&&hasCondition(actor,id)){
+  const old=actor.conditions.barrier;options={...options,integrity:Math.max(Number(old.integrity||0),Number(options.integrity||0)),turns:Math.max(old.remaining,Number(options.turns||2))};
+ }
  if(id==='poison'){
   if(hasCondition(actor,'antitoxin')&&!options.antidoteResistant)return actor;
   const old=actor.conditions?.poison;
@@ -105,7 +109,7 @@ export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
 export function endConditionTurn(before,actor){
  const conditions={...actor.conditions},cooldowns={...actor.cooldowns};let burnDamage=0,poisonDamage=0,regeneration=0;
  for(const[id,old]of Object.entries(before.conditions||{})){
-  const current=conditions[id];if(!current||current.revision!==old.revision||current.startTick||id==='trauma-guard'||id==='poison'&&poisonSuppressed(before))continue;
+  const current=conditions[id];if(!current||current.revision!==old.revision||current.startTick||['trauma-guard','chakra-guard'].includes(id)||id==='poison'&&poisonSuppressed(before))continue;
   if(id==='regeneration'&&actor.hp>0)regeneration=poisonHealing(actor,Number(current.heal||4));
   if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
   if(id==='poison'&&actor.hp>0){const fallback=Math.min(4,Math.max(1,Math.ceil(actor.maxHp*.01)));poisonDamage=Math.min(actor.hp,Math.max(1,Number(current?.tickDamage??fallback)));}
@@ -132,6 +136,7 @@ export const defenseReduction=(a,action)=>hasCondition(a,'defense-up')&&(!a.cond
 export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up']?.contactOnly?removeCondition(actor,'defense-up'):actor;
 export function expireOwnTurnStartConditions(actor){
  let next=actor;
+ if(hasCondition(next,'chakra-guard')&&Number(next.conditionTurn||0)>Number(next.conditions['chakra-guard'].armedAt||0))next=removeCondition(next,'chakra-guard');
  for(const [id,condition] of Object.entries(actor?.conditions||{})){
   if(condition?.expireAtOwnTurnStart&&Number(condition.armedAtConditionTurn??-1)===Number(actor?.conditionTurn||0))next=removeCondition(next,id);
  }

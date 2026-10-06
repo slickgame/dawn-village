@@ -1,3 +1,4 @@
+import {absorbChakraGuard} from './chakraDefense.js';
 import { conscious } from './summonSupport.js';
 import { formationBandOf, formationMode, formationPlanForAction } from './formation.js';
 import { hasCondition, removeCondition } from './combatConditions.js';
@@ -32,6 +33,7 @@ export function routeSummonPacket(combatants,attacker,intended,action,logs=[]){
  return {target:guard,markedGuard:false};
 }
 export function absorbSummonBarrier(target,damage,logs=[]){
+ damage=absorbChakraGuard(target,damage,logs);
  const b=target.conditions?.barrier;
  if(!hasCondition(target,'barrier')||!Number(b.integrity)||damage<=0)return damage;
  const absorbed=Math.min(damage,b.integrity);

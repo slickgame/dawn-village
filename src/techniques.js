@@ -1,3 +1,4 @@
+import {CHAKRA_GUARD} from './chakraDefense.js';
 import {LIGHTNING_PREREQUISITE_ACTIONS} from './lightningPrerequisites.js';
 import {MEDICAL_ACTIONS} from './medicalCatalogue.js';
 import {DISCIPLINE_ACTIONS} from './disciplineExpansion.js';
@@ -442,7 +443,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
   });
 }
 
-Object.assign(TECHNIQUE_LIBRARY, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS);
+Object.assign(TECHNIQUE_LIBRARY, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Guard':CHAKRA_GUARD});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {

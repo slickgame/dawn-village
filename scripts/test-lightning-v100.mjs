@@ -19,7 +19,7 @@ function fixture(id){
 }
 test('four new Lightning moves finalize with legal prerequisites, signs, costs, affinity and primary rank gates',()=>{
  for(const id of ['nerve-shock','chain-arc','disrupting-current','storm-circuit']){const {a,draft,t}=fixture(id);assert.equal(techniqueReason(draft,t),'');assert.ok(a.actions.some(x=>x.id===id));assert.ok(techniqueReason({...draft,selectedTechniqueIds:[id]},t));assert.match(techniqueReason({...draft,affinity:'Fire'},t),/affinity/);}
- assert.equal(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).length,18);
+ assert.equal(DISCIPLINE_EXPANSION.filter(t=>t.element==='Lightning'&&t.combatUsable).length,4);
  const {draft,t}=fixture('storm-circuit');assert.match(techniqueReason({...draft,primary:'Taijutsu',secondary:'Ninjutsu'},t),/Primary/);
 });
 test('Chain Arc enforces ordered adjacent links, max three, no duplicates or allies',()=>{

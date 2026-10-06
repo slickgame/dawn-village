@@ -1023,4 +1023,12 @@ for(const t of DISCIPLINE_EXPANSION){
  if(!patch)continue;Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;
  if(t.area&&!t.tags.includes('AoE'))t.tags.push('AoE');
 }
+// v101: complete the non-elemental defensive prerequisite chain.
+for(const t of DISCIPLINE_EXPANSION){
+ const patch={
+  'layered-chakra-guard':{requires:'chakra-guard',effect:'chakra-barrier',sameBand:true,barrierValue:40},
+  'chakra-shelter':{requires:'layered-chakra-guard',effect:'chakra-barrier',bandTargets:true,friendlyBand:true,anyFriendlyBand:true,maxTargets:3,barrierValue:30}
+ }[t.id];
+ if(patch){Object.assign(t,patch,{combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Defensive'];}
+}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));
