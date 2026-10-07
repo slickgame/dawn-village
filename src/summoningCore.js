@@ -155,6 +155,7 @@ export function syncSummonStateFromBattle(battle){
   state=patchActiveSummonEncounter(state,encounterStateFromActor(actor,battle));return actor.hp<=0?defeatSummon(state,id):state;
 }
 export function callSummonIntoBattle(battleInput,id,{ownerId='player-jonin',ownerTurnToken=null,spaceEligible=true}={}){
+ if(battleInput.combatants?.some(a=>a.kind==='puppet'&&a.ownerId===ownerId&&a.hp>0))return {ok:false,reason:'Recall the puppet before calling a summon.',state:battleInput};
   if(!battleInput?.summonState)return {ok:false,reason:'no-summon-state',state:battleInput};
   const owner=(battleInput.combatants||[]).find(actor=>actor.id===ownerId&&actor.hp>0);if(!owner)return {ok:false,reason:'invalid-owner',state:battleInput};
   const called=callSummon(battleInput.summonState,id,{ownerChakra:owner.chakra,ownerMaxChakra:owner.maxChakra,ownerTurnToken,spaceEligible});
@@ -560,4 +561,5 @@ export function autoDismissReason({
   if (alternateRoleGain) return 'urgent-role-switch';
   return null;
 }
+
 

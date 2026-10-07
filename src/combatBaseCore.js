@@ -1,3 +1,5 @@
+import {activePuppet,puppetActor,puppetReason,puppetStepPlan,puppetAttackValue,puppetPhysicalReduction,puppetScore,normalizePuppets} from './puppetry.js';
+import {effectiveValue} from './medicalMath.js';
 import {tetherPlan,threadPlan,applyThread} from './chakraThread.js';
 import {screenPenalty,deflectionEligible,deflectionChance,deflectionStrength,resolveDeflection} from './windDefense.js';
 import {gustStepPlan,moveThroughWindPath,pullDestination,windPullChance,windMoveRead} from './windMovement.js';
@@ -129,6 +131,7 @@ function makeJonin(jonin) {
   const combatProfile = buildJoninCombatProfile(jonin);
   return {
     id: 'player-jonin', side: 'ally', kind: 'jonin', name: jonin?.name?.trim() || 'Jonin (You)', role: `${jonin?.primary || 'Ninja'} Sensei`,
+    ...(jonin?.puppetEquipment?{puppetState:{...jonin.puppetEquipment,deployed:false,controlLost:false},puppetryProficiency:jonin.puppetryProficiency||0}:{}),
     jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
     equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
     affinity: jonin?.affinity || null, affinityKnown: true,
@@ -163,13 +166,13 @@ function living(combatants, side) {
 }
 
 function winnerFor(combatants) {
-  if (!living(combatants, 'enemy').length) return 'ally';
-  if (!living(combatants, 'ally').length) return 'enemy';
+  if (!living(combatants, 'enemy').filter(a=>!a.noIndependentTurn).length) return 'ally';
+  if (!living(combatants, 'ally').filter(a=>!a.noIndependentTurn).length) return 'enemy';
   return null;
 }
 
 function rebuildOrder(combatants) {
-  return combatants.filter(c => c.hp > 0).sort((a, b) => initiative(b) - initiative(a)).map(c => c.id);
+  return combatants.filter(c => c.hp > 0&&!c.noIndependentTurn).sort((a, b) => initiative(b) - initiative(a)).map(c => c.id);
 }
 
 export function createCombat(run) {
@@ -199,9 +202,9 @@ export function getCurrentActor(state) {
 }
 
 function normalizeTurn(state) {
-  let next = { ...state };
+  let next = normalizePuppets({ ...state });
   const winner = winnerFor(next.combatants);
-  if (winner) return { ...next, winner };
+  if (winner) return normalizePuppets({ ...next, winner });
 
   let safety = 0;
   while (safety++ < 30) {
@@ -262,7 +265,8 @@ function attackValue(actor, action) {
   const d = actor.disciplines;
   const base = action?.basePower || 0;
   let value = 0;
-  if(action.medicalDamage)value=medicalAttackValue(actor,action);
+  if(action.puppetCommand)value=puppetAttackValue(actor,action);
+  else if(action.medicalDamage)value=medicalAttackValue(actor,action);
   else if (action?.formula === 'taijutsu') value = base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
   else if (action?.formula === 'ninjutsu') value = base + (s.Chakra || 45) * 0.22 + (s.Control || 45) * 0.16 + (d.Ninjutsu || 45) * 0.12;
   else if (action?.formula === 'weapon') value = base + (s.Agility || 45) * 0.14 + actor.tool * 0.16;
@@ -283,7 +287,9 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
   if (action?.formula === 'weapon') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
+  if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
   const screen=screenPenalty(target,action);
+  if(action.puppetCommand)return Math.round(clamp(chance+attackAccuracyBonus(actor,target,action)-(target.training?.evasion||0)-Math.max(screen,accuracyPenalty(actor,target,action)),5,95));
   if(screen)return Math.round(clamp(chance+attackAccuracyBonus(actor,target,action)-(target.training?.evasion||0)-Math.max(screen,accuracyPenalty(actor,target,action)),60,99));
   return Math.round(clamp(chance + attackAccuracyBonus(actor,target,action) - (target.training?.evasion || 0), 60, 99)) - accuracyPenalty(actor,target,action);
 }
@@ -291,6 +297,7 @@ function accuracyFor(actor, target, action) {
 function debuffChance(actor, target, action) {
   if (!actor || !target || !action?.debuff) return null;
   if(action.debuff.guaranteed)return 100;
+  if(action.puppetCommand)actor={...actor,disciplines:{...actor.disciplines,Taijutsu:puppetScore(actor)}};
   if(action.medicalApplication)return medicalEffectChance(actor,target,action.debuff.baseChance);
   if(action.id==='dust-marker')return hasCondition(target,'wet')?0:100;
   if(fearResistance(target,action)>=100)return 0;
@@ -316,7 +323,7 @@ function baseDamageRange(actor, target, action) {
   let base = attackValue(actor, action);
   if (actor.weakened > 0) base *= 0.7;
   const opening=action.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
-  base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(target,action))-defenseReduction(target,action);
+  base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(target,action))-Math.max(defenseReduction(target,action),puppetPhysicalReduction(target,action));
   base*=wetMultiplier(target,action);
   base=guardDamage(target,action,base);
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
@@ -374,6 +381,7 @@ function elementPreviewLabel(state, target, action) {
 
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
+  if(state&&puppetReason(state,actor,action))return puppetReason(state,actor,action);
   if(action?.effect==='gust-step'&&!['Front','Mid','Back'].some(b=>gustStepPlan(state,actor,{committedGustBand:b})))return 'No legal Gust Step destination (movement limit, Bind or boundary).';
   if(action.effect==='chakra-thread'&&state&&!threadPlan(state,actor,action))return 'No legal authored light-object interaction.';
   if(wallReason(state,actor,action))return wallReason(state,actor,action);
@@ -382,7 +390,7 @@ function disabledReason(actor, action, state=null) {
   if(!action.reservedExecution&&cooldownRemaining(actor,cooldownKey)>0)return `Cooldown: ${cooldownRemaining(actor,cooldownKey)} own turn(s).`;
   if(action.effect==='pivot'&&!canCure(actor,'off-balance'))return 'Requires physical Off-Balance.';
   if(action.effect==='transformation'&&state&&!disguiseContext(state,actor))return 'Choose a living disguise model and observer.';
-  if(action.effect==='toxin-coat'&&!chosenToxinCarrier(actor))return 'Requires a ready compatible weapon.';
+  if(action.effect==='toxin-coat'&&state&&!state.combatants.some(t=>toxinTargetValid(actor,t,action)))return 'Requires an accessible same-band compatible carrier.';
   if(action.material&&state&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
@@ -417,6 +425,9 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect?.startsWith('puppet-')&&puppetReason(state,actor,sourceAction))return null;
+  if(sourceAction?.effect?.startsWith('puppet-')&&sourceAction.targetType==='self')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
+  if(target?.kind==='puppet'&&sourceAction?.category==='Genjutsu')return null;
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction','chakra-tether'].includes(sourceAction.effect))) return null;
   if(!frontmostBandEligible(state,sourceAction,target))return null;
   if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -495,6 +506,7 @@ export function getAvailableItems(state, actorId) {
 }
 
 function itemTargetValid(actor, target, item) {
+  if(target?.kind==='puppet'&&item?.targetType!=='enemy')return false;
   if (!actor || !target || !item || item.effect==='material' || target.hp <= 0) return false;
   if (item.targetType === 'enemy') return target.side !== actor.side;
   if (item.targetType === 'ally') return target.side === actor.side;
@@ -622,6 +634,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(puppetReason(state,actor,action))return state;
   if(wallReason(state,actor,action)||action?.effect==='gust-step'&&!gustStepPlan(state,actor,action))return state;
   // Conditional turn retention belongs to the timeline resolver.
   if(action?.effect==='pivot')return state;
@@ -637,9 +650,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const fanIds=isShurikenFan(action)?fanChoices(state,actor):null;
   if(fanIds&&!validFanTargets(state,actor,fanIds))return state;
   if(fanIds)preferredTargetId=fanIds[0];
+  if(action.effect==='toxin-coat'&&!preferredTargetId)preferredTargetId=actor.id;
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
+  if(target?.kind==='puppet'&&action.category==='Genjutsu')return state;
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return state;
@@ -651,6 +666,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  if(action.puppetAmmo&&!action.puppetAmmoPaid)nextActor.supplies={...nextActor.supplies,Senbon:nextActor.supplies.Senbon-action.puppetAmmo};
   let nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
   let nextElementReads = state.elementReads || {};
@@ -669,7 +685,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects;
-  if(action.effect==='chakra-thread'){const plan=threadPlan(state,nextActor,action);nextThreadObjects=applyThread(state.threadObjects,nextActor,plan);logs.push(`${nextActor.name} uses Chakra Thread: ${plan.label}.`);
+  if(action.effect==='puppet-deploy'){nextActor.puppetState={...nextActor.puppetState,deployed:true,upkeepTurn:Number(nextActor.conditionTurn||0)};nextCombatants.push(puppetActor(nextActor));logs.push(`${nextActor.name} deploys Field Training Puppet; no independent action.`);
+  } else if(action.effect==='puppet-recall'){const puppet=activePuppet({combatants:nextCombatants},nextActor);nextActor.puppetState={...nextActor.puppetState,integrity:puppet.hp,deployed:false,modulePayload:null};nextCombatants.splice(nextCombatants.indexOf(puppet),1);logs.push('Puppet recalled; Integrity and cooldowns retained.');
+  } else if(action.effect==='puppet-step'){const puppet=activePuppet({combatants:nextCombatants},nextActor),plan=puppetStepPlan(state,actor,action);moveThroughWindPath(state,puppet,plan.to,logs);logs.push(`Puppet moves to ${plan.to}; owner stays put.`);
+  } else if(action.effect==='puppet-brace'){activePuppet({combatants:nextCombatants},nextActor).braceTurns=3;logs.push('Puppet Brace: physical damage -20% for two owner turns.');
+  } else if(action.effect==='puppet-repair'){const puppet=activePuppet({combatants:nextCombatants},nextActor);puppet.hp=Math.min(50,puppet.hp+20);logs.push(`Field Rigging restores Integrity to ${puppet.hp}/50.`);
+  } else if(action.effect==='chakra-thread'){const plan=threadPlan(state,nextActor,action);nextThreadObjects=applyThread(state.threadObjects,nextActor,plan);logs.push(`${nextActor.name} uses Chakra Thread: ${plan.label}.`);
   } else if(action.effect==='chakra-tether'){const plan=tetherPlan(state,nextActor,nextTarget,action);moveThroughWindPath(state,nextTarget,plan.to,logs);logs.push(`${nextActor.name} pulls ${nextTarget.name} ${plan.from} → ${plan.to}; no healing, stabilization or extra action.`);
   } else if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath(state,nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
   } else if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
@@ -680,7 +701,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='chakra-barrier'){
     for(const id of bandIds||[nextTarget.id]){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'barrier','chakra',{turns:2,integrity:action.barrierValue,damageOnly:true}));logs.push(`${recipient.name} receives ${action.label}: ${recipient.conditions.barrier.integrity} Barrier for ${recipient.conditions.barrier.remaining} recipient turns.`);}
   } else if(action.effect==='toxin-coat'){
-    Object.assign(nextActor,prepareCoating(nextActor,action));logs.push(`${nextActor.name} prepares ${action.label} on ${nextActor.toxinCoating.carrier}: next compatible attempt, expires after two carrier turns.`);
+    const recipient=nextTarget||nextActor;Object.assign(recipient,prepareCoating(recipient,action,nextActor));logs.push(`${nextActor.name} prepares ${action.label} on ${recipient.name}: ${action.committedCarrier||chosenToxinCarrier(recipient)}.`);
   } else if(action.effect==='toxin-assess'){
     Object.assign(nextTarget,assessToxin(nextTarget,nextActor));const snapshot=nextTarget.toxinAssessments[nextActor.side];
     logs.push(`${nextTarget.name}: ${snapshot.remainingTicks?`Poison ${snapshot.tier}, ${snapshot.remainingTicks} ticks left; linked riders: ${snapshot.riders.map(r=>`${r.id} ${r.power}, ${r.remaining} turns`).join(', ')||'none'}${snapshot.suppressed?' (suppressed)':''}`:'no current Poison'}. Assessment is a snapshot.`);
@@ -715,14 +736,14 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     nextTarget.hp+=healed;Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','medical',{turns:3,startTick:true,heal:Math.floor(amount*.2)}));
     logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: ${healed} HP restored; Regeneration for three turn starts.`);
   } else if(['medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)){
-    for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0)){
+    for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&a.kind!=='puppet')){
       if(action.effect==='medical-party-heal'){const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP from ${action.label}.`);}
       else{Object.assign(recipient,applyCondition(applyCondition(recipient,'damage-up','medical',{power:.1,turns:2}),'speed-up','medical',{power:.15,turns:2}));logs.push(`${recipient.name} gains Battle Stimulant: Damage +10%, Speed +15%.`);}
     }
   } else if(action.effect==='medical-triage'){
     const band=nextTarget.formationBand||'Front';
     logs.push(`${nextActor.name} uses Triage Pulse on the allied ${band} band.`);
-    for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&(a.formationBand||'Front')===band)){
+    for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&a.kind!=='puppet'&&(a.formationBand||'Front')===band)){
       const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);
       recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP.`);
     }
@@ -772,7 +793,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(nextActor.conditions?.['accuracy-down']?.consumeOnAttack)Object.assign(nextActor,removeCondition(nextActor,'accuracy-down'));
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
-    let pendingCoating=action.toxinAttemptCommitted?action.toxinDelivery:coatingAttempt(actor,action);if(pendingCoating){nextActor.toxinCoating=null;logs.push(`${pendingCoating.carrier}'s prepared coating is spent on this attack attempt.`);}
+    let pendingCoating=action.toxinAttemptCommitted?action.toxinDelivery:coatingAttempt(actor,action);if(pendingCoating){if(action.puppetCommand){const puppet=activePuppet({combatants:nextCombatants},nextActor);if(puppet){puppet.moduleCoatings={...puppet.moduleCoatings};delete puppet.moduleCoatings[pendingCoating.carrier];}nextActor.puppetState={...nextActor.puppetState,modulePayload:{...nextActor.puppetState.modulePayload}};delete nextActor.puppetState.modulePayload[pendingCoating.carrier];}else nextActor.toxinCoating=null;logs.push(`${pendingCoating.carrier}'s prepared coating is spent on this attack attempt.`);}
     const orderedTargets=bandIds||fanIds||[nextTarget.id],scales=action.chainTargets?chainScales(state,action,orderedTargets):{};let chainConnected=true,previousChainTarget=null;
     for(const targetId of orderedTargets){
     if(action.chainTargets&&!chainConnected)break;
@@ -819,7 +840,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       const physical=['taijutsu','weapon'].includes(action.formula);
       const opening=action.basePower>0&&physical&&hasCondition(nextTarget,'off-balance');
-      damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(nextTarget,action))-defenseReduction(nextTarget,action);
+      damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(nextTarget,action))-Math.max(defenseReduction(nextTarget,action),puppetPhysicalReduction(nextTarget,action));
       damage*=wetMultiplier(nextTarget,action);
       const activeWall=wallFor(nextWalls,nextTarget,action,wallClock(state));
       if(!activeWall)damage=guardDamage(nextTarget,action,damage);
@@ -898,7 +919,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
   }
 
-  return {
+  return normalizePuppets({
     ...state,
     combatants: nextCombatants,
     ...(nextThreadObjects?{threadObjects:nextThreadObjects}:{}),
@@ -909,7 +930,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     log: [...state.log, ...(impulse ? [`${actor.name} acts on instinct instead of following the original command.`] : []), ...logs].slice(-18),
     lastImpulse: impulse ? actor.name : null,
     turnIndex: state.turnIndex + 1
-  };
+  });
 }
 
 function resolveItem(state, actorId, itemId, targetId) {

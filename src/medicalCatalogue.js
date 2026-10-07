@@ -1315,4 +1315,6 @@ MEDICAL_CATALOGUE.push(...[
     "requires": "purifying-pulse"
   }
 ]);
+for(const t of MEDICAL_CATALOGUE)if(t.effect==='toxin-coat'){t.targetType='ally';t.targetLabel='Self or accessible same-band ally weapon / deployed puppet module';}
 export const MEDICAL_ACTIONS = Object.fromEntries(MEDICAL_CATALOGUE.filter(t=>t.combatUsable).map(t=>[t.label,t]));
+

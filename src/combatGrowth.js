@@ -1,3 +1,4 @@
+import {persistentPuppet,normalizePuppets} from './puppetry.js';
 import { serializeSummonState, syncSummonStateFromBattle } from './summoning.js';
 import * as base from './combatGrowthBase.js';
 
@@ -24,11 +25,13 @@ function endingActorSnapshot(actor) {
     maxHp: Math.max(1, Number(actor.maxHp || 1)),
     chakra: Math.max(0, Number(actor.chakra || 0)),
     maxChakra: Math.max(1, Number(actor.maxChakra || 1)),
+    ...(actor.puppetState?{puppetState:persistentPuppet(actor)}:{}),
     supplies: { ...(actor.supplies || {}) }
   };
 }
 
 export function finalizeCombatTelemetry(telemetry, battle) {
+  battle=normalizePuppets(battle);
   const report = base.finalizeCombatTelemetry(telemetry, battle);
   if (!report || !battle) return report;
   return {
@@ -42,3 +45,4 @@ export function finalizeCombatTelemetry(telemetry, battle) {
     }
   };
 }
+

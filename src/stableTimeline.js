@@ -3,12 +3,12 @@ import { castProfileForAction } from './handSignTimeline.js';
 // Share execution ordering; forecasts must not repeat an obsolete previous-round order.
 export function rebuildTimelineOrder(combatants) {
  const score = actor => (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * .35;
- return (combatants || []).filter(actor => actor.hp > 0)
+ return (combatants || []).filter(actor => actor.hp > 0&&!actor.noIndependentTurn)
   .sort((a,b) => score(b)-score(a) || a.id.localeCompare(b.id)).map(actor => actor.id);
 }
 export function projectedTimeline(state, proposed = null, limit = 12) {
   if (!state?.combatants?.length || !state.order?.length) return [];
-  const living = new Map(state.combatants.filter(actor => actor.hp > 0).map(actor => [actor.id, actor]));
+  const living = new Map(state.combatants.filter(actor => actor.hp > 0&&!actor.noIndependentTurn).map(actor => [actor.id, actor]));
   const entries = [];
   const futureActors = [];
   let cursor = state.turnIndex;
@@ -34,7 +34,7 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
   const proposedExecutionAfter = proposedActorId && proposedDelay > 0 ? proposedDelay : null;
 
   const pending = state.combatants
-    .filter(actor => actor.hp > 0 && actor.casting)
+    .filter(actor => actor.hp > 0&&!actor.noIndependentTurn && actor.casting)
     .map(actor => ({
       actor,
       label: actor.casting.label,
@@ -100,4 +100,5 @@ export function castProjectionForAction(state, actor, action) {
     executionAfter: cast.delaySteps
   };
 }
+
 

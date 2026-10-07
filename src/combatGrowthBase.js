@@ -403,6 +403,7 @@ export function applyCombatGrowth(runInput, report, context = {}) {
     ...run,
     jonin: {
       ...run.jonin,
+      ...(report.endingState?.allies?.find(a=>a.id==='player-jonin')?.puppetState?{puppetEquipment:{...report.endingState.allies.find(a=>a.id==='player-jonin').puppetState}}:{}),
       combatRecord: updateParticipantRecord(run.jonin?.combatRecord, report, 'player-jonin')
     },
     squad: run.squad.map(student => ({

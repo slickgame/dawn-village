@@ -5,7 +5,7 @@ export function visibleTo(actor,target){
  const hidden=target.hidden===true||hasCondition(target,'hidden');
  return !hidden||target.revealed===true||hasCondition(target,'revealed')||target.detectedBy?.includes(actor.side);
 }
-export const genjutsuTargetEligible=(actor,target)=>!!(target&&target.hp>0&&target.side!==actor?.side&&visibleTo(actor,target));
+export const genjutsuTargetEligible=(actor,target)=>!!(target&&target.kind!=='puppet'&&target.hp>0&&target.side!==actor?.side&&visibleTo(actor,target));
 export function applyIllusionPackage(target,actor,action,margin=0){
  let result=target;
  const group=`${actor.id}:${action.id}`;
@@ -26,3 +26,4 @@ export function releaseIllusionGroup(target){
  const ids=group?releasableIllusions(target).filter(id=>target.conditions[id].illusionGroup===group):[first];
  return {target:ids.reduce((a,id)=>removeCondition(a,id,true),target),ids};
 }
+

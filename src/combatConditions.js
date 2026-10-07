@@ -39,6 +39,7 @@ const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
+ if(actor?.kind==='puppet'&&(source==='illusion'||['poison','burn','bleed','sleep','regeneration'].includes(id)))return actor;
  if(!CONDITIONS[id])return actor;
  if(id==='barrier'&&hasCondition(actor,id)){
   const old=actor.conditions.barrier;options={...options,integrity:Math.max(Number(old.integrity||0),Number(options.integrity||0)),turns:Math.max(old.remaining,Number(options.turns||2))};
@@ -81,6 +82,7 @@ export function cureCondition(actor,id){return canCure(actor,id)?removeCondition
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target)return false;
+ if(target.kind==='puppet'&&!action.effect?.startsWith('puppet-')&&!action.effect?.startsWith('toxin-'))return false;
  if(action.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,action);
  if(action.effect==='chakra-tether')return !!tetherPlan(null,actor,target,action);
  if(action.effect==='medical-extraction')return !!medicalExtractionPlan(actor,target);
@@ -169,12 +171,12 @@ export function directHitConditions(target,action,damage){
 }
 export function initializeGauge(state){
  if(state.gauge)return state;
- const readyAt=Object.fromEntries(state.combatants.filter(a=>a.hp>0).map(a=>[a.id,100/meterSpeed(a)]));
+ const readyAt=Object.fromEntries(state.combatants.filter(a=>a.hp>0&&!a.noIndependentTurn).map(a=>[a.id,100/meterSpeed(a)]));
  return orderGauge({...state,gauge:{clock:0,readyAt}});
 }
 export function orderGauge(state){
  const ready=state.gauge.readyAt;
- const order=state.combatants.filter(a=>a.hp>0).map(a=>a.id).sort((a,b)=>(ready[a]??Infinity)-(ready[b]??Infinity)||a.localeCompare(b));
+ const order=state.combatants.filter(a=>a.hp>0&&!a.noIndependentTurn).map(a=>a.id).sort((a,b)=>(ready[a]??Infinity)-(ready[b]??Infinity)||a.localeCompare(b));
  return {...state,order,turnIndex:0};
 }
 function clearFormationRecovery(actor){
@@ -189,7 +191,7 @@ export function advanceGauge(before,after,actorId){
  }
  const turns={...before.gauge.turns,[actorId]:Number(before.gauge.turns?.[actorId]||0)+1};
  const combatants=after.combatants.map(a=>{let next=a.id===actorId?clearFormationRecovery(a):a;return next.hp>0&&next.emergencyStabilizationUsed?{...next,emergencyStabilizationUsed:false,emergencyStabilizationUntil:null}:next;});
- return orderGauge({...after,combatants,gauge:{clock,readyAt,turns},round:1+Math.min(...combatants.filter(a=>a.hp>0).map(a=>turns[a.id]||0))});
+ return orderGauge({...after,combatants,gauge:{clock,readyAt,turns},round:1+Math.min(...combatants.filter(a=>a.hp>0&&!a.noIndependentTurn).map(a=>turns[a.id]||0))});
 }
 
 export function releaseChance(actor,target){const id=releasableIllusions(target)[0],strength=Number(target?.conditions?.[id]?.strength||60);return Math.round(Math.max(35,Math.min(90,65+(Number(actor?.stats?.Control||50)+illusionStat(target,'Resolve')*.25-strength)*.25)));}

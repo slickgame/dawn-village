@@ -33,6 +33,7 @@ function resourceFromActor(actor) {
     hpRatio: clamp(Number(actor.hp || 0) / Math.max(1, Number(actor.maxHp || 1)), 0, 1),
     chakra: Math.max(0, Number(actor.chakra || 0)), maxChakra: Math.max(1, Number(actor.maxChakra || 1)),
     chakraRatio: clamp(Number(actor.chakra || 0) / Math.max(1, Number(actor.maxChakra || 1)), 0, 1),
+    ...(actor.puppetState?{puppetState:{itemId:actor.puppetState.itemId,integrity:actor.puppetState.integrity,maxIntegrity:50,broken:actor.puppetState.broken}}:{}),
     supplies: copySupplies(actor.supplies)
   };
 }
@@ -79,6 +80,7 @@ export function applyMissionResourcesToBattle(run, battleInput) {
       hp: clamp(Math.round(actor.maxHp * Number(saved.hpRatio ?? 1)), 0, actor.maxHp),
       chakra: clamp(Math.round(actor.maxChakra * Number(saved.chakraRatio ?? 1)), 0, actor.maxChakra),
       supplies: Object.keys(saved.supplies || {}).length ? copySupplies(saved.supplies) : actor.supplies,
+      ...(saved.puppetState?{puppetState:{...saved.puppetState,deployed:false,controlLost:false}}:{}),
       reservedChakra: 0
     };
   });
@@ -95,7 +97,7 @@ export function updateMissionResourcesFromCombatReport(runInput, report) {
   if (!mission?.resources || !ending || mission.resources.lastCombatReportId === report.id) return runInput;
   const allies = { ...mission.resources.allies };
   for (const actor of ending.allies || []) {
-    if (actor.kind !== 'summon') allies[actor.id] = resourceFromActor(actor);
+    if (!['summon','puppet'].includes(actor.kind)) allies[actor.id] = resourceFromActor(actor);
   }
   const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
   const resources = {
@@ -335,3 +337,4 @@ export function acknowledgeMissionReport(runInput) {
 
 
 export function finalizeMission(...args){const result=finalizeMissionBase(...args);if(!result.ok)return result;const run=settleMissionRewards(result.run);return {...result,run,...(result.report?{report:run.lastMissionReport}:{})};}
+

@@ -1,3 +1,4 @@
+import {newPuppet,puppetActor} from './puppetry.js';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {getJoninReference} from './joninAssets.js';
@@ -14,7 +15,7 @@ const STEPS=['Identity & Attributes','Disciplines & Specialty','Chakra Nature','
 const DRAFT_KEY='dawn-village-creator-v1';
 const EXPLANATIONS={Vitality:'Builds your maximum health and physical staying power.',Strength:'Supports physical damage and force.',Agility:'Supports initiative, evasion and physical precision.',Chakra:'Builds your maximum chakra reserve.',Control:'Supports precise chakra use and technique execution.',Perception:'Supports awareness and reading an opponent.',Resolve:'Supports mental resilience and resisting illusions.'};
 const NATURES={Fire:['火','Pressure and burning attacks.'],Water:['水','Flowing defense and adaptable attacks.'],Wind:['風','Cutting attacks and battlefield movement.'],Earth:['土','Steady defense and solid attacks.'],Lightning:['雷','Fast strikes and disruptive attacks.']};
-const SPECIALTY_NOTES={
+const SPECIALTY_NOTES={Puppetry:'Puppetry70. Includes one Field Training Puppet (50 Integrity), Deployment and Strike. No free ammunition or repair kits. Commands replace your action; upkeep2 Chakra per owner turn.',
  'Ninja Tools':'Choose one or two Priority Weapons. Other weapon families remain broadly familiar. The first close weapon and first thrown weapon are equipped; an additional weapon starts in the armory.',
  Summoning:'Choose one free contract, then purchase named calls. D/C creatures are playable; higher-rank kits and restricted summons remain visible below. No creature is automatically deployed.',
  'Medical Arts':'Starting Medical Arts proficiency is 70/100, with room for campaign growth. Healing Palm and Emergency Stabilization are included at no TP cost. Choose paid techniques across Healing, Combat Medicine and Toxins; these are browsing filters, not permanent subclasses.',
@@ -43,6 +44,7 @@ function TechniqueDetails({technique:t,jonin,onClose}){
   if(t.summonId||t.unavailableReason)return {preview:null,cast:{handSigns:handSignCountForAction(t),delaySteps:null}};
   const j={...jonin,knownTechniques:[...new Set([...includedIds(jonin),...jonin.selectedTechniqueIds,t.id])].map(id=>techniqueById(id)?.label).filter(Boolean),equipmentLoadout:startingLoadout(jonin)};
   const battle=createCombat(ensureIntegratedRun({jonin:j,squad:[]}));const actor=battle.combatants.find(c=>c.kind==='jonin');
+  if(t.category==='Puppetry'){actor.puppetState={...newPuppet(),deployed:true};actor.puppetryProficiency=70;if(t.id!=='puppet-deployment'){battle.combatants.push(puppetActor(actor));battle.inventory={...battle.inventory,'packed-senbon':3,'puppet-repair-kit':1};}}
   const target=t.targetType==='enemy'?battle.combatants.find(c=>c.side==='enemy'):actor;
   actor.hp=Math.max(1,actor.hp-80);
   return {preview:getActionPreview(battle,actor.id,t.id,target.id),cast:castProfileForAction(actor,actor.actions.find(a=>a.id===t.id)||t)};
@@ -50,7 +52,7 @@ function TechniqueDetails({technique:t,jonin,onClose}){
  const {preview:p,cast}=simulation;
  const condition=t.debuff?CONDITIONS[statusId(t.debuff.label)]:t.buff?CONDITIONS[t.buff.id]:null;
  const reason=techniqueReason(jonin,t);
- const scaling={taijutsu:'Taijutsu • Strength',ninjutsu:'Ninjutsu • Chakra / Control',genjutsu:'Genjutsu • Control',weapon:'Weapon familiarity • Agility',medical:'Medical Arts'}[t.formula]||t.formula;
+ const scaling=t.category==='Puppetry'?'Owner Control + Puppetry; puppet origin':{taijutsu:'Taijutsu • Strength',ninjutsu:'Ninjutsu • Chakra / Control',genjutsu:'Genjutsu • Control',weapon:'Weapon familiarity • Agility',medical:'Medical Arts'}[t.formula]||t.formula;
  return <Dialog title={t.label} onClose={onClose}>
   <p className="jc-eyebrow">{t.rank||'E'} Rank · {t.category}{t.element?' · '+t.element:''}</p><p>{t.description}</p>{t.runtimeNote&&<p className="jc-muted">{t.runtimeNote}</p>}
   <dl className="jc-detail-grid"><div><dt>Hand signs</dt><dd>{cast.handSigns} <small>· {cast.delaySteps?`${cast.delaySteps} casting beat${cast.delaySteps===1?'':'s'}`:cast.handSigns?'cast time follows hand-sign speed':'immediate'}</small></dd></div><div><dt>Chakra cost</dt><dd>{p?.action?.cost??t.cost}{p?.action?.cost!=null&&p.action.cost!==t.cost&&<small> · {t.cost} base</small>}</dd></div><div><dt>Damage</dt><dd>{p?.maxDamage?`${p.minDamage}–${p.maxDamage}`:'None'}</dd></div><div><dt>Target</dt><dd>{t.targetLabel||t.targetType}{t.area?` · up to ${t.maxTargets}`:''}</dd></div><div><dt>Scaling</dt><dd>{t.medicalScaling&&['heal','medical-regenerate','medical-party-heal'].includes(t.effect)?'Control + Medical Arts · self ×80%':t.basePower>0?scaling:'No damage scaling'}</dd></div><div><dt>Cooldown</dt><dd>{t.cooldownLabel&&!/^\d+$/.test(t.cooldownLabel)?t.cooldownLabel:t.cooldown?`${t.cooldown} turns`:'None'}</dd></div></dl>
@@ -97,3 +99,4 @@ export default function JoninCreator({onComplete,onBack}){
   {confirm&&<Dialog title="Begin your assignment?" onClose={()=>setConfirm(false)}><p>{jonin.name.trim()} will lead a newly assigned squad. Your attributes, training, affinity and starting techniques will be saved.</p>{tp>0&&<p>{tp} unspent Technique Points will expire.</p>}<p>This begins a new campaign and replaces the current campaign save.</p><div className="jc-inline"><button onClick={()=>setConfirm(false)}>Keep reviewing</button><button className="jc-primary" onClick={finish}>Begin Assignment</button></div></Dialog>}
  </main>;
 }
+

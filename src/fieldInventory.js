@@ -16,6 +16,8 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+  'packed-senbon':{id:'packed-senbon',label:'Senbon (puppet chamber)',category:'Material',targetType:'self',effect:'material',description:'One paid packed needle. Needle Chamber consumes three. One slot per needle; no free ammunition.'},
+  'puppet-repair-kit':{id:'puppet-repair-kit',label:'Puppet Repair Kit',category:'Material',targetType:'self',effect:'material',description:'Field Rigging restores20 intact Integrity; village servicing restores50 including broken chassis. One kit per use.'},
   'basic-toxin-dose':{id:'basic-toxin-dose',label:'Basic Toxin Dose',category:'Material',targetType:'self',effect:'material',description:'Medical coating material. One packed dose per preparation; no free refills.'},
   'refined-toxin-dose':{id:'refined-toxin-dose',label:'Refined Toxin Dose',category:'Material',targetType:'self',effect:'material',description:'Advanced Medical coating material. One packed dose per preparation.'},
   'antidote':{id:'antidote',label:'Antidote',category:'Material',targetType:'self',effect:'material',description:'Broad Antitoxin Treatment consumes one packed antidote per selected ally.'},
@@ -135,5 +137,6 @@ export function itemRows(inventory = {}) {
     quantity: Math.max(0, inventory?.[item.id] || 0)
   }));
 }
+
 
 

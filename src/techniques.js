@@ -1,3 +1,4 @@
+import {PUPPET_ACTIONS} from './puppetry.js';
 import {CHAKRA_THREAD} from './chakraThread.js';
 import {FIRE_ACTIONS} from './fireTechniques.js';
 import {DEFLECTION_CURRENT} from './windDefense.js';
@@ -449,7 +450,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
   });
 }
 
-Object.assign(TECHNIQUE_LIBRARY, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
+Object.assign(TECHNIQUE_LIBRARY, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {
@@ -504,6 +505,7 @@ export function buildJoninCombatProfile(jonin) {
     : ['Straight Punch', ...primary, ...secondary, ...nature,...(['Medical','Medical Arts'].includes(jonin?.specialty)?['Healing Palm']:[]), 'Substitution'];
   const learned = [
     ...known,
+    ...(known.includes('Puppet Deployment')?['Recall Puppet']:[]),
     ...gear.basicActions.map(item => item.label),
     'Guard',
     'Wait'

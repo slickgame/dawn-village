@@ -1,5 +1,6 @@
+import {activePuppet,puppetReason,normalizePuppets,puppetTurnStart} from './puppetry.js';
 import {tetherPlan,threadPlan} from './chakraThread.js';
-import {gustStepPlan,gustStepBand} from './windMovement.js';
+import {gustStepPlan,gustStepBand,moveThroughWindPath} from './windMovement.js';
 import {wallAction,wallBand,wallReason} from './bandWalls.js';
 import {chosenToxinCarrier,toxinMaterialCost,coatingAttempt} from './toxinState.js';
 import {medicalTurnStart} from './medicalTurnStart.js';
@@ -41,7 +42,7 @@ function clamp(value, min = 0, max = 9999) {
 }
 
 function living(combatants, side) {
-  return (combatants || []).filter(actor => actor.side === side && actor.hp > 0);
+  return (combatants || []).filter(actor => actor.side === side && actor.hp > 0 && !actor.noIndependentTurn);
 }
 
 function winnerFor(combatants) {
@@ -54,9 +55,10 @@ const rebuildOrder = rebuildTimelineOrder;
 
 function normalizeTimeline(inputState) {
   if (!inputState) return inputState;
-  let state = { ...inputState };
+  let state = normalizePuppets({ ...inputState });
+  state={...state,combatants:state.combatants.map(a=>a.actions?.some(t=>t.effect==='toxin-coat'&&t.targetType==='self')?{...a,actions:a.actions.map(t=>t.effect==='toxin-coat'?{...t,targetType:'ally'}:t)}:a)};
   const winner = winnerFor(state.combatants);
-  if (winner) return { ...state, winner, combatants:state.combatants.map(a=>({...a,cloneDecoy:null,substitutionPrepared:null})) };
+  if (winner) return normalizePuppets({ ...state, winner, combatants:state.combatants.map(a=>({...a,cloneDecoy:null,substitutionPrepared:null})) });
 
   let safety = 0;
   while (safety++ < 40) {
@@ -139,7 +141,7 @@ function decorateActionRow(actor, row) {
 
 export function getAvailableActions(actor,state=null) {
   return base.getAvailableActions(actor,state).map(row => {
-    const decorated=decorateActionRow(actor,row),formationReason=formationActionAvailabilityReason(actor,decorated);
+    const decorated=decorateActionRow(actor,row),formationReason=formationActionAvailabilityReason(decorated.puppetCommand?activePuppet(state,actor)||actor:actor,decorated);
     return formationReason&&!decorated.disabled?{...decorated,disabled:true,disabledReason:formationReason}:decorated;
   });
 }
@@ -173,7 +175,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const actor = state?.combatants?.find(candidate => candidate.id === actorId);
   const actionRow=actor?getAvailableActions(actor,state).find(candidate=>candidate.id===actionId):null;
   const target=state?.combatants?.find(candidate=>candidate.id===targetId);
-  const formation=actionRow&&target?formationPlanForAction(state,actor,actionRow,target):null;
+  const formation=actionRow&&target?formationPlanForAction(state,actionRow.puppetCommand?activePuppet(state,actor)||actor:actor,actionRow,target):null;
   if(formation&&!formation.legal)return null;
   const preview = base.getActionPreview(state, actorId, actionId, targetId);
   if (!preview) return null;
@@ -471,6 +473,7 @@ function executePendingCast(inputState, actorId) {
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed interaction is no longer legal.`].slice(-18)};
+  if(puppetReason(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${action.label} ends: ${puppetReason(state,actor,action)}`].slice(-18)};
   if(action.effect==='gust-step'&&!gustStepPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s Gust Step has no legal destination.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
@@ -589,6 +592,7 @@ function resolveEnemyTurn(state, actor) {
 }
 
 function processMedicalStart(state,actor){
+ state=puppetTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
  const start=medicalTurnStart(actor);if(start.actor===actor)return state;
  return {...replaceActor(state,start.actor),log:[...(state.log||[]),...start.logs].slice(-18)};
 }
@@ -657,6 +661,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
+  if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
   if(selected.effect==='chakra-tether'&&!tetherPlan(state,actor,state.combatants.find(a=>a.id===targetId),selected)||selected.effect==='chakra-thread'&&!threadPlan(state,actor,selected))return inputState;
   if(selected.effect==='medical-extraction'&&!medicalExtractionPlan(actor,state.combatants.find(a=>a.id===targetId),state))return inputState;
@@ -679,7 +684,7 @@ export function playerAct(inputState, actionId, targetId) {
   let actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
   if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}
-  if(actualAction.effect==='toxin-coat')actualAction={...actualAction,committedCarrier:chosenToxinCarrier(rolledActor)};
+  if(actualAction.effect==='toxin-coat')actualAction={...actualAction,committedCarrier:chosenToxinCarrier(state.combatants.find(a=>a.id===targetId)||rolledActor)};
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<toxinMaterialCost(actualAction))return inputState;
   if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['medical-stabilize','medical-extraction','chakra-tether'].includes(actualAction.effect))))return inputState;
@@ -687,6 +692,8 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
 
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
+  if(puppetReason(state,rolledActor,actualAction))return inputState;
+  if(actualAction.puppetCommand)actualAction={...actualAction,committedPuppetId:activePuppet(state,rolledActor)?.id,...(actualAction.effect==='puppet-step'?{committedPuppetBand:rolledActor.puppetBandChoice}:{})};
   actualAction=wallAction(actualAction,state);
   if(wallReason(state,rolledActor,actualAction))return inputState;
   if(actualAction.effect==='gust-step'){actualAction={...actualAction,committedGustBand:gustStepBand(rolledActor)};if(!gustStepPlan(state,rolledActor,actualAction))return inputState;}
@@ -697,16 +704,18 @@ export function playerAct(inputState, actionId, targetId) {
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);
-  const formation=actualAction.targetType==='enemy'?formationPlanForAction(state,rolledActor,actualAction,formationTarget):null;
+  const formation=actualAction.targetType==='enemy'?formationPlanForAction(state,actualAction.puppetCommand?activePuppet(state,rolledActor)||rolledActor:rolledActor,actualAction,formationTarget):null;
   if(formation&&!formation.legal)return inputState;
   if(formation?.bandsMoved){
-    state=applyFormationPlan(state,rolledActor.id,formation);
+    if(actualAction.puppetCommand){const beforeMove=state,puppet={...activePuppet(state,rolledActor)},logs=[];const crossed=moveThroughWindPath(state,puppet,formation.destinationBand,logs);state={...state,combatants:state.combatants.map(a=>a.id===puppet.id?puppet:a.id===rolledActor.id?{...a,pendingFormationRecovery:Number(a.pendingFormationRecovery||0)+formation.recoveryAdded*crossed/formation.bandsMoved}:a),log:[...state.log,...logs].slice(-18)};if(puppet.hp<=0)return advanceEnemies(finishTimelineStep(beforeMove,normalizePuppets(state)));}else state=applyFormationPlan(state,rolledActor.id,formation);
     rolledActor=state.combatants.find(a=>a.id===rolledActor.id)||rolledActor;
   }
   if(elementalTargetReason(state.combatants.find(a=>a.id===actualTargetId),actualAction))return inputState;
 
+  if(actualAction.puppetAmmo){rolledActor={...rolledActor,supplies:{...rolledActor.supplies,Senbon:rolledActor.supplies.Senbon-actualAction.puppetAmmo}};state=replaceActor(state,rolledActor);actualAction={...actualAction,puppetAmmoPaid:true};}
+  if(actualAction.puppetCommand&&actualAction.targetType==='enemy')actualAction={...actualAction,committedPuppetOrigin:activePuppet(state,rolledActor)?.formationBand||'Front'};
   const coating=coatingAttempt(rolledActor,actualAction);
-  if(coating){actualAction={...actualAction,toxinAttemptCommitted:true,toxinDelivery:{...coating}};rolledActor={...rolledActor,toxinCoating:null};state=replaceActor(state,rolledActor);}
+  if(coating){actualAction={...actualAction,toxinAttemptCommitted:true,toxinDelivery:{...coating}};rolledActor={...rolledActor,toxinCoating:null};state=replaceActor(state,rolledActor);if(actualAction.puppetCommand){state={...state,combatants:state.combatants.map(a=>a.kind==='puppet'&&a.ownerId===rolledActor.id?{...a,moduleCoatings:Object.fromEntries(Object.entries(a.moduleCoatings||{}).filter(([k])=>k!==coating.carrier))}:a)};rolledActor={...rolledActor,puppetState:{...rolledActor.puppetState,modulePayload:Object.fromEntries(Object.entries(rolledActor.puppetState.modulePayload||{}).filter(([k])=>k!==coating.carrier))}};state=replaceActor(state,rolledActor);}}
   state={...state,combatants:breakQuietPreparations(state.combatants,rolledActor,actualAction)};
   let after;
   if (cast.delaySteps > 0) {

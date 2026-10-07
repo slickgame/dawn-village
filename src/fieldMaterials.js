@@ -3,6 +3,8 @@ import {herbLearningLead} from './naoHerbLearning.js';
 import {getJoninKnownTechniqueLabels,grantJoninTechniqueProgress,grantStudentTechniqueProgress} from './techniqueLearning.js';
 
 export const FIELD_MATERIALS = [
+ {id:'puppet-repair-kit',label:'Puppet Repair Kit',technique:'Puppet Deployment',price:20},
+ {id:'packed-senbon',label:'Senbon (puppet chamber)',technique:'Needle Chamber',price:2},
  {id:'basic-toxin-dose',label:'Basic Toxin Dose',technique:'Venom Coating',price:15},
  {id:'refined-toxin-dose',label:'Refined Toxin Dose',technique:'Debilitating Coating',price:30},
  {id:'antidote',label:'Antidote',technique:'Broad Antitoxin Treatment',price:20},
@@ -42,3 +44,17 @@ export function studyBitterleafFlick(run,id){
  return next;
 }
 
+
+// Working service price is paid through kit purchase; repair consumes one owned kit.
+export function puppetServiceReason(run){
+ if(run.missions?.activeMission)return 'Finish your assignment before servicing the puppet.';
+ if(!run.jonin?.puppetEquipment)return 'No owned puppet.';
+ if(run.jonin.puppetEquipment.integrity>=50)return 'Puppet Integrity is full.';
+ if(Number(createCombatItemInventory(run)['puppet-repair-kit']||0)<1)return 'Requires one Puppet Repair Kit from village stock.';
+ return null;
+}
+export function servicePuppet(run){
+ if(puppetServiceReason(run))return run;
+ const items=createCombatItemInventory(run);
+ return {...run,jonin:{...run.jonin,puppetEquipment:{...run.jonin.puppetEquipment,integrity:50,maxIntegrity:50,broken:false}},fieldInventory:{...run.fieldInventory,items:{...items,'puppet-repair-kit':items['puppet-repair-kit']-1}}};
+}
