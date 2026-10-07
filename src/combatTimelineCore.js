@@ -1,3 +1,4 @@
+import {relayTargetValid} from './sensoryRelay.js';
 import {resolveSensoryEvents,sensoryTargetValid} from './sensory.js';
 import {puppetBindEscape} from './puppetEffects.js';
 import {activePuppet,puppetReason,normalizePuppets,puppetTurnStart} from './puppetry.js';
@@ -696,6 +697,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
 
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
+  if(actualAction.effect?.startsWith('relay-')&&!relayTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect?.startsWith('sensory-')&&actualAction.targetType==='enemy'&&!sensoryTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(puppetReason(state,rolledActor,actualAction))return inputState;
   if(actualAction.puppetCommand)actualAction={...actualAction,committedPuppetId:activePuppet(state,rolledActor)?.id,...(actualAction.effect==='puppet-step'?{committedPuppetBand:rolledActor.puppetBandChoice}:{})};

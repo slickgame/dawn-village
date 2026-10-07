@@ -1,3 +1,4 @@
+import {relayTargetValid,relayAccuracy,commitRelayAttempt,commitRelayCallout,applyRelayAction} from './sensoryRelay.js';
 import {applySensoryAction,sensoryTargetValid,sensoryVisibleTo} from './sensory.js';
 import {puppetSource,shelterDamage,applyPuppetBind,puppetBindChance,cleanPuppetEffects} from './puppetEffects.js';
 import {activePuppet,puppetActor,puppetReason,puppetStepPlan,puppetAttackValue,puppetPhysicalReduction,puppetScore,normalizePuppets} from './puppetry.js';
@@ -290,10 +291,13 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'weapon') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
+  const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
+  const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus);
+  const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty);
   const screen=screenPenalty(target,action);
-  if(action.puppetCommand)return Math.round(clamp(chance+attackAccuracyBonus(actor,target,action)-(target.training?.evasion||0)-Math.max(screen,accuracyPenalty(actor,target,action)),5,95));
-  if(screen)return Math.round(clamp(chance+attackAccuracyBonus(actor,target,action)-(target.training?.evasion||0)-Math.max(screen,accuracyPenalty(actor,target,action)),60,99));
-  return Math.round(clamp(chance + attackAccuracyBonus(actor,target,action) - (target.training?.evasion || 0), 60, 99)) - accuracyPenalty(actor,target,action);
+  if(action.puppetCommand)return Math.round(clamp(chance+bonus-(target.training?.evasion||0)-Math.max(screen,penalty),5,95));
+  if(screen)return Math.round(clamp(chance+bonus-(target.training?.evasion||0)-Math.max(screen,penalty),60,99));
+  return Math.round(clamp(chance + bonus - (target.training?.evasion || 0), 60, 99)) - penalty;
 }
 
 function debuffChance(actor, target, action) {
@@ -428,6 +432,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect?.startsWith('relay-'))return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('sensory-'))return sourceAction.targetType==='self'||sensoryTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('puppet-')&&puppetReason(state,actor,sourceAction))return null;
   if(sourceAction?.effect?.startsWith('puppet-')&&sourceAction.targetType==='self')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
@@ -549,7 +554,8 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   }
 
   if(target.id!==intendedTarget.id)effectLabel+=` Protection or disguise redirects this attack to ${target.name}.`;
-  return { actor, target, item, quantity, amount, hitChance: (item.accuracy ?? 100)-(item.effect==='damage'?accuracyPenalty(actor,target,item):0), effectLabel };
+  const relay=relayAccuracy(actor,target,item);
+  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+relay.bonus)-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty):0), effectLabel };
 }
 
 function firstUsable(actor, predicate = () => true) {
@@ -659,6 +665,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
+  if(action.effect?.startsWith('relay-')&&!relayTargetValid(actor,target))return state;
   if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return state;
   if(action.targetType==='enemy'&&!action.area&&!sensoryVisibleTo(actor,target))return state;
   if(target?.kind==='puppet'&&action.category==='Genjutsu')return state;
@@ -692,7 +699,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects;
-  if(action.effect?.startsWith('sensory-')){applySensoryAction({combatants:nextCombatants},nextActor,action,nextTarget,logs);
+  if(action.effect?.startsWith('relay-')){applyRelayAction(nextActor,nextTarget,action,logs);
+  } else if(action.effect?.startsWith('sensory-')){applySensoryAction({combatants:nextCombatants},nextActor,action,nextTarget,logs);
   } else if(action.effect==='puppet-deploy'){nextActor.puppetState={...nextActor.puppetState,deployed:true,upkeepTurn:Number(nextActor.conditionTurn||0)};nextCombatants.push(puppetActor(nextActor));logs.push(`${nextActor.name} deploys Field Training Puppet; no independent action.`);
   } else if(action.effect==='puppet-recall'){const puppet=activePuppet({combatants:nextCombatants},nextActor);nextActor.puppetState={...nextActor.puppetState,integrity:puppet.hp,deployed:false,modulePayload:null};nextCombatants.splice(nextCombatants.indexOf(puppet),1);logs.push('Puppet recalled; Integrity and cooldowns retained.');
   } else if(action.effect==='puppet-shelter'){const p=activePuppet({combatants:nextCombatants},nextActor);nextTarget.puppetShelter={...puppetSource(nextActor,p),armedAt:Number(nextActor.conditionTurn||0)};logs.push(`${nextTarget.name} receives Shelter Frame until the next owner turn.`);
@@ -805,6 +813,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
     let pendingCoating=action.toxinAttemptCommitted?action.toxinDelivery:coatingAttempt(actor,action);if(pendingCoating){if(action.puppetCommand){const puppet=activePuppet({combatants:nextCombatants},nextActor);if(puppet){puppet.moduleCoatings={...puppet.moduleCoatings};delete puppet.moduleCoatings[pendingCoating.carrier];}nextActor.puppetState={...nextActor.puppetState,modulePayload:{...nextActor.puppetState.modulePayload}};delete nextActor.puppetState.modulePayload[pendingCoating.carrier];}else nextActor.toxinCoating=null;logs.push(`${pendingCoating.carrier}'s prepared coating is spent on this attack attempt.`);}
     const orderedTargets=bandIds||fanIds||[nextTarget.id],scales=action.chainTargets?chainScales(state,action,orderedTargets):{};let chainConnected=true,previousChainTarget=null;
+    action={...action,relayAttempt:commitRelayAttempt(nextActor,orderedTargets.map(id=>nextCombatants.find(a=>a.id===id)).filter(Boolean),action,{deferCallouts:true})};
     for(const targetId of orderedTargets){
     if(action.chainTargets&&!chainConnected)break;
     cleanPuppetEffects(nextCombatants);
@@ -815,6 +824,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
+    action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
     const chance = accuracyFor(attackActor, nextTarget, action);
     if(falseOpeningBonus(attackActor,nextTarget,action))Object.assign(nextTarget,removeCondition(nextTarget,'false-opening'));
     if(coordinationOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'coordination-opening'));logs.push(`${nextTarget.name}'s Coordination Opening is spent.`);}
@@ -985,7 +995,9 @@ function resolveItem(state, actorId, itemId, targetId) {
   } else if (item.effect === 'damage') {
     const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,{...item,basePower:item.amount},logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,item);if(nextTarget!==intended)logs.push(`The disguise draws the item attack onto ${nextTarget.name}.`);
-    const itemChance=(item.accuracy??100)-accuracyPenalty(nextActor,nextTarget,item);
+    const relay=relayAccuracy(nextActor,nextTarget,item);
+    commitRelayAttempt(nextActor,[nextTarget],item);
+    const itemChance=Math.min(100,(item.accuracy??100)+relay.bonus)-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty);
     consumeDisguise(nextTarget,nextActor,item);
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,item));nextActor.herbalIrritant=false;
     const diversion=divertToClone(nextTarget,item);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
