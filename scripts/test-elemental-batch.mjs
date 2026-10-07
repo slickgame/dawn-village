@@ -23,7 +23,7 @@ test('Kindling applies Burn on dry hits; Wet suppresses Burn, reduces damage, dr
  const wet=fixture();wet.combatants[2]=applyCondition(target(wet),'wet');const p=preview(wet,'kindling-touch');assert.equal(p.debuffChance,0);assert.match(p.debuffLabel,/blocked by Wet/);const wetOut=base.playerAct(wet,'kindling-touch','target');assert.ok(!hasCondition(target(wetOut),'burn'));assert.ok(!hasCondition(target(wetOut),'wet'));assert.ok(target(wetOut).hp>target(dryOut).hp);
 }));
 test('Ankle Wash applies Wet and extinguishes Burn even if Slow is resisted; Lightning consumes Wet',()=>{
- const s=fixture();s.combatants[2]=applyCondition(target(s),'burn');let calls=0;const old=Math.random;Math.random=()=>++calls===3?.999:.1;let out;try{out=base.playerAct(s,'ankle-wash','target');}finally{Math.random=old;}
+ const s=fixture();s.combatants[2]=applyCondition(target(s),'burn');let calls=0;const old=Math.random;Math.random=()=>++calls===4?.999:.1;let out;try{out=base.playerAct(s,'ankle-wash','target');}finally{Math.random=old;}
  assert.ok(hasCondition(target(out),'wet'));assert.ok(!hasCondition(target(out),'burn'));assert.ok(!hasCondition(target(out),'slow'));
  const slow=fixed(()=>base.playerAct(fixture(),'ankle-wash','target'));assert.equal(target(slow).conditions.slow.remaining,2);
  out.order=[actor(out).id,actor(out).id];out.turnIndex=0;const lightning=fixed(()=>base.playerAct(out,'static-pulse','target'));assert.ok(!hasCondition(target(lightning),'wet'));assert.ok(target(lightning).hp<target(out).hp);
@@ -62,3 +62,4 @@ test('three elemental lessons use gradual milestones, existing prior lessons and
 test('Genin Pursuing Step survives the timeline commanded-actor wrapper and retains its accuracy bonus',()=>{
  for(const learned of [false,true]){const s=fixture(),a=actor(s);a.kind='genin';a.jonin=undefined;a.sourceStudent={id:a.id,visible:{techniques:['Driving Strike']},hidden:{attributes:{},disciplineAptitudes:{Taijutsu:50}},development:{physicalRefinements:{'pursuing-step':{progress:learned?100:75,uses:learned?16:12}}}};a.disciplines.Taijutsu=50;s.combatants[2]=applyCondition(target(s),'slow');const out=fixed(()=>timeline.playerAct(s,'driving-strike','target'),.95);assert.equal(target(out).hp<1000,learned);assert.equal(actor(out).kind,'genin');}
 });
+

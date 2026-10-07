@@ -1,3 +1,21 @@
+# Dawn Village / Village in the Dawn — continue after v112
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote head and preserve full base tree/LFS assets. v112 parent:6f39d0e969cf6dc329b6b41fcc8ed57a87f6b0e4; use latest head, not parent.
+
+Read docs/critical-relay-v112.md, docs/critical-relay-source-v112.json, docs/creator-content-checklist-v112.md, then retained prior docs below. Regenerate checklist with scripts/audit-creator-content-v112.mjs.
+
+v112 implements Analyze, Opening Call and Route Callout. Analyze keeps legacy Tactics/Bingo Book behavior and gains authored source behavior only for characters who know the foundation; new Primary Sensory creators receive it free. Two new purchases cost3TP. Sensory10/21 source rows (two foundations/eight paid); core30/30, NOT full creator completion. No automatic new techniques for existing characters.
+
+Default critical5% x1.5 per eligible landed direct hit is now implemented, including independent multi-hit rolls. Opening15pp critical/15% damage and Analyze10pp critical use strongest bonus, consume on damaging attempt, expire on target clock. Item-force/DoT/healing do not gain criticals; Bleed uses precritical post-defense damage. Route discounts first ordinary voluntary-shift band, not Bind, forced/automatic movement or distortion recovery. Critical previews use existing explanation; passive foundations/Analyze are excluded from Jōnin Fight commands.
+
+NEXT: Chakra Suppression, Blindspot Entry and Concealment Veil; then remaining B/A Sensory and mission information, followed by remaining Sealing/confirmed Tools/eligible B/A Summoning and all retained extensions. Canonical defense order/single final rounding and older formulas remain explicitly OPEN: v112 integrates criticals into current defense behavior, not a full engine migration. Chakra information band thresholds and self-Route timing are working values/policies; source tactical magnitudes and critical defaults are locked.
+
+Verification:383 tests/380 pass/3 unchanged baseline failures;14 new tests pass. Three old RNG fixtures account for the new independent critical rolls without changing gameplay expectations. No JSX edits/full local production build/live campaign/final visual review claimed. Verify exact-commit Vercel after push. Preserve the prior automatic rejection of Create new assignment; never overwrite a save to test.
+
+All14TP/seven purchases/D1 C2 B3 A5/no startingS rules remain. Adult Genin18+ and old intro-age bug stay tracked. Unconfirmed six weapon families remain unconfirmed. Finish ALL source content/integrations before multiple UI concepts for approval; no redesign yet. Update GitHub and Drive package/checklist/handoff/notes each batch.
+
+## Historical release context (current summary above supersedes older next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v111
 
 PR38 must remain DRAFT and UNMERGED. No merge or force-push authorization. Repository slickgame/dawn-village; branch feature/mission-routes-v33. Read latest remote head before editing and preserve its entire base tree/LFS assets. v111 parent:ceeba59c79a9f3b413fe970538826f0f9b6c177e; never use a parent in place of latest head.

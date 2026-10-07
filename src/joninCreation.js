@@ -63,7 +63,7 @@ export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fr
 export const attributeCost = value=>Math.max(0,Math.min(value,80)-60)+Math.max(0,value-80)*2;
 export const attributeSpent = j=>ATTRIBUTES.reduce((n,k)=>n+attributeCost(Number(j.attributes?.[k]||0)),0);
 export const techniqueSpent = j=>(Array.isArray(j.selectedTechniqueIds)?j.selectedTechniqueIds:[]).reduce((n,id)=>n+(creationTechnique(id)?.tp||0),0);
-export const includedIds = j=>[...FUNDAMENTALS,...(j.specialty==='Sensory Arts'?['basic-chakra-sense']:[]),...(j.specialty==='Puppetry'?['puppet-deployment','puppet-strike']:[]),...(j.specialty==='Medical Arts'?['healing-palm','emergency-stabilization']:[])];
+export const includedIds = j=>[...FUNDAMENTALS,...(j.specialty==='Sensory Arts'?['basic-chakra-sense','analyze']:[]),...(j.specialty==='Puppetry'?['puppet-deployment','puppet-strike']:[]),...(j.specialty==='Medical Arts'?['healing-palm','emergency-stabilization']:[])];
 export const selectedWeapons = j=>j.specialty==='Ninja Tools'?(j.priorityWeapons||[]):[];
 export const startingEquipmentIds = j=>[...new Set(['standard-kunai-pouch',...selectedWeapons(j).map(w=>WEAPONS[w])].filter(Boolean))];
 export const startingEquipment = j=>startingEquipmentIds(j).map(equipmentById).filter(Boolean);

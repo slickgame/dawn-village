@@ -510,7 +510,7 @@ export function buildJoninCombatProfile(jonin) {
     ...gear.basicActions.map(item => item.label),
     'Guard',
     'Wait'
-  ].map(techniqueByLabel).filter(Boolean);
+  ].map(techniqueByLabel).filter(item=>item&&item.combatUsable!==false);
   const legacyToolScore = jonin?.specialty === 'Ninja Tools' ? 92 : 72;
   const specializedActions = applyWeaponFamiliarity(uniqueActions(learned), joninWeaponFamiliarities(jonin), legacyToolScore);
 

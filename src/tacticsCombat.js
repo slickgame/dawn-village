@@ -1,3 +1,6 @@
+import {trainedAnalyze,markOpening} from './criticalCombat.js';
+import {getActionPreview} from './combatBaseCore.js';
+import {cooldownRemaining,startCooldown} from './combatConditions.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {hasCondition,needsLockCheck,removeCondition} from './combatConditions.js';
 import { advanceEnemies, completeManualTurn, getCurrentActor, playerAct } from './combat.js';
@@ -95,7 +98,7 @@ function protectRelationshipProfile(run, actor, target) {
 export function getAvailableTacticActions(state, actor) {
   if (!state || !actor || actor.side !== 'ally') return [];
   return TACTIC_ACTIONS.map(action => {
-    let disabledReason = null;
+    let disabledReason = action.id==='analyze'&&trainedAnalyze(actor)&&cooldownRemaining(actor,'analyze')>0?`Cooldown: ${cooldownRemaining(actor,'analyze')} own turns.`:null;
     if(action.id==='wake-ally'&&!state.combatants.some(a=>a.side===actor.side&&a.id!==actor.id&&a.hp>0&&hasCondition(a,'sleep')))disabledReason='No sleeping conscious ally.';
     if (action.id === 'protect') {
       const otherLivingAlly = state.combatants.some(candidate => candidate.side === actor.side && candidate.hp > 0 && candidate.id !== actor.id);
@@ -103,6 +106,7 @@ export function getAvailableTacticActions(state, actor) {
     }
     return {
       ...action,
+      ...(action.id==='analyze'&&trainedAnalyze(actor)?{cost:0,handSigns:0,cooldown:2,description:action.description+' Also reveals HP%, chakra band, visible effects and attack hit chances; next squad damaging attack +10pp Critical Chance for2 target turns.'}:{}),
       disabled: !!disabledReason,
       disabledReason
     };
@@ -134,16 +138,18 @@ export function getTacticPreview(state, run, actorId, actionId, targetId) {
   }
 
   if (action.id === 'analyze') {
+    if(trainedAnalyze(actor)&&cooldownRemaining(actor,'analyze')>0)return null;
     const knownEntry = bingoEntryFor(run, target);
     return {
       action,
       target,
-      effectLabel: hasCondition(actor,'sensory-noise')
+      effectLabel: (hasCondition(actor,'sensory-noise')
         ? 'Sensory information is unreliable: Analyze will be inconclusive and will not record or reveal a profile. Use Release first.'
         : knownEntry
         ? 'Refresh this known Bingo Book profile and restore full field-read information for this enemy type.'
-        : 'Reveal role, affinity, combat strengths, known techniques, and equipment; save the profile to the Bingo Book.',
-      knownEntry
+        : 'Reveal role, affinity, combat strengths, known techniques, and equipment; save the profile to the Bingo Book.')+(trainedAnalyze(actor)&&!hasCondition(actor,'sensory-noise')?' Reveal HP%, chakra band, visible effects and attack hit chances; next squad damaging attack +10pp Critical Chance. Cooldown2.':''),
+      knownEntry,
+      sourceDescription:trainedAnalyze(actor)?'Exact HP%, chakra band, visible conditions, attack hit chances; next squad damaging attack +10pp Critical Chance. CD2.':null
     };
   }
 
@@ -161,6 +167,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
     return { state: playerAct(state, action.id, null), analysis: null };
   }
 
+  if(action.id==='analyze'&&trainedAnalyze(actor)&&cooldownRemaining(actor,'analyze')>0)return {state,analysis:null};
   const nextCombatants = cloneCombatants(state);
   const nextActor = nextCombatants.find(candidate => candidate.id === actor.id);
   const logs = [];
@@ -192,6 +199,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
     } else if (action.id === 'analyze') {
       if(!sensoryVisibleTo(actor,target))return {state,analysis:null};
       if (target.side === actor.side) return { state, analysis: null };
+      if(trainedAnalyze(nextActor))Object.assign(nextActor,startCooldown(nextActor,{id:'analyze',cooldown:2}));
       if(hasCondition(nextActor,'sensory-noise')){
         logs.push(`${nextActor.name}'s sensory information is unreliable. Analysis is inconclusive; no hidden profile is revealed or recorded. Release the interference and try again.`);
       }else{
@@ -202,6 +210,13 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
         day: context.day ?? run?.day ?? null,
         source: nextActor.kind === 'jonin' ? 'Jonin Field Analysis' : 'Squad Field Analysis'
       });
+      if(trainedAnalyze(nextActor)){
+       const chakraRatio=target.maxChakra?target.chakra/target.maxChakra:0;
+       const report={hpPercent:100*target.hp/target.maxHp,chakraBand:chakraRatio<=0?'Empty':chakraRatio<=.25?'Low':chakraRatio<=.75?'Moderate':'High',conditions:Object.entries(target.conditions||{}).filter(([,v])=>v.remaining>0&&!v.hidden).map(([id])=>id),hitChances:Object.fromEntries((nextActor.actions||[]).filter(a=>a.targetType==='enemy'&&a.basePower>0).map(a=>[a.label,getActionPreview(state,actor.id,a.id,target.id)?.hitChance]).filter(([,v])=>v!=null))};
+       target.analysisIntel={...target.analysisIntel,[actor.side]:report};analysis={...analysis,tacticalReport:report};
+       markOpening(nextActor,target,'analyze');
+       logs.push(`${target.name}: HP ${report.hpPercent}%; Chakra ${report.chakraBand}; visible effects ${report.conditions.join(', ')||'none'}; hit chances ${Object.entries(report.hitChances).map(([name,chance])=>`${name} ${chance}%`).join(', ')||'no eligible attack'}. Squad weakness: +10pp Critical Chance.`);
+      }
       target.bingoEntry = analysis;
       logs.push(`${nextActor.name} analyzes ${target.name}. Its combat profile is recorded in the Bingo Book.`);
       }

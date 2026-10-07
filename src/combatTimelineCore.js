@@ -697,6 +697,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
 
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
+  if(actualAction.effect==='opening-call'&&!relayTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId))||actualAction.effect==='route-callout'&&!supportTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
   if(actualAction.effect?.startsWith('relay-')&&!relayTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect?.startsWith('sensory-')&&actualAction.targetType==='enemy'&&!sensoryTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(puppetReason(state,rolledActor,actualAction))return inputState;

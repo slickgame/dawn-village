@@ -50,6 +50,11 @@ SENSORY_CATALOGUE.push(
  {...base,id:'threat-read',sourceId:'PLN-SEN-012',label:'Threat Read',rank:'D',tp:1,cost:0,handSigns:0,cooldown:1,targetType:'enemy',effect:'relay-threat',branch:'Tactical Relay',description:'Enemy next direct attack suffers -10 Accuracy, hit or miss; expires after2 target turns. Strongest penalty applies with Threat Relay.'},
  {...base,id:'threat-relay',sourceId:'PLN-SEN-021',label:'Threat Relay',rank:'C',tp:2,cost:6,handSigns:2,cooldown:2,targetType:'enemy',effect:'relay-threat',branch:'Tactical Relay',requires:'threat-read',description:'Enemy next two direct attacks against your squad suffer -10 Accuracy, hit or miss; expires after2 target turns. Refreshes two uses; does not stack with Threat Read.'}
 );
+SENSORY_CATALOGUE.push(
+ {...base,id:'analyze',sourceId:'PLN-SEN-002',label:'Analyze',rank:'D',tp:0,cost:0,handSigns:0,cooldown:2,targetType:'enemy',effect:'tactical-analyze',combatUsable:false,description:'Tactics: reveal current HP%, chakra band, visible conditions and attack hit chances; record Bingo Book profile. Next squad damaging attack +10pp Critical Chance; expires after2 target turns.'},
+ {...base,id:'route-callout',sourceId:'PLN-SEN-015',label:'Route Callout',rank:'D',tp:1,cost:0,handSigns:0,cooldown:1,targetType:'ally',effect:'route-callout',branch:'Tactical Relay',requiresAny:['analyze','basic-chakra-sense'],description:'Next voluntary Formation Shift: first band costs0 ordinary recovery, second costs10. Does not bypass Bind or move the ally. Expires at ally next completed main turn.'},
+ {...base,id:'opening-call',sourceId:'PLN-SEN-020',label:'Opening Call',rank:'C',tp:2,cost:0,handSigns:0,cooldown:2,targetType:'enemy',effect:'opening-call',branch:'Tactical Relay',requires:'analyze',description:'Next allied damaging attack +15% damage and +15pp Critical Chance. No Accuracy bonus. Consumed on hit/miss; expires after2 target turns. Refresh only.'}
+);
 export const SENSORY_ACTIONS=Object.fromEntries(SENSORY_CATALOGUE.map(a=>[a.label,a]));
 export function applySensoryAction(state,owner,action,target,logs,roll=Math.random){
  if(action.effect==='sensory-focus'){target.sensoryFocus={...target.sensoryFocus,[owner.id]:{until:Math.max(turn(target)+2,Number(target.sensoryFocus?.[owner.id]?.until||0))}};logs.push(`${owner.name} focuses on ${target.name}'s signature for two target turns.`);return;}

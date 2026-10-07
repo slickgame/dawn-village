@@ -1,3 +1,4 @@
+import {routeReady} from './criticalCombat.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {distanceRecovery} from './illusionStats.js';
 // Three-band combat formation substrate.
@@ -67,8 +68,8 @@ export function shiftFormationActor(state,actorId,destination,{free=false}={}){
  if(bands>2||Number(actor.formationShiftBandsThisTurn||0)+bands>2)return {ok:false,state,reason:'Formation shift limit reached for this turn.'};
  if(formationMovementBlocked(actor))return {ok:false,state,reason:'Formation movement is blocked.'};
  const pursuitFree=!free&&bands===1&&bandIndex(destination)===bandIndex(origin)-1&&actor.summonPassives?.includes('serpentine-pursuit')&&!actor.summonPerTurnFlags?.pursuitUsed;
- const effectiveFree=free||pursuitFree,recoveryAdded=bands*(distanceRecovery(actor)+(effectiveFree?0:FORMATION_RECOVERY_PER_BAND));
- return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded,...(pursuitFree?{summonPerTurnFlags:{...(candidate.summonPerTurnFlags||{}),pursuitUsed:true}}:{})}:candidate)}};
+ const effectiveFree=free||pursuitFree,route=!free&&routeReady(actor),recoveryAdded=bands*(distanceRecovery(actor)+(effectiveFree?0:FORMATION_RECOVERY_PER_BAND))-(route&&!effectiveFree?FORMATION_RECOVERY_PER_BAND:0);
+ return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,...(route?{routeCallout:{...candidate.routeCallout,uses:0}}:{}),formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded,...(pursuitFree?{summonPerTurnFlags:{...(candidate.summonPerTurnFlags||{}),pursuitUsed:true}}:{})}:candidate)}};
 }
 export function legalFormationTargets(state,actor,action,candidates){
  return (candidates||[]).filter(target=>formationPlanForAction(state,actor,action,target).legal);

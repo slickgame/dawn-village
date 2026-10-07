@@ -40,7 +40,7 @@ test('two/four strikes animate separately, share one payment and scale total pow
 test('Breaker checks its physical-only 10% vulnerability once after positive HP damage',()=>{
  const {s,a,t,enemies:[e]}=fixture('breaker-combination');let calls=0,old=Math.random;Math.random=()=>{calls++;return .1;};
  let out;try{out=resolveSingleAction(s,a.id,t.id,e.id);}finally{Math.random=old;}
- assert.equal(calls,5,'2 accuracy, 2 damage, 1 status');
+ assert.equal(calls,7,'2 accuracy, 2 critical, 2 damage, 1 status');
  const target=get(out,e.id);assert.equal(target.conditions['defense-down'].power,.1);assert.equal(target.conditions['defense-down'].remaining,2);
  assert.equal(defenseVulnerability(target,{formula:'ninjutsu'}),0);assert.equal(defenseVulnerability(target,{formula:'taijutsu'}),.1);
  const strong=applyCondition(e,'defense-down','physical',{turns:3});assert.equal(applyCondition(strong,'defense-down','physical',t.debuff.options),strong);
@@ -132,3 +132,4 @@ test('a cast with no remaining committed targets dissipates without hitting repl
  assert.equal(get(out,a.id).casting,null);assert.ok(get(out,a.id).chakra>paid);
  assert.ok(enemies.every(e=>get(out,e.id).hp===1000));
 }));
+
