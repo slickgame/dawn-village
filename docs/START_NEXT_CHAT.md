@@ -1,3 +1,21 @@
+# Dawn Village / Village in the Dawn — continue after v116
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 remains DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote head; preserve full base tree/LFS. v116 parent:03e04d65636f67b50fb0796095b0a0d844fff1c2; use current head, not parent.
+
+Read docs/elite-sensory-v116.md, docs/elite-sensory-source-v116.json and docs/creator-content-checklist-v116.md, then retained prior notes. Regenerate checklist with scripts/audit-creator-content-v116.mjs.
+
+v116 implements Battlefield Sense, Coordinated Opening and Wide Signature Sweep. Sensory21/21 creator rows (two foundations/nineteen paid choices); core30/30 remains separate. Neither count means full content completion. Full individual prerequisite builds cost9/12/8TP. Runtime/creator require Sensory65+. No automatic grants to existing characters.
+
+Shared Battlefield detection uses strongest observer/event and saved activation keys. Coordinated is spent on the paid attempt even if interrupted; reserved casts can still finish after reload. Exact expiry, gauge, Sweep interpretation and aura edge policies are documented as working integrations. Canonical source magnitudes remain locked.
+
+NEXT: Sealing storage/carry-capacity reconciliation and D/C prerequisite chains in meaningful batches; then remaining confirmed Ninja Tools, eligible B/A Summoning and canonical moves. Keep all23 Sealing rows. Sensory mission information/full observation/range/confidence and derived Shadow Clone Relay PLN-SEN-050 remain OPEN. So do Fire Wall/Cinder Mine, alternatives, environments/collateral, combos, Thread links/objects, ammo unification and canonical formulas/defense ordering. Finish ALL content/integrations and five-step verification before UI concepts for approval; no redesign yet.
+
+Verification:457 tests/454 pass/3 unchanged baseline failures;20 new tests pass;CombatSandbox/JoninCreator JSX compile. Four older v89/v10 failures remain separate. No full local build/fresh live campaign/final visual review claimed. Check exact-commit Vercel after push. Earlier automatic review rejected Create new assignment due to save overwrite; NEVER bypass. Adult Genin18+/intro-age bug remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS, numeric signs/scrolling, no Leadership, approved anime art/LFS and six unconfirmed weapon families. Update GitHub and Drive package/checklist/handoff/notes after each batch.
+
+## Historical context (current summary supersedes older next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v115
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 remains DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote head; preserve full base tree/LFS. v115 parent:87f14fd7baa39153c9ebc5af401937d3366a9210; use current head, not parent.

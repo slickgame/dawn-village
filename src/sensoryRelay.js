@@ -1,3 +1,4 @@
+import {coordinatedBonus,battlefieldBonus} from './eliteSensory.js';
 import {combatRelayBonus} from './advancedSensory.js';
 import {sensoryVisibleTo,consciousSensor} from './sensory.js';
 const turn=a=>Number(a?.conditionTurn||0);
@@ -8,7 +9,7 @@ export function relayAccuracy(actor,target,action){
  if(!relayAttack(action))return {bonus:0,penalty:0};
  const mark=target?.tacticalRelay?.callout?.[actor.side];
  const penalties=Object.values(actor.tacticalRelay?.threats||{}).filter(e=>(e.allOpponents||e.side===target.side)&&active(actor,e));
- return {bonus:Math.max(active(target,mark)?10:0,combatRelayBonus(actor,target,action)),penalty:penalties.length?10:0};
+ return {bonus:Math.max(active(target,mark)?10:0,combatRelayBonus(actor,target,action),coordinatedBonus(actor,action),battlefieldBonus(actor,action)),penalty:penalties.length?10:0};
 }
 // Called once per resolved attack action, before its first accuracy roll. The
 // returned snapshot serves every hit/target; marks consume even on a miss.

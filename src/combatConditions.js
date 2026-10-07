@@ -119,7 +119,7 @@ export function supportTargetValid(actor,target,action){
  return true;
 }
 export const cooldownRemaining=(a,id)=>Math.max(0,Number(a?.cooldowns?.[id]||0));
-export function startCooldown(actor,action){const key=action?.cooldownKey||action?.id;return action?.cooldown&&key?{...actor,cooldowns:{...actor.cooldowns,[key]:action.cooldown+1}}:actor;}
+export function startCooldown(actor,action){if(action?.oncePerEncounter)actor={...actor,encounterUses:{...actor.encounterUses,[action.id]:true}};const key=action?.cooldownKey||action?.id;return action?.cooldown&&key?{...actor,cooldowns:{...actor.cooldowns,[key]:action.cooldown+1}}:actor;}
 export const medicalHealing=(actor,target,action)=>poisonHealing(target,action.basePower*(action.medicalScaling?1+medicalPotency(actor)/100:1)*(action.category==='Medical' && actor.id===target.id ? .8 : 1));
 export function criticalDeteriorationPaused(actor,clock){return actor.hp===0&&Number(actor.emergencyStabilizationUntil||0)>Number(clock||0);}
 export const poisonHealing=(a,amount)=>Math.max(0,Math.floor(amount*(hasCondition(a,'poison')?.75:1)));

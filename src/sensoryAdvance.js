@@ -3,7 +3,7 @@ import {predictionReady,predictedEligible} from './advancedSensory.js';
 import {meterSpeed} from './combatConditions.js';
 const turn=a=>Number(a?.conditionTurn||0);
 export const advanceReady=(a,action)=>predictedEligible(action)&&a?.tacticalAdvance?.uses>0&&a.tacticalAdvance.until>turn(a);
-export const tacticalEvasion=(a,action)=>Math.max(predictionReady(a,action)?15:0,advanceReady(a,action)?10:0);
+export const tacticalEvasion=(a,action)=>Math.max(predictionReady(a,action)?15:0,advanceReady(a,action)?10:0,predictedEligible(action)?Number(a?.battlefieldSenseBonus||0):0);
 export function consumeAdvance(a,action){if(advanceReady(a,action))a.tacticalAdvance={...a.tacticalAdvance,uses:0};}
 export function applyTacticalAdvance(state,caster,logs){
  const activeId=state.order?.[state.turnIndex],clock=Number(state.gauge?.readyAt?.[activeId]??state.gauge?.clock??0);

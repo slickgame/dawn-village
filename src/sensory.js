@@ -15,29 +15,41 @@ export function detectionChance(a,t,bonus=0){
  const concealment=Number(t.concealmentScore??(.6*effectiveValue(t.stats?.Control)+.4*effectiveValue(t.sensoryProficiency||0)))+Math.max(Number(t.concealmentBonus||0),t.suppressionMaintenance&&t.chakraSuppressed||Number(t.concealmentVeil?.until||0)>turn(t)?20:0);
  return Math.max(5,Math.min(95,50+(sensorScore(a)+bonus+(Number(t.sensoryFocus?.[a.id]?.until||0)>turn(t)?15:0)-concealment)));
 }
-function intel(target,side,turns,reveal=false){
+export function intel(target,side,turns,reveal=false){
  const old=target.sensoryIntel?.[side]||{},until=turn(target)+turns;
  target.sensoryIntel={...target.sensoryIntel,[side]:{...old,detectedUntil:Math.max(Number(old.detectedUntil||0),until),...(reveal?{revealedUntil:Math.max(Number(old.revealedUntil||0),until)}:{})}};
 }
 export function sensoryBandRead(state,side,target){return detectedFor({side},target)&&(state?.combatants||[]).some(a=>a.side===side&&consciousSensor(a)&&hasBasicSense(a)&&sensoryRange(a,target))?(target.formationBand||'Front'):null;}
 const eventKey=t=>JSON.stringify([t.hidden===true,t.conditions?.hidden?.revision||0,live(t,'hidden'),t.chakraSuppressed===true,t.conditions?.['chakra-suppression']?.revision||0,live(t,'chakra-suppression'),t.concealmentRevision||0,Number(t.concealmentVeil?.until||0)>turn(t)]);
 // Only call on committed gameplay transitions. Preview/target hover must not roll.
+export const battlefieldActive=a=>consciousSensor(a)&&Number(a.battlefieldSense?.until||0)>turn(a);
+export function syncBattlefield(state){
+ const sources=state.combatants.filter(battlefieldActive);
+ for(const a of state.combatants){const bonus=consciousSensor(a)&&a.kind!=='puppet'&&sources.some(s=>s.side===a.side)?10:0;if(bonus||a.battlefieldSenseBonus!==undefined)a.battlefieldSenseBonus=bonus;}
+ return state;
+}
 export function resolveSensoryEvents(input,roll=Math.random){
- if(input?.winner||!input?.combatants?.some(a=>hasBasicSense(a)))return input;
- const state={...input,combatants:input.combatants.map(a=>({...a})),sensoryEvents:{...input.sensoryEvents}};
- for(const side of new Set(state.combatants.filter(a=>hasBasicSense(a)).map(a=>a.side))){
+ if(!input?.combatants||input.winner||!input.combatants.some(a=>hasBasicSense(a)||a.battlefieldSense||a.battlefieldSenseBonus))return input;
+ const state=syncBattlefield({...input,combatants:input.combatants.map(a=>({...a})),sensoryEvents:{...input.sensoryEvents}});
+ const eligible=a=>hasBasicSense(a)||battlefieldActive(a);
+ for(const side of new Set(state.combatants.filter(eligible).map(a=>a.side))){
   for(const target of state.combatants.filter(t=>t.side!==side)){
-   const key=`${side}:${target.id}`,sensors=state.combatants.filter(a=>a.side===side&&hasBasicSense(a)&&consciousSensor(a)&&sensoryRange(a,target));
+   const key=`${side}:${target.id}`,sensors=state.combatants.filter(a=>a.side===side&&eligible(a)&&consciousSensor(a)&&sensoryRange(a,target));
    if(!sensors.length){delete state.sensoryEvents[key];continue;}
-   if(!concealed(target)){target.sensoryIntel={...target.sensoryIntel,[side]:{...target.sensoryIntel?.[side],ordinaryUntil:turn(target)+1}};state.sensoryEvents[key]=eventKey(target);continue;}
-   const event=eventKey(target);if(state.sensoryEvents[key]===event)continue;
-   state.sensoryEvents[key]=event;
-   const best=sensors.map(a=>({a,bonus:Number(target.sensoryFocus?.[a.id]?.until||0)>turn(target)?15:0})).sort((a,b)=>sensorScore(b.a)+b.bonus-sensorScore(a.a)-a.bonus)[0];
-   if(roll()*100<detectionChance(best.a,target))intel(target,side,1);
+   const aura=sensors.filter(battlefieldActive).map(a=>`${a.id}:${a.battlefieldSense.revision}`).sort().join(',');
+   const event=eventKey(target)+(aura?`|battlefield:${aura}`:'');
+   if(!concealed(target)){target.sensoryIntel={...target.sensoryIntel,[side]:{...target.sensoryIntel?.[side],ordinaryUntil:turn(target)+1}};state.sensoryEvents[key]=event;continue;}
+   if(state.sensoryEvents[key]===event)continue;
+   // Loss/expiry of an aura does not constitute a new concealment event.
+   const previous=state.sensoryEvents[key];state.sensoryEvents[key]=event;
+   if(previous?.split('|battlefield:')[0]===eventKey(target)){const oldAuras=(previous.split('|battlefield:')[1]||'').split(',');if(!aura||aura.split(',').every(a=>oldAuras.includes(a)))continue;}
+   const best=sensors.map(a=>({a,bonus:battlefieldActive(a)?20:0})).sort((a,b)=>detectionChance(b.a,target,b.bonus)-detectionChance(a.a,target,a.bonus))[0];
+   if(roll()*100<detectionChance(best.a,target,best.bonus))intel(target,side,1);
   }
  }
  return state;
 }
+
 const base={category:'Sensory Arts',type:'Sensory Arts',tab:'Sensory Arts',menu:'Fight',branch:'Detection & Tracking',element:null,formula:'support',pose:'ninjutsu',tags:['Sensory','Support'],combatUsable:true,runtimeReady:true,requiredEquipment:[],basePower:0,accuracyBase:100};
 export const SENSORY_CATALOGUE=[
  {...base,id:'basic-chakra-sense',sourceId:'PLN-SEN-001',label:'Basic Chakra Sense',rank:'D',tp:0,cost:0,handSigns:0,cooldown:0,targetType:'self',effect:'sensory-passive',combatUsable:false,description:'Passive Nearby chakra sense while conscious. Unsuppressed signatures automatic; one shared concealment contest per event. Detected shares target access and current band, not secret stats.'},
@@ -68,6 +80,11 @@ SENSORY_CATALOGUE.push(
 SENSORY_CATALOGUE.push(
  {...base,id:'tactical-advance',sourceId:'PLN-SEN-033',label:'Tactical Advance',rank:'B',tp:3,cost:14,handSigns:5,cooldown:3,targetType:'self',effect:'tactical-advance',branch:'Tactical Relay',requires:'combat-relay',description:'All conscious allies:immediate +10% Turn Gauge and +10 Evasion against their next direct attack, hit or miss. Evasion expires at next completed main turn; strongest Evasion Up only. Does not change Agility.'},
  {...base,id:'hunters-lock',sourceId:'PLN-SEN-034',label:"Hunter's Lock",rank:'B',tp:3,cost:12,handSigns:5,cooldown:3,targetType:'enemy',effect:'sensory-hunter-lock',requires:'signature-pursuit',description:'Detected target:+35 tracking contest; already Revealed:automatic. Revealed for3 target turns; next2 landed allied damaging attacks +10% damage, strongest with Opening Call. Misses preserve uses. Refreshes duration/two uses.'}
+);
+SENSORY_CATALOGUE.push(
+ {...base,id:'battlefield-sense',sourceId:'PLN-SEN-040',label:'Battlefield Sense',rank:'A',tp:5,cost:18,handSigns:8,cooldown:4,targetType:'self',effect:'elite-battlefield',branch:'Tactical Relay',requires:'combat-relay',minimumSensory:65,description:'For2 caster turns, conscious allies gain +10 Accuracy/Evasion, strongest only. Activation and new concealment events check every in-range Hidden/suppressed enemy at +20 detection; squad-shared Detection, not Reveal.'},
+ {...base,id:'coordinated-opening',sourceId:'PLN-SEN-041',label:'Coordinated Opening',rank:'A',tp:5,cost:20,handSigns:6,cooldown:0,oncePerEncounter:true,targetType:'self',effect:'elite-coordinated',branch:'Tactical Relay',requires:'tactical-advance',minimumSensory:65,description:'Once per encounter:conscious allies gain +20% Gauge and next damaging attack +15 Accuracy/+15pp Critical Chance, strongest only. Consumed hit/miss; expires after2 recipient main turns. No direct damage bonus.'},
+ {...base,id:'wide-signature-sweep',sourceId:'PLN-SEN-042',label:'Wide Signature Sweep',rank:'A',tp:5,cost:18,handSigns:10,cooldown:4,targetType:'self',effect:'elite-sweep',requires:'signature-pursuit',minimumSensory:65,description:'All in-range enemies:unsuppressed signatures automatically Detected. Hidden/suppressed or already Detected enemies contest at +30 for2-turn Revealed. Already Revealed refreshes2 turns; failure preserves Detection. No secret statistics or clone identity.'}
 );
 export const SENSORY_ACTIONS=Object.fromEntries(SENSORY_CATALOGUE.map(a=>[a.label,a]));
 export function applySensoryAction(state,owner,action,target,logs,roll=Math.random){

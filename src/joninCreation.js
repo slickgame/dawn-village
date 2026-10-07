@@ -102,6 +102,7 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
   if(t.rank==='B'&&![j.primary,j.secondary].includes(discipline))return `B rank requires Primary or Secondary ${discipline}.`;
   if((startingDisciplines(j)[discipline]||0)<t.minimumDiscipline)return `Requires ${discipline} ${t.minimumDiscipline}+.`;
  }
+ if(t.minimumSensory&&(j.specialty==='Sensory Arts'?70:0)<t.minimumSensory)return `Requires Sensory Arts ${t.minimumSensory}+.`;
  if(t.minimumPuppetry&&(j.specialty==='Puppetry'?70:0)<t.minimumPuppetry)return `Requires Puppetry ${t.minimumPuppetry}+.`;
  if(t.minimumMedical&&startingMedicalScore(j)<t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+.`;
  if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;

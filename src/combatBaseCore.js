@@ -1,3 +1,5 @@
+import {applyEliteSensory,commitCoordinated} from './eliteSensory.js';
+import {syncBattlefield} from './sensory.js';
 import {tacticalEvasion,consumeAdvance,applyTacticalAdvance,applyHunterLock,consumeHunter} from './sensoryAdvance.js';
 import {markAdvanced,preparePrediction,predictionReady,basicAttackCandidate,counterActorReady,castReadReport,castReadText,predictionRecipient} from './advancedSensory.js';
 import {formationPlanForAction} from './formation.js';
@@ -394,6 +396,8 @@ function elementPreviewLabel(state, target, action) {
 
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
+  if(action.minimumSensory&&Number(actor.sensoryProficiency||0)<action.minimumSensory)return `Requires Sensory Arts ${action.minimumSensory}+.`;
+  if(action.oncePerEncounter&&actor.encounterUses?.[action.id]&&!action.reservedExecution)return 'Already used this encounter.';
   if(state&&puppetReason(state,actor,action))return puppetReason(state,actor,action);
   if(action?.effect==='gust-step'&&!['Front','Mid','Back'].some(b=>gustStepPlan(state,actor,{committedGustBand:b})))return 'No legal Gust Step destination (movement limit, Bind or boundary).';
   if(action.effect==='chakra-thread'&&state&&!threadPlan(state,actor,action))return 'No legal authored light-object interaction.';
@@ -439,6 +443,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction?.effect?.startsWith('elite-'))return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='tactical-advance')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect?.startsWith('stealth-'))return stealthTargetValid(state,actor,sourceAction,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(['advanced-relay','predicted-counter'].includes(sourceAction?.effect))return (sourceAction.effect==='advanced-relay'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction)&&predictionRecipient(target))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -661,6 +666,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(wallReason(state,actor,action)||action?.effect==='gust-step'&&!gustStepPlan(state,actor,action))return state;
   // Conditional turn retention belongs to the timeline resolver.
   if(action?.effect==='pivot')return state;
+  if(action?.effect?.startsWith('elite-')&&!canUse(actor,action))return state;
   if (!action || !canUse(actor, action)) {
     action = firstUsable(actor, candidate => candidate.targetType === 'enemy') || firstUsable(actor);
   }
@@ -710,13 +716,16 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name} commits ${supplyCost} from carried supply.`);
   }
 
+  if(action.oncePerEncounter)nextActor.encounterUses={...nextActor.encounterUses,[action.id]:true};
+  action=commitCoordinated(nextActor,action);
   const actionCost = effectiveActionCost(nextActor, action);
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  let nextThreadObjects=state.threadObjects;
-  if(action.effect==='tactical-advance'){applyTacticalAdvance({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,logs);
+  let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
+  if(action.effect?.startsWith('elite-')){const runtime={...state,combatants:nextCombatants,gauge:nextGauge};applyEliteSensory(runtime,nextActor,action,logs);nextSensoryEvents=runtime.sensoryEvents;
+  } else if(action.effect==='tactical-advance'){applyTacticalAdvance({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,logs);
   } else if(action.effect==='sensory-hunter-lock'){applyHunterLock(nextActor,nextTarget,logs);
   } else if(action.effect==='advanced-relay'){markAdvanced(nextActor,nextTarget,action.id);logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);const read=castReadReport({...state,combatants:nextCombatants},nextActor.side,nextTarget);if(read){logs.push(castReadText(read));if(nextTarget.side==='enemy')nextTarget.casting={...nextTarget.casting,publicLabel:read.name||'Unidentified technique'};}
   } else if(action.effect==='predicted-counter'){preparePrediction(nextActor,nextTarget);logs.push(`${nextTarget.name} prepares Predicted Counter:next direct attack +15 Evasion.`);
@@ -997,11 +1006,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   return normalizePuppets({
     ...state,
-    combatants: nextCombatants,
+    combatants: syncBattlefield({combatants:nextCombatants}).combatants,
     ...(nextThreadObjects?{threadObjects:nextThreadObjects}:{}),
     bandWalls:nextWalls,
     elementReads: nextElementReads,
     inventory,
+    sensoryEvents:nextSensoryEvents,
     ...(nextGauge?{gauge:nextGauge}:{}),
     log: [...state.log, ...(impulse ? [`${actor.name} acts on instinct instead of following the original command.`] : []), ...logs].slice(-18),
     lastImpulse: impulse ? actor.name : null,
@@ -1032,7 +1042,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
   const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];
 
-  item=commitStealthAction(nextActor,item);
+  item=commitCoordinated(nextActor,commitStealthAction(nextActor,item));
   nextActor.disguise=null;
   if (item.effect === 'heal') {
     const restored = Math.min(poisonHealing(nextTarget,item.amount), Math.max(0, nextTarget.maxHp - nextTarget.hp));
@@ -1098,7 +1108,7 @@ function resolveItem(state, actorId, itemId, targetId) {
 
   return {
     ...state,
-    combatants: nextCombatants,
+    combatants: syncBattlefield({combatants:nextCombatants}).combatants,
     bandWalls:nextWalls,
     inventory: nextInventory,
     log: [...state.log, ...logs].slice(-18),
