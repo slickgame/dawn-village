@@ -1,3 +1,4 @@
+import {tetherPlan,threadPlan,applyThread} from './chakraThread.js';
 import {screenPenalty,deflectionEligible,deflectionChance,deflectionStrength,resolveDeflection} from './windDefense.js';
 import {gustStepPlan,moveThroughWindPath,pullDestination,windPullChance,windMoveRead} from './windMovement.js';
 import {illusionStat,falseOpeningBonus,fearResistance} from './illusionStats.js';
@@ -185,6 +186,7 @@ export function createCombat(run) {
     elementReads: {},
     formationBlockedBoundaries:structuredClone(run?.missions?.activeMission?.formationBlockedBoundaries||[]),
     formationBoundaryHazards:structuredClone(run?.missions?.activeMission?.formationBoundaryHazards||[]),
+    ...(run?.missions?.activeMission?.threadObjects?{threadObjects:structuredClone(run.missions.activeMission.threadObjects)}:{}),
     environment:{waterSource:run?.missions?.activeMission?.environment?.waterSource===true,groundAvailable:run?.missions?.activeMission?.environment?.groundAvailable!==false},
     inventory: createCombatItemInventory(run)
   });
@@ -373,6 +375,7 @@ function elementPreviewLabel(state, target, action) {
 function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
   if(action?.effect==='gust-step'&&!['Front','Mid','Back'].some(b=>gustStepPlan(state,actor,{committedGustBand:b})))return 'No legal Gust Step destination (movement limit, Bind or boundary).';
+  if(action.effect==='chakra-thread'&&state&&!threadPlan(state,actor,action))return 'No legal authored light-object interaction.';
   if(wallReason(state,actor,action))return wallReason(state,actor,action);
   const cooldownKey=action.cooldownKey||action.id;
   if(action.effect==='pivot'&&cooldownRemaining(actor,cooldownKey)>action.cooldown)return 'Cooldown: finish this action, then two own turns.';
@@ -414,9 +417,11 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
-  if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction'].includes(sourceAction.effect))) return null;
+  if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction','chakra-tether'].includes(sourceAction.effect))) return null;
   if(!frontmostBandEligible(state,sourceAction,target))return null;
   if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction.effect==='chakra-thread'){const plan=threadPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${plan.label} · up to ${plan.precision.supportedWeight.toFixed(1)} kg / ${plan.precision.range.toFixed(1)} m`}:null;}
+  if(sourceAction.effect==='chakra-tether'){const plan=tetherPlan(state,actor,target,sourceAction);return plan?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Pull ${plan.from} → ${plan.to}; no healing or extra action; boundary hazards apply`}:null;}
   if(sourceAction.effect==='gust-step'){const plan=gustStepPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift to ${plan.to} · 0 ordinary recovery${plan.recovery?` + ${plan.recovery} distortion recovery`:''}`,interactionLabel:'Spends the main action. Movement limits, restrictions and boundary hazards apply.'}:null;}
   if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${sourceAction.wallIntegrity} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
   if(['chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${sourceAction.barrierValue} Barrier · 2 recipient turns · does not stack`}:null;
@@ -633,10 +638,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(fanIds&&!validFanTargets(state,actor,fanIds))return state;
   if(fanIds)preferredTargetId=fanIds[0];
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
+  const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return state;
   if(action.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
@@ -662,7 +668,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   nextActor.pose = action.pose;
 
   if(action.effect!=='transformation')nextActor.disguise=null;
-  if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath(state,nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
+  let nextThreadObjects=state.threadObjects;
+  if(action.effect==='chakra-thread'){const plan=threadPlan(state,nextActor,action);nextThreadObjects=applyThread(state.threadObjects,nextActor,plan);logs.push(`${nextActor.name} uses Chakra Thread: ${plan.label}.`);
+  } else if(action.effect==='chakra-tether'){const plan=tetherPlan(state,nextActor,nextTarget,action);moveThroughWindPath(state,nextTarget,plan.to,logs);logs.push(`${nextActor.name} pulls ${nextTarget.name} ${plan.from} → ${plan.to}; no healing, stabilization or extra action.`);
+  } else if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath(state,nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
   } else if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
   } else if(action.effect==='wind-deflection'){Object.assign(nextTarget,applyCondition(nextTarget,'deflection-current','wind',{turns:2,band:nextActor.formationBand||'Front',strength:deflectionStrength(nextActor)}));logs.push(`${nextActor.name} prepares Deflection Current around ${nextTarget.name}.`);
   } else if(action.effect==='wind-screen'){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'crosswind-screen','wind',{turns:2,power:15}));logs.push(`${recipient.name} gains Crosswind Screen for two target turns.`);}
@@ -892,6 +901,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   return {
     ...state,
     combatants: nextCombatants,
+    ...(nextThreadObjects?{threadObjects:nextThreadObjects}:{}),
     bandWalls:nextWalls,
     elementReads: nextElementReads,
     inventory,

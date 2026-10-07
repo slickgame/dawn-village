@@ -1,3 +1,4 @@
+import {tetherPlan,threadPlan} from './chakraThread.js';
 import {gustStepPlan,gustStepBand} from './windMovement.js';
 import {wallAction,wallBand,wallReason} from './bandWalls.js';
 import {chosenToxinCarrier,toxinMaterialCost,coatingAttempt} from './toxinState.js';
@@ -441,7 +442,7 @@ function executePendingCast(inputState, actorId) {
   const executionTargetId=survivingBandIds?survivingBandIds[0]:cast.targetId;
   const target = cast.targetType === 'self'
     ? actor
-    : state.combatants.find(candidate => candidate.id === executionTargetId && (candidate.hp > 0 || ['emergency-stabilization','field-extraction'].includes(cast.actionId)));
+    : state.combatants.find(candidate => candidate.id === executionTargetId && (candidate.hp > 0 || ['emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(cast.actionId)));
 
   if (cast.targetType !== 'self' && !target) {
     const partialRefund = Math.round((cast.reservedChakra || 0) * 0.25);
@@ -469,6 +470,7 @@ function executePendingCast(inputState, actorId) {
   if (!action) return clearCastingActor(state, actor.id);
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
+  if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed interaction is no longer legal.`].slice(-18)};
   if(action.effect==='gust-step'&&!gustStepPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s Gust Step has no legal destination.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
@@ -656,6 +658,7 @@ export function playerAct(inputState, actionId, targetId) {
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(!selected||selected.disabled)return inputState;
+  if(selected.effect==='chakra-tether'&&!tetherPlan(state,actor,state.combatants.find(a=>a.id===targetId),selected)||selected.effect==='chakra-thread'&&!threadPlan(state,actor,selected))return inputState;
   if(selected.effect==='medical-extraction'&&!medicalExtractionPlan(actor,state.combatants.find(a=>a.id===targetId),state))return inputState;
   if(elementalTargetReason(state.combatants.find(a=>a.id===targetId),selected))return inputState;
   // A conditional recovery retains this action window. Do not tick the timeline,
@@ -679,7 +682,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='toxin-coat')actualAction={...actualAction,committedCarrier:chosenToxinCarrier(rolledActor)};
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<toxinMaterialCost(actualAction))return inputState;
   if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
-  if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['medical-stabilize','medical-extraction'].includes(actualAction.effect))))return inputState;
+  if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['medical-stabilize','medical-extraction','chakra-tether'].includes(actualAction.effect))))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
 
@@ -687,6 +690,8 @@ export function playerAct(inputState, actionId, targetId) {
   actualAction=wallAction(actualAction,state);
   if(wallReason(state,rolledActor,actualAction))return inputState;
   if(actualAction.effect==='gust-step'){actualAction={...actualAction,committedGustBand:gustStepBand(rolledActor)};if(!gustStepPlan(state,rolledActor,actualAction))return inputState;}
+  if(actualAction.effect==='chakra-tether'){const plan=tetherPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction);if(!plan)return inputState;actualAction={...actualAction,committedTether:plan};}
+  if(actualAction.effect==='chakra-thread'){const plan=threadPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedThread:{objectId:plan.objectId,interactionId:plan.interactionId}};}
   if(actualAction.effect==='band-wall')actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
   if(rolledActor.chakra<effectiveRolledCost(rolledActor,actualAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
@@ -775,3 +780,4 @@ export function createCombat(run) {
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
+

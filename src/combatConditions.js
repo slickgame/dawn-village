@@ -1,3 +1,4 @@
+import {tetherPlan} from './chakraThread.js';
 import {illusionStat,falseOpeningBonus} from './illusionStats.js';
 import {poisonSuppressed,toxinRiderPower} from './toxinState.js';
 import {toxinTargetValid} from './toxinCombat.js';
@@ -81,6 +82,7 @@ export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,
 export function supportTargetValid(actor,target,action){
  if(!actor||!target)return false;
  if(action.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,action);
+ if(action.effect==='chakra-tether')return !!tetherPlan(null,actor,target,action);
  if(action.effect==='medical-extraction')return !!medicalExtractionPlan(actor,target);
  if(action.effect==='medical-stabilize')return actor.hp>0&&actor.side===target.side&&target.hp===0&&target.kind!=='summon'&&!target.emergencyStabilizationUsed&&(actor.formationBand||'Front')===(target.formationBand||'Front');
  if(target.hp<=0)return false;

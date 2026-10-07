@@ -1,3 +1,4 @@
+import {tetherPlan,threadOptions,threadPlan} from './chakraThread.js';
 import {gustStepPlan,gustStepBand} from './windMovement.js';
 import {wallBand,wallRows} from './bandWalls.js';
 import {toxinCarriers,chosenToxinCarrier} from './toxinState.js';
@@ -207,12 +208,13 @@ function supplyDisplay(actor) {
 function targetMatches(actor, target, targetType, commandId = null, state = null) {
   if (!actor || !target || !targetType) return false;
   if (state && summonTargetReason(state, actor, commandId, target)) return false;
-  const koStabilize = ['stabilizing-salve','emergency-stabilization','field-extraction'].includes(commandId) && targetType === 'ally' && target.side === actor.side;
+  const koStabilize = ['stabilizing-salve','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(commandId) && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
   if(targetType==='any')return toxinTargetValid(actor,target,techniqueById(commandId));
   if (targetType === 'enemy') {const action=techniqueById(commandId);return target.side !== actor.side&&(!isAdvancedGenjutsu(action)||genjutsuTargetEligible(actor,target))&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
+    if(commandId==='chakra-tether-rescue')return !!tetherPlan(state,actor,target);
     const action=techniqueById(commandId);if(action&&!supportTargetValid(actor,target,action))return false;
     if(commandId==='wake-ally'&&(actor.id===target.id||!hasCondition(target,'sleep')))return false;
     if (commandId === 'protect' && target.id === actor.id) return false;
@@ -790,6 +792,7 @@ export default function CombatSandbox({
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu==='Fight'&&selectedAction?.effect==='chakra-thread'&&<label>Chakra Thread interaction <select disabled={animation.busy||!!current.casting} value={JSON.stringify(threadPlan(battle,current)?{objectId:threadPlan(battle,current).objectId,interactionId:threadPlan(battle,current).interactionId}:null)} onChange={e=>{const threadChoice=JSON.parse(e.target.value);setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,threadChoice}:a)}));}}>{threadOptions(battle,current).map(o=><option key={`${o.objectId}:${o.interactionId}`} value={JSON.stringify({objectId:o.objectId,interactionId:o.interactionId})}>{o.label}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.effect==='gust-step'&&<label>Gust Step destination <select disabled={animation.busy||!!current.casting} value={gustStepBand(current)} onChange={e=>{const band=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,gustStepBandChoice:band}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b} disabled={!gustStepPlan(battle,current,{committedGustBand:b})}>{b}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.adjacentBands&&<label>{selectedAction.label} bands <select disabled={animation.busy||!!current.casting} value={bandPairChoice(current,selectedAction).join('+')} onChange={e=>{const pair=e.target.value,id=selectedAction.id;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,bandPairSelections:{...a.bandPairSelections,[id]:pair},bandTargetSelections:{...a.bandTargetSelections,[id]:[]}}:a)}));setPreviewTargetId(null);}}><option value="Front+Mid">Front + Mid</option><option value="Mid+Back">Mid + Back</option></select></label>}
               {menu==='Fight'&&selectedAction?.effect==='band-wall' &&<label>Protect friendly band <select disabled={animation.busy||!!current.casting} value={wallBand(current)} onChange={e=>{const band=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,wallBandChoice:band}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>}

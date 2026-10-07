@@ -1045,4 +1045,5 @@ for(const t of DISCIPLINE_EXPANSION){const patch={'vacuum-spear':{requires:'cutt
 for(const t of DISCIPLINE_EXPANSION)if(t.id==='crosswind-screen'){Object.assign(t,{requires:'deflection-current',effect:'wind-screen',bandTargets:true,friendlyBand:true,anyFriendlyBand:true,maxTargets:3,combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Wind Release','Defensive'];}
 // v106: Fire area chain, with real Furnace Wave prerequisite.
 for(const t of DISCIPLINE_EXPANSION)if(t.id==='flamebreak-wave'){Object.assign(t,{requires:'furnace-wave',area:true,bandTargets:true,maxTargets:3,positiveDamageRider:true,debuffSource:'chakra',debuff:{label:'Burn',baseChance:50,options:{turns:2}},combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags.push('AoE');}
+for(const t of DISCIPLINE_EXPANSION)if(t.id==='chakra-tether-rescue'){Object.assign(t,{requires:'chakra-thread',effect:'chakra-tether',formula:'support',combatUsable:true,runtimeReady:true});delete t.unavailableReason;t.tags=['Ninjutsu','Support'];}
 export const DISCIPLINE_ACTIONS = Object.fromEntries(DISCIPLINE_EXPANSION.filter(t=>t.combatUsable).map(t=>[t.label,t]));

@@ -1,0 +1,99 @@
+✔ all three illusions cause no damage, preserve Guard and create their distinct conditions (28.085311ms)
+✔ repeated successful deliveries build bounded resistance, and higher Resolve/Perception resist better (19.911408ms)
+✔ Minor Veil only penalizes its caster target, uses strongest penalty, and ends on an attempt (0.728752ms)
+✔ real attack preview loses exactly 20 accuracy against veiled caster; miss consumes veil only (5.697681ms)
+✔ Release removes the observer illusion, medical cures cannot, and casting still costs an action (2.051167ms)
+✔ Distracting Image creates an exploitable physical opening without weakening raw attributes (4.210213ms)
+✔ migration updates costs/power/targeting while preserving paid old self-target casts and resources (2.543902ms)
+✔ existing studies remain first, followed by gradual Image/Veil/Release learning (0.807017ms)
+✔ Low Feint pays an ordinary turn for low damage and one-turn physical Defense Down without imbalance (16.770708ms)
+✖ Low Feint preserves longer penalties, does not stack an opening, and Guard Recovery cures its physical effect (3.35852ms)
+✔ Low Feint respects misses, Clone, Substitution and contact reach (3.635658ms)
+✔ Covering Retreat protects another ally, spends actor turn, and expires when the recipient next becomes current (4.736788ms)
+✔ contact cover reduces physical contact hits, remains for multiple hits in its window, and excludes ranged, ninjutsu and area (2.75312ms)
+✔ Covering Retreat rejects self, enemy and unconscious allies before spending (1.550401ms)
+✔ Guard Break is light, costs no chakra, has three-turn cooldown and bypasses only ordinary Guard (2.481811ms)
+✔ Guard Break preserves Guard on misses, diversion and Substitution; respects contact reach (2.123293ms)
+✔ new physical lessons require four milestones after prior lessons; known Guard Break is retained with no new command (3.070586ms)
+✔ already-upgraded checkpoints refresh Guard Break without resetting counters, casts, resources or known actions (2.798407ms)
+✔ Kunai Feint uses one kunai for a light hit and physical Defense Down lasting one target turn (12.642466ms)
+✖ Kunai Feint spends ammunition on misses and diversion, requires equipment and stock, preserves longer debuffs (6.266528ms)
+✔ Static Touch scales the entire attack to setup damage, uses six chakra and three-turn cooldown (1.925622ms)
+✔ Static Touch respects contact, misses and diversion; Wet changes damage but not status chance (3.47433ms)
+✔ Static Touch uses shared lock protection and cannot refresh active paralysis or force consecutive skips (1.373441ms)
+✔ Swaying Floor deals zero damage, uses sight, creates a resisted illusion opening and exposure (2.572805ms)
+✔ Swaying Floor misses and failed effect rolls spend the action without damage or a guaranteed interruption (2.428623ms)
+✔ Swaying Floor can interrupt a pending cast without damage through the existing resisted check (1.980864ms)
+✔ Swaying Floor learning requires four new four-use milestones after Release; existing move identities remain (1.575968ms)
+✔ saved command metadata updates without changing resources, counters, order, conditions or paid cast snapshots (1.569709ms)
+✔ batch animation retains projectile kunai, contact Lightning and zero-damage illusion delivery (4.224134ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 27
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 186.144793
+
+✖ failing tests:
+
+test at base-v106/scripts/test-contact-cover-batch.mjs:22:1
+✖ Low Feint preserves longer penalties, does not stack an opening, and Guard Recovery cures its physical effect (3.35852ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      remaining: 2,
+  +   revision: 2,
+  +   source: 'physical',
+  +   turns: 2
+  -   revision: 1,
+  -   source: 'illusion'
+    }
+  
+      at file:///workspace/scratch/6f1005e4dc0b/base-v106/scripts/test-contact-cover-batch.mjs:23:199
+      at fixed (file:///workspace/scratch/6f1005e4dc0b/base-v106/scripts/test-contact-cover-batch.mjs:14:76)
+      at TestContext.<anonymous> (file:///workspace/scratch/6f1005e4dc0b/base-v106/scripts/test-contact-cover-batch.mjs:22:122)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { remaining: 2, source: 'physical', revision: 2, turns: 2 },
+    expected: { remaining: 2, source: 'illusion', revision: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at base-v106/scripts/test-disruption-batch.mjs:25:1
+✖ Kunai Feint spends ammunition on misses and diversion, requires equipment and stock, preserves longer debuffs (6.266528ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      remaining: 2,
+  +   revision: 2,
+  +   source: 'physical',
+  +   turns: 2
+  -   revision: 1,
+  -   source: 'illusion'
+    }
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/6f1005e4dc0b/base-v106/scripts/test-disruption-batch.mjs:28:217)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { remaining: 2, source: 'physical', revision: 2, turns: 2 },
+    expected: { remaining: 2, source: 'illusion', revision: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
