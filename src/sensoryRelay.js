@@ -1,3 +1,4 @@
+import {combatRelayBonus} from './advancedSensory.js';
 import {sensoryVisibleTo,consciousSensor} from './sensory.js';
 const turn=a=>Number(a?.conditionTurn||0);
 const active=(a,e)=>!!e&&e.uses>0&&e.until>turn(a);
@@ -7,13 +8,13 @@ export function relayAccuracy(actor,target,action){
  if(!relayAttack(action))return {bonus:0,penalty:0};
  const mark=target?.tacticalRelay?.callout?.[actor.side];
  const penalties=Object.values(actor.tacticalRelay?.threats||{}).filter(e=>(e.allOpponents||e.side===target.side)&&active(actor,e));
- return {bonus:active(target,mark)?10:0,penalty:penalties.length?10:0};
+ return {bonus:Math.max(active(target,mark)?10:0,combatRelayBonus(actor,target,action)),penalty:penalties.length?10:0};
 }
 // Called once per resolved attack action, before its first accuracy roll. The
 // returned snapshot serves every hit/target; marks consume even on a miss.
 export function commitRelayCallout(actor,target,action){
  const bonus=relayAccuracy(actor,target,action).bonus;
- if(bonus)target.tacticalRelay={...target.tacticalRelay,callout:{...target.tacticalRelay.callout,[actor.side]:{...target.tacticalRelay.callout[actor.side],uses:0}}};
+ if(active(target,target?.tacticalRelay?.callout?.[actor.side]))target.tacticalRelay={...target.tacticalRelay,callout:{...target.tacticalRelay.callout,[actor.side]:{...target.tacticalRelay.callout[actor.side],uses:0}}};
  return bonus;
 }
 export function commitRelayAttempt(actor,targets,action,{deferCallouts=false}={}){

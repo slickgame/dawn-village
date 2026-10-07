@@ -153,7 +153,7 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
     .filter(actor => actor.hp > 0 && actor.casting)
     .map(actor => ({
       actor,
-      label: actor.casting.label,
+      label: actor.casting.publicLabel||actor.casting.label,
       remaining: Math.max(0, Number(actor.casting.remainingSteps || 0))
     }));
 
@@ -168,7 +168,7 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
       type: 'actor',
       actor,
       casting: !!actor.casting,
-      label: actor.casting?.label || null
+      label: actor.casting?.publicLabel||actor.casting?.label || null
     });
 
     // Existing casts count the current action; proposed casts exclude their own preparation.
@@ -243,4 +243,5 @@ export function interruptionRefund(cast) {
   const gaugeRefundSlots = progress >= 0.66 ? 1 : progress >= 0.33 ? 2 : 3;
   return { progress, wasted, chakraRefund, gaugeRefundSlots };
 }
+
 

@@ -1,3 +1,5 @@
+import {markAdvanced,preparePrediction,predictionReady,basicAttackCandidate,counterActorReady,castReadReport,castReadText,predictionRecipient} from './advancedSensory.js';
+import {formationPlanForAction} from './formation.js';
 import {stealthTargetValid,applyStealthAction,ambushProfile,commitStealthAction,breakHidden} from './stealth.js';
 import {criticalProfile,rollCritical,openingProfile,consumeOpening,markOpening,applyRoute} from './criticalCombat.js';
 import {relayTargetValid,relayAccuracy,commitRelayAttempt,commitRelayCallout,applyRelayAction} from './sensoryRelay.js';
@@ -296,10 +298,11 @@ function accuracyFor(actor, target, action) {
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty);
+  const evasion=Number(target.training?.evasion||0)+(predictionReady(target,action)?15:0);
   const screen=screenPenalty(target,action);
-  if(action.puppetCommand)return Math.round(clamp(chance+bonus-(target.training?.evasion||0)-Math.max(screen,penalty),5,95));
-  if(screen)return Math.round(clamp(chance+bonus-(target.training?.evasion||0)-Math.max(screen,penalty),60,99));
-  return Math.round(clamp(chance + bonus - (target.training?.evasion || 0), 60, 99)) - penalty;
+  if(action.puppetCommand)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
+  if(screen)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),60,99));
+  return Math.round(clamp(chance + bonus - evasion, 60, 99)) - penalty;
 }
 
 function debuffChance(actor, target, action) {
@@ -436,6 +439,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('stealth-'))return stealthTargetValid(state,actor,sourceAction,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(['advanced-relay','predicted-counter'].includes(sourceAction?.effect))return (sourceAction.effect==='advanced-relay'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction)&&predictionRecipient(target))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('relay-'))return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('sensory-'))return sourceAction.targetType==='self'||sensoryTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('puppet-')&&puppetReason(state,actor,sourceAction))return null;
@@ -561,7 +565,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
 
   if(target.id!==intendedTarget.id)effectLabel+=` Protection or disguise redirects this attack to ${target.name}.`;
   const relay=relayAccuracy(actor,target,item);
-  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+Math.max(relay.bonus,ambushProfile(actor,target,item).accuracy))-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty):0), effectLabel };
+  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+Math.max(relay.bonus,ambushProfile(actor,target,item).accuracy))-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty)+(predictionReady(target,item)?15:0):0), effectLabel };
 }
 
 function firstUsable(actor, predicate = () => true) {
@@ -673,6 +677,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (action.targetType !== 'self' && !target) return state;
   if(action.effect==='opening-call'&&!relayTargetValid(actor,target)||action.effect==='route-callout'&&!supportTargetValid(actor,target,action))return state;
   if(action.effect?.startsWith('stealth-')&&!stealthTargetValid(state,actor,action,target))return state;
+  if(action.effect==='advanced-relay'&&!relayTargetValid(actor,target)||action.effect==='predicted-counter'&&(!supportTargetValid(actor,target,action)||!predictionRecipient(target)))return state;
   if(action.effect?.startsWith('relay-')&&!relayTargetValid(actor,target))return state;
   if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return state;
   if(action.targetType==='enemy'&&!action.area&&!sensoryVisibleTo(actor,target))return state;
@@ -708,7 +713,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects;
-  if(action.effect?.startsWith('stealth-')){applyStealthAction({...state,combatants:nextCombatants},nextActor,action,nextTarget,logs);
+  if(action.effect==='advanced-relay'){markAdvanced(nextActor,nextTarget,action.id);logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);const read=castReadReport({...state,combatants:nextCombatants},nextActor.side,nextTarget);if(read){logs.push(castReadText(read));if(nextTarget.side==='enemy')nextTarget.casting={...nextTarget.casting,publicLabel:read.name||'Unidentified technique'};}
+  } else if(action.effect==='predicted-counter'){preparePrediction(nextActor,nextTarget);logs.push(`${nextTarget.name} prepares Predicted Counter:next direct attack +15 Evasion.`);
+  } else if(action.effect?.startsWith('stealth-')){applyStealthAction({...state,combatants:nextCombatants},nextActor,action,nextTarget,logs);
   } else if(action.effect==='opening-call'){markOpening(nextActor,nextTarget,'opening');logs.push(`${nextActor.name} calls an opening on ${nextTarget.name}.`);
   } else if(action.effect==='route-callout'){applyRoute(nextActor,nextTarget);logs.push(`${nextActor.name} calls a safe route for ${nextTarget.name}.`);
   } else if(action.effect?.startsWith('relay-')){applyRelayAction(nextActor,nextTarget,action,logs);
@@ -838,7 +845,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
     action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
     const tactical=consumeOpening(nextActor,nextTarget,action);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,action).damage);
+    const prediction=predictionReady(nextTarget,action);
     const chance = accuracyFor(attackActor, nextTarget, action);
+    if(prediction)nextTarget.predictedCounter={...nextTarget.predictedCounter,uses:0};
     if(falseOpeningBonus(attackActor,nextTarget,action))Object.assign(nextTarget,removeCondition(nextTarget,'false-opening'));
     if(coordinationOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'coordination-opening'));logs.push(`${nextTarget.name}'s Coordination Opening is spent.`);}
     if(calledOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'called-opening'));logs.push(`${nextTarget.name}’s called opening is spent.`);}
@@ -848,7 +857,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if((nextActor.conditions?.['accuracy-up']?.projectileOnly||nextActor.conditions?.['accuracy-up']?.swordOnly)&&accuracyBuffApplies(nextActor,action))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
-    let positiveSequenceDamage=false;const shelterSequence={};
+    let positiveSequenceDamage=false,sequenceLanded=diversion.diverted;const shelterSequence={};
     for(let strike=0;strike<hitCount(action);strike++){
     cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
@@ -857,15 +866,16 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     } else if (!hit) {
       if(action.chainTargets)chainConnected=false;
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
-      const counter=riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
+      const counter=!prediction&&!action.noReactions&&riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
       if(counter){
         spendReaction(nextTarget,'roku-staff-riposte',2);logs.push(`${nextTarget.name} triggers Staff Riposte.`);
         const reply=resolveAction({...state,bandWalls:nextWalls,combatants:nextCombatants,log:[],order:state.order},nextTarget.id,counter.id,nextActor.id,false,counter);
         Object.assign(nextWalls,reply.bandWalls||{});for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);
       }
     } else {
+      sequenceLanded=true;
       let deflectionMultiplier=1;
-      if(deflectionEligible(nextTarget,action)){const reaction=resolveDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflection Current: ${reaction.result}.`);if(!deflectionMultiplier){if(action.chainTargets)chainConnected=false;break;}}
+      if(!action.noReactions&&deflectionEligible(nextTarget,action)){const reaction=resolveDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflection Current: ${reaction.result}.`);if(!deflectionMultiplier){if(action.chainTargets)chainConnected=false;break;}}
       const critical=rollCritical(action,tactical.criticalBonus);
       const wasWet=hasCondition(nextTarget,'wet');
       let damage = attackValue(attackActor, action) * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24);
@@ -930,6 +940,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
       if(damage>0&&action.puppetBind&&nextTarget.hp>0){const p=activePuppet({combatants:nextCombatants},nextActor);if(p&&applyPuppetBind(nextActor,p,nextTarget))logs.push(`${nextTarget.name} is Bound: movement only, one target turn.`);}
       if(damage>0&&pendingCoating){const before=nextTarget.conditions?.poison;Object.assign(nextTarget,deliverCoating(nextTarget,nextActor,pendingCoating));logs.push(nextTarget.conditions?.poison!==before?`${nextTarget.name} receives Poison ${pendingCoating.tier}.`:`${nextTarget.name} resists the coating.`);pendingCoating=null;}
+      if(damage>0)nextTarget.interruptSource={actorId:nextActor.id,side:nextActor.side,revision:Number(nextTarget.interruptSource?.revision||0)+1};
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
       const powderBlocked=action.id==='herbal-irritant'&&nextTarget.guarding;
@@ -965,6 +976,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
     if(diversion.diverted)break;
     }
+    if(prediction&&!sequenceLanded){
+      const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,log:[]},nextTarget,nextActor,logs);
+      if(reply){Object.assign(nextWalls,reply.bandWalls||{});for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}
+    }
     if(hitCount(action)>1&&positiveSequenceDamage&&nextTarget.hp>0&&action.debuff){
       const chance=debuffChance(attackActor,nextTarget,action);
       if(Math.random()*100<chance){const applied=applyCondition(nextTarget,statusId(action.debuff.label),'physical',action.debuff.options);if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${action.label} applies ${action.debuff.label} once after the sequence.`);}}
@@ -984,6 +999,15 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     lastImpulse: impulse ? actor.name : null,
     turnIndex: state.turnIndex + 1
   });
+}
+
+function resolvePredictedReply(state,defender,attacker,logs){
+ if(!counterActorReady(defender)||attacker.hp<=0)return null;
+ const basic=(defender.actions||[]).filter(a=>basicAttackCandidate(a)&&a.basePower>0&&canUse(defender,a)).filter(a=>{const p=formationPlanForAction(state,defender,a,attacker);return p.legal&&!p.bandsMoved;}).sort((a,b)=>(b.id===defender.preferredBasicAttackId)-(a.id===defender.preferredBasicAttackId)||b.basePower-a.basePower)[0];
+ if(!basic){logs.push(`${defender.name}'s Predicted Counter finds no available basic attack in range.`);return null;}
+ const counter={...basic,label:`Predicted Counter — ${basic.label}`,cost:0,cooldown:0,handSigns:0,damageScale:Number(basic.damageScale??1)*.75,counterattack:true,noReactions:true,noCombination:true,ambushCommitted:false};
+ logs.push(`${defender.name} triggers Predicted Counter.`);
+ return resolveAction(state,defender.id,counter.id,attacker.id,false,counter);
 }
 
 function resolveItem(state, actorId, itemId, targetId) {
@@ -1028,7 +1052,9 @@ function resolveItem(state, actorId, itemId, targetId) {
     const tactical=consumeOpening(nextActor,nextTarget,item);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,item).damage);
     const relay=relayAccuracy(nextActor,nextTarget,item);
     commitRelayAttempt(nextActor,[nextTarget],item);
-    const itemChance=Math.min(100,(item.accuracy??100)+Math.max(relay.bonus,ambushProfile(nextActor,nextTarget,item).accuracy))-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty);
+    const prediction=predictionReady(nextTarget,item);
+    const itemChance=Math.min(100,(item.accuracy??100)+Math.max(relay.bonus,ambushProfile(nextActor,nextTarget,item).accuracy))-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty)-(prediction?15:0);
+    if(prediction)nextTarget.predictedCounter={...nextTarget.predictedCounter,uses:0};
     consumeDisguise(nextTarget,nextActor,item);
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,item));nextActor.herbalIrritant=false;
     const diversion=divertToClone(nextTarget,item);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
@@ -1036,6 +1062,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     if(diversion.diverted){logs.push(`${item.label} strikes ${nextTarget.name}'s clone. The decoy vanishes; the item is consumed.`);
     }else if (!hit) {
       logs.push(`${item.label} misses, but the prepared item is consumed.`);
+      if(prediction){const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,log:[]},nextTarget,nextActor,logs);if(reply){Object.assign(nextWalls,reply.bandWalls||{});for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}}
     } else {
       let damage = Math.max(0,Math.round(guardDamage(nextTarget,item,absorbBandWall(nextWalls,nextTarget,{...item,basePower:item.amount},(item.amount||0)*tactical.damageMultiplier,wallClock(state),logs))));
       const escape=substituteHit(nextTarget,item,damage);Object.assign(nextTarget,escape.target);
@@ -1051,6 +1078,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
+      if(damage>0)nextTarget.interruptSource={actorId:nextActor.id,side:nextActor.side,revision:Number(nextTarget.interruptSource?.revision||0)+1};
       Object.assign(nextTarget,directHitConditions(nextTarget,{},damage));
       logs.push(`${item.label} deals ${damage} damage to ${nextTarget.name}.`);
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);

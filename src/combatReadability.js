@@ -56,7 +56,8 @@ export function castingReadout(actor, resolving = false) {
   const text = !resolving && remaining != null
     ? remaining === 0 ? 'Jutsu ready' : `${remaining} step${remaining === 1 ? '' : 's'} remaining`
     : 'Forming hand signs';
-  return { label: cast.label, text, remaining: resolving ? null : remaining };
+  return { label: cast.publicLabel||cast.label, text, remaining: resolving ? null : remaining };
 }
+
 
 

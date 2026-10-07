@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v114
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote branch head and preserve full base tree/LFS. v114 parent:0983e1918638408b039d5db6f8732e07a8a61b66; use latest head, not parent.
+
+Read docs/advanced-sensory-v114.md, docs/advanced-sensory-source-v114.json and docs/creator-content-checklist-v114.md, then retained prior docs. Regenerate with scripts/audit-creator-content-v114.mjs.
+
+v114 implements Combat Relay, Cast Read and Predicted Counter. Sensory16/21 creator rows (two foundations/fourteen paid); core30/30 remains distinct from full content completion. Continuous strongest tactical bonuses, interrupted-cast metadata and nonrecursive in-range basic counters are integrated. Reaction selection/multi-hit/expiry policies are explicitly working decisions. No automatic grants.
+
+NEXT: Tactical Advance and Hunter's Lock, then Battlefield Sense, Coordinated Opening and Wide Signature Sweep. Continue mission information, remaining Sealing/confirmed Tools/eligible B/A Summoning/canonical moves and every retained extension. Fire Wall/Cinder Mine, alternate paths, environmental effects, combos, Thread interactions and canonical defense/formula reconciliation remain OPEN. Finish ALL content/five-step verification before UI concept examples for approval; no redesign yet.
+
+Verification:419 tests/416 pass/3 unchanged baseline failures;18 new tests pass;CombatSandbox JSX compiles. Four older v89/v10 failures remain separate. No full local build/fresh live campaign/final visual review claimed. Check exact-commit Vercel after push. Earlier automatic review rejected Create new assignment due to save-overwrite risk; NEVER bypass. Adult Genin18+/intro-age bug remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS, numeric signs/scrolling, no Leadership, approved anime art/LFS and six unconfirmed weapon families. Update GitHub and Drive release package/checklist/handoff/notes after each batch.
+
+## Historical release context (current summary supersedes older next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v113
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote branch head; preserve complete base tree and remote LFS assets. v113 parent:979ba9fdf00ae04697c4acec3b1db707ff6ab1e4; use latest head, not parent.

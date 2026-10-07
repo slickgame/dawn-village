@@ -1,3 +1,4 @@
+import {castReadReport,castReadText,castReadInterruptChance,interruptibleCast,predictionRecipient} from './advancedSensory.js';
 import {stealthTargetValid,blindspotBand,commitStealthAction,suppressionTurnStart,resolveStealthEvents} from './stealth.js';
 import {relayTargetValid} from './sensoryRelay.js';
 import {resolveSensoryEvents,sensoryTargetValid} from './sensory.js';
@@ -329,9 +330,12 @@ function startCast(state, actor, action, targetId, impulse = false) {
     pose: action.pose || candidate.pose
   } : candidate);
   const logs = [];
+  const pending=nextCombatants.find(a=>a.id===actor.id),read=castReadReport({...state,combatants:nextCombatants},'ally',pending);
+  if(read&&actor.side==='enemy'){pending.casting.publicLabel=read.name||'Unidentified technique';logs.push(castReadText(read));}
+  const castLabel=pending.casting.publicLabel||action.label;
   if (impulse) logs.push(`${actor.name} acts on instinct instead of following the original command.`);
-  logs.push(`${actor.name} uses ${action.label}, beginning ${cast.handSigns} hand sign${cast.handSigns === 1 ? '' : 's'}. ${cost} Chakra is reserved.`);
-  if (action.proficiencySpikeApplied) logs.push(`${actor.name}'s chakra control wavers while forming ${action.label}; extra Chakra is tied up in the cast.`);
+  logs.push(`${actor.name} uses ${castLabel}, beginning ${cast.handSigns} hand sign${cast.handSigns === 1 ? '' : 's'}. ${cost} Chakra is reserved.`);
+  if (action.proficiencySpikeApplied) logs.push(`${actor.name}'s chakra control wavers while forming ${castLabel}; extra Chakra is tied up in the cast.`);
   return {
     ...state,
     inventory:action.material?{...state.inventory,[action.material]:state.inventory[action.material]-toxinMaterialCost(action)}:state.inventory,
@@ -374,23 +378,26 @@ function insertGaugeRefund(state, actorId, slots) {
   return { ...state, order };
 }
 
-function applyCastInterruptions(beforeState, afterState) {
+export function applyCastInterruptions(beforeState, afterState) {
   let state = afterState;
   for (const beforeActor of beforeState.combatants.filter(actor => actor.hp > 0 && actor.casting)) {
     const afterActor = state.combatants.find(candidate => candidate.id === beforeActor.id);
     if (!afterActor?.casting) continue;
+    if(afterActor.hp>0&&!interruptibleCast(beforeActor))continue;
     const damage = Math.max(0, beforeActor.hp - afterActor.hp);
     const offBalance=hasCondition(afterActor,'off-balance')&&afterActor.conditions['off-balance'].revision!==beforeActor.conditions?.['off-balance']?.revision;
     const sensoryStatic=hasCondition(afterActor,'sensory-noise')&&afterActor.conditions['sensory-noise'].sourceAction==='sensory-static'&&afterActor.conditions['sensory-noise'].revision!==beforeActor.conditions?.['sensory-noise']?.revision;
     if (damage <= 0&&!offBalance&&!sensoryStatic) continue;
 
     const footingChance=offBalance?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0;
-    const chance = afterActor.hp <= 0 ? 100 : Math.max(sensoryStatic?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0,footingChance,interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor));
+    const baseChance = afterActor.hp <= 0 ? 100 : Math.max(sensoryStatic?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0,footingChance,interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor));
+    const source=Number(afterActor.interruptSource?.revision||0)!==Number(beforeActor.interruptSource?.revision||0)?afterActor.interruptSource:beforeState.combatants.find(a=>a.id===beforeState.order?.[beforeState.turnIndex]);
+    const chance=castReadInterruptChance(baseChance,source,afterActor);
     const interrupted = afterActor.hp <= 0 || Math.random() * 100 < chance;
     if (!interrupted) {
       state = {
         ...state,
-        log: [...(state.log || []), `${afterActor.name} holds the hand signs for ${afterActor.casting.label} through the hit.`].slice(-18)
+        log: [...(state.log || []), `${afterActor.name} holds the hand signs for ${afterActor.casting.publicLabel||afterActor.casting.label} through the hit.`].slice(-18)
       };
       continue;
     }
@@ -406,7 +413,7 @@ function applyCastInterruptions(beforeState, afterState) {
     state = {
       ...state,
       combatants,
-      log: [...(state.log || []), `${afterActor.name}'s ${afterActor.casting.label} is interrupted! ${refund.chakraRefund} reserved Chakra returns; ${refund.wasted} Chakra is lost.`].slice(-18)
+      log: [...(state.log || []), `${afterActor.name}'s ${afterActor.casting.publicLabel||afterActor.casting.label} is interrupted! ${refund.chakraRefund} reserved Chakra returns; ${refund.wasted} Chakra is lost.`].slice(-18)
     };
     if (afterActor.hp > 0) state = insertGaugeRefund(state, afterActor.id, refund.gaugeRefundSlots);
   }
@@ -462,14 +469,14 @@ function executePendingCast(inputState, actorId) {
         reservedChakra: 0,
         pose: 'idle'
       } : candidate),
-      log: [...(state.log || []), `${actor.name} completes the signs for ${cast.label}, but the committed target is no longer valid. The jutsu dissipates.`].slice(-18)
+      log: [...(state.log || []), `${actor.name} completes the signs for ${cast.publicLabel||cast.label}, but the committed target is no longer valid. The jutsu dissipates.`].slice(-18)
     };
   }
 
   if (cast.proficiencyFailureApplied) {
     return {
       ...clearCastingActor(state, actor.id),
-      log: [...(state.log || []), `${actor.name} completes the hand signs for ${cast.label}, but the technique breaks down at execution.`].slice(-18)
+      log: [...(state.log || []), `${actor.name} completes the hand signs for ${cast.publicLabel||cast.label}, but the technique breaks down at execution.`].slice(-18)
     };
   }
 
@@ -478,6 +485,7 @@ function executePendingCast(inputState, actorId) {
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed interaction is no longer legal.`].slice(-18)};
+  if(action.effect==='advanced-relay'&&!relayTargetValid(actor,target)||action.effect==='predicted-counter'&&(!supportTargetValid(actor,target,action)||!predictionRecipient(target)))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; target no longer valid.`].slice(-18)};
   if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return clearCastingActor(state,actor.id);
   if(puppetReason(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${action.label} ends: ${puppetReason(state,actor,action)}`].slice(-18)};
   if(action.effect?.startsWith('stealth-')&&!stealthTargetValid(state,actor,action,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed target or movement is no longer legal.`].slice(-18)};
@@ -494,7 +502,7 @@ function executePendingCast(inputState, actorId) {
     order: state.order,
     turnIndex: state.turnIndex,
     round: state.round,
-    log: [...(resolved.log || []), `${actor.name}'s ${cast.label} finishes casting.`].slice(-18)
+    log: [...(resolved.log || []), `${actor.name}'s ${cast.publicLabel||cast.label} finishes casting.`].slice(-18)
   };
   resolved = clearCastingActor(resolved, actor.id, action.pose || 'idle');
   resolved=replaceActor(resolved,{...resolved.combatants.find(a=>a.id===actor.id),actions:actor.actions});
@@ -540,7 +548,7 @@ function finishTimelineStep(beforeState, afterState) {
 function skipCastingTurn(state, actor) {
   const next = {
     ...state,
-    log: [...(state.log || []), `${actor.name} continues forming hand signs for ${actor.casting.label}.`].slice(-18),
+    log: [...(state.log || []), `${actor.name} continues forming hand signs for ${actor.casting.publicLabel||actor.casting.label}.`].slice(-18),
     turnIndex: state.turnIndex + 1
   };
   return finishTimelineStep(state, next);
@@ -702,6 +710,7 @@ export function playerAct(inputState, actionId, targetId) {
 
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='opening-call'&&!relayTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId))||actualAction.effect==='route-callout'&&!supportTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId),actualAction))return inputState;
+  if(actualAction.effect==='advanced-relay'&&!relayTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId))||actualAction.effect==='predicted-counter'&&(!supportTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId),actualAction)||!predictionRecipient(state.combatants.find(a=>a.id===targetId))))return inputState;
   if(actualAction.effect?.startsWith('relay-')&&!relayTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect?.startsWith('sensory-')&&actualAction.targetType==='enemy'&&!sensoryTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(puppetReason(state,rolledActor,actualAction))return inputState;
