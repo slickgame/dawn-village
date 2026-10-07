@@ -1,3 +1,4 @@
+import {barrierEnvelope} from './puppetEffects.js';
 import {absorbChakraGuard} from './chakraDefense.js';
 import { conscious } from './summonSupport.js';
 import { formationBandOf, formationMode, formationPlanForAction } from './formation.js';
@@ -37,8 +38,8 @@ export function absorbSummonBarrier(target,damage,logs=[]){
  const b=target.conditions?.barrier;
  if(!hasCondition(target,'barrier')||!Number(b.integrity)||damage<=0)return damage;
  const absorbed=Math.min(damage,b.integrity);
- target.conditions={...target.conditions,barrier:{...b,integrity:b.integrity-absorbed}};
- if(target.conditions.barrier.integrity<=0)delete target.conditions.barrier;
+ target.conditions={...target.conditions,barrier:b.layers?barrierEnvelope(b,b.layers.map(l=>({...l,integrity:Math.max(0,l.integrity-absorbed)}))):{...b,integrity:b.integrity-absorbed}};
+ if(!target.conditions.barrier||target.conditions.barrier.integrity<=0)delete target.conditions.barrier;
  logs.push(`${target.name}'s Barrier absorbs ${absorbed} damage.`);
  return damage-absorbed;
 }
@@ -48,3 +49,4 @@ export function riposteAction(state,roku,attacker,trigger){
  const p=formationPlanForAction(state,roku,action,attacker);
  return p.legal&&!p.bandsMoved?action:null;
 }
+

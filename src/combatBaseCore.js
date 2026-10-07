@@ -1,3 +1,4 @@
+import {puppetSource,shelterDamage,applyPuppetBind,puppetBindChance,cleanPuppetEffects} from './puppetEffects.js';
 import {activePuppet,puppetActor,puppetReason,puppetStepPlan,puppetAttackValue,puppetPhysicalReduction,puppetScore,normalizePuppets} from './puppetry.js';
 import {effectiveValue} from './medicalMath.js';
 import {tetherPlan,threadPlan,applyThread} from './chakraThread.js';
@@ -329,9 +330,9 @@ function baseDamageRange(actor, target, action) {
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
-function multiHitPreview(actor,target,action,markedGuard=false,state=null){
+function multiHitPreview(actor,target,action,markedGuard=false,state=null,redirected=false){
  return [.88,1.12].map(variance=>{
-  let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;const walls=structuredClone(state?.bandWalls||{});
+  const shelterSequence={},actors=structuredClone(state?.combatants||[target]);let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;actors.splice(actors.findIndex(a=>a.id===target.id),1,recipient);const walls=structuredClone(state?.bandWalls||{});
   for(let i=0;i<hitCount(action);i++){
    let damage=attackValue(actor,action)/hitCount(action)*variance*(actor.weakened>0?.7:1);
    const opening=hasCondition(recipient,'off-balance');
@@ -345,7 +346,8 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null){
    damage=absorbSummonBarrier(recipient,damage);
    if(markedGuard)damage=Math.round(damage*.85);
    damage=painSuppressionDamage(recipient,damage,{consume:true});
-   total+=damage;recipient=directHitConditions(recipient,action,damage);
+   damage=shelterDamage(actors,recipient,action,damage,[],redirected,shelterSequence);
+   total+=damage;Object.assign(recipient,directHitConditions(recipient,action,damage));
   }
   return total;
  });
@@ -435,7 +437,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.effect==='chakra-tether'){const plan=tetherPlan(state,actor,target,sourceAction);return plan?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Pull ${plan.from} → ${plan.to}; no healing or extra action; boundary hazards apply`}:null;}
   if(sourceAction.effect==='gust-step'){const plan=gustStepPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift to ${plan.to} · 0 ordinary recovery${plan.recovery?` + ${plan.recovery} distortion recovery`:''}`,interactionLabel:'Spends the main action. Movement limits, restrictions and boundary hazards apply.'}:null;}
   if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${sourceAction.wallIntegrity} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
-  if(['chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${sourceAction.barrierValue} Barrier · 2 recipient turns · does not stack`}:null;
+  if(['puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect?.startsWith('puppet-')?sourceAction.description:sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${sourceAction.barrierValue} Barrier · 2 recipient turns · does not stack`}:null;
   if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -461,8 +463,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
-  const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state):previewDamageRange(state,actor,target,sourceAction).map(n=>painSuppressionDamage(target,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1))));
-  const chance = sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
+  const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
+  const chance = sourceAction.puppetBind?puppetBindChance(actor,target):sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
     target,
@@ -471,8 +473,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     hitChance: accuracyFor(actor, target, sourceAction),
     supportLabel:['heavy-sleeves','swaying-floor'].includes(sourceAction.id)?'No damage':sourceAction.id==='soot-wisp'?'0 damage':sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?'No damage':null,
     debuffChance: chance,
-    debuffLabel:sourceAction.chanceDelay?`${chance}% Delay ${sourceAction.chanceDelay.points} · positive HP hit`: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${sourceAction.debuff.options?.turns||CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
-    defenseLabel:(deflectionEligible(target,sourceAction)?`Deflection Current: ${deflectionChance(actor,target,sourceAction)}% contest after hit; strong success disperses, partial halves damage. Conservative damage range; maximum assumes failure. `:'')+(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
+    debuffLabel:sourceAction.puppetBind?`${Math.round(chance)}% physical Bind after positive HP damage · movement only · 1 target turn`:sourceAction.chanceDelay?`${chance}% Delay ${sourceAction.chanceDelay.points} · positive HP hit`: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${sourceAction.debuff.options?.turns||CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
+    defenseLabel:(target.puppetShelter?'Shelter Frame: next landed single-target attack redirects half post-defense damage to puppet. ':'')+(deflectionEligible(target,sourceAction)?`Deflection Current: ${deflectionChance(actor,target,sourceAction)}% contest after hit; strong success disperses, partial halves damage. Conservative damage range; maximum assumes failure. `:'')+(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
     interactionLabel:sourceAction.pullChance||sourceAction.id==='gale-front'?windMoveRead(state,actor,target,sourceAction):hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
@@ -656,7 +658,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (action.targetType !== 'self' && !target) return state;
   if(target?.kind==='puppet'&&action.category==='Genjutsu')return state;
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return state;
   if(action.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
@@ -687,6 +689,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let nextThreadObjects=state.threadObjects;
   if(action.effect==='puppet-deploy'){nextActor.puppetState={...nextActor.puppetState,deployed:true,upkeepTurn:Number(nextActor.conditionTurn||0)};nextCombatants.push(puppetActor(nextActor));logs.push(`${nextActor.name} deploys Field Training Puppet; no independent action.`);
   } else if(action.effect==='puppet-recall'){const puppet=activePuppet({combatants:nextCombatants},nextActor);nextActor.puppetState={...nextActor.puppetState,integrity:puppet.hp,deployed:false,modulePayload:null};nextCombatants.splice(nextCombatants.indexOf(puppet),1);logs.push('Puppet recalled; Integrity and cooldowns retained.');
+  } else if(action.effect==='puppet-shelter'){const p=activePuppet({combatants:nextCombatants},nextActor);nextTarget.puppetShelter={...puppetSource(nextActor,p),armedAt:Number(nextActor.conditionTurn||0)};logs.push(`${nextTarget.name} receives Shelter Frame until the next owner turn.`);
+  } else if(action.effect==='puppet-fortress'){const p=activePuppet({combatants:nextCombatants},nextActor);for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'barrier','puppet',{turns:2,integrity:28,damageOnly:true,puppetSource:puppetSource(nextActor,p)}));logs.push(`${recipient.name} receives Fortress Frame:28 non-additive Barrier.`);}
   } else if(action.effect==='puppet-step'){const puppet=activePuppet({combatants:nextCombatants},nextActor),plan=puppetStepPlan(state,actor,action);moveThroughWindPath(state,puppet,plan.to,logs);logs.push(`Puppet moves to ${plan.to}; owner stays put.`);
   } else if(action.effect==='puppet-brace'){activePuppet({combatants:nextCombatants},nextActor).braceTurns=3;logs.push('Puppet Brace: physical damage -20% for two owner turns.');
   } else if(action.effect==='puppet-repair'){const puppet=activePuppet({combatants:nextCombatants},nextActor);puppet.hp=Math.min(50,puppet.hp+20);logs.push(`Field Rigging restores Integrity to ${puppet.hp}/50.`);
@@ -735,7 +739,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const amount=medicalHealing(nextActor,nextTarget,action),healed=Math.min(amount,nextTarget.maxHp-nextTarget.hp);
     nextTarget.hp+=healed;Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','medical',{turns:3,startTick:true,heal:Math.floor(amount*.2)}));
     logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: ${healed} HP restored; Regeneration for three turn starts.`);
-  } else if(['medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)){
+  } else if(['medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)){
     for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&a.kind!=='puppet')){
       if(action.effect==='medical-party-heal'){const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP from ${action.label}.`);}
       else{Object.assign(recipient,applyCondition(applyCondition(recipient,'damage-up','medical',{power:.1,turns:2}),'speed-up','medical',{power:.15,turns:2}));logs.push(`${recipient.name} gains Battle Stimulant: Damage +10%, Speed +15%.`);}
@@ -797,6 +801,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const orderedTargets=bandIds||fanIds||[nextTarget.id],scales=action.chainTargets?chainScales(state,action,orderedTargets):{};let chainConnected=true,previousChainTarget=null;
     for(const targetId of orderedTargets){
     if(action.chainTargets&&!chainConnected)break;
+    cleanPuppetEffects(nextCombatants);
     nextTarget=nextCombatants.find(a=>a.id===targetId);
     if(action.chainTargets&&previousChainTarget&&!adjacentChainLink(previousChainTarget,nextTarget))break;
     if(action.chainTargets)previousChainTarget=nextTarget;
@@ -814,8 +819,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if((nextActor.conditions?.['accuracy-up']?.projectileOnly||nextActor.conditions?.['accuracy-up']?.swordOnly)&&accuracyBuffApplies(nextActor,action))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
-    let positiveSequenceDamage=false;
+    let positiveSequenceDamage=false;const shelterSequence={};
     for(let strike=0;strike<hitCount(action);strike++){
+    cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
     const hit = !diversion.diverted && Math.random() * 100 < chance;
     if(diversion.diverted){if(action.chainTargets)chainConnected=false;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
@@ -873,9 +879,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       damage=absorbSummonBarrier(nextTarget,damage,logs);
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
+      damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
+      if(damage>0&&action.puppetBind&&nextTarget.hp>0){const p=activePuppet({combatants:nextCombatants},nextActor);if(p&&applyPuppetBind(nextActor,p,nextTarget))logs.push(`${nextTarget.name} is Bound: movement only, one target turn.`);}
       if(damage>0&&pendingCoating){const before=nextTarget.conditions?.poison;Object.assign(nextTarget,deliverCoating(nextTarget,nextActor,pendingCoating));logs.push(nextTarget.conditions?.poison!==before?`${nextTarget.name} receives Poison ${pendingCoating.tier}.`:`${nextTarget.name} resists the coating.`);pendingCoating=null;}
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
@@ -990,6 +998,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       damage=absorbSummonBarrier(nextTarget,damage,logs);
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
+      damage=shelterDamage(nextCombatants,nextTarget,{...item,basePower:item.amount},damage,logs,routing.target.id!==targetId);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
       Object.assign(nextTarget,directHitConditions(nextTarget,{},damage));

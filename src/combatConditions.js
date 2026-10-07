@@ -1,3 +1,4 @@
+import {puppetSupportEligible,barrierLayers,barrierEnvelope} from './puppetEffects.js';
 import {tetherPlan} from './chakraThread.js';
 import {illusionStat,falseOpeningBonus} from './illusionStats.js';
 import {poisonSuppressed,toxinRiderPower} from './toxinState.js';
@@ -34,13 +35,16 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='sensory-noise'?`Perception −${s.power} · Analyze unreliable`:id==='chakra-guard'?`Chakra Guard · ${s.integrity} next hit`:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='chakra-guard'?'Until next own turn or one direct hit':id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='bind'?`Bind · movement only${s.source==='illusion'?' · Release':s.puppetSource?' · escape/source break':''}`:id==='sensory-noise'?`Perception −${s.power} · Analyze unreliable`:id==='chakra-guard'?`Chakra Guard · ${s.integrity} next hit`:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='chakra-guard'?'Until next own turn or one direct hit':id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
 export function applyCondition(actor,id,source='physical',options={}){
  if(actor?.kind==='puppet'&&(source==='illusion'||['poison','burn','bleed','sleep','regeneration'].includes(id)))return actor;
  if(!CONDITIONS[id])return actor;
+ if(id==='barrier'&&(options.puppetSource||actor.conditions?.barrier?.layers)){
+  const old=actor.conditions?.barrier;options={...options,layers:[...(old?.remaining>0?barrierLayers(old):[]),{integrity:Number(options.integrity||0),remaining:Number(options.turns||2),source,...(options.puppetSource?{puppetSource:options.puppetSource}:{})}]};
+ }
  if(id==='barrier'&&hasCondition(actor,id)){
   const old=actor.conditions.barrier;options={...options,integrity:Math.max(Number(old.integrity||0),Number(options.integrity||0)),turns:Math.max(old.remaining,Number(options.turns||2))};
  }
@@ -84,6 +88,7 @@ export function supportTargetValid(actor,target,action){
  if(!actor||!target)return false;
  if(target.kind==='puppet'&&!action.effect?.startsWith('puppet-')&&!action.effect?.startsWith('toxin-'))return false;
  if(action.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,action);
+ if(['puppet-shelter','puppet-fortress'].includes(action.effect))return puppetSupportEligible(actor,target);
  if(action.effect==='chakra-tether')return !!tetherPlan(null,actor,target,action);
  if(action.effect==='medical-extraction')return !!medicalExtractionPlan(actor,target);
  if(action.effect==='medical-stabilize')return actor.hp>0&&actor.side===target.side&&target.hp===0&&target.kind!=='summon'&&!target.emergencyStabilizationUsed&&(actor.formationBand||'Front')===(target.formationBand||'Front');
@@ -126,6 +131,7 @@ export function endConditionTurn(before,actor){
   if(id==='regeneration'&&actor.hp>0)regeneration=poisonHealing(actor,Number(current.heal||4));
   if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
   if(id==='poison'&&actor.hp>0){const fallback=Math.min(4,Math.max(1,Math.ceil(actor.maxHp*.01)));poisonDamage=Math.min(actor.hp,Math.max(1,Number(current?.tickDamage??fallback)));}
+  if(id==='barrier'&&current.layers){const next=barrierEnvelope(current,current.layers.map(l=>({...l,remaining:l.remaining-1})));if(next)conditions[id]=next;else delete conditions[id];continue;}
   if(current.remaining<=1)delete conditions[id];else conditions[id]={...current,remaining:current.remaining-1,...(id==='poison'&&current.rider?{rider:{...current.rider,remaining:Math.max(0,current.rider.remaining-1)}}:{})};
  }
  poisonDamage=Math.min(poisonDamage,Math.max(0,actor.hp-burnDamage));

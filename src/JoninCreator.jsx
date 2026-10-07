@@ -44,7 +44,7 @@ function TechniqueDetails({technique:t,jonin,onClose}){
   if(t.summonId||t.unavailableReason)return {preview:null,cast:{handSigns:handSignCountForAction(t),delaySteps:null}};
   const j={...jonin,knownTechniques:[...new Set([...includedIds(jonin),...jonin.selectedTechniqueIds,t.id])].map(id=>techniqueById(id)?.label).filter(Boolean),equipmentLoadout:startingLoadout(jonin)};
   const battle=createCombat(ensureIntegratedRun({jonin:j,squad:[]}));const actor=battle.combatants.find(c=>c.kind==='jonin');
-  if(t.category==='Puppetry'){actor.puppetState={...newPuppet(),deployed:true};actor.puppetryProficiency=70;if(t.id!=='puppet-deployment'){battle.combatants.push(puppetActor(actor));battle.inventory={...battle.inventory,'packed-senbon':3,'puppet-repair-kit':1};}}
+  if(t.category==='Puppetry'){actor.puppetState={...newPuppet(),deployed:true};actor.puppetryProficiency=70;if(t.id!=='puppet-deployment'){battle.combatants.push(puppetActor(actor));battle.inventory={...battle.inventory,'packed-senbon':6,'puppet-repair-kit':1};}}
   const target=t.targetType==='enemy'?battle.combatants.find(c=>c.side==='enemy'):actor;
   actor.hp=Math.max(1,actor.hp-80);
   return {preview:getActionPreview(battle,actor.id,t.id,target.id),cast:castProfileForAction(actor,actor.actions.find(a=>a.id===t.id)||t)};
