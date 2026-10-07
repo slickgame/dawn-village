@@ -1,3 +1,4 @@
+import {sensoryVisibleTo} from './sensory.js';
 import {hasCondition,needsLockCheck,removeCondition} from './combatConditions.js';
 import { advanceEnemies, completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
@@ -114,7 +115,7 @@ export function getTacticPreview(state, run, actorId, actionId, targetId) {
   const target = livingTarget(state, targetId);
   if (!actor || !action || action.targetType === 'self' || !target) return null;
 
-  if (action.targetType === 'enemy' && target.side === actor.side) return null;
+  if (action.targetType === 'enemy' && (target.side === actor.side||!sensoryVisibleTo(actor,target))) return null;
   if (action.targetType === 'ally' && target.side !== actor.side) return null;
   if (action.id === 'protect' && target.id === actor.id) return null;
 
@@ -189,6 +190,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
         ? `${nextActor.name} moves to protect ${target.name}. ${cover.label} strengthens their coordination beyond ordinary cover.`
         : `${nextActor.name} moves to protect ${target.name}; the next clean hit against ${target.name} will be partially absorbed.`);
     } else if (action.id === 'analyze') {
+      if(!sensoryVisibleTo(actor,target))return {state,analysis:null};
       if (target.side === actor.side) return { state, analysis: null };
       if(hasCondition(nextActor,'sensory-noise')){
         logs.push(`${nextActor.name}'s sensory information is unreliable. Analysis is inconclusive; no hidden profile is revealed or recorded. Release the interference and try again.`);
@@ -216,4 +218,5 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
 
   return { state: advanced, analysis };
 }
+
 

@@ -1,3 +1,4 @@
+import {SENSORY_CATALOGUE} from './sensory.js';
 import {PUPPET_CATALOGUE,newPuppet} from './puppetry.js';
 import {CHAKRA_THREAD} from './chakraThread.js';
 import {FIRE_CATALOGUE} from './fireTechniques.js';
@@ -55,14 +56,14 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
 }));
 export const CREATOR_CATALOGUE = [
  ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical').map(t=>({...t,tp:TP[t.rank]||1})),
- ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE
+ ...SENSORY_CATALOGUE, ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE
 ];
 export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
 export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fromEntries(ATTRIBUTES.map(a=>[a,80])),primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Sensory Arts',affinity:'Wind',priorityWeapons:['Sword'],contractSpecies:'Frog',selectedTechniqueIds:[]});
 export const attributeCost = value=>Math.max(0,Math.min(value,80)-60)+Math.max(0,value-80)*2;
 export const attributeSpent = j=>ATTRIBUTES.reduce((n,k)=>n+attributeCost(Number(j.attributes?.[k]||0)),0);
 export const techniqueSpent = j=>(Array.isArray(j.selectedTechniqueIds)?j.selectedTechniqueIds:[]).reduce((n,id)=>n+(creationTechnique(id)?.tp||0),0);
-export const includedIds = j=>[...FUNDAMENTALS,...(j.specialty==='Puppetry'?['puppet-deployment','puppet-strike']:[]),...(j.specialty==='Medical Arts'?['healing-palm','emergency-stabilization']:[])];
+export const includedIds = j=>[...FUNDAMENTALS,...(j.specialty==='Sensory Arts'?['basic-chakra-sense']:[]),...(j.specialty==='Puppetry'?['puppet-deployment','puppet-strike']:[]),...(j.specialty==='Medical Arts'?['healing-palm','emergency-stabilization']:[])];
 export const selectedWeapons = j=>j.specialty==='Ninja Tools'?(j.priorityWeapons||[]):[];
 export const startingEquipmentIds = j=>[...new Set(['standard-kunai-pouch',...selectedWeapons(j).map(w=>WEAPONS[w])].filter(Boolean))];
 export const startingEquipment = j=>startingEquipmentIds(j).map(equipmentById).filter(Boolean);
@@ -72,6 +73,7 @@ export function startingLoadout(j){
 }
 export function accessChannel(j,t){
  if(!t)return null;
+ if(t.category==='Sensory Arts')return j.specialty==='Sensory Arts'?'Specialty':null;
  if(t.category==='Puppetry')return j.specialty==='Puppetry'?'Specialty':null;
  if(t.summonId)return j.specialty==='Summoning'?'Specialty':null;
  if(t.element)return t.element===j.affinity?'Nature':null;
@@ -141,6 +143,7 @@ export function finalizeCreator(j){
  const reserve=startingEquipmentIds(j).filter(id=>!Object.values(loadout).includes(id));
  const ids=[...new Set([...includedIds(j),...j.selectedTechniqueIds])];
  return {creationVersion:1,name:j.name.trim(),attributes:{...j.attributes},primary:j.primary,secondary:j.secondary,specialty:j.specialty,affinity:j.affinity,
+  ...(j.specialty==='Sensory Arts'?{sensoryProficiency:70}:{}),
   ...(j.specialty==='Puppetry'?{puppetryProficiency:70,puppetEquipment:newPuppet()}:{}),
   medicalProficiency:startingMedicalScore(j),priorityWeapons:selectedWeapons(j),summonContract:j.specialty==='Summoning'?{species:j.contractSpecies,established:true,sage:false}:null,
   knownSummonIds:j.selectedTechniqueIds.map(creationTechnique).filter(t=>t?.summonId).map(t=>t.summonId),

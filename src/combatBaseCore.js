@@ -1,3 +1,4 @@
+import {applySensoryAction,sensoryTargetValid,sensoryVisibleTo} from './sensory.js';
 import {puppetSource,shelterDamage,applyPuppetBind,puppetBindChance,cleanPuppetEffects} from './puppetEffects.js';
 import {activePuppet,puppetActor,puppetReason,puppetStepPlan,puppetAttackValue,puppetPhysicalReduction,puppetScore,normalizePuppets} from './puppetry.js';
 import {effectiveValue} from './medicalMath.js';
@@ -133,7 +134,7 @@ function makeJonin(jonin) {
   return {
     id: 'player-jonin', side: 'ally', kind: 'jonin', name: jonin?.name?.trim() || 'Jonin (You)', role: `${jonin?.primary || 'Ninja'} Sensei`,
     ...(jonin?.puppetEquipment?{puppetState:{...jonin.puppetEquipment,deployed:false,controlLost:false},puppetryProficiency:jonin.puppetryProficiency||0}:{}),
-    jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
+    sensoryProficiency:jonin?.sensoryProficiency||0,jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
     equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
     affinity: jonin?.affinity || null, affinityKnown: true,
     coreTrait: null, hp: maxHp, maxHp, chakra: maxChakra, maxChakra,
@@ -427,10 +428,12 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect?.startsWith('sensory-'))return sourceAction.targetType==='self'||sensoryTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('puppet-')&&puppetReason(state,actor,sourceAction))return null;
   if(sourceAction?.effect?.startsWith('puppet-')&&sourceAction.targetType==='self')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(target?.kind==='puppet'&&sourceAction?.category==='Genjutsu')return null;
   if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction','chakra-tether'].includes(sourceAction.effect))) return null;
+  if(sourceAction.targetType==='enemy'&&!sourceAction.area&&!sensoryVisibleTo(actor,target))return null;
   if(!frontmostBandEligible(state,sourceAction,target))return null;
   if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction.effect==='chakra-thread'){const plan=threadPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${plan.label} · up to ${plan.precision.supportedWeight.toFixed(1)} kg / ${plan.precision.range.toFixed(1)} m`}:null;}
@@ -510,7 +513,7 @@ export function getAvailableItems(state, actorId) {
 function itemTargetValid(actor, target, item) {
   if(target?.kind==='puppet'&&item?.targetType!=='enemy')return false;
   if (!actor || !target || !item || item.effect==='material' || target.hp <= 0) return false;
-  if (item.targetType === 'enemy') return target.side !== actor.side;
+  if (item.targetType === 'enemy') return target.side !== actor.side&&(item.area||sensoryVisibleTo(actor,target));
   if (item.targetType === 'ally') return target.side === actor.side;
   if (item.targetType === 'self') return target.id === actor.id;
   return false;
@@ -656,6 +659,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
+  if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return state;
+  if(action.targetType==='enemy'&&!action.area&&!sensoryVisibleTo(actor,target))return state;
   if(target?.kind==='puppet'&&action.category==='Genjutsu')return state;
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action))return state;
@@ -687,7 +692,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects;
-  if(action.effect==='puppet-deploy'){nextActor.puppetState={...nextActor.puppetState,deployed:true,upkeepTurn:Number(nextActor.conditionTurn||0)};nextCombatants.push(puppetActor(nextActor));logs.push(`${nextActor.name} deploys Field Training Puppet; no independent action.`);
+  if(action.effect?.startsWith('sensory-')){applySensoryAction({combatants:nextCombatants},nextActor,action,nextTarget,logs);
+  } else if(action.effect==='puppet-deploy'){nextActor.puppetState={...nextActor.puppetState,deployed:true,upkeepTurn:Number(nextActor.conditionTurn||0)};nextCombatants.push(puppetActor(nextActor));logs.push(`${nextActor.name} deploys Field Training Puppet; no independent action.`);
   } else if(action.effect==='puppet-recall'){const puppet=activePuppet({combatants:nextCombatants},nextActor);nextActor.puppetState={...nextActor.puppetState,integrity:puppet.hp,deployed:false,modulePayload:null};nextCombatants.splice(nextCombatants.indexOf(puppet),1);logs.push('Puppet recalled; Integrity and cooldowns retained.');
   } else if(action.effect==='puppet-shelter'){const p=activePuppet({combatants:nextCombatants},nextActor);nextTarget.puppetShelter={...puppetSource(nextActor,p),armedAt:Number(nextActor.conditionTurn||0)};logs.push(`${nextTarget.name} receives Shelter Frame until the next owner turn.`);
   } else if(action.effect==='puppet-fortress'){const p=activePuppet({combatants:nextCombatants},nextActor);for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'barrier','puppet',{turns:2,integrity:28,damageOnly:true,puppetSource:puppetSource(nextActor,p)}));logs.push(`${recipient.name} receives Fortress Frame:28 non-additive Barrier.`);}

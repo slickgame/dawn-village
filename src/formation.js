@@ -1,3 +1,4 @@
+import {sensoryVisibleTo} from './sensory.js';
 import {distanceRecovery} from './illusionStats.js';
 // Three-band combat formation substrate.
 // Undefined legacy bands intentionally read as Front so existing encounters keep their old targeting shape.
@@ -41,6 +42,7 @@ export function formationPlanForAction(state,actor,action,target){
  const mode=formationMode(action);
  const base={legal:true,relevant:false,mode,originBand:formationBandOf(actor),destinationBand:formationBandOf(actor),bandsMoved:0,recoveryAdded:0,frontmostBand:null,targetBand:target?formationBandOf(target):null,reason:null};
  if(!actor||!action||action.targetType!=='enemy'||!target)return base;
+ if(!action.area&&!sensoryVisibleTo(actor,target))return {...base,legal:false,relevant:true,reason:'Target is Hidden and not Detected by your squad.'};
  if(target.side===actor.side)return {...base,legal:false,relevant:true,reason:'Invalid target side.'};
  const frontmost=frontmostOccupiedBand(state,target.side),targetBand=formationBandOf(target),bypass=(action.tags||[]).includes('Bypass Front');
  if(['contact','reach'].includes(mode)&&!bypass&&frontmost&&targetBand!==frontmost)return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,reason:`Screened by the ${frontmost} band.`};
@@ -77,4 +79,5 @@ export function clearFormationTurnState(actor){
  if(next.summonPerTurnFlags?.pursuitUsed){const flags={...next.summonPerTurnFlags};delete flags.pursuitUsed;next.summonPerTurnFlags=flags;}
  return next;
 }
+
 

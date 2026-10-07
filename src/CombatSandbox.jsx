@@ -1,3 +1,4 @@
+import {sensoryVisibleTo,sensoryBandRead,sensoryTargetValid} from './sensory.js';
 import {activePuppet,puppetStepPlan} from './puppetry.js';
 import {tetherPlan,threadOptions,threadPlan} from './chakraThread.js';
 import {gustStepPlan,gustStepBand} from './windMovement.js';
@@ -213,7 +214,7 @@ function targetMatches(actor, target, targetType, commandId = null, state = null
   const koStabilize = ['stabilizing-salve','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(commandId) && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
   if(targetType==='any')return toxinTargetValid(actor,target,techniqueById(commandId));
-  if (targetType === 'enemy') {const action=techniqueById(commandId);return target.side !== actor.side&&(!isAdvancedGenjutsu(action)||genjutsuTargetEligible(actor,target))&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
+  if (targetType === 'enemy') {const action=techniqueById(commandId);if(!sensoryVisibleTo(actor,target))return false;if(action?.effect?.startsWith('sensory-')&&!sensoryTargetValid(actor,target))return false;return target.side !== actor.side&&(!isAdvancedGenjutsu(action)||genjutsuTargetEligible(actor,target))&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action));}
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
     if(commandId==='chakra-tether-rescue')return !!tetherPlan(state,actor,target);
@@ -835,6 +836,7 @@ export default function CombatSandbox({
               {preview?.resolvedTargetId&&preview.resolvedTargetId!==previewTargetId&&<p className="dv10-target-conditions">Actual recipient: <b>{preview.target.name}</b> (Protect / redirection)</p>}
               {preview?.defenseLabel&&<p className="dv10-target-conditions">{preview.defenseLabel}</p>}
               {preview?.interactionLabel&&<p className="dv10-target-conditions">{preview.interactionLabel}</p>}
+              {focusedTarget&&sensoryBandRead(battle,'ally',focusedTarget)&&<p>Squad sensory read: {sensoryBandRead(battle,'ally',focusedTarget)} band</p>}
               {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.durationText}`).join(' · ')}</p>}
               {current.kind!=='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}
               {detailsOpen&&activeCommand&&<CombatDetailsModal command={activeCommand} menu={menu} preview={menu==='Items'?itemPreview:menu==='Tactics'?tacticPreview:preview} cast={menu==='Fight'?selectedCastProjection:null} target={activeCommand.targetType==='self'?current:focusedTarget} targetValid={targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClose={()=>setDetailsOpen(false)}>

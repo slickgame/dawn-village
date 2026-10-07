@@ -1,3 +1,4 @@
+import {SENSORY_ACTIONS} from './sensory.js';
 import {PUPPET_ACTIONS} from './puppetry.js';
 import {CHAKRA_THREAD} from './chakraThread.js';
 import {FIRE_ACTIONS} from './fireTechniques.js';
@@ -450,7 +451,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
   });
 }
 
-Object.assign(TECHNIQUE_LIBRARY, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
+Object.assign(TECHNIQUE_LIBRARY, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {

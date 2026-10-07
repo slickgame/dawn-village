@@ -1,6 +1,16 @@
-# Dawn Village / Village in the Dawn — continue after v109
+# Dawn Village / Village in the Dawn — continue after v110
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR #38 must remain DRAFT and UNMERGED. No merge authorization, no force push. Read the latest remote branch head before editing, preserve its full base tree and remote Git LFS assets.
+
+## v110 current batch
+
+Read docs/sensory-v110.md, docs/sensory-source-v110.json and docs/creator-content-checklist-v110.md first. Parent:e11cf8271049cf0cc6235a037ce0f73306d7e25c; use latest remote head for next edits. v110 implements Basic Chakra Sense plus Chakra Pulse, Signature Focus and Signature Pursuit (4/21 Sensory source rows;3 paid choices/4TP). Squad-relative detection/reveal, target-turn deadlines, best-observer event checks, saved no-reroll tokens and live formation-band reads are implemented. Detection/range formulas and starting Sensory70 are explicitly working values. No automatic grants to old characters.
+
+Next: reconcile authored Analyze with existing Bingo Book behavior and implement Target Callout, Threat Read, Route Callout, Opening Call and Threat Relay. Then suppression/stealth, remaining B/A Sensory, mission information, Sealing, confirmed Tools, eligible B/A summons and all retained source extensions. Source Analyze critical bonus is NOT implemented; existing Analyze is preserved. Full information masking/mission ranges and Hunter Ambush Opening remain OPEN.
+
+Verification:358 tests/355 pass/3 known baseline failures;12 new Sensory tests pass;CombatSandbox JSX compiles. No live campaign/browser overwrite. Exact-commit Vercel check follows push. Preserve previously tracked failures and every constraint below. Regenerate current checklist with scripts/audit-creator-content-v110.mjs.
+
+## Previous v109 context and constraints (retained)
 
 ## Current release and required reads
 

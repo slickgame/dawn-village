@@ -1,3 +1,4 @@
+import {resolveSensoryEvents,sensoryTargetValid} from './sensory.js';
 import {puppetBindEscape} from './puppetEffects.js';
 import {activePuppet,puppetReason,normalizePuppets,puppetTurnStart} from './puppetry.js';
 import {tetherPlan,threadPlan} from './chakraThread.js';
@@ -474,6 +475,7 @@ function executePendingCast(inputState, actorId) {
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed interaction is no longer legal.`].slice(-18)};
+  if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return clearCastingActor(state,actor.id);
   if(puppetReason(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${action.label} ends: ${puppetReason(state,actor,action)}`].slice(-18)};
   if(action.effect==='gust-step'&&!gustStepPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s Gust Step has no legal destination.`].slice(-18)};
   const beforeExecution = state;
@@ -528,7 +530,7 @@ function finishTimelineStep(beforeState, afterState) {
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
   if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
-  return normalizeTimeline(state);
+  return resolveSensoryEvents(normalizeTimeline(state));
 }
 
 function skipCastingTurn(state, actor) {
@@ -599,7 +601,7 @@ function processMedicalStart(state,actor){
  return {...replaceActor(state,start.actor),log:[...(state.log||[]),...start.logs].slice(-18)};
 }
 export function advanceEnemies(inputState) {
-  let state = normalizeTimeline(inputState);
+  let state = normalizeTimeline(resolveSensoryEvents(inputState));
   let safety = 0;
   while (!state?.winner && safety++ < 40) {
     let actor = getCurrentActor(state);
@@ -694,6 +696,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
 
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
+  if(actualAction.effect?.startsWith('sensory-')&&actualAction.targetType==='enemy'&&!sensoryTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(puppetReason(state,rolledActor,actualAction))return inputState;
   if(actualAction.puppetCommand)actualAction={...actualAction,committedPuppetId:activePuppet(state,rolledActor)?.id,...(actualAction.effect==='puppet-step'?{committedPuppetBand:rolledActor.puppetBandChoice}:{})};
   actualAction=wallAction(actualAction,state);
@@ -785,7 +788,7 @@ function attachHandSignSpeed(state) {
 export function createCombat(run) {
   const created = attachHandSignSpeed(decorateCombatStateWithProficiency(base.createCombat(run)));
   const order = rebuildOrder(created.combatants);
-  return normalizeTimeline(initializeGauge({ ...created, order, turnIndex: 0, round: 1, winner: null }));
+  return resolveSensoryEvents(normalizeTimeline(initializeGauge({ ...created, order, turnIndex: 0, round: 1, winner: null })));
 }
 
 export function restartCombat(run) {

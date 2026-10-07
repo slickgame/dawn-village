@@ -1,10 +1,7 @@
+import {sensoryVisibleTo} from './sensory.js';
 import {hasCondition,applyCondition,removeCondition,releasableIllusions} from './combatConditions.js';
 export const isAdvancedGenjutsu=action=>action?.effect==='genjutsu-contest';
-export function visibleTo(actor,target){
- if(!actor||!target||target.targetable===false)return false;
- const hidden=target.hidden===true||hasCondition(target,'hidden');
- return !hidden||target.revealed===true||hasCondition(target,'revealed')||target.detectedBy?.includes(actor.side);
-}
+export const visibleTo=sensoryVisibleTo;
 export const genjutsuTargetEligible=(actor,target)=>!!(target&&target.kind!=='puppet'&&target.hp>0&&target.side!==actor?.side&&visibleTo(actor,target));
 export function applyIllusionPackage(target,actor,action,margin=0){
  let result=target;
