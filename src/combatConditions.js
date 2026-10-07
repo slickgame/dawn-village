@@ -186,14 +186,14 @@ export function orderGauge(state){
  return {...state,order,turnIndex:0};
 }
 function clearFormationRecovery(actor){
- if(!actor)return actor;const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;return next;
+ if(!actor)return actor;const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;delete next.pendingGaugeAdvance;return next;
 }
 export function advanceGauge(before,after,actorId){
  if(!before.gauge)return {...after,combatants:after.combatants.map(a=>a.id===actorId?clearFormationRecovery(a):a)};
  const clock=before.gauge.readyAt[actorId]??before.gauge.clock,readyAt={...before.gauge.readyAt,...after.gauge?.readyAt};
  for(const a of after.combatants){const old=before.combatants.find(b=>b.id===a.id);if(!old)continue;
   const recovery=a.id===actorId?Math.max(0,Number(a.pendingFormationRecovery||0)):0;
-  readyAt[a.id]=a.id===actorId?clock+(100+recovery)/meterSpeed(a):clock+Math.max(0,(readyAt[a.id]??clock)-clock)*meterSpeed(old)/meterSpeed(a);
+  readyAt[a.id]=a.id===actorId?clock+(100+recovery-Math.min(90,Math.max(0,Number(a.pendingGaugeAdvance||0))))/meterSpeed(a):clock+Math.max(0,(readyAt[a.id]??clock)-clock)*meterSpeed(old)/meterSpeed(a);
  }
  const turns={...before.gauge.turns,[actorId]:Number(before.gauge.turns?.[actorId]||0)+1};
  const combatants=after.combatants.map(a=>{let next=a.id===actorId?clearFormationRecovery(a):a;return next.hp>0&&next.emergencyStabilizationUsed?{...next,emergencyStabilizationUsed:false,emergencyStabilizationUntil:null}:next;});

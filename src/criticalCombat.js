@@ -1,3 +1,4 @@
+import {hunterMultiplier} from './sensoryAdvance.js';
 import {combatRelayBonus} from './advancedSensory.js';
 const turn=a=>Number(a?.conditionTurn||0);
 const live=(a,e)=>e?.uses>0&&e.until>turn(a);
@@ -5,7 +6,7 @@ export const trainedAnalyze=a=>a?.jonin?.knownTechniques?.includes('Analyze')||a
 export function openingProfile(actor,target,action){
  if(action?.targetType!=='enemy'||!(action.basePower>0||action.effect==='damage'))return {criticalBonus:0,damageMultiplier:1};
  const marks=target?.tacticalOpenings?.[actor.side]||{};
- return {criticalBonus:Math.max(live(target,marks.analyze)?10:0,live(target,marks.opening)?15:0,combatRelayBonus(actor,target,action)),damageMultiplier:live(target,marks.opening)?1.15:1};
+ return {criticalBonus:Math.max(live(target,marks.analyze)?10:0,live(target,marks.opening)?15:0,combatRelayBonus(actor,target,action)),damageMultiplier:Math.max(live(target,marks.opening)?1.15:1,hunterMultiplier(actor,target,action))};
 }
 export function markOpening(actor,target,kind){target.tacticalOpenings={...target.tacticalOpenings,[actor.side]:{...target.tacticalOpenings?.[actor.side],[kind]:{uses:1,until:turn(target)+2}}};}
 export function consumeOpening(actor,target,action){
