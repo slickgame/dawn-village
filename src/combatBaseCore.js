@@ -1,3 +1,4 @@
+import {stealthTargetValid,applyStealthAction,ambushProfile,commitStealthAction,breakHidden} from './stealth.js';
 import {criticalProfile,rollCritical,openingProfile,consumeOpening,markOpening,applyRoute} from './criticalCombat.js';
 import {relayTargetValid,relayAccuracy,commitRelayAttempt,commitRelayCallout,applyRelayAction} from './sensoryRelay.js';
 import {applySensoryAction,sensoryTargetValid,sensoryVisibleTo} from './sensory.js';
@@ -293,7 +294,7 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
-  const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus);
+  const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty);
   const screen=screenPenalty(target,action);
   if(action.puppetCommand)return Math.round(clamp(chance+bonus-(target.training?.evasion||0)-Math.max(screen,penalty),5,95));
@@ -327,7 +328,7 @@ function debuffChance(actor, target, action) {
 
 function baseDamageRange(actor, target, action) {
   if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
-  let base = attackValue(actor, action)*openingProfile(actor,target,action).damageMultiplier;
+  let base = attackValue(actor, action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage);
   if (actor.weakened > 0) base *= 0.7;
   const opening=action.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
   base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(target,action))-Math.max(defenseReduction(target,action),puppetPhysicalReduction(target,action));
@@ -340,7 +341,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
  return [.88,1.12].map(variance=>{
   const shelterSequence={},actors=structuredClone(state?.combatants||[target]);let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;actors.splice(actors.findIndex(a=>a.id===target.id),1,recipient);const walls=structuredClone(state?.bandWalls||{});
   for(let i=0;i<hitCount(action);i++){
-   let damage=attackValue(actor,action)*openingProfile(actor,target,action).damageMultiplier/hitCount(action)*variance*(actor.weakened>0?.7:1);
+   let damage=attackValue(actor,action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage)/hitCount(action)*variance*(actor.weakened>0?.7:1);
    const opening=hasCondition(recipient,'off-balance');
    damage*=Math.max(opening?1.15:1,1+defenseVulnerability(recipient,action))-defenseReduction(recipient,action);
    const activeWall=wallFor(walls,recipient,action,wallClock(state));
@@ -434,6 +435,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction?.effect?.startsWith('stealth-'))return stealthTargetValid(state,actor,sourceAction,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('relay-'))return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('sensory-'))return sourceAction.targetType==='self'||sensoryTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('puppet-')&&puppetReason(state,actor,sourceAction))return null;
@@ -532,7 +534,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   if (!state) return null;
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
-  const item = itemById(itemId);
+  let item = itemById(itemId);
   const quantity = state.inventory?.[itemId] || 0;
   if (!itemTargetValid(actor, target, item) || quantity <= 0) return null;
 
@@ -550,7 +552,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   } else if (item.effect === 'veil') {
     effectLabel = 'Reduce the next incoming clean hit.';
   } else if (item.effect === 'damage') {
-    amount=Math.max(0,Math.round(guardDamage(target,item,absorbBandWall(structuredClone(state.bandWalls||{}),target,{...item,basePower:item.amount},item.amount*openingProfile(actor,target,item).damageMultiplier,wallClock(state)))));
+    amount=Math.max(0,Math.round(guardDamage(target,item,absorbBandWall(structuredClone(state.bandWalls||{}),target,{...item,basePower:item.amount},item.amount*Math.max(openingProfile(actor,target,item).damageMultiplier,ambushProfile(actor,target,item).damage),wallClock(state)))));
     amount=Math.max(0,amount-(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)-(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0));
     if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*.85);
     amount=painSuppressionDamage(target,amount);
@@ -559,7 +561,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
 
   if(target.id!==intendedTarget.id)effectLabel+=` Protection or disguise redirects this attack to ${target.name}.`;
   const relay=relayAccuracy(actor,target,item);
-  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+relay.bonus)-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty):0), effectLabel };
+  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+Math.max(relay.bonus,ambushProfile(actor,target,item).accuracy))-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty):0), effectLabel };
 }
 
 function firstUsable(actor, predicate = () => true) {
@@ -670,6 +672,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(action.effect==='opening-call'&&!relayTargetValid(actor,target)||action.effect==='route-callout'&&!supportTargetValid(actor,target,action))return state;
+  if(action.effect?.startsWith('stealth-')&&!stealthTargetValid(state,actor,action,target))return state;
   if(action.effect?.startsWith('relay-')&&!relayTargetValid(actor,target))return state;
   if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return state;
   if(action.targetType==='enemy'&&!action.area&&!sensoryVisibleTo(actor,target))return state;
@@ -685,6 +688,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  action=commitStealthAction(nextActor,action);
   if(action.puppetAmmo&&!action.puppetAmmoPaid)nextActor.supplies={...nextActor.supplies,Senbon:nextActor.supplies.Senbon-action.puppetAmmo};
   let nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
@@ -704,7 +708,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects;
-  if(action.effect==='opening-call'){markOpening(nextActor,nextTarget,'opening');logs.push(`${nextActor.name} calls an opening on ${nextTarget.name}.`);
+  if(action.effect?.startsWith('stealth-')){applyStealthAction({...state,combatants:nextCombatants},nextActor,action,nextTarget,logs);
+  } else if(action.effect==='opening-call'){markOpening(nextActor,nextTarget,'opening');logs.push(`${nextActor.name} calls an opening on ${nextTarget.name}.`);
   } else if(action.effect==='route-callout'){applyRoute(nextActor,nextTarget);logs.push(`${nextActor.name} calls a safe route for ${nextTarget.name}.`);
   } else if(action.effect?.startsWith('relay-')){applyRelayAction(nextActor,nextTarget,action,logs);
   } else if(action.effect?.startsWith('sensory-')){applySensoryAction({combatants:nextCombatants},nextActor,action,nextTarget,logs);
@@ -832,7 +837,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
     action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
-    const tactical=consumeOpening(nextActor,nextTarget,action);
+    const tactical=consumeOpening(nextActor,nextTarget,action);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,action).damage);
     const chance = accuracyFor(attackActor, nextTarget, action);
     if(falseOpeningBonus(attackActor,nextTarget,action))Object.assign(nextTarget,removeCondition(nextTarget,'false-opening'));
     if(coordinationOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'coordination-opening'));logs.push(`${nextTarget.name}'s Coordination Opening is spent.`);}
@@ -920,6 +925,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
+      if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
       if(damage>0&&action.puppetBind&&nextTarget.hp>0){const p=activePuppet({combatants:nextCombatants},nextActor);if(p&&applyPuppetBind(nextActor,p,nextTarget))logs.push(`${nextTarget.name} is Bound: movement only, one target turn.`);}
@@ -983,7 +989,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 function resolveItem(state, actorId, itemId, targetId) {
   const actor = state.combatants.find(c => c.id === actorId);
   const target = state.combatants.find(c => c.id === targetId);
-  const item = itemById(itemId);
+  let item = itemById(itemId);
   const quantity = state.inventory?.[itemId] || 0;
   if (!actor || actor.side !== 'ally' || !itemTargetValid(actor, target, item) || quantity <= 0) return state;
 
@@ -994,6 +1000,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
   const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];
 
+  item=commitStealthAction(nextActor,item);
   nextActor.disguise=null;
   if (item.effect === 'heal') {
     const restored = Math.min(poisonHealing(nextTarget,item.amount), Math.max(0, nextTarget.maxHp - nextTarget.hp));
@@ -1018,10 +1025,10 @@ function resolveItem(state, actorId, itemId, targetId) {
   } else if (item.effect === 'damage') {
     const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,{...item,basePower:item.amount},logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,item);if(nextTarget!==intended)logs.push(`The disguise draws the item attack onto ${nextTarget.name}.`);
-    const tactical=consumeOpening(nextActor,nextTarget,item);
+    const tactical=consumeOpening(nextActor,nextTarget,item);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,item).damage);
     const relay=relayAccuracy(nextActor,nextTarget,item);
     commitRelayAttempt(nextActor,[nextTarget],item);
-    const itemChance=Math.min(100,(item.accuracy??100)+relay.bonus)-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty);
+    const itemChance=Math.min(100,(item.accuracy??100)+Math.max(relay.bonus,ambushProfile(nextActor,nextTarget,item).accuracy))-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty);
     consumeDisguise(nextTarget,nextActor,item);
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,item));nextActor.herbalIrritant=false;
     const diversion=divertToClone(nextTarget,item);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
@@ -1042,6 +1049,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,{...item,basePower:item.amount},damage,logs,routing.target.id!==targetId);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
+      if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
       Object.assign(nextTarget,directHitConditions(nextTarget,{},damage));
       logs.push(`${item.label} deals ${damage} damage to ${nextTarget.name}.`);

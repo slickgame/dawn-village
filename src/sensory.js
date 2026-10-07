@@ -6,21 +6,21 @@ export const consciousSensor=a=>!!a&&a.hp>0&&!a.incapacitated&&!['sleep','freeze
 export const sensoryRange=(a,t)=>!!a&&!!t&&a.side!==t.side&&t.hp>0&&t.kind!=='puppet'&&t.chakraSignature!==false&&t.outsideSensoryRange!==true&&!t.sensoryBlockedFrom?.includes(a.side)&&['Nearby',undefined,null].includes(t.sensoryDistance);
 export const sensorScore=a=>.6*effectiveValue(illusionStat(a,'Perception'))+.4*effectiveValue(a.sensoryProficiency||0);
 export const hasBasicSense=a=>a?.jonin?.knownTechniques?.includes('Basic Chakra Sense')||a?.knownTechniques?.includes('Basic Chakra Sense');
-export const concealed=a=>a?.hidden===true||live(a,'hidden')||a?.chakraSuppressed===true||live(a,'chakra-suppression');
+export const concealed=a=>a?.hidden===true||live(a,'hidden')||a?.chakraSuppressed===true||live(a,'chakra-suppression')||Number(a?.concealmentVeil?.until||0)>turn(a);
 export const detectedFor=(a,t)=>!!(t?.detectedBy?.includes(a?.side)||t?.revealed===true||live(t,'revealed')||!concealed(t)&&Number(t?.sensoryIntel?.[a?.side]?.ordinaryUntil||0)>turn(t)||Number(t?.sensoryIntel?.[a?.side]?.detectedUntil||0)>turn(t)||Number(t?.sensoryIntel?.[a?.side]?.revealedUntil||0)>turn(t));
 export const revealedFor=(a,t)=>t?.revealed===true||live(t,'revealed')||Number(t?.sensoryIntel?.[a?.side]?.revealedUntil||0)>turn(t);
 export const sensoryVisibleTo=(a,t)=>!!a&&!!t&&t.targetable!==false&&(!(t.hidden===true||live(t,'hidden'))||detectedFor(a,t));
 export const sensoryTargetValid=(a,t)=>consciousSensor(a)&&sensoryRange(a,t)&&t.targetable!==false&&detectedFor(a,t);
 export function detectionChance(a,t,bonus=0){
- const concealment=Number(t.concealmentScore??(.6*effectiveValue(t.stats?.Control)+.4*effectiveValue(t.sensoryProficiency||0)))+Number(t.concealmentBonus||0);
- return Math.max(5,Math.min(95,50+.5*(sensorScore(a)+bonus+(Number(t.sensoryFocus?.[a.id]?.until||0)>turn(t)?15:0)-concealment)));
+ const concealment=Number(t.concealmentScore??(.6*effectiveValue(t.stats?.Control)+.4*effectiveValue(t.sensoryProficiency||0)))+Math.max(Number(t.concealmentBonus||0),t.suppressionMaintenance&&t.chakraSuppressed||Number(t.concealmentVeil?.until||0)>turn(t)?20:0);
+ return Math.max(5,Math.min(95,50+(sensorScore(a)+bonus+(Number(t.sensoryFocus?.[a.id]?.until||0)>turn(t)?15:0)-concealment)));
 }
 function intel(target,side,turns,reveal=false){
  const old=target.sensoryIntel?.[side]||{},until=turn(target)+turns;
  target.sensoryIntel={...target.sensoryIntel,[side]:{...old,detectedUntil:Math.max(Number(old.detectedUntil||0),until),...(reveal?{revealedUntil:Math.max(Number(old.revealedUntil||0),until)}:{})}};
 }
 export function sensoryBandRead(state,side,target){return detectedFor({side},target)&&(state?.combatants||[]).some(a=>a.side===side&&consciousSensor(a)&&hasBasicSense(a)&&sensoryRange(a,target))?(target.formationBand||'Front'):null;}
-const eventKey=t=>JSON.stringify([t.hidden===true,t.conditions?.hidden?.revision||0,live(t,'hidden'),t.chakraSuppressed===true,t.conditions?.['chakra-suppression']?.revision||0,live(t,'chakra-suppression'),t.concealmentRevision||0]);
+const eventKey=t=>JSON.stringify([t.hidden===true,t.conditions?.hidden?.revision||0,live(t,'hidden'),t.chakraSuppressed===true,t.conditions?.['chakra-suppression']?.revision||0,live(t,'chakra-suppression'),t.concealmentRevision||0,Number(t.concealmentVeil?.until||0)>turn(t)]);
 // Only call on committed gameplay transitions. Preview/target hover must not roll.
 export function resolveSensoryEvents(input,roll=Math.random){
  if(input?.winner||!input?.combatants?.some(a=>hasBasicSense(a)))return input;
@@ -54,6 +54,11 @@ SENSORY_CATALOGUE.push(
  {...base,id:'analyze',sourceId:'PLN-SEN-002',label:'Analyze',rank:'D',tp:0,cost:0,handSigns:0,cooldown:2,targetType:'enemy',effect:'tactical-analyze',combatUsable:false,description:'Tactics: reveal current HP%, chakra band, visible conditions and attack hit chances; record Bingo Book profile. Next squad damaging attack +10pp Critical Chance; expires after2 target turns.'},
  {...base,id:'route-callout',sourceId:'PLN-SEN-015',label:'Route Callout',rank:'D',tp:1,cost:0,handSigns:0,cooldown:1,targetType:'ally',effect:'route-callout',branch:'Tactical Relay',requiresAny:['analyze','basic-chakra-sense'],description:'Next voluntary Formation Shift: first band costs0 ordinary recovery, second costs10. Does not bypass Bind or move the ally. Expires at ally next completed main turn.'},
  {...base,id:'opening-call',sourceId:'PLN-SEN-020',label:'Opening Call',rank:'C',tp:2,cost:0,handSigns:0,cooldown:2,targetType:'enemy',effect:'opening-call',branch:'Tactical Relay',requires:'analyze',description:'Next allied damaging attack +15% damage and +15pp Critical Chance. No Accuracy bonus. Consumed on hit/miss; expires after2 target turns. Refresh only.'}
+);
+SENSORY_CATALOGUE.push(
+ {...base,id:'chakra-suppression',sourceId:'PLN-SEN-013',label:'Chakra Suppression',rank:'D',tp:1,cost:4,handSigns:2,cooldown:0,targetType:'self',effect:'stealth-suppression',branch:'Hunter & Stealth',description:'Maintain +20 anti-sensory Concealment:4 Chakra initially,2 each subsequent own turn. No visual invisibility. Damaging/high-output non-Sensory actions end it; voluntary ending is free.'},
+ {...base,id:'blindspot-entry',sourceId:'PLN-SEN-022',label:'Blindspot Entry',rank:'C',tp:2,cost:8,handSigns:2,cooldown:2,targetType:'self',effect:'stealth-entry',branch:'Hunter & Stealth',requires:'chakra-suppression',description:'Optionally shift one legal band without ordinary recovery, then enter Hidden. Unobserved:automatic; observed:+15 entry contest. Revealed blocks Hidden. Ambush Opening:next attack +10 Accuracy/+10% damage.'},
+ {...base,id:'concealment-veil',sourceId:'PLN-SEN-024',label:'Concealment Veil',rank:'C',tp:2,cost:10,handSigns:5,cooldown:3,targetType:'ally',effect:'stealth-veil',branch:'Hunter & Stealth',requires:'chakra-suppression',description:'Self and one other ally:+20 anti-sensory Concealment for2 own turns. Each enters Hidden automatically if unobserved, otherwise a separate +10 entry contest. Revealed blocks Hidden; attacking ends Hidden but not the Veil bonus.'}
 );
 export const SENSORY_ACTIONS=Object.fromEntries(SENSORY_CATALOGUE.map(a=>[a.label,a]));
 export function applySensoryAction(state,owner,action,target,logs,roll=Math.random){

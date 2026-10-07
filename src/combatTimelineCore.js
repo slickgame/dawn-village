@@ -1,3 +1,4 @@
+import {stealthTargetValid,blindspotBand,commitStealthAction,suppressionTurnStart,resolveStealthEvents} from './stealth.js';
 import {relayTargetValid} from './sensoryRelay.js';
 import {resolveSensoryEvents,sensoryTargetValid} from './sensory.js';
 import {puppetBindEscape} from './puppetEffects.js';
@@ -317,6 +318,7 @@ function castSnapshot(action, cast, targetId, reservedChakra) {
 }
 
 function startCast(state, actor, action, targetId, impulse = false) {
+  const prepared={...actor};action=commitStealthAction(prepared,action);state=replaceActor(state,prepared);actor=prepared;
   const cast = castProfileForAction(actor, action);
   const cost = effectiveRolledCost(actor, action);
   const nextCombatants = state.combatants.map(candidate => candidate.id === actor.id ? {
@@ -478,6 +480,7 @@ function executePendingCast(inputState, actorId) {
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed interaction is no longer legal.`].slice(-18)};
   if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return clearCastingActor(state,actor.id);
   if(puppetReason(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${action.label} ends: ${puppetReason(state,actor,action)}`].slice(-18)};
+  if(action.effect?.startsWith('stealth-')&&!stealthTargetValid(state,actor,action,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed target or movement is no longer legal.`].slice(-18)};
   if(action.effect==='gust-step'&&!gustStepPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s Gust Step has no legal destination.`].slice(-18)};
   const beforeExecution = state;
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
@@ -531,7 +534,7 @@ function finishTimelineStep(beforeState, afterState) {
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
   if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
-  return resolveSensoryEvents(normalizeTimeline(state));
+  return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(state)));
 }
 
 function skipCastingTurn(state, actor) {
@@ -596,13 +599,14 @@ function resolveEnemyTurn(state, actor) {
 }
 
 function processMedicalStart(state,actor){
+ state=suppressionTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
  const escaped=puppetBindEscape(actor);if(escaped!==actor)state=replaceActor(state,escaped);
  state=puppetTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
  const start=medicalTurnStart(actor);if(start.actor===actor)return state;
  return {...replaceActor(state,start.actor),log:[...(state.log||[]),...start.logs].slice(-18)};
 }
 export function advanceEnemies(inputState) {
-  let state = normalizeTimeline(resolveSensoryEvents(inputState));
+  let state = normalizeTimeline(resolveSensoryEvents(resolveStealthEvents(inputState)));
   let safety = 0;
   while (!state?.winner && safety++ < 40) {
     let actor = getCurrentActor(state);
@@ -704,6 +708,8 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.puppetCommand)actualAction={...actualAction,committedPuppetId:activePuppet(state,rolledActor)?.id,...(actualAction.effect==='puppet-step'?{committedPuppetBand:rolledActor.puppetBandChoice}:{})};
   actualAction=wallAction(actualAction,state);
   if(wallReason(state,rolledActor,actualAction))return inputState;
+  if(actualAction.effect==='stealth-entry')actualAction={...actualAction,committedBlindspotBand:blindspotBand(rolledActor)};
+  if(actualAction.effect?.startsWith('stealth-')&&!stealthTargetValid(state,rolledActor,actualAction,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='gust-step'){actualAction={...actualAction,committedGustBand:gustStepBand(rolledActor)};if(!gustStepPlan(state,rolledActor,actualAction))return inputState;}
   if(actualAction.effect==='chakra-tether'){const plan=tetherPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction);if(!plan)return inputState;actualAction={...actualAction,committedTether:plan};}
   if(actualAction.effect==='chakra-thread'){const plan=threadPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedThread:{objectId:plan.objectId,interactionId:plan.interactionId}};}
@@ -724,6 +730,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.puppetCommand&&actualAction.targetType==='enemy')actualAction={...actualAction,committedPuppetOrigin:activePuppet(state,rolledActor)?.formationBand||'Front'};
   const coating=coatingAttempt(rolledActor,actualAction);
   if(coating){actualAction={...actualAction,toxinAttemptCommitted:true,toxinDelivery:{...coating}};rolledActor={...rolledActor,toxinCoating:null};state=replaceActor(state,rolledActor);if(actualAction.puppetCommand){state={...state,combatants:state.combatants.map(a=>a.kind==='puppet'&&a.ownerId===rolledActor.id?{...a,moduleCoatings:Object.fromEntries(Object.entries(a.moduleCoatings||{}).filter(([k])=>k!==coating.carrier))}:a)};rolledActor={...rolledActor,puppetState:{...rolledActor.puppetState,modulePayload:Object.fromEntries(Object.entries(rolledActor.puppetState.modulePayload||{}).filter(([k])=>k!==coating.carrier))}};state=replaceActor(state,rolledActor);}}
+  rolledActor={...rolledActor};actualAction=commitStealthAction(rolledActor,actualAction);state=replaceActor(state,rolledActor);
   state={...state,combatants:breakQuietPreparations(state.combatants,rolledActor,actualAction)};
   let after;
   if (cast.delaySteps > 0) {

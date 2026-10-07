@@ -1,3 +1,21 @@
+# Dawn Village / Village in the Dawn — continue after v113
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote branch head; preserve complete base tree and remote LFS assets. v113 parent:979ba9fdf00ae04697c4acec3b1db707ff6ab1e4; use latest head, not parent.
+
+Read docs/stealth-v113.md, docs/stealth-source-v113.json and docs/creator-content-checklist-v113.md, then retained prior docs. Regenerate current checklist with scripts/audit-creator-content-v113.mjs.
+
+v113 implements Chakra Suppression, Blindspot Entry and Concealment Veil (three paid choices/5TP). Sensory13/21 creator rows (two foundations/eleven paid). Core30/30 remains distinct from full creator completion. Maintained upkeep/free cancellation, Hidden/Ambush, one-band optional movement, two-recipient Veil and saved commitments are implemented. No new moves automatically granted to existing saves.
+
+Detection now follows locked clamp5–95(50+Sensor−Concealment+bonus), replacing v110 provisional half-strength formula. Observed Hidden entry uses locked base Hunter score−best opposing Sensor+entry bonus; ongoing+20 does not double-dip. Observation bridge, high-output classification, concentration loss, own-turn Veil timing and strongest Ambush/Opening stacking are explicit working policies. See notes before altering them.
+
+NEXT:remaining B/A Sensory chains and mission information, then remaining Sealing/confirmed Ninja Tools/eligible B/A Summoning and all retained source extensions. Canonical defense order/single rounding, older formulas and full mission observation/terrain remain OPEN. Do not drop Fire Wall/Cinder Mine, alternatives, environmental effects, combos or Thread integrations. Finish full content/five-step creator verification before UI concepts for approval; no redesign yet.
+
+Verification:401 tests/398 pass/3 unchanged baseline failures;18 new stealth tests pass;CombatSandbox JSX compiles. No full local build/fresh live campaign/final visual review claimed. Check exact-commit Vercel status after push. Earlier automatic review rejected Create new assignment because of save-overwrite risk; DO NOT bypass. Adult Genin18+ requirement/intro-age bug and all baseline failures remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS, numeric signs/scrollable techniques, removed Leadership, approved anime art/LFS and unconfirmed six weapon families. Update GitHub and Drive package/checklist/handoff/notes after each batch.
+
+## Historical release context (current summary supersedes older next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v112
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote head and preserve full base tree/LFS assets. v112 parent:6f39d0e969cf6dc329b6b41fcc8ed57a87f6b0e4; use latest head, not parent.
