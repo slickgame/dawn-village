@@ -47,6 +47,7 @@ export function applyCondition(actor,id,source='physical',options={}){
   const old=actor.conditions?.poison;
   if(old?.remaining>0&&!poisonSuppressed(actor)&&Number(old.tickDamage??4)>Number(options.tickDamage??4))return actor;
  }
+ if(id==='burn'&&hasCondition(actor,id))options={...options,turns:Math.max(actor.conditions.burn.remaining,Number(options.turns||CONDITIONS.burn.turns))};
  if(id==='bleed'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.tickDamage)>Number(options.tickDamage))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||3))};}
  if(id==='regeneration'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.heal||4)>Number(options.heal||4))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||2))};}
  if(id==='dust-mark'&&hasCondition(actor,'wet'))return actor;

@@ -1,5 +1,5 @@
 import {visibleTo} from './advancedGenjutsu.js';
-import {formationBandOf} from './formation.js';
+import {formationBandOf,frontmostOccupiedBand} from './formation.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 
 const bandIndex=a=>['Front','Mid','Back'].indexOf(formationBandOf(a));
@@ -9,14 +9,16 @@ export const isBandAttack=action=>action?.bandTargets===true;
 export function bandTargetEligible(actor,action,target,band=null){
  return !!(actor&&target&&target.hp>0&&(action.friendlyBand?target.side===actor.side&&(action.anyFriendlyBand||formationBandOf(target)===formationBandOf(actor)):target.side!==actor.side)&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
 }
+export const frontmostBandEligible=(state,action,target)=>!action?.frontmostBandOnly||!!target&&formationBandOf(target)===frontmostOccupiedBand(state,target.side);
 export function bandChoices(state,actor,action,preferredId=null){
  const saved=actor?.bandTargetSelections?.[action?.id];
  if(Array.isArray(saved))return saved;
- const target=state?.combatants?.find(a=>a.id===preferredId&&bandTargetEligible(actor,action,a))||state?.combatants?.find(a=>bandTargetEligible(actor,action,a));
+ const target=state?.combatants?.find(a=>a.id===preferredId&&bandTargetEligible(actor,action,a)&&frontmostBandEligible(state,action,a))||state?.combatants?.find(a=>bandTargetEligible(actor,action,a)&&frontmostBandEligible(state,action,a));
  return target?[target.id]:[];
 }
 export function validBandTargets(state,actor,action,ids=bandChoices(state,actor,action)){
  if(!isBandAttack(action)||!Array.isArray(ids)||ids.length<1||ids.length>Number(action.maxTargets||3)||new Set(ids).size!==ids.length)return false;
+ if(action.frontmostBandOnly&&!ids.every(id=>frontmostBandEligible(state,action,state.combatants.find(a=>a.id===id))))return false;
  if(action.chainTargets)return ids.every((id,i)=>{const target=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,target)&&(!i||adjacentChainLink(state.combatants.find(a=>a.id===ids[i-1]),target));});
  if(action.adjacentBands)return ids.every(id=>{const t=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,t)&&bandPairChoice(actor,action).includes(formationBandOf(t));});
  const first=state.combatants.find(a=>a.id===ids[0]);
@@ -35,7 +37,7 @@ export function remainingBandTargets(state,actor,action){
  if(action.chainTargets){const ids=[];for(const id of action.committedTargetIds||[]){const target=state.combatants.find(a=>a.id===id),previous=state.combatants.find(a=>a.id===ids.at(-1));if(!bandTargetEligible(actor,action,target)||previous&&!adjacentChainLink(previous,target))break;ids.push(id);}return ids;}
 
  if(action.adjacentBands)return (action.committedTargetIds||[]).filter(id=>{const t=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,t)&&action.committedBands?.includes(formationBandOf(t));});
- return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id),action.committedBand));
+ return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id),action.committedBand)&&frontmostBandEligible(state,action,state.combatants.find(a=>a.id===id)));
 }
 
 // Snapshot conductivity before Lightning consumes Wet. Preview and execution share this rule.
