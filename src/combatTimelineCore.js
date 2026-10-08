@@ -1,3 +1,5 @@
+import {dampeningChoice} from './sealing.js';
+import {selectedSealBreak} from './sealBreak.js';
 import {sealingActionCost} from './sealing.js';
 import {castReadReport,castReadText,castReadInterruptChance,interruptibleCast,predictionRecipient} from './advancedSensory.js';
 import {stealthTargetValid,blindspotBand,commitStealthAction,suppressionTurnStart,resolveStealthEvents} from './stealth.js';
@@ -480,6 +482,7 @@ function executePendingCast(inputState, actorId) {
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['sealing-barrier','sealing-fortify','sealing-anchor','cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed interaction is no longer legal.`].slice(-18)};
+  if(action.effect==='seal-break'&&!selectedSealBreak(state,actor,target,action))return clearCastingActor(state,actor.id);
   if(action.effect==='sealing-status'&&!relayTargetValid(actor,target))return clearCastingActor(state,actor.id);
   if(action.effect==='advanced-relay'&&!relayTargetValid(actor,target)||action.effect==='predicted-counter'&&(!supportTargetValid(actor,target,action)||!predictionRecipient(target)))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; target no longer valid.`].slice(-18)};
   if(action.effect?.startsWith('sensory-')&&action.targetType==='enemy'&&!sensoryTargetValid(actor,target))return clearCastingActor(state,actor.id);
@@ -537,7 +540,7 @@ function finishTimelineStep(beforeState, afterState) {
   let state = applyCastInterruptions(beforeState, afterState);
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
-  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
+  if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current,state);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
   return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(state)));
 }
 
@@ -720,6 +723,8 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='chakra-tether'){const plan=tetherPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction);if(!plan)return inputState;actualAction={...actualAction,committedTether:plan};}
   if(actualAction.effect==='chakra-thread'){const plan=threadPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedThread:{objectId:plan.objectId,interactionId:plan.interactionId}};}
   if(actualAction.effect==='band-wall')actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
+  if(actualAction.effect==='sealing-dampening')actualAction={...actualAction,committedDampening:dampeningChoice(rolledActor)};
+  if(actualAction.effect==='seal-break'){const choice=selectedSealBreak(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction);if(!choice)return inputState;actualAction={...actualAction,committedSealBreakKey:choice.key};}
   if(rolledActor.chakra<effectiveRolledCost(rolledActor,actualAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));

@@ -1,5 +1,6 @@
+import {selectedSealBreak,sealBreakChance,removeSelectedSeal} from './sealBreak.js';
 import {reserveReleaseReason,releaseChakraReserve} from './chakraReserve.js';
-import {sealingActionCost,consumeSealingAnchor} from './sealing.js';
+import {sealingActionCost,consumeSealingAnchor,suppressionChance,sealMetadata,chakraOutput,suppressedOutput,dampeningChoice,dampeningFactor} from './sealing.js';
 import {applyEliteSensory,commitCoordinated} from './eliteSensory.js';
 import {syncBattlefield} from './sensory.js';
 import {tacticalEvasion,consumeAdvance,applyTacticalAdvance,applyHunterLock,consumeHunter} from './sensoryAdvance.js';
@@ -282,10 +283,11 @@ function attackValue(actor, action) {
 
   if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
   const restrained={'low-feint':.25,'guard-break':.6,'double-needle':.5,'spark-flinch':.25,'kindling-touch':.25,'ankle-wash':.25,'wrist-tap':.5,'shoulder-check':.65,'hilt-check':.65,'gravel-rise':.3,'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
-  return action.basePower>0?value*(isShurikenFan(action)?.6:1)*(action.damageScale??restrained[action.id]??1)*damageFactor(actor,action)*bracedMultiplier(actor,action):0;
+  return action.basePower>0?chakraOutput(actor,action,value)*(isShurikenFan(action)?.6:1)*(action.damageScale??restrained[action.id]??1)*damageFactor(actor,action)*bracedMultiplier(actor,action):0;
 }
 
 function accuracyFor(actor, target, action) {
+  if(action?.id==='chakra-suppression-seal')return suppressionChance(actor,target);
   if (!target || action?.targetType === 'self') return 100;
   const s = actor.stats;
   const t = target.stats;
@@ -354,7 +356,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
    if(recipient.substitutionPrepared){const escape=substituteHit(recipient,action,damage);recipient=escape.target;if(escape.escaped)break;}
    if(opening)recipient=removeCondition(recipient,'off-balance');
    recipient.guarding=false;recipient.guardSource=null;
-   damage=absorbSummonBarrier(recipient,damage);
+   damage=absorbSummonBarrier(recipient,damage);damage=Math.round(damage*dampeningFactor(state,recipient,action));
    if(markedGuard)damage=Math.round(damage*.85);
    damage=painSuppressionDamage(recipient,damage,{consume:true});
    damage=shelterDamage(actors,recipient,action,damage,[],redirected,shelterSequence);
@@ -364,9 +366,9 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
  });
 }
 
-function previewDamageRange(state, actor, target, action) {
+function rawPreviewDamageRange(state, actor, target, action) {
  if(wallFor(state?.bandWalls,target,action,wallClock(state))){
-  const raw=previewDamageRange({...state,bandWalls:{}},actor,{...target,guarding:false},action);
+  const raw=rawPreviewDamageRange({...state,bandWalls:{}},actor,{...target,guarding:false},action);
   return raw.map(n=>Math.max(0,Math.round(guardDamage(target,action,absorbBandWall(structuredClone(state.bandWalls),target,action,n,wallClock(state))))));
  }
 
@@ -382,6 +384,8 @@ function previewDamageRange(state, actor, target, action) {
 
   return [Math.max(1, Math.round(baseMin * 0.8)), Math.max(1, Math.round(baseMax * 1.25))];
 }
+
+function previewDamageRange(state,actor,target,action){return rawPreviewDamageRange(state,actor,target,action);}
 
 function elementPreviewLabel(state, target, action) {
   if (!action?.element) return null;
@@ -443,9 +447,11 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('elite-'))return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
+  if(sourceAction?.effect==='sealing-dampening'){const c=dampeningChoice(actor);return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${c.element} HP damage −35% in allied ${c.band};2 caster turns.`};}
+  if(sourceAction?.effect==='seal-break'){const c=selectedSealBreak(state,actor,target,sourceAction);return c?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sealBreakChance(actor,c),supportLabel:`Attempt to remove ${c.label}; one effect only.`}:null;}
   if(sourceAction?.effect==='sealing-reserve')return reserveReleaseReason(actor)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Release ${actor.chakraReserve.amount} stored Chakra; restore usable maximum to ${actor.chakraReserve.baseMax}. Once this mission.`};
   if(sourceAction?.effect==='sealing-status')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:target.controlImmune||sourceAction.sealCondition==='sealing-bind'&&target.bindImmune?0:accuracyFor(actor,target,sourceAction),supportLabel:sourceAction.description}:null;
-  if(['sealing-barrier','sealing-fortify','sealing-anchor'].includes(sourceAction?.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(['sealing-barrier','sealing-fortify','sealing-anchor'].includes(sourceAction?.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='sealing-barrier'?`${Math.round(sourceAction.barrierValue*suppressedOutput(actor))} Barrier · ${sourceAction.barrierTurns} recipient turn(s)`:sourceAction.description}:null;
   if(sourceAction?.effect==='tactical-advance')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect?.startsWith('stealth-'))return stealthTargetValid(state,actor,sourceAction,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(['advanced-relay','predicted-counter'].includes(sourceAction?.effect))return (sourceAction.effect==='advanced-relay'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction)&&predictionRecipient(target))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -461,8 +467,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.effect==='chakra-thread'){const plan=threadPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${plan.label} · up to ${plan.precision.supportedWeight.toFixed(1)} kg / ${plan.precision.range.toFixed(1)} m`}:null;}
   if(sourceAction.effect==='chakra-tether'){const plan=tetherPlan(state,actor,target,sourceAction);return plan?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Pull ${plan.from} → ${plan.to}; no healing or extra action; boundary hazards apply`}:null;}
   if(sourceAction.effect==='gust-step'){const plan=gustStepPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift to ${plan.to} · 0 ordinary recovery${plan.recovery?` + ${plan.recovery} distortion recovery`:''}`,interactionLabel:'Spends the main action. Movement limits, restrictions and boundary hazards apply.'}:null;}
-  if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${sourceAction.wallIntegrity} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
-  if(['puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect?.startsWith('puppet-')?sourceAction.description:sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${sourceAction.barrierValue} Barrier · 2 recipient turns · does not stack`}:null;
+  if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${Math.round(sourceAction.wallIntegrity*suppressedOutput(actor))} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
+  if(['puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect?.startsWith('puppet-')?sourceAction.description:sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${Math.round(sourceAction.barrierValue*suppressedOutput(actor))} Barrier · 2 recipient turns · does not stack`}:null;
   if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -488,7 +494,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
-  const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.max(0,n-barrier)*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
+  const [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
   const chance = sourceAction.puppetBind?puppetBindChance(actor,target):sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
@@ -567,6 +573,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   } else if (item.effect === 'damage') {
     amount=Math.max(0,Math.round(guardDamage(target,item,absorbBandWall(structuredClone(state.bandWalls||{}),target,{...item,basePower:item.amount},item.amount*damageFactor(actor,item)*Math.max(openingProfile(actor,target,item).damageMultiplier,ambushProfile(actor,target,item).damage),wallClock(state)))));
     amount=Math.max(0,amount-(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)-(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0));
+    amount=Math.round(amount*dampeningFactor(state,target,item));
     if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*.85);
     amount=painSuppressionDamage(target,amount);
     effectLabel = `${amount} explosive damage on a real hit after prepared defense. ${academyDefenseSummary(target)}`;
@@ -669,6 +676,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   // Conditional turn retention belongs to the timeline resolver.
   if(action?.effect==='pivot')return state;
   if(action?.effect?.startsWith('elite-')&&!canUse(actor,action))return state;
+  if(action?.effect==='seal-break'&&(!canUse(actor,action)||!selectedSealBreak(state,actor,state.combatants.find(a=>a.id===preferredTargetId),action)))return state;
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return state;
   if(action?.effect==='sealing-status'&&!canUse(actor,action))return state;
   if (!action || !canUse(actor, action)) {
@@ -730,7 +738,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(action.effect==='sealing-reserve'){const amount=nextActor.chakraReserve.amount;Object.assign(nextActor,releaseChakraReserve(nextActor));logs.push(`${nextActor.name} releases ${amount} stored Chakra; this mission reserve is spent.`);
+  if(action.effect==='seal-break'){const choice=selectedSealBreak(state,nextActor,nextTarget,action);if(choice&&Math.random()*100<sealBreakChance(nextActor,choice)){removeSelectedSeal(nextTarget,choice);logs.push(`${action.label} removes ${choice.label}.`);}else logs.push('Seal Break fails; the selected effect remains.');
+  } else if(action.effect==='sealing-dampening'){const choice=action.committedDampening||dampeningChoice(nextActor);Object.assign(nextActor,applyCondition(nextActor,'sealing-dampening','sealing',{...sealMetadata(nextActor,action),...choice,side:nextActor.side,turns:2}));logs.push(`${nextActor.name} seals allied ${choice.band}: ${choice.element} HP damage −35% for2 own turns.`);
+  } else if(action.effect==='sealing-reserve'){const amount=nextActor.chakraReserve.amount;Object.assign(nextActor,releaseChakraReserve(nextActor));logs.push(`${nextActor.name} releases ${amount} stored Chakra; this mission reserve is spent.`);
   } else if(action.effect==='sealing-status'){
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);
     if(diversion.diverted)logs.push(`${action.label} is wasted on ${nextTarget.name}'s clone.`);
@@ -740,11 +750,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         const to=action.sealDirection==='Back'?pushDestination(state,nextTarget):pullDestination(state,nextTarget);
         if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath(state,nextTarget,to,logs);logs.push(`${action.label} moves ${nextTarget.name} to ${nextTarget.formationBand}.`);}
         else {const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${action.label}:displacement blocked; Delay ${delay}.`);}
-      }else {Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:action.sealTurns||2,sourceAction:action.id,casterId:nextActor.id,dispellable:true}));logs.push(`${action.label} applies to ${nextTarget.name} for${action.sealTurns||2} target turns.`);}
+      }else {Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:action.sealTurns||2,...sealMetadata(nextActor,action)}));logs.push(`${action.label} applies to ${nextTarget.name} for${action.sealTurns||2} target turns.`);}
     }else logs.push(`${action.label} fails to attach to ${nextTarget.name}.`);
-  } else if(action.effect==='sealing-anchor'){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-anchor','sealing',{turns:2,sourceAction:action.id,casterId:nextActor.id,dispellable:true}));logs.push(`${nextTarget.name} receives Anchoring Seal:next hostile forced move blocked.`);
-  } else if(action.effect==='sealing-fortify'){Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:2,sourceAction:action.id,casterId:nextActor.id,dispellable:true}));logs.push(`${nextTarget.name} receives Fortifying Seal:physical damage -10% for2 own turns.`);
-  } else if(action.effect==='sealing-barrier'){Object.assign(nextTarget,applyCondition(nextTarget,'barrier','sealing',{integrity:action.barrierValue,turns:action.barrierTurns,layeredBarrier:true}));logs.push(`${nextTarget.name} receives ${action.barrierValue} Barrier from ${action.label}.`);
+  } else if(action.effect==='sealing-anchor'){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-anchor','sealing',{turns:2,...sealMetadata(nextActor,action)}));logs.push(`${nextTarget.name} receives Anchoring Seal:next hostile forced move blocked.`);
+  } else if(action.effect==='sealing-fortify'){Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:2,...sealMetadata(nextActor,action)}));logs.push(`${nextTarget.name} receives Fortifying Seal:physical damage -10% for2 own turns.`);
+  } else if(action.effect==='sealing-barrier'){Object.assign(nextTarget,applyCondition(nextTarget,'barrier','sealing',{...sealMetadata(nextActor,action),integrity:Math.round(action.barrierValue*suppressedOutput(nextActor)),turns:action.barrierTurns,layeredBarrier:true}));logs.push(`${nextTarget.name} receives ${Math.round(action.barrierValue*suppressedOutput(nextActor))} Barrier from ${action.label}.`);
   } else if(action.effect?.startsWith('elite-')){const runtime={...state,combatants:nextCombatants,gauge:nextGauge};applyEliteSensory(runtime,nextActor,action,logs);nextSensoryEvents=runtime.sensoryEvents;
   } else if(action.effect==='tactical-advance'){applyTacticalAdvance({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,logs);
   } else if(action.effect==='sensory-hunter-lock'){applyHunterLock(nextActor,nextTarget,logs);
@@ -769,9 +779,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='wind-deflection'){Object.assign(nextTarget,applyCondition(nextTarget,'deflection-current','wind',{turns:2,band:nextActor.formationBand||'Front',strength:deflectionStrength(nextActor)}));logs.push(`${nextActor.name} prepares Deflection Current around ${nextTarget.name}.`);
   } else if(action.effect==='wind-screen'){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'crosswind-screen','wind',{turns:2,power:15}));logs.push(`${recipient.name} gains Crosswind Screen for two target turns.`);}
   } else if(action.effect==='chakra-guard'){
-    Object.assign(nextActor,applyCondition(nextActor,'chakra-guard','chakra',{turns:1,integrity:chakraGuardValue(nextActor),armedAt:Number(nextActor.conditionTurn||0)}));logs.push(`${nextActor.name} arms Chakra Guard: ${chakraGuardValue(nextActor)} damage protection until next own turn.`);
+    Object.assign(nextActor,applyCondition(nextActor,'chakra-guard','chakra',{...sealMetadata(nextActor,action),turns:1,integrity:chakraGuardValue(nextActor),armedAt:Number(nextActor.conditionTurn||0)}));logs.push(`${nextActor.name} arms Chakra Guard: ${chakraGuardValue(nextActor)} damage protection until next own turn.`);
   } else if(action.effect==='chakra-barrier'){
-    for(const id of bandIds||[nextTarget.id]){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'barrier','chakra',{turns:2,integrity:action.barrierValue,damageOnly:true}));logs.push(`${recipient.name} receives ${action.label}: ${recipient.conditions.barrier.integrity} Barrier for ${recipient.conditions.barrier.remaining} recipient turns.`);}
+    for(const id of bandIds||[nextTarget.id]){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'barrier','chakra',{turns:2,...sealMetadata(nextActor,action),integrity:Math.round(action.barrierValue*suppressedOutput(nextActor)),damageOnly:true}));logs.push(`${recipient.name} receives ${action.label}: ${recipient.conditions.barrier.integrity} Barrier for ${recipient.conditions.barrier.remaining} recipient turns.`);}
   } else if(action.effect==='toxin-coat'){
     const recipient=nextTarget||nextActor;Object.assign(recipient,prepareCoating(recipient,action,nextActor));logs.push(`${nextActor.name} prepares ${action.label} on ${recipient.name}: ${action.committedCarrier||chosenToxinCarrier(recipient)}.`);
   } else if(action.effect==='toxin-assess'){
@@ -834,8 +844,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name} uses Combat Stimulant on ${nextTarget.name}: Damage +15%, Speed +20% for two own turns.`);
   } else if(isSummonSupport(action)){
     const plan=supportPlan(nextActor,nextTarget,action,state);
-    if(action.effect==='summon-regeneration')Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','summon',{turns:2,tier:1,heal:4}));
-    if(action.effect==='summon-barrier')Object.assign(nextTarget,applyCondition(nextTarget,'barrier','summon',{turns:2,integrity:Math.max(18,Number(nextTarget.conditions?.barrier?.integrity||0)),damageOnly:true}));
+    if(action.effect==='summon-regeneration')Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','summon',{turns:2,tier:1,heal:Math.round(4*suppressedOutput(nextActor))}));
+    if(action.effect==='summon-barrier')Object.assign(nextTarget,applyCondition(nextTarget,'barrier','summon',{...sealMetadata(nextActor,action),turns:2,integrity:Math.round(18*suppressedOutput(nextActor)),damageOnly:true}));
     if(action.effect==='summon-purify')Object.assign(nextTarget,cureCondition(nextTarget,purifiable(nextTarget)));
     if(action.effect==='loyal-rush'){
       nextActor.formationBand=plan.band;
@@ -942,7 +952,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        if(action.element)precriticalDamage*=elementMultiplier(relation)===1?1:elementMultiplier(relation)/wetMultiplier(bleedTarget,action);
        precriticalDamage=action.basePower>0?Math.max(1,Math.round(precriticalDamage)):0;
        if(activeWall)precriticalDamage=Math.max(0,Math.round(guardDamage(bleedTarget,action,absorbBandWall(bleedWalls,bleedTarget,action,precriticalDamage,wallClock(state),[]))));
-       precriticalDamage=absorbSummonBarrier(bleedTarget,precriticalDamage,[]);
+       precriticalDamage=absorbSummonBarrier(bleedTarget,precriticalDamage,[]);precriticalDamage=Math.round(precriticalDamage*dampeningFactor({combatants:nextCombatants},bleedTarget,action));
        if(routing.markedGuard&&nextTarget.id===routing.target.id)precriticalDamage=Math.round(precriticalDamage*.85);
        precriticalDamage=painSuppressionDamage(bleedTarget,precriticalDamage);
        precriticalDamage=shelterDamage(bleedActors,bleedTarget,action,precriticalDamage,[],routing.target.id!==targetId,structuredClone(shelterSequence));
@@ -965,7 +975,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        nextTarget.guarding=false;nextTarget.guardSource=null;
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
-      damage=absorbSummonBarrier(nextTarget,damage,logs);
+      damage=absorbSummonBarrier(nextTarget,damage,logs);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,action));
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
@@ -1111,7 +1121,7 @@ function resolveItem(state, actorId, itemId, targetId) {
        if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
        nextTarget.guarding=false;nextTarget.guardSource=null;
       }
-      damage=absorbSummonBarrier(nextTarget,damage,logs);
+      damage=absorbSummonBarrier(nextTarget,damage,logs);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,item));
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,{...item,basePower:item.amount},damage,logs,routing.target.id!==targetId);

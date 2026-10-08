@@ -23,6 +23,11 @@ SEALING_CATALOGUE.push(
  {...base,id:'anchoring-seal',sourceId:'FUU-024',label:'Anchoring Seal',branch:'Support',rank:'D',tp:1,cost:5,handSigns:2,cooldown:2,targetType:'ally',effect:'sealing-anchor',description:'Self or ally:ignore the first hostile Push/Pull/forced shift that would move you.2 target turns or until triggered. Voluntary shifts remain legal.'}
 );
 SEALING_CATALOGUE.push({...base,id:'chakra-reserve-seal',sourceId:'FUU-009',label:'Chakra Reserve Seal',branch:'Resource',rank:'D',tp:1,cost:0,handSigns:0,cooldown:0,targetType:'self',effect:'sealing-reserve',description:'Prepare up to10 of your own Chakra in Supplies with a Reserve Seal. Available Max Chakra falls by the stored amount. Release once during the mission; no free Chakra or automatic preparation.'});
+SEALING_CATALOGUE.push(
+ {...base,id:'chakra-suppression-seal',sourceId:'FUU-015',label:'Chakra Suppression Seal',branch:'Anti-Jutsu',rank:'B',tp:3,cost:12,handSigns:3,cooldown:3,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:68,sealCondition:'sealing-suppression',sealPower:.25,requires:'chakra-friction-seal',description:'Seal Control vs Chakra Stability.2 target turns:Chakra costs +25%; chakra-derived damage/healing/new barriers ×0.90. Strongest strain only.'},
+ {...base,id:'element-dampening-seal',sourceId:'FUU-016',label:'Element Dampening Seal',branch:'Defense',rank:'B',tp:3,cost:14,handSigns:4,cooldown:3,targetType:'self',effect:'sealing-dampening',requires:'barrier-seal',description:'Choose one standard element and allied band. Allies currently in that band take35% less matching-element HP damage for2 caster own turns. Moving out loses protection; matching fields do not stack.'},
+ {...base,id:'seal-break',sourceId:'FUU-017',label:'Seal Break',branch:'Counter-Sealing',rank:'B',tp:3,cost:12,handSigns:4,cooldown:2,targetType:'any',effect:'seal-break',revealing:true,description:'Select one visible/known eligible seal, barrier layer or ward. Rank-adjusted Seal Break contest; only the committed effect can be removed. No HP damage.'}
+);
 export const sealingAnchorReady=actor=>Number(actor?.conditions?.['sealing-anchor']?.remaining||0)>0;
 // Call only after a successful hostile contest with an otherwise legal displacement.
 export function consumeSealingAnchor(actor,logs=[]){
@@ -30,7 +35,7 @@ export function consumeSealingAnchor(actor,logs=[]){
  actor.conditions={...actor.conditions};delete actor.conditions['sealing-anchor'];
  logs.push(`${actor.name||actor.id}'s Anchoring Seal prevents the forced move and is consumed.`);return true;
 }
-export const sealingConditionKeys=key=>key==='damage-down'?['sealing-damage-down','sealing-weakening']:key==='chakra-strain'?['sealing-chakra-drag','sealing-chakra-friction']:[`sealing-${key}`];
+export const sealingConditionKeys=key=>key==='damage-down'?['sealing-damage-down','sealing-weakening']:key==='chakra-strain'?['sealing-chakra-drag','sealing-chakra-friction','sealing-suppression']:[`sealing-${key}`];
 export const sealingPower=(actor,key)=>Math.max(0,...sealingConditionKeys(key).map(id=>{const c=actor?.conditions?.[id];return c?.remaining>0?Number(c.power||0):0;}));
 // Working integer economy: retain legacy affinity rounding, then round strain upward once.
 export function sealingActionCost(actor,action){
@@ -44,4 +49,20 @@ export function storageProfile(actor,normalCapacity){
  const known=actor?.jonin?.knownTechniques||actor?.knownTechniques||actor?.sourceStudent?.visible?.techniques||actor?.techniques||[];
  const technique=SEALING_CATALOGUE.filter(a=>a.storageFraction&&known.includes(a.label)).sort((a,b)=>b.storageFraction-a.storageFraction)[0];
  return {sealedCapacity:technique?Math.floor(normalCapacity*technique.storageFraction):0,sealingCost:technique?.cost||0,sealingLabel:technique?.label||null,storageFraction:technique?.storageFraction||0};
+}
+
+const sealE=v=>{const a=Math.max(0,Math.min(100,Number(v)||0));return Math.min(a,60)+.5*Math.min(Math.max(a-60,0),20)+.25*Math.min(Math.max(a-80,0),20);};
+export const sealingScore=a=>Number(a?.sealingProficiency??a?.jonin?.sealingProficiency??a?.disciplines?.['Sealing Arts']??(a?.jonin?.specialty==='Sealing Arts'?70:0));
+export const sealControl=a=>.5*sealE(a?.stats?.Control)+.35*sealE(sealingScore(a))+.15*sealE(a?.stats?.Resolve);
+export const sealBreakScore=a=>.45*sealE(a?.stats?.Control)+.35*sealE(sealingScore(a))+.2*sealE(a?.stats?.Perception);
+export const suppressionChance=(a,t)=>t?.controlImmune?0:Math.max(10,Math.min(95,68+.25*(sealControl(a)-(.6*sealE(t?.stats?.Control)+.4*sealE(t?.stats?.Resolve)))));
+export const sealMetadata=(a,action)=>({sourceAction:action.id,sourceRank:action.rank||'C',sealControl:sealControl(a),sourceOwnerSide:a.side,casterId:a.id,dispellable:true,visible:true});
+export const suppressedOutput=a=>a?.conditions?.['sealing-suppression']?.remaining>0?.9:1;
+export const chakraDerived=action=>action?.chakraDerived===true||!action?.puppetCommand&&(['ninjutsu','genjutsu'].includes(action?.formula)||action?.medicalDamage||action?.medicalScaling||['Medical','Sealing Arts','Ninjutsu','Genjutsu'].includes(action?.category)&&!['taijutsu','weapon'].includes(action?.formula));
+export const chakraOutput=(a,action,value)=>value*(chakraDerived(action)?suppressedOutput(a):1);
+export const SEAL_ELEMENTS=['Fire','Water','Earth','Wind','Lightning'];
+export const dampeningChoice=a=>({band:['Front','Mid','Back'].includes(a?.dampeningBandChoice)?a.dampeningBandChoice:a?.formationBand||'Front',element:SEAL_ELEMENTS.includes(a?.dampeningElementChoice)?a.dampeningElementChoice:'Fire'});
+export function dampeningFactor(state,target,action){
+ if(!SEAL_ELEMENTS.includes(action?.element))return 1;
+ return state?.combatants?.some(a=>{const c=a.conditions?.['sealing-dampening'];return a.hp>0&&c?.remaining>0&&c.side===target?.side&&c.band===(target?.formationBand||'Front')&&c.element===action.element;})?.65:1;
 }

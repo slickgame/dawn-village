@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v122
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED; never merge or force-push. Parent6a9ef00f7bc56f2809a278a1634c206bdd894bc1. Read latest remote head and preserve its full tree/LFS assets.
+
+Read docs/advanced-sealing-v122.md, docs/advanced-sealing-source-v122.json, docs/creator-content-checklist-v122.md and retained notes. Regenerate with scripts/audit-creator-content-v122.mjs.
+
+v122 maps Chakra Suppression Seal, Element Dampening Seal and Seal Break;Sealing19/23. Locked hostile/rank-adjusted contests, strongest25% strain,90% chakra output,35% band/element HP defense and exact effect/layer removal are tested. Choices survive delayed casts/reload. Independent chains cost6TP,6TP and3TP; combined15TP is NOT a legal starting build. No automatic grants. See notes for working proficiency/output/lifecycle choices.
+
+NEXT:four A-rank Sealing rows—Grand Storage Seal, Barrier Array, Lockdown Array, Chakra Lock Seal. Then remaining confirmed Tools, eligible B/A Summoning and canonical rows, plus ALL retained integrations. Seal Break mission/Reserve/wall/legacy provenance, prepared Dampening45-integrity extension, source removal/older accuracy, upkeep/prep strain, attributed ongoing/mixed packets, global defense order/floor, storage adapters, Sensory mission/range/confidence/clones, Fire Wall/Cinder Mine, alternatives, environments, combos, Thread links/objects and ammo remain OPEN. Core30/30 and Sensory21/21 do not mean full creator completion. Finish ALL content and five-step verification, then present multiple UI concepts for approval BEFORE redesign.
+
+Verification:559 selected tests/556 pass/3 unchanged baseline failures;20 new tests pass. Local JSX compiler unavailable; no fresh local JSX/full build claimed. Check exact-commit Vercel after publication. No fresh live campaign/final visual review. Earlier automatic review rejected Create new assignment due to save overwrite; NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age bug remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS, numeric signs/scrollable techniques, no Leadership, approved anime art and remote LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive package/checklist/handoff/notes after each batch.
+
+## Historical context (current summary supersedes older next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v121
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 remains DRAFT and UNMERGED. Never merge or force-push. Parent77e9168bad6014a780404cb6c326e8d575cfed0e; read latest remote head and preserve full base tree/LFS.

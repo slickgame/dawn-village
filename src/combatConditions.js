@@ -1,4 +1,4 @@
-import {sealingPower,sealingConditionKeys} from './sealing.js';
+import {sealingPower,sealingConditionKeys,chakraOutput,dampeningFactor} from './sealing.js';
 import {puppetSupportEligible,barrierLayers,barrierEnvelope} from './puppetEffects.js';
 import {tetherPlan} from './chakraThread.js';
 import {illusionStat,falseOpeningBonus} from './illusionStats.js';
@@ -23,6 +23,7 @@ export const CONDITIONS = {
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
+ 'sealing-suppression':{label:'Chakra Suppression · cost +25%, chakra output −10%',turns:2},'sealing-dampening':{label:'Element Dampening · selected band −35%',turns:2,buff:true},
  'sealing-bind':{label:'Binding Seal · voluntary movement blocked',turns:1},'sealing-anchor':{label:'Anchoring Seal · ignore next hostile forced move',turns:2,buff:true},
  'sealing-chakra-drag':{label:'Chakra Drag · cost +10%',turns:2},'sealing-chakra-friction':{label:'Chakra Friction · cost +15%',turns:2},'sealing-weakening':{label:'Weakening Seal · Damage −20%',turns:2},
  'sealing-slow':{label:'Hindering Seal · Gauge −10%',turns:2},'sealing-accuracy-down':{label:'Disrupting Seal · Accuracy −5',turns:2},'sealing-damage-down':{label:'Dulling Seal · Damage −10%',turns:2},'sealing-defense-up':{label:'Fortifying Seal · physical −10%',turns:2,buff:true},
@@ -47,7 +48,7 @@ export function applyCondition(actor,id,source='physical',options={}){
  if(actor?.kind==='puppet'&&(source==='illusion'||['poison','burn','bleed','sleep','regeneration'].includes(id)))return actor;
  if(!CONDITIONS[id])return actor;
  if(id==='barrier'&&(options.layeredBarrier||options.puppetSource||actor.conditions?.barrier?.layers)){
-  const old=actor.conditions?.barrier;options={...options,layers:[...(old?.remaining>0?barrierLayers(old):[]),{integrity:Number(options.integrity||0),remaining:Number(options.turns||2),source,sourceRevision:Number(actor.conditionRevision||0)+1,...(options.puppetSource?{puppetSource:options.puppetSource}:{})}]};
+  const old=actor.conditions?.barrier;options={...options,layers:[...(old?.remaining>0?barrierLayers(old):[]),{...Object.fromEntries(['sourceAction','sourceRank','sealControl','sourceOwnerSide','casterId','dispellable','visible','hidden'].filter(k=>options[k]!==undefined).map(k=>[k,options[k]])),integrity:Number(options.integrity||0),remaining:Number(options.turns||2),source,sourceRevision:Number(actor.conditionRevision||0)+1,...(options.puppetSource?{puppetSource:options.puppetSource}:{})}]};
  }
  if(id==='barrier'&&hasCondition(actor,id)){
   const old=actor.conditions.barrier;options={...options,integrity:Math.max(Number(old.integrity||0),Number(options.integrity||0)),turns:Math.max(old.remaining,Number(options.turns||2))};
@@ -124,16 +125,16 @@ export function supportTargetValid(actor,target,action){
 }
 export const cooldownRemaining=(a,id)=>Math.max(0,Number(a?.cooldowns?.[id]||0));
 export function startCooldown(actor,action){if(action?.oncePerEncounter)actor={...actor,encounterUses:{...actor.encounterUses,[action.id]:true}};const key=action?.cooldownKey||action?.id;return action?.cooldown&&key?{...actor,cooldowns:{...actor.cooldowns,[key]:action.cooldown+1}}:actor;}
-export const medicalHealing=(actor,target,action)=>poisonHealing(target,action.basePower*(action.medicalScaling?1+medicalPotency(actor)/100:1)*(action.category==='Medical' && actor.id===target.id ? .8 : 1));
+export const medicalHealing=(actor,target,action)=>poisonHealing(target,chakraOutput(actor,action,action.basePower*(action.medicalScaling?1+medicalPotency(actor)/100:1)*(action.category==='Medical' && actor.id===target.id ? .8 : 1)));
 export function criticalDeteriorationPaused(actor,clock){return actor.hp===0&&Number(actor.emergencyStabilizationUntil||0)>Number(clock||0);}
 export const poisonHealing=(a,amount)=>Math.max(0,Math.floor(amount*(hasCondition(a,'poison')?.75:1)));
 export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
-export function endConditionTurn(before,actor){
+export function endConditionTurn(before,actor,state=null){
  const conditions={...actor.conditions},cooldowns={...actor.cooldowns};let burnDamage=0,poisonDamage=0,regeneration=0;
  for(const[id,old]of Object.entries(before.conditions||{})){
   const current=conditions[id];if(id==='barrier'&&current?.layers){const next=barrierEnvelope(current,current.layers.map(l=>({...l,remaining:l.remaining-(Number(l.sourceRevision||0)>Number(before.conditionRevision||0)?0:1)})));if(next)conditions[id]=next;else delete conditions[id];continue;}if(!current||current.revision!==old.revision||current.startTick||['trauma-guard','chakra-guard'].includes(id)||id==='poison'&&poisonSuppressed(before))continue;
   if(id==='regeneration'&&actor.hp>0)regeneration=poisonHealing(actor,Number(current.heal||4));
-  if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
+  if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,Math.max(1,Math.round(burnTick(actor)*dampeningFactor(state,actor,{element:'Fire'}))));
   if(id==='poison'&&actor.hp>0){const fallback=Math.min(4,Math.max(1,Math.ceil(actor.maxHp*.01)));poisonDamage=Math.min(actor.hp,Math.max(1,Number(current?.tickDamage??fallback)));}
   if(id==='barrier'&&current.layers){const next=barrierEnvelope(current,current.layers.map(l=>({...l,remaining:l.remaining-1})));if(next)conditions[id]=next;else delete conditions[id];continue;}
   if(current.remaining<=1)delete conditions[id];else conditions[id]={...current,remaining:current.remaining-1,...(id==='poison'&&current.rider?{rider:{...current.rider,remaining:Math.max(0,current.rider.remaining-1)}}:{})};

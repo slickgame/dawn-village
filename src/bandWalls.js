@@ -1,3 +1,4 @@
+import {suppressedOutput} from './sealing.js';
 import {formationBandOf} from './formation.js';
 const bands=['Front','Mid','Back'];
 export const wallBand=a=>bands.includes(a.wallBandChoice)?a.wallBandChoice:formationBandOf(a);
@@ -19,7 +20,7 @@ export function absorbBandWall(walls,target,action,damage,clock=0,logs=[]){
 }
 export function createBandWall(walls,actor,action,state){
  const band=action.committedWallBand||wallBand(actor),key=`${actor.side}:${band}`,clock=wallClock(state),old=walls[key],speed=Math.max(1,(Number(actor.stats?.Agility||0)+Number(actor.stats?.Perception||0)*.35));
- const fresh={element:action.element,band,side:actor.side,integrity:action.wallIntegrity,expiresAt:clock+200/speed,sourceId:actor.id};
+ const fresh={element:action.element,band,side:actor.side,integrity:Math.round(action.wallIntegrity*suppressedOutput(actor)),expiresAt:clock+200/speed,sourceId:actor.id};
  if(old?.expiresAt>clock&&old.integrity>0){fresh.expiresAt=Math.max(fresh.expiresAt,old.expiresAt);if(old.integrity>fresh.integrity){fresh.integrity=old.integrity;fresh.element=old.element;}}
  walls[key]=fresh;return fresh;
 }
@@ -30,3 +31,4 @@ export const WALL_CATALOGUE=[
  {...base,id:'earth-wall',sourceId:'NIN-311',label:'Earth Wall',element:'Earth',branch:'Earth',cost:12,wallIntegrity:40,prerequisiteText:'Earth affinity; suitable ground; basic Earth shaping',description:'Create one shared40-integrity wall in a friendly band. Eligible direct pressure hits the wall before personal defense. Lightning spends1.5× integrity; Heavy spends1.25×. Explicit wall bypass and ongoing zones ignore it. Does not block formation movement or grant individual shields.'}
 ];
 export const WALL_ACTIONS=Object.fromEntries(WALL_CATALOGUE.map(t=>[t.label,t]));
+
