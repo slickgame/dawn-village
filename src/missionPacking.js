@@ -85,7 +85,7 @@ export function deploymentSupplies(run, actors, legacyInventory) {
   const sealingCosts=Object.fromEntries(profiles.filter(a=>packSize(sealedPacks[a.id])>0).map(a=>[a.id,a.sealingCost]));
   const chakraReserves={...run.missions.activeMission.packing.chakraReserves};
   villageReserve['reserve-seal']=Number(villageReserve['reserve-seal']||0)-Object.values(chakraReserves).filter(n=>n>0).length;
-  return {ok:true,inventory,villageReserve,chakraReserves,departurePacks:structuredClone(run.missions.activeMission.packing.packs),sealedPacks,sealingCosts};
+  return {ok:true,inventory,villageReserve,chakraReserves,storageAccessVersion:2,storageProfiles:Object.fromEntries(profiles.map(a=>[a.id,{quickRetrieval:a.quickRetrieval}])),departurePacks:structuredClone(run.missions.activeMission.packing.packs),sealedPacks,sealingCosts};
 }
 export function returnedSupplies(field, remaining) {
   const items = {...remaining};

@@ -528,7 +528,7 @@ function chooseTarget(state, side, preferredId = null) {
 }
 
 export function getAvailableActions(actor,state=null) {
-  return (actor?.actions || []).map(raw => {
+  return (actor?.actions || []).filter(a=>a.id!=='minor-barrier-seal'||!actor.actions.some(b=>b.id==='barrier-seal')).map(raw => {
     const action=wallAction(raw,state);
     const reason = disabledReason(actor, action,state);
     return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };

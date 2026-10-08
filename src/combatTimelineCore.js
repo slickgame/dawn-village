@@ -1,3 +1,4 @@
+import {retrieveSealedItem} from './sealedInventory.js';
 import {chakraLockTarget,chakraLocked,lockedTechnique,lockdownBand,lockdownTargets} from './sealingCapstones.js';
 import {dampeningChoice} from './sealing.js';
 import {selectedSealBreak} from './sealBreak.js';
@@ -775,6 +776,18 @@ export function playerAct(inputState, actionId, targetId) {
   after=replaceActor(after,startCooldown(after.combatants.find(a=>a.id===actor.id),actualAction));
   state = finishTimelineStep(state, after);
   return advanceEnemies(state);
+}
+
+export function playerRetrieveStorage(inputState,itemId,{quick=false}={}){
+ let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
+ if(!actor||actor.side!=='ally'||actor.casting||state.winner)return inputState;
+ // Validate before processing turn effects; a rejected click cannot advance time.
+ if(!retrieveSealedItem(state,actor.id,itemId,{quick}))return inputState;
+ state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
+ if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
+ if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
+ const after=retrieveSealedItem(state,actor.id,itemId,{quick});if(!after)return state;
+ return quick?after:completeManualTurn(state,{...after,turnIndex:state.turnIndex+1});
 }
 
 export function playerUseItem(inputState, itemId, targetId) {

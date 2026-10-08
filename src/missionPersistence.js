@@ -1,3 +1,4 @@
+import {installSealedInventory} from './sealedInventory.js';
 import {settleMissionRewards} from './missionRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
 import {createCombatItemInventory} from './fieldInventory.js';
@@ -71,7 +72,7 @@ export function initializeMissionResources(runInput) {
 
 export function applyMissionResourcesToBattle(run, battleInput) {
   const resources = run?.missions?.activeMission?.resources;
-  if (!resources || !battleInput) return battleInput;
+  if (!resources || !battleInput || battleInput.storageAccess) return battleInput;
   const combatants = battleInput.combatants.map(actor => {
     if (actor.side !== 'ally') return actor;
     const saved = resources.allies?.[actor.id];
@@ -86,7 +87,8 @@ export function applyMissionResourcesToBattle(run, battleInput) {
       reservedChakra: 0
     };
   });
-  const next = { ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } };
+  const mission=run.missions.activeMission,field=mission.herb||mission.cat;
+  const next = installSealedInventory({ ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } },resources.sealedPacks?{...field,sealedPacks:resources.sealedPacks}:field);
   const summonResources = missionSummonResources(run, resources.summons);
   return summonResources
     ? { ...next, summonState: beginSummonEncounter(summonResources, knownSummonIds(run)) }
@@ -103,7 +105,7 @@ export function updateMissionResourcesFromCombatReport(runInput, report) {
   }
   const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
   const resources = {
-    ...mission.resources, allies, inventory: { ...(ending.inventory || mission.resources.inventory || {}) },
+    ...mission.resources, allies, inventory: { ...(ending.inventory || mission.resources.inventory || {}) },...(ending.sealedPacks?{sealedPacks:structuredClone(ending.sealedPacks)}:{}),
     encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id,
     ...(summons ? { summons } : {})
   };

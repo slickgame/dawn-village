@@ -33,6 +33,7 @@ SEALING_CATALOGUE.push(
  {...base,id:'lockdown-array',sourceId:'FUU-020',label:'Lockdown Array',branch:'Control',rank:'A',tp:5,cost:26,handSigns:7,cooldown:0,oncePerEncounter:true,targetType:'self',effect:'sealing-lockdown',area:true,accuracyBase:70,requires:'binding-seal',description:'Choose an enemy band. Once per encounter, contest each occupant once: success applies movement-only Bind; resistance applies Slow I (−10% gauge gain).1 target turn; no HP damage.'},
  {...base,id:'chakra-lock-seal',sourceId:'FUU-021',label:'Chakra Lock Seal',branch:'Anti-Jutsu',rank:'A',tp:5,cost:20,handSigns:4,cooldown:4,targetType:'enemy',effect:'sealing-lock',revealing:true,accuracyBase:70,requires:'chakra-suppression-seal',description:'Exposed or controlled enemy only:70 base Seal Control vs Chakra Stability. Prevent Chakra-costing techniques for1 target turn. Free actions/items remain usable; Seal Break can remove the lock.'}
 );
+SEALING_CATALOGUE.push({...base,id:'grand-storage-seal',sourceId:'FUU-018',label:'Grand Storage Seal',branch:'Storage',rank:'A',tp:5,cost:10,handSigns:0,cooldown:0,targetType:'self',effect:'sealing-storage',combatUsable:false,storageFraction:.6,quickRetrieval:true,requires:'expanded-storage-seal',description:'Mission Supplies:60% extra sealed capacity, highest tier only. Pay10 Chakra at departure when used. One quick retrieval per own turn; item use/attack still costs its normal action.'});
 export const sealingAnchorReady=actor=>Number(actor?.conditions?.['sealing-anchor']?.remaining||0)>0;
 // Call only after a successful hostile contest with an otherwise legal displacement.
 export function consumeSealingAnchor(actor,logs=[]){
@@ -53,7 +54,7 @@ export const SEALING_ACTIONS=Object.fromEntries(SEALING_CATALOGUE.map(a=>[a.labe
 export function storageProfile(actor,normalCapacity){
  const known=actor?.jonin?.knownTechniques||actor?.knownTechniques||actor?.sourceStudent?.visible?.techniques||actor?.techniques||[];
  const technique=SEALING_CATALOGUE.filter(a=>a.storageFraction&&known.includes(a.label)).sort((a,b)=>b.storageFraction-a.storageFraction)[0];
- return {sealedCapacity:technique?Math.floor(normalCapacity*technique.storageFraction):0,sealingCost:technique?.cost||0,sealingLabel:technique?.label||null,storageFraction:technique?.storageFraction||0};
+ return {sealedCapacity:technique?Math.floor(normalCapacity*technique.storageFraction):0,sealingCost:technique?.cost||0,sealingLabel:technique?.label||null,storageFraction:technique?.storageFraction||0,quickRetrieval:!!technique?.quickRetrieval};
 }
 
 export const sealE=v=>{const a=Math.max(0,Math.min(100,Number(v)||0));return Math.min(a,60)+.5*Math.min(Math.max(a-60,0),20)+.25*Math.min(Math.max(a-80,0),20);};

@@ -1,3 +1,5 @@
+import {storageRetrievalRows} from './sealedInventory.js';
+import {playerRetrieveStorage} from './combatTimeline.js';
 import {chakraLockTarget,lockdownBand} from './sealingCapstones.js';
 import {SEAL_ELEMENTS,dampeningChoice} from './sealing.js';
 import {sealBreakChoices,selectedSealBreak} from './sealBreak.js';
@@ -538,6 +540,14 @@ export default function CombatSandbox({
     executeAction(actionId, targetId);
   };
 
+  const retrieveStorage = item => {
+    if(animation.isBusy()||!battle||!current||current.casting||battle.winner)return;
+    const next=playerRetrieveStorage(battle,item.id,{quick:item.quick});if(next===battle)return;
+    recordResolution('storage',battle,next,current,{id:'retrieve-storage',label:'Retrieve sealed supply',category:'Supplies'},current.id);
+    if(!item.quick)animation.play(battle,next);
+    setBattle(next);setPreviewTargetId(null);
+  };
+
   const useItem = (itemId, targetId) => {
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const beforeState = battle;
@@ -791,6 +801,7 @@ export default function CombatSandbox({
             <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${menu} choices`}>
               {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}><span><b>{command.label}</b><small>{command.disabledReason||(command.oncePerEncounter?'Once per encounter':command.cooldown?`${command.cooldown} own-turn cooldown`:command.type||command.category)}</small></span><em>{menu==='Items'?`×${command.quantity}`:command.supplyCost||`${command.cost||0} chakra`}</em></button>)}
               {menu==='Fight'&&!fightActions.length&&<p>This ninja has no learned actions in this category.</p>}
+              {menu==='Items'&&storageRetrievalRows(battle,current).length>0&&<section aria-label="Sealed supplies"><p>Retrieve from your seal first. Using the item still costs an action.</p>{storageRetrievalRows(battle,current).map(item=><button key={item.id} disabled={animation.busy||!!current.casting} onClick={()=>retrieveStorage(item)}>{item.label} ×{item.quantity} · {item.quick?'Quick retrieval (once this turn)':'Retrieve (uses action)'}</button>)}</section>}
               {menu==='Items'&&!items.length&&<p>No field items available.</p>}
               {menu==='Tactics'&&<button type="button" disabled><span><b>Flee</b><small>Retreat is not yet available.</small></span></button>}
             </div><section className="dv10-command-inspector" aria-label="Selected command details">

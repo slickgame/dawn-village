@@ -1,3 +1,4 @@
+import {settleSealedInventory} from './sealedInventory.js';
 import {persistentPuppet,normalizePuppets} from './puppetry.js';
 import { serializeSummonState, syncSummonStateFromBattle } from './summoning.js';
 import * as base from './combatGrowthBase.js';
@@ -9,7 +10,7 @@ export const applyCombatGrowth = base.applyCombatGrowth;
 
 export function createCombatTelemetry(run, battle) {
   return {
-    ...base.createCombatTelemetry(run, battle),
+    ...base.createCombatTelemetry(run, battle?.storageAccess?{...battle,inventory:settleSealedInventory(battle).inventory}:battle),
     missionEncounterId: battle?.missionEncounter?.id || null,
     missionEncounterKind: battle?.missionEncounter?.kind || null,
     missionId: battle?.missionEncounter?.missionId || null
@@ -33,7 +34,7 @@ function endingActorSnapshot(actor) {
 
 export function finalizeCombatTelemetry(telemetry, battle) {
   battle=normalizePuppets(battle);
-  const report = base.finalizeCombatTelemetry(telemetry, battle);
+  const report = base.finalizeCombatTelemetry(telemetry, battle?.storageAccess?{...battle,inventory:settleSealedInventory(battle).inventory}:battle);
   if (!report || !battle) return report;
   return {
     ...report,
@@ -41,7 +42,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
     relationshipEvents: [...(battle.relationshipEvents || [])],
     endingState: {
       allies: (battle.combatants || []).filter(actor => actor.side === 'ally').map(endingActorSnapshot),
-      inventory: { ...(battle.inventory || {}) },
+      ...settleSealedInventory(battle),
       ...(battle.summonState ? { summons: serializeSummonState(syncSummonStateFromBattle(battle)) } : {})
     }
   };

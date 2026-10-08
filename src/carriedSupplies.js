@@ -9,7 +9,8 @@ export function reconcileCarriedSupplies(field) {
   const remaining = {...field.inventory}, packs = {},sealedPacks={};
   // Combat uses the pooled inventory. Preserve allocations in departure order; depleted units come from later packs first.
   // An unconscious carrier keeps their belongings; KO never discards supplies.
-  for(const [containers,output] of [[field.carriedPacks,packs],[field.sealedPacks||{},sealedPacks]])for (const [actorId, items] of Object.entries(containers)) {
+  const order=field.storageAccessVersion===2?[[field.sealedPacks||{},sealedPacks],[field.carriedPacks,packs]]:[[field.carriedPacks,packs],[field.sealedPacks||{},sealedPacks]];
+  for(const [containers,output] of order)for (const [actorId, items] of Object.entries(containers)) {
     output[actorId] = {};
     for (const [id, count] of Object.entries(items)) {
       const kept = Math.min(count, Math.max(0, remaining[id] || 0));

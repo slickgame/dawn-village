@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v124
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. Never merge or force-push. Parent9c0fb61d583957135e437927e9fb925ade69d8d9; read latest remote head and preserve full tree/LFS.
+
+Read docs/grand-storage-v124.md, docs/grand-storage-source-v124.json and docs/creator-content-checklist-v124.md, then retained notes. Regenerate with scripts/audit-creator-content-v124.mjs.
+
+v124 maps Grand Storage Seal:Sealing23/23 creator rows, NOT all content/integrations.8TP/three-purchase chain;60% highest-only capacity,10 preparation Chakra, one quick retrieval/own turn without free use/attack. New cat/herb departures separate ready/sealed battle stock, preserve saved allowances and return/report totals. Ordinary retrieval uses one main action (working). Readied unused items swap back; existing in-flight saves retain pooled behavior. Lower Barrier command is hidden when its direct upgrade is known; prerequisite history remains.18 focused tests pass;no automatic grants.
+
+NEXT:confirmed Ninja Tools shared utility/foundation batch with real stock/material/ammo requirements. Compare existing Weapon Feint/Smoke-related behavior before adding duplicates, then projectile/confirmed weapon chains. Continue eligible B/A Summoning and canonical rows. Keep ALL retained integrations:physical storage medium/economy, gear/ammo/other mission adapters, Seal Break mission/Reserve/walls/legacy provenance, prepared Dampening, upkeep/prep strain, attributed ongoing/mixed damage, older accuracy/global defense order/floor, Sensory mission/range/confidence/clones, Fire Wall/Cinder Mine, alternatives, environments, combos, Thread links/objects and ammo. Core30/30/Sensory21/21/Sealing23/23 are separate counts. Complete ALL content/five-step verification, then multiple UI concepts for approval BEFORE redesign.
+
+Verification:597 selected tests/594 pass/3 unchanged baseline failures;18 new tests pass. One older storage allocation assertion updated for explicit new-departure ready-first consumption; total conservation unchanged. No fresh local JSX/full build (compiler unavailable). Check exact-commit Vercel after publishing. No fresh live campaign/final visual review. Earlier automatic review rejected Create new assignment due to save overwrite; NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age bug remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS, numeric signs/scrollable techniques, no Leadership, approved anime art/LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive package/checklist/handoff/notes after each batch.
+
+## Historical context (current summary supersedes earlier next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v123
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 remains DRAFT and UNMERGED. Never merge or force-push. Parent3f633a6556ffd1dc97ca31776cc4e7647d3b09a7; read latest remote head and preserve its full tree/LFS.
