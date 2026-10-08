@@ -1,3 +1,4 @@
+import {SEALING_CATALOGUE} from './sealing.js';
 import {SENSORY_CATALOGUE} from './sensory.js';
 import {PUPPET_CATALOGUE,newPuppet} from './puppetry.js';
 import {CHAKRA_THREAD} from './chakraThread.js';
@@ -56,7 +57,7 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
 }));
 export const CREATOR_CATALOGUE = [
  ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical').map(t=>({...t,tp:TP[t.rank]||1})),
- ...SENSORY_CATALOGUE, ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE
+ ...SEALING_CATALOGUE, ...SENSORY_CATALOGUE, ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE
 ];
 export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
 export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fromEntries(ATTRIBUTES.map(a=>[a,80])),primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Sensory Arts',affinity:'Wind',priorityWeapons:['Sword'],contractSpecies:'Frog',selectedTechniqueIds:[]});
@@ -73,6 +74,7 @@ export function startingLoadout(j){
 }
 export function accessChannel(j,t){
  if(!t)return null;
+ if(t.category==='Sealing Arts')return j.specialty==='Sealing Arts'?'Specialty':null;
  if(t.category==='Sensory Arts')return j.specialty==='Sensory Arts'?'Specialty':null;
  if(t.category==='Puppetry')return j.specialty==='Puppetry'?'Specialty':null;
  if(t.summonId)return j.specialty==='Summoning'?'Specialty':null;

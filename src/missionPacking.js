@@ -1,3 +1,4 @@
+import {storageProfile} from './sealing.js';
 import {createCombat} from './combatFixes.js';
 import {createCombatItemInventory, FIELD_ITEM_LIBRARY} from './fieldInventory.js';
 
@@ -8,12 +9,13 @@ export {PACK_SLOTS};
 export const packSize = items => Object.values(items || {}).reduce((n, value) => n + value, 0);
 export const packingActors = run => createCombat(run).combatants
   .filter(a => a.side === 'ally' && a.hp > 0)
-  .map(a => ({id: a.id, name: a.name, capacity: a.id === 'player-jonin' ? PACK_SLOTS.jonin : PACK_SLOTS.genin}));
+  .map(a => {const capacity=a.id==='player-jonin'?PACK_SLOTS.jonin:PACK_SLOTS.genin;return {id:a.id,name:a.name,hp:a.hp,chakra:a.chakra,capacity,...storageProfile(a,capacity)};});
 export function packedTotals(packs = {}) {
   const totals = {};
   for (const items of Object.values(packs)) for (const [id, count] of Object.entries(items)) totals[id] = (totals[id] || 0) + count;
   return totals;
 }
+export const allPackedTotals=packing=>packedTotals({...Object.fromEntries(Object.entries(packing?.packs||{}).map(([id,p])=>[`normal:${id}`,p])),...Object.fromEntries(Object.entries(packing?.sealedPacks||{}).map(([id,p])=>[`sealed:${id}`,p]))});
 const canPrepare = run => ['cat-v18', 'herb-v28'].includes(run.missions?.activeMission?.engine) && run.missions.activeMission.status === 'accepted';
 export function beginPacking(run) {
   if (!canPrepare(run) || run.missions.activeMission.packing) return run;
@@ -23,28 +25,31 @@ export function validatePacking(run, actors = packingActors(run)) {
   const packing = run.missions?.activeMission?.packing;
   if (!packing) return {ok: false, reason: 'Open Supplies before deploying.'};
   if (packing.version !== 1 || !packing.packs || typeof packing.packs !== 'object' || Array.isArray(packing.packs)) return {ok: false, reason: 'This supply plan needs to be reset.'};
-  for (const [actorId, items] of Object.entries(packing.packs)) {
+  if(packing.sealedPacks&&(typeof packing.sealedPacks!=='object'||Array.isArray(packing.sealedPacks)))return {ok:false,reason:'Invalid sealed storage plan.'};
+  for(const [sealed,containers] of [[false,packing.packs],[true,packing.sealedPacks||{}]])for (const [actorId, items] of Object.entries(containers)) {
     const actor = actors.find(a => a.id === actorId && a.hp !== 0);
     if (!items || typeof items !== 'object' || Array.isArray(items)) return {ok: false, reason: 'This supply plan needs to be reset.'};
     if (!actor && Object.values(items).some(n => n !== 0)) return {ok: false, reason: 'A packed ninja is no longer available. Clear the packs and assign supplies again.'};
     for (const [id, n] of Object.entries(items)) if (!FIELD_ITEM_LIBRARY[id] || !Number.isSafeInteger(n) || n < 0) return {ok: false, reason: 'Invalid supply quantity.'};
-    const capacity = actor?.capacity ?? (actorId === 'player-jonin' ? PACK_SLOTS.jonin : PACK_SLOTS.genin);
+    const capacity = sealed?Number(actor?.sealedCapacity||0):(actor?.capacity ?? (actorId === 'player-jonin' ? PACK_SLOTS.jonin : PACK_SLOTS.genin));
+    if(sealed&&packSize(items)>0&&Number(actor?.chakra||0)<Number(actor?.sealingCost||0))return {ok:false,reason:'Not enough Chakra to seal these supplies at departure.'};
     if (packSize(items) > capacity) return {ok: false, reason: 'A pack is over its slot limit.'};
   }
-  const inventory = createCombatItemInventory(run), totals = packedTotals(packing.packs);
+  const inventory = createCombatItemInventory(run), totals = allPackedTotals(packing);
   if (Object.entries(totals).some(([id, n]) => n > (inventory[id] || 0))) return {ok: false, reason: 'Some packed supplies are no longer in village stock.'};
   return {ok: true, totals, inventory};
 }
-export function changePacking(run, actorId, itemId, delta) {
+export function changePacking(run, actorId, itemId, delta, {sealed=false}={}) {
   const bad = reason => ({ok: false, run, reason});
   if (!canPrepare(run)) return bad('Supplies can only be packed before departure.');
   if (!FIELD_ITEM_LIBRARY[itemId] || ![1, -1].includes(delta)) return bad('Choose a valid supply change.');
   const actors = packingActors(run);
   if (!actors.some(a => a.id === actorId)) return bad('Choose an available ninja.');
   const ready = beginPacking(run), old = ready.missions.activeMission.packing;
-  const n = (old.packs[actorId]?.[itemId] || 0) + delta;
+  const key=sealed?'sealedPacks':'packs',containers=old[key]||{};
+  const n = (containers[actorId]?.[itemId] || 0) + delta;
   if (n < 0) return bad('There is no packed item to remove.');
-  const next = {...ready, missions: {...ready.missions, activeMission: {...ready.missions.activeMission, packing: {...old, packs: {...old.packs, [actorId]: {...old.packs[actorId], [itemId]: n}}}}}};
+  const next = {...ready, missions: {...ready.missions, activeMission: {...ready.missions.activeMission, packing: {...old, [key]: {...containers, [actorId]: {...containers[actorId], [itemId]: n}}}}}};
   const check = validatePacking(next, actors);
   return check.ok ? {ok: true, run: next} : bad(check.reason);
 }
@@ -54,14 +59,18 @@ export function clearPacking(run) {
 export function deploymentSupplies(run, actors, legacyInventory) {
   // In-flight and historical direct-deploy saves keep their original inventory behavior.
   if (!run.missions.activeMission.packing) return {ok: true, inventory: {...legacyInventory}};
-  const check = validatePacking(run, actors.filter(a => a.hp > 0));
+  const profiles=packingActors(run);
+  const check = validatePacking(run, actors.filter(a => a.hp > 0).map(a=>({...profiles.find(p=>p.id===a.id),...a})));
   if (!check.ok) return check;
   const inventory = Object.fromEntries(Object.keys(check.inventory).map(id => [id, check.totals[id] || 0]));
   const villageReserve = Object.fromEntries(Object.entries(check.inventory).map(([id, n]) => [id, n - (inventory[id] || 0)]));
-  return {ok: true, inventory, villageReserve, departurePacks: structuredClone(run.missions.activeMission.packing.packs)};
+  const sealedPacks=structuredClone(run.missions.activeMission.packing.sealedPacks||{});
+  const sealingCosts=Object.fromEntries(profiles.filter(a=>packSize(sealedPacks[a.id])>0).map(a=>[a.id,a.sealingCost]));
+  return {ok:true,inventory,villageReserve,departurePacks:structuredClone(run.missions.activeMission.packing.packs),sealedPacks,sealingCosts};
 }
 export function returnedSupplies(field, remaining) {
   const items = {...remaining};
   for (const [id, n] of Object.entries(field?.villageReserve || {})) items[id] = (items[id] || 0) + n;
   return items;
 }
+

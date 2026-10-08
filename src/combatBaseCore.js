@@ -444,6 +444,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('elite-'))return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
+  if(sourceAction?.effect==='sealing-barrier')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='tactical-advance')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect?.startsWith('stealth-'))return stealthTargetValid(state,actor,sourceAction,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(['advanced-relay','predicted-counter'].includes(sourceAction?.effect))return (sourceAction.effect==='advanced-relay'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction)&&predictionRecipient(target))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -684,6 +685,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
+  if(action.effect==='sealing-barrier'&&!supportTargetValid(actor,target,action))return state;
   if(action.effect==='opening-call'&&!relayTargetValid(actor,target)||action.effect==='route-callout'&&!supportTargetValid(actor,target,action))return state;
   if(action.effect?.startsWith('stealth-')&&!stealthTargetValid(state,actor,action,target))return state;
   if(action.effect==='advanced-relay'&&!relayTargetValid(actor,target)||action.effect==='predicted-counter'&&(!supportTargetValid(actor,target,action)||!predictionRecipient(target)))return state;
@@ -724,7 +726,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(action.effect?.startsWith('elite-')){const runtime={...state,combatants:nextCombatants,gauge:nextGauge};applyEliteSensory(runtime,nextActor,action,logs);nextSensoryEvents=runtime.sensoryEvents;
+  if(action.effect==='sealing-barrier'){Object.assign(nextTarget,applyCondition(nextTarget,'barrier','sealing',{integrity:action.barrierValue,turns:action.barrierTurns,layeredBarrier:true}));logs.push(`${nextTarget.name} receives ${action.barrierValue} Barrier from ${action.label}.`);
+  } else if(action.effect?.startsWith('elite-')){const runtime={...state,combatants:nextCombatants,gauge:nextGauge};applyEliteSensory(runtime,nextActor,action,logs);nextSensoryEvents=runtime.sensoryEvents;
   } else if(action.effect==='tactical-advance'){applyTacticalAdvance({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,logs);
   } else if(action.effect==='sensory-hunter-lock'){applyHunterLock(nextActor,nextTarget,logs);
   } else if(action.effect==='advanced-relay'){markAdvanced(nextActor,nextTarget,action.id);logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);const read=castReadReport({...state,combatants:nextCombatants},nextActor.side,nextTarget);if(read){logs.push(castReadText(read));if(nextTarget.side==='enemy')nextTarget.casting={...nextTarget.casting,publicLabel:read.name||'Unidentified technique'};}

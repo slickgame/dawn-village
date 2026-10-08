@@ -6,18 +6,18 @@ export const carrierLimit = id => id === 'player-jonin' ? PACK_SLOTS.jonin : PAC
 export const carriedCount = items => Object.values(items || {}).reduce((sum, n) => sum + n, 0);
 export function reconcileCarriedSupplies(field) {
   if (!field.carriedPacks) return field;
-  const remaining = {...field.inventory}, packs = {};
+  const remaining = {...field.inventory}, packs = {},sealedPacks={};
   // Combat uses the pooled inventory. Preserve allocations in departure order; depleted units come from later packs first.
   // An unconscious carrier keeps their belongings; KO never discards supplies.
-  for (const [actorId, items] of Object.entries(field.carriedPacks)) {
-    packs[actorId] = {};
+  for(const [containers,output] of [[field.carriedPacks,packs],[field.sealedPacks||{},sealedPacks]])for (const [actorId, items] of Object.entries(containers)) {
+    output[actorId] = {};
     for (const [id, count] of Object.entries(items)) {
       const kept = Math.min(count, Math.max(0, remaining[id] || 0));
-      packs[actorId][id] = kept;
+      output[actorId][id] = kept;
       remaining[id] = (remaining[id] || 0) - kept;
     }
   }
-  return {...field, carriedPacks: packs};
+  return {...field,carriedPacks:packs,...(field.sealedPacks?{sealedPacks}: {})};
 }
 export function offerFieldFind(field, drop) {
   const next = reconcileCarriedSupplies(field);
@@ -58,3 +58,4 @@ export function decideFieldFind(run, {findId, mode, actorId, discard = {}}) {
   state.log.push(key === 'herb' ? text : {text});
   return {ok: true, run: {...run, missions: {...run.missions, activeMission: {...mission, [key]: state}}}};
 }
+

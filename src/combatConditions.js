@@ -42,8 +42,8 @@ export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCh
 export function applyCondition(actor,id,source='physical',options={}){
  if(actor?.kind==='puppet'&&(source==='illusion'||['poison','burn','bleed','sleep','regeneration'].includes(id)))return actor;
  if(!CONDITIONS[id])return actor;
- if(id==='barrier'&&(options.puppetSource||actor.conditions?.barrier?.layers)){
-  const old=actor.conditions?.barrier;options={...options,layers:[...(old?.remaining>0?barrierLayers(old):[]),{integrity:Number(options.integrity||0),remaining:Number(options.turns||2),source,...(options.puppetSource?{puppetSource:options.puppetSource}:{})}]};
+ if(id==='barrier'&&(options.layeredBarrier||options.puppetSource||actor.conditions?.barrier?.layers)){
+  const old=actor.conditions?.barrier;options={...options,layers:[...(old?.remaining>0?barrierLayers(old):[]),{integrity:Number(options.integrity||0),remaining:Number(options.turns||2),source,sourceRevision:Number(actor.conditionRevision||0)+1,...(options.puppetSource?{puppetSource:options.puppetSource}:{})}]};
  }
  if(id==='barrier'&&hasCondition(actor,id)){
   const old=actor.conditions.barrier;options={...options,integrity:Math.max(Number(old.integrity||0),Number(options.integrity||0)),turns:Math.max(old.remaining,Number(options.turns||2))};
@@ -127,7 +127,7 @@ export const burnTick=a=>Math.min(6,Math.max(1,Math.ceil(a.maxHp*.02)));
 export function endConditionTurn(before,actor){
  const conditions={...actor.conditions},cooldowns={...actor.cooldowns};let burnDamage=0,poisonDamage=0,regeneration=0;
  for(const[id,old]of Object.entries(before.conditions||{})){
-  const current=conditions[id];if(!current||current.revision!==old.revision||current.startTick||['trauma-guard','chakra-guard'].includes(id)||id==='poison'&&poisonSuppressed(before))continue;
+  const current=conditions[id];if(id==='barrier'&&current?.layers){const next=barrierEnvelope(current,current.layers.map(l=>({...l,remaining:l.remaining-(Number(l.sourceRevision||0)>Number(before.conditionRevision||0)?0:1)})));if(next)conditions[id]=next;else delete conditions[id];continue;}if(!current||current.revision!==old.revision||current.startTick||['trauma-guard','chakra-guard'].includes(id)||id==='poison'&&poisonSuppressed(before))continue;
   if(id==='regeneration'&&actor.hp>0)regeneration=poisonHealing(actor,Number(current.heal||4));
   if(id==='burn'&&actor.hp>0)burnDamage=Math.min(actor.hp,burnTick(actor));
   if(id==='poison'&&actor.hp>0){const fallback=Math.min(4,Math.max(1,Math.ceil(actor.maxHp*.01)));poisonDamage=Math.min(actor.hp,Math.max(1,Number(current?.tickDamage??fallback)));}
