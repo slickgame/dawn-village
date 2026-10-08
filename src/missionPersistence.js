@@ -34,6 +34,7 @@ function resourceFromActor(actor) {
     chakra: Math.max(0, Number(actor.chakra || 0)), maxChakra: Math.max(1, Number(actor.maxChakra || 1)),
     chakraRatio: clamp(Number(actor.chakra || 0) / Math.max(1, Number(actor.maxChakra || 1)), 0, 1),
     ...(actor.puppetState?{puppetState:{itemId:actor.puppetState.itemId,integrity:actor.puppetState.integrity,maxIntegrity:50,broken:actor.puppetState.broken}}:{}),
+    ...(actor.chakraReserve?{chakraReserve:{...actor.chakraReserve}}:{}),
     supplies: copySupplies(actor.supplies)
   };
 }
@@ -79,6 +80,7 @@ export function applyMissionResourcesToBattle(run, battleInput) {
       ...actor,
       hp: clamp(Math.round(actor.maxHp * Number(saved.hpRatio ?? 1)), 0, actor.maxHp),
       chakra: clamp(Math.round(actor.maxChakra * Number(saved.chakraRatio ?? 1)), 0, actor.maxChakra),
+      ...(saved.chakraReserve?{chakraReserve:{...saved.chakraReserve},maxChakra:saved.maxChakra,chakra:clamp(saved.chakra,0,saved.maxChakra)}:{}),
       supplies: Object.keys(saved.supplies || {}).length ? copySupplies(saved.supplies) : actor.supplies,
       ...(saved.puppetState?{puppetState:{...saved.puppetState,deployed:false,controlLost:false}}:{}),
       reservedChakra: 0

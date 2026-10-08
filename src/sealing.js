@@ -22,6 +22,7 @@ SEALING_CATALOGUE.push(
  {...base,id:'binding-seal',sourceId:'FUU-012',label:'Binding Seal',branch:'Control',rank:'C',tp:2,cost:8,handSigns:3,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:75,sealCondition:'sealing-bind',sealTurns:1,description:'75 base application; no HP damage. Bind blocks voluntary formation shifts and contact auto-advance for1 target turn. Does not cancel ranged actions or hostile displacement.'},
  {...base,id:'anchoring-seal',sourceId:'FUU-024',label:'Anchoring Seal',branch:'Support',rank:'D',tp:1,cost:5,handSigns:2,cooldown:2,targetType:'ally',effect:'sealing-anchor',description:'Self or ally:ignore the first hostile Push/Pull/forced shift that would move you.2 target turns or until triggered. Voluntary shifts remain legal.'}
 );
+SEALING_CATALOGUE.push({...base,id:'chakra-reserve-seal',sourceId:'FUU-009',label:'Chakra Reserve Seal',branch:'Resource',rank:'D',tp:1,cost:0,handSigns:0,cooldown:0,targetType:'self',effect:'sealing-reserve',description:'Prepare up to10 of your own Chakra in Supplies with a Reserve Seal. Available Max Chakra falls by the stored amount. Release once during the mission; no free Chakra or automatic preparation.'});
 export const sealingAnchorReady=actor=>Number(actor?.conditions?.['sealing-anchor']?.remaining||0)>0;
 // Call only after a successful hostile contest with an otherwise legal displacement.
 export function consumeSealingAnchor(actor,logs=[]){

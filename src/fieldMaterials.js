@@ -3,6 +3,7 @@ import {herbLearningLead} from './naoHerbLearning.js';
 import {getJoninKnownTechniqueLabels,grantJoninTechniqueProgress,grantStudentTechniqueProgress} from './techniqueLearning.js';
 
 export const FIELD_MATERIALS = [
+ {id:'reserve-seal',label:'Reserve Seal',technique:'Chakra Reserve Seal',price:10},
  {id:'puppet-repair-kit',label:'Puppet Repair Kit',technique:'Puppet Deployment',price:20},
  {id:'packed-senbon',label:'Senbon (puppet chamber)',technique:'Needle Chamber',price:2},
  {id:'basic-toxin-dose',label:'Basic Toxin Dose',technique:'Venom Coating',price:15},

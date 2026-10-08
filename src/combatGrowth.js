@@ -25,6 +25,7 @@ function endingActorSnapshot(actor) {
     maxHp: Math.max(1, Number(actor.maxHp || 1)),
     chakra: Math.max(0, Number(actor.chakra || 0)),
     maxChakra: Math.max(1, Number(actor.maxChakra || 1)),
+    ...(actor.chakraReserve?{chakraReserve:{...actor.chakraReserve}}:{}),
     ...(actor.puppetState?{puppetState:persistentPuppet(actor)}:{}),
     supplies: { ...(actor.supplies || {}) }
   };

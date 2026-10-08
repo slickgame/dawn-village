@@ -16,6 +16,7 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+  'reserve-seal':{id:'reserve-seal',label:'Reserve Seal',category:'Material',targetType:'self',effect:'material',preparationOnly:true,description:'Consumed in Supplies when preparing Chakra Reserve. Not a recovery item; stores only your own Chakra.'},
   'packed-senbon':{id:'packed-senbon',label:'Senbon (puppet chamber)',category:'Material',targetType:'self',effect:'material',description:'One paid packed needle. Needle Chamber consumes three. One slot per needle; no free ammunition.'},
   'puppet-repair-kit':{id:'puppet-repair-kit',label:'Puppet Repair Kit',category:'Material',targetType:'self',effect:'material',description:'Field Rigging restores20 intact Integrity; village servicing restores50 including broken chassis. One kit per use.'},
   'basic-toxin-dose':{id:'basic-toxin-dose',label:'Basic Toxin Dose',category:'Material',targetType:'self',effect:'material',description:'Medical coating material. One packed dose per preparation; no free refills.'},
