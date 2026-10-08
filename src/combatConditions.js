@@ -1,3 +1,4 @@
+import {smokeCovers} from './toolFields.js';
 import {weaponOpeningApplies} from './ninjaTools.js';
 import {sealingPower,sealingConditionKeys,chakraOutput,dampeningFactor} from './sealing.js';
 import {puppetSupportEligible,barrierLayers,barrierEnvelope} from './puppetEffects.js';
@@ -10,6 +11,7 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'caltrop-slow':{label:'Caltrops · Gauge −20%',turns:1},
  'flash-accuracy-down':{label:'Flash · Accuracy −15',turns:1},
  'weapon-opening':{label:'Weapon Opening · next allied weapon attempt +10',turns:2},
  'deflection-current':{label:'Deflection Current · next eligible landed projectile',turns:2,buff:true},
@@ -68,7 +70,7 @@ export function applyCondition(actor,id,source='physical',options={}){
  if(id==='dust-mark'&&hasCondition(actor,'wet'))return actor;
  if(id==='wet'&&hasCondition(actor,'dust-mark'))actor=removeCondition(actor,'dust-mark');
  if(id==='veiled-target'&&hasCondition(actor,id)&&Number(actor.conditions[id].power??20)>Number(options.power??20))return actor;
- if(id==='slow'&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
+ if(['slow','caltrop-slow'].includes(id)&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
  if(['accuracy-down','damage-down','slow','sensory-noise','distance-distortion','dread'].includes(id)&&hasCondition(actor,id)){const old=actor.conditions[id],fallback=id==='accuracy-down'?15:id==='slow'?.2:.15;if(Number(old.power??fallback)>Number(options.power??fallback)||!old.physicalOnly&&options.physicalOnly)return actor;options={...options,turns:Math.max(Number(options.turns||CONDITIONS[id].turns),old.remaining)};}
  if(id==='defense-up'&&(options.projectileOnly||options.contactOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].contactOnly)return actor;
  if(id==='defense-down'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.power??.15)>Number(options.power??.15)||!old.physicalOnly&&options.physicalOnly)return actor;options={...options,turns:Math.max(Number(options.turns||2),old.remaining)};}
@@ -90,10 +92,10 @@ export function applyCondition(actor,id,source='physical',options={}){
  return {...actor,conditionRevision:revision,conditions:{...actor.conditions,[id]:{remaining,source,revision,...normalizedOptions}}};
 }
 export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
-export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0||id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down');}
-export function cureCondition(actor,id){if(id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down'))actor=removeCondition(actor,'flash-accuracy-down');let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)for(const key of sealingConditionKeys(id))next=removeCondition(next,key);return next;}
+export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0||id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down')||id==='slow'&&hasCondition(actor,'caltrop-slow');}
+export function cureCondition(actor,id){if(id==='slow'&&hasCondition(actor,'caltrop-slow'))actor=removeCondition(actor,'caltrop-slow');if(id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down'))actor=removeCondition(actor,'flash-accuracy-down');let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)for(const key of sealingConditionKeys(id))next=removeCondition(next,key);return next;}
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
-export function supportTargetValid(actor,target,action){
+export function supportTargetValid(actor,target,action,state=null){
  if(!actor||!target)return false;
  if(target.kind==='puppet'&&!action.effect?.startsWith('puppet-')&&!action.effect?.startsWith('toxin-'))return false;
  if(action.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,action);
@@ -117,7 +119,7 @@ export function supportTargetValid(actor,target,action){
  if(action.effect==='quiet-footfall')return actor.side!==target.side;
  if(action.effect==='call-opening')return actor.side!==target.side&&target.analyzedBy?.includes(actor.id);
  if(actor.side!==target.side)return false;
- if(action.effect==='clearing-gust')return hasCondition(target,'accuracy-down')&&!['illusion','injury'].includes(target.conditions['accuracy-down'].source)&&['smoke','dust'].includes(target.conditions['accuracy-down'].sourceTag);
+ if(action.effect==='clearing-gust')return smokeCovers(state,target)||hasCondition(target,'accuracy-down')&&!['illusion','injury'].includes(target.conditions['accuracy-down'].source)&&['smoke','dust'].includes(target.conditions['accuracy-down'].sourceTag);
  if(action.id==='covering-retreat')return actor.id!==target.id;
  if(action.id==='rallying-signal')return actor.id!==target.id&&canCure(target,'off-balance')&&target.conditions['off-balance'].source!=='injury';
  if(action.effect==='pivot')return actor.id===target.id&&canCure(target,'off-balance');
@@ -173,7 +175,7 @@ export function expireOwnTurnStartConditions(actor){
 export const defenseFactor=(a,action)=>1+defenseVulnerability(a,action)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
-export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(sealingPower(a,'slow'),conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
+export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(conditionPower(a,'caltrop-slow',.2),sealingPower(a,'slow'),conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){
  if(damage>0&&projectileCoverApplies(target,action))target=removeCondition(target,'defense-up');

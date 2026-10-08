@@ -1,3 +1,4 @@
+import {applyToolEntry} from './toolFields.js';
 import {sealingAnchorReady} from './sealing.js';
 import {formationBandOf,formationMovementBlocked} from './formation.js';
 import {distanceRecovery,illusionStat} from './illusionStats.js';
@@ -38,6 +39,7 @@ export function moveThroughWindPath(state,actor,to,logs=[]){
  let crossed=0;
  for(const step of path){
   actor.formationBand=step.to;crossed++;
+  applyToolEntry(state,actor,step.from,step.to,logs);
   for(const hazard of state?.formationBoundaryHazards||[]){if(!crossing(hazard,actor.side,step.from,step.to))continue;
    const damage=Math.min(actor.hp,Math.max(0,Math.round(Number(hazard.damage)||0)));actor.hp-=damage;
    if(damage){actor.disguise=null;logs.push(`${actor.name} takes ${damage} boundary hazard damage entering ${step.to}.`);}

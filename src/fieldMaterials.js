@@ -3,6 +3,8 @@ import {herbLearningLead} from './naoHerbLearning.js';
 import {getJoninKnownTechniqueLabels,grantJoninTechniqueProgress,grantStudentTechniqueProgress} from './techniqueLearning.js';
 
 export const FIELD_MATERIALS = [
+ {id:'caltrop-pouch',label:'Caltrop Pouch',technique:'Caltrop Scatter',price:10},
+ {id:'smoke-bomb',label:'Smoke Bomb',technique:'Smoke Screen',price:10},
  {id:'flash-bomb',label:'Flash Bomb',technique:'Flash Bomb Burst',price:15},
  {id:'reserve-seal',label:'Reserve Seal',technique:'Chakra Reserve Seal',price:10},
  {id:'puppet-repair-kit',label:'Puppet Repair Kit',technique:'Puppet Deployment',price:20},

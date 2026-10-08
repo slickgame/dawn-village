@@ -16,6 +16,7 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+ 'caltrop-pouch':{id:'caltrop-pouch',label:'Caltrop Pouch',category:'Material',targetType:'self',effect:'material',description:'One personally packed pouch for Caltrop Scatter. One slot; consumed on placement.'},
   'flash-bomb':{id:'flash-bomb',label:'Flash Bomb',category:'Material',targetType:'self',effect:'material',description:'Flash Bomb Burst consumes one personally packed, ready bomb. One slot; no free refill or standalone use.'},
   'reserve-seal':{id:'reserve-seal',label:'Reserve Seal',category:'Material',targetType:'self',effect:'material',preparationOnly:true,description:'Consumed in Supplies when preparing Chakra Reserve. Not a recovery item; stores only your own Chakra.'},
   'packed-senbon':{id:'packed-senbon',label:'Senbon (puppet chamber)',category:'Material',targetType:'self',effect:'material',description:'One paid packed needle. Needle Chamber consumes three. One slot per needle; no free ammunition.'},

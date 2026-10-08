@@ -30,7 +30,7 @@ export function settleSealedInventory(state){
  const sealedPacks={};
  for(const [owner,box]of Object.entries(state.storageAccess.containers)){
   const items={...box.items};
-  for(const [id,n]of Object.entries(box.retrieved)){const putBack=id==='flash-bomb'?n:Math.min(n,available[id]||0);items[id]=Number(items[id]||0)+putBack;available[id]=Number(available[id]||0)-putBack;}
+  for(const [id,n]of Object.entries(box.retrieved)){const putBack=['flash-bomb','smoke-bomb','caltrop-pouch'].includes(id)?n:Math.min(n,available[id]||0);items[id]=Number(items[id]||0)+putBack;available[id]=Number(available[id]||0)-putBack;}
   sealedPacks[owner]=items;
   for(const [id,n]of Object.entries(box.items))inventory[id]=Number(inventory[id]||0)+n;
  }

@@ -1,3 +1,4 @@
+import {resolveToolMovement} from './toolFields.js';
 import {routeReady} from './criticalCombat.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {distanceRecovery} from './illusionStats.js';
@@ -58,7 +59,7 @@ export function formationPlanForAction(state,actor,action,target){
 }
 export function applyFormationPlan(state,actorId,plan,{free=false}={}){
  if(!plan?.legal||!plan.bandsMoved)return state;
- return {...state,combatants:(state.combatants||[]).map(actor=>actor.id===actorId?{...actor,formationBand:plan.destinationBand,formationShiftBandsThisTurn:Number(actor.formationShiftBandsThisTurn||0)+plan.bandsMoved,pendingFormationRecovery:Number(actor.pendingFormationRecovery||0)+(free?plan.bandsMoved*distanceRecovery(actor):plan.recoveryAdded)}:actor)};
+ return resolveToolMovement(state,{...state,combatants:(state.combatants||[]).map(actor=>actor.id===actorId?{...actor,formationBand:plan.destinationBand,formationShiftBandsThisTurn:Number(actor.formationShiftBandsThisTurn||0)+plan.bandsMoved,pendingFormationRecovery:Number(actor.pendingFormationRecovery||0)+(free?plan.bandsMoved*distanceRecovery(actor):plan.recoveryAdded)}:actor)});
 }
 export function shiftFormationActor(state,actorId,destination,{free=false}={}){
  const actor=(state?.combatants||[]).find(candidate=>candidate.id===actorId);
@@ -69,7 +70,7 @@ export function shiftFormationActor(state,actorId,destination,{free=false}={}){
  if(formationMovementBlocked(actor))return {ok:false,state,reason:'Formation movement is blocked.'};
  const pursuitFree=!free&&bands===1&&bandIndex(destination)===bandIndex(origin)-1&&actor.summonPassives?.includes('serpentine-pursuit')&&!actor.summonPerTurnFlags?.pursuitUsed;
  const effectiveFree=free||pursuitFree,route=!free&&routeReady(actor),recoveryAdded=bands*(distanceRecovery(actor)+(effectiveFree?0:FORMATION_RECOVERY_PER_BAND))-(route&&!effectiveFree?FORMATION_RECOVERY_PER_BAND:0);
- return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,...(route?{routeCallout:{...candidate.routeCallout,uses:0}}:{}),formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded,...(pursuitFree?{summonPerTurnFlags:{...(candidate.summonPerTurnFlags||{}),pursuitUsed:true}}:{})}:candidate)}};
+ return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:resolveToolMovement(state,{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,...(route?{routeCallout:{...candidate.routeCallout,uses:0}}:{}),formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded,...(pursuitFree?{summonPerTurnFlags:{...(candidate.summonPerTurnFlags||{}),pursuitUsed:true}}:{})}:candidate)})};
 }
 export function legalFormationTargets(state,actor,action,candidates){
  return (candidates||[]).filter(target=>formationPlanForAction(state,actor,action,target).legal);
