@@ -23,6 +23,7 @@ export const CONDITIONS = {
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
+ 'sealing-chakra-lock':{label:'Chakra Seal · Chakra-costing techniques blocked',turns:1},
  'sealing-suppression':{label:'Chakra Suppression · cost +25%, chakra output −10%',turns:2},'sealing-dampening':{label:'Element Dampening · selected band −35%',turns:2,buff:true},
  'sealing-bind':{label:'Binding Seal · voluntary movement blocked',turns:1},'sealing-anchor':{label:'Anchoring Seal · ignore next hostile forced move',turns:2,buff:true},
  'sealing-chakra-drag':{label:'Chakra Drag · cost +10%',turns:2},'sealing-chakra-friction':{label:'Chakra Friction · cost +15%',turns:2},'sealing-weakening':{label:'Weakening Seal · Damage −20%',turns:2},

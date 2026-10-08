@@ -1,3 +1,4 @@
+import {chakraLockTarget,chakraLocked,lockedTechnique,lockdownBand,lockdownTargets} from './sealingCapstones.js';
 import {dampeningChoice} from './sealing.js';
 import {selectedSealBreak} from './sealBreak.js';
 import {sealingActionCost} from './sealing.js';
@@ -477,11 +478,13 @@ function executePendingCast(inputState, actorId) {
     };
   }
 
+  if(chakraLocked(actor)&&Number(cast.reservedChakra||cast.rolledAction?.cost||0)>0)return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s paid cast dissipates under Chakra Seal.`].slice(-18)};
   const action = forceCastAction(actor, cast);
   if (!action) return clearCastingActor(state, actor.id);
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name} completes the signs for ${action.label}, but the committed target is no longer valid.`].slice(-18)};
   if(['sealing-barrier','sealing-fortify','sealing-anchor','cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the condition is no longer present.`].slice(-18)};
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; the committed interaction is no longer legal.`].slice(-18)};
+  if(action.effect==='sealing-lock'&&!chakraLockTarget(actor,target))return clearCastingActor(state,actor.id);
   if(action.effect==='seal-break'&&!selectedSealBreak(state,actor,target,action))return clearCastingActor(state,actor.id);
   if(action.effect==='sealing-status'&&!relayTargetValid(actor,target))return clearCastingActor(state,actor.id);
   if(action.effect==='advanced-relay'&&!relayTargetValid(actor,target)||action.effect==='predicted-counter'&&(!supportTargetValid(actor,target,action)||!predictionRecipient(target)))return {...clearCastingActor(state,actor.id),log:[...state.log,`${actor.name}'s ${action.label} ends; target no longer valid.`].slice(-18)};
@@ -723,6 +726,9 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='chakra-tether'){const plan=tetherPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction);if(!plan)return inputState;actualAction={...actualAction,committedTether:plan};}
   if(actualAction.effect==='chakra-thread'){const plan=threadPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedThread:{objectId:plan.objectId,interactionId:plan.interactionId}};}
   if(actualAction.effect==='band-wall')actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
+  if(lockedTechnique(rolledActor,actualAction))return inputState;
+  if(actualAction.effect==='sealing-lock'&&!chakraLockTarget(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
+  if(actualAction.effect==='sealing-lockdown'){actualAction={...actualAction,committedLockdownBand:lockdownBand(rolledActor)};if(!lockdownTargets(state,rolledActor,actualAction).length)return inputState;}
   if(actualAction.effect==='sealing-dampening')actualAction={...actualAction,committedDampening:dampeningChoice(rolledActor)};
   if(actualAction.effect==='seal-break'){const choice=selectedSealBreak(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction);if(!choice)return inputState;actualAction={...actualAction,committedSealBreakKey:choice.key};}
   if(rolledActor.chakra<effectiveRolledCost(rolledActor,actualAction))return inputState;

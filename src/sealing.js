@@ -28,6 +28,11 @@ SEALING_CATALOGUE.push(
  {...base,id:'element-dampening-seal',sourceId:'FUU-016',label:'Element Dampening Seal',branch:'Defense',rank:'B',tp:3,cost:14,handSigns:4,cooldown:3,targetType:'self',effect:'sealing-dampening',requires:'barrier-seal',description:'Choose one standard element and allied band. Allies currently in that band take35% less matching-element HP damage for2 caster own turns. Moving out loses protection; matching fields do not stack.'},
  {...base,id:'seal-break',sourceId:'FUU-017',label:'Seal Break',branch:'Counter-Sealing',rank:'B',tp:3,cost:12,handSigns:4,cooldown:2,targetType:'any',effect:'seal-break',revealing:true,description:'Select one visible/known eligible seal, barrier layer or ward. Rank-adjusted Seal Break contest; only the committed effect can be removed. No HP damage.'}
 );
+SEALING_CATALOGUE.push(
+ {...base,id:'barrier-array',sourceId:'FUU-019',label:'Barrier Array',branch:'Barrier',rank:'A',tp:5,cost:24,handSigns:6,cooldown:0,oncePerEncounter:true,targetType:'self',effect:'sealing-array',requires:'barrier-seal',description:'Once per encounter: every active squad member receives30 non-additive Barrier, until broken or2 recipient own turns. Separate from single-target Barrier Seal.'},
+ {...base,id:'lockdown-array',sourceId:'FUU-020',label:'Lockdown Array',branch:'Control',rank:'A',tp:5,cost:26,handSigns:7,cooldown:0,oncePerEncounter:true,targetType:'self',effect:'sealing-lockdown',area:true,accuracyBase:70,requires:'binding-seal',description:'Choose an enemy band. Once per encounter, contest each occupant once: success applies movement-only Bind; resistance applies Slow I (−10% gauge gain).1 target turn; no HP damage.'},
+ {...base,id:'chakra-lock-seal',sourceId:'FUU-021',label:'Chakra Lock Seal',branch:'Anti-Jutsu',rank:'A',tp:5,cost:20,handSigns:4,cooldown:4,targetType:'enemy',effect:'sealing-lock',revealing:true,accuracyBase:70,requires:'chakra-suppression-seal',description:'Exposed or controlled enemy only:70 base Seal Control vs Chakra Stability. Prevent Chakra-costing techniques for1 target turn. Free actions/items remain usable; Seal Break can remove the lock.'}
+);
 export const sealingAnchorReady=actor=>Number(actor?.conditions?.['sealing-anchor']?.remaining||0)>0;
 // Call only after a successful hostile contest with an otherwise legal displacement.
 export function consumeSealingAnchor(actor,logs=[]){
@@ -51,7 +56,7 @@ export function storageProfile(actor,normalCapacity){
  return {sealedCapacity:technique?Math.floor(normalCapacity*technique.storageFraction):0,sealingCost:technique?.cost||0,sealingLabel:technique?.label||null,storageFraction:technique?.storageFraction||0};
 }
 
-const sealE=v=>{const a=Math.max(0,Math.min(100,Number(v)||0));return Math.min(a,60)+.5*Math.min(Math.max(a-60,0),20)+.25*Math.min(Math.max(a-80,0),20);};
+export const sealE=v=>{const a=Math.max(0,Math.min(100,Number(v)||0));return Math.min(a,60)+.5*Math.min(Math.max(a-60,0),20)+.25*Math.min(Math.max(a-80,0),20);};
 export const sealingScore=a=>Number(a?.sealingProficiency??a?.jonin?.sealingProficiency??a?.disciplines?.['Sealing Arts']??(a?.jonin?.specialty==='Sealing Arts'?70:0));
 export const sealControl=a=>.5*sealE(a?.stats?.Control)+.35*sealE(sealingScore(a))+.15*sealE(a?.stats?.Resolve);
 export const sealBreakScore=a=>.45*sealE(a?.stats?.Control)+.35*sealE(sealingScore(a))+.2*sealE(a?.stats?.Perception);
