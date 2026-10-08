@@ -1,3 +1,4 @@
+import {sealingActionCost} from './sealing.js';
 import {applyEliteSensory,commitCoordinated} from './eliteSensory.js';
 import {syncBattlefield} from './sensory.js';
 import {tacticalEvasion,consumeAdvance,applyTacticalAdvance,applyHunterLock,consumeHunter} from './sensoryAdvance.js';
@@ -246,11 +247,7 @@ function hasConfirmedAffinitySynergy(actor, action) {
   return !!(actor?.affinityKnown && actor?.affinity && action?.element && actor.affinity === action.element);
 }
 
-function effectiveActionCost(actor, action) {
-  const base = action?.cost || 0;
-  if (!base || !hasConfirmedAffinitySynergy(actor, action)) return base;
-  return Math.max(1, Math.round(base * 0.9));
-}
+function effectiveActionCost(actor, action) { return sealingActionCost(actor,action); }
 
 function elementRelation(attackingElement, defendingAffinity) {
   if (!attackingElement || !defendingAffinity) return 'neutral';
@@ -669,6 +666,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   // Conditional turn retention belongs to the timeline resolver.
   if(action?.effect==='pivot')return state;
   if(action?.effect?.startsWith('elite-')&&!canUse(actor,action))return state;
+  if(action?.effect==='sealing-status'&&!canUse(actor,action))return state;
   if (!action || !canUse(actor, action)) {
     action = firstUsable(actor, candidate => candidate.targetType === 'enemy') || firstUsable(actor);
   }

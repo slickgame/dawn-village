@@ -1,3 +1,4 @@
+import {sealingActionCost} from './sealing.js';
 import {castReadReport,castReadText,castReadInterruptChance,interruptibleCast,predictionRecipient} from './advancedSensory.js';
 import {stealthTargetValid,blindspotBand,commitStealthAction,suppressionTurnStart,resolveStealthEvents} from './stealth.js';
 import {relayTargetValid} from './sensoryRelay.js';
@@ -221,13 +222,7 @@ function impulseOverride(actor, chosenActionId, state) {
   return override.id;
 }
 
-function effectiveRolledCost(actor, action) {
-  let cost = action?.cost || 0;
-  if (cost > 0 && actor?.affinityKnown && actor?.affinity && action?.element === actor.affinity) {
-    cost = Math.max(1, Math.round(cost * 0.9));
-  }
-  return cost;
-}
+function effectiveRolledCost(actor, action) { return sealingActionCost(actor,action); }
 
 function mergeTempCombatants(originalState, resultState, restore = {}) {
   const originalById = new Map(originalState.combatants.map(actor => [actor.id, actor]));

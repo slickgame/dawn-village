@@ -1,4 +1,4 @@
-import {sealingPower} from './sealing.js';
+import {sealingPower,sealingConditionKeys} from './sealing.js';
 import {puppetSupportEligible,barrierLayers,barrierEnvelope} from './puppetEffects.js';
 import {tetherPlan} from './chakraThread.js';
 import {illusionStat,falseOpeningBonus} from './illusionStats.js';
@@ -23,6 +23,7 @@ export const CONDITIONS = {
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
+ 'sealing-chakra-drag':{label:'Chakra Drag · cost +10%',turns:2},'sealing-chakra-friction':{label:'Chakra Friction · cost +15%',turns:2},'sealing-weakening':{label:'Weakening Seal · Damage −20%',turns:2},
  'sealing-slow':{label:'Hindering Seal · Gauge −10%',turns:2},'sealing-accuracy-down':{label:'Disrupting Seal · Accuracy −5',turns:2},'sealing-damage-down':{label:'Dulling Seal · Damage −10%',turns:2},'sealing-defense-up':{label:'Fortifying Seal · physical −10%',turns:2,buff:true},
  slow:{label:'Slow',turns:2},'damage-down':{label:'Damage Output Decrease',turns:2},
  'veiled-target':{label:'Veiled Target',turns:2},
@@ -84,7 +85,7 @@ export function applyCondition(actor,id,source='physical',options={}){
 }
 export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
 export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0;}
-export function cureCondition(actor,id){let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)next=removeCondition(next,`sealing-${id}`);return next;}
+export function cureCondition(actor,id){let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)for(const key of sealingConditionKeys(id))next=removeCondition(next,key);return next;}
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target)return false;

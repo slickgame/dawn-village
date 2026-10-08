@@ -11,7 +11,20 @@ SEALING_CATALOGUE.push(
  {...base,id:'dulling-seal',sourceId:'FUU-005',label:'Dulling Seal',branch:'Debuff',rank:'D',tp:1,cost:5,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:80,sealCondition:'sealing-damage-down',sealPower:.1,description:'80 base application chance; no HP damage. Attack Down I:-10% outgoing HP damage for2 target turns. Strongest Attack Down only; healing unchanged.'},
  {...base,id:'fortifying-seal',sourceId:'FUU-006',label:'Fortifying Seal',branch:'Support',rank:'D',tp:1,cost:5,handSigns:2,cooldown:2,targetType:'ally',effect:'sealing-fortify',sealCondition:'sealing-defense-up',sealPower:.1,description:'Self or ally:Defense Up I,10% less incoming physical HP damage for2 recipient turns. Strongest Defense Up only; no elemental/genjutsu protection.'}
 );
-export const sealingPower=(actor,key)=>{const c=actor?.conditions?.[`sealing-${key}`];return c?.remaining>0?Number(c.power||0):0;};
+SEALING_CATALOGUE.push(
+ {...base,id:'chakra-drag-seal',sourceId:'FUU-007',label:'Chakra Drag Seal',branch:'Anti-Jutsu',rank:'D',tp:1,cost:5,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:80,sealCondition:'sealing-chakra-drag',sealPower:.1,description:'80 base application chance; no HP damage. Chakra-costing techniques cost10% more for2 target turns. Strongest strain only.'},
+ {...base,id:'chakra-friction-seal',sourceId:'FUU-013',label:'Chakra Friction Seal',branch:'Anti-Jutsu',rank:'C',tp:2,cost:7,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:78,sealCondition:'sealing-chakra-friction',sealPower:.15,requires:'chakra-drag-seal',description:'78 base application chance; no HP damage. Chakra-costing techniques cost15% more for2 target turns. Strongest strain only; replaces Drag magnitude.'},
+ {...base,id:'weakening-seal',sourceId:'FUU-014',label:'Weakening Seal',branch:'Debuff',rank:'C',tp:2,cost:7,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:75,sealCondition:'sealing-weakening',sealPower:.2,requires:'dulling-seal',description:'75 base application chance; no HP damage. Attack Down II:20% less outgoing HP damage for2 target turns. Strongest Attack Down only.'}
+);
+export const sealingConditionKeys=key=>key==='damage-down'?['sealing-damage-down','sealing-weakening']:key==='chakra-strain'?['sealing-chakra-drag','sealing-chakra-friction']:[`sealing-${key}`];
+export const sealingPower=(actor,key)=>Math.max(0,...sealingConditionKeys(key).map(id=>{const c=actor?.conditions?.[id];return c?.remaining>0?Number(c.power||0):0;}));
+// Working integer economy: retain legacy affinity rounding, then round strain upward once.
+export function sealingActionCost(actor,action){
+ const base=Number(action?.cost||0);if(base<=0)return base;
+ const affinity=actor?.affinityKnown&&actor?.affinity&&action?.element===actor.affinity;
+ const cost=affinity?Math.max(1,Math.round(base*.9)):base;
+ const strain=sealingPower(actor,'chakra-strain');return strain?Math.ceil(cost*(1+strain)-1e-9):cost;
+}
 export const SEALING_ACTIONS=Object.fromEntries(SEALING_CATALOGUE.map(a=>[a.label,a]));
 export function storageProfile(actor,normalCapacity){
  const known=actor?.jonin?.knownTechniques||actor?.knownTechniques||actor?.sourceStudent?.visible?.techniques||actor?.techniques||[];
