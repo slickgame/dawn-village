@@ -1,3 +1,4 @@
+import {trapMove,spendTrapSupplies} from './ninjaTools.js';
 import {quickSwapReason} from './readyWeapons.js';
 import {placeToolField,clearSmokeField,toolFieldChoice,smokePenalty,resolveToolMovement} from './toolFields.js';
 import {feintPower,feintAccuracy,flashChance,weaponOpeningApplies,toolsReason,spendOwnedMaterial,readyOwnedCount} from './ninjaTools.js';
@@ -462,7 +463,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.effect==='sealing-dampening'){const c=dampeningChoice(actor);return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${c.element} HP damage −35% in allied ${c.band};2 caster turns.`};}
   if(sourceAction?.effect==='seal-break'){const c=selectedSealBreak(state,actor,target,sourceAction);return c?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sealBreakChance(actor,c),supportLabel:`Attempt to remove ${c.label}; one effect only.`}:null;}
   if(sourceAction?.effect==='sealing-reserve')return reserveReleaseReason(actor)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Release ${actor.chakraReserve.amount} stored Chakra; restore usable maximum to ${actor.chakraReserve.baseMax}. Once this mission.`};
-  if(['tool-smoke','tool-caltrops'].includes(sourceAction?.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
+  if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(sourceAction?.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='quick-swap')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='tool-flash')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:flashChance(actor,target),supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='sealing-status')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:target.controlImmune||sourceAction.sealCondition==='sealing-bind'&&target.bindImmune?0:accuracyFor(actor,target,sourceAction,state),supportLabel:sourceAction.description}:null;
@@ -570,7 +571,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   let target = state.combatants.find(c => c.id === targetId);
   let item = itemById(itemId);
   const quantity = state.inventory?.[itemId] || 0;
-  if (!itemTargetValid(actor, target, item) || quantity <= 0 || itemId==='smoke-bomb'&&state.carriedPacks&&readyOwnedCount(state,actor,itemId)<1) return null;
+  if (!itemTargetValid(actor, target, item) || quantity <= 0 || ['smoke-bomb','explosive-tag'].includes(itemId)&&state.carriedPacks&&readyOwnedCount(state,actor,itemId)<1) return null;
 
   const intendedTarget=target;let routing=null;if(item.effect==='damage'){const copies=structuredClone(state.combatants);routing=routeSummonPacket(copies,actor,copies.find(a=>a.id===target.id),{...item,basePower:item.amount});target=disguiseRedirect(copies,actor,routing.target,item);}
   let amount = item.amount || 0;
@@ -734,6 +735,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
+  if(trapMove(action))state=spendTrapSupplies(state,actor,action);
   if(action.ownedMaterial)state=spendOwnedMaterial(state,actor.id,action.material);
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
@@ -760,7 +762,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(['tool-smoke','tool-caltrops'].includes(action.effect)){placeToolField(nextActor,action,logs);
+  if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
   } else if(['sealing-array','sealing-lockdown'].includes(action.effect)){applySealingArray({...state,combatants:nextCombatants},nextActor,action,logs);
   } else if(action.effect==='sealing-lock'){const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(!diversion.diverted&&Math.random()*100<capstoneChance(nextActor,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-chakra-lock','sealing',{...sealMetadata(nextActor,action),turns:1}));logs.push(`${nextTarget.name}: Chakra-costing techniques sealed for1 target turn.`);}else logs.push('Chakra Lock Seal fails to attach.');
@@ -774,7 +776,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     else if(Math.random()*100<accuracyFor(nextActor,nextTarget,action,{...state,combatants:nextCombatants})){
       if(action.sealDirection){
         const to=action.sealDirection==='Back'?pushDestination(state,nextTarget):pullDestination(state,nextTarget);
-        if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath(state,nextTarget,to,logs);logs.push(`${action.label} moves ${nextTarget.name} to ${nextTarget.formationBand}.`);}
+        if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${action.label} moves ${nextTarget.name} to ${nextTarget.formationBand}.`);}
         else {const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${action.label}:displacement blocked; Delay ${delay}.`);}
       }else {Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:action.sealTurns||2,...sealMetadata(nextActor,action)}));logs.push(`${action.label} applies to ${nextTarget.name} for${action.sealTurns||2} target turns.`);}
     }else logs.push(`${action.label} fails to attach to ${nextTarget.name}.`);
@@ -795,12 +797,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='puppet-recall'){const puppet=activePuppet({combatants:nextCombatants},nextActor);nextActor.puppetState={...nextActor.puppetState,integrity:puppet.hp,deployed:false,modulePayload:null};nextCombatants.splice(nextCombatants.indexOf(puppet),1);logs.push('Puppet recalled; Integrity and cooldowns retained.');
   } else if(action.effect==='puppet-shelter'){const p=activePuppet({combatants:nextCombatants},nextActor);nextTarget.puppetShelter={...puppetSource(nextActor,p),armedAt:Number(nextActor.conditionTurn||0)};logs.push(`${nextTarget.name} receives Shelter Frame until the next owner turn.`);
   } else if(action.effect==='puppet-fortress'){const p=activePuppet({combatants:nextCombatants},nextActor);for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'barrier','puppet',{turns:2,integrity:28,damageOnly:true,puppetSource:puppetSource(nextActor,p)}));logs.push(`${recipient.name} receives Fortress Frame:28 non-additive Barrier.`);}
-  } else if(action.effect==='puppet-step'){const puppet=activePuppet({combatants:nextCombatants},nextActor),plan=puppetStepPlan(state,actor,action);moveThroughWindPath(state,puppet,plan.to,logs);logs.push(`Puppet moves to ${plan.to}; owner stays put.`);
+  } else if(action.effect==='puppet-step'){const puppet=activePuppet({combatants:nextCombatants},nextActor),plan=puppetStepPlan(state,actor,action);moveThroughWindPath({...state,combatants:nextCombatants},puppet,plan.to,logs);logs.push(`Puppet moves to ${plan.to}; owner stays put.`);
   } else if(action.effect==='puppet-brace'){activePuppet({combatants:nextCombatants},nextActor).braceTurns=3;logs.push('Puppet Brace: physical damage -20% for two owner turns.');
   } else if(action.effect==='puppet-repair'){const puppet=activePuppet({combatants:nextCombatants},nextActor);puppet.hp=Math.min(50,puppet.hp+20);logs.push(`Field Rigging restores Integrity to ${puppet.hp}/50.`);
   } else if(action.effect==='chakra-thread'){const plan=threadPlan(state,nextActor,action);nextThreadObjects=applyThread(state.threadObjects,nextActor,plan);logs.push(`${nextActor.name} uses Chakra Thread: ${plan.label}.`);
-  } else if(action.effect==='chakra-tether'){const plan=tetherPlan(state,nextActor,nextTarget,action);moveThroughWindPath(state,nextTarget,plan.to,logs);logs.push(`${nextActor.name} pulls ${nextTarget.name} ${plan.from} → ${plan.to}; no healing, stabilization or extra action.`);
-  } else if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath(state,nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
+  } else if(action.effect==='chakra-tether'){const plan=tetherPlan(state,nextActor,nextTarget,action);moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,plan.to,logs);logs.push(`${nextActor.name} pulls ${nextTarget.name} ${plan.from} → ${plan.to}; no healing, stabilization or extra action.`);
+  } else if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath({...state,combatants:nextCombatants},nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
   } else if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
   } else if(action.effect==='wind-deflection'){Object.assign(nextTarget,applyCondition(nextTarget,'deflection-current','wind',{turns:2,band:nextActor.formationBand||'Front',strength:deflectionStrength(nextActor)}));logs.push(`${nextActor.name} prepares Deflection Current around ${nextTarget.name}.`);
   } else if(action.effect==='wind-screen'){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'crosswind-screen','wind',{turns:2,power:15}));logs.push(`${recipient.name} gains Crosswind Screen for two target turns.`);}
@@ -1022,9 +1024,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(damage>0)positiveSequenceDamage=true;
       if(damage>0&&action.pushChance&&nextTarget.hp>0){
         const to=pushDestination(state,nextTarget),chance=debuffChance(attackActor,nextTarget,{...action,debuff:{baseChance:action.pushChance}});
-        if(to&&Math.random()*100<chance&&!consumeSealingAnchor(nextTarget,logs)){if(action.id==='gale-front')moveThroughWindPath(state,nextTarget,to,logs);else nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
+        if(to&&Math.random()*100<chance&&!consumeSealingAnchor(nextTarget,logs)){if(action.id==='gale-front')moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);else nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
       }
-      if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath(state,nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
+      if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
       if(action.id==='weapon-feint'&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'weapon-opening','physical',{turns:2,callerSide:nextActor.side}));
       const statusChance = action.debuff?.label==='Bleed'&&critical>1&&precriticalDamage<=0?null:hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
@@ -1095,7 +1097,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   if (!actor || actor.side !== 'ally' || !itemTargetValid(actor, target, item) || quantity <= 0) return state;
 
   const nextWalls=structuredClone(state.bandWalls||{});
-  if(itemId==='smoke-bomb'&&state.carriedPacks){if(readyOwnedCount(state,actor,itemId)<1)return state;state=spendOwnedMaterial(state,actorId,itemId);}
+  if(['smoke-bomb','explosive-tag'].includes(itemId)&&state.carriedPacks){if(readyOwnedCount(state,actor,itemId)<1)return state;state=spendOwnedMaterial(state,actorId,itemId);}
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,item);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
   let nextTarget = nextCombatants.find(c => c.id === target.id);

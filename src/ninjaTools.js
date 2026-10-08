@@ -9,6 +9,12 @@ TOOL_CATALOGUE.push(
  {...base,id:'smoke-screen',sourceId:'PLN-TOOL-002',label:'Smoke Screen',rank:'D',tp:1,cooldown:2,basePower:0,targetType:'self',formula:'support',effect:'tool-smoke',material:'smoke-bomb',ownedMaterial:true,tags:['Ninja Tools','Field'],description:'Spend one personally packed ready Smoke Bomb. Choose a side and band: direct attacks into it suffer−10 Accuracy for2 own turns unless ignoring smoke. Breaks direct observation; never grants Hidden automatically.'},
  {...base,id:'caltrop-scatter',sourceId:'PLN-TOOL-003',label:'Caltrop Scatter',rank:'D',tp:1,cooldown:2,basePower:0,targetType:'self',formula:'support',effect:'tool-caltrops',material:'caltrop-pouch',ownedMaterial:true,tags:['Ninja Tools','Field'],description:'Spend one personally packed ready Caltrop Pouch. Enemy band for2 own turns: first entry per target turn deals Item Force Power4 and60-base Slow−20% for1 target turn. Voluntary and forced entries count.'}
 );
+TOOL_CATALOGUE.push(
+ {...base,id:'layered-trapline',sourceId:'PLN-TOOL-006',label:'Layered Trapline',rank:'B',tp:3,cooldown:3,basePower:0,targetType:'self',formula:'support',effect:'tool-trapline',tags:['Ninja Tools','Field'],description:'Spend1 wire charge and2 anchors: one segment on each legal enemy formation boundary. Each triggers once: Delay15 and Slow−20% for1 target turn. Optional tag on one selected segment adds Item Force20. Lasts3 own turns.'},
+ {...base,id:'kill-zone',sourceId:'PLN-TOOL-007',label:'Kill Zone',rank:'A',tp:5,requires:'layered-trapline',cooldown:0,oncePerEncounter:true,basePower:0,targetType:'self',formula:'support',effect:'tool-kill-zone',tags:['Ninja Tools','Field'],description:'Once/encounter. Spend1 wire,2 anchors,2 Explosive Tags and1 caltrop pouch. Chosen enemy band:2 total entry triggers, each Item Force20, Delay15 and Slow−20% for1 target turn. Lasts3 own turns.'}
+);
+export const trapMove=m=>['tool-trapline','tool-kill-zone'].includes(m?.effect);
+export const trapSupplies=(a,m)=>trapMove(m)?{'wire-charge':1,'anchor-tool':2,...(m.effect==='tool-kill-zone'?{'explosive-tag':2,'caltrop-pouch':1}:a?.trapTagChoice==='Front-Mid'||a?.trapTagChoice==='Mid-Back'?{'explosive-tag':1}:{})}:{};
 export const TOOL_ACTIONS=Object.fromEntries(TOOL_CATALOGUE.map(a=>[a.label,a]));
 const contactWeapons=['Sword','Staff','Kunai','Chain & Sickle','War Fan','Chakra Blades'];
 export const feintWeapon=a=>contactWeapons.find(w=>a?.equipment?.includes(w));
@@ -21,6 +27,7 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(trapMove(move)&&s){for(const [id,n]of Object.entries(trapSupplies(a,move)))if(readyOwnedCount(s,a,id)<n)return `Requires your own packed, ready ${n} ${id}.`;if(move.effect==='tool-trapline'&&(s.formationBlockedBoundaries||[]).some(b=>b.blocked!==false&&(!b.side||b.side!==a.side)&&['Front','Mid','Back'].includes(b.from)&&['Front','Mid','Back'].includes(b.to)&&b.from!==b.to))return 'Both enemy formation boundaries must be legal.';}
  if(move?.id==='weapon-feint'&&!feintWeapon(a))return 'Requires a compatible equipped contact weapon.';
  if(move?.ownedMaterial&&s&&readyOwnedCount(s,a,move.material)<1)return `Requires your own packed, ready ${move.material}.`;
  return null;
@@ -33,3 +40,7 @@ export function spendOwnedMaterial(state,actorId,id){
  return next;
 }
 export const spendFlashOwnership=(state,actorId)=>spendOwnedMaterial(state,actorId,'flash-bomb');
+
+export function spendTrapSupplies(state,actor,move){
+ let next=state;for(const [id,n]of Object.entries(trapSupplies(actor,move)))for(let i=0;i<n;i++){next=spendOwnedMaterial(next,actor.id,id);next={...next,inventory:{...next.inventory,[id]:next.inventory[id]-1}};}return next;
+}

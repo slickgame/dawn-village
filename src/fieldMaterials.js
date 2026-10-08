@@ -3,7 +3,10 @@ import {herbLearningLead} from './naoHerbLearning.js';
 import {getJoninKnownTechniqueLabels,grantJoninTechniqueProgress,grantStudentTechniqueProgress} from './techniqueLearning.js';
 
 export const FIELD_MATERIALS = [
- {id:'caltrop-pouch',label:'Caltrop Pouch',technique:'Caltrop Scatter',price:10},
+ {id:'explosive-tag',label:'Explosive Tag',technique:'Layered Trapline',price:15},
+ {id:'wire-charge',label:'Trap Wire Charge',technique:'Layered Trapline',price:10},
+ {id:'anchor-tool',label:'Trap Anchor',technique:'Layered Trapline',price:5},
+ {id:'caltrop-pouch',label:'Caltrop Pouch',technique:'Caltrop Scatter',alternatives:['Kill Zone'],price:10},
  {id:'smoke-bomb',label:'Smoke Bomb',technique:'Smoke Screen',price:10},
  {id:'flash-bomb',label:'Flash Bomb',technique:'Flash Bomb Burst',price:15},
  {id:'reserve-seal',label:'Reserve Seal',technique:'Chakra Reserve Seal',price:10},
@@ -22,7 +25,7 @@ export function materialPreparationReason(run,id){
  const material=FIELD_MATERIALS.find(m=>m.id===id);
  if(!material)return 'Unknown material.';
  if(run.missions?.activeMission)return 'Finish your assignment first.';
- if(!roster(run).some(a=>known(a).includes(material.technique)))return `Learn ${material.technique} first.`;
+ if(!roster(run).some(a=>[material.technique,...(material.alternatives||[])].some(t=>known(a).includes(t))))return `Learn ${material.technique} first.`;
  return Number(run.ryo||0)<material.price?`Needs ${material.price} ryō.`:null;
 }
 export function prepareFieldMaterial(run,id){
@@ -30,7 +33,7 @@ export function prepareFieldMaterial(run,id){
  const material=FIELD_MATERIALS.find(m=>m.id===id),items=createCombatItemInventory(run);
  return {...run,ryo:run.ryo-material.price,fieldInventory:{...run.fieldInventory,items:{...items,[id]:Number(items[id]||0)+1}}};
 }
-export const availableFieldMaterials=run=>FIELD_MATERIALS.filter(m=>roster(run).some(a=>known(a).includes(m.technique)));
+export const availableFieldMaterials=run=>FIELD_MATERIALS.filter(m=>roster(run).some(a=>[m.technique,...(m.alternatives||[])].some(t=>known(a).includes(t))));
 export function bitterleafLearners(run){
  const lead=herbLearningLead(run);
  return roster(run).filter(a=>lead.eligible.includes(a.id)).map(a=>{

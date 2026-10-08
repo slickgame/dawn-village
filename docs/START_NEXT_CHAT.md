@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v128
+
+Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. No merge/force-push. Parent783e33498999fcdc68658d335b8c687bd417ed28; read latest remote head and preserve full base tree/LFS.
+
+Read docs/traps-v128.md, docs/traps-source-v128.json, docs/creator-content-checklist-v128.md and retained notes. Regenerate with scripts/audit-creator-content-v128.mjs.
+
+v128 maps Layered Trapline and Kill Zone:seven shared Fieldcraft rows mapped, NOT all Tools/content. B3→A5 costs8TP/two purchases. Atomic personally ready multi-material payment, optional tag selection, finite shared crossing charges, saved encounter use, Delay/Slow and owner inventory reports are tested. No automatic grants. Geometry/economy/clock policies are working; read notes.
+
+NEXT:projectile/confirmed weapon/Arsenal Scroll chains, then eligible B/A Summoning kits and canonical rows/aliases. Keep ALL retained integrations:Fire Wall/Cinder Mine, alternatives/environments/combos, Thread objects/links/ammo, Sensory mission/range/confidence/clones, equipment instance ownership/weight/acquisition/Genin and other mission adapters, storage media/economy, post-KO fields/special smoke contests, Seal Break/Reserve/walls, prepared Dampening/upkeep/prep strain, ongoing mixed damage and old accuracy/global defenses. Core30/30,Sensory21/21,Sealing23/23 are separate counts. Finish ALL content and five-step verification before multiple UI concepts for approval BEFORE redesign.
+
+Verification:22 new tests pass;671 selected/668 pass/3 unchanged baseline failures. Functional JSX controls changed;no fresh local compile/full build. Check exact-commit Vercel after publishing. No fresh live campaign/final visual review. Earlier automatic approval rejected Create new assignment due to save overwrite;NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age remain tracked.
+
+Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs/scrolling,no Leadership,approved anime art/LFS. Six disputed weapon families remain unconfirmed. Update GitHub and Drive package/checklist/handoff/notes each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v127
 
 Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 must remain DRAFT and UNMERGED. No merge/force-push. Parenta7fb8cea48e79e5f2161e3749c5054068a5a6314; read latest remote head and preserve full base tree/LFS.

@@ -16,6 +16,8 @@ export const PROJECTILE_ACTION_COSTS = {
 };
 
 export const FIELD_ITEM_LIBRARY = {
+ 'wire-charge':{id:'wire-charge',label:'Trap Wire Charge',category:'Material',targetType:'self',effect:'material',description:'One paid wire charge for Layered Trapline or Kill Zone; one supply slot.'},
+ 'anchor-tool':{id:'anchor-tool',label:'Trap Anchor',category:'Material',targetType:'self',effect:'material',description:'One paid trap anchor; each trap preparation consumes two. One supply slot.'},
  'caltrop-pouch':{id:'caltrop-pouch',label:'Caltrop Pouch',category:'Material',targetType:'self',effect:'material',description:'One personally packed pouch for Caltrop Scatter. One slot; consumed on placement.'},
   'flash-bomb':{id:'flash-bomb',label:'Flash Bomb',category:'Material',targetType:'self',effect:'material',description:'Flash Bomb Burst consumes one personally packed, ready bomb. One slot; no free refill or standalone use.'},
   'reserve-seal':{id:'reserve-seal',label:'Reserve Seal',category:'Material',targetType:'self',effect:'material',preparationOnly:true,description:'Consumed in Supplies when preparing Chakra Reserve. Not a recovery item; stores only your own Chakra.'},
