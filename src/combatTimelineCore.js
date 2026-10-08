@@ -1,3 +1,4 @@
+import {swapReadyWeapon,quickSwapSelection} from './readyWeapons.js';
 import {toolFieldChoice,resolveToolMovement} from './toolFields.js';
 import {retrieveSealedItem} from './sealedInventory.js';
 import {chakraLockTarget,chakraLocked,lockedTechnique,lockdownBand,lockdownTargets} from './sealingCapstones.js';
@@ -676,6 +677,7 @@ export function playerDismissSummon(inputState,{ownerId='player-jonin'}={}){
 }
 
 export function playerAct(inputState, actionId, targetId) {
+  if(actionId==='quick-swap')return playerQuickSwap(inputState,quickSwapSelection(inputState.combatants.find(a=>a.id===inputState.order?.[inputState.turnIndex])));
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || state.winner || actor.side !== 'ally' || actor.casting) return state;
@@ -840,3 +842,13 @@ export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
 }
 
+
+export function playerQuickSwap(inputState,itemId){
+ if(!swapReadyWeapon(inputState,itemId))return inputState;
+ let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
+ if(!swapReadyWeapon(state,itemId))return inputState;
+ state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
+ if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
+ if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;}
+ return swapReadyWeapon(state,itemId)||state;
+}

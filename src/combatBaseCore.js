@@ -1,3 +1,4 @@
+import {quickSwapReason} from './readyWeapons.js';
 import {placeToolField,clearSmokeField,toolFieldChoice,smokePenalty,resolveToolMovement} from './toolFields.js';
 import {feintPower,feintAccuracy,flashChance,weaponOpeningApplies,toolsReason,spendOwnedMaterial,readyOwnedCount} from './ninjaTools.js';
 import {chakraLockTarget,lockedTechnique,lockdownBand,lockdownTargets,capstoneChance,applySealingArray} from './sealingCapstones.js';
@@ -405,6 +406,7 @@ function disabledReason(actor, action, state=null) {
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return reserveReleaseReason(actor);
   if (!actor || !action) return 'No active fighter.';
   if(action.minimumSensory&&Number(actor.sensoryProficiency||0)<action.minimumSensory)return `Requires Sensory Arts ${action.minimumSensory}+.`;
+  if(action?.id==='quick-swap')return quickSwapReason(actor);
   if(toolsReason(state,actor,action))return toolsReason(state,actor,action);
   if(lockedTechnique(actor,action))return 'Chakra Seal blocks Chakra-costing techniques.';
   if(action.oncePerEncounter&&actor.encounterUses?.[action.id]&&!action.reservedExecution)return 'Already used this encounter.';
@@ -461,6 +463,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.effect==='seal-break'){const c=selectedSealBreak(state,actor,target,sourceAction);return c?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sealBreakChance(actor,c),supportLabel:`Attempt to remove ${c.label}; one effect only.`}:null;}
   if(sourceAction?.effect==='sealing-reserve')return reserveReleaseReason(actor)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Release ${actor.chakraReserve.amount} stored Chakra; restore usable maximum to ${actor.chakraReserve.baseMax}. Once this mission.`};
   if(['tool-smoke','tool-caltrops'].includes(sourceAction?.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
+  if(sourceAction?.effect==='quick-swap')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='tool-flash')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:flashChance(actor,target),supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='sealing-status')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:target.controlImmune||sourceAction.sealCondition==='sealing-bind'&&target.bindImmune?0:accuracyFor(actor,target,sourceAction,state),supportLabel:sourceAction.description}:null;
   if(['sealing-barrier','sealing-fortify','sealing-anchor'].includes(sourceAction?.effect))return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='sealing-barrier'?`${Math.round(sourceAction.barrierValue*suppressedOutput(actor))} Barrier · ${sourceAction.barrierTurns} recipient turn(s)`:sourceAction.description}:null;
@@ -692,7 +695,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(puppetReason(state,actor,action))return state;
   if(wallReason(state,actor,action)||action?.effect==='gust-step'&&!gustStepPlan(state,actor,action))return state;
   // Conditional turn retention belongs to the timeline resolver.
-  if(action?.effect==='pivot')return state;
+  if(['pivot','quick-swap'].includes(action?.effect))return state;
   if(action?.effect?.startsWith('elite-')&&!canUse(actor,action))return state;
   if(action?.effect==='seal-break'&&(!canUse(actor,action)||!selectedSealBreak(state,actor,state.combatants.find(a=>a.id===preferredTargetId),action)))return state;
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return state;

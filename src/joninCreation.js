@@ -111,6 +111,7 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.minimumMedical&&startingMedicalScore(j)<t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+.`;
  if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;
  if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
+ if(t.id==='quick-swap'&&selectedWeapons(j).length<2)return 'Requires two Priority Weapons; carry both in Supplies.';
  if(t.requiresAny&&!t.requiresAny.some(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAny.map(id=>creationTechnique(id)?.label||id).join(' or ')}.`;
  if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label}.`;
  const capabilities=Object.values(startingLoadout(j)).map(equipmentById).filter(Boolean).flatMap(i=>i.capabilities);

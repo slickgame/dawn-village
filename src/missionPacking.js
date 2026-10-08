@@ -1,3 +1,4 @@
+import {readyPackingReason,readyPackingOptions} from './readyWeapons.js';
 import {knowsChakraReserve} from './chakraReserve.js';
 import {storageProfile} from './sealing.js';
 import {createCombat} from './combatFixes.js';
@@ -24,6 +25,7 @@ export function beginPacking(run) {
 }
 export function validatePacking(run, actors = packingActors(run)) {
   const packing = run.missions?.activeMission?.packing;
+  if(readyPackingReason(run))return {ok:false,reason:readyPackingReason(run)};
   if (!packing) return {ok: false, reason: 'Open Supplies before deploying.'};
   if (packing.version !== 1 || !packing.packs || typeof packing.packs !== 'object' || Array.isArray(packing.packs)) return {ok: false, reason: 'This supply plan needs to be reset.'};
   if(packing.sealedPacks&&(typeof packing.sealedPacks!=='object'||Array.isArray(packing.sealedPacks)))return {ok:false,reason:'Invalid sealed storage plan.'};
@@ -85,7 +87,7 @@ export function deploymentSupplies(run, actors, legacyInventory) {
   const sealingCosts=Object.fromEntries(profiles.filter(a=>packSize(sealedPacks[a.id])>0).map(a=>[a.id,a.sealingCost]));
   const chakraReserves={...run.missions.activeMission.packing.chakraReserves};
   villageReserve['reserve-seal']=Number(villageReserve['reserve-seal']||0)-Object.values(chakraReserves).filter(n=>n>0).length;
-  return {ok:true,inventory,villageReserve,chakraReserves,storageAccessVersion:2,storageProfiles:Object.fromEntries(profiles.map(a=>[a.id,{quickRetrieval:a.quickRetrieval}])),departurePacks:structuredClone(run.missions.activeMission.packing.packs),sealedPacks,sealingCosts};
+  return {ok:true,inventory,villageReserve,chakraReserves,readyWeapons:run.missions.activeMission.packing.readyWeapons??readyPackingOptions(run).filter(w=>w.equipped).map(w=>w.id),storageAccessVersion:2,storageProfiles:Object.fromEntries(profiles.map(a=>[a.id,{quickRetrieval:a.quickRetrieval}])),departurePacks:structuredClone(run.missions.activeMission.packing.packs),sealedPacks,sealingCosts};
 }
 export function returnedSupplies(field, remaining) {
   const items = {...remaining};

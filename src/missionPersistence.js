@@ -1,3 +1,4 @@
+import {installReadyWeapons} from './readyWeapons.js';
 import {installSealedInventory} from './sealedInventory.js';
 import {settleMissionRewards} from './missionRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
@@ -36,6 +37,7 @@ function resourceFromActor(actor) {
     chakraRatio: clamp(Number(actor.chakra || 0) / Math.max(1, Number(actor.maxChakra || 1)), 0, 1),
     ...(actor.puppetState?{puppetState:{itemId:actor.puppetState.itemId,integrity:actor.puppetState.integrity,maxIntegrity:50,broken:actor.puppetState.broken}}:{}),
     ...(actor.chakraReserve?{chakraReserve:{...actor.chakraReserve}}:{}),
+    ...(actor.weaponState?{weaponState:structuredClone(actor.weaponState)}:{}),
     supplies: copySupplies(actor.supplies)
   };
 }
@@ -88,7 +90,8 @@ export function applyMissionResourcesToBattle(run, battleInput) {
     };
   });
   const mission=run.missions.activeMission,field=mission.herb||mission.cat;
-  const next = installSealedInventory({ ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } },resources.sealedPacks?{...field,sealedPacks:resources.sealedPacks,...(resources.carriedPacks?{carriedPacks:resources.carriedPacks}:{})}:field);
+  const prepared = installSealedInventory({ ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } },resources.sealedPacks?{...field,sealedPacks:resources.sealedPacks,...(resources.carriedPacks?{carriedPacks:resources.carriedPacks}:{})}:field);
+  const next=installReadyWeapons(prepared,field,resources);
   const summonResources = missionSummonResources(run, resources.summons);
   return summonResources
     ? { ...next, summonState: beginSummonEncounter(summonResources, knownSummonIds(run)) }

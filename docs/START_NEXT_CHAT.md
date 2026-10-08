@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v127
+
+Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 must remain DRAFT and UNMERGED. No merge/force-push. Parenta7fb8cea48e79e5f2161e3749c5054068a5a6314; read latest remote head and preserve full base tree/LFS.
+
+Read docs/quick-swap-v127.md, docs/quick-swap-source-v127.json, docs/creator-content-checklist-v127.md and retained notes. Regenerate with scripts/audit-creator-content-v127.mjs.
+
+v127 maps Quick Swap, with explicit owned starting reserve readiness in Supplies, active Priority Weapon switching, once/own-turn saved allowance, no main action/ammo refill, and report/next-encounter loadout persistence. Five Tools rows mapped, NOT all Tools.2TP new purchase;five mapped Tools cost7TP/five purchases. No automatic grants. Read working ownership/slot/mission compatibility limits.
+
+NEXT:Layered Trapline and Kill Zone with paid wire/anchors/tags, legal boundaries/zones, finite triggers, Delay/Slow and saved field resources. Then remaining projectile/confirmed weapon/Arsenal Scroll chains, eligible B/A Summoning and canonical rows. Keep ALL retained integrations:gear-instance ownership/weight/acquisition and Genin/other mission adapters, ammo, post-KO fields/special smoke contests, Fire Wall/Cinder Mine, alternatives/environments/combos, Thread links/objects, Sensory mission/range/confidence/clones, storage medium/economy, Seal Break/Reserve/walls, prepared Dampening/upkeep/prep strain, ongoing/mixed damage and old accuracy/global defenses. Core30/30,Sensory21/21,Sealing23/23 remain separate counts. ALL content and five-step verification precede multiple UI concepts for user approval BEFORE redesign.
+
+Verification:12 new tests pass;649 selected/646 pass/3 unchanged baseline failures. Functional JSX controls changed;no fresh local compile/full build. Verify exact-commit Vercel after publishing. No fresh live campaign/final visual review. Earlier automatic approval blocked Create new assignment due to save overwrite;NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age remain tracked.
+
+Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs/scrollable techniques,no Leadership,approved anime art/full remoteLFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive package/checklist/handoff/notes each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v126
 
 Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT/UNMERGED. Never merge or force-push. Parentf230cad6664975bf6c24d0abd13eab94d79abbcd; read latest remote head and preserve full tree/LFS.
