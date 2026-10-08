@@ -30,7 +30,7 @@ export function applyCatCombatResult(run,report){
  if(s?.stage!=='combat'||report?.missionEncounterId!==m.encounterState?.spec?.id||report?.missionId!==m.id||!report.endingState?.allies)return run;
  const won=report.winner==='ally';
  const actors=s.actors.map(a=>({...a,...report.endingState.allies.find(e=>e.id===a.id)}));
- const remaining=reconcileCarriedSupplies({...s,actors,inventory:{...report.endingState.inventory},...(report.endingState.sealedPacks?{sealedPacks:structuredClone(report.endingState.sealedPacks)}:{})}),rewarded=won?grantFieldDrop(remaining,m.id,'mutant-cat','victory',true):remaining;
+ const remaining=reconcileCarriedSupplies({...s,actors,inventory:{...report.endingState.inventory},...(report.endingState.carriedPacks?{carriedPacks:structuredClone(report.endingState.carriedPacks)}:{}),...(report.endingState.sealedPacks?{sealedPacks:structuredClone(report.endingState.sealedPacks)}:{})}),rewarded=won?grantFieldDrop(remaining,m.id,'mutant-cat','victory',true):remaining;
  return {...run,missions:{...run.missions,activeMission:{...m,encounterState:{...m.encounterState,status:won?'victory':'defeat'},cat:{...rewarded,stage:won?'pacify':'return',step:s.step+1,actors,inventory:rewarded.inventory,defeated:!won,subdued:won,combatReportId:report.id,minutes:s.minutes+10,log:[...s.log,{text:won?'The calico is subdued and breathing. Keep your distance while the wildlife handler stabilizes her chakra; the recovery is not complete yet.':'The squad cannot maintain containment. The wildlife team takes over; the assignment ends without completion pay.'}]}}}};
 }
 export function finishCatPacification(run){

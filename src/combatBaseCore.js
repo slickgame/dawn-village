@@ -1,3 +1,4 @@
+import {feintPower,feintAccuracy,flashChance,weaponOpeningApplies,toolsReason,spendFlashOwnership} from './ninjaTools.js';
 import {chakraLockTarget,lockedTechnique,lockdownBand,lockdownTargets,capstoneChance,applySealingArray} from './sealingCapstones.js';
 import {selectedSealBreak,sealBreakChance,removeSelectedSeal} from './sealBreak.js';
 import {reserveReleaseReason,releaseChakraReserve} from './chakraReserve.js';
@@ -275,7 +276,8 @@ function attackValue(actor, action) {
   const d = actor.disciplines;
   const base = action?.basePower || 0;
   let value = 0;
-  if(action.puppetCommand)value=puppetAttackValue(actor,action);
+  if(action.canonicalWeapon)value=feintPower(actor);
+  else if(action.puppetCommand)value=puppetAttackValue(actor,action);
   else if(action.medicalDamage)value=medicalAttackValue(actor,action);
   else if (action?.formula === 'taijutsu') value = base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
   else if (action?.formula === 'ninjutsu') value = base + (s.Chakra || 45) * 0.22 + (s.Control || 45) * 0.16 + (d.Ninjutsu || 45) * 0.12;
@@ -299,6 +301,7 @@ function accuracyFor(actor, target, action) {
   if (action?.formula === 'weapon') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
+  if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty);
@@ -401,6 +404,7 @@ function disabledReason(actor, action, state=null) {
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return reserveReleaseReason(actor);
   if (!actor || !action) return 'No active fighter.';
   if(action.minimumSensory&&Number(actor.sensoryProficiency||0)<action.minimumSensory)return `Requires Sensory Arts ${action.minimumSensory}+.`;
+  if(toolsReason(state,actor,action))return toolsReason(state,actor,action);
   if(lockedTechnique(actor,action))return 'Chakra Seal blocks Chakra-costing techniques.';
   if(action.oncePerEncounter&&actor.encounterUses?.[action.id]&&!action.reservedExecution)return 'Already used this encounter.';
   if(state&&puppetReason(state,actor,action))return puppetReason(state,actor,action);
@@ -455,6 +459,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.effect==='sealing-dampening'){const c=dampeningChoice(actor);return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${c.element} HP damage −35% in allied ${c.band};2 caster turns.`};}
   if(sourceAction?.effect==='seal-break'){const c=selectedSealBreak(state,actor,target,sourceAction);return c?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sealBreakChance(actor,c),supportLabel:`Attempt to remove ${c.label}; one effect only.`}:null;}
   if(sourceAction?.effect==='sealing-reserve')return reserveReleaseReason(actor)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Release ${actor.chakraReserve.amount} stored Chakra; restore usable maximum to ${actor.chakraReserve.baseMax}. Once this mission.`};
+  if(sourceAction?.effect==='tool-flash')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:flashChance(actor,target),supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='sealing-status')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:target.controlImmune||sourceAction.sealCondition==='sealing-bind'&&target.bindImmune?0:accuracyFor(actor,target,sourceAction),supportLabel:sourceAction.description}:null;
   if(['sealing-barrier','sealing-fortify','sealing-anchor'].includes(sourceAction?.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect==='sealing-barrier'?`${Math.round(sourceAction.barrierValue*suppressedOutput(actor))} Barrier · ${sourceAction.barrierTurns} recipient turn(s)`:sourceAction.description}:null;
   if(sourceAction?.effect==='tactical-advance')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
@@ -676,6 +681,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
+  if(action?.toolsSpecialty&&(!state.combatants.some(t=>t.id===preferredTargetId&&relayTargetValid(actor,t))))return state;
   if(lockedTechnique(actor,action))return state;
   if(['sealing-array','sealing-lockdown','sealing-lock'].includes(action?.effect)&&!canUse(actor,action))return state;
   if(action?.effect==='sealing-lock'&&!chakraLockTarget(actor,state.combatants.find(t=>t.id===preferredTargetId)))return state;
@@ -722,6 +729,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
+  if(action.effect==='tool-flash')state=spendFlashOwnership(state,actor.id);
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
@@ -747,7 +755,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(['sealing-array','sealing-lockdown'].includes(action.effect)){applySealingArray({...state,combatants:nextCombatants},nextActor,action,logs);
+  if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
+  } else if(['sealing-array','sealing-lockdown'].includes(action.effect)){applySealingArray({...state,combatants:nextCombatants},nextActor,action,logs);
   } else if(action.effect==='sealing-lock'){const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(!diversion.diverted&&Math.random()*100<capstoneChance(nextActor,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-chakra-lock','sealing',{...sealMetadata(nextActor,action),turns:1}));logs.push(`${nextTarget.name}: Chakra-costing techniques sealed for1 target turn.`);}else logs.push('Chakra Lock Seal fails to attach.');
   } else if(action.effect==='seal-break'){const choice=selectedSealBreak(state,nextActor,nextTarget,action);if(choice&&Math.random()*100<sealBreakChance(nextActor,choice)){removeSelectedSeal(nextTarget,choice);logs.push(`${action.label} removes ${choice.label}.`);}else logs.push('Seal Break fails; the selected effect remains.');
   } else if(action.effect==='sealing-dampening'){const choice=action.committedDampening||dampeningChoice(nextActor);Object.assign(nextActor,applyCondition(nextActor,'sealing-dampening','sealing',{...sealMetadata(nextActor,action),...choice,side:nextActor.side,turns:2}));logs.push(`${nextActor.name} seals allied ${choice.band}: ${choice.element} HP damage −35% for2 own turns.`);
@@ -905,6 +914,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const chance = accuracyFor(attackActor, nextTarget, action);
     consumeAdvance(nextTarget,action);
     if(prediction)nextTarget.predictedCounter={...nextTarget.predictedCounter,uses:0};
+    if(weaponOpeningApplies(attackActor,nextTarget,action))Object.assign(nextTarget,removeCondition(nextTarget,'weapon-opening'));
     if(falseOpeningBonus(attackActor,nextTarget,action))Object.assign(nextTarget,removeCondition(nextTarget,'false-opening'));
     if(coordinationOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'coordination-opening'));logs.push(`${nextTarget.name}'s Coordination Opening is spent.`);}
     if(calledOpeningApplies(attackActor,nextTarget,action)){Object.assign(nextTarget,removeCondition(nextTarget,'called-opening'));logs.push(`${nextTarget.name}’s called opening is spent.`);}
@@ -1009,6 +1019,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         if(to&&Math.random()*100<chance&&!consumeSealingAnchor(nextTarget,logs)){if(action.id==='gale-front')moveThroughWindPath(state,nextTarget,to,logs);else nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
       }
       if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath(state,nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
+      if(action.id==='weapon-feint'&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'weapon-opening','physical',{turns:2,callerSide:nextActor.side}));
       const statusChance = action.debuff?.label==='Bleed'&&critical>1&&precriticalDamage<=0?null:hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const debuffId=statusId(action.debuff.label);

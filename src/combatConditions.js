@@ -1,3 +1,4 @@
+import {weaponOpeningApplies} from './ninjaTools.js';
 import {sealingPower,sealingConditionKeys,chakraOutput,dampeningFactor} from './sealing.js';
 import {puppetSupportEligible,barrierLayers,barrierEnvelope} from './puppetEffects.js';
 import {tetherPlan} from './chakraThread.js';
@@ -9,6 +10,8 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'flash-accuracy-down':{label:'Flash · Accuracy −15',turns:1},
+ 'weapon-opening':{label:'Weapon Opening · next allied weapon attempt +10',turns:2},
  'deflection-current':{label:'Deflection Current · next eligible landed projectile',turns:2,buff:true},
  'crosswind-screen':{label:'Crosswind Screen · weapon-projectile aim −15',turns:2,buff:true},
  'false-opening':{label:'Exposed to caster · next attack +10 accuracy',turns:2},
@@ -87,8 +90,8 @@ export function applyCondition(actor,id,source='physical',options={}){
  return {...actor,conditionRevision:revision,conditions:{...actor.conditions,[id]:{remaining,source,revision,...normalizedOptions}}};
 }
 export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
-export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0;}
-export function cureCondition(actor,id){let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)for(const key of sealingConditionKeys(id))next=removeCondition(next,key);return next;}
+export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0||id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down');}
+export function cureCondition(actor,id){if(id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down'))actor=removeCondition(actor,'flash-accuracy-down');let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)for(const key of sealingConditionKeys(id))next=removeCondition(next,key);return next;}
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target)return false;
@@ -217,7 +220,7 @@ export const dustMarkApplies=(actor,target,action)=>action?.basePower>0&&action.
 const contactAttempt=action=>!!(action?.tags?.includes('Contact')||action?.formula==='taijutsu'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged')||action?.formula==='weapon'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged'));
 export const coordinationOpeningApplies=(actor,target,action)=>action?.basePower>0&&contactAttempt(action)&&hasCondition(target,'coordination-opening')&&target.conditions['coordination-opening'].callerSide===actor.side&&target.conditions['coordination-opening'].callerId!==actor.id&&actor.side!==target.side;
 export const conditionalAccuracyBonus=(target,action)=>action?.accuracyBonusIfCondition?.id&&hasCondition(target,action.accuracyBonusIfCondition.id)?Number(action.accuracyBonusIfCondition.bonus||0):0;
-export const attackAccuracyBonus=(actor,target,action)=>Math.max(falseOpeningBonus(actor,target,action),accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)||coordinationOpeningApplies(actor,target,action)?10:0,conditionalAccuracyBonus(target,action));
+export const attackAccuracyBonus=(actor,target,action)=>Math.max(weaponOpeningApplies(actor,target,action)?10:0,falseOpeningBonus(actor,target,action),accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)||coordinationOpeningApplies(actor,target,action)?10:0,conditionalAccuracyBonus(target,action));
 export function breakQuietPreparations(combatants,actor,action){
  if(!isOffensiveAction(action))return combatants;
  return combatants.map(a=>a.conditions?.['veiled-target']?.source==='footwork'&&a.conditions['veiled-target'].casterId===actor.id?removeCondition(a,'veiled-target'):a);

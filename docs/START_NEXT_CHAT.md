@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v125
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED; no merge/force-push. Parent7a5d45b727d7bed51f5d9f8272ae0e53037f5f79. Read latest remote head and preserve full tree/LFS before editing.
+
+Read docs/ninja-tools-v125.md, docs/ninja-tools-source-v125.json and docs/creator-content-checklist-v125.md, then retained notes. Regenerate with scripts/audit-creator-content-v125.mjs.
+
+v125 maps Weapon Feint and Flash Bomb Burst:two Tools source rows,3TP/two purchases. Feint uses canonical physical scaling and a saved two-target-turn opening consumed on the next allied weapon attempt. Flash spends one personally packed ready bomb, independent70-base exposure per selected enemy, Accuracy−15 for1 target turn. Owner stock survives retrieval/reload/reports/next encounters; no borrowing sealed/unassigned/other-carrier stock. No automatic grants. Execution/area/economy bridges are explicitly working; all Tools are NOT complete.
+
+NEXT:Smoke Screen and Caltrop Scatter with band lifetime, observation/Hidden and movement triggers. Then Quick Swap and paid trap chains; projectile/confirmed weapon/scroll chains, eligible B/A Summoning and canonical reconciliation. Keep every retained integration:storage media/economy/other mission/gear/ammo adapters, Seal Break/Reserve/walls/provenance, prepared Dampening, upkeep/prep strain, ongoing/mixed damage, old accuracy/global defense order/floor, Sensory mission/range/confidence/clones, Fire Wall/Cinder Mine, alternative routes, environments, combos, Thread links/objects/ammo. Core30/30, Sensory21/21, Sealing23/23 are separate counts. Complete ALL content and five-step verification, then multiple UI concepts for approval BEFORE redesign.
+
+Verification:18 new tests pass;615 selected tests/612 pass/3 unchanged baseline failures. No JSX changed;no fresh local compile/full build. Check exact-commit Vercel after publishing. No fresh live campaign/final visual review. Earlier automatic approval rejected Create new assignment due to save overwrite; NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age bug remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS,numeric signs/scrollable techniques,no Leadership,approved anime art/LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive package/checklist/handoff/notes after each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v124
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. Never merge or force-push. Parent9c0fb61d583957135e437927e9fb925ade69d8d9; read latest remote head and preserve full tree/LFS.

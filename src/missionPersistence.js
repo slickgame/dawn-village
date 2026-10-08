@@ -88,7 +88,7 @@ export function applyMissionResourcesToBattle(run, battleInput) {
     };
   });
   const mission=run.missions.activeMission,field=mission.herb||mission.cat;
-  const next = installSealedInventory({ ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } },resources.sealedPacks?{...field,sealedPacks:resources.sealedPacks}:field);
+  const next = installSealedInventory({ ...battleInput, combatants, inventory: { ...(resources.inventory || battleInput.inventory || {}) } },resources.sealedPacks?{...field,sealedPacks:resources.sealedPacks,...(resources.carriedPacks?{carriedPacks:resources.carriedPacks}:{})}:field);
   const summonResources = missionSummonResources(run, resources.summons);
   return summonResources
     ? { ...next, summonState: beginSummonEncounter(summonResources, knownSummonIds(run)) }
@@ -105,7 +105,7 @@ export function updateMissionResourcesFromCombatReport(runInput, report) {
   }
   const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
   const resources = {
-    ...mission.resources, allies, inventory: { ...(ending.inventory || mission.resources.inventory || {}) },...(ending.sealedPacks?{sealedPacks:structuredClone(ending.sealedPacks)}:{}),
+    ...mission.resources, allies,...(ending.carriedPacks?{carriedPacks:structuredClone(ending.carriedPacks)}:{}), inventory: { ...(ending.inventory || mission.resources.inventory || {}) },...(ending.sealedPacks?{sealedPacks:structuredClone(ending.sealedPacks)}:{}),
     encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id,
     ...(summons ? { summons } : {})
   };

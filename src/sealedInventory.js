@@ -7,7 +7,7 @@ export function installSealedInventory(battle,field){
   const contents={};for(const [id,n]of Object.entries(items)){const kept=Math.min(Math.max(0,Number(n)||0),Math.max(0,Number(inventory[id])||0));if(kept){contents[id]=kept;inventory[id]-=kept;}}
   if(Object.keys(contents).length)containers[owner]={items:contents,retrieved:{},quick:!!field.storageProfiles?.[owner]?.quickRetrieval};
  }
- return {...battle,inventory,storageAccess:{version:2,containers,initialReady:{...inventory}}};
+ return {...battle,inventory,...(field.carriedPacks?{carriedPacks:structuredClone(field.carriedPacks)}:{}),storageAccess:{version:2,containers,initialReady:{...inventory}}};
 }
 export const quickRetrievalReady=(state,actor)=>!!state?.storageAccess?.containers?.[actor?.id]?.quick&&actor?.quickRetrievedAt!==Number(actor?.conditionTurn||0);
 export function storageRetrievalRows(state,actor){return Object.entries(state?.storageAccess?.containers?.[actor?.id]?.items||{}).filter(([,n])=>n>0).map(([id,quantity])=>({id,label:itemById(id)?.label||id,quantity,quick:quickRetrievalReady(state,actor)}));}
@@ -24,15 +24,15 @@ export function retrieveSealedItem(state,actorId,itemId,{quick=false}={}){
 // Field inventory remains a total ownership ledger. Unused retrieved units return
 // to their original seal; ready units are consumed before still-sealed stock.
 export function settleSealedInventory(state){
- if(!state?.storageAccess)return {inventory:{...state?.inventory}};
+ if(!state?.storageAccess)return {inventory:{...state?.inventory},...(state?.carriedPacks?{carriedPacks:structuredClone(state.carriedPacks)}:{})};
  const inventory={...state.inventory},available={};
  for(const [id,n] of Object.entries(state.inventory||{}))available[id]=Math.max(0,n-Number(state.storageAccess.initialReady[id]||0));
  const sealedPacks={};
  for(const [owner,box]of Object.entries(state.storageAccess.containers)){
   const items={...box.items};
-  for(const [id,n]of Object.entries(box.retrieved)){const putBack=Math.min(n,available[id]||0);items[id]=Number(items[id]||0)+putBack;available[id]=Number(available[id]||0)-putBack;}
+  for(const [id,n]of Object.entries(box.retrieved)){const putBack=id==='flash-bomb'?n:Math.min(n,available[id]||0);items[id]=Number(items[id]||0)+putBack;available[id]=Number(available[id]||0)-putBack;}
   sealedPacks[owner]=items;
   for(const [id,n]of Object.entries(box.items))inventory[id]=Number(inventory[id]||0)+n;
  }
- return {inventory,sealedPacks};
+ return {inventory,sealedPacks,...(state.carriedPacks?{carriedPacks:structuredClone(state.carriedPacks)}:{})};
 }
