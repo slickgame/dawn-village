@@ -16,6 +16,19 @@ SEALING_CATALOGUE.push(
  {...base,id:'chakra-friction-seal',sourceId:'FUU-013',label:'Chakra Friction Seal',branch:'Anti-Jutsu',rank:'C',tp:2,cost:7,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:78,sealCondition:'sealing-chakra-friction',sealPower:.15,requires:'chakra-drag-seal',description:'78 base application chance; no HP damage. Chakra-costing techniques cost15% more for2 target turns. Strongest strain only; replaces Drag magnitude.'},
  {...base,id:'weakening-seal',sourceId:'FUU-014',label:'Weakening Seal',branch:'Debuff',rank:'C',tp:2,cost:7,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:75,sealCondition:'sealing-weakening',sealPower:.2,requires:'dulling-seal',description:'75 base application chance; no HP damage. Attack Down II:20% less outgoing HP damage for2 target turns. Strongest Attack Down only.'}
 );
+SEALING_CATALOGUE.push(
+ {...base,id:'repulsion-seal',sourceId:'FUU-008',label:'Repulsion Seal',branch:'Control',rank:'D',tp:1,cost:4,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:75,sealDirection:'Back',description:'75 base application; no HP damage. Push one band toward Back; if displacement cannot resolve, Delay10 instead.'},
+ {...base,id:'attraction-seal',sourceId:'FUU-023',label:'Attraction Seal',branch:'Control',rank:'D',tp:1,cost:4,handSigns:2,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:75,sealDirection:'Front',description:'75 base application; no HP damage. Pull one band toward Front; if displacement cannot resolve, Delay10 instead.'},
+ {...base,id:'binding-seal',sourceId:'FUU-012',label:'Binding Seal',branch:'Control',rank:'C',tp:2,cost:8,handSigns:3,cooldown:2,targetType:'enemy',effect:'sealing-status',revealing:true,accuracyBase:75,sealCondition:'sealing-bind',sealTurns:1,description:'75 base application; no HP damage. Bind blocks voluntary formation shifts and contact auto-advance for1 target turn. Does not cancel ranged actions or hostile displacement.'},
+ {...base,id:'anchoring-seal',sourceId:'FUU-024',label:'Anchoring Seal',branch:'Support',rank:'D',tp:1,cost:5,handSigns:2,cooldown:2,targetType:'ally',effect:'sealing-anchor',description:'Self or ally:ignore the first hostile Push/Pull/forced shift that would move you.2 target turns or until triggered. Voluntary shifts remain legal.'}
+);
+export const sealingAnchorReady=actor=>Number(actor?.conditions?.['sealing-anchor']?.remaining||0)>0;
+// Call only after a successful hostile contest with an otherwise legal displacement.
+export function consumeSealingAnchor(actor,logs=[]){
+ if(!sealingAnchorReady(actor))return false;
+ actor.conditions={...actor.conditions};delete actor.conditions['sealing-anchor'];
+ logs.push(`${actor.name||actor.id}'s Anchoring Seal prevents the forced move and is consumed.`);return true;
+}
 export const sealingConditionKeys=key=>key==='damage-down'?['sealing-damage-down','sealing-weakening']:key==='chakra-strain'?['sealing-chakra-drag','sealing-chakra-friction']:[`sealing-${key}`];
 export const sealingPower=(actor,key)=>Math.max(0,...sealingConditionKeys(key).map(id=>{const c=actor?.conditions?.[id];return c?.remaining>0?Number(c.power||0):0;}));
 // Working integer economy: retain legacy affinity rounding, then round strain upward once.

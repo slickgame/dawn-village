@@ -1,3 +1,4 @@
+import {sealingAnchorReady} from './sealing.js';
 // v82 numerical profile approved by the user; v83 production integration.
 // This is summon-specific. Ordinary hit/damage and sealing rules are unchanged.
 import { C_RANK_CONTROL_RULES } from './summonControl.js';
@@ -104,7 +105,7 @@ export function previewPhysicalSummonControl(state, actorId, actionId, targetId)
     let outcome = p.supportLabel;
     if (rule.effect === 'pull') {
       const bands = ['Front', 'Mid', 'Back'], from = target.formationBand || 'Front', to = bands[bands.indexOf(from) - 1];
-      const blocked = !to || target.forcedMovementImmune || target.forcedFormationMovementBlocked || active(target.conditions?.anchored) ||
+      const blocked = !to || target.forcedMovementImmune || target.forcedFormationMovementBlocked || active(target.conditions?.anchored) || sealingAnchorReady(target) ||
         (state.formationBlockedBoundaries || []).some(b => b.blocked !== false && b.side === target.side &&
           (b.from === from && b.to === to || b.to === from && b.from === to));
       outcome = blocked ? 'On application: Delay 10; no formation shift' : `On application: ${from} → ${to}`;
@@ -132,4 +133,5 @@ export function resolvePhysicalSummonControl(state, actorId, actionId, targetId)
   result.state = recordSummonPresentation(result.state);
   return result;
 }
+
 

@@ -22,7 +22,7 @@ export function formationMode(action){
  if(action.formula==='weapon'&&!tags.includes('Ranged'))return 'contact';
  return 'noncontact';
 }
-export const formationMovementBlocked=actor=>!!actor?.formationMovementBlocked||['bind','restrained','immobilized'].some(id=>Number(actor?.conditions?.[id]?.remaining||0)>0);
+export const formationMovementBlocked=(actor,{forced=false}={})=>!forced&&Number(actor?.conditions?.['sealing-bind']?.remaining||0)>0||!!actor?.formationMovementBlocked||['bind','restrained','immobilized'].some(id=>Number(actor?.conditions?.[id]?.remaining||0)>0);
 function requiredBandFor(actor,mode){
  const band=formationBandOf(actor);
  if(mode==='contact')return 'Front';

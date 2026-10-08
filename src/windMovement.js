@@ -1,3 +1,4 @@
+import {sealingAnchorReady} from './sealing.js';
 import {formationBandOf,formationMovementBlocked} from './formation.js';
 import {distanceRecovery,illusionStat} from './illusionStats.js';
 const bands=['Front','Mid','Back'];
@@ -18,7 +19,7 @@ export function gustStepPlan(state,actor,action={}){
 }
 export function pullDestination(state,target){
  const to=bands[bands.indexOf(formationBandOf(target))-1];
- if(!to||target.forcedMovementImmune||target.forcedFormationMovementBlocked||formationMovementBlocked(target)||target.anchored||target.conditions?.anchored?.remaining>0||!windPath(state,target,to))return null;
+ if(!to||target.forcedMovementImmune||target.forcedFormationMovementBlocked||formationMovementBlocked(target,{forced:true})||target.anchored||target.conditions?.anchored?.remaining>0||!windPath(state,target,to))return null;
  return to;
 }
 export function windPullChance(actor,target,base=60){
@@ -46,7 +47,8 @@ export function moveThroughWindPath(state,actor,to,logs=[]){
  return crossed;
 }
 export function windMoveRead(state,actor,target,action){
- if(action.pullChance){const to=pullDestination(state,target);return `${windPullChance(actor,target,action.pullChance)}% Pull contest after delivery · ${to?`move to ${to}`:'Delay 10 if successful'} · boundary hazards apply`;}
+ if(action.pullChance){const to=sealingAnchorReady(target)?null:pullDestination(state,target);return `${windPullChance(actor,target,action.pullChance)}% Pull contest after delivery · ${to?`move to ${to}`:'Delay 10 if successful'} · boundary hazards apply`;}
  if(action.id==='gale-front')return 'Positive HP damage: 60% base push contest toward Back; blocked movement has no fallback. Boundary hazards apply.';
  return action.description;
 }
+

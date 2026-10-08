@@ -23,6 +23,7 @@ export const CONDITIONS = {
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
+ 'sealing-bind':{label:'Binding Seal · voluntary movement blocked',turns:1},'sealing-anchor':{label:'Anchoring Seal · ignore next hostile forced move',turns:2,buff:true},
  'sealing-chakra-drag':{label:'Chakra Drag · cost +10%',turns:2},'sealing-chakra-friction':{label:'Chakra Friction · cost +15%',turns:2},'sealing-weakening':{label:'Weakening Seal · Damage −20%',turns:2},
  'sealing-slow':{label:'Hindering Seal · Gauge −10%',turns:2},'sealing-accuracy-down':{label:'Disrupting Seal · Accuracy −5',turns:2},'sealing-damage-down':{label:'Dulling Seal · Damage −10%',turns:2},'sealing-defense-up':{label:'Fortifying Seal · physical −10%',turns:2,buff:true},
  slow:{label:'Slow',turns:2},'damage-down':{label:'Damage Output Decrease',turns:2},
@@ -104,7 +105,7 @@ export function supportTargetValid(actor,target,action){
  if(action.effect==='formation-shift-ally'){
   if(actor.side!==target.side||actor.id===target.id)return false;
   const bands=['Front','Mid','Back'],index=bands.indexOf(targetBand),delta=action.shiftDirection==='Front'?-1:1,next=index+delta;
-  const blocked=!!target.formationMovementBlocked||['bind','restrained','immobilized'].some(id=>Number(target.conditions?.[id]?.remaining||0)>0);
+  const blocked=!!target.formationMovementBlocked||['sealing-bind','bind','restrained','immobilized'].some(id=>Number(target.conditions?.[id]?.remaining||0)>0);
   return !blocked&&index>=0&&next>=0&&next<bands.length;
  }
  if(action.effect==='cleanse-one')return actor.side===target.side&&canCure(target,action.cure);

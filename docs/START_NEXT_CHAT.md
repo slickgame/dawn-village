@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v120
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 must remain DRAFT and UNMERGED. Never force-push or merge. Parent5e1fe4aeb8868c99388e9da523bd6d8d46a00b7e; read latest remote head and preserve full base tree/LFS.
+
+Read docs/sealing-control-v120.md, docs/sealing-control-source-v120.json and docs/creator-content-checklist-v120.md, then retained notes. Regenerate with scripts/audit-creator-content-v120.mjs.
+
+v120 adds Repulsion, Attraction, Anchoring and Binding Seal:Sealing15/23 rows mapped;5TP/four purchases. One-band displacement/Delay10, one-use hostile movement protection, separate one-turn voluntary Bind, Wind/summon integrations and saved targets are tested. No automatic grants. Core30/30 and Sensory21/21 are NOT full creator completion.
+
+NEXT: source-check Chakra Reserve preparation/release and B-rank Chakra Suppression/Element Dampening/Seal Break in connected batches, then Grand Storage/Barrier Array/Lockdown Array/Chakra Lock. These8 Sealing rows remain. Continue confirmed Tools/eligible B-A Summoning/canonical moves and ALL integrations: future movement coverage/source removal, upkeep/prep strain, source accuracy, attributed ongoing/mixed damage, storage adapters, Sensory mission/range/confidence/clones, Fire Wall/Cinder Mine, alternatives, environments, combos, Thread links/objects, ammo and canonical formulas/defense order. Finish ALL content and five-step verification before multiple UI concepts for approval. No redesign yet.
+
+Verification:523 tests/520 pass/3 unchanged baseline failures;16 new tests pass. Subsequent Wind preview wording change passed28 combined Wind/control tests. No JSX changes or fresh local full build/live campaign claimed. Verify exact-commit Vercel after push. Earlier automatic review rejected Create new assignment due to save overwrite; NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age bug remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS, numeric signs/scrolling, no Leadership, approved anime art/LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive package/checklist/handoff/notes each batch.
+
+## Historical context (current summary supersedes older next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v119
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 must remain DRAFT and UNMERGED. Never force-push or merge. Parent e9cda51a219035de14a2b351dbd96c4e9e497532; read latest remote head and preserve full base tree/LFS.

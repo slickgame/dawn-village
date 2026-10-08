@@ -1,3 +1,4 @@
+import {consumeSealingAnchor,sealingAnchorReady} from './sealing.js';
 import {applyInstantDelay} from './instantDelay.js';
 // C-rank control foundation. No campaign unlocks or actor-kit migration here.
 // Application resistance/delivery is supplied by the combat adapter; this module
@@ -29,7 +30,7 @@ function boundaryBlocked(state, actor, from, to) {
     ((boundary.from === from && boundary.to === to) || (boundary.from === to && boundary.to === from)));
 }
 function voluntaryBlocked(actor) {
-  return !!actor.formationMovementBlocked || ['bind', 'restrained', 'immobilized'].some(id => ACTIVE(actor.conditions?.[id]));
+  return !!actor.formationMovementBlocked || ['sealing-bind', 'bind', 'restrained', 'immobilized'].some(id => ACTIVE(actor.conditions?.[id]));
 }
 function hiddenOrUnavailable(target) {
   return target.targetable === false || target.hidden === true || ACTIVE(target.conditions?.hidden);
@@ -131,9 +132,10 @@ export function resolveSummonControl(state, actorId, actionId, targetId = null, 
   } else if (rule.effect === 'pull') {
     const origin = bandOf(target), destination = BANDS[BANDS.indexOf(origin) - 1];
     const pathOpen = !!destination && !target.forcedMovementImmune && !target.forcedFormationMovementBlocked && !boundaryBlocked(next, target, origin, destination);
-    const anchored = ACTIVE(target.conditions?.anchored);
+    const sealAnchored=pathOpen&&sealingAnchorReady(target);
+    const anchored = ACTIVE(target.conditions?.anchored)||sealAnchored;
     if (pathOpen && anchored) {
-      delete target.conditions.anchored;
+      if(sealAnchored)consumeSealingAnchor(target);else delete target.conditions.anchored;
       result.anchorConsumed = true;
     }
     if (pathOpen && !anchored) {
@@ -164,4 +166,5 @@ export function resolveSummonControl(state, actorId, actionId, targetId = null, 
   next.log = [...(next.log || []), `${actor.name || actor.id} uses ${rule.name}.`].slice(-18);
   return result;
 }
+
 
