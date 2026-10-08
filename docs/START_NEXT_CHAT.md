@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v118
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 remains DRAFT and UNMERGED. No merge/force-push authorization. Preserve full remote tree/LFS. Parent9d0f65c7ce84fc70d30eef591e889562a7762a13; read latest head before editing.
+
+Read docs/sealing-debuffs-v118.md, docs/sealing-debuffs-source-v118.json and docs/creator-content-checklist-v118.md, then retained notes. Regenerate with scripts/audit-creator-content-v118.mjs.
+
+v118 adds Hindering, Disrupting, Dulling and Fortifying Seal:Sealing8/23 creator rows. Four D-rank purchases cost4TP. Zero-HP hostile delivery, separate strongest timed effects, matching cures, physical-only protection and saved target/payment handling are tested. No automatic grants. Core30/30 and Sensory21/21 do NOT mean full content completion.
+
+NEXT: source-check Chakra Drag Seal, Chakra Friction Seal and Weakening Seal, then remaining control/resource/B-A Sealing. Keep all23 rows. Confirmed Tools/eligible B-A Summoning/canonical moves and ALL retained integrations remain OPEN: source Sealing accuracy/Seal Break, attributed ongoing damage/mixed packets, storage adapters, Sensory mission/range/confidence/clones, Fire Wall/Cinder Mine, alternatives, environments, combos, Thread objects/links, ammo and canonical formulas/defense order. Finish content and five-step verification before multiple UI concepts for approval; no redesign yet.
+
+Verification:494 tests/491 pass/3 unchanged baseline failures;19 new tests pass. No JSX changes or fresh local full build. Verify exact-commit Vercel after push. No fresh live campaign/final visual review. Earlier automatic review rejected Create new assignment for save overwrite; NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age bug remain tracked.
+
+Preserve14TP/seven paid purchases/D1 C2 B3 A5/no startingS, numeric signs/scrolling, no Leadership, approved anime art/LFS and six unconfirmed weapon families. Update GitHub and Drive package/checklist/handoff/notes after each batch.
+
+## Historical context (current summary supersedes older next-step ordering)
+
 # Dawn Village / Village in the Dawn — continue after v117
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 remains DRAFT and UNMERGED. No merge/force-push authorization. Read latest remote head; preserve full base tree/LFS. v117 parent:c5b0b188d37064aff4290331784b5902463bdcc6; use current head, not parent.

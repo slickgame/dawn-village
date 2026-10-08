@@ -1,3 +1,4 @@
+import {sealingPower} from './sealing.js';
 import {puppetSupportEligible,barrierLayers,barrierEnvelope} from './puppetEffects.js';
 import {tetherPlan} from './chakraThread.js';
 import {illusionStat,falseOpeningBonus} from './illusionStats.js';
@@ -22,6 +23,7 @@ export const CONDITIONS = {
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
+ 'sealing-slow':{label:'Hindering Seal · Gauge −10%',turns:2},'sealing-accuracy-down':{label:'Disrupting Seal · Accuracy −5',turns:2},'sealing-damage-down':{label:'Dulling Seal · Damage −10%',turns:2},'sealing-defense-up':{label:'Fortifying Seal · physical −10%',turns:2,buff:true},
  slow:{label:'Slow',turns:2},'damage-down':{label:'Damage Output Decrease',turns:2},
  'veiled-target':{label:'Veiled Target',turns:2},
  'dust-mark':{label:'Dust Mark',turns:2},
@@ -81,8 +83,8 @@ export function applyCondition(actor,id,source='physical',options={}){
  return {...actor,conditionRevision:revision,conditions:{...actor.conditions,[id]:{remaining,source,revision,...normalizedOptions}}};
 }
 export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
-export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion';}
-export function cureCondition(actor,id){return canCure(actor,id)?removeCondition(actor,id,true):actor;}
+export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0;}
+export function cureCondition(actor,id){let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)next=removeCondition(next,`sealing-${id}`);return next;}
 export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
 export function supportTargetValid(actor,target,action){
  if(!actor||!target)return false;
@@ -148,10 +150,10 @@ export function controlSkips(actor,roll=Math.random()){
  return hasCondition(actor,'sleep')||hasCondition(actor,'freeze')||paralysisSkips(actor,roll);
 }
 export const conditionPower=(a,id,fallback)=>Math.max(hasCondition(a,id)?Number(a.conditions[id].power??fallback):0,toxinRiderPower(a,id));
-export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-Math.max(toxinRiderPower(a,'damage-down'),hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-down',.15):0);
+export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-Math.max(sealingPower(a,'damage-down'),toxinRiderPower(a,'damage-down'),hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-down',.15):0);
 export const projectileCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].projectileOnly&&action?.basePower>0&&action.tags?.includes('Ranged')&&!action.area;
 export const contactCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].contactOnly&&action?.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&!action.tags?.includes('Ranged')&&!action.area&&!action.tags?.includes('AoE');
-export const defenseReduction=(a,action)=>hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly&&!a.conditions['defense-up'].contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action))?.15:0;
+export const defenseReduction=(a,action)=>Math.max(['taijutsu','weapon'].includes(action?.formula)?sealingPower(a,'defense-up'):0,hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly&&!a.conditions['defense-up'].contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action))?.15:0);
 export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up']?.contactOnly?removeCondition(actor,'defense-up'):actor;
 export function expireOwnTurnStartConditions(actor){
  let next=actor;
@@ -164,7 +166,7 @@ export function expireOwnTurnStartConditions(actor){
 export const defenseFactor=(a,action)=>1+defenseVulnerability(a,action)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
-export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
+export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(sealingPower(a,'slow'),conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){
  if(damage>0&&projectileCoverApplies(target,action))target=removeCondition(target,'defense-up');

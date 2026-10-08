@@ -444,7 +444,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.targetType==='self')target=actor;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('elite-'))return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
-  if(sourceAction?.effect==='sealing-barrier')return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction?.effect==='sealing-status')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:accuracyFor(actor,target,sourceAction),supportLabel:sourceAction.description}:null;
+  if(['sealing-barrier','sealing-fortify'].includes(sourceAction?.effect))return supportTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='tactical-advance')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect?.startsWith('stealth-'))return stealthTargetValid(state,actor,sourceAction,target)?{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(['advanced-relay','predicted-counter'].includes(sourceAction?.effect))return (sourceAction.effect==='advanced-relay'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction)&&predictionRecipient(target))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -564,7 +565,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
   } else if (item.effect === 'veil') {
     effectLabel = 'Reduce the next incoming clean hit.';
   } else if (item.effect === 'damage') {
-    amount=Math.max(0,Math.round(guardDamage(target,item,absorbBandWall(structuredClone(state.bandWalls||{}),target,{...item,basePower:item.amount},item.amount*Math.max(openingProfile(actor,target,item).damageMultiplier,ambushProfile(actor,target,item).damage),wallClock(state)))));
+    amount=Math.max(0,Math.round(guardDamage(target,item,absorbBandWall(structuredClone(state.bandWalls||{}),target,{...item,basePower:item.amount},item.amount*damageFactor(actor,item)*Math.max(openingProfile(actor,target,item).damageMultiplier,ambushProfile(actor,target,item).damage),wallClock(state)))));
     amount=Math.max(0,amount-(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)-(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0));
     if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*.85);
     amount=painSuppressionDamage(target,amount);
@@ -685,7 +686,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
   const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
-  if(action.effect==='sealing-barrier'&&!supportTargetValid(actor,target,action))return state;
+  if(action.effect==='sealing-status'&&!relayTargetValid(actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
+  if(['sealing-barrier','sealing-fortify'].includes(action.effect)&&!supportTargetValid(actor,target,action))return state;
   if(action.effect==='opening-call'&&!relayTargetValid(actor,target)||action.effect==='route-callout'&&!supportTargetValid(actor,target,action))return state;
   if(action.effect?.startsWith('stealth-')&&!stealthTargetValid(state,actor,action,target))return state;
   if(action.effect==='advanced-relay'&&!relayTargetValid(actor,target)||action.effect==='predicted-counter'&&(!supportTargetValid(actor,target,action)||!predictionRecipient(target)))return state;
@@ -726,7 +728,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(action.effect==='sealing-barrier'){Object.assign(nextTarget,applyCondition(nextTarget,'barrier','sealing',{integrity:action.barrierValue,turns:action.barrierTurns,layeredBarrier:true}));logs.push(`${nextTarget.name} receives ${action.barrierValue} Barrier from ${action.label}.`);
+  if(action.effect==='sealing-status'){const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.diverted)logs.push(`${action.label} is wasted on ${nextTarget.name}'s clone.`);else if(Math.random()*100<accuracyFor(nextActor,nextTarget,action)){Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:2,sourceAction:action.id,casterId:nextActor.id,dispellable:true}));logs.push(`${action.label} applies to ${nextTarget.name} for2 target turns.`);}else logs.push(`${action.label} fails to attach to ${nextTarget.name}.`);
+  } else if(action.effect==='sealing-fortify'){Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:2,sourceAction:action.id,casterId:nextActor.id,dispellable:true}));logs.push(`${nextTarget.name} receives Fortifying Seal:physical damage -10% for2 own turns.`);
+  } else if(action.effect==='sealing-barrier'){Object.assign(nextTarget,applyCondition(nextTarget,'barrier','sealing',{integrity:action.barrierValue,turns:action.barrierTurns,layeredBarrier:true}));logs.push(`${nextTarget.name} receives ${action.barrierValue} Barrier from ${action.label}.`);
   } else if(action.effect?.startsWith('elite-')){const runtime={...state,combatants:nextCombatants,gauge:nextGauge};applyEliteSensory(runtime,nextActor,action,logs);nextSensoryEvents=runtime.sensoryEvents;
   } else if(action.effect==='tactical-advance'){applyTacticalAdvance({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,logs);
   } else if(action.effect==='sensory-hunter-lock'){applyHunterLock(nextActor,nextTarget,logs);
@@ -1086,7 +1090,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       logs.push(`${item.label} misses, but the prepared item is consumed.`);
       if(prediction){const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,log:[]},nextTarget,nextActor,logs);if(reply){Object.assign(nextWalls,reply.bandWalls||{});for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}}
     } else {
-      let damage = Math.max(0,Math.round(guardDamage(nextTarget,item,absorbBandWall(nextWalls,nextTarget,{...item,basePower:item.amount},(item.amount||0)*tactical.damageMultiplier,wallClock(state),logs))));
+      let damage = Math.max(0,Math.round(guardDamage(nextTarget,item,absorbBandWall(nextWalls,nextTarget,{...item,basePower:item.amount},(item.amount||0)*damageFactor(nextActor,item)*tactical.damageMultiplier,wallClock(state),logs))));
       const escape=substituteHit(nextTarget,item,damage);Object.assign(nextTarget,escape.target);
       if(escape.escaped){logs.push(`${nextTarget.name}'s Substitution cancels ${damage} item damage.`);}else{
       if(nextTarget.guarding){
