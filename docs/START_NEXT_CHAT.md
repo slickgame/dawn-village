@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v133
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parenta9d49b720af68d2ded9e75c1d582c93a862cd3c3;read latest remote head and preserve full base tree/LFS.
+
+Read docs/kunai-foundations-v133.md,docs/kunai-source-v133.json and docs/creator-content-checklist-v133.md. Regenerate with scripts/audit-creator-content-v133.mjs;retain all earlier source notes.
+
+v133 maps Kunai Rush/Deflecting Kunai/Wire-Anchored Throw:21 Tools rows,3/6 Kunai,NOT full completion. Three purchases4TP. Physical Kunai contact,one prepared50% deflection contest,owner-paid wire+Kunai Pull/Slow/Delay and saved resources. Deflection preparation2 turns,light Power20 cutoff and contest coefficients are WORKING,not locked source. No automatic grants.
+
+NEXT:Explosive Tag Kunai plus Counter Throw/Adaptive Kunai Form—blast/friendly-fire,real supplies,successful deflect/evasion reaction opportunities and no counter recursion. Then remaining confirmed contact weapons/Arsenal Scroll,eligible B/A Summoning kits,canonical rows and ALL retained integrations. Keep Fire Wall/Cinder Mine,alternatives/environment/combos,Thread/Sensory/storage/gear/ammo,post-KO fields/smoke,Ricochet/payloads,Seal Break/Reserve/walls,Dampening/upkeep/prep strain,Senbon alternate training and older mixed damage/global defenses. Nothing dropped to rush UI.
+
+Verification:20 new tests pass;766 selected/763 pass/3 unchanged baseline failures. No JSX edits/no fresh local full build;verify exact-commit Vercel after publication. No fresh live campaign/final visual review. Prior automatic approval rejected Create new assignment for save overwrite;NEVER bypass. Four older v89/v10 failures,Actions startup failures and adult Genin18+/intro-age remain tracked.
+
+Core30/30,Sensory21/21,Sealing23/23 and21 Tools rows are separate counts. Finish ALL content and five-step desktop/mobile verification before multiple UI concepts for approval BEFORE redesign. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs/scrolling,no Leadership,approved anime art/LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive after each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v132
 
 Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent9f016126182a66f541f89c45ab4f46378ac81595;read latest remote head and preserve full base tree/LFS.
