@@ -1,6 +1,6 @@
 import {formationBandOf,formationMovementBlocked} from './formation.js';
 
-export const hitCount=action=>Math.max(1,Math.min(4,Math.trunc(Number(action?.hitCount)||1)));
+export const hitCount=action=>Math.max(1,Math.min(5,Math.trunc(Number(action?.hitCount)||1)));
 // Physical-only Breaker penalties must not amplify chakra damage.
 export function defenseVulnerability(target,action){
  const status=target?.conditions?.['defense-down'];

@@ -5,6 +5,9 @@ export const PROJECTILE_SUPPLY_DEFAULTS = {
 };
 
 export const PROJECTILE_ACTION_COSTS = {
+  'shuriken-volley': {Shuriken:5},
+  'crossfire-pattern': {Shuriken:4},
+  'shuriken-storm': {Shuriken:8},
   'kunai-throw': { Kunai: 1 },
   'kunai-feint': { Kunai: 1 },
   'shuriken-toss': { Shuriken: 1 },

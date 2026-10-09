@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v129
+
+Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge/force-push. Parent606e1361895ffa8d721edf284d645b0242ced8dd; read latest remote head and preserve full base tree/LFS.
+
+Read docs/shuriken-v129.md, docs/shuriken-source-v129.json and docs/creator-content-checklist-v129.md. Regenerate with scripts/audit-creator-content-v129.mjs. Retain all earlier source notes.
+
+v129 maps Shuriken Volley/Crossfire Pattern/Shuriken Storm:ten Tools rows mapped, NOT all creator content. Three choices6TP; Volley→Storm4TP/two. Per-target random attempts, independent hits, canonical physical scaling, exact single ammunition payment, Priority/equipment gates, cross-band Storm IDs, bounded coatings and timeline cooldowns are tested. No automatic grants. Working accuracy, creation mastery and ammo policies are explicit.
+
+NEXT:canonical Shuriken Fan reconciliation, Ricochet with real valid environmental paths, Projectile Multiplication with Ninjutsu access/hybrid formula/original-only payloads. Then Senbon/Kunai, confirmed weapon/Arsenal Scroll chains, eligible B/A Summoning kits and canonical rows. Keep ALL retained integrations:Fire Wall/Cinder Mine, alternatives/environments/combos, Thread links/objects/ammo, Sensory mission/range/confidence/clones, gear instance/weight/acquisition/Genin/other mission adapters, storage medium/economy, post-KO fields/special smoke contests, Seal Break/Reserve/walls, prepared Dampening/upkeep/prep strain, ongoing mixed damage and older accuracy/global defenses.
+
+Verification:21 new tests pass;692 selected/689 pass/3 unchanged baseline failures. Functional Fight JSX text changed;no fresh local compile/full build. Check exact-commit Vercel after publishing. No fresh live campaign/final visual review. Automatic approval previously rejected Create new assignment due to save overwrite;NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age remain tracked.
+
+Core30/30,Sensory21/21,Sealing23/23 and ten Tools rows are separate counts. Finish ALL content and five-step verification before multiple UI concepts for approval BEFORE redesign. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs/scrollable techniques,no Leadership,approved anime art/full LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v128
 
 Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 stays DRAFT and UNMERGED. No merge/force-push. Parent783e33498999fcdc68658d335b8c687bd417ed28; read latest remote head and preserve full base tree/LFS.
