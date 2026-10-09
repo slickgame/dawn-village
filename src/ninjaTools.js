@@ -1,4 +1,5 @@
 import {ricochetPath} from './ricochet.js';
+import {validSenbonChoices} from './senbonTechniques.js';
 import {SENBON_CATALOGUE} from './senbonTechniques.js';
 import {SHURIKEN_CATALOGUE} from './shurikenTechniques.js';
 import {sealE as E} from './sealing.js';
@@ -31,6 +32,8 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(move?.senbonDisruption&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return `Requires learned ${move.requires}.`;
+ if(!validSenbonChoices(a,move))return 'Choose the required distinct Senbon disruptions before attacking.';
  if(move?.requiresNinjutsu&&!([a?.jonin?.primary,a?.jonin?.secondary].includes('Ninjutsu')||a?.sourceStudent&&Number(a.disciplines?.Ninjutsu)>=35))return 'Requires Ninjutsu access/fundamentals.';
  if(move?.ricochet&&s&&!s.combatants.some(t=>t.hp>0&&ricochetPath(s,a,t)))return 'No valid hard-surface ricochet path.';
  if(move?.requiredPriority&&!(a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[]).includes(move.requiredPriority))return `Requires ${move.requiredPriority} as a Priority Weapon.`;

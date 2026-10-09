@@ -1,3 +1,4 @@
+import {commitSenbon,senbonRiders} from './senbonTechniques.js';
 import {ricochetPath,ricochetEnvironment,simpleCoverPenalty} from './ricochet.js';
 import {shurikenPower,shurikenAccuracy,shurikenAttempts,projectilePacket} from './shurikenTechniques.js';
 import {trapMove,spendTrapSupplies} from './ninjaTools.js';
@@ -696,6 +697,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
+  action=commitSenbon(actor,action);
   if(action?.toolsSpecialty&&action.targetType==='enemy'&&(!state.combatants.some(t=>t.id===preferredTargetId&&relayTargetValid(actor,t))))return state;
   if(action?.ricochet&&!ricochetPath(state,actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(lockedTechnique(actor,action))return state;
@@ -1042,6 +1044,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
       if(action.id==='weapon-feint'&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'weapon-opening','physical',{turns:2,callerSide:nextActor.side}));
+      if(nextTarget.hp>0)for(const rider of senbonRiders(nextActor,action)){Object.assign(nextTarget,applyCondition(nextTarget,rider.id,'physical',{power:rider.power,turns:2}));logs.push(`${action.label}: ${rider.id} application check succeeds.`);}
       const statusChance = action.debuff?.label==='Bleed'&&critical>1&&precriticalDamage<=0?null:hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const debuffId=statusId(action.debuff.label);

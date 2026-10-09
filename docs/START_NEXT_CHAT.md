@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v132
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent9f016126182a66f541f89c45ab4f46378ac81595;read latest remote head and preserve full base tree/LFS.
+
+Read docs/senbon-advanced-v132.md, docs/senbon-advanced-source-v132.json and docs/creator-content-checklist-v132.md. Regenerate with scripts/audit-creator-content-v132.mjs;retain all earlier source notes.
+
+v132 maps Nerve Strike/Precision Point Cascade/Eight-Point Suppression:18 Tools rows,all five Senbon source rows mapped,NOT full content/integration completion. Pre-attack choices persist in committed actions;independent75% capstone checks;single ammo/coating payment;no automatic grants. All five13TP/five;disruption chain including Precision Needle11TP/four. Precision Needle as training evidence and learned prerequisites as mastery bridges are explicitly WORKING,not locked source rules. Alternate Medical/mentor training and mastery acquisition remain OPEN.
+
+NEXT:Kunai source rows,then remaining confirmed contact weapon/Arsenal Scroll chains,eligible B/A Summoning kits,canonical aliases and ALL retained integrations. Keep Fire Wall/Cinder Mine,alternatives/environment/combos,Thread/Sensory/storage/gear/ammo,post-KO fields/smoke,Ricochet/payloads,Seal Break/Reserve/walls,Dampening/upkeep/prep strain and older mixed damage/global defenses. No scope dropped.
+
+Verification:19 new tests pass;746 selected/743 pass/3 unchanged baseline failures. Functional JSX changed;no fresh local compiler/full build. Verify exact-commit Vercel after publishing;v131 deployment now confirmed successful. No fresh live campaign/final visual review. Prior automatic approval blocked Create new assignment for save overwrite;NEVER bypass. Four older v89/v10 failures,Actions startup failures and adult Genin18+/intro-age remain tracked.
+
+Core30/30,Sensory21/21,Sealing23/23 and18 Tools rows are separate counts. Finish ALL content and five-step desktop/mobile verification before multiple UI concepts for approval BEFORE redesign. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs/scrolling,no Leadership,approved anime art/LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive after each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v131
 
 Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge/force-push. Parent7fe6d409b50b6e989fb60339afc95ede7b6d45a3; read latest remote head and preserve full base tree/LFS.
