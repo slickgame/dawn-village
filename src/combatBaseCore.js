@@ -1,4 +1,4 @@
-import {kunaiDeflectionEligible,kunaiDeflectionChance,resolveKunaiDeflection} from './kunaiTechniques.js';
+import {adaptiveReady,adaptiveAttackBonus,kunaiReplyAction,kunaiDeflectionEligible,kunaiDeflectionChance,resolveKunaiDeflection} from './kunaiTechniques.js';
 import {commitSenbon,senbonRiders} from './senbonTechniques.js';
 import {ricochetPath,ricochetEnvironment,simpleCoverPenalty} from './ricochet.js';
 import {shurikenPower,shurikenAccuracy,shurikenAttempts,projectilePacket} from './shurikenTechniques.js';
@@ -311,6 +311,7 @@ function accuracyFor(actor, target, action, state) {
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
   if(action.canonicalProjectile)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
+  chance+=adaptiveAttackBonus(actor,action)-(adaptiveReady(target,action)?10:0);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor));
@@ -758,6 +759,20 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const logs = [];
   let nextElementReads = state.elementReads || {};
   let nextGauge=state.gauge?{...state.gauge,readyAt:{...(state.gauge.readyAt||{})},turns:{...(state.gauge.turns||{})}}:state.gauge;
+
+  function replyWithKunai(defender,attacker,incoming,adaptive){
+    const replyAction=kunaiReplyAction(defender,incoming,adaptive);
+    if(!replyAction||!counterActorReady(defender)||attacker.hp<=0||!relayTargetValid(defender,attacker)||!canUse(defender,replyAction)||toolsReason(state,defender,replyAction))return false;
+    const snapshot={...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,log:[]};
+    const plan=formationPlanForAction(snapshot,defender,replyAction,attacker);if(!plan.legal||plan.bandsMoved)return false;
+    const beforeAmmo=Number(defender.supplies?.Kunai||0);
+    const reply=resolveAction(snapshot,defender.id,replyAction.id,attacker.id,false,replyAction);
+    if(Number(reply.combatants.find(a=>a.id===defender.id)?.supplies?.Kunai)!==beforeAmmo-1)return false;
+    Object.assign(nextWalls,reply.bandWalls||{});if(reply.gauge)nextGauge=reply.gauge;
+    for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}
+    if(!adaptive)defender.cooldowns={...defender.cooldowns,'counter-throw':3};
+    logs.push(`${defender.name} triggers ${adaptive?'Adaptive Kunai Counter':'Counter Throw'}.`,...reply.log);return true;
+  }
   const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-toxinMaterialCost(action)}:state.inventory;
 
   const supplyCost = action.projectilePaid?null:projectileCostLabel(action);
@@ -932,7 +947,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
     const tactical=consumeOpening(nextActor,nextTarget,action);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,action).damage);
     const prediction=predictionReady(nextTarget,action);
+    const adaptiveGuard=adaptiveReady(nextTarget,action);
     const chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
+    if(adaptiveGuard)nextTarget.adaptiveKunaiUsedTurn=Number(nextTarget.conditionTurn||0);
     consumeAdvance(nextTarget,action);
     if(prediction)nextTarget.predictedCounter={...nextTarget.predictedCounter,uses:0};
     if(weaponOpeningApplies(attackActor,nextTarget,action))Object.assign(nextTarget,removeCondition(nextTarget,'weapon-opening'));
@@ -952,12 +969,13 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(action.projectileCopies&&!originalProjectile)pendingCoating=null;
     cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
-    const hit = !diversion.diverted && Math.random() * 100 < Math.min(99,chance+(action.crossfire&&strike===1&&crossfireRead?10:0));
+    const hit = !diversion.diverted && Math.random() * 100 < Math.min(99,chance+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0));
     if(diversion.diverted){if(action.chainTargets)chainConnected=false;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
     } else if (!hit) {
       if(action.chainTargets)chainConnected=false;
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
-      const counter=!prediction&&!action.noReactions&&riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
+      const kunaiCountered=replyWithKunai(nextTarget,nextActor,action,adaptiveGuard&&strike===0);
+      const counter=!kunaiCountered&&!prediction&&!action.noReactions&&riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
       if(counter){
         spendReaction(nextTarget,'roku-staff-riposte',2);logs.push(`${nextTarget.name} triggers Staff Riposte.`);
         const reply=resolveAction({...state,bandWalls:nextWalls,combatants:nextCombatants,log:[],order:state.order},nextTarget.id,counter.id,nextActor.id,false,counter);
@@ -966,11 +984,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     } else {
       sequenceLanded=true;
       let deflectionMultiplier=1;
-      if(!action.noReactions&&deflectionEligible(nextTarget,action)){const reaction=resolveDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflection Current: ${reaction.result}.`);if(!deflectionMultiplier){if(action.chainTargets)chainConnected=false;break;}}
+      if(!action.noReactions&&deflectionEligible(nextTarget,action)){const reaction=resolveDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflection Current: ${reaction.result}.`);if(!deflectionMultiplier){replyWithKunai(nextTarget,nextActor,action,false);if(action.chainTargets)chainConnected=false;break;}}
       if(action.crossfire&&strike===0)crossfireRead=true;
       const critical=rollCritical(action,tactical.criticalBonus);
       const wasWet=hasCondition(nextTarget,'wet');
-      if(kunaiDeflectionEligible(nextTarget,action)){const reaction=resolveKunaiDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflecting Kunai ${reaction.success?'succeeds: physical damage halved':'fails'}.`);}
+      if(kunaiDeflectionEligible(nextTarget,action)){const reaction=resolveKunaiDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflecting Kunai ${reaction.success?'succeeds: physical damage halved':'fails'}.`);if(reaction.success)replyWithKunai(nextTarget,nextActor,action,false);}
+      if(nextActor.hp<=0)break;
       let damage = attackValue(attackActor, action) * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24);
       if (attackActor.weakened > 0) {
         damage *= 0.7;

@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v134
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parented241cd25fa5894a7959643c37ceaaa4c3c759ca;read latest remote head and preserve full base tree/LFS.
+
+Read docs/kunai-counters-v134.md,docs/kunai-counters-source-v134.json and docs/creator-content-checklist-v134.md. Regenerate with scripts/audit-creator-content-v134.mjs;retain all earlier source notes.
+
+v134 maps Counter Throw/Adaptive Kunai Form:23 Tools rows,5/6 Kunai,NOT full completion. Deflection→Counter→Adaptive9TP/three;all five mapped Kunai12TP/five. Immediate physical miss/deflection reactions pay one Kunai,set cooldown,and cannot recurse. Adaptive+10 aim/first eligible attack−10 per saved own-turn cycle,Power16 miss reply. Working overlap priority favors Adaptive over Counter on that miss;no automatic grants. Read notes for range/mastery/global reaction limitations.
+
+NEXT:Explosive Tag Kunai—24 primary/14 up to2 same-band enemies,78 placement,Item Force+Tools scaling,real personal tag+Kunai payment and friendly-fire. Then remaining confirmed contact weapons/Arsenal Scroll,eligible B/A Summoning,canonical rows and ALL retained integrations. Keep Fire Wall/Cinder Mine,alternatives/environment/combos,Thread/Sensory/storage/gear/ammo,post-KO fields/smoke,Ricochet/payloads,Seal Break/Reserve/walls,Dampening/upkeep/prep strain,Senbon alternate training,older mixed damage/global defenses and cross-system reaction precedence. Nothing dropped.
+
+Verification:18 new tests pass;784 selected/781 pass/3 unchanged baseline failures. No JSX edits/no fresh local full build;verify exact-commit Vercel after publishing. No fresh live campaign/final visual review. Prior automatic approval rejected Create new assignment for save overwrite;NEVER bypass. Four older v89/v10 failures,Actions startup failures and adult Genin18+/intro-age remain tracked.
+
+Core30/30,Sensory21/21,Sealing23/23 and23 Tools rows are separate counts. Finish ALL content and five-step desktop/mobile verification before multiple UI concepts for approval BEFORE redesign. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs/scrolling,no Leadership,approved anime art/LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive after each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v133
 
 Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parenta9d49b720af68d2ded9e75c1d582c93a862cd3c3;read latest remote head and preserve full base tree/LFS.

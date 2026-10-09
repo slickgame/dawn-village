@@ -14,6 +14,7 @@ export const CONDITIONS = {
  'caltrop-slow':{label:'Caltrops · Gauge −20%',turns:1},
  'flash-accuracy-down':{label:'Flash · Accuracy −15',turns:1},
  'weapon-opening':{label:'Weapon Opening · next allied weapon attempt +10',turns:2},
+ 'adaptive-kunai':{label:'Adaptive Kunai Form · aim and one evasion/cycle',turns:2,buff:true},
  'kunai-deflection':{label:'Kunai Deflection · one light physical packet',turns:2,buff:true},
  'deflection-current':{label:'Deflection Current · next eligible landed projectile',turns:2,buff:true},
  'crosswind-screen':{label:'Crosswind Screen · weapon-projectile aim −15',turns:2,buff:true},

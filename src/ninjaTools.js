@@ -33,6 +33,8 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(move?.reactionOnly&&!move.counterattack)return 'Automatic reaction after a successful deflection or evasion.';
+ if(['counter-throw','adaptive-kunai-form'].includes(move?.id)&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return `Requires learned ${move.requires}.`;
  if(move?.senbonDisruption&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return `Requires learned ${move.requires}.`;
  if(!validSenbonChoices(a,move))return 'Choose the required distinct Senbon disruptions before attacking.';
  if(move?.requiresNinjutsu&&!([a?.jonin?.primary,a?.jonin?.secondary].includes('Ninjutsu')||a?.sourceStudent&&Number(a.disciplines?.Ninjutsu)>=35))return 'Requires Ninjutsu access/fundamentals.';
