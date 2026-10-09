@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v136
+
+Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. Parent23d1e3d706e909ee33caa8566a2dad9ad6a766c1. Read latest remote head; preserve full tree/LFS; no merge/force-push.
+
+Read docs/staff-foundations-v136.md, docs/staff-source-v136.json, docs/creator-content-checklist-v136.md. Regenerate with scripts/audit-creator-content-v136.mjs.
+
+Staff Jab/Staff Sweep mapped:26 Tools rows,Staff2/5. Two purchases/3TP. Reach from Mid and up-to3 front-band independent hits with landed Delay10. Explicit Sweep band geometry, saved target IDs, no auto grants. Working formulas distinguished in notes.
+
+NEXT: Levering Disarm shared removable-equipment control, then Vaulting Counter/Iron Circle; remaining confirmed weapon families/Arsenal Scroll, eligible B/A Summoning, canonical rows and ALL retained integrations below. Nothing dropped. Core30/30 is not all creator content.
+
+Verification:12 new pass;812 selected/809 pass/3 unchanged baseline failures. No JSX edits/local full build/fresh live campaign. Verify exact-commit Vercel after publish. Prior save-overwrite automatic rejection remains binding. Preserve all creator limits, art, unconfirmed weapons and UI approval gate in prior notes.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v135
 
 Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parentbd6fac128cda7c6a5c8bf67e06b7aded5aae9464;read latest remote head and preserve full base tree/LFS.

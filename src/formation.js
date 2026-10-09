@@ -16,6 +16,7 @@ export function frontmostOccupiedBand(state,side){
 export function formationMode(action){
  if(!action||action.targetType!=='enemy')return 'none';
  const tags=action.tags||[];
+ if(action.bandGeometryOnly)return 'noncontact';
  if(tags.includes('Ranged'))return 'ranged';
  if(tags.includes('Reach'))return 'reach';
  if(tags.includes('Contact')||tags.includes('Melee'))return 'contact';
