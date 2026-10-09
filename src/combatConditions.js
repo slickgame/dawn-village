@@ -11,6 +11,7 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'sword-deflection':{label:'Deflecting Guard · one weapon strike',turns:2,buff:true},
  disarmed:{label:'Disarmed · selected weapon unavailable',turns:2},
  'vaulting-counter':{label:'Vaulting Counter · next melee evade',turns:2,buff:true},
  'iron-circle':{label:'Iron Circle · physical Evasion +15',turns:2,buff:true},

@@ -37,7 +37,7 @@ export function substituteHit(target,action,damage){
  return trigger?{target:{...target,substitutionPrepared:null},escaped:true}:{target,escaped:false};
 }
 export function guardDamage(target,action,damage){
- const breaksGuard=action?.id==='guard-break'&&(!target.guardSource||target.guardSource==='guard');
+ const breaksGuard=(action?.id==='guard-break'||action?.bypassOrdinaryGuard)&&(!target.guardSource||target.guardSource==='guard');
  if(!target.guarding||breaksGuard)return damage;
  let reduced=damage*(.5-(target.training?.guardReduction||0));
  if(target.relationshipCover)reduced*=Math.max(.3,Math.min(.5,Number(target.relationshipCover.multiplier||.5)))/.5;
@@ -46,3 +46,4 @@ export function guardDamage(target,action,damage){
 export function academyDefenseSummary(actor){
  return [actor?.cloneDecoy?'Clone: 50/50 diversion; area attacks bypass it':null,actor?.substitutionPrepared?`Substitution armed: ${substitutionLabel(actor,actor.substitutionPrepared)}; expires next own turn`:null].filter(Boolean).join(' · ');
 }
+

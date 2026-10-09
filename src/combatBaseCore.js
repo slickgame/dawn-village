@@ -1,3 +1,4 @@
+import {swordDeflectionEligible,resolveSwordDeflection} from './swordDefense.js';
 import {swordReady,quickdrawBonus} from './swordTechniques.js';
 import {removableWeapon,disarmBlocks} from './equipmentControl.js';
 import {vaultReady,staffEvasion,staffReply,disarmChance} from './staffReactions.js';
@@ -1026,9 +1027,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     } else {
       sequenceLanded=true;
       let deflectionMultiplier=1;
+      if(swordDeflectionEligible(nextTarget,action)){const reaction=resolveSwordDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflecting Guard ${reaction.success?'succeeds':'fails'}.`);if(reaction.success)replyWithKunai(nextTarget,nextActor,action,false);if(!deflectionMultiplier)continue;}
       if(!action.noReactions&&deflectionEligible(nextTarget,action)){const reaction=resolveDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflection Current: ${reaction.result}.`);if(!deflectionMultiplier){replyWithKunai(nextTarget,nextActor,action,false);if(action.chainTargets)chainConnected=false;break;}}
       if(action.crossfire&&strike===0)crossfireRead=true;
       const critical=rollCritical(action,tactical.criticalBonus);
+      const cleaveGuard=action.cleaveGuard&&hasOrdinaryGuard(nextTarget);
       const wasWet=hasCondition(nextTarget,'wet');
       if(kunaiDeflectionEligible(nextTarget,action)){const reaction=resolveKunaiDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflecting Kunai ${reaction.success?'succeeds: physical damage halved':'fails'}.`);if(reaction.success)replyWithKunai(nextTarget,nextActor,action,false);}
       if(nextActor.hp<=0)break;
@@ -1078,8 +1081,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       if(opening){nextTarget.conditions={...nextTarget.conditions};delete nextTarget.conditions['off-balance'];}
       if(nextTarget.guarding&&damage>0){
-       if(action.id==='guard-break'&&hasOrdinaryGuard(nextTarget))logs.push(`${nextTarget.name}'s ordinary Guard is broken.`);
-       if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=action.id==='guard-break'&&(!nextTarget.guardSource||nextTarget.guardSource==='guard')?0:Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
+       if((action.id==='guard-break'||action.bypassOrdinaryGuard)&&hasOrdinaryGuard(nextTarget))logs.push(`${nextTarget.name}'s ordinary Guard is broken.`);
+       if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=(action.id==='guard-break'||action.bypassOrdinaryGuard)&&(!nextTarget.guardSource||nextTarget.guardSource==='guard')?0:Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
        nextTarget.guarding=false;nextTarget.guardSource=null;
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
@@ -1106,6 +1109,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         const to=pushDestination(state,nextTarget),chance=debuffChance(attackActor,nextTarget,{...action,debuff:{baseChance:action.pushChance}});
         if(to&&Math.random()*100<chance&&!consumeSealingAnchor(nextTarget,logs)){if(action.id==='gale-front')moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);else nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
       }
+      if(cleaveGuard&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'defense-down','physical',{power:.15,physicalOnly:true,turns:1}));
       if(action.disarming&&nextTarget.hp>0){const weapon=removableWeapon(nextTarget);if(weapon&&Math.random()*100<disarmChance(nextActor,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,'disarmed','physical',{weapon,turns:2}));logs.push(`${nextTarget.name} is Disarmed: ${weapon}.`);}}
       if(action.landedDelay&&nextTarget.hp>0){const delay=applyInstantDelay(nextGauge,nextTarget,action.landedDelay,meterSpeed(nextTarget));if(delay)logs.push(`${nextTarget.name} receives Delay ${delay}.`);}
       if(action.wirePull&&nextTarget.hp>0){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled by the anchored wire to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; anchored wire applies Delay ${delay}.`);}if(nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:.2,turns:1}));}

@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v139
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parente38ab88a6b2df6c9d6951ca136141265d4a3f2af. Read latest remote head;preserve full tree/LFS.
+
+Read docs/sword-defense-v139.md,docs/sword-defense-source-v139.json,docs/creator-content-checklist-v139.md. Regenerate with scripts/audit-creator-content-v139.mjs.
+
+Deflecting Guard/Guard Break Cleave mapped:33 Tools rows,Sword4/6,8TP/four. Light parry negates one packet;Heavy halves;Cleave bypasses ordinary Guard and adds one-turn physical Defense Down. Working contest,magnitude,expiry and alternate training are explicitly documented. No auto grants.
+
+DEPLOYMENT RECOVERY: prior v138 code deployment failed, but unchanged runtime at docs-only e38ab88a6b2df6c9d6951ca136141265d4a3f2af deployed successfully. Historical blocker below is superseded as a current branch block;original cause remains unknown and Vercel inspection scope403 remains. Check v139 exact-commit status after publishing.
+
+NEXT:Quickdraw Counter/Iaido Finisher,including voluntary Front-entry and Contact-commit triggers,Ready/mastery/Bleed rules. Then confirmed weapon/Arsenal rows,eligible B/A Summoning,canonical rows and ALL retained integrations. Nothing dropped.
+
+Verification:16 focused pass;860 selected/857 pass/3 unchanged baseline failures. No JSX edits/local full build/fresh live campaign;prior save-overwrite rejection remains binding. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS;6 disputed weapon families stay unconfirmed. Content then five-step verification then multiple UI concepts for approval before redesign.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v138
 
 DEPLOYMENT BLOCKER: v138 code commit82643ed3865ff488594393e628d036af76b8d765 failed Vercel deployment;cause unverified. Inspection403 for slickgames-projects;CLI unavailable. Read docs/deployment-blocker-v138.md. Obtain authorized build logs and resolve before claiming v138 live.
