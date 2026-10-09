@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v137
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge or force-push. Parentf6fdee5692b937f3e009ef0bb0106de23482dc8e. Read latest remote head and preserve full tree/LFS.
+
+Read docs/staff-control-v137.md,docs/staff-control-source-v137.json,docs/creator-content-checklist-v137.md. Regenerate with scripts/audit-creator-content-v137.mjs.
+
+Staff5/5 mapped,29 Tools rows,NOT full creator completion. Levering Disarm suppresses one removable weapon;Vault/Iron Circle add Evasion and immediate nonrecursive Reach counters with saved cycle state. All5 Staff13TP/five. Read working duration/training/gear/reaction limitations;do not present these as locked rules.
+
+NEXT:Sword Quickdraw/Crosscut with Sheathed/Ready and Bleed source reconciliation,then remaining Sword/confirmed weapons/Arsenal,eligible B/A Summoning,canonical rows and ALL retained integrations below. Nothing dropped.
+
+Verification:17 focused pass;829 cumulative/826 pass/3 unchanged baseline failures. No JSX edits/local full build/live campaign. Check exact-commit Vercel after publish;prior save-overwrite rejection remains binding. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed. Full content then five-step desktop/mobile verification then multiple UI concepts for approval before redesign.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v136
 
 Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. Parent23d1e3d706e909ee33caa8566a2dad9ad6a766c1. Read latest remote head; preserve full tree/LFS; no merge/force-push.

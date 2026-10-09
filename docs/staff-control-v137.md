@@ -1,0 +1,23 @@
+# Staff control and reactions — v137
+
+Live source: planning workbook Ninja Tools Simple Pool A28:T30, read2026-10-09; exact snapshot staff-control-source-v137.json. Maps PLN-TOOL-042/043/044. Together with v136, all5 Staff rows are mapped:13TP/five purchases. Tools29 mapped rows; this is not all creator content completion.
+
+Levering Disarm:C2,Power10,Accuracy82,CD2;landed hit makes55-base Disarmed check. Vaulting Counter:B3,CD3,next eligible melee attack receives Evasion+15,consumes on resolution;actual miss permits immediate Power22/Accuracy90 Staff Reach counter. Iron Circle:A5,CD4,2 own turns Evasion+15 against eligible direct melee/physical projectiles;first eligible evade each own-turn cycle permits Power14 counter in Reach. All0 Chakra/signs/ammunition. Equipped Priority Staff required. No automatic grants.
+
+## Working rules, not locked source values
+
+Disarmed lasts2 target turns, suppressing one selected removable weapon capability while leaving equipment/inventory intact. Selection is deterministic first eligible capability in Sword/Staff/Kunai/Chain&Sickle/WarFan/ChakraBlades/Shuriken/Senbon order; weapon-instance selection/UI remains OPEN. actor.boundWeapons and equipmentTraits[weapon].bound/removable=false exclude bound/nonremovable gear. Explicit unarmed/innate/boundWeapon actions remain usable; unrelated weapons remain usable. Matching weaponSkill/requiredEquipment and generic weapon attacks using that capability are blocked. Staff evasion and Kunai deflection honor Disarmed. Broader summoned/legacy reactions and concrete equipment-instance/acquisition metadata still require reconciliation.
+
+Staff Jab represents the unspecified staff-control training prerequisite for Disarm. Learned Vaulting Counter represents Iron Circle mastery. Alternative mentor/mastery routes remain OPEN. Disarm uses Contact (source omits precise reach tag),55+.15×(mean effective Agility/Perception−effective target Agility),clamped5–95. Landed check survives Barrier absorption,not miss/Substitution;KO targets receive no status. Existing Staff physical damage and accuracy bridge applies.
+
+Vault short expiry is2 own turns. Both evasion bonuses overlap at15 rather than stacking;existing accuracy floors/caps still apply. Clone diversion consumes the eligible Vault preparation but is not an actual evade and does not counter. Vault bonus applies across the eligible attack sequence. Iron Circle uses saved conditionTurn/ironCircleUsedTurn,never global rounds;first ready evade consumes its cycle opportunity even if attacker is out of Reach. Counters cannot advance from Back,hit screened/hidden/dead attackers,or recursively counter;they spend no main turn/chakra/ammo. Iron counter Accuracy90 is a working inheritance from Vault,not specified source math.
+
+Working overlap priority:prepared Vault reply first,then Iron Circle,then existing Kunai reply,then legacy Staff Riposte. Vault does not consume Iron cycle. Global Predicted Counter and other reaction-order reconciliation remains OPEN. Area/elemental/automatic/no-reaction packets excluded. Disarmed preparation remains until ordinary expiry and may become usable again if the weapon status clears.
+
+## Verification
+
+17 focused tests pass;829 cumulative selected/826 pass/3 unchanged baseline failures:accuracy-team checkpoint shape,Low Feint,Kunai Feint. Four older v89/v10 failures remain separately tracked. Coverage includes legal chain,eligibility/status persistence/expiry,unarmed/bound exceptions,Barrier/Substitution/miss/chance,stance consumption,actual counter damage,range,nonrecursion flags,cycle reload,overlap,preview purity and no auto grants. No JSX edits or local full build. Exact-commit deployment status checked separately after publishing. No fresh live campaign:previous automatic rejection of Create new assignment for save-overwrite risk remains binding. Adult Genin18+/intro-age and unrelated Actions startup failures remain tracked.
+
+## Next
+
+Source-check and implement Sword Quickdraw/Crosscut plus blade Sheathed/Ready state and canonical Bleed reconciliation;then Sword defensive/capstone rows and other confirmed weapons/Arsenal Scroll. Eligible B/A Summoning and remaining canonical rows follow. Keep ALL earlier extensions:Fire Wall/Cinder Mine,alternative prerequisites,environment/combos,Thread/Sensory/storage/gear/ammo,post-KO fields/smoke,Ricochet/payloads,Seal Break/Reserve/walls,Dampening/upkeep/prep strain,Senbon alternate training,mixed damage/global defenses,reaction precedence and blast-zone mission authoring. Finish content and five-step desktop/mobile verification before multiple UI concepts for approval before redesign.

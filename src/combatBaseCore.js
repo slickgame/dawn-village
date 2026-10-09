@@ -1,3 +1,5 @@
+import {removableWeapon,disarmBlocks} from './equipmentControl.js';
+import {vaultReady,staffEvasion,staffReply,disarmChance} from './staffReactions.js';
 import {tagBlastPlan,blastPower,tagPlacement,blastRecipient} from './tagKunai.js';
 import {adaptiveReady,adaptiveAttackBonus,kunaiReplyAction,kunaiDeflectionEligible,kunaiDeflectionChance,resolveKunaiDeflection} from './kunaiTechniques.js';
 import {commitSenbon,senbonRiders} from './senbonTechniques.js';
@@ -318,7 +320,7 @@ function accuracyFor(actor, target, action, state) {
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor));
-  const evasion=Number(target.training?.evasion||0)+tacticalEvasion(target,action);
+  const evasion=Number(target.training?.evasion||0)+tacticalEvasion(target,action)+staffEvasion(target,action);
   const screen=screenPenalty(target,action);
   if(action.puppetCommand)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
   if(screen)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),60,99));
@@ -433,6 +435,7 @@ function disabledReason(actor, action, state=null) {
   if(action.effect==='transformation'&&state&&!disguiseContext(state,actor))return 'Choose a living disguise model and observer.';
   if(action.effect==='toxin-coat'&&state&&!state.combatants.some(t=>toxinTargetValid(actor,t,action)))return 'Requires an accessible same-band compatible carrier.';
   if(action.material&&state&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
+  if(disarmBlocks(actor,action))return 'Disarmed: required weapon unavailable.';
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
   const shortages = projectileShortage(actor.supplies, action.projectilePaid?{projectileCost:{}}:action);
@@ -464,6 +467,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
+  if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction,state))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -701,7 +705,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(disarmBlocks(actor,action))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
+  if(action?.disarming&&!removableWeapon(state.combatants.find(t=>t.id===preferredTargetId)))return state;
   action=commitSenbon(actor,action);
   if(action?.effect==='tag-kunai'){const plan=tagBlastPlan(state,actor,action,preferredTargetId);if(!plan)return state;action={...action,committedBlast:plan};preferredTargetId=plan.primary;}
   if(action?.toolsSpecialty&&action.targetType==='enemy'&&(!state.combatants.some(t=>t.id===preferredTargetId&&relayTargetValid(actor,t))))return state;
@@ -764,6 +770,17 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let nextElementReads = state.elementReads || {};
   let nextGauge=state.gauge?{...state.gauge,readyAt:{...(state.gauge.readyAt||{})},turns:{...(state.gauge.turns||{})}}:state.gauge;
 
+  function replyWithStaff(defender,attacker,incoming,vault){
+    const replyAction=staffReply(defender,incoming,vault);
+    if(!replyAction||!counterActorReady(defender)||attacker.hp<=0||!relayTargetValid(defender,attacker)||!canUse(defender,replyAction)||toolsReason(state,defender,replyAction))return false;
+    const snapshot={...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,log:[]};
+    if(!vault)defender.ironCircleUsedTurn=Number(defender.conditionTurn||0);
+    const plan=formationPlanForAction(snapshot,defender,replyAction,attacker);if(!plan.legal||plan.bandsMoved)return false;
+    const reply=resolveAction(snapshot,defender.id,replyAction.id,attacker.id,false,replyAction);
+    Object.assign(nextWalls,reply.bandWalls||{});if(reply.gauge)nextGauge=reply.gauge;
+    for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}
+    logs.push(`${defender.name} triggers ${replyAction.label}.`,...reply.log);return true;
+  }
   function replyWithKunai(defender,attacker,incoming,adaptive){
     const replyAction=kunaiReplyAction(defender,incoming,adaptive);
     if(!replyAction||!counterActorReady(defender)||attacker.hp<=0||!relayTargetValid(defender,attacker)||!canUse(defender,replyAction)||toolsReason(state,defender,replyAction))return false;
@@ -962,8 +979,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
     const tactical=consumeOpening(nextActor,nextTarget,action);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,action).damage);
     const prediction=predictionReady(nextTarget,action);
+    const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
     const chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
+    if(vaultGuard)Object.assign(nextTarget,removeCondition(nextTarget,'vaulting-counter'));
     if(adaptiveGuard)nextTarget.adaptiveKunaiUsedTurn=Number(nextTarget.conditionTurn||0);
     consumeAdvance(nextTarget,action);
     if(prediction)nextTarget.predictedCounter={...nextTarget.predictedCounter,uses:0};
@@ -989,7 +1008,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     } else if (!hit) {
       if(action.chainTargets)chainConnected=false;
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
-      const kunaiCountered=replyWithKunai(nextTarget,nextActor,action,adaptiveGuard&&strike===0);
+      const staffCountered=replyWithStaff(nextTarget,nextActor,action,vaultGuard&&strike===0);
+      const kunaiCountered=staffCountered||replyWithKunai(nextTarget,nextActor,action,adaptiveGuard&&strike===0);
       const counter=!kunaiCountered&&!prediction&&!action.noReactions&&riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
       if(counter){
         spendReaction(nextTarget,'roku-staff-riposte',2);logs.push(`${nextTarget.name} triggers Staff Riposte.`);
@@ -1078,6 +1098,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         const to=pushDestination(state,nextTarget),chance=debuffChance(attackActor,nextTarget,{...action,debuff:{baseChance:action.pushChance}});
         if(to&&Math.random()*100<chance&&!consumeSealingAnchor(nextTarget,logs)){if(action.id==='gale-front')moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);else nextTarget.formationBand=to;logs.push(`${nextTarget.name} is pushed to ${to}.`);}
       }
+      if(action.disarming&&nextTarget.hp>0){const weapon=removableWeapon(nextTarget);if(weapon&&Math.random()*100<disarmChance(nextActor,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,'disarmed','physical',{weapon,turns:2}));logs.push(`${nextTarget.name} is Disarmed: ${weapon}.`);}}
       if(action.landedDelay&&nextTarget.hp>0){const delay=applyInstantDelay(nextGauge,nextTarget,action.landedDelay,meterSpeed(nextTarget));if(delay)logs.push(`${nextTarget.name} receives Delay ${delay}.`);}
       if(action.wirePull&&nextTarget.hp>0){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled by the anchored wire to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; anchored wire applies Delay ${delay}.`);}if(nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:.2,turns:1}));}
       if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}

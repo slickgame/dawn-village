@@ -1,3 +1,4 @@
+import {disarmBlocks} from './equipmentControl.js';
 import {sealE as E} from './sealing.js';
 import {shurikenScore} from './shurikenTechniques.js';
 const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Kunai',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'ranged',formula:'weapon',weaponSkill:'Kunai',requiredPriority:'Kunai',requiredEquipment:['Kunai'],canonicalProjectile:true,tags:['Ninja Tools','Kunai','Ranged']};
@@ -7,7 +8,7 @@ export const KUNAI_CATALOGUE=[
  {...base,id:'wire-anchored-throw',sourceId:'PLN-TOOL-033',label:'Wire-Anchored Throw',rank:'C',tp:2,cooldown:2,basePower:12,powerPerHit:12,accuracyBase:84,projectileCost:{Kunai:1},material:'wire-charge',ownedMaterial:true,wirePull:true,description:'Spend1 kunai and1 personally ready wire charge. Power12,84-base Accuracy. Landed hit pulls one band toward Front and applies Slow−20% for1 target turn. Blocked displacement instead applies Delay10; Slow still applies.'}
 ];
 // Source does not provide a contest formula/light cutoff/preparation lifetime: working bridge.
-export function kunaiDeflectionEligible(t,m){return !!(t?.hp>0&&t.conditions?.['kunai-deflection']?.remaining>0&&t.equipment?.includes('Kunai')&&!m?.noReactions&&['weapon','taijutsu'].includes(m?.formula)&&Number(m.basePower)>0&&Number(m.powerPerHit??m.basePower)<=20&&!m.element&&!m.area&&!m.bandTargets&&!m.autoHit&&!m.automatic&&!m.tags?.some(x=>['Heavy','AoE','Area','Automatic'].includes(x)));}
+export function kunaiDeflectionEligible(t,m){return !!(t?.hp>0&&t.conditions?.['kunai-deflection']?.remaining>0&&t.equipment?.includes('Kunai')&&!disarmBlocks(t,{requiredEquipment:['Kunai']})&&!m?.noReactions&&['weapon','taijutsu'].includes(m?.formula)&&Number(m.basePower)>0&&Number(m.powerPerHit??m.basePower)<=20&&!m.element&&!m.area&&!m.bandTargets&&!m.autoHit&&!m.automatic&&!m.tags?.some(x=>['Heavy','AoE','Area','Automatic'].includes(x)));}
 const execution=(a,skill)=> (E(a.stats?.Agility)+E(a.stats?.Perception)+E(shurikenScore(a,skill)))/3;
 export const kunaiDeflectionChance=(a,t,m)=>Math.round(Math.max(10,Math.min(90,60+.35*(execution(t,'Kunai')-execution(a,m.weaponSkill||'Kunai')))));
 export function resolveKunaiDeflection(a,t,m,roll){if(!kunaiDeflectionEligible(t,m))return {target:t,multiplier:1,success:false};const success=roll*100<kunaiDeflectionChance(a,t,m),conditions={...t.conditions};delete conditions['kunai-deflection'];return {target:{...t,conditions},multiplier:success?.5:1,success};}
