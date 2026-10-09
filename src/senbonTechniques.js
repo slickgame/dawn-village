@@ -1,0 +1,6 @@
+// Source: Ninja Tools Simple Pool, PLN-TOOL-020/021. Scaling coefficients are working bridges.
+const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Senbon',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'ranged',formula:'weapon',weaponSkill:'Senbon',requiredPriority:'Senbon',requiredEquipment:['Senbon'],canonicalProjectile:true,tags:['Ninja Tools','Senbon','Ranged']};
+export const SENBON_CATALOGUE=[
+ {...base,id:'precision-needle',sourceId:'PLN-TOOL-020',label:'Precision Needle',rank:'D',tp:1,cooldown:0,basePower:9,powerPerHit:9,accuracyBase:95,projectileCost:{Senbon:1},debuff:{label:'Slow',baseChance:35,options:{power:.2,turns:1}},description:'Spend1 carried senbon. Power9,95-base Accuracy; on a landed hit,35% base chance of Slow −20% for1 target turn. Strength/Senbon damage; Agility/Perception precision.'},
+ {...base,id:'senbon-barrage',sourceId:'PLN-TOOL-021',label:'Senbon Barrage',rank:'C',tp:2,cooldown:1,basePower:16,powerPerHit:16,accuracyBase:86,projectileCost:{Senbon:4},description:'Spend4 carried senbon for one grouped volley: total Power16,86-base Accuracy. One attack resolution and at most one prepared coating delivery; damage is not multiplied by four.'}
+];

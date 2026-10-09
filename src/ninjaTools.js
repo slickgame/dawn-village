@@ -1,4 +1,5 @@
 import {ricochetPath} from './ricochet.js';
+import {SENBON_CATALOGUE} from './senbonTechniques.js';
 import {SHURIKEN_CATALOGUE} from './shurikenTechniques.js';
 import {sealE as E} from './sealing.js';
 const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Shared Fieldcraft',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'attack',formula:'weapon'};
@@ -17,7 +18,7 @@ TOOL_CATALOGUE.push(
 );
 export const trapMove=m=>['tool-trapline','tool-kill-zone'].includes(m?.effect);
 export const trapSupplies=(a,m)=>trapMove(m)?{'wire-charge':1,'anchor-tool':2,...(m.effect==='tool-kill-zone'?{'explosive-tag':2,'caltrop-pouch':1}:a?.trapTagChoice==='Front-Mid'||a?.trapTagChoice==='Mid-Back'?{'explosive-tag':1}:{})}:{};
-TOOL_CATALOGUE.push(...SHURIKEN_CATALOGUE);
+TOOL_CATALOGUE.push(...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE);
 export const TOOL_ACTIONS=Object.fromEntries(TOOL_CATALOGUE.map(a=>[a.label,a]));
 const contactWeapons=['Sword','Staff','Kunai','Chain & Sickle','War Fan','Chakra Blades'];
 export const feintWeapon=a=>contactWeapons.find(w=>a?.equipment?.includes(w));

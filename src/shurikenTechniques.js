@@ -9,8 +9,8 @@ export const SHURIKEN_CATALOGUE=[
  {...base,id:'shuriken-storm',sourceId:'PLN-TOOL-014',label:'Shuriken Storm',rank:'B',tp:3,requires:'shuriken-volley',cooldown:3,basePower:21,powerPerHit:7,hitCount:3,randomAttempts:'storm',accuracyBase:80,bandTargets:true,anyEnemyBand:true,maxTargets:3,area:true,description:'Requires Shuriken Volley. Spend8 carried shuriken once. Select1–3 visible enemies across bands; each independently receives1/2/3 attempts with50/35/15% odds. Power7 and80-base Accuracy per attempt. At most one prepared coating delivery for the entire technique.'}
 ];
 export function shurikenAttempts(kind,roll=Math.random){const n=roll()*100;return kind==='volley'?n<10?1:n<35?2:n<65?3:n<90?4:5:kind==='storm'?n<50?1:n<85?2:3:2;}
-export const shurikenScore=a=>Number(a?.weaponFamiliarities?.Shuriken??a?.sourceStudent?.hidden?.toolFamiliarity?.Shuriken??a?.jonin?.toolFamiliarity?.Shuriken??(a?.jonin?.priorityWeapons?.includes('Shuriken')?92:a?.tool??50));
-export const shurikenPower=(a,m)=>m.powerPerHit*Number(m.hitCount||1)*(1+E(m.copyPacket?a?.stats?.Control:a?.stats?.Strength)/100)*(1+.004*(m.copyPacket?(E(a?.disciplines?.Ninjutsu)+E(m.weaponFamiliarity??shurikenScore(a)))/2:E(m.weaponFamiliarity??shurikenScore(a))));
+export const shurikenScore=(a,skill='Shuriken')=>Number(a?.weaponFamiliarities?.[skill]??a?.sourceStudent?.hidden?.toolFamiliarity?.[skill]??a?.jonin?.toolFamiliarity?.[skill]??(a?.jonin?.priorityWeapons?.includes(skill)?92:a?.tool??50));
+export const shurikenPower=(a,m)=>m.powerPerHit*Number(m.hitCount||1)*(1+E(m.copyPacket?a?.stats?.Control:a?.stats?.Strength)/100)*(1+.004*(m.copyPacket?(E(a?.disciplines?.Ninjutsu)+E(m.weaponFamiliarity??shurikenScore(a,m.weaponSkill)))/2:E(m.weaponFamiliarity??shurikenScore(a,m.weaponSkill))));
 // Source fixes bases and attributes; coefficients remain the shared working bridge.
 export const shurikenAccuracy=(a,t,m)=>m.accuracyBase+.15*((E(a.stats?.Agility)+E(a.stats?.Perception))/2-E(t.stats?.Agility));
 
