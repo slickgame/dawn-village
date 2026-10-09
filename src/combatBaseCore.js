@@ -1,4 +1,5 @@
-import {shurikenPower,shurikenAccuracy,shurikenAttempts} from './shurikenTechniques.js';
+import {ricochetPath,ricochetEnvironment,simpleCoverPenalty} from './ricochet.js';
+import {shurikenPower,shurikenAccuracy,shurikenAttempts,projectilePacket} from './shurikenTechniques.js';
 import {trapMove,spendTrapSupplies} from './ninjaTools.js';
 import {quickSwapReason} from './readyWeapons.js';
 import {placeToolField,clearSmokeField,toolFieldChoice,smokePenalty,resolveToolMovement} from './toolFields.js';
@@ -209,7 +210,7 @@ export function createCombat(run) {
     formationBlockedBoundaries:structuredClone(run?.missions?.activeMission?.formationBlockedBoundaries||[]),
     formationBoundaryHazards:structuredClone(run?.missions?.activeMission?.formationBoundaryHazards||[]),
     ...(run?.missions?.activeMission?.threadObjects?{threadObjects:structuredClone(run.missions.activeMission.threadObjects)}:{}),
-    environment:{waterSource:run?.missions?.activeMission?.environment?.waterSource===true,groundAvailable:run?.missions?.activeMission?.environment?.groundAvailable!==false},
+    environment:{ricochetPaths:ricochetEnvironment(run?.missions?.activeMission),waterSource:run?.missions?.activeMission?.environment?.waterSource===true,groundAvailable:run?.missions?.activeMission?.environment?.groundAvailable!==false},
     inventory: createCombatItemInventory(run)
   });
 }
@@ -310,7 +311,7 @@ function accuracyFor(actor, target, action, state) {
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
-  const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action));
+  const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor));
   const evasion=Number(target.training?.evasion||0)+tacticalEvasion(target,action);
   const screen=screenPenalty(target,action);
   if(action.puppetCommand)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
@@ -357,6 +358,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
  return [.88,1.12].map(variance=>{
   const shelterSequence={},actors=structuredClone(state?.combatants||[target]);let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;actors.splice(actors.findIndex(a=>a.id===target.id),1,recipient);const walls=structuredClone(state?.bandWalls||{});
   for(let i=0;i<hitCount(action);i++){
+   action=projectilePacket(action,action.previewOriginal!==false&&i===0);
    let damage=attackValue(actor,action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage)/hitCount(action)*variance*(actor.weakened>0?.7:1);
    const opening=hasCondition(recipient,'off-balance');
    damage*=Math.max(opening?1.15:1,1+defenseVulnerability(recipient,action))-defenseReduction(recipient,action);
@@ -427,7 +429,7 @@ function disabledReason(actor, action, state=null) {
   if(action.material&&state&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
-  const shortages = projectileShortage(actor.supplies, action.id);
+  const shortages = projectileShortage(actor.supplies, action.projectilePaid?{projectileCost:{}}:action);
   if (shortages.length) {
     return `Out of ${shortages.map(entry => entry.kind).join(' + ')} supply.`;
   }
@@ -446,7 +448,7 @@ function displayAction(actor, action) {
     ...action,
     baseCost: action?.cost || 0,
     cost,
-    supplyCost: [projectileCostLabel(action?.id),action.material?(action.friendlyBand?'1 Antidote per selected ally':`${toxinMaterialCost(action)} ${itemById(action.material)?.label||action.material}`):null].filter(Boolean).join(' + ')||null,
+    supplyCost: [projectileCostLabel(action),action.material?(action.friendlyBand?'1 Antidote per selected ally':`${toxinMaterialCost(action)} ${itemById(action.material)?.label||action.material}`):null].filter(Boolean).join(' + ')||null,
     affinitySynergy: hasConfirmedAffinitySynergy(actor, action)
   };
 }
@@ -510,7 +512,9 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.effect==='cure')return target.side===actor.side&&canCure(target,sourceAction.cure)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null,cure:sourceAction.cure}:null;
   if(sourceAction.effect==='heal'&&sourceAction.targetType==='ally')return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,healing:Math.min(medicalHealing(actor,target,sourceAction),target.maxHp-target.hp),minDamage:0,maxDamage:0,hitChance:100,debuffChance:null,elementRead:null}:null;
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
+  if(sourceAction.ricochet&&!ricochetPath(state,actor,target))return null;
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
+  if(sourceAction.projectileCopies)sourceAction={...sourceAction,previewOriginal:target.id===(sourceAction.originalTargetId||sourceAction.committedTargetIds?.[0]||bandChoices(state,actor,sourceAction,targetId)[0])};
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
   let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
@@ -693,6 +697,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
   if(action?.toolsSpecialty&&action.targetType==='enemy'&&(!state.combatants.some(t=>t.id===preferredTargetId&&relayTargetValid(actor,t))))return state;
+  if(action?.ricochet&&!ricochetPath(state,actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(lockedTechnique(actor,action))return state;
   if(['sealing-array','sealing-lockdown','sealing-lock'].includes(action?.effect)&&!canUse(actor,action))return state;
   if(action?.effect==='sealing-lock'&&!chakraLockTarget(actor,state.combatants.find(t=>t.id===preferredTargetId)))return state;
@@ -752,9 +757,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let nextGauge=state.gauge?{...state.gauge,readyAt:{...(state.gauge.readyAt||{})},turns:{...(state.gauge.turns||{})}}:state.gauge;
   const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-toxinMaterialCost(action)}:state.inventory;
 
-  const supplyCost = projectileCostLabel(action.id);
+  const supplyCost = action.projectilePaid?null:projectileCostLabel(action);
   if (supplyCost) {
-    nextActor.supplies = spendProjectileSupply(nextActor.supplies, action.id);
+    nextActor.supplies = spendProjectileSupply(nextActor.supplies, action);
     logs.push(`${nextActor.name} commits ${supplyCost} from carried supply.`);
   }
 
@@ -939,6 +944,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
     let crossfireRead=false,hunterLanded=false,positiveSequenceDamage=false,sequenceLanded=diversion.diverted;const shelterSequence={};
     for(let strike=0;strike<hitCount(action);strike++){
+    const originalProjectile=targetId===(action.originalTargetId||action.committedTargetIds?.[0]||orderedTargets[0])&&strike===0;
+    action=projectilePacket(action,originalProjectile);
+    if(action.projectileCopies&&!originalProjectile)pendingCoating=null;
     cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
     const hit = !diversion.diverted && Math.random() * 100 < Math.min(99,chance+(action.crossfire&&strike===1&&crossfireRead?10:0));

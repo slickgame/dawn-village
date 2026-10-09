@@ -454,7 +454,8 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
   });
 }
 
-Object.assign(TECHNIQUE_LIBRARY, TOOL_ACTIONS, SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
+const LEGACY_SHURIKEN_FAN=TECHNIQUE_LIBRARY['Shuriken Fan'];
+Object.assign(TECHNIQUE_LIBRARY, Object.fromEntries(Object.entries(TOOL_ACTIONS).filter(([label])=>label!=='Shuriken Fan')), SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {
@@ -483,7 +484,7 @@ function equipmentProfile(loadout) {
 export function buildGeninCombatProfile(student) {
   const gear = equipmentProfile(student?.equipmentLoadout);
   const learned = (student?.visible?.techniques || [])
-    .map(techniqueByLabel)
+    .map(label=>label==='Shuriken Fan'?LEGACY_SHURIKEN_FAN:techniqueByLabel(label))
     .filter(item => item?.combatUsable !== false);
 
   const actions = uniqueActions([
@@ -513,7 +514,7 @@ export function buildJoninCombatProfile(jonin) {
     ...gear.basicActions.map(item => item.label),
     'Guard',
     'Wait'
-  ].map(techniqueByLabel).filter(item=>item&&item.combatUsable!==false);
+  ].map(label=>label==='Shuriken Fan'?(jonin?.purchasedTechniqueIds?.includes('shuriken-fan')?TOOL_ACTIONS['Shuriken Fan']:LEGACY_SHURIKEN_FAN):techniqueByLabel(label)).filter(item=>item&&item.combatUsable!==false);
   const legacyToolScore = jonin?.specialty === 'Ninja Tools' ? 92 : 72;
   const specializedActions = applyWeaponFamiliarity(uniqueActions(learned), joninWeaponFamiliarities(jonin), legacyToolScore);
 

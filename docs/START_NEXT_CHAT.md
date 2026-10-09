@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v130
+
+Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge/force-push. Parent25c2ca5661cea18956ca38763327788a3471b096; read latest remote head and preserve full base tree/LFS.
+
+Read docs/shuriken-completion-v130.md, docs/shuriken-completion-source-v130.json and docs/creator-content-checklist-v130.md. Regenerate with scripts/audit-creator-content-v130.mjs. Retain earlier source notes.
+
+v130 maps canonical Fan/Ricochet/Projectile Multiplication:13 Tools rows, all six Shuriken source rows mapped, NOT all content or integrations. Multiplication chain9TP/three; all six14TP/six. Canonical Fan for creator purchases, legacy learned/in-flight Fan preserved. Ricochet requires a declared hard-surface lane; working Rocky Hills Front adapter. Hybrid copies reserve one real shuriken at cast start and never duplicate payloads; first selected target’s first packet owns the coating. Reload/removed target/single payment tested. No automatic new moves.
+
+NEXT:Senbon—Precision Needle, Senbon Barrage, Nerve Strike, Precision Point Cascade, Eight-Point Suppression; source-check and batch compatible effects. Then Kunai/confirmed contact weapons/Arsenal Scroll, eligible B/A Summoning kits, canonical aliases and ALL integrations. Keep Fire Wall/Cinder Mine; alternatives/environments/combos; Thread links/objects/ammo; Sensory mission/range/confidence/clones; gear instance/weight/acquisition/Genin/other mission adapters; storage media/economy; post-KO fields/special smoke contests; Seal Break/Reserve/walls; prepared Dampening/upkeep/prep strain; ongoing mixed damage/older global defenses. Ricochet dynamic geometry, custom attached payloads, canonical Fan later acquisition and ammo adapters remain OPEN.
+
+Verification:18 new tests pass;710 selected/707 pass/3 unchanged baseline failures. No JSX edits/no fresh local full build. Check exact-commit Vercel after publishing. No fresh live campaign/final visual review. Prior automatic approval blocked Create new assignment for save overwrite;NEVER bypass. Four older v89/v10 failures, Actions startup failures and adult Genin18+/intro-age remain tracked.
+
+Core30/30,Sensory21/21,Sealing23/23 and13 Tools rows are separate counts. Finish ALL content and five-step verification before multiple UI concepts for approval BEFORE redesign. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs/scrolling,no Leadership,approved anime art/full LFS. Nunchaku/Tonfa/Dagger/Claws/Bow/Crossbow remain unconfirmed. Update GitHub and Drive after each batch.
+
+## Historical context (current summary supersedes only completed rows)
+
 # Dawn Village / Village in the Dawn — continue after v129
 
 Repo slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge/force-push. Parent606e1361895ffa8d721edf284d645b0242ced8dd; read latest remote head and preserve full base tree/LFS.

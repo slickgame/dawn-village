@@ -5,6 +5,8 @@ export const PROJECTILE_SUPPLY_DEFAULTS = {
 };
 
 export const PROJECTILE_ACTION_COSTS = {
+  'ricochet-shuriken':{Shuriken:1},
+  'projectile-multiplication':{Shuriken:1},
   'shuriken-volley': {Shuriken:5},
   'crossfire-pattern': {Shuriken:4},
   'shuriken-storm': {Shuriken:8},
@@ -105,7 +107,7 @@ export function createCombatItemInventory(run) {
 }
 
 export function projectileCostForAction(actionId) {
-  return { ...(PROJECTILE_ACTION_COSTS[actionId] || {}) };
+  return { ...(typeof actionId==='object'?(actionId.projectileCost||PROJECTILE_ACTION_COSTS[actionId.id]||{}):(PROJECTILE_ACTION_COSTS[actionId]||{})) };
 }
 
 export function defaultProjectileSupplies(equipmentCapabilities = []) {

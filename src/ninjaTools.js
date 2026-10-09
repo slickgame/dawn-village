@@ -1,3 +1,4 @@
+import {ricochetPath} from './ricochet.js';
 import {SHURIKEN_CATALOGUE} from './shurikenTechniques.js';
 import {sealE as E} from './sealing.js';
 const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Shared Fieldcraft',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'attack',formula:'weapon'};
@@ -29,6 +30,8 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(move?.requiresNinjutsu&&!([a?.jonin?.primary,a?.jonin?.secondary].includes('Ninjutsu')||a?.sourceStudent&&Number(a.disciplines?.Ninjutsu)>=35))return 'Requires Ninjutsu access/fundamentals.';
+ if(move?.ricochet&&s&&!s.combatants.some(t=>t.hp>0&&ricochetPath(s,a,t)))return 'No valid hard-surface ricochet path.';
  if(move?.requiredPriority&&!(a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[]).includes(move.requiredPriority))return `Requires ${move.requiredPriority} as a Priority Weapon.`;
  if(trapMove(move)&&s){for(const [id,n]of Object.entries(trapSupplies(a,move)))if(readyOwnedCount(s,a,id)<n)return `Requires your own packed, ready ${n} ${id}.`;if(move.effect==='tool-trapline'&&(s.formationBlockedBoundaries||[]).some(b=>b.blocked!==false&&(!b.side||b.side!==a.side)&&['Front','Mid','Back'].includes(b.from)&&['Front','Mid','Back'].includes(b.to)&&b.from!==b.to))return 'Both enemy formation boundaries must be legal.';}
  if(move?.id==='weapon-feint'&&!feintWeapon(a))return 'Requires a compatible equipped contact weapon.';

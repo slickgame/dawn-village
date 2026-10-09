@@ -57,7 +57,7 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
  unavailableReason:s.progressionOnly?'Later / restricted summon.':!(D_RANK_SUMMON_ACTIONS[s.id]||C_RANK_SUMMON_ACTIONS[s.id])?'Creature kit pending implementation.':null
 }));
 export const CREATOR_CATALOGUE = [
- ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical').map(t=>({...t,tp:TP[t.rank]||1})),
+ ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical'&&t.id!=='shuriken-fan').map(t=>({...t,tp:TP[t.rank]||1})),
  ...TOOL_CATALOGUE, ...SEALING_CATALOGUE, ...SENSORY_CATALOGUE, ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE
 ];
 export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
@@ -111,6 +111,7 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.minimumMedical&&startingMedicalScore(j)<t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+.`;
  if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;
  if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
+ if(t.requiresNinjutsu&&![j.primary,j.secondary].includes('Ninjutsu'))return 'Requires Primary or Secondary Ninjutsu access/fundamentals.';
  if(t.requiredPriority&&!selectedWeapons(j).includes(t.requiredPriority))return `Requires ${t.requiredPriority} as a Priority Weapon.`;
  if(t.id==='quick-swap'&&selectedWeapons(j).length<2)return 'Requires two Priority Weapons; carry both in Supplies.';
  if(t.requiresAny&&!t.requiresAny.some(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAny.map(id=>creationTechnique(id)?.label||id).join(' or ')}.`;
