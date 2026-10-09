@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v138
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent2e123ef8f4a0ac4093b9e1a16eff47f2a88c6390. Read latest remote head;preserve full tree/LFS.
+
+Read docs/sword-foundations-v138.md,docs/sword-source-v138.json,docs/creator-content-checklist-v138.md. Regenerate with scripts/audit-creator-content-v138.mjs.
+
+Sword Quickdraw/Crosscut mapped:31 Tools rows,two purchases/3TP. Ready Sword utility spends main action;blade Drawn on attempts. Crosscut both hits required for one Bleed check. Read working Bleed/state rules and open Genin/per-instance/global calibration limits. No auto grants.
+
+NEXT:full Sword source chain—Deflecting Guard,Quickdraw Counter,Guard Break Cleave,remaining capstones;then other confirmed weapons/Arsenal,eligible B/A Summoning,canonical rows and ALL retained integrations. Nothing dropped.
+
+Verification:15 focused pass;844 selected/841 pass/3 unchanged baseline failures. No JSX edits/local full build/fresh live campaign. Check exact-commit deployment. Prior save-overwrite rejection remains binding. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS;disputed6 weapon families remain unconfirmed. Full content then five-step verification then multiple UI concepts for approval before redesign.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v137
 
 Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge or force-push. Parentf6fdee5692b937f3e009ef0bb0106de23482dc8e. Read latest remote head and preserve full tree/LFS.

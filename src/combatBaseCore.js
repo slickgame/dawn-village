@@ -1,3 +1,4 @@
+import {swordReady,quickdrawBonus} from './swordTechniques.js';
 import {removableWeapon,disarmBlocks} from './equipmentControl.js';
 import {vaultReady,staffEvasion,staffReply,disarmChance} from './staffReactions.js';
 import {tagBlastPlan,blastPower,tagPlacement,blastRecipient} from './tagKunai.js';
@@ -316,6 +317,7 @@ function accuracyFor(actor, target, action, state) {
   if(action.canonicalProjectile)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
   if(action.effect==='tag-kunai')chance=tagPlacement(actor,target);
+  chance+=quickdrawBonus(actor,action);
   chance+=adaptiveAttackBonus(actor,action)-(adaptiveReady(target,action)?10:0);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
@@ -467,6 +469,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
+  if(sourceAction?.effect==='ready-sword')return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
@@ -646,6 +649,7 @@ function impulseOverride(actor, chosenActionId, state) {
 }
 
 function resolveSelfAction(nextActor, action, logs) {
+  if(action.effect==='ready-sword'){nextActor.bladeState='Ready';logs.push(`${nextActor.name} readies the Sword.`);return true;}
   if (action.effect === 'guard') {
     nextActor.guarding = true;
     nextActor.guardSource = action.id;
@@ -763,6 +767,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  if(action.id==='sword-quickdraw')action={...action,quickdrawReady:action.quickdrawReady??swordReady(nextActor)};
+  if(action.targetType==='enemy'&&(action.weaponSkill==='Blade'||action.requiredEquipment?.includes('Sword')))nextActor.bladeState='Drawn';
   action=commitStealthAction(nextActor,action);
   if(action.puppetAmmo&&!action.puppetAmmoPaid)nextActor.supplies={...nextActor.supplies,Senbon:nextActor.supplies.Senbon-action.puppetAmmo};
   let nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
@@ -996,6 +1002,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if((nextActor.conditions?.['accuracy-up']?.projectileOnly||nextActor.conditions?.['accuracy-up']?.swordOnly)&&accuracyBuffApplies(nextActor,action))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
+    let swordLanded=0,swordWound=0;
     let crossfireRead=false,hunterLanded=false,positiveSequenceDamage=false,sequenceLanded=diversion.diverted;const shelterSequence={};
     for(let strike=0;strike<hitCount(action);strike++){
     const originalProjectile=targetId===(action.originalTargetId||action.committedTargetIds?.[0]||orderedTargets[0])&&strike===0;
@@ -1081,6 +1088,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
       hunterLanded=true;
+      if(action.swordBleed){swordLanded++;swordWound+=Math.max(0,critical>1?precriticalDamage:damage);}
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
@@ -1129,6 +1137,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
     if(diversion.diverted)break;
     }
+    if(action.swordBleed&&nextTarget.hp>0&&swordLanded===hitCount(action)&&swordWound>0&&(action.id!=='sword-quickdraw'||action.quickdrawReady)&&Math.random()*100<action.swordBleed){Object.assign(nextTarget,applyCondition(nextTarget,'bleed','physical',{turns:3,tickDamage:Math.max(1,Math.floor(swordWound*.2))}));logs.push(`${action.label} applies Bleed once after the sequence.`);}
     if(hunterLanded)consumeHunter(nextActor,nextTarget,action);
     if(prediction&&!sequenceLanded){
       const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,log:[]},nextTarget,nextActor,logs);

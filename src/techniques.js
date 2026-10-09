@@ -511,6 +511,7 @@ export function buildJoninCombatProfile(jonin) {
   const learned = [
     ...known,
     ...(known.includes('Puppet Deployment')?['Recall Puppet']:[]),
+    ...(known.includes('Sword Quickdraw')?['Ready Sword']:[]),
     ...gear.basicActions.map(item => item.label),
     'Guard',
     'Wait'

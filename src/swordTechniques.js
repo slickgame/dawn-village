@@ -1,0 +1,8 @@
+const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Sword',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'attack',formula:'weapon',weaponSkill:'Blade',requiredPriority:'Sword',requiredEquipment:['Sword'],canonicalProjectile:true,projectileCost:{},tags:['Ninja Tools','Sword','Contact']};
+export const SWORD_CATALOGUE=[
+ {...base,id:'sword-quickdraw',sourceId:'PLN-TOOL-050',label:'Sword Quickdraw',rank:'D',tp:1,cooldown:1,basePower:10,powerPerHit:10,accuracyBase:86,swordBleed:30,description:'Power10/86-base Accuracy. If blade starts Ready,+10 Accuracy and30% Bleed check after a wounding hit. Blade becomes Drawn on attempt. Ready Sword spends a main action to restore Ready. Working Bleed:20% noncritical HP damage per tick,3 target turns.'},
+ {...base,id:'crosscut',sourceId:'PLN-TOOL-051',label:'Crosscut',rank:'C',tp:2,requires:'sword-quickdraw',cooldown:1,basePower:20,powerPerHit:10,hitCount:2,accuracyBase:82,swordBleed:45,description:'Two independent Power10/82-base Sword hits. Both must land for one45% Bleed check;never two stacks. Working Bleed:20% combined noncritical HP damage per tick,3 target turns;fully absorbed sequence cannot wound. Blade becomes Drawn.'}
+];
+export const READY_SWORD={...base,id:'ready-sword',label:'Ready Sword',basePower:0,targetType:'self',formula:'support',effect:'ready-sword',cooldown:0,tags:['Ninja Tools','Sword','Utility'],description:'Spend the main action to sheathe/ready the equipped Sword. No Chakra, signs or ammunition. Combat utility learned with Sword Quickdraw;not a paid creator purchase.'};
+export const swordReady=a=>a?.bladeState!=='Drawn';
+export const quickdrawBonus=(a,m)=>m?.id==='sword-quickdraw'&&(m.quickdrawReady??swordReady(a))?10:0;
