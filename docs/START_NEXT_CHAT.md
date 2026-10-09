@@ -1,5 +1,7 @@
 # Dawn Village / Village in the Dawn — continue after v138
 
+DEPLOYMENT BLOCKER: v138 code commit82643ed3865ff488594393e628d036af76b8d765 failed Vercel deployment;cause unverified. Inspection403 for slickgames-projects;CLI unavailable. Read docs/deployment-blocker-v138.md. Obtain authorized build logs and resolve before claiming v138 live.
+
 Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent2e123ef8f4a0ac4093b9e1a16eff47f2a88c6390. Read latest remote head;preserve full tree/LFS.
 
 Read docs/sword-foundations-v138.md,docs/sword-source-v138.json,docs/creator-content-checklist-v138.md. Regenerate with scripts/audit-creator-content-v138.mjs.
