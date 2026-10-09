@@ -1,3 +1,4 @@
+import {tagBlastPlan} from './tagKunai.js';
 import {commitSenbon} from './senbonTechniques.js';
 import {spendProjectileSupply} from './fieldInventory.js';
 import {ricochetPath} from './ricochet.js';
@@ -711,6 +712,7 @@ export function playerAct(inputState, actionId, targetId) {
   const overrideId = impulseOverride(rolledActor, actionId, state);
   let actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
   const impulse = !!overrideId;
+  if(actualAction.effect==='tag-kunai'){const plan=tagBlastPlan(state,rolledActor,actualAction,targetId);if(!plan)return inputState;actualAction={...actualAction,committedBlast:plan};}
   actualAction=commitSenbon(rolledActor,actualAction);
   if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction)};
   if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}

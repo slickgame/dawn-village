@@ -1,3 +1,4 @@
+import {EXPLOSIVE_TAG_KUNAI} from './tagKunaiCatalogue.js';
 import {KUNAI_CATALOGUE} from './kunaiTechniques.js';
 import {ricochetPath} from './ricochet.js';
 import {validSenbonChoices} from './senbonTechniques.js';
@@ -20,7 +21,7 @@ TOOL_CATALOGUE.push(
 );
 export const trapMove=m=>['tool-trapline','tool-kill-zone'].includes(m?.effect);
 export const trapSupplies=(a,m)=>trapMove(m)?{'wire-charge':1,'anchor-tool':2,...(m.effect==='tool-kill-zone'?{'explosive-tag':2,'caltrop-pouch':1}:a?.trapTagChoice==='Front-Mid'||a?.trapTagChoice==='Mid-Back'?{'explosive-tag':1}:{})}:{};
-TOOL_CATALOGUE.push(...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE,...KUNAI_CATALOGUE);
+TOOL_CATALOGUE.push(...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE,...KUNAI_CATALOGUE,EXPLOSIVE_TAG_KUNAI);
 export const TOOL_ACTIONS=Object.fromEntries(TOOL_CATALOGUE.map(a=>[a.label,a]));
 const contactWeapons=['Sword','Staff','Kunai','Chain & Sickle','War Fan','Chakra Blades'];
 export const feintWeapon=a=>contactWeapons.find(w=>a?.equipment?.includes(w));

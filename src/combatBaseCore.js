@@ -1,3 +1,4 @@
+import {tagBlastPlan,blastPower,tagPlacement,blastRecipient} from './tagKunai.js';
 import {adaptiveReady,adaptiveAttackBonus,kunaiReplyAction,kunaiDeflectionEligible,kunaiDeflectionChance,resolveKunaiDeflection} from './kunaiTechniques.js';
 import {commitSenbon,senbonRiders} from './senbonTechniques.js';
 import {ricochetPath,ricochetEnvironment,simpleCoverPenalty} from './ricochet.js';
@@ -212,7 +213,7 @@ export function createCombat(run) {
     formationBlockedBoundaries:structuredClone(run?.missions?.activeMission?.formationBlockedBoundaries||[]),
     formationBoundaryHazards:structuredClone(run?.missions?.activeMission?.formationBoundaryHazards||[]),
     ...(run?.missions?.activeMission?.threadObjects?{threadObjects:structuredClone(run.missions.activeMission.threadObjects)}:{}),
-    environment:{ricochetPaths:ricochetEnvironment(run?.missions?.activeMission),waterSource:run?.missions?.activeMission?.environment?.waterSource===true,groundAvailable:run?.missions?.activeMission?.environment?.groundAvailable!==false},
+    environment:{blastZones:Object.fromEntries(Object.entries(run?.missions?.activeMission?.environment?.blastZones||{}).filter(([k,v])=>/^(ally|enemy):(Front|Mid|Back)$/.test(k)&&typeof v==='string'&&v.length>0)),ricochetPaths:ricochetEnvironment(run?.missions?.activeMission),waterSource:run?.missions?.activeMission?.environment?.waterSource===true,groundAvailable:run?.missions?.activeMission?.environment?.groundAvailable!==false},
     inventory: createCombatItemInventory(run)
   });
 }
@@ -283,6 +284,7 @@ function attackValue(actor, action) {
   const d = actor.disciplines;
   const base = action?.basePower || 0;
   let value = 0;
+  if(action.effect==='tag-kunai'||action.tagBlastPacket)return blastPower(actor,action);
   if(action.canonicalProjectile)value=shurikenPower(actor,action);
   else if(action.canonicalWeapon)value=feintPower(actor);
   else if(action.puppetCommand)value=puppetAttackValue(actor,action);
@@ -311,6 +313,7 @@ function accuracyFor(actor, target, action, state) {
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
   if(action.canonicalProjectile)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
+  if(action.effect==='tag-kunai')chance=tagPlacement(actor,target);
   chance+=adaptiveAttackBonus(actor,action)-(adaptiveReady(target,action)?10:0);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
@@ -535,7 +538,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     debuffChance: chance,
     debuffLabel:sourceAction.puppetBind?`${Math.round(chance)}% physical Bind after positive HP damage · movement only · 1 target turn`:sourceAction.chanceDelay?`${chance}% Delay ${sourceAction.chanceDelay.points} · positive HP hit`: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${sourceAction.debuff.options?.turns||CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
     defenseLabel:`Damage range excludes critical hits; ${criticalProfile(sourceAction,openingProfile(actor,target,sourceAction).criticalBonus).chance}% critical chance, ×${criticalProfile(sourceAction).multiplier}. `+(kunaiDeflectionEligible(target,sourceAction)?`Deflecting Kunai: ${kunaiDeflectionChance(actor,target,sourceAction)}% chance to halve one light physical packet. `:'')+(target.puppetShelter?'Shelter Frame: next landed single-target attack redirects half post-defense damage to puppet. ':'')+(deflectionEligible(target,sourceAction)?`Deflection Current: ${deflectionChance(actor,target,sourceAction)}% contest after hit; strong success disperses, partial halves damage. Conservative damage range; maximum assumes failure. `:'')+(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
-    interactionLabel:sourceAction.canonicalProjectile?sourceAction.description:sourceAction.pullChance||sourceAction.id==='gale-front'?windMoveRead(state,actor,target,sourceAction):hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
+    interactionLabel:sourceAction.effect==='tag-kunai'?sourceAction.description+' Affected: '+(tagBlastPlan(state,actor,sourceAction,target.id)?.targets||[]).map(x=>(state.combatants.find(a=>a.id===x.id)?.name||x.id)+(x.friendly?' (FRIENDLY FIRE)':'')+' Power'+x.power).join(', '):sourceAction.canonicalProjectile?sourceAction.description:sourceAction.pullChance||sourceAction.id==='gale-front'?windMoveRead(state,actor,target,sourceAction):hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
@@ -700,6 +703,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
   action=commitSenbon(actor,action);
+  if(action?.effect==='tag-kunai'){const plan=tagBlastPlan(state,actor,action,preferredTargetId);if(!plan)return state;action={...action,committedBlast:plan};preferredTargetId=plan.primary;}
   if(action?.toolsSpecialty&&action.targetType==='enemy'&&(!state.combatants.some(t=>t.id===preferredTargetId&&relayTargetValid(actor,t))))return state;
   if(action?.ricochet&&!ricochetPath(state,actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(lockedTechnique(actor,action))return state;
@@ -795,6 +799,17 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='sealing-lock'){const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(!diversion.diverted&&Math.random()*100<capstoneChance(nextActor,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-chakra-lock','sealing',{...sealMetadata(nextActor,action),turns:1}));logs.push(`${nextTarget.name}: Chakra-costing techniques sealed for1 target turn.`);}else logs.push('Chakra Lock Seal fails to attach.');
   } else if(action.effect==='seal-break'){const choice=selectedSealBreak(state,nextActor,nextTarget,action);if(choice&&Math.random()*100<sealBreakChance(nextActor,choice)){removeSelectedSeal(nextTarget,choice);logs.push(`${action.label} removes ${choice.label}.`);}else logs.push('Seal Break fails; the selected effect remains.');
   } else if(action.effect==='sealing-dampening'){const choice=action.committedDampening||dampeningChoice(nextActor);Object.assign(nextActor,applyCondition(nextActor,'sealing-dampening','sealing',{...sealMetadata(nextActor,action),...choice,side:nextActor.side,turns:2}));logs.push(`${nextActor.name} seals allied ${choice.band}: ${choice.element} HP damage −35% for2 own turns.`);
+  } else if(action.effect==='tag-kunai'){
+    const plan=action.committedBlast,primary=blastRecipient({...state,combatants:nextCombatants},nextActor,plan,plan.targets[0]);
+    if(!primary)logs.push('Explosive Tag Kunai has no valid committed primary;supplies remain spent.');
+    else if(Math.random()*100>=accuracyFor(nextActor,primary,action,{...state,combatants:nextCombatants}))logs.push('Explosive Tag Kunai placement misses;no detonation damage;supplies spent.');
+    else for(const entry of plan.targets){
+      const recipient=blastRecipient({...state,combatants:nextCombatants},nextActor,plan,entry);if(!recipient)continue;
+      const packet={...action,id:'tag-kunai-blast',label:entry.friendly?'Explosive Tag Kunai friendly blast':'Explosive Tag Kunai blast',effect:null,tagBlastPacket:true,basePower:entry.power,targetType:'any',toolsSpecialty:false,requiredPriority:null,requiredEquipment:[],projectileCost:{},material:null,ownedMaterial:false,cooldown:0,noReactions:true,noCombination:true,committedBlast:null};
+      const reply=resolveAction({...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,inventory,log:[]},actorId,packet.id,recipient.id,false,packet);
+      Object.assign(nextWalls,reply.bandWalls||{});if(reply.gauge)nextGauge=reply.gauge;
+      for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);
+    }
   } else if(action.effect==='sealing-reserve'){const amount=nextActor.chakraReserve.amount;Object.assign(nextActor,releaseChakraReserve(nextActor));logs.push(`${nextActor.name} releases ${amount} stored Chakra; this mission reserve is spent.`);
   } else if(action.effect==='sealing-status'){
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);
@@ -969,7 +984,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(action.projectileCopies&&!originalProjectile)pendingCoating=null;
     cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
-    const hit = !diversion.diverted && Math.random() * 100 < Math.min(99,chance+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0));
+    const hit = !diversion.diverted && (action.tagBlastPacket || Math.random() * 100 < Math.min(99,chance+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0)));
     if(diversion.diverted){if(action.chainTargets)chainConnected=false;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
     } else if (!hit) {
       if(action.chainTargets)chainConnected=false;
