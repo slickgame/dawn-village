@@ -20,6 +20,7 @@ export function bandChoices(state,actor,action,preferredId=null){
 export function validBandTargets(state,actor,action,ids=bandChoices(state,actor,action)){
  if(!isBandAttack(action)||!Array.isArray(ids)||ids.length<1||ids.length>Number(action.maxTargets||3)||new Set(ids).size!==ids.length)return false;
  if(action.frontmostBandOnly&&!ids.every(id=>frontmostBandEligible(state,action,state.combatants.find(a=>a.id===id))))return false;
+ if(action.maxTargetBands)return new Set(ids.map(id=>formationBandOf(state.combatants.find(a=>a.id===id)))).size<=action.maxTargetBands&&ids.every(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));
  if(action.anyEnemyBand)return ids.every(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));
  if(action.chainTargets)return ids.every((id,i)=>{const target=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,target)&&(!i||adjacentChainLink(state.combatants.find(a=>a.id===ids[i-1]),target));});
  if(action.adjacentBands)return ids.every(id=>{const t=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,t)&&bandPairChoice(actor,action).includes(formationBandOf(t));});
@@ -33,9 +34,10 @@ export function chooseBandTargets(state,actorId,action,ids){
 }
 export function commitBandTargets(state,actor,action,preferredId){
  const ids=bandChoices(state,actor,action,preferredId);
- return validBandTargets(state,actor,action,ids)?{...action,committedTargetIds:[...ids],...(action.adjacentBands?{committedBands:bandPairChoice(actor,action)}:{}),...(action.friendlyBand&&action.material?{materialCount:ids.length}:{}),committedBand:formationBandOf(state.combatants.find(a=>a.id===ids[0]))}:null;
+ return validBandTargets(state,actor,action,ids)?{...action,committedTargetIds:[...ids],...(action.maxTargetBands?{committedBands:[...new Set(ids.map(id=>formationBandOf(state.combatants.find(a=>a.id===id))))]}:{}),...(action.adjacentBands?{committedBands:bandPairChoice(actor,action)}:{}),...(action.friendlyBand&&action.material?{materialCount:ids.length}:{}),committedBand:formationBandOf(state.combatants.find(a=>a.id===ids[0]))}:null;
 }
 export function remainingBandTargets(state,actor,action){
+ if(action.maxTargetBands)return (action.committedTargetIds||[]).filter(id=>{const t=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,t)&&action.committedBands?.includes(formationBandOf(t));});
  if(action.anyEnemyBand)return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));
  if(action.chainTargets){const ids=[];for(const id of action.committedTargetIds||[]){const target=state.combatants.find(a=>a.id===id),previous=state.combatants.find(a=>a.id===ids.at(-1));if(!bandTargetEligible(actor,action,target)||previous&&!adjacentChainLink(previous,target))break;ids.push(id);}return ids;}
 

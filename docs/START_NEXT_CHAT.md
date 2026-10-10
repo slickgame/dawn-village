@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v147
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parentbc846b3196a5a79b0dd5f8a4432c71017d352d67. Read latest remote HEAD and preserve full remote tree/LFS.
+
+Read docs/arsenal-attacks-v147.md,docs/arsenal-scroll-source-v147.json,docs/ninja-tools-source-v146.json,docs/creator-content-checklist-v147.md. Regenerate with scripts/audit-creator-content-v147.mjs.
+
+Scatter Release,Weapon Rain,Twin Scroll Arsenal mapped:58 Tools rows;Arsenal4/4 creator choices. NOT full creator content. Storage Draw chain11TP/four purchases. Real paid prepacked ammunition,one commitment payment,saved target/band geometry,landed Accuracy Down10/one target turn. Read explicit working packet price/capacity,physical projectile classification,small-area geometry and mastery/mission adapter policies. No auto grants.
+
+NEXT:Smoke Withdrawal PLN-TOOL-008 and Interception Thrust PLN-TOOL-045,already in refreshed full checklist. Then eligible B/A Summoning,remaining canonical rows and ALL retained integrations. Fire Wall,Cinder Mine,alternate prerequisites,environmental effects,combos and all earlier unfinished integrations remain retained. Historical older next-step text below is not closure. Full content,then five-step desktop/mobile creator verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:15 focused pass;997 selected/994 pass/3 unchanged baseline failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Four older v89/v10 failures separately tracked;unrelated Actions startup failures remain. One functional JSX label change;local JSX/full build unavailable,check exact-commit Vercel build/deployment. No fresh live campaign;prior automatic approval save-overwrite rejection remains binding. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v146
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parentc161158eaf16f7ae68701f3c353376b553fa6a81. Read latest remote HEAD and preserve full base tree/LFS assets.

@@ -1,3 +1,4 @@
+import {arsenalPower,arsenalReason,spendArsenal} from './arsenalCombat.js';
 import {storageDrawReason,storageDrawSelection,drawStoredWeapon} from './arsenalScrolls.js';
 import {chakraBladePower} from './chakraBladeCombat.js';
 import {fanReactionReady,fanScreenChoice,placeFanScreen,fanScreenPenalty,windAmplification} from './warFanDefense.js';
@@ -296,6 +297,7 @@ function attackValue(actor, action) {
   let value = 0;
   if(action.effect==='tag-kunai'||action.tagBlastPacket)return blastPower(actor,action);
   if(action.chakraBlade)value=chakraBladePower(actor,action);
+  else if(action.arsenalAttack)value=arsenalPower(actor,action);
   else if(action.fanWind)value=fanWindPower(actor,action);
   else if(action.canonicalProjectile)value=shurikenPower(actor,action);
   else if(action.canonicalWeapon)value=feintPower(actor);
@@ -323,7 +325,7 @@ function accuracyFor(actor, target, action, state) {
   if (action?.formula === 'weapon') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
-  if(action.canonicalProjectile||action.chakraBlade)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
+  if(action.canonicalProjectile||action.chakraBlade||action.arsenalAttack)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
   if(action.effect==='tag-kunai')chance=tagPlacement(actor,target);
   chance+=quickdrawBonus(actor,action);
@@ -436,6 +438,7 @@ function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
   if(action.minimumSensory&&Number(actor.sensoryProficiency||0)<action.minimumSensory)return `Requires Sensory Arts ${action.minimumSensory}+.`;
   if(action?.id==='quick-swap')return quickSwapReason(actor);
+  if(arsenalReason(state,actor,action))return arsenalReason(state,actor,action);
   if(action.effect==='storage-draw'&&storageDrawReason(state,actor,action))return storageDrawReason(state,actor,action);
   if(toolsReason(state,actor,action))return toolsReason(state,actor,action);
   if(lockedTechnique(actor,action))return 'Chakra Seal blocks Chakra-costing techniques.';
@@ -729,6 +732,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(disarmBlocks(actor,action))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
+  if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.effect==='storage-draw'&&(storageDrawReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.disarming&&!removableWeapon(state.combatants.find(t=>t.id===preferredTargetId)))return state;
   action=commitSenbon(actor,action);
@@ -783,6 +787,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.chainSequence&&action.sequenceWasSlowed===undefined)action={...action,sequenceWasSlowed:chainSlowed(target)};
   if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){state=resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actorId);target=target&&state.combatants.find(a=>a.id===target.id);if(!actor||actor.hp<=0)return state;}
+  state=spendArsenal(state,actor,action);
   if(trapMove(action))state=spendTrapSupplies(state,actor,action);
   if(action.ownedMaterial)state=spendOwnedMaterial(state,actor.id,action.material);
   const nextWalls=structuredClone(state.bandWalls||{});
@@ -1142,6 +1147,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(cleaveGuard&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'defense-down','physical',{power:.15,physicalOnly:true,turns:1}));
       if(action.disarming&&nextTarget.hp>0){const weapon=removableWeapon(nextTarget);if(weapon&&Math.random()*100<disarmChance(nextActor,nextTarget,action.disarmBase??55)){Object.assign(nextTarget,applyCondition(nextTarget,'disarmed','physical',{weapon,turns:2}));logs.push(`${nextTarget.name} is Disarmed: ${weapon}.`);}}
       if(action.chainSlowChance&&nextTarget.hp>0&&(action.chainSlowChance===100||Math.random()*100<disarmChance(nextActor,nextTarget,action.chainSlowChance)))Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:action.chainSlowPower??.2,turns:action.chainSlowTurns??1}));
+      if(action.arsenalAccuracyDown&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'accuracy-down','physical',{power:10,turns:1,sourceTag:'arsenal'}));
       if(action.fanPush&&nextTarget.hp>0){
         const to=pushDestination(state,nextTarget);
         if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pushed to ${nextTarget.formationBand}.`);}

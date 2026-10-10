@@ -36,6 +36,7 @@ export function validatePacking(run, actors = packingActors(run)) {
     if (!items || typeof items !== 'object' || Array.isArray(items)) return {ok: false, reason: 'This supply plan needs to be reset.'};
     if (!actor && Object.values(items).some(n => n !== 0)) return {ok: false, reason: 'A packed ninja is no longer available. Clear the packs and assign supplies again.'};
     for (const [id, n] of Object.entries(items)) if (!FIELD_ITEM_LIBRARY[id] || FIELD_ITEM_LIBRARY[id].preparationOnly || !Number.isSafeInteger(n) || n < 0) return {ok: false, reason: 'Invalid supply quantity.'};
+    if(Number(items['arsenal-packet']||0)>0&&(sealed||Number(items['weapon-scroll']||0)<1))return {ok:false,reason:'Pack Arsenal Packets ready with a Weapon Scroll on the same ninja before departure.'};
     const capacity = sealed?Number(actor?.sealedCapacity||0):(actor?.capacity ?? (actorId === 'player-jonin' ? PACK_SLOTS.jonin : PACK_SLOTS.genin));
     if(sealed&&packSize(items)>0&&Number(actor?.chakra||0)<Number(actor?.sealingCost||0))return {ok:false,reason:'Not enough Chakra to seal these supplies at departure.'};
     if (packSize(items) > capacity) return {ok: false, reason: 'A pack is over its slot limit.'};

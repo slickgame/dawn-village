@@ -1,3 +1,4 @@
+import {arsenalReason,spendArsenal} from './arsenalCombat.js';
 import {storageDrawSelection} from './arsenalScrolls.js';
 import {fanScreenChoice} from './warFanDefense.js';
 import {chainSlowed} from './chainSequences.js';
@@ -770,6 +771,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.puppetAmmo){rolledActor={...rolledActor,supplies:{...rolledActor.supplies,Senbon:rolledActor.supplies.Senbon-actualAction.puppetAmmo}};state=replaceActor(state,rolledActor);actualAction={...actualAction,puppetAmmoPaid:true};}
   if(actualAction.puppetCommand&&actualAction.targetType==='enemy')actualAction={...actualAction,committedPuppetOrigin:activePuppet(state,rolledActor)?.formationBand||'Front'};
   if(actualAction.ricochet&&!ricochetPath(state,rolledActor,state.combatants.find(a=>a.id===actualTargetId)))return inputState;
+  if(actualAction.arsenalAttack){if(arsenalReason(state,rolledActor,actualAction))return inputState;state=spendArsenal(state,rolledActor,actualAction);actualAction={...actualAction,arsenalPaid:true};}
   if(actualAction.projectileCopies){actualAction={...actualAction,originalTargetId:actualAction.committedTargetIds?.[0]||actualTargetId,projectilePaid:true};rolledActor={...rolledActor,supplies:spendProjectileSupply(rolledActor.supplies,actualAction)};state=replaceActor(state,rolledActor);}
   const coating=coatingAttempt(actualAction.projectileCopies?{...rolledActor,supplies:{...rolledActor.supplies,Shuriken:Number(rolledActor.supplies.Shuriken||0)+1}}:rolledActor,actualAction);
   if(coating){actualAction={...actualAction,toxinAttemptCommitted:true,toxinDelivery:{...coating}};rolledActor={...rolledActor,toxinCoating:null};state=replaceActor(state,rolledActor);if(actualAction.puppetCommand){state={...state,combatants:state.combatants.map(a=>a.kind==='puppet'&&a.ownerId===rolledActor.id?{...a,moduleCoatings:Object.fromEntries(Object.entries(a.moduleCoatings||{}).filter(([k])=>k!==coating.carrier))}:a)};rolledActor={...rolledActor,puppetState:{...rolledActor.puppetState,modulePayload:Object.fromEntries(Object.entries(rolledActor.puppetState.modulePayload||{}).filter(([k])=>k!==coating.carrier))}};state=replaceActor(state,rolledActor);}}

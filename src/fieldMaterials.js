@@ -3,6 +3,7 @@ import {herbLearningLead} from './naoHerbLearning.js';
 import {getJoninKnownTechniqueLabels,grantJoninTechniqueProgress,grantStudentTechniqueProgress} from './techniqueLearning.js';
 
 export const FIELD_MATERIALS = [
+ {id:'arsenal-packet',label:'Arsenal Packet (4 stored projectiles)',technique:'Scatter Release',price:8},
  {id:'weapon-scroll',label:'Weapon Scroll',technique:'Storage Draw',price:20},
  {id:'explosive-tag',label:'Explosive Tag',technique:'Layered Trapline',price:15},
  {id:'wire-charge',label:'Trap Wire Charge',technique:'Layered Trapline',price:10},
