@@ -1,3 +1,4 @@
+import {CHAIN_CATALOGUE} from './chainTechniques.js';
 import {SWORD_CATALOGUE,READY_SWORD} from './swordTechniques.js';
 import {STAFF_CATALOGUE} from './staffTechniques.js';
 import {EXPLOSIVE_TAG_KUNAI} from './tagKunaiCatalogue.js';
@@ -23,7 +24,7 @@ TOOL_CATALOGUE.push(
 );
 export const trapMove=m=>['tool-trapline','tool-kill-zone'].includes(m?.effect);
 export const trapSupplies=(a,m)=>trapMove(m)?{'wire-charge':1,'anchor-tool':2,...(m.effect==='tool-kill-zone'?{'explosive-tag':2,'caltrop-pouch':1}:a?.trapTagChoice==='Front-Mid'||a?.trapTagChoice==='Mid-Back'?{'explosive-tag':1}:{})}:{};
-TOOL_CATALOGUE.push(...SWORD_CATALOGUE,...STAFF_CATALOGUE,...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE,...KUNAI_CATALOGUE,EXPLOSIVE_TAG_KUNAI);
+TOOL_CATALOGUE.push(...CHAIN_CATALOGUE,...SWORD_CATALOGUE,...STAFF_CATALOGUE,...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE,...KUNAI_CATALOGUE,EXPLOSIVE_TAG_KUNAI);
 export const TOOL_ACTIONS=Object.fromEntries(TOOL_CATALOGUE.map(a=>[a.label,a]));
 TOOL_ACTIONS['Ready Sword']=READY_SWORD;
 const contactWeapons=['Sword','Staff','Kunai','Chain & Sickle','War Fan','Chakra Blades'];

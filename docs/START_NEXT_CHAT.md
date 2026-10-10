@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v141
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parentc2b4b36083a996b19e1eed229100fc3c9eb34f88. Read latest remote head;preserve full tree/LFS.
+
+Read docs/chain-foundations-v141.md,docs/chain-source-v141.json,docs/creator-content-checklist-v141.md. Regenerate with scripts/audit-creator-content-v141.mjs.
+
+Chain Lash/Reaping Cut/Ankle Snare/Hooking Reap/Weapon Catch mapped:Chain5/7,40 Tools rows,9TP/five. Reach/Contact,Slow/Delay,wound Bleed and removable-weapon Disarmed are integrated. Read working formulas/shared-status limits. No auto grants;NOT all creator content.
+
+NEXT:Drag and Reap+Reaping Lock conditional two-stage batch,with landed-chain follow-up,distinct hit stats,preexisting Slow snapshot,final bonuses/Bleed. Then WarFan/ChakraBlades/Arsenal,eligible B/A Summoning,canonical rows and ALL retained integrations. Nothing dropped.
+
+Verification:17 focused pass;896 selected/893 pass/3 unchanged baseline failures. No JSX edits/local full build/fresh live campaign. Check exact-commit deployment;prior save-overwrite rejection remains binding. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS;6 disputed weapons remain unconfirmed. Full content then five-step verification then multiple UI concepts for approval before redesign.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v140
 
 Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parentc01a7a27d1a6f0868d577a1025f303e36cbffcdc. Read latest remote head;preserve full tree/LFS.
