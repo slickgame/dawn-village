@@ -10,7 +10,7 @@ export const adjacentChainLink=(a,b)=>!!a&&!!b&&Math.abs(bandIndex(a)-bandIndex(
 export function bandPairChoice(actor,action){const pair=actor?.bandPairSelections?.[action?.id];return pair==='Mid+Back'?['Mid','Back']:['Front','Mid'];}
 export const isBandAttack=action=>action?.bandTargets===true;
 export function bandTargetEligible(actor,action,target,band=null){
- return !!(actor&&target&&target.hp>0&&(!action.colonySupport||colonyEligible(actor,target)&&(action.effect!=='summon-purify'||purifiable(target,action.purifyMaxTier||2)))&&(!action.puppetFriendlyBand||puppetSupportEligible(actor,target))&&(action.friendlyBand?target.side===actor.side&&(action.puppetFriendlyBand||action.anyFriendlyBand||formationBandOf(target)===formationBandOf(actor)):target.side!==actor.side)&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
+ return !!(actor&&target&&(target.hp>0||action.allowIncapacitatedSupport&&target.hp===0)&&(!action.colonySupport||colonyEligible(actor,target,action)&&(action.effect!=='summon-purify'||purifiable(target,action.purifyMaxTier||2)))&&(!action.puppetFriendlyBand||puppetSupportEligible(actor,target))&&(action.friendlyBand?target.side===actor.side&&(action.puppetFriendlyBand||action.anyFriendlyBand||formationBandOf(target)===formationBandOf(actor)):target.side!==actor.side)&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
 }
 export const frontmostBandEligible=(state,action,target)=>!action?.frontmostBandOnly||!!target&&formationBandOf(target)===frontmostOccupiedBand(state,target.side);
 export function bandChoices(state,actor,action,preferredId=null){

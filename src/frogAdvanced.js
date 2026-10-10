@@ -1,4 +1,5 @@
-import {NURI_ACTIONS} from './colonySlug.js';
+import {SANCTUARY_ACTIONS} from './sanctuarySlug.js';
+import {NURI_ACTIONS,KANNA_SUPPORT_ACTIONS} from './colonySlug.js';
 import {RENGA_ACTIONS} from './renga.js';
 import {MORO_ACTIONS} from './snakeAdvanced.js';
 const base={handSigns:0,tags:['Summon','Ranged'],pose:'cast'};
@@ -21,3 +22,5 @@ ADVANCED_SUMMON_ACTIONS['SUM-009']=MORO_ACTIONS;
 ADVANCED_SUMMON_ACTIONS['SUM-010']=RENGA_ACTIONS;
 
 ADVANCED_SUMMON_ACTIONS['SUM-014']=NURI_ACTIONS;
+
+ADVANCED_SUMMON_ACTIONS['SUM-015']=[...KANNA_SUPPORT_ACTIONS,...SANCTUARY_ACTIONS];

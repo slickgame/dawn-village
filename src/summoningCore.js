@@ -37,6 +37,7 @@ export const D_RANK_SUMMON_ACTIONS = Object.freeze({
 });
 
 const D_RANK_SUMMON_TRAITS = Object.freeze({
+  'SUM-015':Object.freeze({passives:['sanctuary-colony','sanctuary-adhesion','clinging-crawl'],forcedMovementResistance:30}),
   'SUM-014':Object.freeze({passives:['colony-division','colony-adhesion','clinging-crawl'],forcedMovementResistance:25}),
   'SUM-010':Object.freeze({passives:['ironcoil-mass','ground-serpent'],forcedMovementResistance:20}),
   'SUM-001': Object.freeze({passives:['amphibious-leap']}),
@@ -139,7 +140,7 @@ export function summonActorFromState(id,encounterState=null,{side='ally',ownerId
     summonPassives:[...(D_RANK_SUMMON_TRAITS[id]?.passives||[])],forcedMovementResistance:Number(D_RANK_SUMMON_TRAITS[id]?.forcedMovementResistance||0),missionBonuses:clone(D_RANK_SUMMON_TRAITS[id]?.missionBonuses||{}),
     hp:clamp(state.hp,0,definition.maxHp),maxHp:definition.maxHp,chakra:clamp(state.chakra,0,definition.maxChakra),maxChakra:definition.maxChakra,
     guarding:!!state.guarding,guardSource:state.guardSource||null,weakened:0,weakenedLabel:null,conditions:clone(state.statuses||{}),
-    summonReactions:clone(state.summonReactions||{}),cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
+    sanctuaryWard:clone(state.sanctuaryWard||null),summonReactions:clone(state.summonReactions||{}),cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
     summonEncounterFlags:clone(state.encounterFlags||{}),formationBand:state.formationBand||'Mid',pose:'idle'
   };
 }
@@ -147,7 +148,7 @@ function encounterStateFromActor(actor,battle){
   const nextActionAt=battle?.gauge?.readyAt?.[actor.id]??null;
   const timelineDelay=Number.isFinite(nextActionAt)?Math.max(0,Number(nextActionAt)-Number(battle?.gauge?.clock||0)):null;
   return {summonId:actor.summonId,formationBand:actor.formationBand||'Mid',nextActionAt,timelineDelay,
-    summonReactions:clone(actor.summonReactions||{}),cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
+    sanctuaryWard:clone(actor.sanctuaryWard||null),summonReactions:clone(actor.summonReactions||{}),cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
     encounterFlags:clone(actor.summonEncounterFlags||{}),guarding:!!actor.guarding,guardSource:actor.guardSource||null,
     conditionTurn:Number(actor.conditionTurn||0),hp:Math.max(0,Number(actor.hp||0)),chakra:Math.max(0,Number(actor.chakra||0))};
 }

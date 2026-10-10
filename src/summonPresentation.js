@@ -1,3 +1,4 @@
+import {cocoonEligible} from './sanctuarySlug.js';
 import { isSummonSupport, supportPlan } from './summonSupport.js';
 import { isCCommand, cCommand, cTargetable } from './summonCCommands.js';
 import { isPhysicalSummonControl, previewPhysicalSummonControl } from './summonPhysicalControl.js';
@@ -9,6 +10,8 @@ export function summonMenuActions(actor, actions) {
 }
 export function summonTargetReason(state, actor, actionId, target) {
   const support=actor?.actions?.find(a=>a.id===actionId);
+  if(support?.effect==='sanctuary-ward')return null;
+  if(support?.effect==='sanctuary-cocoon')return cocoonEligible(actor,target)?null:'Requires a living 0-HP ally not previously cocooned this encounter.';
   if(isSummonSupport(support)&&!supportPlan(actor,target,support,state))return 'Requires an eligible conscious ally, correct band, and an open movement path where needed.';
   if(isSummonSupport(support))return null;
   if (!isCCommand(actor, actionId)) return null;
@@ -40,3 +43,4 @@ export function chanceRows(preview) {
 export function summonRange(command) {
   return C_RANK_CONTROL_RULES[command?.id]?.range || (command?.tags?.includes('Contact') ? 'Contact' : command?.tags?.includes('Ranged') ? 'Ranged' : command?.tags?.includes('Reach') ? 'Reach' : command?.targetType === 'self' ? 'Self' : 'Ally');
 }
+

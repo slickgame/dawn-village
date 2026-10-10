@@ -1,3 +1,4 @@
+import {cocoonEligible,applyCocoon,placeSanctuary,sanctuaryBand} from './sanctuarySlug.js';
 import {applyColony} from './colonySlug.js';
 import {snarePlan,executeSnare,isBound,massBonus,massAllows} from './renga.js';
 import {MORO_STRIKE,pursuitPlan,shedBonus,spendShed,shedRetreat} from './snakeAdvanced.js';
@@ -399,7 +400,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
    if(recipient.substitutionPrepared){const escape=substituteHit(recipient,action,damage);recipient=escape.target;if(escape.escaped)break;}
    if(opening)recipient=removeCondition(recipient,'off-balance');
    recipient.guarding=false;recipient.guardSource=null;
-   damage=absorbSummonBarrier(recipient,damage);damage=Math.round(damage*dampeningFactor(state,recipient,action));
+   damage=absorbSummonBarrier(recipient,damage,[],{...state,combatants:actors},action);damage=Math.round(damage*dampeningFactor(state,recipient,action));
    if(markedGuard)damage=Math.round(damage*.85);
    damage=painSuppressionDamage(recipient,damage,{consume:true});
    damage=shelterDamage(actors,recipient,action,damage,[],redirected,shelterSequence);
@@ -528,13 +529,15 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.effect?.startsWith('puppet-')&&puppetReason(state,actor,sourceAction))return null;
   if(sourceAction?.effect?.startsWith('puppet-')&&sourceAction.targetType==='self')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(target?.kind==='puppet'&&sourceAction?.category==='Genjutsu')return null;
-  if (!actor || !target || !sourceAction || (target.hp <= 0 && !['medical-stabilize','medical-extraction','chakra-tether'].includes(sourceAction.effect))) return null;
+  if (!actor || !target || !sourceAction || (target.hp <= 0 && !['summon-purify','sanctuary-cocoon','medical-stabilize','medical-extraction','chakra-tether'].includes(sourceAction.effect))) return null;
   if(sourceAction.targetType==='enemy'&&!sourceAction.area&&!sensoryVisibleTo(actor,target))return null;
   if(!frontmostBandEligible(state,sourceAction,target))return null;
   if(sourceAction.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,sourceAction)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction.effect==='chakra-thread'){const plan=threadPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${plan.label} · up to ${plan.precision.supportedWeight.toFixed(1)} kg / ${plan.precision.range.toFixed(1)} m`}:null;}
   if(sourceAction.effect==='chakra-tether'){const plan=tetherPlan(state,actor,target,sourceAction);return plan?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Pull ${plan.from} → ${plan.to}; no healing or extra action; boundary hazards apply`}:null;}
   if(sourceAction.effect==='gust-step'){const plan=gustStepPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift to ${plan.to} · 0 ordinary recovery${plan.recovery?` + ${plan.recovery} distortion recovery`:''}`,interactionLabel:'Spends the main action. Movement limits, restrictions and boundary hazards apply.'}:null;}
+  if(sourceAction.effect==='sanctuary-cocoon')return cocoonEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction.effect==='sanctuary-ward')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shared Barrier36 · ${sanctuaryBand(actor)} · 2 Kanna turns`};
   if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${Math.round(sourceAction.wallIntegrity*suppressedOutput(actor))} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
   if(['puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection','fan-screen'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect?.startsWith('puppet-')?sourceAction.description:sourceAction.effect==='fan-screen'?'Fixed defended band: hostile physical projectiles −15 Accuracy · 2 subsequent own turns':sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${Math.round(sourceAction.barrierValue*suppressedOutput(actor))} Barrier · 2 recipient turns · does not stack`}:null;
   if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
@@ -747,6 +750,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(action?.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(t=>t.id===preferredTargetId)))return state;
   if(action?.colonySupport&&!action.bandTargets&&!supportPlan(actor,state.combatants.find(t=>t.id===preferredTargetId),action,state))return state;
   if(action?.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId),action))return state;
   if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
@@ -789,7 +793,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='sensory-hunter-lock'&&!sensoryTargetValid(actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(action.effect==='toxin-coat'&&!preferredTargetId)preferredTargetId=actor.id;
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
-  let target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
+  let target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['summon-purify','sanctuary-cocoon','medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(action.effect==='sealing-status'&&!relayTargetValid(actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(['sealing-barrier','sealing-fortify','sealing-anchor'].includes(action.effect)&&!supportTargetValid(actor,target,action,state))return state;
@@ -1000,6 +1004,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);
       recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP.`);
     }
+  } else if(action.effect==='sanctuary-ward'){placeSanctuary(nextActor,action);logs.push(`${nextActor.name} shelters ${nextActor.sanctuaryWard.band} with one shared Barrier36.`);
+  } else if(action.effect==='sanctuary-cocoon'){applyCocoon(nextActor,nextTarget,state);logs.push(`${nextTarget.name} is stabilized at0HP with Barrier18; no revival.`);
   } else if(action.effect==='medical-stabilize'){
     nextTarget.emergencyStabilizationUsed=true;
     nextTarget.emergencyStabilizationUntil=Number(state.gauge?.clock||0)+300/meterSpeed(nextTarget);
@@ -1146,7 +1152,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        if(action.element)precriticalDamage*=elementMultiplier(relation)===1?1:elementMultiplier(relation)/wetMultiplier(bleedTarget,action);
        precriticalDamage=action.basePower>0?Math.max(1,Math.round(precriticalDamage)):0;
        if(activeWall)precriticalDamage=Math.max(0,Math.round(guardDamage(bleedTarget,action,absorbBandWall(bleedWalls,bleedTarget,action,precriticalDamage,wallClock(state),[]))));
-       precriticalDamage=absorbSummonBarrier(bleedTarget,precriticalDamage,[]);precriticalDamage=Math.round(precriticalDamage*dampeningFactor({combatants:nextCombatants},bleedTarget,action));
+       precriticalDamage=absorbSummonBarrier(bleedTarget,precriticalDamage,[],{...state,combatants:bleedActors},action);precriticalDamage=Math.round(precriticalDamage*dampeningFactor({combatants:nextCombatants},bleedTarget,action));
        if(routing.markedGuard&&nextTarget.id===routing.target.id)precriticalDamage=Math.round(precriticalDamage*.85);
        precriticalDamage=painSuppressionDamage(bleedTarget,precriticalDamage);
        precriticalDamage=shelterDamage(bleedActors,bleedTarget,action,precriticalDamage,[],routing.target.id!==targetId,structuredClone(shelterSequence));
@@ -1170,7 +1176,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        nextTarget.guarding=false;nextTarget.guardSource=null;
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
-      damage=absorbSummonBarrier(nextTarget,damage,logs);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,action));
+      damage=absorbSummonBarrier(nextTarget,damage,logs,{...state,combatants:nextCombatants},action);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,action));
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
@@ -1342,7 +1348,7 @@ function resolveItem(state, actorId, itemId, targetId) {
        if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
        nextTarget.guarding=false;nextTarget.guardSource=null;
       }
-      damage=absorbSummonBarrier(nextTarget,damage,logs);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,item));
+      damage=absorbSummonBarrier(nextTarget,damage,logs,{...state,combatants:nextCombatants},item);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,item));
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,{...item,basePower:item.amount},damage,logs,routing.target.id!==targetId);

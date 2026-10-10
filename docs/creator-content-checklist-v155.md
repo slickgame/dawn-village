@@ -1,0 +1,494 @@
+# Jōnin creator content completion checklist — v155
+
+Content work precedes the visual UI overhaul. Do not remove, silently defer, or label an unfinished move complete to close this checklist. Later-only/S-rank rows are deliberately outside creation; the six disputed weapon families remain unconfirmed.
+
+Runtime mappings below use source IDs where available. A name match is only a candidate mapping and still requires effect/prerequisite verification. A selectable source-ID entry must also pass its combat tests.
+
+## Puppetry Simple Pool
+
+11 planned paid choices; 2 foundations.
+
+| Source | Technique | Rank | TP | Implementation state |
+|---|---|---|---:|---|
+| PLN-PUP-001 | Puppet Deployment | D | 0 | Runtime mapped; selectable when eligible |
+| PLN-PUP-002 | Puppet Strike | E | 0 | Runtime mapped; selectable when eligible |
+| PLN-PUP-010 | Threaded Step | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-PUP-011 | Puppet Brace | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-PUP-012 | Hooking Arm | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-PUP-020 | Needle Chamber | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-PUP-021 | Pincer Assault | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-PUP-022 | Field Rigging | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-PUP-030 | Binding Frame | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-PUP-031 | Shelter Frame | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-PUP-032 | Spiral Combination | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-PUP-040 | Grand Needle Array | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-PUP-041 | Fortress Frame | A | 5 | Runtime mapped; selectable when eligible |
+
+## Medical Simple Pool
+
+27 planned paid choices; 2 foundations.
+
+| Source | Technique | Rank | TP | Implementation state |
+|---|---|---|---:|---|
+| PLN-MED-001 | Healing Palm | D | 0 | Runtime mapped; selectable when eligible |
+| PLN-MED-002 | Emergency Stabilization | D | 0 | Runtime mapped; selectable when eligible |
+| PLN-MED-010 | Burn Treatment | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-MED-011 | Nerve Release | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-MED-012 | Clear Sight | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-MED-013 | Chakra Stimulus | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-MED-020 | Restorative Palm | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-021 | Pain Suppression | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-022 | Adrenal Push | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-023 | Nerve Tap | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-024 | Precision Palm | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-025 | Field Extraction | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-030 | Cellular Mend | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-031 | Chakra Scalpel | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-032 | Combat Stimulant | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-033 | Trauma Guard | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-034 | Purifying Pulse | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-035 | Triage Pulse | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-040 | Regenerative Surge | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-MED-041 | Recovery Wave | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-MED-042 | Battle Stimulant | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-MED-070 | Venom Coating | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-MED-071 | Toxin Assessment | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-MED-072 | Numbing Coating | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-073 | Irritant Coating | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-MED-074 | Debilitating Coating | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-075 | Toxin Suppression | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-MED-076 | Concentrated Venom | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-MED-077 | Broad Antitoxin Treatment | A | 5 | Runtime mapped; selectable when eligible |
+
+## Sensory Simple Pool
+
+19 planned paid choices; 2 foundations.
+
+| Source | Technique | Rank | TP | Implementation state |
+|---|---|---|---:|---|
+| PLN-SEN-001 | Basic Chakra Sense | D | 0 | Foundation implemented; see v110/v112 tests |
+| PLN-SEN-002 | Analyze | D | 0 | Foundation implemented; see v110/v112 tests |
+| PLN-SEN-010 | Chakra Pulse | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-SEN-011 | Target Callout | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-SEN-012 | Threat Read | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-SEN-013 | Chakra Suppression | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-SEN-014 | Signature Focus | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-SEN-015 | Route Callout | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-SEN-020 | Opening Call | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-SEN-021 | Threat Relay | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-SEN-022 | Blindspot Entry | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-SEN-023 | Signature Pursuit | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-SEN-024 | Concealment Veil | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-SEN-030 | Combat Relay | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-SEN-031 | Cast Read | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-SEN-032 | Predicted Counter | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-SEN-033 | Tactical Advance | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-SEN-034 | Hunter's Lock | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-SEN-040 | Battlefield Sense | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-SEN-041 | Coordinated Opening | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-SEN-042 | Wide Signature Sweep | A | 5 | Runtime mapped; selectable when eligible |
+
+## Fuinjutsu Simple Pool
+
+23 planned paid choices; 0 foundations.
+
+| Source | Technique | Rank | TP | Implementation state |
+|---|---|---|---:|---|
+| FUU-001 | Storage Seal | D | 1 | Mission Supplies mapped; verify retained adapters |
+| FUU-002 | Minor Barrier Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-003 | Hindering Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-004 | Disrupting Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-005 | Dulling Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-006 | Fortifying Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-007 | Chakra Drag Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-008 | Repulsion Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-009 | Chakra Reserve Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-010 | Expanded Storage Seal | C | 2 | Mission Supplies mapped; verify retained adapters |
+| FUU-011 | Barrier Seal | C | 2 | Runtime mapped; selectable when eligible |
+| FUU-012 | Binding Seal | C | 2 | Runtime mapped; selectable when eligible |
+| FUU-013 | Chakra Friction Seal | C | 2 | Runtime mapped; selectable when eligible |
+| FUU-014 | Weakening Seal | C | 2 | Runtime mapped; selectable when eligible |
+| FUU-015 | Chakra Suppression Seal | B | 3 | Runtime mapped; selectable when eligible |
+| FUU-016 | Element Dampening Seal | B | 3 | Runtime mapped; selectable when eligible |
+| FUU-017 | Seal Break | B | 3 | Runtime mapped; selectable when eligible |
+| FUU-018 | Grand Storage Seal | A | 5 | Mission Supplies mapped; verify retained adapters |
+| FUU-019 | Barrier Array | A | 5 | Runtime mapped; selectable when eligible |
+| FUU-020 | Lockdown Array | A | 5 | Runtime mapped; selectable when eligible |
+| FUU-021 | Chakra Lock Seal | A | 5 | Runtime mapped; selectable when eligible |
+| FUU-023 | Attraction Seal | D | 1 | Runtime mapped; selectable when eligible |
+| FUU-024 | Anchoring Seal | D | 1 | Runtime mapped; selectable when eligible |
+
+## Ninja Tools Simple Pool
+
+60 planned paid choices; 0 foundations.
+
+| Source | Technique | Rank | TP | Implementation state |
+|---|---|---|---:|---|
+| PLN-TOOL-001 | Weapon Feint | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-002 | Smoke Screen | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-003 | Caltrop Scatter | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-004 | Quick Swap | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-005 | Flash Bomb Burst | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-006 | Layered Trapline | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-007 | Kill Zone | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-010 | Shuriken Volley | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-011 | Shuriken Fan | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-012 | Ricochet Shuriken | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-013 | Crossfire Pattern | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-014 | Shuriken Storm | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-015 | Projectile Multiplication Technique | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-020 | Precision Needle | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-021 | Senbon Barrage | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-022 | Nerve Strike | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-023 | Precision Point Cascade | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-024 | Eight-Point Suppression | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-030 | Kunai Rush | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-031 | Deflecting Kunai | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-032 | Explosive Tag Kunai | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-033 | Wire-Anchored Throw | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-034 | Counter Throw | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-035 | Adaptive Kunai Form | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-040 | Staff Jab | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-041 | Staff Sweep | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-042 | Levering Disarm | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-043 | Vaulting Counter | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-044 | Iron Circle | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-050 | Sword Quickdraw | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-051 | Crosscut | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-052 | Deflecting Guard | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-053 | Quickdraw Counter | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-054 | Guard Break Cleave | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-055 | Iaido Finisher | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-060 | Chain Lash | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-061 | Reaping Cut | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-062 | Ankle Snare | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-063 | Hooking Reap | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-064 | Weapon Catch | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-065 | Drag and Reap | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-066 | Reaping Lock | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-070 | Fan Strike | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-071 | Deflecting Fan | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-072 | Repelling Gust | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-073 | Wind Screen | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-074 | Wind Conduit | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-075 | Cutting Gale Fan | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-076 | Tempest Fan | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-080 | Chakra Edge | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-081 | Extended Edge | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-082 | Twin Chakra Rush | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-083 | Piercing Chakra Slash | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-084 | Resonant Sever | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-090 | Storage Draw | D | 1 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-091 | Scatter Release | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-092 | Weapon Rain | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-093 | Twin Scroll Arsenal | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-008 | Smoke Withdrawal | C | 2 | Runtime mapped; selectable when eligible |
+| PLN-TOOL-045 | Interception Thrust | B | 3 | Runtime mapped; selectable when eligible |
+
+## Discipline Expansion
+
+30 planned paid choices; 0 foundations.
+
+| Source | Technique | Rank | TP | Implementation state |
+|---|---|---|---:|---|
+| PLN-NIN-701 | Focused Chakra Lance | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-NIN-702 | Layered Chakra Guard | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-NIN-703 | Chakra Tether Rescue | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-NIN-710 | Concentrated Chakra Cannon | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-NIN-711 | Chakra Shelter | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-FIR-701 | Searing Bolt | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-FIR-710 | Flamebreak Wave | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-FIR-711 | White Ember Spear | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-WAT-701 | Pressure Jet | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-WAT-702 | Flowing Bulwark | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-WAT-710 | Crashing Current | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-WAT-711 | Deepwater Lance | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-EAR-701 | Stone Hammer | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-EAR-702 | Bastion Shell | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-EAR-710 | Faultline Break | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-EAR-711 | Rampart Enclosure | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-WIN-701 | Crosswind Screen | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-WIN-710 | Vacuum Spear | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-WIN-711 | Gale Front | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-LIT-701 | Thunderbolt Dart | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-LIT-702 | Disrupting Current | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-LIT-710 | Thunderline Lance | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-LIT-711 | Storm Circuit | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TAI-701 | Driving Elbow | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TAI-702 | Breaker Combination | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-TAI-710 | Crushing Advance | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-TAI-711 | Relentless Combination | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-GEN-701 | False Pursuit | B | 3 | Runtime mapped; selectable when eligible |
+| PLN-GEN-710 | Fractured Battlefield | A | 5 | Runtime mapped; selectable when eligible |
+| PLN-GEN-711 | Hollow Victory | A | 5 | Runtime mapped; selectable when eligible |
+
+v136 maps Staff Jab/Staff Sweep (PLN-TOOL-040/041):26 Tools rows,Staff2/5,NOT full completion. Reach and selected front-band hits/Delay10 are tested. Levering Disarm and both Staff reactions remain OPEN;see staff-foundations-v136.md. All earlier integration limitations remain.
+
+v137 maps Levering Disarm,Vaulting Counter,Iron Circle:Staff5/5 and29 Tools rows.13TP/five purchases. Working status duration,training bridge,equipment selection and reaction precedence are explicitly documented;remaining integration work is NOT closed. See staff-control-v137.md.
+
+v138 maps Sword Quickdraw/Crosscut:31 Tools rows;two purchases/3TP. Ready Sword utility and one sequence-level Bleed are tested. Global Bleed calibration,per-instance blade state,Genin utility wiring and remaining Sword rows stay OPEN. See sword-foundations-v138.md.
+
+v139 maps Deflecting Guard/Guard Break Cleave:33 Tools rows,Sword4/6,8TP/four. Quickdraw Counter/Iaido Finisher remain OPEN with movement/commit triggers;working contest/Defense Down and global integration limits documented in sword-defense-v139.md.
+
+v140 maps Quickdraw Counter/Iaido Finisher:Sword6/6,35 Tools rows.9TP/three capstone path;all six16TP intentionally exceeds14TP. Standard movement/Contact triggers and Ready/Bleed behavior tested. Custom movement adapters,mastery,blade instances and global reaction/Bleed reconciliation remain OPEN;see sword-capstones-v140.md.
+
+v141 maps Chain Lash,Reaping Cut,Ankle Snare,Hooking Reap,Weapon Catch:Chain5/7,40 Tools rows,9TP/five. Drag and Reap/Reaping Lock conditional sequences remain OPEN. Shared Bleed/Disarmed/gear/reaction limitations retained;see chain-foundations-v141.md.
+
+v142 maps Drag and Reap/Reaping Lock:Chain7/7,42 Tools rows.10TP/four capstone path;all7 total17TP exceeds14TP. Conditional stages,preactivationSlow snapshot,Delay/Slow/final damage/Bleed tested;working Contact/mastery/shared-status and integration limits retained. See chain-sequences-v142.md.
+
+v143 maps Fan Strike,Repelling Gust,Cutting Gale Fan,Tempest Fan:War Fan4/7,46 Tools rows. Wind chain10TP/three;with physical strike11TP/four.19 tests cover hybrid scaling,source gates,landed push/Delay,defenses,hazards,saved casting and one payment. Deflecting Fan,Wind Screen,Wind Conduit remain OPEN next;see war-fan-v143.md for working geometry/formula and retained integrations. NOT full content completion.
+
+v144 maps Deflecting Fan,Wind Screen and Wind Conduit:War Fan7/7,49 Tools rows.16 tests cover automatic attack reaction,fixed directed band/own-turn lifetime,saved casting,and strongest-only final Wind amplification. Defenses plus Gust8TP/four;all seven17TP does not fit14TP. Working eligibility/geometry/lifecycle/training and retained integrations remain OPEN;see war-fan-defense-v144.md. Next Chakra Blades/Arsenal Scroll,eligible B/A Summoning,remaining canonical rows and ALL retained integrations.
+
+v145 maps Chakra Edge,Extended Edge,Twin Chakra Rush,Piercing Chakra Slash,Resonant Sever:Chakra Blades5/5,54 Tools rows. Full set13TP/five;capstone11TP/four.15 tests cover70/30 hybrid,Reach,relative ordinary mitigation penetration preserving Protect/barriers,two-hit payment,Chakra restrictions and saved cooldowns. Source-classification/formula/mixed-output/mastery integrations remain OPEN;see chakra-blades-v145.md. Next real prepared Arsenal Scroll storage/equip/ammo lifecycle,eligible B/A Summoning,remaining canonical rows and ALL retained work.
+
+v146 maps Storage Draw:55 Tools rows,Arsenal1/4 creator choices. Real paid scroll/prepacked owned weapon,ready-vs-stored exclusivity,equip and saved mission lifecycle implemented;18 focused tests. See storage-draw-v146.md for working one-slot/media/economy and Jōnin/Cat/Herb ownership scope. Refreshed live Tools source adds OPEN Smoke Withdrawal PLN-TOOL-008 and Interception Thrust PLN-TOOL-045;historical Staff5/5 and Fieldcraft7 counts referred only to the older snapshot. Scatter Release,Weapon Rain,Twin Scroll Arsenal remain OPEN next with actual stored ammunition. All prior integrations remain.
+
+v100 completes Nerve Shock and Chain Arc prerequisite entries plus Disrupting Current and Storm Circuit. Core expansion30/30 playable after v107 adds Chakra Thread and Chakra Tether Rescue. This is not full creator completion. Legacy Spark Needle remains its existing runtime version; canonical source numerical reconciliation is still open.
+
+Genjutsu v103 maps GEN-001–006 for creator/combat. Ambiguous auditory targets, infiltration dialogue, full sensor-confidence tiers and generic maintained techniques remain explicit integration work; see genjutsu-chains-v103.md. Runtime mapping does not close these source extensions.
+
+Wind v104 maps NIN-410/411/413/414 for creator/combat. Deflection Current and its alternative Vacuum Pull prerequisite are live in v105. Generic airborne payload/smoke-volume reactions and direction-specific arcs remain open; see wind-defense-v105.md. Optional guard pressure, global collateral/terrain destruction, Shrapnel Cyclone/Firestorm Vortex combos and generalized movement hazards remain OPEN; see wind-content-v104.md.
+
+Fire v106 maps NIN-111/114 through the Ember Shot prerequisite path. Fire Wall, Cinder Mine, alternative prerequisite routes, canonical Ember Shot numerical reconciliation, ignition/collateral, heated-band aftermath and global combos remain OPEN. See fire-area-v106.md.
+
+Medical Toxins weapon delivery is live in v99. v108 adds owned puppet control and Medical contact/needle-module delivery, separate payloads and saved preparer strength. All13 authored Puppetry pool rows are live after v109:2 foundations plus11 paid choices. Array coating exclusion, saved target selection, physical Bind and source-dependent defenses are tested. Final puppet art, broader visual playtesting and ammo unification remain OPEN.
+
+Chakra Thread/Tether v107 maps NIN-018 and PLN-NIN-703. Thread uses explicitly authored light-object interactions only. Generic mission object placement, trap payloads, inventory recovery, ongoing thread links and canonical Puppetry reconciliation remain OPEN; see chakra-thread-v107.md. Three additional baseline failures reproduce on untouched v106 in accuracy-team/contact-cover/disruption suites; retain the four older v89/v10 failures too.
+
+Puppetry v108 adds specialty selection,50-Integrity chassis, owner-only commands,2-Chakra upkeep, paid packed needles/repair kits and persistent repairs. New numeric economy defaults and starting Puppetry70 are working choices. No free ammo/repair or automatic grants to existing saves. v109 implements Binding Frame, Shelter Frame, Spiral Combination, Grand Needle Array and Fortress Frame with all predecessor gates. Bind escape timing/formula and interception edge policies are explicitly working choices. Next: Sensory foundation and D/C detection/information chains, then the remaining source checklist. See puppetry-v109.md and preserved source snapshot.
+
+Sensory v110 maps Basic Chakra Sense, Chakra Pulse, Signature Focus and Signature Pursuit:1 foundation/3 paid choices. Working numerical detection/range bridge is explicit in sensory-v110.md. Analyze source critical bonus and information reconciliation, the remaining tactical relays, suppression/stealth, remaining B/A and mission information remain OPEN. Do not equate the existing Bingo Book Analyze with the full source row.
+
+Sensory v111 adds Target Callout, Threat Read and Threat Relay:7/21 source rows, one foundation/six paid choices. Analyze, Opening Call and Route Callout remain OPEN for the next critical/movement batch; critical engine dependency is documented in sensory-relay-v111.md. Suppression/stealth, B/A and mission information remain OPEN.
+
+Sensory v112 implements Analyze (Bingo Book preserved), Opening Call and Route Callout:10/21 source rows, two foundations/eight paid choices. Critical resolution defaults5% x1.5; noncritical Bleed and item-force exclusions are tested. Suppression/stealth, B/A and mission information remain OPEN. Canonical global defense order/single rounding and older formula reconciliation remain OPEN; see critical-relay-v112.md for working compatibility details. Previous release statements above are historical.
+
+Sensory v113 adds Chakra Suppression, Blindspot Entry and Concealment Veil:13/21 source rows, two foundations/eleven paid choices. Maintained upkeep, Hidden/Ambush, committed movement and independent Veil recipients are implemented. Detection now follows the locked source formula, superseding the v110 provisional bridge. Remaining B/A chains, mission information, full observation/terrain and canonical defense/formula reconciliation remain OPEN. See stealth-v113.md for working policies and18 tests. Historical unfinished-move statements above are superseded only for these three completed rows.
+
+Sensory v114 adds Combat Relay, Cast Read and Predicted Counter:16/21 source rows, two foundations/fourteen paid choices. Continuous strongest bonuses, cast metadata/interrupts and one-use nonrecursive basic counters are tested. Five B/A moves remain: Tactical Advance, Hunter’s Lock, Battlefield Sense, Coordinated Opening and Wide Signature Sweep. Mission information and all retained integrations remain OPEN. See advanced-sensory-v114.md and18 focused tests.
+
+Sensory v115 adds Tactical Advance and Hunter’s Lock:18/21 creator rows, two foundations/sixteen paid choices. Gauge scheduling, strongest Evasion, three-turn tracking Reveal and two landed-attack charges are implemented. The three A-rank rows remain: Battlefield Sense, Coordinated Opening and Wide Signature Sweep. Mission information, derived clone sensing and all retained integrations remain OPEN. See sensory-advance-v115.md and18 focused tests.
+
+Sensory v116 adds Battlefield Sense, Coordinated Opening and Wide Signature Sweep:21/21 creator rows, two foundations/nineteen paid choices. Recurring shared detection, strongest squad bonuses, bounded gauge scheduling and encounter-use persistence are tested. This does NOT close mission information, observation/range/confidence or derived Shadow Clone Relay PLN-SEN-050. Next: Sealing storage/carry reconciliation and D/C chains, then remaining confirmed Tools/B-A Summoning/canonical moves. All retained extensions remain OPEN. See elite-sensory-v116.md and20 focused tests.
+
+Sealing v117 adds Storage Seal, Expanded Storage Seal, Minor Barrier Seal and Barrier Seal:4/23 creator rows. Separate real-stock sealed packing, departure Chakra, cat/herb save/return handling and18/32 non-additive barriers are tested. Other mission adapters, arbitrary gear/weight/ammo storage, cross-mission containers and Grand Storage retrieval remain OPEN. Next: Hindering/Disrupting/Dulling/Fortifying Seal, then remaining control/strain/resource and B/A chains. See sealing-storage-barriers-v117.md and18 tests.
+
+Sealing v118 adds Hindering, Disrupting, Dulling and Fortifying Seal:8/23 creator rows.19 focused tests cover zero-HP delivery, separate strongest timed effects, matching cures, gauge rescheduling, items, physical protection and saved casts. Source accuracy reconciliation, Seal Break, attributed ongoing damage/mixed packets and every prior integration remain OPEN. See sealing-debuffs-v118.md. Next source batch: Chakra Drag, Chakra Friction and Weakening Seal. Historical next-step statements above are superseded only for completed rows.
+
+Sealing v119 adds Chakra Drag Seal, Chakra Friction Seal and Weakening Seal:11/23 rows mapped. Shared cost preview/payment, strongest independent expiry, saved reservations and both prerequisite chains are tested (13 new tests). Rounding/order are working choices. Maintained upkeep/prep strain semantics, attributed ongoing damage, mixed packets, Seal Break and all prior integrations remain OPEN. Next: source-check Repulsion/Attraction/Anchoring/Binding, then Reserve and B/A chains. See sealing-strain-v119.md. Historical next-step statements above are superseded only for completed rows.
+
+Sealing v120 adds Repulsion, Attraction, Anchoring and Binding Seal:15/23 rows mapped,5TP/four purchases.16 tests cover one-band displacement/Delay10, one-use Anchor, voluntary-only Sealing Bind, saved targets, hazards and Wind/summon integration. Eight rows remain: Reserve, Suppression, Dampening, Seal Break, Grand Storage, Barrier Array, Lockdown Array and Chakra Lock. Source removal/accuracy and all retained integrations remain OPEN; see sealing-control-v120.md. Historical next-step statements above are superseded only for completed rows.
+
+Sealing v121 adds Chakra Reserve:16/23 rows mapped.16 tests cover creator/material preparation, Supplies/departure, field/combat release, reduced maximum, reports and next-encounter persistence without duplicate Chakra. Cat/herb adapters are covered; other mission adapters and future Seal Break/Chakra Lock interactions remain OPEN. Material price/action timing are working choices. Next:B-rank Suppression/Dampening/Seal Break, then four A-rank rows. See chakra-reserve-v121.md. Historical next-step ordering above is superseded for Reserve only; no retained integration is dropped.
+
+Sealing v122 adds Chakra Suppression Seal, Element Dampening Seal and Seal Break:19/23 creator rows mapped.20 focused tests cover locked contests, strongest strain, chakra output, dynamic band/element defense, post-barrier HP reduction, effect/layer selection and saved casts. Four A-rank rows remain:Grand Storage, Barrier Array, Lockdown Array and Chakra Lock. Seal Break mission/Reserve/wall/legacy-provenance adapters, prepared Dampening extension, upkeep/prep strain, attributed ongoing damage and all prior integrations remain OPEN. See advanced-sealing-v122.md for locked versus working rules. Historical next-step ordering is superseded only for these three rows; no retained content is dropped.
+
+Sealing v123 adds Barrier Array, Lockdown Array and Chakra Lock Seal:22/23 creator rows mapped.20 tests cover whole-squad independent barriers, locked per-occupant contests, Bind/Slow, exposure gates, Chakra-costing action/cast prevention, Seal Break and saved encounter reservations. Grand Storage remains OPEN:next is its60% capacity plus real quick-retrieval/swap lifecycle, not a capacity-only shortcut. Direct-upgrade presentation, upkeep/prep strain, global defenses and ALL retained integrations remain OPEN. Exposure/occupancy/lifecycle bridges are working policies; see sealing-capstones-v123.md. Current summary supersedes only completed rows from earlier history.
+
+Sealing v124 adds Grand Storage Seal and real sealed retrieval:23/23 creator source rows mapped, NOT all integrations complete.18 tests cover60% highest-only capacity,10 departure Chakra, own-turn quick retrieval, ordinary action retrieval, saved stock/allowance, reports/return and legacy compatibility. New departures split ready/sealed combat inventory; in-flight saves retain old behavior. Barrier upgrade presentation is reconciled. Physical storage media/economy, other mission/gear/ammo adapters, Seal Break integration and ALL prior extensions remain OPEN. Next:confirmed Ninja Tools shared utility/material foundations and chains, then eligible B/A Summoning/canonical rows. See grand-storage-v124.md; older next-step ordering is historical.
+
+Ninja Tools v125 maps Weapon Feint and Flash Bomb Burst (PLN-TOOL-001/005), two purchases/3TP.18 tests cover source damage, attempt-consumed openings, independent exposure/expiry, paid owner-packed Flash stock, sealed retrieval and report/reload persistence. Small-area coverage, exposure coefficients and price are working values; see ninja-tools-v125.md. Smoke Screen, Caltrop Scatter, Quick Swap, Layered Trapline, Kill Zone, projectile/confirmed weapon/scroll chains, eligible B/A Summoning, canonical aliases and ALL retained integrations remain OPEN. No UI redesign or source closure is implied.
+
+Ninja Tools v126 maps Smoke Screen and Caltrop Scatter (PLN-TOOL-002/003):four Tools rows now mapped including v125, NOT all Tools.22 tests cover real owner stock, field side/band/lifetime, direct accuracy/observation, Clearing Gust, voluntary/forced/intermediate movement, saved trigger tokens, independent Slow/wards and travel knockout. Working field/contest/economy policies are in tool-fields-v126.md. Next:Quick Swap plus real ready-carried loadout handling, then Layered Trapline/Kill Zone paid multi-material traps. Projectile/confirmed weapon/scroll chains, eligible B/A Summoning, canonical reconciliation and ALL retained extensions remain OPEN.
+
+Ninja Tools v127 maps Quick Swap (PLN-TOOL-004):five Tools rows mapped, NOT all Tools.12 tests cover two-Priority eligibility, explicit owned reserve readiness in Supplies, action-free switching, active equipment/basic commands, saved own-turn allowance, no ammunition refill and mission report/next-encounter persistence. See quick-swap-v127.md for current Jōnin ownership scope and working gear policies. Next:Layered Trapline/Kill Zone with paid wire/anchors/tags, then remaining projectile/confirmed weapon/scroll chains, eligible B/A Summoning and canonical rows. All retained integrations remain OPEN.
+
+Ninja Tools v128 maps Layered Trapline and Kill Zone (PLN-TOOL-006/007):seven shared Fieldcraft rows mapped, NOT all Tools or creator content. Two purchases/8TP for this prerequisite chain.22 focused tests cover owner-paid multi-material preparation, finite shared triggers, voluntary/forced travel, saved charges, Delay35 cap, Slow/wards, barriers and supply reports. Boundary/zone geometry, economy and current-actor Delay scheduling are explicit working policies in traps-v128.md. Next:projectile/confirmed weapon/Arsenal Scroll chains, eligible B/A Summoning and canonical rows. ALL retained integrations and five-step verification remain open before UI concepts for approval.
+
+Ninja Tools v129 maps Shuriken Volley, Crossfire Pattern and Shuriken Storm (PLN-TOOL-010/013/014):ten Tools rows mapped, NOT all creator content. Three purchases/6TP; Volley→Storm4TP.21 tests cover authored random attempts, independent accuracy, canonical physical scaling, Priority/equipment/ammo gates, Crossfire follow-up, saved cross-band targets and bounded coatings. See shuriken-v129.md for working accuracy/mastery/ammo policies. Canonical Shuriken Fan, Ricochet and Projectile Multiplication remain OPEN next, followed by all remaining confirmed weapon/scroll chains, eligible B/A Summoning, canonical rows and retained integrations.
+
+Ninja Tools v130 maps canonical Shuriken Fan, Ricochet Shuriken and Projectile Multiplication (PLN-TOOL-011/012/015):13 Tools rows, all six Shuriken rows mapped, NOT all content/integrations.18 tests cover legacy/canonical Fan, declared hard-surface paths, hybrid packets, original-only coatings and paid delayed casts/reloads. Multiplication chain9TP; all six Shuriken moves14TP/six choices. See shuriken-completion-v130.md for explicit environment/mastery/ammo/payload limits. Next:Senbon, then Kunai/confirmed contact weapon/Arsenal Scroll chains, eligible B/A Summoning, canonical reconciliation and ALL retained integrations.
+
+Ninja Tools v131 maps Precision Needle and Senbon Barrage (PLN-TOOL-020/021):15 Tools rows,2/5 Senbon rows mapped, NOT full completion. Two purchases/3TP.17 tests cover Senbon scaling, bounded Power16/coatings, Needle Slow, defenses, owner ammunition, cooldowns and reload. Nerve Strike/Precision Point Cascade/Eight-Point Suppression remain OPEN next with selection, training and mastery gates. See senbon-foundations-v131.md for working grouped-volley/scaling/ammo policies. All retained integrations and later UI approval gate remain OPEN.
+
+Ninja Tools v132 maps Nerve Strike, Precision Point Cascade and Eight-Point Suppression (PLN-TOOL-022/023/024):18 Tools rows,all five Senbon rows mapped under explicit working training/mastery prerequisites,NOT all integrations complete.19 focused tests cover selectable disruptions,independent checks,defenses,commitments/reload and one payment. All five cost13TP/five purchases. Precision Needle as creator precision-training prerequisite and learned predecessors as mastery bridges are working policies;Medical/mentor/NPC alternatives remain OPEN. Next:Kunai,remaining confirmed weapons/Arsenal Scroll,eligible B/A Summoning,canonical rows and ALL retained integrations. See senbon-advanced-v132.md.
+
+Ninja Tools v133 maps Kunai Rush,Deflecting Kunai and Wire-Anchored Throw (PLN-TOOL-030/031/033):21 Tools rows,3/6 Kunai source rows mapped,NOT full completion. Three purchases4TP.20 tests cover contact rules,prepared physical deflection,owner-paid wire/Pull/Delay/hazards and saved resources. Contest coefficients,light cutoff and preparation timing are WORKING policies in kunai-foundations-v133.md. Explosive Tag Kunai,Counter Throw and Adaptive Kunai Form remain OPEN next. All other planned content/integrations and UI approval gate remain retained.
+
+Ninja Tools v134 maps Counter Throw/Adaptive Kunai Form (PLN-TOOL-034/035):23 Tools rows,5/6 Kunai mapped,NOT full completion.18 tests cover immediate eligible miss/deflection counters,one-ammo payment,cooldown,saved Adaptive cycle,coatings and no recursion. Reaction chain9TP/three purchases. Overlap/range/mastery policies are WORKING in kunai-counters-v134.md. Explosive Tag Kunai with Item Force blast/friendly-fire/materials remains OPEN next. All retained integrations,including cross-system reaction precedence,and later UI approval gate remain OPEN.
+
+Ninja Tools v135 maps Explosive Tag Kunai (PLN-TOOL-032):24 Tools rows,all six Kunai mapped,NOT all creator content/integrations. All six14TP/six purchases.16 tests cover Item Force24/14,one placement check,atomic personal ammo/tag payment,target cap/bands,shared-zone friendly fire,defenses and saved state. See tag-kunai-v135.md for WORKING blast geometry/formulas/selection/miss rules. Next:confirmed contact weapon/Arsenal Scroll chains,eligible B/A Summoning,canonical rows and ALL retained integrations. UI concepts remain after full content/five-step verification.
+
+v147 maps Scatter Release, Weapon Rain and Twin Scroll Arsenal:58 Tools rows;Arsenal4/4 creator choices. Full chain11TP/four purchases. Actual paid prepacked projectiles,one payment per cast,saved targets across up to2 selected bands,and landed Accuracy Down tested. This is NOT full content completion. See arsenal-attacks-v147.md for working packet price/capacity,physical projectile classification,small-area geometry and mastery policies. Smoke Withdrawal and Interception Thrust remain OPEN next,followed by eligible B/A Summoning,canonical rows and ALL retained integrations. Older next-step text below is historical.
+
+v148 maps Smoke Withdrawal and Interception Thrust (PLN-TOOL-008/045):60 Tools source rows mapped,Shared Fieldcraft8/8 and Staff6/6 in the refreshed snapshot. NOT full creator content or integration completion. Smoke uses paid personal stock/free retreat/user-turn smoke expiry;Interception uses automatic entry/Contact reactions and displacement cancellation. Working defensive training and reaction-order/adapters documented in tools-additions-v148.md. Next:live-source eligible B/A Summoning kits,then remaining canonical rows and ALL retained integrations. Older OPEN mentions of these two rows are historical,not current.
+
+v149 maps Numako SUM-003:creator Frog3/4,overall11/20 creator-eligible named summon kits. Water Spray,Tongue Bump,and Oil Slick movement/Fire interaction implemented. Buntao remains OPEN next;Numako terrain persistence after dismissal/KO and authored minor-terrain routes remain explicit integrations,not dropped. See numako-v149.md and live frog-source-v149.json. All earlier extensions remain retained;this is NOT full creator completion.
+
+v150 maps Buntao SUM-004:Great Leap Transport,Landing Crash,Heavy Body Slam and ordinary Great Frog Leap recovery. Frog4/4 and12/20 creator-eligible named kits playable;minor-terrain route adapters and retained integrations remain OPEN.18 focused tests;1047 selected/1044 pass/3 unchanged failures. See buntao-v150.md and buntao-source-v150.json. Next:eligible Snake/Slug/Monkey/Dog B/A kits,remaining canonical rows and ALL retained integrations before creator verification/UI approval. Prior next-step text is historical;NOT full creator completion.
+
+v151 maps Moro SUM-009:Cobra Fang,Pursuit Strike and optional Shed Skin/retreat. Snake3/4,overall13/20 eligible named kits playable.21 focused pass;1068 selected/1065 pass/3 unchanged failures. Renga remains OPEN next,then Slug/Monkey/Dog B/A,canonical rows and ALL retained integrations. Working reaction toggles,resistance conversions,target choice,venom delivery and minor-terrain adapters explicitly documented in moro-v151.md;NOT full creator completion. Prior next-step entries are historical.
+
+v152 maps Renga SUM-010:Predator Snare,Crushing Coil,Tail Hammer,Ironcoil Mass. Snake4/4,Frog4/4,overall14/20 eligible named summon kits.21 focused pass;1089 selected/1086 pass/3 unchanged failures. Ground Serpent terrain routes,shared resistance conversion/custom movement and all retained integrations remain OPEN in renga-v152.md. Next:Slug/Monkey/Dog B/A kits,canonical rows and ALL retained integrations before full creator verification/UI approval. NOT full creator completion;prior next-step entries are historical.
+
+v153 maps Nuri SUM-014:Colony Renewal,Colony Guard,Remote Purge,Mucus Pellet,attached Colony Division markers and Adhesive25 resistance. Slug3/4,overall15/20 eligible named kits.18 focused pass;1107 selected/1104 pass/3 unchanged baseline failures. Clinging Crawl terrain routes,shared resistance conversion and ALL retained integrations remain OPEN;see nuri-v153.md. Next Kanna SUM-015,Monkey/Dog B/A,canonical rows and retained integrations before full creator verification/UI approval. NOT full content completion.
+
+v154 stages Kanna Sanctuary Renewal and Purifying Network with11 focused tests;1118 selected/1115 pass/3 unchanged baseline failures. SUM-015 stays creator-locked:shared Sanctuary Ward,Emergency Cocoon and remaining kit are OPEN,not dropped. Playable count stays15/20,Slug3/4. See kanna-support-v154.md and full locked source snapshot. Next complete Kanna,then Monkey/Dog B/A,canonical rows and ALL retained integrations.
+
+v155 unlocks Kanna SUM-015 full five-command kit:shared Sanctuary Ward,Emergency Cocoon,Renewal,Network,Pellet and Adhesive30. Slug4/4,overall16/20 eligible named kits.15 new focused tests pass;1133 selected/1130 pass/3 unchanged baseline failures. Critical deterioration/0HP targeting,nominal-turn bridge,Ward Dispel/environment adapters,terrain and ALL retained integrations remain OPEN;see kanna-v155.md. Next Monkey/Dog B/A,canonical rows and full integration reconciliation before creator/UI gate.
+
+## Canonical creator matrix — additional source IDs
+
+These rows supplement the specialty pools. Different IDs may describe an older version of a specialty-pool move; reconcile aliases and exact effects before counting distinct purchases. Do not sum all tables blindly.
+
+| Source | Technique | Rank | Access | State |
+|---|---|---|---|---|
+| NIN-001 | Transformation Technique | E | Free | Map implementation / complete prerequisite line |
+| NIN-002 | Clone Technique | E | Free | Map implementation / complete prerequisite line |
+| NIN-003 | Substitution Technique | E | Free | Map implementation / complete prerequisite line |
+| TAI-001 | Straight Strike | E | Free | Map implementation / complete prerequisite line |
+| BUK-001 | Kunai Throw | E | Free | Map implementation / complete prerequisite line |
+| GEN-016 | Genjutsu Release | E | Free | Map implementation / complete prerequisite line |
+| NIN-004 | Body Flicker Technique | D | Yes | Map implementation / complete prerequisite line |
+| NIN-010 | Chakra Suppression | D | Yes | Name match — reconcile source behavior |
+| NIN-011 | Chakra Pulse | D | Yes | Name match — reconcile source behavior |
+| NIN-012 | Chakra Guard | C | Yes | Source mapped — verify requirements |
+| NIN-013 | Body Flicker: Feint Step | C | Conditional | Map implementation / complete prerequisite line |
+| NIN-014 | Body Flicker: Rescue Dash | C | Conditional | Map implementation / complete prerequisite line |
+| NIN-017 | Chakra Burst | C | Yes | Name match — reconcile source behavior |
+| NIN-018 | Chakra Thread | D | Yes | Source mapped — verify requirements |
+| NIN-019 | Concealment Veil | C | Conditional | Name match — reconcile source behavior |
+| NIN-102 | Fire Release: Phoenix Ember Volley | C | Yes | Map implementation / complete prerequisite line |
+| NIN-110 | Fire Release: Ember Shot | D | Yes | Map implementation / complete prerequisite line |
+| NIN-111 | Fire Release: Flame Arc | C | Yes | Source mapped — verify requirements |
+| NIN-112 | Fire Release: Fire Wall | C | Yes | Map implementation / complete prerequisite line |
+| NIN-113 | Fire Release: Cinder Mine | B | Conditional | Map implementation / complete prerequisite line |
+| NIN-114 | Fire Release: Furnace Wave | B | Yes | Source mapped — verify requirements |
+| NIN-202 | Water Release: Flowing Guard | C | Yes | Map implementation / complete prerequisite line |
+| NIN-210 | Water Release: Water Bullet | D | Yes | Map implementation / complete prerequisite line |
+| NIN-211 | Water Release: Water Whip | C | Yes | Map implementation / complete prerequisite line |
+| NIN-212 | Water Release: Water Wall | C | Yes | Source mapped — verify requirements |
+| NIN-213 | Water Release: Slick Ground | C | Yes | Map implementation / complete prerequisite line |
+| NIN-214 | Water Release: Water Prison | B | Conditional | Map implementation / complete prerequisite line |
+| NIN-301 | Earth Release: Stone Rampart | C | Yes | Map implementation / complete prerequisite line |
+| NIN-302 | Earth Release: Ground Snare | C | Yes | Map implementation / complete prerequisite line |
+| NIN-310 | Earth Release: Stone Shot | D | Yes | Map implementation / complete prerequisite line |
+| NIN-311 | Earth Release: Earth Wall | C | Yes | Source mapped — verify requirements |
+| NIN-312 | Earth Release: Mud Bind | C | Yes | Map implementation / complete prerequisite line |
+| NIN-313 | Earth Release: Stone Armor | C | Yes | Map implementation / complete prerequisite line |
+| NIN-314 | Earth Release: Ground Shift | B | Conditional | Map implementation / complete prerequisite line |
+| NIN-410 | Wind Release: Wind Blade | D | Yes | Source mapped — verify requirements |
+| NIN-411 | Wind Release: Gust Step | C | Yes | Source mapped — verify requirements |
+| NIN-412 | Wind Release: Deflection Current | C | Yes | Source mapped — verify requirements |
+| NIN-413 | Wind Release: Cutting Gale | B | Yes | Source mapped — verify requirements |
+| NIN-414 | Wind Release: Vacuum Pull | B | Yes | Source mapped — verify requirements |
+| NIN-510 | Lightning Release: Spark Needle | D | Yes | Map implementation / complete prerequisite line |
+| NIN-511 | Lightning Release: Lightning Step | C | Yes | Map implementation / complete prerequisite line |
+| NIN-512 | Lightning Release: Static Field | C | Yes | Map implementation / complete prerequisite line |
+| NIN-513 | Lightning Release: Nerve Shock | C | Yes | Source mapped — verify requirements |
+| NIN-514 | Lightning Release: Chain Arc | B | Yes | Source mapped — verify requirements |
+| TAI-002 | Low Sweep | D | Yes | Map implementation / complete prerequisite line |
+| TAI-004 | Guard Breaker | C | Yes | Map implementation / complete prerequisite line |
+| TAI-005 | Counterstep | C | Yes | Map implementation / complete prerequisite line |
+| TAI-007 | Whirlwind Kick | C | Yes | Map implementation / complete prerequisite line |
+| TAI-008 | Chakra-Driven Palm | B | Yes | Map implementation / complete prerequisite line |
+| TAI-010 | Hook Strike | D | Yes | Map implementation / complete prerequisite line |
+| TAI-011 | Rising Knee | D | Yes | Map implementation / complete prerequisite line |
+| TAI-012 | Spinning Heel | C | Yes | Map implementation / complete prerequisite line |
+| TAI-013 | Shoulder Throw | D | Yes | Map implementation / complete prerequisite line |
+| TAI-014 | Leg Reap | D | Yes | Map implementation / complete prerequisite line |
+| TAI-015 | Clinch Break | C | Yes | Map implementation / complete prerequisite line |
+| TAI-016 | Guard Counter | C | Yes | Map implementation / complete prerequisite line |
+| TAI-017 | Rush Combo | C | Yes | Map implementation / complete prerequisite line |
+| TAI-018 | Burst Step | D | Yes | Map implementation / complete prerequisite line |
+| GEN-001 | False Opening | D | Yes | Source mapped — verify requirements |
+| GEN-002 | Echoing Footsteps | D | Yes | Source mapped — verify requirements |
+| GEN-003 | Blurred Distance | C | Yes | Source mapped — verify requirements |
+| GEN-004 | Binding Image | C | Yes | Source mapped — verify requirements |
+| GEN-005 | Dread Reflection | B | Yes | Source mapped — verify requirements |
+| GEN-006 | Sensory Static | C | Yes | Source mapped — verify requirements |
+| GEN-007 | Shattered Focus | B | Yes | Map implementation / complete prerequisite line |
+| GEN-010 | False Footing | D | Yes | Map implementation / complete prerequisite line |
+| GEN-011 | Phantom Double | D | Yes | Map implementation / complete prerequisite line |
+| GEN-012 | Distant Voice | D | Yes | Map implementation / complete prerequisite line |
+| GEN-013 | Looping Corridor | C | Yes | Map implementation / complete prerequisite line |
+| GEN-014 | Fear Echo | C | Yes | Map implementation / complete prerequisite line |
+| GEN-017 | Ally Release | D | Yes | Map implementation / complete prerequisite line |
+| BUK-002 | Shuriken Volley | D | Yes | Name match — reconcile source behavior |
+| BUK-003 | Wire Snare | D | Yes | Map implementation / complete prerequisite line |
+| BUK-004 | Explosive Tag Kunai | C | Yes | Name match — reconcile source behavior |
+| BUK-005 | Senbon Barrage | C | Yes | Name match — reconcile source behavior |
+| BUK-101 | Sword Quickdraw | D | Yes | Name match — reconcile source behavior |
+| BUK-102 | Crosscut | C | Conditional | Name match — reconcile source behavior |
+| BUK-103 | Deflecting Guard | C | Conditional | Name match — reconcile source behavior |
+| BUK-010 | Kunai Fan | D | Yes | Map implementation / complete prerequisite line |
+| BUK-011 | Ricochet Throw | C | Yes | Map implementation / complete prerequisite line |
+| BUK-013 | Explosive Tag Volley | C | Yes | Map implementation / complete prerequisite line |
+| BUK-014 | Senbon Nerve Strike | C | Conditional | Map implementation / complete prerequisite line |
+| BUK-110 | Quickdraw Counter | B | Conditional | Name match — reconcile source behavior |
+| BUK-112 | Guard Break Cleave | B | Conditional | Name match — reconcile source behavior |
+| BUK-210 | Staff Sweep | C | Conditional | Name match — reconcile source behavior |
+| MED-001 | Field Stabilization | D | Yes | Map implementation / complete prerequisite line |
+| MED-002 | Mystical Palm Technique | C | Yes | Map implementation / complete prerequisite line |
+| MED-003 | Chakra Scalpel | B | Conditional | Name match — reconcile source behavior |
+| MED-010 | Chakra Diagnostic | D | Yes | Map implementation / complete prerequisite line |
+| MED-011 | Wound Closure | D | Yes | Map implementation / complete prerequisite line |
+| MED-012 | Hemorrhage Control | C | Conditional | Map implementation / complete prerequisite line |
+| MED-014 | Pain Suppression | C | Yes | Name match — reconcile source behavior |
+| SUM-001 | Summoning: Mito | D | Yes | Map implementation / complete prerequisite line |
+| TAI-020 | Retreating Kick | D | Yes | Map implementation / complete prerequisite line |
+| TAI-021 | Driving Shoulder | C | Yes | Map implementation / complete prerequisite line |
+| NIN-215 | Water Release: Surging Current | C | Yes | Map implementation / complete prerequisite line |
+| NIN-315 | Earth Release: Anchored Ground | C | Yes | Map implementation / complete prerequisite line |
+| SUM-002 | Summoning: Gamae | C | Yes | Map implementation / complete prerequisite line |
+| SUM-003 | Summoning: Numako | B | Yes | Map implementation / complete prerequisite line |
+| SUM-004 | Summoning: Buntao | A | Yes | Map implementation / complete prerequisite line |
+| SUM-007 | Summoning: Nagi | D | Yes | Map implementation / complete prerequisite line |
+| SUM-008 | Summoning: Seki | C | Yes | Map implementation / complete prerequisite line |
+| SUM-009 | Summoning: Moro | B | Yes | Map implementation / complete prerequisite line |
+| SUM-010 | Summoning: Renga | A | Yes | Map implementation / complete prerequisite line |
+| SUM-012 | Summoning: Mitsu | D | Yes | Map implementation / complete prerequisite line |
+| SUM-013 | Summoning: Yura | C | Yes | Map implementation / complete prerequisite line |
+| SUM-014 | Summoning: Nuri | B | Yes | Map implementation / complete prerequisite line |
+| SUM-015 | Summoning: Kanna | A | Yes | Map implementation / complete prerequisite line |
+| SUM-017 | Summoning: Kobu | D | Yes | Map implementation / complete prerequisite line |
+| SUM-018 | Summoning: Roku | C | Yes | Map implementation / complete prerequisite line |
+| SUM-019 | Summoning: Gaku | B | Yes | Map implementation / complete prerequisite line |
+| SUM-020 | Summoning: Tetsu | A | Yes | Map implementation / complete prerequisite line |
+| SUM-022 | Summoning: Maro | D | Yes | Map implementation / complete prerequisite line |
+| SUM-023 | Summoning: Rinbo | C | Yes | Map implementation / complete prerequisite line |
+| SUM-024 | Summoning: Kageo | B | Yes | Map implementation / complete prerequisite line |
+| SUM-025 | Summoning: Gento | A | Yes | Map implementation / complete prerequisite line |
+
+## Summoning
+
+| Call | Rank | Contract | State |
+|---|---|---|---|
+| Summon: Mito | D | Frog | Playable call/kit |
+| Summon: Gamae | C | Frog | Playable call/kit |
+| Summon: Numako | B | Frog | Playable call/kit |
+| Summon: Buntao | A | Frog | Playable call/kit |
+| Summon: Uru | A | Frog | Later / restricted summon. |
+| Summon: Daigoro | S | Frog | Later / restricted summon. |
+| Summon: Nagi | D | Snake | Playable call/kit |
+| Summon: Seki | C | Snake | Playable call/kit |
+| Summon: Moro | B | Snake | Playable call/kit |
+| Summon: Renga | A | Snake | Playable call/kit |
+| Summon: Sairen | A | Snake | Later / restricted summon. |
+| Summon: Mitsu | D | Slug | Playable call/kit |
+| Summon: Yura | C | Slug | Playable call/kit |
+| Summon: Nuri | B | Slug | Playable call/kit |
+| Summon: Kanna | A | Slug | Playable call/kit |
+| Summon: Miyo | A | Slug | Later / restricted summon. |
+| Summon: Kobu | D | Monkey | Playable call/kit |
+| Summon: Roku | C | Monkey | Playable call/kit |
+| Summon: Gaku | B | Monkey | Creature kit pending implementation. |
+| Summon: Tetsu | A | Monkey | Creature kit pending implementation. |
+| Summon: Hakuzen | A | Monkey | Later / restricted summon. |
+| Summon: Maro | D | Dog | Playable call/kit |
+| Summon: Rinbo | C | Dog | Playable call/kit |
+| Summon: Kageo | B | Dog | Creature kit pending implementation. |
+| Summon: Gento | A | Dog | Creature kit pending implementation. |
+| Summon: Sengo | A | Dog | Later / restricted summon. |
+
+## Completion gate before UI redesign
+
+- Every creator-eligible source row has an explicit implementation or a user-approved scope decision. Name matches do not prove complete gameplay.
+- Complete prerequisite chains fit legal builds within14 TP/seven paid choices; rank, affinity, specialty, equipment and material gates work.
+- Each choice displays numeric signs/casting time, chakra, damage/healing, effects, duration and cooldown.
+- Supplies, persistent summons/puppets, save/reload, interrupted casts and source-dependent effects work in combat.
+- Verify the full five-step flow on desktop and mobile without overwriting an existing campaign.
+- Present multiple UI concept art examples for user approval before implementing the redesign. Then improve hierarchy, navigation, comparison, scrolling, touch targets and final review.
+
+Known separate blockers: four baseline failures in older v89/v10 test suites (reproduced on v102); adult Genin intro age bug; older combat formulas outside the reconciled Medical paths; unrelated GitHub Actions startup failures. None are claimed fixed here.

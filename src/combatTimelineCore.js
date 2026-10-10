@@ -1,3 +1,4 @@
+import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
 import {supportPlan as summonSupportPlan} from './summonSupport.js';
 import {snarePlan} from './renga.js';
 import {frogPlan} from './frogTransport.js';
@@ -475,7 +476,7 @@ function executePendingCast(inputState, actorId) {
   const executionTargetId=survivingBandIds?survivingBandIds[0]:cast.targetId;
   const target = cast.targetType === 'self'
     ? actor
-    : state.combatants.find(candidate => candidate.id === executionTargetId && (candidate.hp > 0 || ['emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(cast.actionId)));
+    : state.combatants.find(candidate => candidate.id === executionTargetId && (candidate.hp > 0 || ['kanna-network','kanna-cocoon','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(cast.actionId)));
 
   if (cast.targetType !== 'self' && !target) {
     const partialRefund = Math.round((cast.reservedChakra || 0) * 0.25);
@@ -565,7 +566,7 @@ function finishTimelineStep(beforeState, afterState) {
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
   if(actor){const current=state.combatants.find(a=>a.id===actor.id);const ended=endConditionTurn(actor,current,state);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
-  return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(state)));
+  return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(expireCocoons(state))));
 }
 
 function skipCastingTurn(state, actor) {
@@ -706,6 +707,7 @@ export function playerAct(inputState, actionId, targetId) {
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
+  if(selected.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(selected.colonySupport&&!selected.bandTargets&&!summonSupportPlan(actor,state.combatants.find(a=>a.id===targetId),selected,state))return inputState;
   if(selected.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(a=>a.id===targetId),selected))return inputState;
   if(selected.effect==='chakra-tether'&&!tetherPlan(state,actor,state.combatants.find(a=>a.id===targetId),selected,state)||selected.effect==='chakra-thread'&&!threadPlan(state,actor,selected))return inputState;
@@ -740,7 +742,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='toxin-coat')actualAction={...actualAction,committedCarrier:chosenToxinCarrier(state.combatants.find(a=>a.id===targetId)||rolledActor)};
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<toxinMaterialCost(actualAction))return inputState;
   if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection','fan-screen'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction,state))return inputState;
-  if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['medical-stabilize','medical-extraction','chakra-tether'].includes(actualAction.effect))))return inputState;
+  if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['summon-purify','sanctuary-cocoon','medical-stabilize','medical-extraction','chakra-tether'].includes(actualAction.effect))))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
 
@@ -759,7 +761,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='gust-step'){actualAction={...actualAction,committedGustBand:gustStepBand(rolledActor)};if(!gustStepPlan(state,rolledActor,actualAction))return inputState;}
   if(actualAction.effect==='chakra-tether'){const plan=tetherPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction,state);if(!plan)return inputState;actualAction={...actualAction,committedTether:plan};}
   if(actualAction.effect==='chakra-thread'){const plan=threadPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedThread:{objectId:plan.objectId,interactionId:plan.interactionId}};}
-  if(actualAction.effect==='band-wall')actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
+  if(['band-wall','sanctuary-ward'].includes(actualAction.effect))actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
   if(lockedTechnique(rolledActor,actualAction))return inputState;
   if(actualAction.effect==='sealing-lock'&&!chakraLockTarget(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='sealing-lockdown'){actualAction={...actualAction,committedLockdownBand:lockdownBand(rolledActor)};if(!lockdownTargets(state,rolledActor,actualAction).length)return inputState;}

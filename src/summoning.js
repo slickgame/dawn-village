@@ -12,7 +12,8 @@ export function summonActorFromState(...args) {
 export function callSummonIntoBattle(...args) {
   const out = core.callSummonIntoBattle(...args);
   if (!out.ok) return out;
-  const state = upgradeCState(out.actor.summonId==='SUM-014'?clearColonyMarkers(out.state,out.actor.id):out.state);
+  const state = upgradeCState(['SUM-014','SUM-015'].includes(out.actor.summonId)?clearColonyMarkers(out.state,out.actor.id):out.state);
+  if(out.actor.summonId==='SUM-015')state.combatants.find(a=>a.id===out.actor.id).sanctuaryWard=null;
   return { ...out, state, actor: state.combatants.find(a => a.id === out.actor.id) };
 }
 

@@ -1,3 +1,4 @@
+import {sanctuaryOwner} from './sanctuarySlug.js';
 import {barrierEnvelope} from './puppetEffects.js';
 import {absorbChakraGuard} from './chakraDefense.js';
 import { conscious } from './summonSupport.js';
@@ -33,14 +34,16 @@ export function routeSummonPacket(combatants,attacker,intended,action,logs=[]){
  spendReaction(guard,'roku-guardstaff-intercept',3);logs.push(`${guard.name} uses Guardstaff Intercept to protect ${intended.name}.`);
  return {target:guard,markedGuard:false};
 }
-export function absorbSummonBarrier(target,damage,logs=[]){
+export function absorbSummonBarrier(target,damage,logs=[],state=null,action={}){
  damage=absorbChakraGuard(target,damage,logs);
- const b=target.conditions?.barrier;
- if(!hasCondition(target,'barrier')||!Number(b.integrity)||damage<=0)return damage;
- const absorbed=Math.min(damage,b.integrity);
- target.conditions={...target.conditions,barrier:b.layers?barrierEnvelope(b,b.layers.map(l=>({...l,integrity:Math.max(0,l.integrity-absorbed)}))):{...b,integrity:b.integrity-absorbed}};
- if(!target.conditions.barrier||target.conditions.barrier.integrity<=0)delete target.conditions.barrier;
- logs.push(`${target.name}'s Barrier absorbs ${absorbed} damage.`);
+ if(action.bypassBarrier||action.tags?.includes('Bypass Barrier'))return damage;
+ const owner=sanctuaryOwner(state,target,action),ward=owner?.sanctuaryWard,b=target.conditions?.barrier;
+ const personal=hasCondition(target,'barrier')?Number(b.integrity||0):0,integrity=Math.max(personal,Number(ward?.integrity||0));
+ if(integrity<=0||damage<=0)return damage;
+ const absorbed=Math.min(damage,integrity);
+ if(ward)owner.sanctuaryWard={...ward,integrity:Math.max(0,ward.integrity-absorbed)};
+ if(personal>0){target.conditions={...target.conditions,barrier:b.layers?barrierEnvelope(b,b.layers.map(l=>({...l,integrity:Math.max(0,l.integrity-absorbed)}))):{...b,integrity:b.integrity-absorbed}};if(!target.conditions.barrier||target.conditions.barrier.integrity<=0)delete target.conditions.barrier;}
+ logs.push(`${target.name}'s ${ward?'shared/personal ':''}Barrier absorbs ${absorbed} damage.`);
  return damage-absorbed;
 }
 export function riposteAction(state,roku,attacker,trigger){

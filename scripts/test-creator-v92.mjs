@@ -20,7 +20,7 @@ test('all available named calls finalize, hydrate and initialize mission records
   const mission=createSummonMissionState(knownSummonIds(run));assert.equal(mission.activeSummonId,null);assert.ok(mission.records[call.summonId]);
  }
  assert.equal(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['D','C'].includes(t.rank)).length,10);
- assert.deepEqual(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['B','A'].includes(t.rank)).map(t=>t.summonId),['SUM-003','SUM-004','SUM-009','SUM-010','SUM-014']);
+ assert.deepEqual(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['B','A'].includes(t.rank)).map(t=>t.summonId),['SUM-003','SUM-004','SUM-009','SUM-010','SUM-014','SUM-015']);
 });
 test('contract switches and pending B/A/restricted calls block finalization',()=>{
  const d=draft({specialty:'Summoning',contractSpecies:'Snake',selectedTechniqueIds:['call-SUM-001']});assert.match(creatorErrors(d)[0].message,/Frog/);

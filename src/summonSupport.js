@@ -3,7 +3,7 @@ export const conscious = a => !!a && a.hp > 0 && !a.incapacitated && !['sleep','
 export const purifiable = (a,maxTier=2) => ['burn','poison'].find(id => Number(a?.conditions?.[id]?.remaining||0)>0 && a.conditions[id].source!=='illusion' && Number(a.conditions[id].tier||1)<=maxTier);
 export const isSummonSupport = action => ['summon-regeneration','summon-barrier','summon-purify','loyal-rush'].includes(action?.effect);
 export function supportPlan(actor,target,action,state=null) {
- if(!conscious(actor)||!conscious(target)||actor.side!==target.side||action.colonySupport&&target.kind==='puppet')return null;
+ if(!conscious(actor)||!(action.allowIncapacitatedSupport?target&&target.hp>=0&&!target.dead&&!target.deceased&&target.status!=='dead'&&target.lifeState!=='dead':conscious(target))||actor.side!==target.side||action.colonySupport&&target.kind==='puppet')return null;
  const origin=formationBandOf(actor), destination=formationBandOf(target);
  if(action.effect!=='loyal-rush')return (action.remoteSupport||origin===destination) && (action.effect!=='summon-purify'||purifiable(target,action.purifyMaxTier||2))?{band:origin}:null;
  if(actor.id===target.id)return null;
