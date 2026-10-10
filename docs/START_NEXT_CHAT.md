@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v145
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent05d8862b843be354b6781f089938122c29a161fa. Read latest remote HEAD;preserve full base tree/LFS assets.
+
+Read docs/chakra-blades-v145.md,docs/chakra-blades-source-v145.json,docs/creator-content-checklist-v145.md. Regenerate with scripts/audit-creator-content-v145.mjs.
+
+Chakra Blades5/5,54 Tools source rows mapped;NOT all content/integrations. Full chain13TP/five;capstone11TP/four.70/30 Strength/Control hybrid,Reach,two independent Rush hits,relative10/20/30% ordinary mitigation penetration. Protect/cover/chakra barriers remain intact. All0 signs,one Chakra payment,no ammo/auto grants. Read working mitigation/source classification,formula and mixed-output suppression limitations.
+
+NEXT:live-source Arsenal Scroll chain. Storage Draw must equip an actually prepacked stored weapon;attacks must consume actually stored projectiles. Preserve owned storage/equip/save/mission lifecycle;no free items or general-Sealing substitution. Then eligible B/A Summoning,remaining canonical rows and ALL retained integrations. Nothing dropped. Full content,then five-step desktop/mobile creator verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:15 focused pass;964 selected/961 pass/3 unchanged baseline failures. Four older failures separately tracked. No JSX edits/local full build/fresh live campaign. Check exact-commit Vercel. Prior save-overwrite rejection remains binding. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v144
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR #38 DRAFT and UNMERGED. No merge/force-push. Parent974937355914d9852ca4b92f513d6f55680c0219. Read latest remote HEAD and preserve full base tree/LFS assets.

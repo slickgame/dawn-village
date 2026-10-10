@@ -1,3 +1,4 @@
+import {chakraBladePower} from './chakraBladeCombat.js';
 import {fanReactionReady,fanScreenChoice,placeFanScreen,fanScreenPenalty,windAmplification} from './warFanDefense.js';
 import {fanWindPower} from './warFanCombat.js';
 import {chainStage,chainSlowed} from './chainSequences.js';
@@ -293,7 +294,8 @@ function attackValue(actor, action) {
   const base = action?.basePower || 0;
   let value = 0;
   if(action.effect==='tag-kunai'||action.tagBlastPacket)return blastPower(actor,action);
-  if(action.fanWind)value=fanWindPower(actor,action);
+  if(action.chakraBlade)value=chakraBladePower(actor,action);
+  else if(action.fanWind)value=fanWindPower(actor,action);
   else if(action.canonicalProjectile)value=shurikenPower(actor,action);
   else if(action.canonicalWeapon)value=feintPower(actor);
   else if(action.puppetCommand)value=puppetAttackValue(actor,action);
@@ -320,7 +322,7 @@ function accuracyFor(actor, target, action, state) {
   if (action?.formula === 'weapon') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
-  if(action.canonicalProjectile)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
+  if(action.canonicalProjectile||action.chakraBlade)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
   if(action.effect==='tag-kunai')chance=tagPlacement(actor,target);
   chance+=quickdrawBonus(actor,action);

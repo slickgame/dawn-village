@@ -39,7 +39,9 @@ export function substituteHit(target,action,damage){
 export function guardDamage(target,action,damage){
  const breaksGuard=(action?.id==='guard-break'||action?.bypassOrdinaryGuard)&&(!target.guardSource||target.guardSource==='guard');
  if(!target.guarding||breaksGuard)return damage;
- let reduced=damage*(.5-(target.training?.guardReduction||0));
+ const ordinary=(!target.guardSource||target.guardSource==='guard')&&!target.relationshipCover;
+ const ignore=ordinary?Math.max(0,Math.min(1,Number(action?.ordinaryMitigationIgnore||0))):0;
+ let reduced=ignore?damage*(1-(.5+(target.training?.guardReduction||0))*(1-ignore)):damage*(.5-(target.training?.guardReduction||0));
  if(target.relationshipCover)reduced*=Math.max(.3,Math.min(.5,Number(target.relationshipCover.multiplier||.5)))/.5;
  return reduced;
 }

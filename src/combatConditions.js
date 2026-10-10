@@ -168,7 +168,13 @@ export const conditionPower=(a,id,fallback)=>Math.max(hasCondition(a,id)?Number(
 export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-Math.max(sealingPower(a,'damage-down'),toxinRiderPower(a,'damage-down'),hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-down',.15):0);
 export const projectileCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].projectileOnly&&action?.basePower>0&&action.tags?.includes('Ranged')&&!action.area;
 export const contactCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].contactOnly&&action?.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&!action.tags?.includes('Ranged')&&!action.area&&!action.tags?.includes('AoE');
-export const defenseReduction=(a,action)=>Math.max(['taijutsu','weapon'].includes(action?.formula)?sealingPower(a,'defense-up'):0,hasCondition(a,'defense-up')&&(!a.conditions['defense-up'].projectileOnly&&!a.conditions['defense-up'].contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action))?.15:0);
+export function defenseReduction(a,action){
+ const physical=['taijutsu','weapon'].includes(action?.formula),c=a?.conditions?.['defense-up'];
+ const applies=hasCondition(a,'defense-up')&&(!c.projectileOnly&&!c.contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action));
+ const ordinary=physical&&c?.source==='physical'&&!c.projectileOnly&&!c.contactOnly;
+ const ignore=ordinary?Math.max(0,Math.min(1,Number(action?.ordinaryMitigationIgnore||0))):0;
+ return Math.max(physical?sealingPower(a,'defense-up'):0,applies?.15*(1-ignore):0);
+}
 export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up']?.contactOnly?removeCondition(actor,'defense-up'):actor;
 export function expireOwnTurnStartConditions(actor){
  let next=actor;

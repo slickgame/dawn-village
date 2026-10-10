@@ -439,7 +439,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
     const familiarity = familiarities?.[item.weaponSkill] ?? legacyToolScore ?? 50;
     const legacy = legacyToolScore ?? 50;
     const delta = familiarity - legacy;
-    if(item.canonicalProjectile)return {...item,weaponFamiliarity:familiarity};
+    if(item.canonicalProjectile||item.chakraBlade)return {...item,weaponFamiliarity:familiarity};
 
     // M3 combat still carries one legacy generic tool score. Offset the action-specific
     // base values so the existing formula resolves exactly as if it had used this weapon's
