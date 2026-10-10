@@ -1,5 +1,5 @@
-import {conscious} from './summonSupport.js';
-import {applyCondition} from './combatConditions.js';
+import {conscious,purifiable} from './summonSupport.js';
+import {applyCondition,cureCondition} from './combatConditions.js';
 import {barrierEnvelope} from './puppetEffects.js';
 import {suppressedOutput} from './sealing.js';
 const support={category:'Ninjutsu',type:'Ninjutsu',formula:'support',pose:'cast',targetType:'ally',handSigns:0,tags:['Summon','Support'],remoteSupport:true,colonySupport:true};
@@ -12,6 +12,7 @@ export const NURI_ACTIONS=[
 ];
 export const colonyEligible=(a,t)=>conscious(a)&&conscious(t)&&a.side===t.side&&t.kind!=='puppet';
 export function applyColony(a,t,m){
+ if(m.effect==='summon-purify'){const key=purifiable(t,m.purifyMaxTier||2);if(key)Object.assign(t,cureCondition(t,key));return;}
  if(m.effect==='summon-regeneration'){const out=applyCondition(t,'regeneration','summon',{turns:2,tier:1,heal:Math.round(4*suppressedOutput(a)),colonyOwnerId:a.id});Object.assign(t,out);return;}
  if(m.effect!=='summon-barrier')return;
  const old=t.conditions?.barrier,revision=Number(t.conditionRevision||0)+1;
@@ -22,10 +23,16 @@ export function applyColony(a,t,m){
 }
 export function colonyMarkers(s,t){
  if(!t||t.hp<=0)return [];
- const live=id=>s?.combatants?.some(a=>a.id===id&&a.summonId==='SUM-014'&&a.hp>0&&a.side===t.side);
- const rows=[];const r=t.conditions?.regeneration;if(r?.remaining>0&&live(r.colonyOwnerId))rows.push({id:'renewal',label:'Nuri sluglet · Renewal',remaining:r.remaining});
+ const live=id=>s?.combatants?.some(a=>a.id===id&&['SUM-014','SUM-015'].includes(a.summonId)&&a.hp>0&&a.side===t.side);
+ const rows=[];const r=t.conditions?.regeneration;if(r?.remaining>0&&live(r.colonyOwnerId))rows.push({id:'renewal',label:`${s.combatants.find(a=>a.id===r.colonyOwnerId)?.name||'Slug'} sluglet · Renewal`,remaining:r.remaining});
  const b=t.conditions?.barrier;if(b?.remaining>0&&(b.layers||[b]).some(l=>l.remaining>0&&l.integrity>0&&live(l.colonyOwnerId)))rows.push({id:'guard',label:'Nuri sluglet · Guard',remaining:b.remaining});
  return rows;
 }
 // A new call cannot resurrect markers left by an earlier dismissal. Effects keep their normal timers.
 export function clearColonyMarkers(s,ownerId){return {...s,combatants:s.combatants.map(a=>({...a,conditions:Object.fromEntries(Object.entries(a.conditions||{}).map(([k,c])=>{const strip=l=>{const n={...l};if(n.colonyOwnerId===ownerId)delete n.colonyOwnerId;return n;};return [k,{...strip(c),...(c.layers?{layers:c.layers.map(strip)}:{})}];}))}))};}
+
+// Staged source-complete actions. Do not register SUM-015 until Ward/Cocoon and the full kit pass.
+export const KANNA_SUPPORT_ACTIONS=[
+ {...support,...pair,id:'kanna-renewal',label:'Sanctuary Renewal',effect:'summon-regeneration',cost:8,cooldown:2,maxTargets:3,basePower:0,description:'Choose up to 3 conscious allies across allied bands. Regeneration I for 2 target turns; base Heal 4 at each turn end, no immediate healing. Costs 8 own Chakra, CD2.'},
+ {...support,...pair,id:'kanna-network',label:'Purifying Network',effect:'summon-purify',cost:7,cooldown:3,purifyMaxTier:3,maxTargets:2,basePower:0,description:'Choose up to 2 eligible allies across allied bands. Remove one ordinary Burn or Poison up to Tier III from each. Costs 7 own Chakra once, CD3. No unrelated cleanse.'}
+];

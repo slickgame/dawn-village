@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v154
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent1195f0417e59d77700a61dad376ad2464317d007. Read latest remote head,preserve full remote tree/LFS.
+
+Read docs/kanna-support-v154.md,docs/kanna-source-v154.json,docs/creator-content-checklist-v154.md. Regenerate with scripts/audit-creator-content-v154.mjs.
+
+Kanna's Sanctuary Renewal and Purifying Network are staged and combat-tested,NOT registered as a playable kit. Renewal:8Chakra/CD2,up to3 conscious allies across bands,RegenI2/no immediate heal. Network:7Chakra/CD3,up to2 allies,one Burn/Poison throughIII each. SUM-015 creator call stays LOCKED until Sanctuary Ward,Emergency Cocoon and remaining kit are complete. Count remains15/20 eligible named kits,Slug3/4. No automatic grants. Purge consciousness wording requires reconciliation before full unlock.
+
+NEXT:complete Kanna Ward(shared36 in one band,2 Kanna turns),Cocoon(0HP living target,Stabilize3+Barrier18,no revive,once per target per encounter surviving dismissal),Pellet/passives/full call and tests. Do not substitute elemental walls or silently change critical-turn semantics. Then Monkey/Dog B/A,canonical rows and ALL retained integrations. Fire Wall,Cinder Mine,alternate prerequisites,environment/combos,minor-terrain routes and all earlier scope remain OPEN. Full content,then five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:11 focused Kanna support tests pass;18 Nuri tests pass;1118 selected/1115 pass/3 unchanged failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Four older v89/v10 failures and unrelated Actions startup failures remain. v153 exact-commit Vercel success confirmed;check current commit deployment separately. Local JSX/full build unavailable. No fresh live campaign;earlier automatic save-overwrite rejection remains binding.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+ (intro-age bug tracked),approved art/LFS. Six disputed weapon families remain UNCONFIRMED.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v153
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent745babd3d511d83fc03fcff67ee966f2533fb1d5. Read latest remote HEAD and preserve full tree/LFS.

@@ -1,0 +1,132 @@
+{
+  "range": "'Summoning Rebuild'!A279:F297",
+  "majorDimension": "ROWS",
+  "values": [
+    [
+      "Next Slug",
+      "Kanna — Sanctuary Slug",
+      "A-rank creator emergency-support summon approved and promoted.",
+      "LOCKED",
+      "Kanna is locked as SUM-015; progression continues to Miyo."
+    ],
+    [
+      "KANNA — SANCTUARY SLUG — LOCKED"
+    ],
+    [
+      "Field",
+      "Working Value",
+      "Purpose",
+      "Status",
+      "Notes"
+    ],
+    [
+      "Technique",
+      "Summoning: Kanna",
+      "Calls the A-rank Sanctuary Slug, the first major emergency-support summon in the Slug contract.",
+      "LOCKED",
+      "Slug contract only; separate named summon rather than a Nuri upgrade."
+    ],
+    [
+      "Rank / creator cost",
+      "A-rank / 5 TP",
+      "Makes Kanna the top creator-accessible Slug investment while preserving stronger progression-only elder support for later if needed.",
+      "LOCKED"
+    ],
+    [
+      "Call cost / cast",
+      "24 Chakra / 7 hand signs / Standard Wind-Up",
+      "High call cost balances broad protection and remote stabilization.",
+      "LOCKED"
+    ],
+    [
+      "Size / tempo",
+      "Large / ×0.55 summon tempo",
+      "Kanna acts less often, but her effects cover more allies and persist between turns.",
+      "LOCKED",
+      "Final gauge = normal calculation from Kanna's low Agility ×0.55."
+    ],
+    [
+      "HP",
+      "150",
+      "Durable support anchor appropriate to an A-rank Large summon.",
+      "LOCKED",
+      "Still less efficient as a frontline damage sponge than dedicated physical summons."
+    ],
+    [
+      "Chakra",
+      "64",
+      "Large support reserve for repeated emergency, barrier, and distributed sustain actions.",
+      "LOCKED"
+    ],
+    [
+      "Combat identity",
+      "Emergency stabilization + sanctuary protection + distributed sustain",
+      "Kanna prevents squad collapse during dangerous fights without functioning as an instant full-party restore.",
+      "LOCKED",
+      "Very high Control/Chakra/Resolve, low offense and Agility; exact raw attributes later."
+    ],
+    [
+      "Sanctuary Renewal",
+      "8 Chakra; choose up to 3 conscious allies in any allied formation bands; apply Regeneration Tier I for 2 target turns to each; cooldown 2 Kanna turns.",
+      "Expands distributed sustain from two allies to most of the squad while remaining healing-over-time rather than burst recovery.",
+      "LOCKED",
+      "Each target gets ordinary HOT-REGEN Tier I. No immediate heal occurs when applied."
+    ],
+    [
+      "Sanctuary Ward",
+      "9 Chakra; select one allied formation band; create one shared 36-integrity Barrier protecting occupants of that band until broken or 2 Kanna turns; cooldown 3 Kanna turns.",
+      "Provides broad protective shelter without directly restoring HP.",
+      "LOCKED",
+      "One shared Barrier36 pool for the band, not 36 per ally. Allies entering gain remaining protection; allies leaving lose it. Ordinary barrier stacking/bypass rules apply."
+    ],
+    [
+      "Emergency Cocoon",
+      "8 Chakra; target one 0-HP ally in any allied formation band; apply Stabilize for 3 target turns and create Barrier18 on that target; cooldown 3 Kanna turns; once per target per encounter.",
+      "Creates a real emergency rescue window without healing or reviving the critical ally.",
+      "LOCKED",
+      "Target remains at 0 HP and Incapacitated. Stabilize pauses critical deterioration only; Barrier18 protects against eligible incoming damage. Cannot be used on a dead target. Does not reset its once-per-target limit through dismissal/re-summoning."
+    ],
+    [
+      "Purifying Network",
+      "7 Chakra; choose up to 2 allies in any allied formation bands; remove one eligible Burn or Poison effect up to Tier III from each; cooldown 3 Kanna turns.",
+      "Gives A-rank Slug support stronger anti-attrition coverage without becoming a universal cleanse.",
+      "LOCKED",
+      "Each target removes at most one Burn or Poison. Does not remove Bind, Paralysis, Sleep, Freeze, Chakra Seal, injury states, or unrelated debuffs."
+    ],
+    [
+      "Mucus Pellet",
+      "0 Chakra; Ranged single enemy; Power 5 / Accuracy 82.",
+      "Negligible fallback offense.",
+      "LOCKED",
+      "No status rider."
+    ],
+    [
+      "Innate — Sanctuary Colony",
+      "Detached support sluglets are visual/state carriers only. They do not create units, turns, HP bars, summon slots, or independent targeting, including during Emergency Cocoon.",
+      "Preserves distributed Slug fantasy without changing summon action economy.",
+      "LOCKED",
+      "Attached effects end normally through duration, Dispel, source exit where applicable, or their authored conditions."
+    ],
+    [
+      "Innate — Adhesive Body",
+      "Kanna gains +30 resistance points against ordinary hostile Push/Pull/forced formation shifts.",
+      "Makes the Large emergency-support anchor difficult to dislodge.",
+      "LOCKED",
+      "Not full Anchored immunity; voluntary Formation Shift remains legal."
+    ],
+    [
+      "Innate — Clinging Crawl",
+      "Ignores ordinary minor penalties from slick surfaces, mud, low obstacles, and climbable walls/vertical surfaces where a Large slug can physically adhere.",
+      "Preserves Slug traversal identity at high rank.",
+      "LOCKED",
+      "Does not bypass barriers, impassable terrain, or spaces too small for Kanna."
+    ],
+    [
+      "Role distinction",
+      "Mitsu = direct small heal/basic cleanse; Yura = single-target sustain/protection; Nuri = two-target distributed support; Kanna = broad protection + remote stabilization + three-target sustain.",
+      "Gives A rank meaningful emergency value without copying Medical burst-heal techniques.",
+      "LOCKED",
+      "Kanna has no instant party heal, no revival, and no definitive critical treatment."
+    ]
+  ]
+}
