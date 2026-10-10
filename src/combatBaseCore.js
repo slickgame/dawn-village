@@ -1,3 +1,4 @@
+import {fanReactionReady,fanScreenChoice,placeFanScreen,fanScreenPenalty,windAmplification} from './warFanDefense.js';
 import {fanWindPower} from './warFanCombat.js';
 import {chainStage,chainSlowed} from './chainSequences.js';
 import {sealingPower} from './sealing.js';
@@ -329,7 +330,7 @@ function accuracyFor(actor, target, action, state) {
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor));
   const evasion=Number(target.training?.evasion||0)+tacticalEvasion(target,action)+staffEvasion(target,action);
-  const screen=screenPenalty(target,action);
+  const screen=Math.max(screenPenalty(target,action),fanScreenPenalty(state,actor,target,action),fanReactionReady(target,action)?15:0);
   if(action.puppetCommand)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
   if(screen)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),60,99));
   return Math.round(clamp(chance + bonus - evasion, 60, 99)) - penalty;
@@ -390,6 +391,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
    if(markedGuard)damage=Math.round(damage*.85);
    damage=painSuppressionDamage(recipient,damage,{consume:true});
    damage=shelterDamage(actors,recipient,action,damage,[],redirected,shelterSequence);
+   damage=Math.round(damage*(1+windAmplification(actor,action)));
    total+=action.finalDamageBonus?Math.round(damage*(1+action.finalDamageBonus)):damage;Object.assign(recipient,directHitConditions(recipient,action,damage));
   }
   return total;
@@ -511,7 +513,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.effect==='chakra-tether'){const plan=tetherPlan(state,actor,target,sourceAction);return plan?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Pull ${plan.from} → ${plan.to}; no healing or extra action; boundary hazards apply`}:null;}
   if(sourceAction.effect==='gust-step'){const plan=gustStepPlan(state,actor,sourceAction);return plan?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift to ${plan.to} · 0 ordinary recovery${plan.recovery?` + ${plan.recovery} distortion recovery`:''}`,interactionLabel:'Spends the main action. Movement limits, restrictions and boundary hazards apply.'}:null;}
   if(sourceAction.effect==='band-wall')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${Math.round(sourceAction.wallIntegrity*suppressedOutput(actor))} shared integrity · ${wallBand(actor)} band · ${displayAction(actor,sourceAction).cost} Chakra`};
-  if(['puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect?.startsWith('puppet-')?sourceAction.description:sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${Math.round(sourceAction.barrierValue*suppressedOutput(actor))} Barrier · 2 recipient turns · does not stack`}:null;
+  if(['puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection','fan-screen'].includes(sourceAction.effect))return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.effect?.startsWith('puppet-')?sourceAction.description:sourceAction.effect==='fan-screen'?'Fixed defended band: hostile physical projectiles −15 Accuracy · 2 subsequent own turns':sourceAction.effect==='wind-screen'?'Weapon-projectile aim −15 before caps · 2 target turns':sourceAction.effect==='wind-deflection'?'Prepare one projectile reaction · 2 target turns':sourceAction.effect==='chakra-guard'?`Next direct hit: absorb up to ${chakraGuardValue(actor)}; expires at next own turn`:`${Math.round(sourceAction.barrierValue*suppressedOutput(actor))} Barrier · 2 recipient turns · does not stack`}:null;
   if(isAdvancedGenjutsu(sourceAction))return genjutsuTargetEligible(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:debuffChance(actor,target,sourceAction),supportLabel:'No damage · one Genjutsu contest',interactionLabel:sourceAction.description}:null;
   if(sourceAction.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return null;
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -540,6 +542,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
   let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
+  if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(minDamage*(1+bonus));maxDamage=Math.round(maxDamage*(1+bonus));}
   if(sourceAction.iaido&&hasCondition(target,'bleed')){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id)[0];
   const chance = sourceAction.puppetBind?puppetBindChance(actor,target):sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
@@ -765,7 +768,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.targetType==='enemy'&&!action.area&&!sensoryVisibleTo(actor,target))return state;
   if(target?.kind==='puppet'&&action.category==='Genjutsu')return state;
   if(elementalTargetReason(target,action)||isAdvancedGenjutsu(action)&&!genjutsuTargetEligible(actor,target))return state;
-  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action,state))return state;
+  if(['cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection','fan-screen'].includes(action.effect)&&!supportTargetValid(actor,target||actor,action,state))return state;
   if(action.effect==='chakra-tether'&&!tetherPlan(state,actor,target,action)||action.effect==='chakra-thread'&&!threadPlan(state,actor,action))return state;
   if(action.effect==='medical-extraction'&&!medicalExtractionPlan(actor,target,state))return state;
   if(isSummonSupport(action)&&!supportPlan(actor,target,action,state))return state;
@@ -881,6 +884,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='chakra-tether'){const plan=tetherPlan(state,nextActor,nextTarget,action);moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,plan.to,logs);logs.push(`${nextActor.name} pulls ${nextTarget.name} ${plan.from} → ${plan.to}; no healing, stabilization or extra action.`);
   } else if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath({...state,combatants:nextCombatants},nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
   } else if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
+  } else if(action.effect==='fan-screen'){placeFanScreen(nextActor,action.committedFanScreen||fanScreenChoice(nextActor,nextTarget));logs.push(`${nextActor.name} creates Wind Screen in ${nextActor.fanScreen.band} for 2 subsequent own turns.`);
   } else if(action.effect==='wind-deflection'){Object.assign(nextTarget,applyCondition(nextTarget,'deflection-current','wind',{turns:2,band:nextActor.formationBand||'Front',strength:deflectionStrength(nextActor)}));logs.push(`${nextActor.name} prepares Deflection Current around ${nextTarget.name}.`);
   } else if(action.effect==='wind-screen'){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'crosswind-screen','wind',{turns:2,power:15}));logs.push(`${recipient.name} gains Crosswind Screen for two target turns.`);}
   } else if(action.effect==='chakra-guard'){
@@ -922,7 +926,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const amount=medicalHealing(nextActor,nextTarget,action),healed=Math.min(amount,nextTarget.maxHp-nextTarget.hp);
     nextTarget.hp+=healed;Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','medical',{turns:3,startTick:true,heal:Math.floor(amount*.2)}));
     logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: ${healed} HP restored; Regeneration for three turn starts.`);
-  } else if(['medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(action.effect)){
+  } else if(['medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection','fan-screen'].includes(action.effect)){
     for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&a.kind!=='puppet')){
       if(action.effect==='medical-party-heal'){const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP from ${action.label}.`);}
       else{Object.assign(recipient,applyCondition(applyCondition(recipient,'damage-up','medical',{power:.1,turns:2}),'speed-up','medical',{power:.15,turns:2}));logs.push(`${recipient.name} gains Battle Stimulant: Damage +10%, Speed +15%.`);}
@@ -1001,6 +1005,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
     const chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
+    if(fanReactionReady(nextTarget,action)){nextTarget.cooldowns={...nextTarget.cooldowns,'deflecting-fan':2};logs.push(`${nextTarget.name} uses Deflecting Fan: this attack suffers −15 Accuracy.`);}
     if(vaultGuard)Object.assign(nextTarget,removeCondition(nextTarget,'vaulting-counter'));
     if(adaptiveGuard)nextTarget.adaptiveKunaiUsedTurn=Number(nextTarget.conditionTurn||0);
     consumeAdvance(nextTarget,action);
@@ -1104,6 +1109,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
+      const windBonus=windAmplification(attackActor,action);if(windBonus){damage=Math.round(damage*(1+windBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+windBonus));}
       if(action.finalDamageBonus){damage=Math.round(damage*(1+action.finalDamageBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+action.finalDamageBonus));}
       if(sequenceRoot.chainSequence&&strike===0)chainSetupLanded=true;
       if(iaidoBonus)damage=Math.round(damage*1.15);

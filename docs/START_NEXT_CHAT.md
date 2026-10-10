@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v144
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR #38 DRAFT and UNMERGED. No merge/force-push. Parent974937355914d9852ca4b92f513d6f55680c0219. Read latest remote HEAD and preserve full base tree/LFS assets.
+
+Read docs/war-fan-defense-v144.md,docs/war-fan-defense-source-v144.json,docs/creator-content-checklist-v144.md. Regenerate with scripts/audit-creator-content-v144.mjs.
+
+Added Deflecting Fan,Wind Screen,Wind Conduit:War Fan7/7,49 Tools rows mapped;NOT full content/integration completion. Reaction uses one eligible incoming attack/CD2. Screen uses fixed directed friendly band/caster own-turn duration,saved cast geometry. Conduit is equipped learned passive,strongest-only final Wind damage. Read working eligibility/geometry/lifecycle/training rules and open adapters. No auto grants. Gust+three new choices8TP/four;all7 Fan17TP deliberately exceeds14TP.
+
+NEXT:live-source Chakra Blades chain,then Arsenal Scroll,eligible B/A Summoning,remaining canonical rows and ALL retained integrations. Nothing dropped. Complete full content,verify five-step creator on desktop/mobile,then present multiple UI concepts for approval BEFORE redesign.
+
+Verification:16 focused pass;949 selected/946 pass/3 unchanged baseline failures. Four older failures separately tracked. No JSX edits/local full build/fresh live campaign. Check exact-commit Vercel. Prior save-overwrite rejection remains binding. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v143
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR #38 DRAFT and UNMERGED. No merge or force-push. Parent:8bf022dcd2fbe070c998785edc15434a4d8dd7e2. Read latest remote head and preserve full base tree/LFS assets.

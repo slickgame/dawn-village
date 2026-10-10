@@ -39,6 +39,8 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(move?.passive)return 'Passive while its equipment and training requirements are met.';
+ if(move?.fanDeflection)return 'Automatic reaction against an eligible incoming physical projectile.';
  if(move?.requiredAffinity&&a?.affinity!==move.requiredAffinity)return `Requires ${move.requiredAffinity} affinity.`;
  if(move?.fanWind&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return 'Requires learned War Fan predecessor.';
  if(move?.requiresAll&&!move.requiresAll.every(id=>a.actions?.some(x=>x.id===id)))return 'Requires all learned prerequisite techniques.';

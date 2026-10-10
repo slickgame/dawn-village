@@ -96,6 +96,7 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(includedIds(j).includes(t.id))return 'Included foundation — no purchase needed.';
  const channel=accessChannel(j,t);
  if(!channel)return t.element?`Requires ${t.element} affinity.`:`Requires ${t.category==='Medical'?'Medical Arts':t.category==='Weapon Arts'?'Ninja Tools':SENSOR_IDS.includes(t.id)?'Sensory Arts':t.category} training.`;
+ if(t.requiresWindTechnique&&![...j.selectedTechniqueIds,...includedIds(j)].some(id=>{const m=creationTechnique(id);return m?.element==='Wind'&&m.basePower>0;}))return 'Requires a learned damaging Wind technique.';
  if(t.requiredAffinity&&j.affinity!==t.requiredAffinity)return `Requires ${t.requiredAffinity} affinity.`;
  if(t.summonId&&t.contract!==j.contractSpecies)return `Requires the ${t.contract} contract.`;
  if(t.rank==='A'&&channel==='Secondary')return 'A rank requires the primary discipline.';
