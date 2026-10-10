@@ -17,7 +17,7 @@ export const RENGA_ACTIONS=[
 const rule={id:'renga-snare',summonId:'SUM-010',effect:'pull',range:'Ranged'};
 const visible=(a,t)=>t&&t.hp>0&&t.side!==a.side&&['ally','enemy'].includes(t.side)&&t.targetable!==false&&!t.hidden&&sensoryVisibleTo(a,t);
 export const isBound=a=>['bind','sealing-bind'].some(id=>hasCondition(a,id));
-export const massBonus=(a,m={})=>m.ignoreForcedMovementResistance?0:a?.summonPassives?.includes('ironcoil-mass')?20:0;
+export const massBonus=(a,m={})=>m.ignoreForcedMovementResistance?0:a?.summonPassives?.includes('colony-adhesion')?25:a?.summonPassives?.includes('ironcoil-mass')?20:0;
 // Existing automatic displacements have no contest; this adapter gives mass a bounded resistance roll.
 export const massAllows=(a,m={})=>!massBonus(a,m)||Math.random()*100>=massBonus(a,m);
 export function snarePlan(s,a,t,m=RENGA_ACTIONS[0]){

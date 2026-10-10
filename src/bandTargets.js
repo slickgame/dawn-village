@@ -1,3 +1,4 @@
+import {colonyEligible} from './colonySlug.js';
 import {puppetSupportEligible} from './puppetEffects.js';
 import {visibleTo} from './advancedGenjutsu.js';
 import {formationBandOf,frontmostOccupiedBand} from './formation.js';
@@ -8,7 +9,7 @@ export const adjacentChainLink=(a,b)=>!!a&&!!b&&Math.abs(bandIndex(a)-bandIndex(
 export function bandPairChoice(actor,action){const pair=actor?.bandPairSelections?.[action?.id];return pair==='Mid+Back'?['Mid','Back']:['Front','Mid'];}
 export const isBandAttack=action=>action?.bandTargets===true;
 export function bandTargetEligible(actor,action,target,band=null){
- return !!(actor&&target&&target.hp>0&&(!action.puppetFriendlyBand||puppetSupportEligible(actor,target))&&(action.friendlyBand?target.side===actor.side&&(action.puppetFriendlyBand||action.anyFriendlyBand||formationBandOf(target)===formationBandOf(actor)):target.side!==actor.side)&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
+ return !!(actor&&target&&target.hp>0&&(!action.colonySupport||colonyEligible(actor,target))&&(!action.puppetFriendlyBand||puppetSupportEligible(actor,target))&&(action.friendlyBand?target.side===actor.side&&(action.puppetFriendlyBand||action.anyFriendlyBand||formationBandOf(target)===formationBandOf(actor)):target.side!==actor.side)&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
 }
 export const frontmostBandEligible=(state,action,target)=>!action?.frontmostBandOnly||!!target&&formationBandOf(target)===frontmostOccupiedBand(state,target.side);
 export function bandChoices(state,actor,action,preferredId=null){
@@ -37,6 +38,7 @@ export function commitBandTargets(state,actor,action,preferredId){
  return validBandTargets(state,actor,action,ids)?{...action,committedTargetIds:[...ids],...(action.maxTargetBands?{committedBands:[...new Set(ids.map(id=>formationBandOf(state.combatants.find(a=>a.id===id))))]}:{}),...(action.adjacentBands?{committedBands:bandPairChoice(actor,action)}:{}),...(action.friendlyBand&&action.material?{materialCount:ids.length}:{}),committedBand:formationBandOf(state.combatants.find(a=>a.id===ids[0]))}:null;
 }
 export function remainingBandTargets(state,actor,action){
+ if(action.colonySupport)return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));
  if(action.maxTargetBands)return (action.committedTargetIds||[]).filter(id=>{const t=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,t)&&action.committedBands?.includes(formationBandOf(t));});
  if(action.anyEnemyBand)return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));
  if(action.chainTargets){const ids=[];for(const id of action.committedTargetIds||[]){const target=state.combatants.find(a=>a.id===id),previous=state.combatants.find(a=>a.id===ids.at(-1));if(!bandTargetEligible(actor,action,target)||previous&&!adjacentChainLink(previous,target))break;ids.push(id);}return ids;}

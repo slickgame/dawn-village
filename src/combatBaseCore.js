@@ -1,3 +1,4 @@
+import {applyColony} from './colonySlug.js';
 import {snarePlan,executeSnare,isBound,massBonus,massAllows} from './renga.js';
 import {MORO_STRIKE,pursuitPlan,shedBonus,spendShed,shedRetreat} from './snakeAdvanced.js';
 import {frogPlan,moveFrogGroup} from './frogTransport.js';
@@ -746,11 +747,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(action?.colonySupport&&!action.bandTargets&&!supportPlan(actor,state.combatants.find(t=>t.id===preferredTargetId),action,state))return state;
   if(action?.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId),action))return state;
   if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
   if(action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if((action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
   if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -1013,8 +1015,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name} uses Combat Stimulant on ${nextTarget.name}: Damage +15%, Speed +20% for two own turns.`);
   } else if(isSummonSupport(action)){
     const plan=supportPlan(nextActor,nextTarget,action,state);
-    if(action.effect==='summon-regeneration')Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','summon',{turns:2,tier:1,heal:Math.round(4*suppressedOutput(nextActor))}));
-    if(action.effect==='summon-barrier')Object.assign(nextTarget,applyCondition(nextTarget,'barrier','summon',{...sealMetadata(nextActor,action),turns:2,integrity:Math.round(18*suppressedOutput(nextActor)),damageOnly:true}));
+    if(action.colonySupport&&action.bandTargets){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);if(supportPlan(nextActor,recipient,action,state)){applyColony(nextActor,recipient,action);logs.push(`${action.label}: ${recipient.name} receives a support sluglet.`);}}}
+    if(!action.colonySupport&&action.effect==='summon-regeneration')Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','summon',{turns:2,tier:1,heal:Math.round(4*suppressedOutput(nextActor))}));
+    if(!action.colonySupport&&action.effect==='summon-barrier')Object.assign(nextTarget,applyCondition(nextTarget,'barrier','summon',{...sealMetadata(nextActor,action),turns:2,integrity:Math.round(18*suppressedOutput(nextActor)),damageOnly:true}));
     if(action.effect==='summon-purify')Object.assign(nextTarget,cureCondition(nextTarget,purifiable(nextTarget)));
     if(action.effect==='loyal-rush'){
       nextActor.formationBand=plan.band;
