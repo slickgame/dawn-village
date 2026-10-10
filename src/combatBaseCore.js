@@ -1,3 +1,4 @@
+import {frogPlan,moveFrogGroup} from './frogTransport.js';
 import {activeOil,oilAt,oilBonus,placeOil,consumeOil} from './oilTerrain.js';
 import {withdrawalPlan,applyWithdrawal} from './smokeWithdrawal.js';
 import {INTERCEPTION_THRUST} from './staffTechniques.js';
@@ -495,6 +496,8 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect==='frog-transport')return frogPlan(state,actor,sourceAction)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
+  if(sourceAction?.landingCrash&&!frogPlan(state,actor,sourceAction))return null;
   if(sourceAction?.effect==='oil-slick')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='smoke-withdrawal')return withdrawalPlan(state,actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction,state))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -738,7 +741,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(disarmBlocks(actor,action))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if(action?.id?.startsWith('numako-')&&!canUse(actor,action))return state;
+  if((action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.effect==='storage-draw'&&(storageDrawReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -848,10 +852,22 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const actionCost = effectiveActionCost(nextActor, action);
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
+  if(action.landingCrash){
+   const beforeLeap={...state,combatants:structuredClone(nextCombatants)},moving={...state,combatants:nextCombatants,gauge:nextGauge,log:[]};
+   moveFrogGroup(moving,nextActor,frogPlan(moving,nextActor,action),logs);
+   const reacted=resolveQuickdrawEntry(beforeLeap,moving,nextActor.id);
+   if(reacted!==moving){for(const updated of reacted.combatants){const old=nextCombatants.find(a=>a.id===updated.id);if(old)Object.assign(old,updated);}nextGauge=reacted.gauge;logs.push(...reacted.log);}
+  }
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(action.effect==='oil-slick'){placeOil(nextActor,action);logs.push(`${nextActor.name} places Oil Slick for2 subsequent own turns.`);
+  if(action.effect==='frog-transport'){
+   const beforeLeap={...state,combatants:structuredClone(nextCombatants)},moving={...state,combatants:nextCombatants,gauge:nextGauge,log:[]},plan=frogPlan(moving,nextActor,action);
+   moveFrogGroup(moving,nextActor,plan,logs);let reacted=moving;
+   for(const movedId of [nextActor.id,...(plan?.ids||[])])reacted=resolveQuickdrawEntry(beforeLeap,reacted,movedId);
+   if(reacted!==moving){for(const updated of reacted.combatants){const old=nextCombatants.find(a=>a.id===updated.id);if(old)Object.assign(old,updated);}nextGauge=reacted.gauge;logs.push(...reacted.log);}
+
+  } else if(action.effect==='oil-slick'){placeOil(nextActor,action);logs.push(`${nextActor.name} places Oil Slick for2 subsequent own turns.`);
   } else if(action.effect==='smoke-withdrawal'){applyWithdrawal({...state,combatants:nextCombatants},nextActor,nextTarget,logs);
   } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
@@ -1002,7 +1018,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='heal'&&action.targetType==='ally'){const healed=Math.min(medicalHealing(nextActor,nextTarget,action),nextTarget.maxHp-nextTarget.hp);nextTarget.hp+=healed;const cure=action.medicalCleanseOne?.find(id=>canCure(nextTarget,id)&&nextTarget.conditions[id].source==='physical');if(cure)Object.assign(nextTarget,cureCondition(nextTarget,cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
   } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
     // handled above
-  } else {
+  } else if(nextActor.hp>0&&(!action.landingCrash||formationBandOf(nextActor)==='Front')) {
     const attackActor={...nextActor};
     if(nextActor.conditions?.['accuracy-down']?.consumeOnAttack)Object.assign(nextActor,removeCondition(nextActor,'accuracy-down'));
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}

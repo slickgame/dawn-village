@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v150
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent0b703736c16442503e913abc04c21c91883a6d97. Read latest remote HEAD;preserve full remote tree/LFS.
+
+Read docs/buntao-v150.md,docs/buntao-source-v150.json,docs/creator-content-checklist-v150.md. Regenerate with scripts/audit-creator-content-v150.mjs.
+
+Buntao SUM-004 now playable: A5,call24Chakra/7signs,150HP/24Chakra,Large×.55. Great Leap Transport selected destination/up to2 conscious willing same-band passengers;Landing Crash free Front entry then bounded2-target physical impact/push or Delay10;Heavy Body Slam;ordinary movement base0/10 recovery. Boundary hazards and Front-entry reactions apply. Frog4/4,overall12/20 creator-eligible named kits. NOT full content/integration completion. Minor-terrain routes and other explicit adapters remain OPEN. No automatic grants.
+
+NEXT:live-source eligible Snake B/A kits,then Slug/Monkey/Dog B/A kits,remaining canonical rows and ALL retained integrations. Numako Oil persistence after dismissal/KO,custom movement/environment Fire,minor-terrain routes,Fire Wall,Cinder Mine,alternative prerequisites,environmental effects,combos and all earlier unfinished integrations have NOT been dropped. Restricted Uru/Daigoro remain later-only. Full content,then five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:18 focused pass;1047 selected/1044 pass/3 unchanged baseline failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Four older v89/v10 failures and unrelated Actions startup failures remain. Local JSX/full build unavailable;check exact-commit Vercel status. No fresh live campaign;prior automatic approval save-overwrite rejection remains binding. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v149
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parentb88c586c567c8d0d433107fc2a4fa6ed82bc415a. Read latest remote HEAD;preserve full remote tree/LFS.
