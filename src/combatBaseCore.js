@@ -1,3 +1,5 @@
+import {withdrawalPlan,applyWithdrawal} from './smokeWithdrawal.js';
+import {INTERCEPTION_THRUST} from './staffTechniques.js';
 import {arsenalPower,arsenalReason,spendArsenal} from './arsenalCombat.js';
 import {storageDrawReason,storageDrawSelection,drawStoredWeapon} from './arsenalScrolls.js';
 import {chakraBladePower} from './chakraBladeCombat.js';
@@ -491,6 +493,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect==='smoke-withdrawal')return withdrawalPlan(state,actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction,state))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('elite-'))return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='sealing-array')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Whole active squad: ${Math.round(30*suppressedOutput(actor))} Barrier each · 2 recipient turns · once per encounter`};
@@ -732,6 +735,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(disarmBlocks(actor,action))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
+  if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.effect==='storage-draw'&&(storageDrawReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.disarming&&!removableWeapon(state.combatants.find(t=>t.id===preferredTargetId)))return state;
@@ -786,7 +790,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
   if(action.chainSequence&&action.sequenceWasSlowed===undefined)action={...action,sequenceWasSlowed:chainSlowed(target)};
-  if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){state=resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actorId);target=target&&state.combatants.find(a=>a.id===target.id);if(!actor||actor.hp<=0)return state;}
+  if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){const beforeBand=formationBandOf(actor);state=resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actorId);target=target&&state.combatants.find(a=>a.id===target.id);if(!actor||actor.hp<=0)return state;if(beforeBand!==formationBandOf(actor)){const plan=formationPlanForAction(state,actor,action,target);if(!plan.legal||plan.bandsMoved)return {...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception displacement prevents the Contact action.'].slice(-18)};}}
   state=spendArsenal(state,actor,action);
   if(trapMove(action))state=spendTrapSupplies(state,actor,action);
   if(action.ownedMaterial)state=spendOwnedMaterial(state,actor.id,action.material);
@@ -842,7 +846,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
+  if(action.effect==='smoke-withdrawal'){applyWithdrawal({...state,combatants:nextCombatants},nextActor,nextTarget,logs);
+  } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
   } else if(['sealing-array','sealing-lockdown'].includes(action.effect)){applySealingArray({...state,combatants:nextCombatants},nextActor,action,logs);
   } else if(action.effect==='sealing-lock'){const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(!diversion.diverted&&Math.random()*100<capstoneChance(nextActor,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-chakra-lock','sealing',{...sealMetadata(nextActor,action),turns:1}));logs.push(`${nextTarget.name}: Chakra-costing techniques sealed for1 target turn.`);}else logs.push('Chakra Lock Seal fails to attach.');
@@ -1367,7 +1372,7 @@ export function restartCombat(run) {
 
 // Reactions preserve the outer turn/gauge sequence and cannot recurse.
 export function resolveQuickdrawCounters(input,enemyId){
- let state=input;
+ let state=resolveInterceptionCounters(input,enemyId);
  for(const defenderId of input.combatants.filter(a=>a.id!==enemyId).map(a=>a.id)){
   const enemy=state.combatants.find(a=>a.id===enemyId),defender=state.combatants.find(a=>a.id===defenderId);
   if(!enemy||enemy.hp<=0)break;
@@ -1384,4 +1389,19 @@ export function resolveQuickdrawCounters(input,enemyId){
 export function resolveQuickdrawEntry(before,after,actorId){
  const prior=before.combatants.find(a=>a.id===actorId),next=after.combatants.find(a=>a.id===actorId);
  return prior&&next&&formationBandOf(prior)!=='Front'&&formationBandOf(next)==='Front'?resolveQuickdrawCounters(after,actorId):after;
+}
+
+export function resolveInterceptionCounters(input,enemyId){
+ let state=input;
+ for(const defenderId of input.combatants.filter(a=>a.id!==enemyId).map(a=>a.id)){
+  const enemy=state.combatants.find(a=>a.id===enemyId),defender=state.combatants.find(a=>a.id===defenderId);
+  if(!enemy||enemy.hp<=0)break;
+  if(!defender||defender.side===enemy.side||!counterActorReady(defender)||!defender.actions?.some(a=>a.id==='interception-thrust')||Number(defender.cooldowns?.['interception-thrust']||0)>0||!relayTargetValid(defender,enemy))continue;
+  const reply={...INTERCEPTION_THRUST,cooldown:0,reactionOnly:false,counterattack:true,noReactions:true,noCombination:true};
+  if(!canUse(defender,reply)||toolsReason(state,defender,reply))continue;
+  const plan=formationPlanForAction(state,defender,reply,enemy);if(!plan.legal||plan.bandsMoved)continue;
+  const result=resolveAction(state,defender.id,reply.id,enemy.id,false,reply);if(result===state)continue;
+  state={...result,order:state.order,turnIndex:state.turnIndex,round:state.round,combatants:result.combatants.map(a=>a.id===defender.id?{...a,cooldowns:{...a.cooldowns,'interception-thrust':3}}:a)};
+ }
+ return state;
 }

@@ -9,7 +9,7 @@ export const FIELD_MATERIALS = [
  {id:'wire-charge',label:'Trap Wire Charge',technique:'Layered Trapline',price:10},
  {id:'anchor-tool',label:'Trap Anchor',technique:'Layered Trapline',price:5},
  {id:'caltrop-pouch',label:'Caltrop Pouch',technique:'Caltrop Scatter',alternatives:['Kill Zone'],price:10},
- {id:'smoke-bomb',label:'Smoke Bomb',technique:'Smoke Screen',price:10},
+ {id:'smoke-bomb',label:'Smoke Bomb',technique:'Smoke Screen',alternatives:['Smoke Withdrawal'],price:10},
  {id:'flash-bomb',label:'Flash Bomb',technique:'Flash Bomb Burst',price:15},
  {id:'reserve-seal',label:'Reserve Seal',technique:'Chakra Reserve Seal',price:10},
  {id:'puppet-repair-kit',label:'Puppet Repair Kit',technique:'Puppet Deployment',price:20},

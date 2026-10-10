@@ -1,3 +1,4 @@
+import {withdrawalPlan} from './smokeWithdrawal.js';
 import {arsenalReason,spendArsenal} from './arsenalCombat.js';
 import {storageDrawSelection} from './arsenalScrolls.js';
 import {fanScreenChoice} from './warFanDefense.js';
@@ -289,6 +290,7 @@ function resolveEnemySingle(state, actor, action, targetId) {
   state=applyFormationPlan(state,actor.id,formation);
   actor=state.combatants.find(candidate=>candidate.id===actor.id)||actor;
   if(actor.hp<=0)return state;
+  if(formation.bandsMoved&&formationMode(action)==='contact'&&(actor.formationBand||'Front')!==formation.destinationBand)return {...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception stops the Contact advance.'].slice(-18)};
 
   const tempCombatants = state.combatants.map(candidate => {
     if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };
@@ -331,7 +333,7 @@ function castSnapshot(action, cast, targetId, reservedChakra) {
 
 function startCast(state, actor, action, targetId, impulse = false) {
   if(action.chainSequence&&action.sequenceWasSlowed===undefined)action={...action,sequenceWasSlowed:chainSlowed(state.combatants.find(a=>a.id===targetId))};
-  if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){state=base.resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);if(actor.hp<=0)return state;action={...action,quickdrawChecked:true};}
+  if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){const beforeBand=actor.formationBand||'Front';state=base.resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);if(actor.hp<=0)return state;const plan=formationPlanForAction(state,actor,action,state.combatants.find(a=>a.id===targetId));if(beforeBand!==(actor.formationBand||'Front')&&(!plan.legal||plan.bandsMoved))return {...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception displacement prevents the Contact cast.'].slice(-18)};action={...action,quickdrawChecked:true};}
   const prepared={...actor};action=commitStealthAction(prepared,action);state=replaceActor(state,prepared);actor=prepared;
   const cast = castProfileForAction(actor, action);
   const cost = effectiveRolledCost(actor, action);
@@ -616,7 +618,7 @@ function resolveEnemyTurn(state, actor) {
       actor=state.combatants.find(candidate=>candidate.id===actor.id)||actor;
     }
   }
-  if(actor.hp<=0)return finishTimelineStep(state,{...state,turnIndex:state.turnIndex+1});
+  if(actor.hp<=0||formationMode(action)==='contact'&&(actor.formationBand||'Front')!=='Front')return finishTimelineStep(state,{...state,turnIndex:state.turnIndex+1});
   const cast = castProfileForAction(actor, action);
   const after = cast.delaySteps > 0
     ? startCast(state, actor, action, targetId, false)
@@ -722,6 +724,7 @@ export function playerAct(inputState, actionId, targetId) {
   const impulse = !!overrideId;
   if(actualAction.effect==='tag-kunai'){const plan=tagBlastPlan(state,rolledActor,actualAction,targetId);if(!plan)return inputState;actualAction={...actualAction,committedBlast:plan};}
   actualAction=commitSenbon(rolledActor,actualAction);
+  if(actualAction.effect==='smoke-withdrawal'&&!withdrawalPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
   if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction)};
@@ -765,6 +768,7 @@ export function playerAct(inputState, actionId, targetId) {
     if(actualAction.puppetCommand){const beforeMove=state,puppet={...activePuppet(state,rolledActor)},logs=[];const crossed=moveThroughWindPath(state,puppet,formation.destinationBand,logs);state={...state,combatants:state.combatants.map(a=>a.id===puppet.id?puppet:a.id===rolledActor.id?{...a,pendingFormationRecovery:Number(a.pendingFormationRecovery||0)+formation.recoveryAdded*crossed/formation.bandsMoved}:a),log:[...state.log,...logs].slice(-18)};if(puppet.hp<=0)return advanceEnemies(finishTimelineStep(beforeMove,normalizePuppets(state)));}else state=applyFormationPlan(state,rolledActor.id,formation);
     rolledActor=state.combatants.find(a=>a.id===rolledActor.id)||rolledActor;
     if(rolledActor.hp<=0)return advanceEnemies(finishTimelineStep(inputState,state));
+    if(formationMode(actualAction)==='contact'&&(rolledActor.formationBand||'Front')!=='Front')return advanceEnemies(finishTimelineStep(inputState,{...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception stops the advance and Contact action.'].slice(-18)}));
   }
   if(elementalTargetReason(state.combatants.find(a=>a.id===actualTargetId),actualAction))return inputState;
 

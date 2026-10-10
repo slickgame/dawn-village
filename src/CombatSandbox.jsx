@@ -1,3 +1,4 @@
+import {withdrawalPlan} from './smokeWithdrawal.js';
 import {storedWeaponChoices,storageDrawSelection} from './arsenalScrolls.js';
 import {senbonChoices,senbonOptions,SENBON_EFFECTS} from './senbonTechniques.js';
 import {readyWeaponChoices,activeWeaponLabel,quickSwapSelection} from './readyWeapons.js';
@@ -230,6 +231,7 @@ function targetMatches(actor, target, targetType, commandId = null, state = null
   if (targetType === 'enemy') {const action=techniqueById(commandId);if(!sensoryVisibleTo(actor,target))return false;if(action?.effect?.startsWith('sensory-')&&!sensoryTargetValid(actor,target))return false;return target.side !== actor.side&&(!isAdvancedGenjutsu(action)||genjutsuTargetEligible(actor,target))&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action,state));}
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
+    if(commandId==='smoke-withdrawal')return !!withdrawalPlan(state,actor,target);
     if(commandId==='chakra-tether-rescue')return !!tetherPlan(state,actor,target);
     const action=techniqueById(commandId);if(action&&!supportTargetValid(actor,target,action,state))return false;
     if(commandId==='wake-ally'&&(actor.id===target.id||!hasCondition(target,'sleep')))return false;

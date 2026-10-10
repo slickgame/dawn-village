@@ -27,6 +27,7 @@ TOOL_CATALOGUE.push(
 );
 export const trapMove=m=>['tool-trapline','tool-kill-zone'].includes(m?.effect);
 export const trapSupplies=(a,m)=>trapMove(m)?{'wire-charge':1,'anchor-tool':2,...(m.effect==='tool-kill-zone'?{'explosive-tag':2,'caltrop-pouch':1}:a?.trapTagChoice==='Front-Mid'||a?.trapTagChoice==='Mid-Back'?{'explosive-tag':1}:{})}:{};
+TOOL_CATALOGUE.push({...base,id:'smoke-withdrawal',sourceId:'PLN-TOOL-008',label:'Smoke Withdrawal',rank:'C',tp:2,cooldown:2,basePower:0,targetType:'ally',formula:'support',effect:'smoke-withdrawal',material:'smoke-bomb',ownedMaterial:true,tags:['Ninja Tools','Utility'],description:'Consume one personally packed Smoke Bomb. Shift self or one willing living ally one band toward Back without Formation Shift recovery, then smoke the destination through the end of your next turn. Direct incoming attacks suffer−10 Accuracy unless ignoring smoke. Normal movement limits and hazards apply.'});
 TOOL_CATALOGUE.push(STORAGE_DRAW,...ARSENAL_ATTACKS,...CHAKRA_BLADE_CATALOGUE,...WAR_FAN_CATALOGUE,...CHAIN_CATALOGUE,...SWORD_CATALOGUE,...STAFF_CATALOGUE,...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE,...KUNAI_CATALOGUE,EXPLOSIVE_TAG_KUNAI);
 export const TOOL_ACTIONS=Object.fromEntries(TOOL_CATALOGUE.map(a=>[a.label,a]));
 TOOL_ACTIONS['Ready Sword']=READY_SWORD;

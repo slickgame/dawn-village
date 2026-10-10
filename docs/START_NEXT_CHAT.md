@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v148
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent83bd654868c333951e1416450ea035013be13cb7. Read latest remote HEAD;preserve full remote tree/LFS.
+
+Read docs/tools-additions-v148.md,docs/tools-additions-source-v148.json,docs/creator-content-checklist-v148.md. Regenerate with scripts/audit-creator-content-v148.mjs;Tools snapshot remains live-refreshed v146 plus verified A61:T62.
+
+Smoke Withdrawal and Interception Thrust mapped:60 creator-eligible Tools rows,Shared Fieldcraft8/8,Staff6/6 in refreshed snapshot. NOT all creator content/integrations. Paid personal bomb/free retreat/user-turn smoke;automatic Staff entry/Contact reaction and displacement cancellation. Working defensive training is learned Vaulting Counter;read open mentor routes,reaction ordering,custom adapters and smoke post-KO policy. Interception path9TP/four;with Withdrawal11TP/five. No auto grants.
+
+NEXT:live-source eligible B/A Summoning kits,starting with a meaningful species batch (Frog Numako/Buntao are currently pending;verify live source before implementation). Keep restricted calls later-only. Then remaining canonical rows and ALL retained integrations. Fire Wall,Cinder Mine,alternative prerequisite routes,environmental effects,combos and earlier unfinished integrations have NOT been dropped. Full content,then five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:15 focused pass;1012 selected/1009 pass/3 unchanged baseline failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Four older v89/v10 failures and unrelated Actions startup failures remain tracked. One functional JSX target eligibility change;local JSX/full build unavailable,check exact-commit Vercel. No fresh live campaign;prior automatic approval save-overwrite rejection remains binding. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v147
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parentbc846b3196a5a79b0dd5f8a4432c71017d352d67. Read latest remote HEAD and preserve full remote tree/LFS.
