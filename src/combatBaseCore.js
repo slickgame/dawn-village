@@ -1,5 +1,5 @@
 import {swordDeflectionEligible,resolveSwordDeflection} from './swordDefense.js';
-import {swordReady,quickdrawBonus} from './swordTechniques.js';
+import {QUICKDRAW_COUNTER,swordReady,quickdrawBonus} from './swordTechniques.js';
 import {removableWeapon,disarmBlocks} from './equipmentControl.js';
 import {vaultReady,staffEvasion,staffReply,disarmChance} from './staffReactions.js';
 import {tagBlastPlan,blastPower,tagPlacement,blastRecipient} from './tagKunai.js';
@@ -19,7 +19,7 @@ import {applyEliteSensory,commitCoordinated} from './eliteSensory.js';
 import {syncBattlefield} from './sensory.js';
 import {tacticalEvasion,consumeAdvance,applyTacticalAdvance,applyHunterLock,consumeHunter} from './sensoryAdvance.js';
 import {markAdvanced,preparePrediction,predictionReady,basicAttackCandidate,counterActorReady,castReadReport,castReadText,predictionRecipient} from './advancedSensory.js';
-import {formationPlanForAction} from './formation.js';
+import {formationPlanForAction,formationMode,formationBandOf} from './formation.js';
 import {stealthTargetValid,applyStealthAction,ambushProfile,commitStealthAction,breakHidden} from './stealth.js';
 import {criticalProfile,rollCritical,openingProfile,consumeOpening,markOpening,applyRoute} from './criticalCombat.js';
 import {relayTargetValid,relayAccuracy,commitRelayAttempt,commitRelayCallout,applyRelayAction} from './sensoryRelay.js';
@@ -439,6 +439,7 @@ function disabledReason(actor, action, state=null) {
   if(action.effect==='toxin-coat'&&state&&!state.combatants.some(t=>toxinTargetValid(actor,t,action)))return 'Requires an accessible same-band compatible carrier.';
   if(action.material&&state&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return `Requires a carried ${itemById(action.material)?.label||action.material}.`;
   if(disarmBlocks(actor,action))return 'Disarmed: required weapon unavailable.';
+  if(action.requiresReadyBlade&&!swordReady(actor))return 'Requires a Ready Sword.';
   const missing = missingEquipment(actor, action);
   if (missing.length) return `Requires equipped ${missing.join(' + ')}.`;
   const shortages = projectileShortage(actor.supplies, action.projectilePaid?{projectileCost:{}}:action);
@@ -532,6 +533,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
   let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
+  if(sourceAction.iaido&&hasCondition(target,'bleed')){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id)[0];
   const chance = sourceAction.puppetBind?puppetBindChance(actor,target):sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
@@ -706,7 +708,7 @@ function cloneCombatants(state) {
 export function resolveSingleAction(state, actorId, actionId, targetId) { return resolveAction(state,actorId,actionId,targetId); }
 
 function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null) {
-  const actor = state.combatants.find(c => c.id === actorId);
+  let actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
@@ -744,7 +746,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='sensory-hunter-lock'&&!sensoryTargetValid(actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(action.effect==='toxin-coat'&&!preferredTargetId)preferredTargetId=actor.id;
   const targetSide = action.targetType==='ally'?actor.side:actor.side === 'ally' ? 'enemy' : 'ally';
-  const target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
+  let target = action.targetType === 'self' ? null :action.targetType==='any'?state.combatants.find(a=>a.id===preferredTargetId): (action.targetType==='ally'||['quiet-footfall','call-opening'].includes(action.effect))?(['medical-stabilize','medical-extraction','chakra-tether'].includes(action.effect)?state.combatants.filter(a=>a.side===targetSide):living(state.combatants,targetSide)).find(a=>a.id===preferredTargetId):chooseTarget(state, targetSide, preferredTargetId);
   if (action.targetType !== 'self' && !target) return state;
   if(action.effect==='sealing-status'&&!relayTargetValid(actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(['sealing-barrier','sealing-fortify','sealing-anchor'].includes(action.effect)&&!supportTargetValid(actor,target,action,state))return state;
@@ -763,6 +765,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
+  if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){state=resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actorId);target=target&&state.combatants.find(a=>a.id===target.id);if(!actor||actor.hp<=0)return state;}
   if(trapMove(action))state=spendTrapSupplies(state,actor,action);
   if(action.ownedMaterial)state=spendOwnedMaterial(state,actor.id,action.material);
   const nextWalls=structuredClone(state.bandWalls||{});
@@ -985,6 +988,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
     action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
     const tactical=consumeOpening(nextActor,nextTarget,action);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,action).damage);
+    const iaidoBonus=action.iaido&&hasCondition(nextTarget,'bleed');
     const prediction=predictionReady(nextTarget,action);
     const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
@@ -1090,6 +1094,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
+      if(iaidoBonus)damage=Math.round(damage*1.15);
       hunterLanded=true;
       if(action.swordBleed){swordLanded++;swordWound+=Math.max(0,critical>1?precriticalDamage:damage);}
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
@@ -1154,7 +1159,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
   }
 
-  return normalizePuppets(resolveToolMovement(state,{
+  const resolved=normalizePuppets(resolveToolMovement(state,{
     ...state,
     combatants: syncBattlefield({combatants:nextCombatants}).combatants,
     ...(nextThreadObjects?{threadObjects:nextThreadObjects}:{}),
@@ -1167,6 +1172,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     lastImpulse: impulse ? actor.name : null,
     turnIndex: state.turnIndex + 1
   }));
+  return ['gust-step','loyal-rush'].includes(action.effect)?resolveQuickdrawEntry(state,resolved,actor.id):resolved;
 }
 
 function resolvePredictedReply(state,defender,attacker,logs){
@@ -1320,4 +1326,25 @@ export function playerUseItem(inputState, itemId, targetId) {
 
 export function restartCombat(run) {
   return advanceEnemies(createCombat(run));
+}
+
+// Reactions preserve the outer turn/gauge sequence and cannot recurse.
+export function resolveQuickdrawCounters(input,enemyId){
+ let state=input;
+ for(const defenderId of input.combatants.filter(a=>a.id!==enemyId).map(a=>a.id)){
+  const enemy=state.combatants.find(a=>a.id===enemyId),defender=state.combatants.find(a=>a.id===defenderId);
+  if(!enemy||enemy.hp<=0)break;
+  if(!defender||defender.side===enemy.side||!counterActorReady(defender)||!defender.actions?.some(a=>a.id==='quickdraw-counter')||!swordReady(defender)||Number(defender.cooldowns?.['quickdraw-counter']||0)>0||!relayTargetValid(defender,enemy))continue;
+  const reply={...QUICKDRAW_COUNTER,cooldown:0,reactionOnly:false,counterattack:true,noReactions:true,noCombination:true};
+  if(!canUse(defender,reply)||toolsReason(state,defender,reply))continue;
+  const plan=formationPlanForAction(state,defender,reply,enemy);if(!plan.legal||plan.bandsMoved)continue;
+  const result=resolveAction(state,defender.id,reply.id,enemy.id,false,reply);
+  if(result===state)continue;
+  state={...result,order:state.order,turnIndex:state.turnIndex,round:state.round,combatants:result.combatants.map(a=>a.id===defender.id?{...a,cooldowns:{...a.cooldowns,'quickdraw-counter':3}}:a)};
+ }
+ return state;
+}
+export function resolveQuickdrawEntry(before,after,actorId){
+ const prior=before.combatants.find(a=>a.id===actorId),next=after.combatants.find(a=>a.id===actorId);
+ return prior&&next&&formationBandOf(prior)!=='Front'&&formationBandOf(next)==='Front'?resolveQuickdrawCounters(after,actorId):after;
 }

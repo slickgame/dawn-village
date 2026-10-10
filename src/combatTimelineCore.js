@@ -34,7 +34,8 @@ import {resolveSupplyBandit} from './supplyBandits.js';
 import { projectedTimeline, castProjectionForAction, rebuildTimelineOrder } from './stableTimeline.js';
 import { MUTANT_CAT_ID, resolveMutantCatTurn } from './mutantCat.js';
 import { callSummonIntoBattle, dismissSummonFromBattle } from './summoning.js';
-import { applyFormationPlan, formationActionAvailabilityReason, formationPlanForAction, legalFormationTargets, shiftFormationActor } from './formation.js';
+import { applyFormationPlan as rawApplyFormationPlan, formationActionAvailabilityReason, formationMode, formationPlanForAction, legalFormationTargets, shiftFormationActor } from './formation.js';
+const applyFormationPlan=(state,id,plan,options)=>base.resolveQuickdrawEntry(state,rawApplyFormationPlan(state,id,plan,options),id);
 import * as base from './combatBase.js';
 import {
   decorateCombatStateWithProficiency,
@@ -325,6 +326,7 @@ function castSnapshot(action, cast, targetId, reservedChakra) {
 }
 
 function startCast(state, actor, action, targetId, impulse = false) {
+  if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){state=base.resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);if(actor.hp<=0)return state;action={...action,quickdrawChecked:true};}
   const prepared={...actor};action=commitStealthAction(prepared,action);state=replaceActor(state,prepared);actor=prepared;
   const cast = castProfileForAction(actor, action);
   const cost = effectiveRolledCost(actor, action);
@@ -663,7 +665,8 @@ export function playerShiftFormation(inputState,destination,{actorId=null}={}){
  if(!actor||state.winner||actor.side!=='ally'||actor.casting||actorId&&actor.id!==actorId)return inputState;
  const shifted=shiftFormationActor(state,actor.id,destination);if(!shifted.ok)return inputState;
  if(!shifted.bandsMoved)return state;
- return normalizeTimeline({...shifted.state,log:[...(shifted.state.log||[]),`${actor.name} shifts ${shifted.originBand} → ${shifted.destinationBand} (+${shifted.recoveryAdded} recovery).`].slice(-18)});
+ const reacted=base.resolveQuickdrawEntry(state,shifted.state,actor.id);
+ return normalizeTimeline({...reacted,log:[...(reacted.log||[]),`${actor.name} shifts ${shifted.originBand} → ${shifted.destinationBand} (+${shifted.recoveryAdded} recovery).`].slice(-18)});
 }
 export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
  let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);

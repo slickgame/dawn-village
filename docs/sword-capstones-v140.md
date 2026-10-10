@@ -1,0 +1,21 @@
+# Sword counter and finisher — v140
+
+Live workbook Ninja Tools Simple Pool A34:T36,read2026-10-09 America/New_York;exact snapshot sword-capstones-source-v140.json. Maps PLN-TOOL-053/055. Sword6/6 mapped;35 Tools rows. Quickdraw→Counter→Iaido costs9TP/three purchases. All six Sword moves cost16TP and cannot all be selected under14TP;no budget increase or free paid moves.
+
+Quickdraw Counter:B3,Power22/Accuracy86,CD3,0 Chakra/signs. Learned automatic reaction,requires Ready equipped Priority Sword and learned Quickdraw. Trigger on enemy voluntary Front entry or eligible Contact commitment inside Sword range. Blade draws and cooldown starts even on counter miss. One45% wound Bleed check;existing working Bleed bridge. Counter does not automatically cancel movement or incoming attack;ordinary incapacitation from damage can stop the actor. No recursive counter/reaction chains.
+
+Iaido Finisher:A5,Power34/Accuracy82,CD4,0 Chakra/signs. Requires Ready and learned Counter. Consumes Ready on attempt,including miss/Clone/Substitution. Landed wound permits65% Bleed check. Target already Bleeding before attack takes+15% final HP damage after existing defenses. New Bleed from this strike does not qualify. Barrier/Substitution still prevent wounds. Preview includes preexisting-Bleed damage bonus.
+
+## Trigger integration
+
+Core direct Contact resolution triggers before incoming damage;Ready/cooldown,conscious defender,equipped weapon,Disarmed,visibility and formation screening/range all checked. Timeline manual Front shifts and ordinary action advances trigger after movement/field hazards. Delayed Contact attacks trigger at cast commitment and store quickdrawChecked in cast snapshot,so release does not trigger again. Gust Step and Loyal Rush self-movement use the same Front-entry check. Forced Wire/Vacuum/other displacement does not use voluntary entry hooks. Reactions preserve original turn index/order/round and do not grant a turn or refill resources. State/cooldown survives reload. Multiple eligible defenders resolve in stable combatant order while enemy remains alive.
+
+Working interpretation:Sword range requires defender Front and opposing frontmost occupied band;no free approach for a reaction. Entry resolves after movement,commit resolves before attack,and first trigger draws blade so one defender cannot react twice to advance+attack. Learned prerequisite stands in for unspecified mastery;alternative mentor/mastery routes remain OPEN. Ready restoration/main-action utility and Bleed coefficients remain working v138 rules. Stable multi-defender order and cross-system reaction precedence remain OPEN reconciliation. Low-level/custom authored movement adapters,puppet-specific commanded movement and gated summon-control adapters require explicit future event integration;not silently declared complete. General per-instance blade/Genin utility/global Bleed limitations remain tracked.
+
+## Verification
+
+19 focused tests pass;879 selected/876 pass/3 unchanged baseline failures:accuracy-team checkpoint shape,Low Feint,Kunai Feint. Four older v89/v10 failures remain separately tracked. Coverage:legal9TP path/all-six budget,manual reaction denial,Contact and Front entry,automatic advances,delay commitment/save flag,forced displacement exclusion,range/hidden/Disarmed/incapacitation,cooldown and no recursion,Ready consumption,Iaido prior-Bleed/preview/defenses,no auto grants. No JSX edits/local full build/fresh live campaign. Exact-commit Vercel checked separately after publication. Prior automatic rejection of Create new assignment due to save overwrite remains binding;adult Genin18+/intro-age and unrelated Actions startup failures remain tracked.
+
+## Next and retained scope
+
+Confirmed Chain & Sickle foundation/control chain (Chain Lash,Reaping Cut and source follow-ups),then War Fan,Chakra Blades,Arsenal Scroll;eligible B/A Summoning and remaining canonical rows. Keep ALL historical integrations:Fire Wall/Cinder Mine,alternative prerequisites,environment/combos,Thread/Sensory/storage/gear/ammo,post-KO fields/smoke,Ricochet/payloads,SealBreak/Reserve/walls,Dampening/upkeep/prep strain,Senbon training,mixed damage/global defenses,reaction precedence and blast-zone authoring. Content completion then five-step desktop/mobile verification then multiple UI concepts for approval before redesign.
