@@ -11,15 +11,16 @@ import {applyCondition,criticalDeteriorationPaused,meterSpeed} from '../src/comb
 const draft=(extra={})=>({...freshCreator(),name:'Aki',...extra});
 const med=(ids=[])=>draft({specialty:'Medical Arts',selectedTechniqueIds:ids});
 function battle(ids=[]){let s=createCombat(ensureIntegratedRun({jonin:finalizeCreator(med(ids)),squad:[]}));let a=s.combatants.find(a=>a.kind==='jonin');a.actions=a.actions.map(x=>({...x,cost:techniqueById(x.id)?.cost??x.cost,proficiency:null}));a.formationBand='Front';a.chakra=a.maxChakra;let b={...structuredClone(a),id:'patient',name:'Patient',kind:'genin',hp:100,conditions:{},actions:[],maxHp:300};s.combatants.push(b);s.gauge={clock:0,readyAt:Object.fromEntries(s.combatants.map(c=>[c.id,100/meterSpeed(c)])),turns:{}};return {s,a,b};}
-test('all ten named D/C calls finalize, hydrate and initialize mission records without deploying',()=>{
+test('all available named calls finalize, hydrate and initialize mission records without deploying',()=>{
  for(const call of SUMMON_CALLS.filter(t=>!t.unavailableReason)){
   const j=finalizeCreator(draft({specialty:'Summoning',contractSpecies:call.contract,selectedTechniqueIds:[call.id]}));
   const run=ensureIntegratedRun(JSON.parse(JSON.stringify({jonin:j,squad:[]})));
-  assert.deepEqual(knownSummonIds(run),[call.summonId]);assert.equal(j.creationPointsSpent,call.rank==='D'?1:2);
+  assert.deepEqual(knownSummonIds(run),[call.summonId]);assert.equal(j.creationPointsSpent,({D:1,C:2,B:3,A:5})[call.rank]);
   assert.ok(!j.knownTechniques.includes(call.label));assert.ok(summonActorFromState(call.summonId).actions.length>1);
   const mission=createSummonMissionState(knownSummonIds(run));assert.equal(mission.activeSummonId,null);assert.ok(mission.records[call.summonId]);
  }
- assert.equal(SUMMON_CALLS.filter(t=>!t.unavailableReason).length,10);
+ assert.equal(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['D','C'].includes(t.rank)).length,10);
+ assert.deepEqual(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['B','A'].includes(t.rank)).map(t=>t.summonId),['SUM-003']);
 });
 test('contract switches and pending B/A/restricted calls block finalization',()=>{
  const d=draft({specialty:'Summoning',contractSpecies:'Snake',selectedTechniqueIds:['call-SUM-001']});assert.match(creatorErrors(d)[0].message,/Frog/);
@@ -71,3 +72,4 @@ test('player timeline can execute Emergency Stabilization on a KO without restor
  assert.ok(r.combatants.find(c=>c.id===b.id).emergencyStabilizationUsed,JSON.stringify(r.log));
  assert.ok(!r.order.includes(b.id));
 });
+

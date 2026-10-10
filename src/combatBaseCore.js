@@ -1,3 +1,4 @@
+import {activeOil,oilAt,oilBonus,placeOil,consumeOil} from './oilTerrain.js';
 import {withdrawalPlan,applyWithdrawal} from './smokeWithdrawal.js';
 import {INTERCEPTION_THRUST} from './staffTechniques.js';
 import {arsenalPower,arsenalReason,spendArsenal} from './arsenalCombat.js';
@@ -399,6 +400,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
    damage=painSuppressionDamage(recipient,damage,{consume:true});
    damage=shelterDamage(actors,recipient,action,damage,[],redirected,shelterSequence);
    damage=Math.round(damage*(1+windAmplification(actor,action)));
+   damage=Math.round(damage*(1+oilBonus(state,recipient,action)));
    total+=action.finalDamageBonus?Math.round(damage*(1+action.finalDamageBonus)):damage;Object.assign(recipient,directHitConditions(recipient,action,damage));
   }
   return total;
@@ -493,6 +495,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect==='oil-slick')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='smoke-withdrawal')return withdrawalPlan(state,actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(['opening-call','route-callout'].includes(sourceAction?.effect))return (sourceAction.effect==='opening-call'?relayTargetValid(actor,target):supportTargetValid(actor,target,sourceAction,state))?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect?.startsWith('elite-'))return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
@@ -553,7 +556,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
   let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
-  if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(minDamage*(1+bonus));maxDamage=Math.round(maxDamage*(1+bonus));}
+  if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(Math.round(minDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));maxDamage=Math.round(Math.round(maxDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));}
   if(sourceAction.iaido&&hasCondition(target,'bleed')){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id)[0];
   const chance = sourceAction.puppetBind?puppetBindChance(actor,target):sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
@@ -735,6 +738,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(disarmBlocks(actor,action))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
+  if(action?.id?.startsWith('numako-')&&!canUse(actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.effect==='storage-draw'&&(storageDrawReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -803,6 +807,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.puppetAmmo&&!action.puppetAmmoPaid)nextActor.supplies={...nextActor.supplies,Senbon:nextActor.supplies.Senbon-action.puppetAmmo};
   let nextTarget = target ? nextCombatants.find(c => c.id === target.id) : null;
   const logs = [];
+  const oilFields=activeOil(state),spentOil=new Set();
   let nextElementReads = state.elementReads || {};
   let nextGauge=state.gauge?{...state.gauge,readyAt:{...(state.gauge.readyAt||{})},turns:{...(state.gauge.turns||{})}}:state.gauge;
 
@@ -846,7 +851,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(action.effect==='smoke-withdrawal'){applyWithdrawal({...state,combatants:nextCombatants},nextActor,nextTarget,logs);
+  if(action.effect==='oil-slick'){placeOil(nextActor,action);logs.push(`${nextActor.name} places Oil Slick for2 subsequent own turns.`);
+  } else if(action.effect==='smoke-withdrawal'){applyWithdrawal({...state,combatants:nextCombatants},nextActor,nextTarget,logs);
   } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
   } else if(['sealing-array','sealing-lockdown'].includes(action.effect)){applySealingArray({...state,combatants:nextCombatants},nextActor,action,logs);
@@ -1127,6 +1133,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
       const windBonus=windAmplification(attackActor,action);if(windBonus){damage=Math.round(damage*(1+windBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+windBonus));}
+      if(action.element==='Fire'&&action.basePower>0){const oils=oilAt(oilFields,nextTarget);if(oils.length){damage=Math.round(damage*1.15);if(critical>1)precriticalDamage=Math.round(precriticalDamage*1.15);for(const f of oils)spentOil.add(f.id);}}
       if(action.finalDamageBonus){damage=Math.round(damage*(1+action.finalDamageBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+action.finalDamageBonus));}
       if(sequenceRoot.chainSequence&&strike===0)chainSetupLanded=true;
       if(iaidoBonus)damage=Math.round(damage*1.15);
@@ -1201,6 +1208,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
   }
 
+  consumeOil(nextCombatants,spentOil);
   const resolved=normalizePuppets(resolveToolMovement(state,{
     ...state,
     combatants: syncBattlefield({combatants:nextCombatants}).combatants,

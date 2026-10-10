@@ -1,4 +1,5 @@
 // v83: user-approved physical controls; existing costs and fallback retained.
+import {ADVANCED_SUMMON_ACTIONS} from './frogAdvanced.js';
 import { C_RANK_CONTROL_RULES, previewSummonControl } from './summonControl.js';
 import { formationBandOf, formationPlanForAction } from './formation.js';
 export const C_CONTROL_GATES = Object.freeze({});
@@ -56,12 +57,12 @@ export const cTargetable = actor => !!actor && actor.hp > 0 && actor.targetable 
 // Upgrade only a placeholder/complete saved kit, never a forced single-action
 // list or a pending cast. Preserve all resources, cooldowns and paid state.
 export function upgradeCActor(actor) {
-  const kit = C_RANK_SUMMON_ACTIONS[actor?.summonId];
-  if (actor?.kind !== 'summon' || !kit || !actor.actions?.some(a => a.id === 'summon-hold') || actor.summonKitVersion === (['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control')) return actor;
+  const kit = ADVANCED_SUMMON_ACTIONS[actor?.summonId]||C_RANK_SUMMON_ACTIONS[actor?.summonId];
+  if (actor?.kind !== 'summon' || !kit || !actor.actions?.some(a => a.id === 'summon-hold') || actor.summonKitVersion === (actor.summonId==='SUM-003'?'v149-numako':['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control')) return actor;
   const hold = actor.actions.find(a => a.id === 'summon-hold');
   const extras = actor.actions.filter(a => a.id !== 'summon-hold' && !kit.some(row => row.id === a.id));
-  return { ...actor, summonKitVersion: ['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control', actions: [...kit.map(a => structuredClone(a)), ...extras, { ...hold }],
-    summonPassives: [...new Set([...(actor.summonPassives || []), ...({'SUM-002':['amphibious-leap'],'SUM-008':['low-profile'],'SUM-013':['adhesive-body','clinging-crawl'],'SUM-018':['nimble-climber'],'SUM-023':['keen-nose']}[actor.summonId]||[])])] };
+  return { ...actor, summonKitVersion: actor.summonId==='SUM-003'?'v149-numako':['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control', actions: [...kit.map(a => structuredClone(a)), ...extras, { ...hold }],
+    summonPassives: [...new Set([...(actor.summonPassives || []), ...({'SUM-003':['amphibious-leap'],'SUM-002':['amphibious-leap'],'SUM-008':['low-profile'],'SUM-013':['adhesive-body','clinging-crawl'],'SUM-018':['nimble-climber'],'SUM-023':['keen-nose']}[actor.summonId]||[])])] };
 }
 export function upgradeCState(state) {
   if (!state?.combatants) return state;
@@ -79,4 +80,5 @@ export function controlPreview(state, actor, id, targetId) {
   const p = previewSummonControl(state, actor.id, id, targetId);
   return p.legal ? p : null;
 }
+
 

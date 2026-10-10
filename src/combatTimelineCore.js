@@ -1,3 +1,4 @@
+import {oilChoice} from './oilTerrain.js';
 import {withdrawalPlan} from './smokeWithdrawal.js';
 import {arsenalReason,spendArsenal} from './arsenalCombat.js';
 import {storageDrawSelection} from './arsenalScrolls.js';
@@ -725,6 +726,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='tag-kunai'){const plan=tagBlastPlan(state,rolledActor,actualAction,targetId);if(!plan)return inputState;actualAction={...actualAction,committedBlast:plan};}
   actualAction=commitSenbon(rolledActor,actualAction);
   if(actualAction.effect==='smoke-withdrawal'&&!withdrawalPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
+  if(actualAction.effect==='oil-slick')actualAction={...actualAction,committedOil:oilChoice(rolledActor)};
   if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
   if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction)};

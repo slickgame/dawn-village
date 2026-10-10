@@ -15,7 +15,7 @@ import {startingMedicalScore} from './medicalMath.js';
 import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {techniqueById} from './techniques.js';
 import {equipmentById} from './equipment.js';
-import {SUMMON_CATALOG, D_RANK_SUMMON_ACTIONS, C_RANK_SUMMON_ACTIONS} from './summoning.js';
+import {SUMMON_CATALOG, D_RANK_SUMMON_ACTIONS, C_RANK_SUMMON_ACTIONS, ADVANCED_SUMMON_ACTIONS} from './summoning.js';
 import {MEDICAL_CATALOGUE} from './medicalCatalogue.js';
 import {DISCIPLINE_EXPANSION} from './disciplineExpansion.js';
 import {startingDisciplines} from './startingDisciplines.js';
@@ -54,7 +54,7 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
  tp:TP[s.rank]||0,cost:s.callCost,handSigns:s.handSigns,cooldown:0,targetType:'self',targetLabel:'Summoner · one active summon',tags:['Summon'],
  description:`Learn ${s.name}'s call (${s.contract}). ${s.roles.join(', ')}. Calling costs ${s.callCost} Chakra; learning does not deploy the summon or teach its attacks.`,
  prerequisiteText:`Summoning specialty · ${s.contract} contract`,later:s.progressionOnly,
- unavailableReason:s.progressionOnly?'Later / restricted summon.':!(D_RANK_SUMMON_ACTIONS[s.id]||C_RANK_SUMMON_ACTIONS[s.id])?'Creature kit pending implementation.':null
+ unavailableReason:s.progressionOnly?'Later / restricted summon.':!(D_RANK_SUMMON_ACTIONS[s.id]||C_RANK_SUMMON_ACTIONS[s.id]||ADVANCED_SUMMON_ACTIONS[s.id])?'Creature kit pending implementation.':null
 }));
 export const CREATOR_CATALOGUE = [
  ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical'&&t.id!=='shuriken-fan').map(t=>({...t,tp:TP[t.rank]||1})),

@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v149
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parentb88c586c567c8d0d433107fc2a4fa6ed82bc415a. Read latest remote HEAD;preserve full remote tree/LFS.
+
+Read docs/numako-v149.md,docs/frog-source-v149.json,docs/creator-content-checklist-v149.md. Regenerate with scripts/audit-creator-content-v149.mjs.
+
+Numako SUM-003 is now creator-eligible B3,call16Chakra/5signs,90HP/30Chakra,Medium×.70. Water Spray,Tongue Bump,Oil Slick with ordinary movement recovery and one-technique15% final Fire interaction implemented. Frog3/4 and11/20 creator-eligible named summon kits mapped. NOT full creator/integration completion. Explicit OPEN terrain persistence after dismissal/KO,custom movement/environment Fire and Amphibious minor-terrain route adapters remain in notes/checklist. No auto grants.
+
+NEXT:Buntao SUM-004 as a complete transport/disruption batch:Great Leap Transport,Landing Crash,Heavy Body Slam,Great Frog Leap. Live source is in frog-source-v149.json;recheck current source before editing. Then eligible Snake/Slug/Monkey/Dog B/A kits,remaining canonical rows and ALL retained integrations. Restricted Uru/Daigoro and other restricted calls stay later-only. Fire Wall,Cinder Mine,alternative prerequisite routes,environmental effects,combos and all earlier unfinished integrations have NOT been dropped. Full content,then five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:17 focused pass;1029 selected/1026 pass/3 unchanged baseline failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Updated v92 creator test’s obsolete D/C-only cost/count assumption to explicitly cover the new B-rank call while retaining all10 D/C calls. Four older v89/v10 failures and unrelated Actions startup failures remain. One functional JSX field-selector extension;local JSX/full build unavailable,check exact-commit Vercel. No fresh live campaign;prior automatic approval save-overwrite rejection remains binding. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v148
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent83bd654868c333951e1416450ea035013be13cb7. Read latest remote HEAD;preserve full remote tree/LFS.
