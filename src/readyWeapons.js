@@ -20,10 +20,10 @@ export function restoreWeaponState(a,saved){
  if(!saved||!Array.isArray(saved.readyIds))return a;
  const state=structuredClone(saved),base={...a,weaponState:state};
  if(!state.switched)return base;
- const active=equipmentById(state.activeId);if(!active||!state.readyIds.includes(active.id)||!priorityItem(a,active.id))return base;
+ const active=equipmentById(state.activeId);if(!active||!state.readyIds.includes(active.id)||!priorityItem(a,active.id)&&!state.arsenalEquipped)return base;
  const source=a.jonin?{...a.jonin,equipmentLoadout:state.loadout}:{...a.sourceStudent,equipmentLoadout:state.loadout};
  const profile=a.jonin?buildJoninCombatProfile(source):buildGeninCombatProfile(source);
- const activeCaps=active.capabilities,equipment=equipmentCapabilities(state.loadout).filter(c=>!priorities(a).includes(c)||activeCaps.includes(c));
+ const activeCaps=active.capabilities,equipment=equipmentCapabilities(state.loadout).filter(c=>!(state.arsenalEquipped?['Sword','Staff','Kunai','Shuriken','Senbon','Chain & Sickle','War Fan','Chakra Blades']:priorities(a)).includes(c)||activeCaps.includes(c));
  return {...base,equipment,actions:profile.actions.map(action=>a.actions?.find(old=>old.id===action.id)||action)};
 }
 export function swapReadyWeapon(state,id){
@@ -38,7 +38,7 @@ export function readyPackingOptions(run){
 }
 export function readyPackingReason(run){
  const ids=run.missions?.activeMission?.packing?.readyWeapons;if(ids===undefined)return null;
- const choices=readyPackingOptions(run);return !Array.isArray(ids)||ids.length>2||new Set(ids).size!==ids.length||ids.some(id=>!choices.some(w=>w.id===id))||choices.some(w=>w.equipped&&!ids.includes(w.id))?'Choose at most two owned, unassigned Priority Weapons.':null;
+ const choices=readyPackingOptions(run);return Array.isArray(ids)&&ids.some(id=>run.missions.activeMission.packing.scrollWeapons?.includes(id))?'A weapon cannot be ready-carried and stored in a scroll.':!Array.isArray(ids)||ids.length>2||new Set(ids).size!==ids.length||ids.some(id=>!choices.some(w=>w.id===id))||choices.some(w=>w.equipped&&!ids.includes(w.id))?'Choose at most two owned, unassigned Priority Weapons.':null;
 }
 export function changeReadyPacking(run,id,carry){
  const m=run.missions?.activeMission;if(!['cat-v18','herb-v28'].includes(m?.engine)||m.status!=='accepted'||!m.packing)return {ok:false,run,reason:'Prepare ready weapons in Supplies before departure.'};

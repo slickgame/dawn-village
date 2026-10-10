@@ -1,3 +1,4 @@
+import {storageDrawReason,storageDrawSelection,drawStoredWeapon} from './arsenalScrolls.js';
 import {chakraBladePower} from './chakraBladeCombat.js';
 import {fanReactionReady,fanScreenChoice,placeFanScreen,fanScreenPenalty,windAmplification} from './warFanDefense.js';
 import {fanWindPower} from './warFanCombat.js';
@@ -435,6 +436,7 @@ function disabledReason(actor, action, state=null) {
   if (!actor || !action) return 'No active fighter.';
   if(action.minimumSensory&&Number(actor.sensoryProficiency||0)<action.minimumSensory)return `Requires Sensory Arts ${action.minimumSensory}+.`;
   if(action?.id==='quick-swap')return quickSwapReason(actor);
+  if(action.effect==='storage-draw'&&storageDrawReason(state,actor,action))return storageDrawReason(state,actor,action);
   if(toolsReason(state,actor,action))return toolsReason(state,actor,action);
   if(lockedTechnique(actor,action))return 'Chakra Seal blocks Chakra-costing techniques.';
   if(action.oncePerEncounter&&actor.encounterUses?.[action.id]&&!action.reservedExecution)return 'Already used this encounter.';
@@ -521,6 +523,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.effect?.startsWith('medical-'))return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(elementalTargetReason(target,sourceAction)||isBandAttack(sourceAction)&&!bandTargetEligible(actor,sourceAction,target))return null;
   if(isSummonSupport(sourceAction))return supportPlan(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:supportSummary(actor,target,sourceAction),interactionLabel:sourceAction.description}:null;
+  if(sourceAction.effect==='storage-draw')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Draw and equip your selected prepacked weapon · main action · no ammunition refill'};
   if(sourceAction.effect==='formation-shift-ally')return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Shift 1 band toward ${sourceAction.shiftDirection} · no recovery`,interactionLabel:'Willing ally movement; normal movement blocks still apply.'}:null;
   if(sourceAction.effect==='cleanse-one')return supportTargetValid(actor,target,sourceAction,state)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Remove ${sourceAction.cure}`,interactionLabel:'Same-band Slug cleanse; does not heal.'}:null;
   if(sourceAction.effect==='mark-prey')return target.side!==actor.side?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:100,supportLabel:'Mark Prey · 2 target turns',interactionLabel:'Tracking tag only: no damage bonus, screening bypass, or extra hidden information.'}:null;
@@ -726,6 +729,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(disarmBlocks(actor,action))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
+  if(action?.effect==='storage-draw'&&(storageDrawReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.disarming&&!removableWeapon(state.combatants.find(t=>t.id===preferredTargetId)))return state;
   action=commitSenbon(actor,action);
   if(action?.effect==='tag-kunai'){const plan=tagBlastPlan(state,actor,action,preferredTargetId);if(!plan)return state;action={...action,committedBlast:plan};preferredTargetId=plan.primary;}
@@ -886,6 +890,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='chakra-tether'){const plan=tetherPlan(state,nextActor,nextTarget,action);moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,plan.to,logs);logs.push(`${nextActor.name} pulls ${nextTarget.name} ${plan.from} → ${plan.to}; no healing, stabilization or extra action.`);
   } else if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath({...state,combatants:nextCombatants},nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
   } else if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wall.element} Wall in ${wall.band}: ${wall.integrity} shared integrity.`);
+  } else if(action.effect==='storage-draw'){Object.assign(nextActor,drawStoredWeapon(nextActor,storageDrawSelection(nextActor,action)));logs.push(`${nextActor.name} draws and equips the stored weapon; the empty scroll is retained.`);
   } else if(action.effect==='fan-screen'){placeFanScreen(nextActor,action.committedFanScreen||fanScreenChoice(nextActor,nextTarget));logs.push(`${nextActor.name} creates Wind Screen in ${nextActor.fanScreen.band} for 2 subsequent own turns.`);
   } else if(action.effect==='wind-deflection'){Object.assign(nextTarget,applyCondition(nextTarget,'deflection-current','wind',{turns:2,band:nextActor.formationBand||'Front',strength:deflectionStrength(nextActor)}));logs.push(`${nextActor.name} prepares Deflection Current around ${nextTarget.name}.`);
   } else if(action.effect==='wind-screen'){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'crosswind-screen','wind',{turns:2,power:15}));logs.push(`${recipient.name} gains Crosswind Screen for two target turns.`);}

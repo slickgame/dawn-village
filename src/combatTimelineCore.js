@@ -1,3 +1,4 @@
+import {storageDrawSelection} from './arsenalScrolls.js';
 import {fanScreenChoice} from './warFanDefense.js';
 import {chainSlowed} from './chainSequences.js';
 import {tagBlastPlan} from './tagKunai.js';
@@ -720,6 +721,7 @@ export function playerAct(inputState, actionId, targetId) {
   const impulse = !!overrideId;
   if(actualAction.effect==='tag-kunai'){const plan=tagBlastPlan(state,rolledActor,actualAction,targetId);if(!plan)return inputState;actualAction={...actualAction,committedBlast:plan};}
   actualAction=commitSenbon(rolledActor,actualAction);
+  if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
   if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction)};
   if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}
