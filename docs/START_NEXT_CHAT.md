@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v151
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent354ff3f99eef22444952be05236abfd9401d28e2. Read latest remote HEAD;preserve full remote tree/LFS.
+
+Read docs/moro-v151.md,docs/moro-source-v151.json,docs/creator-content-checklist-v151.md. Regenerate with scripts/audit-creator-content-v151.mjs.
+
+Moro SUM-009 now playable:B3,call16Chakra/5signs,88HP/26Chakra,Medium×.70. Cobra Fang PoisonII;Pursuit Strike free up-to2-band Front advance and Poisoned-target Delay10;optional Shed Skin with optional failure retreat. Snake3/4,Frog4/4,overall13/20 eligible named kits. NOT full content/integration completion. Working reaction opt-in UX,resistance conversions,venom delivery and minor-terrain adapters are explicit in notes. No automatic grants.
+
+NEXT:Renga SUM-010 full capture/crush kit:Predator's Snare,Crushing Coil,Tail Hammer,Ironcoil Mass. Re-read live source before editing. Then eligible Slug/Monkey/Dog B/A kits,remaining canonical rows and ALL retained integrations. Source extensions Fire Wall,Cinder Mine,alternate prerequisites,environmental effects,combos and all earlier unfinished integrations have NOT been dropped. Restricted summons remain later-only. Full content,then five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:21 focused pass;1068 selected/1065 pass/3 unchanged baseline failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Four older v89/v10 failures and unrelated Actions startup failures remain. Local JSX/full build unavailable;check exact-commit Vercel status. No fresh live campaign;prior automatic approval save-overwrite rejection remains binding. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS. Six disputed weapons remain unconfirmed.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v150
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent0b703736c16442503e913abc04c21c91883a6d97. Read latest remote HEAD;preserve full remote tree/LFS.

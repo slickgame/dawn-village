@@ -1,3 +1,4 @@
+import {MORO_ACTIONS} from './snakeAdvanced.js';
 const base={handSigns:0,tags:['Summon','Ranged'],pose:'cast'};
 export const ADVANCED_SUMMON_ACTIONS={
  'SUM-003':[
@@ -12,3 +13,5 @@ ADVANCED_SUMMON_ACTIONS['SUM-004']=[
  {...base,id:'buntao-landing-crash',label:'Landing Crash',category:'Taijutsu',type:'Taijutsu',formula:'taijutsu',pose:'attack',cost:5,cooldown:2,targetType:'enemy',basePower:20,accuracyBase:76,bandTargets:true,bandGeometryOnly:true,frontmostBandOnly:true,maxTargets:2,area:true,landingCrash:true,fanPush:true,blockedPushDelay:10,description:'Leap to Front without Formation Shift recovery,then attack up to2 selected enemies in their frontmost occupied band. Power20/Accuracy76;landed Push one band Back,Delay10 if blocked. Costs5 of Buntao’s Chakra,CD2. Already Front is legal.'},
  {...base,id:'buntao-body-slam',label:'Heavy Body Slam',category:'Taijutsu',type:'Taijutsu',formula:'taijutsu',pose:'attack',cost:0,cooldown:0,targetType:'enemy',basePower:18,accuracyBase:80,landedDelay:10,tags:['Summon','Contact'],description:'Contact Power18/Accuracy80. Landed hit causes Delay10. No forced movement;normal Front screening.'}
 ];
+
+ADVANCED_SUMMON_ACTIONS['SUM-009']=MORO_ACTIONS;

@@ -1,3 +1,4 @@
+import {shedBonus} from './snakeAdvanced.js';
 import {sealingAnchorReady} from './sealing.js';
 // v82 numerical profile approved by the user; v83 production integration.
 // This is summon-specific. Ordinary hit/damage and sealing rules are unchanged.
@@ -42,7 +43,7 @@ export function physicalControlContest({ actor, target, rule, baseApplication, d
   const taijutsu = controlEffectiveValue(actor?.disciplines?.Taijutsu);
   const pressure = 0.50 * strength + 0.20 * agility + 0.30 * taijutsu;
   const resistance = 0.60 * controlEffectiveValue(target?.stats?.Strength) + 0.40 * controlEffectiveValue(target?.stats?.Agility);
-  const namedResistance = finite((rule.effect === 'pull' ? target.forcedMovementResistance : target.bindResistance) ?? 0, 'Named resistance');
+  const namedResistance = (rule.effect==='bind'?shedBonus(target,{id:rule.id||'coil',effect:'summon-control'}):0)+finite((rule.effect === 'pull' ? target.forcedMovementResistance : target.bindResistance) ?? 0, 'Named resistance');
   if (namedResistance < 0) throw new RangeError('Resistance bonuses cannot be negative.');
   const attackerSize = physicalControlSize(actor), targetSize = physicalControlSize(target);
   const sizeAdjustment = clamp(-20, 20, 10 * (sizes[attackerSize] - sizes[targetSize]));

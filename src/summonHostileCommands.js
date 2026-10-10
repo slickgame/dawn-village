@@ -1,3 +1,4 @@
+import {spendShed,shedRetreat} from './snakeAdvanced.js';
 // Explicit authored-contest bridge. There is deliberately NO default numerical
 // profile: ordinary v80 controls remain gated until a profile is approved.
 import { C_RANK_CONTROL_RULES, previewSummonControl, resolveSummonControl } from './summonControl.js';
@@ -108,6 +109,7 @@ export function resolveAuthoredSummonControl(input, actorId, actionId, targetId,
     return n;
   };
   let state = p.state, target = state.combatants.find(a => a.id === p.target.id);
+  const shedLogs=[],shed=spendShed(target,p.action,shedLogs);
   for (const id of p.consume) delete state.combatants.find(a => a.id === id).conditions.protect;
   // A barrier blocks delivery before a decoy is touched. Neither branch causes
   // HP damage or spends damage-only defensive preparations.
@@ -122,6 +124,8 @@ export function resolveAuthoredSummonControl(input, actorId, actionId, targetId,
   });
   if (!out.ok) return unchanged(out.reason);
   state = out.state;
+  if(shed)shedRetreat(state,state.combatants.find(a=>a.id===target.id),!out.applicationSucceeded,shedLogs);
+  state.log=[...(state.log||[]),...shedLogs];
   state.combatants = breakQuietPreparations(state.combatants, p.actor, p.action);
   const actor = state.combatants.find(a => a.id === actorId); actor.disguise = null; actor.pose = 'attack';
   const detail = p.blocked ? 'Delivery blocked; the attempt is spent.' : diversion.diverted ? 'Clone diverts the control; the attempt is spent.'
@@ -137,3 +141,4 @@ export function resolveAuthoredSummonControl(input, actorId, actionId, targetId,
     movement: out.movement, delayPoints: out.delayPoints, anchorConsumed: out.anchorConsumed };
   return { ...out, state };
 }
+

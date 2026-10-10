@@ -1,3 +1,4 @@
+import {MORO_STRIKE,pursuitPlan,shedBonus,spendShed,shedRetreat} from './snakeAdvanced.js';
 import {frogPlan,moveFrogGroup} from './frogTransport.js';
 import {activeOil,oilAt,oilBonus,placeOil,consumeOil} from './oilTerrain.js';
 import {withdrawalPlan,applyWithdrawal} from './smokeWithdrawal.js';
@@ -337,7 +338,7 @@ function accuracyFor(actor, target, action, state) {
   chance+=adaptiveAttackBonus(actor,action)-(adaptiveReady(target,action)?10:0);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
-  const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor));
+  const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor))+shedBonus(target,action);
   const evasion=Number(target.training?.evasion||0)+tacticalEvasion(target,action)+staffEvasion(target,action);
   const screen=Math.max(screenPenalty(target,action),fanScreenPenalty(state,actor,target,action),fanReactionReady(target,action)?15:0);
   if(action.puppetCommand)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
@@ -439,6 +440,8 @@ function elementPreviewLabel(state, target, action) {
 }
 
 function disabledReason(actor, action, state=null) {
+  if(action?.id==='moro-shed-skin')return 'Optional reaction; configure Shed Skin outside the action menu.';
+  if(state&&action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return 'No legal pursuit path (Bind,barrier or movement limit).';
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return reserveReleaseReason(actor);
   if (!actor || !action) return 'No active fighter.';
   if(action.minimumSensory&&Number(actor.sensoryProficiency||0)<action.minimumSensory)return `Requires Sensory Arts ${action.minimumSensory}+.`;
@@ -496,6 +499,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect==='moro-pursuit')return pursuitPlan(state,actor)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='frog-transport')return frogPlan(state,actor,sourceAction)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.landingCrash&&!frogPlan(state,actor,sourceAction))return null;
   if(sourceAction?.effect==='oil-slick')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
@@ -648,7 +652,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
 
   if(target.id!==intendedTarget.id)effectLabel+=` Protection or disguise redirects this attack to ${target.name}.`;
   const relay=relayAccuracy(actor,target,item);
-  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+Math.max(relay.bonus,ambushProfile(actor,target,item).accuracy))-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty,smokePenalty(state,target,item))+tacticalEvasion(target,item):0), effectLabel };
+  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+Math.max(relay.bonus,ambushProfile(actor,target,item).accuracy))-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty,smokePenalty(state,target,item))+tacticalEvasion(target,item)+shedBonus(target,item):0), effectLabel };
 }
 
 function firstUsable(actor, predicate = () => true) {
@@ -739,9 +743,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
-  if(disarmBlocks(actor,action))return state;
+  if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
+  if(action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if((action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
   if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -861,7 +866,14 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(action.effect==='frog-transport'){
+  if(action.effect==='moro-pursuit'){
+   const before={...state,combatants:structuredClone(nextCombatants)},moving={...state,combatants:nextCombatants,gauge:nextGauge,log:[]};
+   const moved=moveThroughWindPath(moving,nextActor,'Front',logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+moved;
+   let result=resolveQuickdrawEntry(before,moving,nextActor.id),mover=result.combatants.find(a=>a.id===nextActor.id);
+   const victim=mover.hp>0&&formationBandOf(mover)==='Front'?result.combatants.find(t=>t.side!==mover.side&&t.hp>0&&sensoryVisibleTo(mover,t)&&formationPlanForAction(result,mover,MORO_STRIKE,t).legal):null;
+   if(victim)result=resolveAction(result,mover.id,MORO_STRIKE.id,victim.id,false,MORO_STRIKE);
+   for(const updated of result.combatants){const old=nextCombatants.find(a=>a.id===updated.id);if(old)Object.assign(old,updated);}nextGauge=result.gauge;logs.push(...result.log);
+  } else if(action.effect==='frog-transport'){
    const beforeLeap={...state,combatants:structuredClone(nextCombatants)},moving={...state,combatants:nextCombatants,gauge:nextGauge,log:[]},plan=frogPlan(moving,nextActor,action);
    moveFrogGroup(moving,nextActor,plan,logs);let reacted=moving;
    for(const movedId of [nextActor.id,...(plan?.ids||[])])reacted=resolveQuickdrawEntry(beforeLeap,reacted,movedId);
@@ -888,16 +900,18 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
   } else if(action.effect==='sealing-reserve'){const amount=nextActor.chakraReserve.amount;Object.assign(nextActor,releaseChakraReserve(nextActor));logs.push(`${nextActor.name} releases ${amount} stored Chakra; this mission reserve is spent.`);
   } else if(action.effect==='sealing-status'){
+    const shedChance=accuracyFor(nextActor,nextTarget,action,{...state,combatants:nextCombatants}),shed=spendShed(nextTarget,action,logs);let attached=false;
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);
     if(diversion.diverted)logs.push(`${action.label} is wasted on ${nextTarget.name}'s clone.`);
     else if(nextTarget.controlImmune||action.sealCondition==='sealing-bind'&&nextTarget.bindImmune)logs.push(`${nextTarget.name} is immune to ${action.label}.`);
-    else if(Math.random()*100<accuracyFor(nextActor,nextTarget,action,{...state,combatants:nextCombatants})){
+    else if(Math.random()*100<shedChance){attached=true;
       if(action.sealDirection){
         const to=action.sealDirection==='Back'?pushDestination(state,nextTarget):pullDestination(state,nextTarget);
         if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${action.label} moves ${nextTarget.name} to ${nextTarget.formationBand}.`);}
         else {const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${action.label}:displacement blocked; Delay ${delay}.`);}
       }else {Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:action.sealTurns||2,...sealMetadata(nextActor,action)}));logs.push(`${action.label} applies to ${nextTarget.name} for${action.sealTurns||2} target turns.`);}
     }else logs.push(`${action.label} fails to attach to ${nextTarget.name}.`);
+    if(shed)shedRetreat({...state,combatants:nextCombatants},nextTarget,!attached,logs);
   } else if(action.effect==='sealing-anchor'){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-anchor','sealing',{turns:2,...sealMetadata(nextActor,action)}));logs.push(`${nextTarget.name} receives Anchoring Seal:next hostile forced move blocked.`);
   } else if(action.effect==='sealing-fortify'){Object.assign(nextTarget,applyCondition(nextTarget,action.sealCondition,'sealing',{power:action.sealPower,turns:2,...sealMetadata(nextActor,action)}));logs.push(`${nextTarget.name} receives Fortifying Seal:physical damage -10% for2 own turns.`);
   } else if(action.effect==='sealing-barrier'){Object.assign(nextTarget,applyCondition(nextTarget,'barrier','sealing',{...sealMetadata(nextActor,action),integrity:Math.round(action.barrierValue*suppressedOutput(nextActor)),turns:action.barrierTurns,layeredBarrier:true}));logs.push(`${nextTarget.name} receives ${Math.round(action.barrierValue*suppressedOutput(nextActor))} Barrier from ${action.label}.`);
@@ -1044,6 +1058,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
     const chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
+    const shed=spendShed(nextTarget,action,logs);let shedLanded=false;
     if(fanReactionReady(nextTarget,action)){nextTarget.cooldowns={...nextTarget.cooldowns,'deflecting-fan':2};logs.push(`${nextTarget.name} uses Deflecting Fan: this attack suffers −15 Accuracy.`);}
     if(vaultGuard)Object.assign(nextTarget,removeCondition(nextTarget,'vaulting-counter'));
     if(adaptiveGuard)nextTarget.adaptiveKunaiUsedTurn=Number(nextTarget.conditionTurn||0);
@@ -1129,6 +1144,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
       if(activeWall)damage=Math.max(0,Math.round(guardDamage(nextTarget,action,absorbBandWall(nextWalls,nextTarget,action,damage,wallClock(state),logs))));
       const escape=substituteHit(nextTarget,action,damage);Object.assign(nextTarget,escape.target);
+      if(!escape.escaped)shedLanded=true;
       if(escape.escaped){if(action.chainTargets)chainConnected=false;logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);damage=0;}else{
       if(action.element){
         if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
@@ -1211,6 +1227,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
     if(diversion.diverted)break;
     }
+    if(shed)shedRetreat({...state,combatants:nextCombatants},nextTarget,!shedLanded,logs);
     if((action.woundBleed??action.swordBleed)&&nextTarget.hp>0&&swordLanded===(action.chainSequence?1:hitCount(action))&&swordWound>0&&(action.id!=='sword-quickdraw'||action.quickdrawReady)&&Math.random()*100<(action.woundBleed??action.swordBleed)){Object.assign(nextTarget,applyCondition(nextTarget,'bleed','physical',{turns:3,tickDamage:Math.max(1,Math.floor(swordWound*.2))}));logs.push(`${action.label} applies Bleed once after the sequence.`);}
     if(hunterLanded)consumeHunter(nextActor,nextTarget,action);
     if(prediction&&!sequenceLanded){
@@ -1294,7 +1311,8 @@ function resolveItem(state, actorId, itemId, targetId) {
     const relay=relayAccuracy(nextActor,nextTarget,item);
     commitRelayAttempt(nextActor,[nextTarget],item);
     const prediction=predictionReady(nextTarget,item);
-    const itemChance=Math.min(100,(item.accuracy??100)+Math.max(relay.bonus,ambushProfile(nextActor,nextTarget,item).accuracy))-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty,smokePenalty(state,nextTarget,item))-tacticalEvasion(nextTarget,item);
+    const itemChance=Math.min(100,(item.accuracy??100)+Math.max(relay.bonus,ambushProfile(nextActor,nextTarget,item).accuracy))-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty,smokePenalty(state,nextTarget,item))-tacticalEvasion(nextTarget,item)-shedBonus(nextTarget,item);
+    const shed=spendShed(nextTarget,item,logs);let shedItemLanded=false;
     consumeAdvance(nextTarget,item);
     if(prediction)nextTarget.predictedCounter={...nextTarget.predictedCounter,uses:0};
     consumeDisguise(nextTarget,nextActor,item);
@@ -1308,7 +1326,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     } else {
       let damage = Math.max(0,Math.round(guardDamage(nextTarget,item,absorbBandWall(nextWalls,nextTarget,{...item,basePower:item.amount},(item.amount||0)*damageFactor(nextActor,item)*tactical.damageMultiplier,wallClock(state),logs))));
       const escape=substituteHit(nextTarget,item,damage);Object.assign(nextTarget,escape.target);
-      if(escape.escaped){logs.push(`${nextTarget.name}'s Substitution cancels ${damage} item damage.`);}else{
+      if(escape.escaped){logs.push(`${nextTarget.name}'s Substitution cancels ${damage} item damage.`);}else{shedItemLanded=true;
       if(nextTarget.guarding){
        if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
        nextTarget.guarding=false;nextTarget.guardSource=null;
@@ -1327,6 +1345,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
       }
     }
+    if(shed)shedRetreat({...state,combatants:nextCombatants},nextTarget,!shedItemLanded,logs);
   }
 
   return {

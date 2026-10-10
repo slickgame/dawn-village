@@ -1,3 +1,4 @@
+import {chooseMoroReactions} from './snakeAdvanced.js';
 import {frogDestination,frogPassengers} from './frogTransport.js';
 import {withdrawalPlan} from './smokeWithdrawal.js';
 import {storedWeaponChoices,storageDrawSelection} from './arsenalScrolls.js';
@@ -756,6 +757,12 @@ export default function CombatSandbox({
 
         <section className="m3-playtest-banner"><b>M3.3C:</b> jutsu with longer hand-sign sequences now reserve Chakra and execute later on the action timeline. Enemy turns before completion create interruption risk; once committed, casting cannot be voluntarily cancelled.</section>
 
+        {allies.filter(a=>a.summonId==='SUM-009'&&a.hp>0).map(moro=><fieldset key={moro.id} className="dv50-substitution" disabled={!canFocusBattlefield}>
+          <legend>{moro.name} · Optional Shed Skin</legend>
+          <label><input type="checkbox" checked={!!moro.summonReactions?.shedSkin} onChange={e=>setBattle(s=>chooseMoroReactions(s,moro.id,{shedSkin:e.target.checked}))}/>Enable Shed Skin · 5 Chakra · cooldown 3 own turns</label>
+          <label><input type="checkbox" checked={!!moro.summonReactions?.shedRetreat} onChange={e=>setBattle(s=>chooseMoroReactions(s,moro.id,{shedRetreat:e.target.checked}))}/>Retreat one band if the incoming effect fails</label>
+          <small>Applies to the next eligible direct attack or restraint while enabled. No area defense or cleanse.</small>
+        </fieldset>)}
         {allies.filter(a=>a.summonId==='SUM-018'&&a.hp>0).map(roku=><fieldset key={roku.id} className="dv50-substitution" disabled={!canFocusBattlefield}>
           <legend>{roku.name} · Optional reactions</legend>
           <label><input type="checkbox" checked={!!roku.summonReactions?.intercept} onChange={e=>setBattle(s=>chooseRokuReactions(s,roku.id,{intercept:e.target.checked}))}/>Guardstaff Intercept · 3 Chakra · cooldown 2 Roku turns</label>
