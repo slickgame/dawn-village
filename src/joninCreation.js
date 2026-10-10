@@ -114,6 +114,7 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.requiresNinjutsu&&![j.primary,j.secondary].includes('Ninjutsu'))return 'Requires Primary or Secondary Ninjutsu access/fundamentals.';
  if(t.requiredPriority&&!selectedWeapons(j).includes(t.requiredPriority))return `Requires ${t.requiredPriority} as a Priority Weapon.`;
  if(t.id==='quick-swap'&&selectedWeapons(j).length<2)return 'Requires two Priority Weapons; carry both in Supplies.';
+ if(t.requiresAll&&!t.requiresAll.every(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAll.map(id=>creationTechnique(id)?.label||id).join(' and ')}.`;
  if(t.requiresAny&&!t.requiresAny.some(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAny.map(id=>creationTechnique(id)?.label||id).join(' or ')}.`;
  if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label}.`;
  const capabilities=Object.values(startingLoadout(j)).map(equipmentById).filter(Boolean).flatMap(i=>i.capabilities);

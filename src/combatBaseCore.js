@@ -1,3 +1,4 @@
+import {chainStage,chainSlowed} from './chainSequences.js';
 import {sealingPower} from './sealing.js';
 import {swordDeflectionEligible,resolveSwordDeflection} from './swordDefense.js';
 import {QUICKDRAW_COUNTER,swordReady,quickdrawBonus} from './swordTechniques.js';
@@ -368,9 +369,11 @@ function baseDamageRange(actor, target, action) {
 }
 
 function multiHitPreview(actor,target,action,markedGuard=false,state=null,redirected=false){
+ const sequenceRoot=action.chainSequence?{...action,sequenceWasSlowed:action.sequenceWasSlowed??chainSlowed(target)}:action;
  return [.88,1.12].map(variance=>{
   const shelterSequence={},actors=structuredClone(state?.combatants||[target]);let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;actors.splice(actors.findIndex(a=>a.id===target.id),1,recipient);const walls=structuredClone(state?.bandWalls||{});
   for(let i=0;i<hitCount(action);i++){
+   if(sequenceRoot.chainSequence)action=chainStage(sequenceRoot,i);
    action=projectilePacket(action,action.previewOriginal!==false&&i===0);
    let damage=attackValue(actor,action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage)/hitCount(action)*variance*(actor.weakened>0?.7:1);
    const opening=hasCondition(recipient,'off-balance');
@@ -385,7 +388,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
    if(markedGuard)damage=Math.round(damage*.85);
    damage=painSuppressionDamage(recipient,damage,{consume:true});
    damage=shelterDamage(actors,recipient,action,damage,[],redirected,shelterSequence);
-   total+=damage;Object.assign(recipient,directHitConditions(recipient,action,damage));
+   total+=action.finalDamageBonus?Math.round(damage*(1+action.finalDamageBonus)):damage;Object.assign(recipient,directHitConditions(recipient,action,damage));
   }
   return total;
  });
@@ -767,6 +770,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
+  if(action.chainSequence&&action.sequenceWasSlowed===undefined)action={...action,sequenceWasSlowed:chainSlowed(target)};
   if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){state=resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actorId);target=target&&state.combatants.find(a=>a.id===target.id);if(!actor||actor.hp<=0)return state;}
   if(trapMove(action))state=spendTrapSupplies(state,actor,action);
   if(action.ownedMaterial)state=spendOwnedMaterial(state,actor.id,action.material);
@@ -1009,15 +1013,17 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if((nextActor.conditions?.['accuracy-up']?.projectileOnly||nextActor.conditions?.['accuracy-up']?.swordOnly)&&accuracyBuffApplies(nextActor,action))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
+    const sequenceRoot=action;let chainSetupLanded=false;
     let swordLanded=0,swordWound=0;
     let crossfireRead=false,hunterLanded=false,positiveSequenceDamage=false,sequenceLanded=diversion.diverted;const shelterSequence={};
     for(let strike=0;strike<hitCount(action);strike++){
+    if(sequenceRoot.chainSequence){if(strike>0&&!chainSetupLanded)break;action=chainStage(sequenceRoot,strike);}
     const originalProjectile=targetId===(action.originalTargetId||action.committedTargetIds?.[0]||orderedTargets[0])&&strike===0;
     action=projectilePacket(action,originalProjectile);
     if(action.projectileCopies&&!originalProjectile)pendingCoating=null;
     cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
-    const hit = !diversion.diverted && (action.tagBlastPacket || Math.random() * 100 < Math.min(99,chance+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0)));
+    const hit = !diversion.diverted && (action.tagBlastPacket || Math.random() * 100 < Math.min(99,chance+(sequenceRoot.chainSequence?action.accuracyBase-sequenceRoot.accuracyBase:0)+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0)));
     if(diversion.diverted){if(action.chainTargets)chainConnected=false;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
     } else if (!hit) {
       if(action.chainTargets)chainConnected=false;
@@ -1096,6 +1102,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
+      if(action.finalDamageBonus){damage=Math.round(damage*(1+action.finalDamageBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+action.finalDamageBonus));}
+      if(sequenceRoot.chainSequence&&strike===0)chainSetupLanded=true;
       if(iaidoBonus)damage=Math.round(damage*1.15);
       hunterLanded=true;
       if(action.woundBleed??action.swordBleed){swordLanded++;swordWound+=Math.max(0,critical>1?precriticalDamage:damage);}
@@ -1118,7 +1126,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       if(cleaveGuard&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'defense-down','physical',{power:.15,physicalOnly:true,turns:1}));
       if(action.disarming&&nextTarget.hp>0){const weapon=removableWeapon(nextTarget);if(weapon&&Math.random()*100<disarmChance(nextActor,nextTarget,action.disarmBase??55)){Object.assign(nextTarget,applyCondition(nextTarget,'disarmed','physical',{weapon,turns:2}));logs.push(`${nextTarget.name} is Disarmed: ${weapon}.`);}}
-      if(action.chainSlowChance&&nextTarget.hp>0&&(action.chainSlowChance===100||Math.random()*100<disarmChance(nextActor,nextTarget,action.chainSlowChance)))Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:.2,turns:1}));
+      if(action.chainSlowChance&&nextTarget.hp>0&&(action.chainSlowChance===100||Math.random()*100<disarmChance(nextActor,nextTarget,action.chainSlowChance)))Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:action.chainSlowPower??.2,turns:action.chainSlowTurns??1}));
       if(action.landedDelay&&nextTarget.hp>0){const delay=applyInstantDelay(nextGauge,nextTarget,action.landedDelay,meterSpeed(nextTarget));if(delay)logs.push(`${nextTarget.name} receives Delay ${delay}.`);}
       if(action.wirePull&&nextTarget.hp>0){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled by the anchored wire to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; anchored wire applies Delay ${delay}.`);}if(nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:.2,turns:1}));}
       if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
@@ -1149,7 +1157,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
     if(diversion.diverted)break;
     }
-    if((action.woundBleed??action.swordBleed)&&nextTarget.hp>0&&swordLanded===hitCount(action)&&swordWound>0&&(action.id!=='sword-quickdraw'||action.quickdrawReady)&&Math.random()*100<(action.woundBleed??action.swordBleed)){Object.assign(nextTarget,applyCondition(nextTarget,'bleed','physical',{turns:3,tickDamage:Math.max(1,Math.floor(swordWound*.2))}));logs.push(`${action.label} applies Bleed once after the sequence.`);}
+    if((action.woundBleed??action.swordBleed)&&nextTarget.hp>0&&swordLanded===(action.chainSequence?1:hitCount(action))&&swordWound>0&&(action.id!=='sword-quickdraw'||action.quickdrawReady)&&Math.random()*100<(action.woundBleed??action.swordBleed)){Object.assign(nextTarget,applyCondition(nextTarget,'bleed','physical',{turns:3,tickDamage:Math.max(1,Math.floor(swordWound*.2))}));logs.push(`${action.label} applies Bleed once after the sequence.`);}
     if(hunterLanded)consumeHunter(nextActor,nextTarget,action);
     if(prediction&&!sequenceLanded){
       const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,log:[]},nextTarget,nextActor,logs);

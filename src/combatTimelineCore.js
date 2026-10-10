@@ -1,3 +1,4 @@
+import {chainSlowed} from './chainSequences.js';
 import {tagBlastPlan} from './tagKunai.js';
 import {commitSenbon} from './senbonTechniques.js';
 import {spendProjectileSupply} from './fieldInventory.js';
@@ -326,6 +327,7 @@ function castSnapshot(action, cast, targetId, reservedChakra) {
 }
 
 function startCast(state, actor, action, targetId, impulse = false) {
+  if(action.chainSequence&&action.sequenceWasSlowed===undefined)action={...action,sequenceWasSlowed:chainSlowed(state.combatants.find(a=>a.id===targetId))};
   if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){state=base.resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);if(actor.hp<=0)return state;action={...action,quickdrawChecked:true};}
   const prepared={...actor};action=commitStealthAction(prepared,action);state=replaceActor(state,prepared);actor=prepared;
   const cast = castProfileForAction(actor, action);
@@ -751,6 +753,7 @@ export function playerAct(inputState, actionId, targetId) {
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);
+  if(actualAction.chainSequence)actualAction={...actualAction,sequenceWasSlowed:chainSlowed(formationTarget)};
   const formation=actualAction.targetType==='enemy'?formationPlanForAction(state,actualAction.puppetCommand?activePuppet(state,rolledActor)||rolledActor:rolledActor,actualAction,formationTarget):null;
   if(formation&&!formation.legal)return inputState;
   if(formation?.bandsMoved){

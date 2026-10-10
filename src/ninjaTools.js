@@ -38,6 +38,8 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(move?.requiresAll&&!move.requiresAll.every(id=>a.actions?.some(x=>x.id===id)))return 'Requires all learned prerequisite techniques.';
+ if(move?.chainSequence&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return 'Requires learned Drag and Reap.';
  if(move?.reactionOnly&&!move.counterattack)return 'Automatic reaction after a successful deflection or evasion.';
  if(['counter-throw','adaptive-kunai-form'].includes(move?.id)&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return `Requires learned ${move.requires}.`;
  if(move?.senbonDisruption&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return `Requires learned ${move.requires}.`;

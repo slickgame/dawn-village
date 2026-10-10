@@ -1,3 +1,17 @@
+# Dawn Village / Village in the Dawn — continue after v142
+
+Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent39b47c6efd715a17001af75684a7b7dfdad463d8. Read latest remote head;preserve full tree/LFS.
+
+Read docs/chain-sequences-v142.md,docs/chain-sequences-source-v142.json,docs/creator-content-checklist-v142.md. Regenerate with scripts/audit-creator-content-v142.mjs.
+
+Drag and Reap/Reaping Lock mapped:Chain7/7,42 Tools rows,NOT full content. Capstone path10TP/four;all7 total17TP intentionally exceeds14TP. Chain gates sickle;distinct hit stats;Lock priorSlow snapshot survives saved/delayed activation. Read conditional Bleed interpretation,working Contact/mastery/status and retained adapter limitations. No auto grants.
+
+NEXT:live-source WarFan chain,then ChakraBlades/Arsenal,eligible B/A Summoning,remaining canonical rows and ALL retained integrations. Nothing dropped.
+
+Verification:18 focused pass;914 selected/911 pass/3 unchanged baseline failures. No JSX edits/local full build/fresh live campaign. Check exact-commit deployment;prior save-overwrite rejection remains binding. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+,approved art/LFS;6 disputed weapons remain unconfirmed. Full content then five-step verification then multiple UI concepts for approval before redesign.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v141
 
 Repo slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parentc2b4b36083a996b19e1eed229100fc3c9eb34f88. Read latest remote head;preserve full tree/LFS.
