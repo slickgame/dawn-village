@@ -1,3 +1,4 @@
+import {fanWindPower} from './warFanCombat.js';
 import {chainStage,chainSlowed} from './chainSequences.js';
 import {sealingPower} from './sealing.js';
 import {swordDeflectionEligible,resolveSwordDeflection} from './swordDefense.js';
@@ -291,7 +292,8 @@ function attackValue(actor, action) {
   const base = action?.basePower || 0;
   let value = 0;
   if(action.effect==='tag-kunai'||action.tagBlastPacket)return blastPower(actor,action);
-  if(action.canonicalProjectile)value=shurikenPower(actor,action);
+  if(action.fanWind)value=fanWindPower(actor,action);
+  else if(action.canonicalProjectile)value=shurikenPower(actor,action);
   else if(action.canonicalWeapon)value=feintPower(actor);
   else if(action.puppetCommand)value=puppetAttackValue(actor,action);
   else if(action.medicalDamage)value=medicalAttackValue(actor,action);
@@ -1127,6 +1129,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(cleaveGuard&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'defense-down','physical',{power:.15,physicalOnly:true,turns:1}));
       if(action.disarming&&nextTarget.hp>0){const weapon=removableWeapon(nextTarget);if(weapon&&Math.random()*100<disarmChance(nextActor,nextTarget,action.disarmBase??55)){Object.assign(nextTarget,applyCondition(nextTarget,'disarmed','physical',{weapon,turns:2}));logs.push(`${nextTarget.name} is Disarmed: ${weapon}.`);}}
       if(action.chainSlowChance&&nextTarget.hp>0&&(action.chainSlowChance===100||Math.random()*100<disarmChance(nextActor,nextTarget,action.chainSlowChance)))Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:action.chainSlowPower??.2,turns:action.chainSlowTurns??1}));
+      if(action.fanPush&&nextTarget.hp>0){
+        const to=pushDestination(state,nextTarget);
+        if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pushed to ${nextTarget.formationBand}.`);}
+        else if(action.blockedPushDelay){const delay=applyInstantDelay(nextGauge,nextTarget,action.blockedPushDelay,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; ${action.label} applies Delay ${delay}.`);}
+      }
       if(action.landedDelay&&nextTarget.hp>0){const delay=applyInstantDelay(nextGauge,nextTarget,action.landedDelay,meterSpeed(nextTarget));if(delay)logs.push(`${nextTarget.name} receives Delay ${delay}.`);}
       if(action.wirePull&&nextTarget.hp>0){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled by the anchored wire to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; anchored wire applies Delay ${delay}.`);}if(nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:.2,turns:1}));}
       if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}

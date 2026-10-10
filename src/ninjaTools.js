@@ -1,3 +1,4 @@
+import {WAR_FAN_CATALOGUE} from './warFanTechniques.js';
 import {CHAIN_CATALOGUE} from './chainTechniques.js';
 import {SWORD_CATALOGUE,READY_SWORD} from './swordTechniques.js';
 import {STAFF_CATALOGUE} from './staffTechniques.js';
@@ -24,7 +25,7 @@ TOOL_CATALOGUE.push(
 );
 export const trapMove=m=>['tool-trapline','tool-kill-zone'].includes(m?.effect);
 export const trapSupplies=(a,m)=>trapMove(m)?{'wire-charge':1,'anchor-tool':2,...(m.effect==='tool-kill-zone'?{'explosive-tag':2,'caltrop-pouch':1}:a?.trapTagChoice==='Front-Mid'||a?.trapTagChoice==='Mid-Back'?{'explosive-tag':1}:{})}:{};
-TOOL_CATALOGUE.push(...CHAIN_CATALOGUE,...SWORD_CATALOGUE,...STAFF_CATALOGUE,...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE,...KUNAI_CATALOGUE,EXPLOSIVE_TAG_KUNAI);
+TOOL_CATALOGUE.push(...WAR_FAN_CATALOGUE,...CHAIN_CATALOGUE,...SWORD_CATALOGUE,...STAFF_CATALOGUE,...SHURIKEN_CATALOGUE,...SENBON_CATALOGUE,...KUNAI_CATALOGUE,EXPLOSIVE_TAG_KUNAI);
 export const TOOL_ACTIONS=Object.fromEntries(TOOL_CATALOGUE.map(a=>[a.label,a]));
 TOOL_ACTIONS['Ready Sword']=READY_SWORD;
 const contactWeapons=['Sword','Staff','Kunai','Chain & Sickle','War Fan','Chakra Blades'];
@@ -38,6 +39,8 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(move?.requiredAffinity&&a?.affinity!==move.requiredAffinity)return `Requires ${move.requiredAffinity} affinity.`;
+ if(move?.fanWind&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return 'Requires learned War Fan predecessor.';
  if(move?.requiresAll&&!move.requiresAll.every(id=>a.actions?.some(x=>x.id===id)))return 'Requires all learned prerequisite techniques.';
  if(move?.chainSequence&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return 'Requires learned Drag and Reap.';
  if(move?.reactionOnly&&!move.counterattack)return 'Automatic reaction after a successful deflection or evasion.';
