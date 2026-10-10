@@ -1,3 +1,4 @@
+import {snarePlan} from './renga.js';
 import {frogPlan} from './frogTransport.js';
 import {oilChoice} from './oilTerrain.js';
 import {withdrawalPlan} from './smokeWithdrawal.js';
@@ -704,6 +705,7 @@ export function playerAct(inputState, actionId, targetId) {
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
+  if(selected.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(a=>a.id===targetId),selected))return inputState;
   if(selected.effect==='chakra-tether'&&!tetherPlan(state,actor,state.combatants.find(a=>a.id===targetId),selected,state)||selected.effect==='chakra-thread'&&!threadPlan(state,actor,selected))return inputState;
   if(selected.effect==='medical-extraction'&&!medicalExtractionPlan(actor,state.combatants.find(a=>a.id===targetId),state))return inputState;
   if(elementalTargetReason(state.combatants.find(a=>a.id===targetId),selected,state))return inputState;

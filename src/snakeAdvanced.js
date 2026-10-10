@@ -8,7 +8,7 @@ export const MORO_ACTIONS=[
 ];
 export const MORO_STRIKE={...MORO_ACTIONS[0],id:'moro-pursuit-hit',label:'Pursuit Strike',cost:0,cooldown:0,basePower:12,accuracyBase:86,debuff:null,timelineDelayBonusIfCondition:{id:'poison',points:10}};
 export function pursuitPlan(s,a){const from=formationBandOf(a),count=['Front','Mid','Back'].indexOf(from);if(a.hp<=0||count&&(formationMovementBlocked(a)||Number(a.formationShiftBandsThisTurn||0)+count>2||!windPath(s,a,'Front')))return null;return {from,to:'Front',count};}
-const restraint=m=>m?.sealCondition==='sealing-bind'||m?.effect==='bind'||m?.effect==='restrain'||m?.effect==='summon-control'&&/snare|coil/.test(m.id);
+const restraint=m=>m?.effect==='renga-snare'||m?.sealCondition==='sealing-bind'||m?.effect==='bind'||m?.effect==='restrain'||m?.effect==='summon-control'&&/snare|coil/.test(m.id);
 export function shedMode(m){if(!m||m.noReactions||m.counterattack||m.area||m.zone||m.bandTargets||m.tags?.some(t=>['Area','AoE','Zone'].includes(t)))return null;if(restraint(m))return 'resistance';return m.targetType==='enemy'&&(m.basePower>0||m.effect==='damage')?'evasion':null;}
 export function shedReady(a,m){return a?.summonId==='SUM-009'&&a.summonReactions?.shedSkin&&a.hp>0&&!hasCondition(a,'sealing-chakra-lock')&&!a.casting&&!a.actionLocked&&!['sleep','freeze','stun','paralysis'].some(k=>hasCondition(a,k))&&a.chakra>=5&&!Number(a.cooldowns?.['moro-shed-skin']||0)&&!!shedMode(m);}
 export const shedBonus=(a,m)=>shedReady(a,m)?20:0;

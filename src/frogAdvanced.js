@@ -1,3 +1,4 @@
+import {RENGA_ACTIONS} from './renga.js';
 import {MORO_ACTIONS} from './snakeAdvanced.js';
 const base={handSigns:0,tags:['Summon','Ranged'],pose:'cast'};
 export const ADVANCED_SUMMON_ACTIONS={
@@ -15,3 +16,5 @@ ADVANCED_SUMMON_ACTIONS['SUM-004']=[
 ];
 
 ADVANCED_SUMMON_ACTIONS['SUM-009']=MORO_ACTIONS;
+
+ADVANCED_SUMMON_ACTIONS['SUM-010']=RENGA_ACTIONS;

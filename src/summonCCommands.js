@@ -58,11 +58,11 @@ export const cTargetable = actor => !!actor && actor.hp > 0 && actor.targetable 
 // list or a pending cast. Preserve all resources, cooldowns and paid state.
 export function upgradeCActor(actor) {
   const kit = ADVANCED_SUMMON_ACTIONS[actor?.summonId]||C_RANK_SUMMON_ACTIONS[actor?.summonId];
-  if (actor?.kind !== 'summon' || !kit || !actor.actions?.some(a => a.id === 'summon-hold') || actor.summonKitVersion === (actor.summonId==='SUM-009'?'v151-moro':actor.summonId==='SUM-004'?'v150-buntao':actor.summonId==='SUM-003'?'v149-numako':['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control')) return actor;
+  if (actor?.kind !== 'summon' || !kit || !actor.actions?.some(a => a.id === 'summon-hold') || actor.summonKitVersion === (actor.summonId==='SUM-010'?'v152-renga':actor.summonId==='SUM-009'?'v151-moro':actor.summonId==='SUM-004'?'v150-buntao':actor.summonId==='SUM-003'?'v149-numako':['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control')) return actor;
   const hold = actor.actions.find(a => a.id === 'summon-hold');
   const extras = actor.actions.filter(a => a.id !== 'summon-hold' && !kit.some(row => row.id === a.id));
-  return { ...actor, summonKitVersion: actor.summonId==='SUM-009'?'v151-moro':actor.summonId==='SUM-004'?'v150-buntao':actor.summonId==='SUM-003'?'v149-numako':['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control', actions: [...kit.map(a => structuredClone(a)), ...extras, { ...hold }],
-    summonPassives: [...new Set([...(actor.summonPassives || []), ...({'SUM-009':['low-profile'],'SUM-004':['great-frog-leap','amphibious-leap'],'SUM-003':['amphibious-leap'],'SUM-002':['amphibious-leap'],'SUM-008':['low-profile'],'SUM-013':['adhesive-body','clinging-crawl'],'SUM-018':['nimble-climber'],'SUM-023':['keen-nose']}[actor.summonId]||[])])] };
+  return { ...actor, summonKitVersion: actor.summonId==='SUM-010'?'v152-renga':actor.summonId==='SUM-009'?'v151-moro':actor.summonId==='SUM-004'?'v150-buntao':actor.summonId==='SUM-003'?'v149-numako':['SUM-013','SUM-018','SUM-023'].includes(actor.summonId)?'v87-support':'v83-physical-control', actions: [...kit.map(a => structuredClone(a)), ...extras, { ...hold }],
+    summonPassives: [...new Set([...(actor.summonPassives || []), ...({'SUM-010':['ironcoil-mass','ground-serpent'],'SUM-009':['low-profile'],'SUM-004':['great-frog-leap','amphibious-leap'],'SUM-003':['amphibious-leap'],'SUM-002':['amphibious-leap'],'SUM-008':['low-profile'],'SUM-013':['adhesive-body','clinging-crawl'],'SUM-018':['nimble-climber'],'SUM-023':['keen-nose']}[actor.summonId]||[])])] };
 }
 export function upgradeCState(state) {
   if (!state?.combatants) return state;

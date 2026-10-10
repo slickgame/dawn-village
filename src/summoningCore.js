@@ -37,6 +37,7 @@ export const D_RANK_SUMMON_ACTIONS = Object.freeze({
 });
 
 const D_RANK_SUMMON_TRAITS = Object.freeze({
+  'SUM-010':Object.freeze({passives:['ironcoil-mass','ground-serpent'],forcedMovementResistance:20}),
   'SUM-001': Object.freeze({passives:['amphibious-leap']}),
   'SUM-007': Object.freeze({passives:['serpentine-pursuit','low-profile']}),
   'SUM-012': Object.freeze({passives:['clinging-crawl'],forcedMovementResistance:15}),

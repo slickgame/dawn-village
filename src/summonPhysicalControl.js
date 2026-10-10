@@ -36,7 +36,7 @@ export function physicalControlContest({ actor, target, rule, baseApplication, d
   if (!rule || !isHostileSummonControl(Object.keys(C_RANK_CONTROL_RULES).find(id => C_RANK_CONTROL_RULES[id] === rule) || rule.id)) {
     // The bridge supplies a disposable rule copy, so validate its authored
     // summon/effect pair rather than relying on object identity.
-    if (!rule || !['SUM-002', 'SUM-008'].includes(rule.summonId) || !['pull', 'bind'].includes(rule.effect)) throw new RangeError('Unknown control rule.');
+    if (!rule || !['SUM-002', 'SUM-008','SUM-010'].includes(rule.summonId) || !['pull', 'bind'].includes(rule.effect)) throw new RangeError('Unknown control rule.');
   }
   const strength = controlEffectiveValue(actor?.stats?.Strength);
   const agility = controlEffectiveValue(actor?.stats?.Agility);
@@ -55,7 +55,7 @@ export function physicalControlContest({ actor, target, rule, baseApplication, d
   return { applicationChance, bindStrength: 0.70 * strength + 0.30 * taijutsu,
     pressure, resistance, namedResistance, attackerSize, targetSize, sizeAdjustment, modifier, disguisePenalty: disguise, immune };
 }
-function routePhysicalProtect({ state, actor, target, rule }) {
+export function routePhysicalProtect({ state, actor, target, rule }) {
   const protection = target.conditions?.protect;
   const original = { targetId: target.id, consumeProtectFromIds: [] };
   if (!active(protection)) return original;
@@ -74,7 +74,7 @@ function routePhysicalProtect({ state, actor, target, rule }) {
   // recipient and never recursively routes the protector's own Protect.
   return { targetId: protector.id, consumeProtectFromIds: [target.id] };
 }
-function physicalDeliveryBlocked({ target }) {
+export function physicalDeliveryBlocked({ target }) {
   const barriers = [];
   if (Number(target.barrier?.integrity || 0) > 0) barriers.push(target.barrier);
   if (active(target.conditions?.barrier)) barriers.push(target.conditions.barrier);
