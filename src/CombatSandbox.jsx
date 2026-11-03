@@ -207,6 +207,7 @@ function TimelineToken({ entry, active, index }) {
     <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''} ${entry.casting ? 'casting' : ''}`} aria-current={active ? 'step' : undefined} title={entry.casting ? `${actor.name} is casting ${entry.label}` : actor.name}>
       {portrait ? <img src={portrait} alt=""/> : <span>{actor.kind === 'jonin' ? 'J' : actor.role.slice(0, 1)}</span>}
       <small>{active ? 'NOW' : index + 1}</small><b className="dv10-token-name">{actor.name}</b>
+      {entry.firestormRole && <small>{entry.firestormRole}</small>}
     </div>
   );
 }
@@ -466,7 +467,10 @@ export default function CombatSandbox({
 
   const timelineEntries = useMemo(() => {
     if (!battle) return [];
-    return getTimelineEntries(battle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11);
+    return getTimelineEntries(battle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11).map(entry => {
+      const reservation = (battle.firestormReservations || []).find(r => r.status === 'primed' && (r.primerId === entry.actor.id || r.partnerId === entry.actor.id));
+      return reservation ? {...entry, firestormRole: reservation.primerId === entry.actor.id ? 'Primed · expires here' : 'Firestorm partner'} : entry;
+    });
   }, [battle, animation.busy, selectedAction?.id, current?.id]);
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
@@ -530,7 +534,7 @@ export default function CombatSandbox({
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const beforeState = battle;
     const actor = current;
-    const command = actions.find(action => action.id === actionId) || selectedAction;
+    const command = actions.find(action => action.id === actionId) || (actionId.startsWith('firestorm-')?{id:actionId,label:'Firestorm Vortex',category:'Ninjutsu'}:selectedAction);
     if (!command) return;
     const nextState = playerAct(beforeState, actionId, targetId);
     recordResolution('fight', beforeState, nextState, actor, command, targetId);
@@ -845,8 +849,9 @@ export default function CombatSandbox({
               {menu==='Fight'&&['cinder-mine','cinder-inspect'].includes(selectedAction?.effect)&&<label>{selectedAction.effect==='cinder-mine'?'Enemy mine band':'Allied inspection band'} <select disabled={animation.busy||!!current.casting} value={cinderBand(current)} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,cinderBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.effect==='cinder-disarm'&&<label>Detected mine <select disabled={animation.busy||!!current.casting} value={selectedCinderMine(battle,current)?.id||''} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,cinderMineChoice:value}:a)}));}}><option value="">Choose detected mine</option>{visibleCinderMines(battle,current).filter(m=>m.ownerSide!==current.side&&m.band===(current.formationBand||'Front')).map(m=><option key={m.id} value={m.id}>{m.band} · Cinder Mine</option>)}</select></label>}
               {current?.side==='ally'&&visibleCinderMines(battle,current).length>0&&<p className="muted">Known mines: {visibleCinderMines(battle,current).map(m=>`${m.ownerId===current.id?'Owned':'Detected'} · ${m.side} ${m.band} · one charge`).join(' / ')}</p>}
+              {menu==='Fight'&&<FirestormQueue battle={battle} current={current} disabled={animation.busy||!!current.casting||!!battle.winner} onChange={choice=>setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,firestormChoice:choice}:a)}))} onAct={executeAction}/>}
               {menu==='Fight'&&selectedAction?.effect==='fire-wall'&&<label>Enemy boundary <select disabled={animation.busy||!!current.casting} value={fireBoundaryChoice(current)} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,fireBoundaryChoice:value}:a)}));}}><option value="Front-Mid">Front ↔ Mid</option><option value="Mid-Back">Mid ↔ Back</option></select></label>}
-              {activeFireWalls(battle).length>0&&<p className="muted">Fire Walls: {activeFireWalls(battle).map(f=>`${f.side} ${f.boundary} · exposure ${Math.round(f.power)} · ${Math.max(0,f.until-Number(battle.combatants.find(a=>a.id===f.ownerId)?.conditionTurn||0)-1)} subsequent owner turns`).join(' / ')} · crossing hazards; Firestorm Vortex not yet integrated</p>}
+              {activeFireWalls(battle).length>0&&<p className="muted">Fire Walls: {activeFireWalls(battle).map(f=>`${f.side} ${f.boundary} · exposure ${Math.round(f.power)} · ${Math.max(0,f.until-Number(battle.combatants.find(a=>a.id===f.ownerId)?.conditionTurn||0)-1)} subsequent owner turns`).join(' / ')} · crossing hazards; Firestorm queue available for learned pairs</p>}
               {activeToolFields(battle).length>0&&<p className="muted">Fields: {activeToolFields(battle).map(f=>`${f.kind} · ${f.side} ${f.band}`).join(' / ')}</p>}
               {menu==='Fight'&&selectedAction?.effect==='tool-trapline'&&<label>Enemy Front↔Mid and Mid↔Back · optional tag <select disabled={animation.busy||!!current.casting} value={current.trapTagChoice||'none'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,trapTagChoice:value}:a)}));}}><option value="none">No tag</option><option value="Front-Mid">Front↔Mid (+1 tag)</option><option value="Mid-Back">Mid↔Back (+1 tag)</option></select></label>}
               {menu==='Fight'&&['tool-smoke','tool-caltrops','tool-kill-zone','oil-slick'].includes(selectedAction?.effect)&&<><label>Field band <select disabled={animation.busy||!!current.casting} value={toolFieldChoice(current,selectedAction).band} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,toolBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>{['tool-smoke','oil-slick'].includes(selectedAction.effect)&&<label>Field side <select disabled={animation.busy||!!current.casting} value={toolFieldChoice(current,selectedAction).side} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,toolSideChoice:value}:a)}));}}><option value="ally">Allied</option><option value="enemy">Enemy</option></select></label>}</>}
@@ -916,3 +921,4 @@ export default function CombatSandbox({
   );
 }
 
+import FirestormQueue from './FirestormQueue.jsx';

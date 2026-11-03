@@ -562,12 +562,14 @@ function tickPendingCasts(beforeState, afterState) {
 }
 
 function finishTimelineStep(beforeState, afterState) {
+  const actingId=beforeState.order?.[beforeState.turnIndex];
+  if(firestormReserved(beforeState,actingId)&&firestormReserved(afterState,actingId))afterState=abandonFirestorm(afterState,actingId);
   let state = applyCastInterruptions(beforeState, resolveToolMovement(beforeState,afterState));
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
   if(actor?.packGuard&&state.combatants.find(a=>a.id===actor.id)?.packGuard?.serial===actor.packGuard.serial){state={...state,combatants:structuredClone(state.combatants)};clearPackGuard(state.combatants,actor.id);}
   if(actor){const current={...state.combatants.find(a=>a.id===actor.id)};if(actor.braceCommandGuard&&current.braceCommandGuard&&actor.braceCommandSerial===current.braceCommandSerial){current.guarding=false;current.guardSource=null;current.braceCommandGuard=false;}const ended=endConditionTurn(actor,current,state);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
-  return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(expireCocoons(state))));
+  return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(updateFirestorms(beforeState,expireCocoons(state)))));
 }
 
 function skipCastingTurn(state, actor) {
@@ -633,6 +635,7 @@ function resolveEnemyTurn(state, actor) {
 }
 
 function processMedicalStart(state,actor){
+ state=updateFirestorms(state,state,{beginningActorId:actor.id});actor=state.combatants.find(a=>a.id===actor.id);
  state=suppressionTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
  const escaped=puppetBindEscape(actor);if(escaped!==actor)state=replaceActor(state,escaped);
  state=puppetTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
@@ -674,6 +677,7 @@ function summonerTurnToken(state,ownerId){
  return `${ownerId}:${Number(state?.round||1)}:${Number(state?.turnIndex||0)}`;
 }
 export function playerShiftFormation(inputState,destination,{actorId=null}={}){
+ if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!actor||state.winner||actor.side!=='ally'||actor.casting||actorId&&actor.id!==actorId)return inputState;
  const shifted=shiftFormationActor(state,actor.id,destination);if(!shifted.ok)return inputState;
@@ -682,6 +686,7 @@ export function playerShiftFormation(inputState,destination,{actorId=null}={}){
  return normalizeTimeline({...reacted,log:[...(reacted.log||[]),`${actor.name} shifts ${shifted.originBand} → ${shifted.destinationBand} (+${shifted.recoveryAdded} recovery).`].slice(-18)});
 }
 export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
+ if(firestormReserved(inputState,ownerId))return inputState;
  let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);
  if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
  const called=callSummonIntoBattle(state,summonId,{ownerId,ownerTurnToken:summonerTurnToken(state,ownerId),spaceEligible});if(!called.ok)return inputState;
@@ -689,6 +694,7 @@ export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spa
  state=finishTimelineStep(state,after);return advanceEnemies(state);
 }
 export function playerDismissSummon(inputState,{ownerId='player-jonin'}={}){
+ if(firestormReserved(inputState,ownerId))return inputState;
  const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
  const activeId=state.summonState?.activeSummonId,summonName=activeId?state.combatants.find(candidate=>candidate.kind==='summon'&&candidate.summonId===activeId)?.name:null;
@@ -705,6 +711,11 @@ export function playerAct(inputState, actionId, targetId) {
   if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
+  if(actionId.startsWith('firestorm-')){
+    const after=actFirestorm(state,actor.id,actionId);if(after===state)return inputState;
+    const ended=actionId==='firestorm-prime'||actionId==='firestorm-complete'&&after.firestormSettlements?.at(-1)?.status!=='cancelled';
+    return ended?advanceEnemies(finishTimelineStep(state,{...after,turnIndex:after.turnIndex+1})):after;
+  }
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
   if(selected?.cinderUtility&&(cinderReason(state,actor,selected,selected.targetType==='enemy'?state.combatants.find(t=>t.id===targetId):null)||selected.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===targetId))))return inputState;
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
@@ -724,6 +735,7 @@ export function playerAct(inputState, actionId, targetId) {
   }
   if(isShurikenFan(selected)&&!validFanTargets(state,actor))return inputState;
   if(['sealing-barrier','sealing-fortify','sealing-anchor','cure','wake','release','buff','heal','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection'].includes(selected.effect)&&!supportTargetValid(actor,selected.targetType==='self'?actor:state.combatants.find(a=>a.id===targetId),selected,state))return inputState;
+  state=abandonFirestorm(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
   let rolledActor = rollJutsuExecutionForActor(actor);
   state = replaceActor(state, rolledActor);
   const requested = rolledActor.actions?.find(action => action.id === actionId) || base.actionById(actionId, rolledActor);
@@ -827,6 +839,7 @@ export function playerAct(inputState, actionId, targetId) {
 }
 
 export function playerRetrieveStorage(inputState,itemId,{quick=false}={}){
+ if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!actor||actor.side!=='ally'||actor.casting||state.winner)return inputState;
  // Validate before processing turn effects; a rejected click cannot advance time.
@@ -839,6 +852,7 @@ export function playerRetrieveStorage(inputState,itemId,{quick=false}={}){
 }
 
 export function playerUseItem(inputState, itemId, targetId) {
+  if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
@@ -876,7 +890,7 @@ function attachHandSignSpeed(state) {
 export function createCombat(run) {
   const created = attachHandSignSpeed(decorateCombatStateWithProficiency(base.createCombat(run)));
   const order = rebuildOrder(created.combatants);
-  return resolveSensoryEvents(normalizeTimeline(initializeGauge({ ...created, order, turnIndex: 0, round: 1, winner: null })));
+  return resolveSensoryEvents(normalizeTimeline(initializeGauge({ ...created, comboKnowledge:structuredClone(run.comboKnowledge||{}),pairChemistry:{...run.pairChemistry}, order, turnIndex: 0, round: 1, winner: null })));
 }
 
 export function restartCombat(run) {
@@ -885,6 +899,7 @@ export function restartCombat(run) {
 
 
 export function playerQuickSwap(inputState,itemId){
+ if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  if(!swapReadyWeapon(inputState,itemId))return inputState;
  let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!swapReadyWeapon(state,itemId))return inputState;
@@ -896,3 +911,4 @@ export function playerQuickSwap(inputState,itemId){
 import {cinderBand,detonationTarget,cinderReason,knownMineOnPath} from './cinderMines.js';
 import {fireBoundaryChoice} from './fireWall.js';
 import {clearPackGuard} from './dogAdvanced.js';
+import {actFirestorm,updateFirestorms,abandonFirestorm,firestormReserved} from './firestormCombat.js';

@@ -40,6 +40,7 @@ export const TRAINING_ACTIVITIES = [
 ];
 
 export const SQUAD_ACTIVITIES = [
+  { id:'firestorm', label:'Firestorm Pair Drill', description:'Paid full-day elemental practice for rested Fire Wall / Vacuum Pull pairs. +3 pair Chemistry; rare breakthrough at35, then +5 recipe Drill/day. No free component techniques.', teamwork:0, fatigue:5, consumesDay:true },
   { id: 'formation', label: 'Formation Drills', description: 'Practice spacing, signals, and protecting teammates.', teamwork: 3, fatigue: 2, consumesDay: true },
   { id: 'defensive', label: 'Defensive Coordination', drillFocus: 'Guard', drillGain: 1, benefit: '+1 Guard proficiency per Genin', description: 'Practice covering allies, rotating defenders, and protecting vulnerable teammates.', teamwork: 4, fatigue: 4, consumesDay: true },
   { id: 'combination', retired: true, label: 'Combination Practice', description: 'Build timing for follow-ups, setups, and coordinated attacks.', teamwork: 4, fatigue: 5, consumesDay: true },
@@ -718,13 +719,14 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
       }
     };
 
+    if(squadActivity.id==='firestorm')run=trainFirestormDay(run,run.day-1);
     return {
       run,
       report: {
         dayIndex,
         day: run.day - 1,
         squadActivity: squadActivity.label,
-        squadNote: squadResult.note,
+        squadNote: squadActivity.id==='firestorm'?run.firestormTrainingNote:squadResult.note,
         results
       }
     };
@@ -844,3 +846,5 @@ export function getDiscoveryRows(student) {
   const discoveries = student.development?.discoveries || {};
   return Object.values(discoveries).filter(d => d.status !== 'Unknown');
 }
+
+import {trainFirestormDay} from './firestormTraining.js';

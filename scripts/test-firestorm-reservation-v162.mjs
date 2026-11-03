@@ -8,7 +8,7 @@ function fixture(){
  return {combatants:[unit('fire','ally','fire-wall'),unit('wind','ally','vacuum-pull'),unit('enemy','enemy')],order:['fire','wind','enemy'],turnIndex:0,pairChemistry:{[comboPairKey('fire','wind')]:50},comboKnowledge:{[comboTeamKey('fire','wind')]:{learned:true,drill:50}}};
 }
 function primed(){const r=primeFirestorm(fixture(),request);assert.equal(r.ok,true);r.state.combatants[0].conditionTurn++;r.state.turnIndex=1;return r;}
-test('staged only; no live-ready claim',()=>assert.equal(FIRESTORM_RECIPE.runtimeReady,false));
+test('v165 integrated recipe reports runtime-ready after full adapter wiring',()=>assert.equal(FIRESTORM_RECIPE.runtimeReady,true));
 test('source math averages, coordination and clamps',()=>{
  const m=firestormMath({executionScores:[50,50],outputMultipliers:[1.8,1.8],chemistry:50,drill:50});
  assert.equal(m.tts,50);assert.equal(m.coordination,1);assert.equal(m.successChance,83);assert.equal(m.unmitigatedBudget,50.4);

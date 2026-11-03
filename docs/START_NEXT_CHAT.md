@@ -1,4 +1,16 @@
-# Dawn Village / Village in the Dawn — continue after v164
+# Dawn Village / Village in the Dawn — continue after v165
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR #38 DRAFT/UNMERGED; no merge or force-push. v165 parent 593fe6ab3666ab26777d966cd5584e4b41351567. Read latest remote HEAD and preserve full tree/LFS before editing.
+
+Read docs/firestorm-integration-v165.md, docs/firestorm-source-v165.json, docs/creator-content-checklist-v165.md and prior v162–v164 contracts. Regenerate the complete checklist with scripts/audit-creator-content-v165.mjs. All historical unresolved scope remains unless explicitly superseded below.
+
+v165 combines live player Firestorm priming/completion, Pull, Burn II, first-exposure fire zone, legal reduced failures, stored randomness/receipts, interruption/deadline/spending hooks, paid pair-specific learning/drills and functional queue/timeline controls. runtimeReady:true for this tested player flow. No automatic recipe/component grants. Primed/Combo action timing, not an additional ordinary sign cast. Exact combat/training tuning is WORKING; see notes.
+
+21 new integration checks; 78 combined Firestorm checks. Selected suite 1295 tests / 1292 pass / 3 unchanged baseline failures. Production wrapper and save/reload covered. No local full JSX build or fresh live campaign; check exact-commit Vercel separately. Prior Create new assignment rejection remains binding. Four older v89/v10 failures, Actions startup and adult intro-age bug remain.
+
+NEXT: coordinated combo AI/ally-zone risk, alternative battlefield/mentor learning routes and remaining environmental/canonical integrations. Do not equate this live player combo with all source content completion. Keep all historical checklist items, then safe five-step desktop/mobile creator verification, then multiple UI concepts for approval BEFORE redesign. Preserve 14 TP/max7, D1/C2/B3/A5, no starting S, numeric signs, scrolling, no Leadership, adult Genin18+, approved art/LFS; six disputed weapon families UNCONFIRMED.
+
+## Historical v164 handoff
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent e2dbd5c0385a65dd62efeb5a189d2379867010ea. Read latest remote head and preserve full remote tree/LFS.
 

@@ -6,7 +6,7 @@ import {hasCondition,startCooldown} from './combatConditions.js';
 import {sensoryVisibleTo} from './sensory.js';
 
 export const FIRESTORM_RECIPE=Object.freeze({
- id:'CJ-001',resultId:'COM-001',label:'Firestorm Vortex',runtimeReady:false,
+ id:'CJ-001',resultId:'COM-001',label:'Firestorm Vortex',runtimeReady:true,
  components:Object.freeze(['fire-wall','vacuum-pull']),minimumChemistry:35,
  minimumDrill:20,difficulty:42,baseAccuracy:75,basePower:28,failureScale:.6,
  maxTargets:3 // WORKING one-band geometry; not a locked source cap.
@@ -54,14 +54,16 @@ export function previewFirestorm(s,request){
  const profiles=[profile(a),profile(b)],math=firestormMath({executionScores:profiles.map(p=>p.execution),outputMultipliers:profiles.map(p=>p.output),chemistry:c,drill:k.drill});
  return {ok:true,recipeId:'CJ-001',primerId,partnerId,primerComponent,partnerComponent:second.id,primerCost:firstCost,partnerCost:secondCost,boundary,targetBand,targetIds:[...targetIds],chemistry:c,drill:k.drill,math,requiresTargetResolution:true};
 }
-export function primeFirestorm(s,request){
+export function primeFirestorm(s,request,{random=Math.random}={}){
  const preview=previewFirestorm(s,request);if(!preview.ok)return invalid(s,preview.reason);
  const a=actor(s,preview.primerId),token=actionToken(a);
  if(current(s)!==a.id||s.comboActionReceipts?.[token])return invalid(s,'Requires an unused current main action.');
  const next=structuredClone(s),primer=actor(next,a.id),move=component(primer,preview.primerComponent),revision=Number(next.firestormRevision||0)+1;
  primer.chakra-=preview.primerCost;Object.assign(primer,startCooldown(primer,move));
  next.firestormRevision=revision;next.comboActionReceipts={...next.comboActionReceipts,[token]:true};
- const reservation={...preview,id:'CJ-001:'+revision,status:'primed',armedAt:turn(a),paidPrimer:preview.primerCost,createdToken:token};
+ const randomTape=Array.from({length:512},()=>random());
+ if(!randomTape.every(n=>validNumber(n)&&n>=0&&n<1))return invalid(s,'Invalid committed random tape.');
+ const reservation={...preview,id:'CJ-001:'+revision,status:'primed',armedAt:turn(a),paidPrimer:preview.primerCost,createdToken:token,randomTape};
  next.firestormReservations=[...(next.firestormReservations||[]),reservation];
  return {ok:true,state:next,reservationId:reservation.id,mainActionSpent:true,suppressComponentEffect:true};
 }

@@ -21,6 +21,7 @@ export function placeToolField(a,move,logs=[]){
 // Mutates only the cloned mover. The saved token prevents reload/re-entry rerolls.
 export function applyToolEntry(state,a,from,to,logs=[],roll=Math.random){
  if(from===to||a.hp<=0)return;
+ exposeFirestormZone(state,a);
  cinderEntry(state,a,from,to,logs,roll);if(a.hp<=0)return;
  applyFireCrossing(state,a,from,to,logs,roll);if(a.hp<=0)return;
  applyTrapEntry(state,a,from,to,logs);if(a.hp<=0)return;
@@ -36,7 +37,7 @@ export function applyToolEntry(state,a,from,to,logs=[],roll=Math.random){
  }
 }
 export function resolveToolMovement(before,after){
- if(!activeCinderMines(after).length&&!after.combatants.some(a=>a.cinderReceipts)&&!activeFireWalls(after).length&&!activeToolFields(after).some(f=>['caltrops','trapline','kill-zone'].includes(f.kind))&&!after.combatants.some(a=>a.pendingTrapDelay))return after;
+ if(!activeFirestormZones(after).length&&!activeCinderMines(after).length&&!after.combatants.some(a=>a.cinderReceipts)&&!activeFireWalls(after).length&&!activeToolFields(after).some(f=>['caltrops','trapline','kill-zone'].includes(f.kind))&&!after.combatants.some(a=>a.pendingTrapDelay))return after;
  const logs=[],combatants=after.combatants.map(a=>({...a}));
  const state={...after,combatants,gauge:after.gauge?{...after.gauge,readyAt:{...after.gauge.readyAt}}:undefined};
  for(const mover of combatants){const old=before.combatants.find(x=>x.id===mover.id);if(!old||mover.hp<=0||band(old)===band(mover)||Number(old.trapMovementRevision||0)!==Number(mover.trapMovementRevision||0))continue;
@@ -81,3 +82,4 @@ export function applyTrapEntry(state,a,from,to,logs=[]){
 }
 
 export function clearSmokeField(state,target){for(const a of state.combatants){if(a.toolFields)a.toolFields=a.toolFields.filter(f=>!(f.kind==='smoke'&&f.side===target.side&&f.band===band(target)));}}
+import {exposeFirestormZone,activeFirestormZones} from './firestormZone.js';

@@ -20,7 +20,9 @@ export function firestormHitChance(reservation,target){
 }
 
 // Mutates only a caller-owned draft. Invoke inside an atomic parent transaction.
-export function resolveFirestormDamage(draft,settlement,roll){
+export function resolveFirestormDamage(draft,settlement,roll){return damagePhase(draft,settlement,roll,action);}
+function damagePhase(draft,settlement,roll,packetAction){
+ const action=packetAction;
  const r=draft.firestormReservations?.find(r=>r.id===settlement.id),p=settlement.payload;
  if(!r||r.status!=='succeeded'||settlement.status!=='succeeded'||p?.kind!=='fusion'||p.resultId!=='COM-001'||p.fullComponents!==false||!valid(p.unmitigatedBudget)||p.unmitigatedBudget<0||p.unmitigatedBudget!==r.math?.unmitigatedBudget)throw new Error('Invalid fusion damage commitment.');
  if(!Array.isArray(p.targetIds)||!p.targetIds.length||p.targetIds.length>3||new Set(p.targetIds).size!==p.targetIds.length||p.targetIds.some(id=>!r.targetIds.includes(id))||p.targetBand!==r.targetBand||p.boundary!==r.boundary)throw new Error('Invalid committed damage targets.');
@@ -55,8 +57,21 @@ export function resolveFirestormDamage(draft,settlement,roll){
   results.push({id,outcome:'hit',damage,hitChance,wasWet:wet,survived:t.hp>0});
   logs.push(`${t.name||id} takes ${damage} Firestorm HP damage.`);
  }
- draft.logs=[...(draft.logs||[]),...logs];
+ draft.log=[...(draft.log||[]),...logs].slice(-40);
  const result={damageResolved:true,ridersPending:true,targets:results,alreadyApplied:false};
  draft.firestormDamageReceipts={...draft.firestormDamageReceipts,[r.id]:{fingerprint,result:structuredClone(result)}};
+ return result;
+}
+
+// Reuse the exact packet defenses, but only a 60% Vacuum budget; temporary
+// calculation records are not added to the real reservation/settlement ledger.
+export function resolveReducedVacuum(draft,reservation,actor,roll){
+ const budget=8*(1+E(actor.stats?.Control)/100)*(1+.004*E(actor.disciplines?.Ninjutsu))*.6/.8;
+ const id=reservation.id+':partial-wind';
+ const r={...reservation,id,status:'succeeded',primerId:actor.id,partnerId:actor.id,math:{averageExecution:.5*E(actor.stats?.Control)+.2*E(actor.stats?.Perception)+.3*E(actor.disciplines?.Ninjutsu),unmitigatedBudget:budget}};
+ const p={kind:'fusion',resultId:'COM-001',fullComponents:false,unmitigatedBudget:budget,targetIds:r.targetIds.slice(0,2),boundary:r.boundary,targetBand:r.targetBand};
+ const temp={...draft,firestormReservations:[r]};
+ const result=damagePhase(temp,{id,status:'succeeded',payload:p},roll,{...action,id:'vacuum-pull',element:'Wind',basePower:8,tags:['Ninjutsu','Wind Release','Ranged','AoE']});
+ draft.log=temp.log;draft.firestormDamageReceipts=temp.firestormDamageReceipts;
  return result;
 }
