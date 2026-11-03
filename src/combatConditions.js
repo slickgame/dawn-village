@@ -11,6 +11,7 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'commanded-strike':{label:'Commanded Strike · next Contact/Reach +10 aim / +10% damage',turns:1,buff:true},
  'sword-deflection':{label:'Deflecting Guard · one weapon strike',turns:2,buff:true},
  disarmed:{label:'Disarmed · selected weapon unavailable',turns:2},
  'vaulting-counter':{label:'Vaulting Counter · next melee evade',turns:2,buff:true},
@@ -234,9 +235,10 @@ export const calledOpeningApplies=(actor,target,action)=>action?.basePower>0&&ha
 export const dustMarkApplies=(actor,target,action)=>action?.basePower>0&&action.formula==='weapon'&&action.tags?.includes('Ranged')&&hasCondition(target,'dust-mark')&&!hasCondition(target,'wet')&&target.conditions['dust-mark'].callerSide===actor.side&&actor.side!==target.side;
 const contactAttempt=action=>!!(action?.tags?.includes('Contact')||action?.formula==='taijutsu'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged')||action?.formula==='weapon'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged'));
 export const coordinationOpeningApplies=(actor,target,action)=>action?.basePower>0&&contactAttempt(action)&&hasCondition(target,'coordination-opening')&&target.conditions['coordination-opening'].callerSide===actor.side&&target.conditions['coordination-opening'].callerId!==actor.id&&actor.side!==target.side;
+export const commandedStrikeApplies=(actor,action)=>action?.basePower>0&&(contactAttempt(action)||action.tags?.includes('Reach'))&&hasCondition(actor,'commanded-strike');
 export const linkedOpeningApplies=(actor,target,action)=>action?.basePower>0&&(contactAttempt(action)||action.tags?.includes('Reach'))&&hasCondition(target,'linked-opening')&&target.conditions['linked-opening'].callerSide===actor.side&&target.conditions['linked-opening'].callerId!==actor.id&&actor.side!==target.side;
 export const conditionalAccuracyBonus=(target,action)=>action?.accuracyBonusIfCondition?.id&&hasCondition(target,action.accuracyBonusIfCondition.id)?Number(action.accuracyBonusIfCondition.bonus||0):0;
-export const attackAccuracyBonus=(actor,target,action)=>Math.max(weaponOpeningApplies(actor,target,action)?10:0,falseOpeningBonus(actor,target,action),accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)||coordinationOpeningApplies(actor,target,action)||linkedOpeningApplies(actor,target,action)?10:0,conditionalAccuracyBonus(target,action));
+export const attackAccuracyBonus=(actor,target,action)=>Math.max(weaponOpeningApplies(actor,target,action)?10:0,falseOpeningBonus(actor,target,action),accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)||coordinationOpeningApplies(actor,target,action)||linkedOpeningApplies(actor,target,action)||commandedStrikeApplies(actor,action)?10:0,conditionalAccuracyBonus(target,action));
 export function breakQuietPreparations(combatants,actor,action){
  if(!isOffensiveAction(action))return combatants;
  return combatants.map(a=>a.conditions?.['veiled-target']?.source==='footwork'&&a.conditions['veiled-target'].casterId===actor.id?removeCondition(a,'veiled-target'):a);

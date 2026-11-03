@@ -1,4 +1,4 @@
-import {linkedOpeningApplies} from './combatConditions.js';
+import {linkedOpeningApplies,commandedStrikeApplies} from './combatConditions.js';
 import {cocoonEligible,applyCocoon,placeSanctuary,sanctuaryBand} from './sanctuarySlug.js';
 import {applyColony} from './colonySlug.js';
 import {snarePlan,executeSnare,isBound,massBonus,massAllows} from './renga.js';
@@ -572,6 +572,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
   if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(Math.round(minDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));maxDamage=Math.round(Math.round(maxDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));}
   if(linkedOpeningApplies(actor,target,sourceAction)){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
+  if(commandedStrikeApplies(actor,sourceAction)){minDamage=Math.round(minDamage*1.1);maxDamage=Math.round(maxDamage*1.1);}
   if(sourceAction.crushingCoil&&isBound(target)){minDamage=Math.round(minDamage*1.25);maxDamage=Math.round(maxDamage*1.25);}
   if(sourceAction.iaido&&hasCondition(target,'bleed')){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id)[0];
@@ -753,12 +754,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
   if(action?.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(t=>t.id===preferredTargetId)))return state;
-  if(action?.colonySupport&&!action.bandTargets&&!supportPlan(actor,state.combatants.find(t=>t.id===preferredTargetId),action,state))return state;
+  if((action?.colonySupport||action?.commandSupport)&&!action.bandTargets&&!supportPlan(actor,state.combatants.find(t=>t.id===preferredTargetId),action,state))return state;
   if(action?.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId),action))return state;
   if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
   if(action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if((action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.id?.startsWith('tetsu-')||action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
   if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -822,6 +823,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  if(nextActor.braceCommandGuard&&!reactionAction){nextActor.guarding=false;nextActor.guardSource=null;nextActor.braceCommandGuard=false;}
   if(action.id==='sword-quickdraw')action={...action,quickdrawReady:action.quickdrawReady??swordReady(nextActor)};
   if(action.targetType==='enemy'&&(action.weaponSkill==='Blade'||action.requiredEquipment?.includes('Sword')))nextActor.bladeState='Drawn';
   action=commitStealthAction(nextActor,action);
@@ -1023,6 +1025,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name} uses Combat Stimulant on ${nextTarget.name}: Damage +15%, Speed +20% for two own turns.`);
   } else if(isSummonSupport(action)){
     const plan=supportPlan(nextActor,nextTarget,action,state);
+    if(action.effect==='commanded-strike')for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'commanded-strike','summon',{turns:1}));}
+    if(action.effect==='brace-command'){nextTarget.guarding=true;nextTarget.guardSource='guard';nextTarget.braceCommandGuard=true;nextTarget.braceCommandSerial=Number(nextTarget.braceCommandSerial||0)+1;nextTarget.relationshipCover=null;}
     if(action.colonySupport&&action.bandTargets){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);if(supportPlan(nextActor,recipient,action,state)){applyColony(nextActor,recipient,action);logs.push(`${action.label}: ${recipient.name} receives ${action.effect==='summon-purify'?'one eligible cleanse':'a support sluglet'}.`);}}}
     if(!action.colonySupport&&action.effect==='summon-regeneration')Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','summon',{turns:2,tier:1,heal:Math.round(4*suppressedOutput(nextActor))}));
     if(!action.colonySupport&&action.effect==='summon-barrier')Object.assign(nextTarget,applyCondition(nextTarget,'barrier','summon',{...sealMetadata(nextActor,action),turns:2,integrity:Math.round(18*suppressedOutput(nextActor)),damageOnly:true}));
@@ -1052,6 +1056,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     // handled above
   } else if(nextActor.hp>0&&(!action.landingCrash||formationBandOf(nextActor)==='Front')) {
     const attackActor={...nextActor};
+    const commandedBonus=commandedStrikeApplies(attackActor,action);
+    if(commandedBonus){Object.assign(nextActor,removeCondition(nextActor,'commanded-strike'));logs.push(`${nextActor.name}'s Commanded Strike is spent.`);}
     if(nextActor.conditions?.['accuracy-down']?.consumeOnAttack)Object.assign(nextActor,removeCondition(nextActor,'accuracy-down'));
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
@@ -1187,6 +1193,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const windBonus=windAmplification(attackActor,action);if(windBonus){damage=Math.round(damage*(1+windBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+windBonus));}
       if(action.element==='Fire'&&action.basePower>0){const oils=oilAt(oilFields,nextTarget);if(oils.length){damage=Math.round(damage*1.15);if(critical>1)precriticalDamage=Math.round(precriticalDamage*1.15);for(const f of oils)spentOil.add(f.id);}}
       if(linkedBonus){damage=Math.round(damage*1.15);if(critical>1)precriticalDamage=Math.round(precriticalDamage*1.15);}
+      if(commandedBonus){damage=Math.round(damage*1.1);if(critical>1)precriticalDamage=Math.round(precriticalDamage*1.1);}
       if(action.crushingCoil&&isBound(nextTarget))damage=Math.round(damage*1.25);
       if(action.finalDamageBonus){damage=Math.round(damage*(1+action.finalDamageBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+action.finalDamageBonus));}
       if(sequenceRoot.chainSequence&&strike===0)chainSetupLanded=true;
@@ -1301,6 +1308,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   if(['smoke-bomb','explosive-tag'].includes(itemId)&&state.carriedPacks){if(readyOwnedCount(state,actor,itemId)<1)return state;state=spendOwnedMaterial(state,actorId,itemId);}
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,item);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  if(nextActor.braceCommandGuard){nextActor.guarding=false;nextActor.guardSource=null;nextActor.braceCommandGuard=false;}
   let nextTarget = nextCombatants.find(c => c.id === target.id);
   const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
   const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];

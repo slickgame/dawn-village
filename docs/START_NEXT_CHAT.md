@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v157
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent2ade2cbd5b887e6786ad9b524f3b2bc0fcfe2ddb. Read latest remote head; preserve full remote tree/LFS.
+
+Read docs/tetsu-v157.md,docs/tetsu-source-v157.json,docs/creator-content-checklist-v157.md. Regenerate with scripts/audit-creator-content-v157.mjs.
+
+Tetsu SUM-020 playable:A5,call24Chakra/7signs,148HP40Chakra,Large×.55. Masterstaff Crush,Commander's Call(up to2 other conscious allies,one-use Contact/Reach10aim/10%finaldamage),Grand Staff Arc(up to3 frontmost enemies),Brace Command(remote ordinary Guard,no ally action/no3Chakra). Monkey4/4,overall18/20 eligible named kits. No automatic grants. NOT full creator content/integration completion.
+
+NEXT:live-source Kageo SUM-024 B Dog,then Gento SUM-025 A Dog. Then remaining canonical rows and ALL retained integrations. Keep Nimble terrain,shared reaction/Guard/formula policy,Kanna critical/nominal-turn/Ward limits,Numako Oil after exit,Fire Wall,Cinder Mine,alternate prerequisites,environment/combos and all earlier scope OPEN. Complete content,then full five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:16 focused pass;1161 selected/1158 pass/3 unchanged failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Four older v89/v10 failures and unrelated Actions startup failures remain. Functional CombatSandbox labels updated;local full build unavailable,check exact-commit Vercel after publication. No fresh live campaign;prior automatic save-overwrite rejection remains binding.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+ (intro-age bug tracked),approved art/LFS. Six disputed weapons UNCONFIRMED.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v156
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent d47b803d12fea5ccabd1a01f68422a94f4723dfe. Read latest remote head; preserve full remote tree/LFS.
