@@ -1,4 +1,20 @@
-# Dawn Village / Village in the Dawn — continue after v161
+# Dawn Village / Village in the Dawn — continue after v162
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge/force-push. Parent cf8860c485c7bafd523e8be5d38c5f0e3eb7c834. Read current remote head and preserve every untouched remote blob/LFS asset.
+
+Read docs/firestorm-reservation-v162.md, docs/firestorm-source-v162.json and docs/creator-content-checklist-v162.md. Regenerate the complete checklist with scripts/audit-creator-content-v162.mjs. Historical handoffs retain unresolved scope, not current next-step authority.
+
+v162 is a STAGED Firestorm Vortex CJ-001 transaction foundation, NOT a playable move. src/firestormReservation.js is deliberately not imported by live combat. Learned exact-pair recipe/Chemistry35/Drill20 gates, source synchronization math, committed geometry, primer payment/partner hold, cancellation/interruption/expiry and single settlement creation survive JSON reload. No automatic recipe or move grants. No HP/Pull/BurnII/hazard/fallback effects are applied. Current runtimeReady:false must remain until live integration is complete.
+
+NEXT: connect ordinary spending/turn/casting/interruption hooks; implement one canonical fusion result with area efficiency, hit/defense resolution, Pull, BurnII, one-turn hazard and legal60% fallback; add durable once-only effect receipts, queue preview/controls, earned learning and pair-specific drill, then AI risk checks. See module contract before wiring: caller must advance turns, suppress full components and expire before primer next main action. Current casting exclusions and refund/geometry choices are WORKING, not locked source rules.
+
+20 focused tests pass. Selected regression1237tests/1234pass/3 unchanged failures: enemy support snapshot, Low Feint longer penalty, Kunai Feint longer debuff. Four older v89/v10 failures, Actions startup failures and adult intro-age bug remain. No local full build or fresh live campaign test; prior Create new assignment save-overwrite rejection remains binding. Verify exact-commit deployment after publishing.
+
+Core expansion30/30 and20/20 eligible named summon kits do NOT mean all creator content. Keep ALL prior integrations: environmental weather/water/wind/ignition/collateral, earned trap-training/basic-Fire alternatives, canonical rows/formulas/defense/Resolve, mine detection/AI/persistence, summon terrain/reactions, Medical/Puppetry/Sealing/Sensory/scent, gear/economy/Genin work. Do not drop scope to reach UI.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric handsigns,scrollable techniques,no Leadership,adult Genin18+,approved art/LFS;six disputed weapons UNCONFIRMED. Complete content/integrations, then safely verify five-step creator desktop/mobile, then present multiple UI concept art examples for approval BEFORE implementing redesign.
+
+## Historical v161 handoff
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent3b572811df893ab0097f60b9a7a5f756c6e9140a. Read latest remote head;preserve full remote tree/LFS.
 
