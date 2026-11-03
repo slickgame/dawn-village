@@ -1,5 +1,6 @@
 import {CINDER_UTILITIES,cinderCommands,cinderReason,placeCinderMine,inspectCinder,disarmCinder,detonationTarget,detonateMine} from './cinderMines.js';
 import {placeFireWall} from './fireWall.js';
+import {terrainReason,placeSlickGround,shiftGround} from './elementalTerrain.js';
 import {recordFirestormOverlap} from './firestormLearning.js';
 import {packMomentum,houndingRetreat,clearPackGuard} from './dogAdvanced.js';
 import {applyInstantAdvance} from './instantDelay.js';
@@ -449,6 +450,7 @@ function elementPreviewLabel(state, target, action) {
 }
 
 function disabledReason(actor, action, state=null) {
+  if(terrainReason(state,actor,action))return terrainReason(state,actor,action);
   if(state&&cinderReason(state,actor,action))return cinderReason(state,actor,action);
   if(action?.id==='moro-shed-skin')return 'Optional reaction; configure Shed Skin outside the action menu.';
   if(state&&action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return 'No legal pursuit path (Bind,barrier or movement limit).';
@@ -509,6 +511,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.effect==='ready-sword')return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
+  if(sourceAction?.sharedTargetBudget&&!sourceAction.sharedBudgetCommitted){const n=(sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId)).length||1;sourceAction={...sourceAction,basePower:sourceAction.basePower/n,powerPerHit:sourceAction.powerPerHit/n};}
   if(sourceAction?.targetType==='self')target=actor;
   if(sourceAction?.effect==='renga-snare'){const p=snarePlan(state,actor,target,sourceAction);return p?{action:displayAction(actor,sourceAction),target:p.target,minDamage:0,maxDamage:0,hitChance:p.blocked?0:p.chance,supportLabel:sourceAction.description}:null;}
   if(sourceAction?.effect==='moro-pursuit')return pursuitPlan(state,actor)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -760,6 +763,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(terrainReason(state,actor,action))return state;
   if(action?.cinderUtility&&(cinderReason(state,actor,action,action.targetType==='enemy'?state.combatants.find(t=>t.id===preferredTargetId):null)||!canUse(actor,action)||action.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===preferredTargetId))))return state;
   if(action?.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(t=>t.id===preferredTargetId)))return state;
   if((action?.colonySupport||action?.commandSupport)&&!action.bandTargets&&!supportPlan(actor,state.combatants.find(t=>t.id===preferredTargetId),action,state))return state;
@@ -795,6 +799,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!action) return state;
 
   if(isBandAttack(action)&&!action.committedTargetIds){action=commitBandTargets(state,actor,action,preferredTargetId);if(!action)return state;}
+  if(action.sharedTargetBudget&&!action.sharedBudgetCommitted){const n=action.committedTargetIds.length;action={...action,basePower:action.basePower/n,powerPerHit:action.powerPerHit/n,sharedBudgetCommitted:true};}
   const bandIds=isBandAttack(action)?remainingBandTargets(state,actor,action):null;
   if(bandIds&&!bandIds.length)return state;
   if(bandIds)preferredTargetId=bandIds[0];
@@ -912,6 +917,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='cinder-inspect'){inspectCinder({...state,combatants:nextCombatants},nextActor,logs);
   } else if(action.effect==='cinder-disarm'){disarmCinder({...state,combatants:nextCombatants},nextActor,logs);
   } else if(action.effect==='cinder-detonate'){const mines={...state,combatants:nextCombatants};detonateMine(mines,detonationTarget(mines,nextActor,nextTarget),nextTarget,logs);
+  } else if(action.effect==='slick-ground'){placeSlickGround({...state,combatants:nextCombatants,bandWalls:nextWalls},nextActor,action,logs);
+  } else if(action.effect==='ground-shift'){shiftGround({...state,combatants:nextCombatants,bandWalls:nextWalls},nextActor,action,logs);
   } else if(action.effect==='fire-wall'){placeFireWall(nextActor,action,logs);
   } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}

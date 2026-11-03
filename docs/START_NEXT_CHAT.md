@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v166
+# Dawn Village / Village in the Dawn — continue after v167
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent b261a9829fd1e3b5be54a006600adb8e6e62dcbd. Read latest remote HEAD and preserve full remote tree/art/LFS.
+
+Read docs/elemental-foundations-v167.md, docs/elemental-source-v167.json, docs/creator-content-checklist-v167.md and previous Firestorm contracts. Regenerate with scripts/audit-creator-content-v167.mjs.
+
+v167 adds Slick Ground, Ground Shift and Kunai Fan component paths; saved timed both-side wet terrain; forced movement integration; shared projectile budget/ammo; barrier-first/Guard .70 packet helper currently used ONLY by Ground Shift; preserved environment facts and functional selectors. WORKING durations, resistance, signs and ammo allocation are explicit in notes. Global shared-rule migration is NOT complete.
+
+20 new tests pass; selected regression1337/1334pass/3 unchanged failures. No local full JSX build or fresh campaign. Check exact-commit Vercel separately; v166 successful. Prior Create new assignment rejection remains binding. Older baseline failures, Actions startup and adult intro-age bug remain tracked.
+
+NEXT: finish shared elemental packet/terrain reconciliation and complete CJ-002 Thunder Current, CJ-003 Shrapnel Cyclone, CJ-004 Mudslide Shift, CJ-005 Scalding Veil with actual effects, failures, timing, saved receipts, learning/drills, queue controls and AI risk tests. ALL FOUR ARE STILL UNFINISHED. Alternate basic Water/Mud Bind prerequisites and Ground Shift cover reconstruction remain OPEN. This dependency batch does not close the requested combined milestone.
+
+Preserve all retained checklist integrations; no automatic move/recipe grants. Core30/30 and summons20/20 are not full content completion. Finish full content, then safe five-step creator desktop/mobile verification, then multiple UI concepts for approval BEFORE redesign. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adultGenin18+,approved art/LFS;six disputed weapons UNCONFIRMED.
+
+## Historical v166 handoff
 
 Repository slickgame/dawn-village; feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. v166 parent 7c8941703716d1ebd398e05f1ee4eb0c8d42e19f. Read current remote HEAD and preserve full tree/art/LFS.
 

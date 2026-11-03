@@ -1,5 +1,6 @@
 import {activeCinderMines,cinderEntry,commitCinderReceipts} from './cinderMines.js';
 import {activeFireWalls,applyFireCrossing} from './fireWall.js';
+import {exposeElementalTerrain,activeElementalTerrain} from './elementalTerrain.js';
 import {sealE as E} from './sealing.js';
 import {applyInstantDelay} from './instantDelay.js';
 import {meterSpeed} from './combatConditions.js';
@@ -22,6 +23,7 @@ export function placeToolField(a,move,logs=[]){
 export function applyToolEntry(state,a,from,to,logs=[],roll=Math.random){
  if(from===to||a.hp<=0)return;
  exposeFirestormZone(state,a);
+ exposeElementalTerrain(state,a,roll);
  cinderEntry(state,a,from,to,logs,roll);if(a.hp<=0)return;
  applyFireCrossing(state,a,from,to,logs,roll);if(a.hp<=0)return;
  applyTrapEntry(state,a,from,to,logs);if(a.hp<=0)return;
@@ -37,7 +39,7 @@ export function applyToolEntry(state,a,from,to,logs=[],roll=Math.random){
  }
 }
 export function resolveToolMovement(before,after){
- if(!activeFirestormZones(after).length&&!activeCinderMines(after).length&&!after.combatants.some(a=>a.cinderReceipts)&&!activeFireWalls(after).length&&!activeToolFields(after).some(f=>['caltrops','trapline','kill-zone'].includes(f.kind))&&!after.combatants.some(a=>a.pendingTrapDelay))return after;
+ if(!activeElementalTerrain(after).length&&!activeFirestormZones(after).length&&!activeCinderMines(after).length&&!after.combatants.some(a=>a.cinderReceipts)&&!activeFireWalls(after).length&&!activeToolFields(after).some(f=>['caltrops','trapline','kill-zone'].includes(f.kind))&&!after.combatants.some(a=>a.pendingTrapDelay))return after;
  const logs=[],combatants=after.combatants.map(a=>({...a}));
  const state={...after,combatants,gauge:after.gauge?{...after.gauge,readyAt:{...after.gauge.readyAt}}:undefined};
  for(const mover of combatants){const old=before.combatants.find(x=>x.id===mover.id);if(!old||mover.hp<=0||band(old)===band(mover)||Number(old.trapMovementRevision||0)!==Number(mover.trapMovementRevision||0))continue;

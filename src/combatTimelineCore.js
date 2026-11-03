@@ -638,6 +638,7 @@ function resolveEnemyTurn(state, actor) {
 }
 
 function processMedicalStart(state,actor){
+ if(activeElementalTerrain(state).length){state=structuredClone(state);actor=state.combatants.find(a=>a.id===actor.id);exposeElementalTerrain(state,actor);}
  state=updateFirestorms(state,state,{beginningActorId:actor.id});actor=state.combatants.find(a=>a.id===actor.id);
  state=suppressionTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
  const escaped=puppetBindEscape(actor);if(escaped!==actor)state=replaceActor(state,escaped);
@@ -753,6 +754,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='frog-transport'||actualAction.landingCrash){const plan=frogPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedFrog:plan};}
   if(actualAction.houndingRush)actualAction={...actualAction,houndingRetreat:!!rolledActor.summonReactions?.houndingRetreat};
   if(actualAction.effect==='oil-slick')actualAction={...actualAction,committedOil:oilChoice(rolledActor)};
+  if(['slick-ground','ground-shift'].includes(actualAction.effect))actualAction={...actualAction,committedTerrain:terrainChoice(rolledActor)};
   if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
   if(actualAction.effect==='cinder-mine')actualAction={...actualAction,committedCinderBand:cinderBand(rolledActor)};
@@ -916,3 +918,4 @@ import {fireBoundaryChoice} from './fireWall.js';
 import {clearPackGuard} from './dogAdvanced.js';
 import {actFirestorm,updateFirestorms,abandonFirestorm,firestormReserved} from './firestormCombat.js';
 import {runFirestormAI} from './firestormAI.js';
+import {activeElementalTerrain,exposeElementalTerrain,terrainChoice} from './elementalTerrain.js';

@@ -4,6 +4,7 @@ import {SENSORY_ACTIONS} from './sensory.js';
 import {PUPPET_ACTIONS} from './puppetry.js';
 import {CHAKRA_THREAD} from './chakraThread.js';
 import {FIRE_ACTIONS} from './fireTechniques.js';
+import {TERRAIN_ACTIONS} from './elementalTerrain.js';
 import {DEFLECTION_CURRENT} from './windDefense.js';
 import {WIND_ACTIONS} from './windTechniques.js';
 import {GENJUTSU_PREREQUISITE_ACTIONS} from './genjutsuPrerequisites.js';
@@ -455,7 +456,7 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
 }
 
 const LEGACY_SHURIKEN_FAN=TECHNIQUE_LIBRARY['Shuriken Fan'];
-Object.assign(TECHNIQUE_LIBRARY, Object.fromEntries(Object.entries(TOOL_ACTIONS).filter(([label])=>label!=='Shuriken Fan')), SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
+Object.assign(TECHNIQUE_LIBRARY, Object.fromEntries(Object.entries(TOOL_ACTIONS).filter(([label])=>label!=='Shuriken Fan')), TERRAIN_ACTIONS, SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
 
 export function techniqueByLabel(label) {
