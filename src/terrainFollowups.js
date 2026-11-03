@@ -1,5 +1,6 @@
 // Staged follow-up transaction/effect contract. NOT imported by live combat.
-// Thunder still requires an ordinary adapter; both need live timeline integration.
+// Both recipes still need live timeline integration.
+import {resolvePrepaidChainArc} from './combatBaseCore.js';
 import {activeElementalTerrain,terrainReason,shiftGround} from './elementalTerrain.js';
 import {sealE as E,sealingActionCost,consumeSealingAnchor} from './sealing.js';
 import {lockedTechnique} from './sealingCapstones.js';
@@ -116,6 +117,15 @@ export function ordinaryMudslideFallback(s,r,roll){
  s.log=[...(s.log||[]),...logs].slice(-18);
  return {ok:true,outcome:'ordinary-ground-shift'};
 }
+export function ordinaryThunderFallback(s,r,roll){
+ if(r.recipeId!=='CJ-002'||r.component?.id!=='chain-arc'||typeof roll!=='function')return {ok:false};
+ const a=find(s,r.actorId);
+ if(!ready(a)||!a.actions?.some(m=>m.id==='chain-arc')||lockedTechnique(a,r.component))return {ok:true,outcome:'fizzled',executed:false};
+ const resolved=resolvePrepaidChainArc(s,a.id,r.component,r.targetIds,roll);
+ const executed=resolved.combatants!==s.combatants;
+ Object.assign(s,resolved);
+ return {ok:true,outcome:executed?'ordinary-chain-arc':'fizzled',executed};
+}
 export function settleTerrainFollowup(s,id,{ordinaryFallback}={}){
  const original=s.terrainFollowups?.find(r=>r.id===id);if(!original)return invalid(s,'Unknown follow-up.');
  const {fingerprint,status}=original;
@@ -135,17 +145,20 @@ export function settleTerrainFollowup(s,id,{ordinaryFallback}={}){
   const ground=r.recipeId!=='CJ-004'||next.environment?.groundAvailable!==false&&!a.airborne&&a.grounded!==false;
   const eligible=ready(a)&&ready(water)&&a.side===water.side&&a.actions?.some(m=>m.id===r.component.id)&&!lockedTechnique(a,r.component)&&field?.ownerId===r.waterId&&field.band===r.fieldBand&&intersects&&ground;
   const success=!!eligible&&r.tape[0]*100<r.math.chance;
-  let targets=[];
+  let targets=[],conductive=true;
   if(success)targets=r.recipeId==='CJ-002'?thunderEffects(next,r,roll):mudEffects(next,r,roll);
   else{
-   ordinaryFallback??=r.recipeId==='CJ-004'?ordinaryMudslideFallback:undefined;
+   ordinaryFallback??=r.recipeId==='CJ-004'?ordinaryMudslideFallback:ordinaryThunderFallback;
    if(typeof ordinaryFallback!=='function')return invalid(s,'Ordinary component fallback adapter required; retain pending paid transaction.');
    const before=next.combatants.map(t=>[t.id,t.chakra,JSON.stringify(t.cooldowns)]);
    const result=ordinaryFallback(next,structuredClone(r),roll);
    if(result?.ok!==true||result?.then)throw Error('Fallback did not synchronously complete.');
-   if(JSON.stringify(before)!==JSON.stringify(next.combatants.map(t=>[t.id,t.chakra,JSON.stringify(t.cooldowns)])))throw Error('Fallback changed already-paid resources.');
+   // The built-in Chain Arc resolver may spend defensive reaction resources.
+   // Injected adapters retain the strict transaction guard.
+   if(ordinaryFallback!==ordinaryThunderFallback&&JSON.stringify(before)!==JSON.stringify(next.combatants.map(t=>[t.id,t.chakra,JSON.stringify(t.cooldowns)])))throw Error('Fallback changed already-paid resources.');
+   conductive=result.executed!==false;
   }
-  const risk=r.recipeId==='CJ-002'?conductiveRisk(next,r,roll):[];
+  const risk=r.recipeId==='CJ-002'&&conductive?conductiveRisk(next,r,roll):[];
   if(next.combatants.some(t=>!Number.isFinite(t.hp)||t.hp<0))throw Error('Invalid effect HP.');
   if(protectedRecords!==JSON.stringify([next.terrainFollowups,next.terrainFollowupReceipts,next.comboKnowledge,next.pairChemistry,next.comboActionReceipts]))throw Error('Effect adapter changed protected transaction records.');
   r.status=success?'succeeded':'failed';

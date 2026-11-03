@@ -1,3 +1,19 @@
+# Dawn Village — continue after v172
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent 76cd04d17a91a1e36054f5c9a0ee11b0accad9a2. Read latest remote head and preserve full tree/art/LFS.
+
+Read docs/thunder-fallback-v172.md, docs/creator-content-checklist-v172.md and docs/elemental-source-v167.json. Regenerate with scripts/audit-creator-content-v172.mjs.
+
+v172 completes the staged ordinary Chain Arc failure adapter: production three-target rules, saved RNG, defenses/reactions, no duplicate component payment, retained conductive risk and atomic reload receipts. v171 ordinary Ground Shift adapter remains implemented. Both recipes are still runtimeReady:false and NOT live-playable.
+
+13 new checks pass; selected regression1433 total/1430 pass/3 unchanged failures. v171 exact-commit Vercel succeeded; check v172 separately. No fresh campaign/full local JSX build. Prior Create new assignment rejection and all baseline issues remain binding/tracked.
+
+NEXT: enhanced success reaction/output parity, live casting/interruption/cancellation/timeline for both terrain follow-ups; earned learning/drills; risk/terrain/queue UI and actual player/AI tests. Then complete Shrapnel Cyclone and Scalding Veil end-to-end. Do not re-list the ordinary fallback adapters or v169 component migration as unstarted.
+
+Preserve every retained checklist item and creator constraint. Full content, then safe five-step desktop/mobile creator verification, then multiple UI concepts for approval BEFORE redesign. No automatic grants or art changes.
+
+## Historical v171 handoff
+
 # Dawn Village / Village in the Dawn — continue after v171
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent dd307ce3ca2cb1460eea9a9c44ef6d91f00f2694. Read latest remote HEAD; preserve full tree/art/LFS.

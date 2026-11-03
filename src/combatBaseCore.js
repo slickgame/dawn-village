@@ -783,11 +783,26 @@ function cloneCombatants(state) {
 
 export function resolveSingleAction(state, actorId, actionId, targetId) { return resolveAction(state,actorId,actionId,targetId); }
 
-function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null) {
+// Synchronous prepaid Chain Arc adapter. Randomness (including nested reactions)
+// comes from the settlement tape; always restore the ambient generator.
+export function resolvePrepaidChainArc(state, actorId, component, targetIds, random) {
+  const actor=state.combatants.find(a=>a.id===actorId);
+  if(component?.id!=='chain-arc'||typeof random!=='function')throw Error('Invalid prepaid Chain Arc');
+  if(!actor||lockedTechnique(actor,component)||!canUse(actor,{...component,cost:0,reservedExecution:true}))return state;
+  const action={...component,committedTargetIds:targetIds.slice(0,3)};
+  const previous=Math.random;
+  try {
+    Math.random=random;
+    const resolved=resolveAction({...state,log:state.log||[]},actorId,component.id,targetIds[0],false,null,action);
+    return {...resolved,turnIndex:state.turnIndex};
+  } finally { Math.random=previous; }
+}
+
+function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null, prepaidAction = null) {
   let actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
 
-  let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  let action = wallAction(prepaidAction || reactionAction || actionForActor(actor, requestedActionId),state);
   if(terrainReason(state,actor,action))return state;
   if(action?.cinderUtility&&(cinderReason(state,actor,action,action.targetType==='enemy'?state.combatants.find(t=>t.id===preferredTargetId):null)||!canUse(actor,action)||action.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===preferredTargetId))))return state;
   if(action?.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(t=>t.id===preferredTargetId)))return state;
@@ -818,7 +833,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action?.effect==='seal-break'&&(!canUse(actor,action)||!selectedSealBreak(state,actor,state.combatants.find(a=>a.id===preferredTargetId),action)))return state;
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return state;
   if(action?.effect==='sealing-status'&&!canUse(actor,action))return state;
-  if (!action || !canUse(actor, action)) {
+  if (!action || !(prepaidAction?canUse(actor,{...action,cost:0,reservedExecution:true}):canUse(actor, action))) {
+    if(prepaidAction)return state;
     action = firstUsable(actor, candidate => candidate.targetType === 'enemy') || firstUsable(actor);
   }
   if (!action) return state;
@@ -908,7 +924,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.oncePerEncounter)nextActor.encounterUses={...nextActor.encounterUses,[action.id]:true};
   action=commitCoordinated(nextActor,action);
-  const actionCost = effectiveActionCost(nextActor, action);
+  const actionCost = prepaidAction?0:effectiveActionCost(nextActor, action);
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
   nextActor.pose = action.pose;
   if(action.landingCrash){
