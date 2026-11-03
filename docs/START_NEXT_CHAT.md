@@ -1,4 +1,22 @@
-# Dawn Village / Village in the Dawn — continue after v163
+# Dawn Village / Village in the Dawn — continue after v164
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent e2dbd5c0385a65dd62efeb5a189d2379867010ea. Read latest remote head and preserve full remote tree/LFS.
+
+Read docs/firestorm-damage-v164.md,docs/firestorm-settlement-v163.md,docs/firestorm-reservation-v162.md,docs/firestorm-source-v162.json and docs/creator-content-checklist-v164.md. Regenerate full checklist with scripts/audit-creator-content-v164.mjs. Historical unresolved scope retained.
+
+v164 implements a STAGED real Firestorm HP-damage phase:one fusion budget,individual target hit/variance,shared walls,Guard,Substitution,Chakra Guard/barriers,Dampening,Pain Suppression,Wet/condition cleanup and KO. Committed targets never replaced. Separate damage-phase receipt survives reload. Function returns ridersPending,NOT ok:true,so it cannot finalize the whole combo alone. Must compose inside v163 atomic settlement boundary on detached drafts. No live menu/timeline wiring;runtimeReady:false;NOT playable/no completion-count increase/no new grants.
+
+WORKING choices:80% area efficiency,72+.25×(committed Execution−effective target Agility) hit chance clamped10–95,variance.88–1.12,no critical bonus. Existing defense helpers/rounding reused;global canonical rounding/modifier audit remains OPEN. Preserve wasWet before drying for later Burn counterplay. Equipment,oil,elemental matchup and broader accuracy/output/reaction integrations remain OPEN.
+
+NEXT: implement Pull with replayable movement-hazard RNG,BurnII tier behavior,one-turn fire zone and legal60% failure components. Compose complete effects before final receipt. Then live timeline/casting/spending/interruption,persisted random tapes,earned pair learning/drill,queue UI and AI risk logic. Never mark Firestorm complete based only on HP damage.
+
+20 new damage tests;57 combined Firestorm checks. Selected suite1274tests/1271pass/3 unchanged failures(enemy support snapshot,Low Feint longer penalty,Kunai Feint longer debuff). Four older v89/v10 failures,Actions startup failures and adult intro-age bug retained. No local full build/fresh live campaign;prior Create new assignment save-overwrite rejection binding. Check exact-commit Vercel separately.
+
+Core30/30 and named summons20/20 are NOT all creator content. Keep ALL retained elemental/environmental/canonical,alternate training/prerequisite,mine persistence/AI/sensor,summon terrain/reaction,Medical/Puppetry/Sealing/Sensory/scent,gear/economy/Genin integrations. Complete content,then safe five-step desktop/mobile creator verification,then multiple UI concepts for approval BEFORE redesign.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrollable techniques,no Leadership,adult Genin18+,approved art/LFS;six disputed weapons UNCONFIRMED.
+
+## Historical v163 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge/force-push. Parent635f2d493d8a9c53a53ea7781ea711db2cb655ba. Read current remote head and preserve full remote tree/LFS.
 
