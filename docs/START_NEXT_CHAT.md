@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v169
+# Dawn Village / Village in the Dawn — continue after v170
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent380f4ab51bcd91c44c82a6e3bbbcad454b0865db. Read latest remote HEAD; preserve full remote tree/art/LFS.
+
+Read docs/terrain-followups-v170.md, docs/elemental-source-v167.json, docs/creator-content-checklist-v170.md and v169 component migration. Regenerate with scripts/audit-creator-content-v170.mjs.
+
+v170 stages Thunder Current and Mudslide Shift real success effects and paid/saved transaction contract: existing teammate wet-field provenance, exact pair gates, no Water double-charge, committed RNG/geometry, replay receipts, atomic rollback, conductive ally risk and terrain transformation. src/terrainFollowups.js is NOT imported by live combat; runtimeReady:false. NO recipe is newly playable or auto-granted.
+
+24 new checks pass;1410 selected/1407pass/3 unchanged failures. v169 exact-commit Vercel succeeded; check v170 separately. No local full JSX build/fresh campaign. Prior Create new assignment rejection binding; older baseline failures, Actions startup and adult intro-age bug retained.
+
+NEXT: production ordinary Chain Arc/Ground Shift fallback adapters and success reaction/output parity, then live paid casting/timing/interruption/cancellation, earned battlefield/drill learning, UI queue/terrain/risk controls and actual player/AI tests. Test no-op fallbacks are NOT gameplay adapters. Then complete queued Shrapnel Cyclone and Scalding Veil with full source contracts. ALL FOUR remain unfinished end-to-end. v169 ordinary component damage/preview migration is done; do not repeat it as unstarted.
+
+Preserve full checklist and creator constraints; no dropped moves/integrations. Core30/30 and summons20/20 are not all content. Finish content, safely verify five-step creator on desktop/mobile, then multiple UI concepts for approval BEFORE redesign. Preserve art/LFS,14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adultGenin18+;six disputed weapons UNCONFIRMED.
+
+## Historical v169 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent9ae8d4264d04d3dc6fe3d954c0b58c4562b48d55. Read latest remote HEAD and preserve full tree/art/LFS.
 
