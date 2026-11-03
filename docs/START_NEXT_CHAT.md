@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v167
+# Dawn Village / Village in the Dawn — continue after v168
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent adaa2b94f45fe528a6a2b30d2571ce3f5976c895. Read latest remote HEAD; preserve full remote tree/art/LFS.
+
+Read docs/shared-elemental-v168.md, docs/elemental-source-v167.json, docs/creator-content-checklist-v168.md and prior Firestorm contracts. Regenerate with scripts/audit-creator-content-v168.mjs.
+
+v168 migrates live Firestorm fusion/reduced Vacuum to the Ground Shift shared packet: barrier-first interception, Guard .70, multiplicative personal defense, physical-only Defense Up I, precise shared barrier wear, Pain Suppression before final HP rounding and spillover floor. Saved terrain geometry validation hardened. Legacy callers keep their old rounding unless explicitly migrated. No new recipe/component grants.
+
+18 new checks;138 combined focused checks pass. Selected1355/1352pass/3 unchanged failures. v167 exact-commit Vercel succeeded; check v168 separately. No local full JSX build/fresh campaign. Prior Create new assignment rejection remains binding; keep older baseline failures, Actions startup and adult intro-age bug tracked.
+
+NEXT: ordinary Chain Arc/Cutting Gale/Flame Arc/Kunai Fan packet and preview migration, then complete CJ-002 Thunder Current, CJ-003 Shrapnel Cyclone, CJ-004 Mudslide Shift, CJ-005 Scalding Veil with effects/failures/paid timing/saved receipts/learning-drills/queue controls/AI risk. ALL FOUR ARE STILL UNFINISHED. The user requested a combined milestone; neither v167 nor v168 completes it. Do not expose placeholder recipes or claim all shared rules are migrated.
+
+Preserve every retained checklist item and all creator constraints. Core30/30 and summons20/20 are not full content completion. Finish full content, then safely verify five-step desktop/mobile creator, then present multiple UI concepts for approval BEFORE redesign.
+
+## Historical v167 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent b261a9829fd1e3b5be54a006600adb8e6e62dcbd. Read latest remote HEAD and preserve full remote tree/art/LFS.
 

@@ -7,7 +7,7 @@ import {formationMovementBlocked} from './formation.js';
 const bands=['Front','Mid','Back'];
 export const terrainChoice=a=>({band:bands.includes(a?.terrainBandChoice)?a.terrainBandChoice:'Mid',side:['ally','enemy'].includes(a?.terrainSideChoice)?a.terrainSideChoice:a.side==='ally'?'enemy':'ally',direction:a?.terrainDirectionChoice==='Front'?'Front':'Back'});
 export const activeElementalTerrain=s=>(s.combatants||[]).flatMap(a=>(a.elementalFields||[]).filter(f=>f.expiresAt>Number(s.gauge?.clock||0)));
-export function terrainReason(s,a,m){if(!['slick-ground','ground-shift'].includes(m?.id))return null;if(s?.environment?.groundAvailable===false||a?.airborne||a?.grounded===false)return 'Requires connected suitable ground.';const c=m.committedTerrain||terrainChoice(a);if(m.id==='ground-shift'&&!bands[bands.indexOf(c.band)+(c.direction==='Front'?-1:1)])return 'No formation band in that direction.';return null;}
+export function terrainReason(s,a,m){if(!['slick-ground','ground-shift'].includes(m?.id))return null;if(s?.environment?.groundAvailable===false||a?.airborne||a?.grounded===false)return 'Requires connected suitable ground.';const c=m.committedTerrain||terrainChoice(a);if(!bands.includes(c.band)||!['ally','enemy'].includes(c.side)||!['Front','Back'].includes(c.direction))return 'Invalid committed terrain geometry.';if(m.id==='ground-shift'&&!bands[bands.indexOf(c.band)+(c.direction==='Front'?-1:1)])return 'No formation band in that direction.';return null;}
 export function exposeElementalTerrain(s,a,roll=Math.random){
  if(a.hp<=0||a.airborne||a.grounded===false)return;
  for(const f of activeElementalTerrain(s).filter(f=>f.kind==='slick'&&f.band===(a.formationBand||'Front'))){

@@ -12,11 +12,11 @@ export function wallFor(walls,target,action,clock=0){
  return w;
 }
 export function wallMultiplier(w,action){return w.element==='Water'?(action.element==='Fire'?.5:['Earth','Lightning'].includes(action.element)||action.tags?.includes('Heavy')?1.5:1):action.element==='Lightning'?1.5:action.tags?.includes('Heavy')?1.25:1;}
-export function absorbBandWall(walls,target,action,damage,clock=0,logs=[]){
+export function absorbBandWall(walls,target,action,damage,clock=0,logs=[],{precise=false}={}){
  const w=wallFor(walls,target,action,clock);if(!w||damage<=0)return damage;
- const multiplier=wallMultiplier(w,action),incoming=Math.round(damage),absorbed=Math.min(incoming,w.integrity/multiplier),spent=absorbed*multiplier;
+ const multiplier=wallMultiplier(w,action),incoming=precise?damage:Math.round(damage),absorbed=Math.min(incoming,w.integrity/multiplier),spent=absorbed*multiplier;
  w.integrity=Math.max(0,w.integrity-spent);logs.push(`${w.element} Wall (${w.band}) absorbs ${Math.round(absorbed)} damage; ${Math.round(w.integrity)} shared integrity remains.`);
- return Math.max(0,Math.round(incoming-absorbed));
+ return Math.max(0,precise?incoming-absorbed:Math.round(incoming-absorbed));
 }
 export function createBandWall(walls,actor,action,state){
  const band=action.committedWallBand||wallBand(actor),key=`${actor.side}:${band}`,clock=wallClock(state),old=walls[key],speed=Math.max(1,(Number(actor.stats?.Agility||0)+Number(actor.stats?.Perception||0)*.35));

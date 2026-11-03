@@ -1,14 +1,12 @@
 // Staged damage phase, NOT a complete settlement adapter. No `ok:true` return:
 // callers must finish Pull/BurnII/zone before closing the whole settlement.
-import {sealE as E,dampeningFactor,suppressedOutput} from './sealing.js';
-import {damageFactor,defenseFactor,wetMultiplier,directHitConditions,hasCondition} from './combatConditions.js';
-import {guardDamage,divertToClone,substituteHit} from './academyDefenses.js';
-import {absorbSummonBarrier} from './summonGuard.js';
-import {absorbBandWall,wallClock} from './bandWalls.js';
-import {painSuppressionDamage} from './medicalSupport.js';
+import {sealE as E,suppressedOutput} from './sealing.js';
+import {damageFactor,hasCondition} from './combatConditions.js';
+import {divertToClone} from './academyDefenses.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {activeOil,oilAt,consumeOil} from './oilTerrain.js';
 import {fireIntensity} from './fireEnvironment.js';
+import {resolveElementalPacket} from './elementalPacket.js';
 
 export const FIRESTORM_DAMAGE_POLICY=Object.freeze({areaEfficiency:.8,baseHit:72,criticalMultiplier:1}); // WORKING, not locked source values.
 const action=Object.freeze({id:'firestorm-vortex',sourceId:'COM-001',label:'Firestorm Vortex',element:'Fire',formula:'ninjutsu',category:'Ninjutsu',targetType:'enemy',basePower:28,area:true,tags:['Ninjutsu','Fire Release','Ranged','AoE']});
@@ -46,19 +44,11 @@ function damagePhase(draft,settlement,roll,packetAction){
   const variance=.88+.24*sample();
   const fire=action.element==='Fire',intensity=fire?fireIntensity(draft,band(t)):1;
   const exposedOil=fire&&intensity>0?oilAt(oils,t):[];
-  let damage=intensity===0?0:Math.max(1,Math.round(p.unmitigatedBudget*.8*outgoing*intensity*(exposedOil.length?1.15:1)*Math.max(0,defenseFactor(t,action))*wetMultiplier(t,action)*variance));
-  damage=absorbBandWall(draft.bandWalls,t,action,damage,wallClock(draft),logs);
-  damage=Math.max(0,Math.round(guardDamage(t,action,damage)));
-  const escape=substituteHit(t,action,damage);Object.assign(t,escape.target);
-  if(escape.escaped){results.push({id,outcome:'substituted',damage:0,hitChance,wasWet:wet});continue;}
+  const budget=p.unmitigatedBudget*.8*outgoing*intensity*(exposedOil.length?1.15:1)*variance;
+  const packet=resolveElementalPacket(draft,t,action,budget,logs);
+  if(packet.substituted){results.push({id,outcome:'substituted',damage:0,hitChance,wasWet:wet});continue;}
   for(const field of exposedOil)spentOil.add(field.id);
-  t.guarding=false;t.guardSource=null;
-  damage=absorbSummonBarrier(t,damage,logs,draft,action);
-  damage=Math.round(damage*dampeningFactor(draft,t,action));
-  damage=painSuppressionDamage(t,damage,{consume:true});
-  damage=Math.min(t.hp,Math.max(0,damage));t.hp-=damage;
-  Object.assign(t,directHitConditions(t,action,damage));
-  if(t.hp<=0)t.pose='ko';
+  const damage=packet.damage;
   results.push({id,outcome:'hit',damage,hitChance,wasWet:wet,survived:t.hp>0});
   logs.push(`${t.name||id} takes ${damage} Firestorm HP damage.`);
  }

@@ -14,12 +14,13 @@ export function medicalExtractionPlan(actor,target,state=null){
 }
 
 // Damage-over-time is not a hit. Only direct positive damage spends protection.
-export function painSuppressionDamage(target,damage,{consume=false}={}){
+export function painSuppressionDamage(target,damage,{consume=false,precise=false}={}){
+ const finish=n=>Math.max(0,precise?n:Math.round(n));
  const trauma=target?.conditions?.['trauma-guard'];
- if(damage>0&&trauma?.hits>0){if(consume){target.conditions={...target.conditions};delete target.conditions['trauma-guard'];}return Math.max(0,Math.round(damage*.7));}
+ if(damage>0&&trauma?.hits>0){if(consume){target.conditions={...target.conditions};delete target.conditions['trauma-guard'];}return finish(damage*.7);}
  const guard=target?.conditions?.['pain-suppression'];
  if(damage<=0||!(guard?.remaining>0)||!(guard.hits>0))return damage;
- const reduced=Math.max(0,Math.round(damage*.85));
+ const reduced=finish(damage*.85);
  if(consume){
   target.conditions={...target.conditions};
   if(guard.hits<=1)delete target.conditions['pain-suppression'];
@@ -27,3 +28,4 @@ export function painSuppressionDamage(target,damage,{consume=false}={}){
  }
  return reduced;
 }
+
