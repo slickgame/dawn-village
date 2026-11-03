@@ -56,14 +56,14 @@ export function formationPlanForAction(state,actor,action,target){
  const bands=['contact','reach'].includes(mode)?Math.max(0,bandIndex(origin)-bandIndex(required)):0;
  const markedFree=!!(bands&&action.freeAdvanceIfCondition&&Number(target?.conditions?.[action.freeAdvanceIfCondition]?.remaining||0)>0);
  const recoveryAdded=Math.max(0,bands-(markedFree||actor.summonPassives?.includes('great-frog-leap')?1:0))*FORMATION_RECOVERY_PER_BAND+bands*distanceRecovery(actor)+oilRecovery(state,actor,origin,required);
- if(bands&&actor.summonPassives?.includes('great-frog-leap')&&!windPath(state,actor,required))return {...base,legal:false,relevant:true,reason:'Blocked formation boundary.'};
+ if(bands&&(actor.summonPassives?.includes('great-frog-leap')||actor.summonId==='SUM-024')&&!windPath(state,actor,required))return {...base,legal:false,relevant:true,reason:'Blocked formation boundary.'};
  if(bands&&formationMovementBlocked(actor))return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded,reason:'Formation movement is blocked.'};
  if(Number(actor?.formationShiftBandsThisTurn||0)+bands>2)return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded,reason:'Formation shift limit reached for this turn.'};
  return {...base,relevant:bands>0||actor.formationBand!=null||target.formationBand!=null,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded};
 }
 export function applyFormationPlan(state,actorId,plan,{free=false}={}){
  if(!plan?.legal||!plan.bandsMoved)return state;
- if(state.combatants.find(a=>a.id===actorId)?.summonPassives?.includes('great-frog-leap'))return moveGreatFrog(state,actorId,plan.destinationBand,free?0:plan.recoveryAdded);
+ if(state.combatants.some(a=>a.id===actorId&&(a.summonPassives?.includes('great-frog-leap')||a.summonId==='SUM-024')))return moveGreatFrog(state,actorId,plan.destinationBand,free?0:plan.recoveryAdded);
  return resolveToolMovement(state,{...state,combatants:(state.combatants||[]).map(actor=>actor.id===actorId?{...actor,formationBand:plan.destinationBand,formationShiftBandsThisTurn:Number(actor.formationShiftBandsThisTurn||0)+plan.bandsMoved,pendingFormationRecovery:Number(actor.pendingFormationRecovery||0)+(free?plan.bandsMoved*distanceRecovery(actor):plan.recoveryAdded)}:actor)});
 }
 export function shiftFormationActor(state,actorId,destination,{free=false}={}){

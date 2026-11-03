@@ -20,7 +20,7 @@ test('all available named calls finalize, hydrate and initialize mission records
   const mission=createSummonMissionState(knownSummonIds(run));assert.equal(mission.activeSummonId,null);assert.ok(mission.records[call.summonId]);
  }
  assert.equal(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['D','C'].includes(t.rank)).length,10);
- assert.deepEqual(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['B','A'].includes(t.rank)).map(t=>t.summonId),['SUM-003','SUM-004','SUM-009','SUM-010','SUM-014','SUM-015','SUM-019','SUM-020']);
+ assert.deepEqual(SUMMON_CALLS.filter(t=>!t.unavailableReason&&['B','A'].includes(t.rank)).map(t=>t.summonId),['SUM-003','SUM-004','SUM-009','SUM-010','SUM-014','SUM-015','SUM-019','SUM-020','SUM-024']);
 });
 test('contract switches and pending B/A/restricted calls block finalization',()=>{
  const d=draft({specialty:'Summoning',contractSpecies:'Snake',selectedTechniqueIds:['call-SUM-001']});assert.match(creatorErrors(d)[0].message,/Frog/);
@@ -51,7 +51,7 @@ test('source signs, cooldown and base healing are reconciled, self heal uses 80%
 });
 test('Medical support actually advances gauge, cleanses and buffs',()=>{
  const {s,a,b}=battle(['chakra-stimulus','adrenal-push','restorative-palm','cellular-mend','purifying-pulse','combat-stimulant']);
- let r=resolveSingleAction(s,a.id,'chakra-stimulus',b.id);assert.ok(Math.abs(r.gauge.readyAt[b.id]-(s.gauge.readyAt[b.id]-15/meterSpeed(b)))<1e-8);
+ let r=resolveSingleAction(s,a.id,'chakra-stimulus',b.id);assert.ok(Math.abs(r.gauge.readyAt[b.id]-Math.max(s.gauge.readyAt[a.id],s.gauge.readyAt[b.id]-15/meterSpeed(b)))<1e-8);
  Object.assign(b,applyCondition(applyCondition(b,'burn','physical'),'poison','physical'));
  r=resolveSingleAction(s,a.id,'purifying-pulse',b.id);assert.equal(Object.keys(r.combatants.find(c=>c.id===b.id).conditions).length,0);
  r=resolveSingleAction(s,a.id,'combat-stimulant',b.id);assert.equal(r.combatants.find(c=>c.id===b.id).conditions['speed-up'].power,.2);

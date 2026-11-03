@@ -1,3 +1,21 @@
+# Dawn Village / Village in the Dawn — continue after v158
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent06d74a36e59e878b8142e33e0ae74fe63dcac08f. Read latest remote head;preserve full tree/LFS.
+
+Read docs/kageo-v158.md,docs/kageo-source-v158.json,docs/creator-content-checklist-v158.md. Regenerate with scripts/audit-creator-content-v158.mjs.
+
+Kageo SUM-024 playable:B3,call16Chakra/5signs,104HP28Chakra,Medium×.70. Double Scent(two selected targetable enemies across bands),Pack Fang(mark aim/free first advance),Pack Momentum(other ally direct HP hit on marked prey,15gauge once between Kageo turns),optional Hounding Rush retreat and Keen Nose15 metadata. Dog3/4,19/20 eligible named kits. NOT all creator/integration content. No automatic grants.
+
+Shared35 external instant Advance/Delay budget now covers Momentum,Medical and Sensory external advances;source labels35 WORKING,not locked. Cap/flag/retreat survives saves/recall. Mark retains ordinary Hidden targetability without extra intelligence. Read notes for actual recipient/positive damage/area/item/counter policies and open custom adapters.
+
+NEXT:live-source Gento SUM-025 A Dog:Leader's Scent,Alpha Fang,Pursuit Order,one shared-charge two-ally Pack Guard. Then remaining canonical rows and ALL retained integrations. Keep Fire Wall,Cinder Mine,alternate routes,environment/combos,mission scent/Sensory,Sealing/Puppetry/Medical,gear/economy/Genin,Nimble/Clinging terrain,Numako Oil after exit,Kanna critical/nominal-turn/Ward,Tetsu Guard/reactions/global formulas OPEN. Full content,then five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:16 focused pass;1177 selected/1174 pass/3 unchanged failures (enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Medical time-floor expectation deliberately updated;63 final focused Medical/Sensory/Kageo checks also pass. Four older v89/v10 failures and unrelated Actions startup failures retained. Functional JSX labels changed;local full build unavailable,check exact-commit Vercel after publication. No fresh live campaign;prior save-overwrite rejection remains binding.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+ (intro bug tracked),approved art/LFS,six disputed weapons UNCONFIRMED.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v157
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent2ade2cbd5b887e6786ad9b524f3b2bc0fcfe2ddb. Read latest remote head; preserve full remote tree/LFS.

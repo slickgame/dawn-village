@@ -1,3 +1,5 @@
+import {packMomentum,houndingRetreat} from './dogAdvanced.js';
+import {applyInstantAdvance} from './instantDelay.js';
 import {linkedOpeningApplies,commandedStrikeApplies} from './combatConditions.js';
 import {cocoonEligible,applyCocoon,placeSanctuary,sanctuaryBand} from './sanctuarySlug.js';
 import {applyColony} from './colonySlug.js';
@@ -759,7 +761,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
   if(action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if((action?.id?.startsWith('tetsu-')||action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.id?.startsWith('kageo-')||action?.id?.startsWith('tetsu-')||action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
   if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -815,6 +817,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.effect==='transformation'&&!disguiseContext(state,actor,action.disguiseChoice||disguiseChoice(state,actor)))return state;
   if(action.material&&Number(state.inventory?.[action.material]||0)<toxinMaterialCost(action))return state;
 
+  if(action.houndingRush)action={...action,houndingMarked:hasCondition(target,'mark-prey'),houndingRetreat:action.houndingRetreat??!!actor.summonReactions?.houndingRetreat};
   if(action.chainSequence&&action.sequenceWasSlowed===undefined)action={...action,sequenceWasSlowed:chainSlowed(target)};
   if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){const beforeBand=formationBandOf(actor);state=resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actorId);target=target&&state.combatants.find(a=>a.id===target.id);if(!actor||actor.hp<=0)return state;if(beforeBand!==formationBandOf(actor)){const plan=formationPlanForAction(state,actor,action,target);if(!plan.legal||plan.bandsMoved)return {...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception displacement prevents the Contact action.'].slice(-18)};}}
   state=spendArsenal(state,actor,action);
@@ -1015,8 +1018,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     nextTarget.emergencyStabilizationUntil=Number(state.gauge?.clock||0)+300/meterSpeed(nextTarget);
     logs.push(`${nextActor.name} uses Emergency Stabilization on ${nextTarget.name}: remains incapacitated at 0 HP; stabilization protection recorded for three nominal target turns. Existing injuries remain.`);
   } else if(action.effect==='medical-tempo'){
-    if(nextGauge)nextGauge.readyAt[nextTarget.id]=Math.max(Number(state.gauge?.clock||0),Number(nextGauge.readyAt[nextTarget.id]||0)-action.advancePoints/meterSpeed(nextTarget));
-    logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: gauge advances ${action.advancePoints}%.`);
+    if(nextGauge){if(nextTarget.id===nextActor.id)nextGauge.readyAt[nextTarget.id]=Math.max(Number(state.gauge?.clock||0),Number(nextGauge.readyAt[nextTarget.id]||0)-action.advancePoints/meterSpeed(nextTarget));else applyInstantAdvance(nextGauge,nextTarget,action.advancePoints,meterSpeed(nextTarget),Math.max(Number(state.gauge?.clock||0),Number(state.gauge?.readyAt?.[actor.id]||0)));}
+    logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: gauge advances up to ${action.advancePoints}% within the shared cap and current-time floor.`);
   } else if(action.effect==='medical-purify'){
     Object.assign(nextTarget,cureCondition(cureCondition(nextTarget,'poison'),'burn'));
     logs.push(`${nextActor.name} uses Purifying Pulse on ${nextTarget.name}: Poison and Burn removed.`);
@@ -1041,7 +1044,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const bands=['Front','Mid','Back'],current=nextTarget.formationBand||'Front',index=bands.indexOf(current),delta=action.shiftDirection==='Front'?-1:1,destination=bands[index+delta];
     if(destination){nextTarget.formationBand=destination;logs.push(`${nextActor.name} uses ${action.label} to move ${nextTarget.name} ${current} → ${destination} with no Formation Shift recovery.`);}
   } else if(action.effect==='cleanse-one'){Object.assign(nextTarget,cureCondition(nextTarget,action.cure));logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`);
-  } else if(action.effect==='mark-prey'){Object.assign(nextTarget,applyCondition(nextTarget,'mark-prey','tracking',{turns:2,markerSide:nextActor.side,markerId:nextActor.id}));logs.push(`${nextActor.name} uses Scent Mark on ${nextTarget.name}.`);
+  } else if(action.effect==='mark-prey'){for(const id of bandIds||[nextTarget.id]){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'mark-prey','tracking',{turns:2,markerSide:nextActor.side,markerId:nextActor.id}));logs.push(`${nextActor.name} uses ${action.label} on ${recipient.name}.`);}
   } else if(action.effect==='transformation'){const prepared=prepareDisguise(state,actor,action.disguiseChoice||disguiseChoice(state,actor));nextActor.disguise=prepared.prepared;const observer=nextCombatants.find(a=>a.id===prepared.observer.id);observer.disguiseRecognition={...observer.disguiseRecognition,[prepared.key]:Math.min(3,Number(observer.disguiseRecognition?.[prepared.key]||0)+1)};logs.push(`${nextActor.name} takes ${prepared.model.name}'s appearance. ${prepared.observer.name} ${prepared.fooled?'is fooled':'recognizes the disguise'}. ${prepared.mode==='ally'?'The disguised caster risks taking the model ally’s next direct hit.':'The fooled observer hesitates when attacking the caster.'}`);
   } else if(action.effect==='clearing-gust'){clearSmokeField({combatants:nextCombatants},nextTarget);if(['smoke','dust'].includes(nextTarget.conditions?.['accuracy-down']?.sourceTag)&&!['illusion','injury'].includes(nextTarget.conditions?.['accuracy-down']?.source))Object.assign(nextTarget,removeCondition(nextTarget,'accuracy-down'));logs.push(`${nextActor.name} uses Clearing Gust on ${nextTarget.name}.`);
   } else if(action.effect==='quiet-footfall'){Object.assign(nextTarget,applyCondition(nextTarget,'veiled-target','footwork',{power:10,turns:2,casterId:actor.id,casterName:actor.name}));logs.push(`${nextActor.name} uses Quiet Footfall on ${nextTarget.name}.`);
@@ -1201,6 +1204,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       hunterLanded=true;
       if(action.woundBleed??action.swordBleed){swordLanded++;swordWound+=Math.max(0,critical>1?precriticalDamage:damage);}
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
+      packMomentum({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,nextTarget,action,damage,logs);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
@@ -1261,8 +1265,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if((action.woundBleed??action.swordBleed)&&nextTarget.hp>0&&swordLanded===(action.chainSequence?1:hitCount(action))&&swordWound>0&&(action.id!=='sword-quickdraw'||action.quickdrawReady)&&Math.random()*100<(action.woundBleed??action.swordBleed)){Object.assign(nextTarget,applyCondition(nextTarget,'bleed','physical',{turns:3,tickDamage:Math.max(1,Math.floor(swordWound*.2))}));logs.push(`${action.label} applies Bleed once after the sequence.`);}
     if(hunterLanded)consumeHunter(nextActor,nextTarget,action);
     if(prediction&&!sequenceLanded){
-      const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,log:[]},nextTarget,nextActor,logs);
-      if(reply){Object.assign(nextWalls,reply.bandWalls||{});for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}
+      const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,log:[]},nextTarget,nextActor,logs);
+      if(reply){Object.assign(nextWalls,reply.bandWalls||{});if(reply.gauge)nextGauge=reply.gauge;for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}
     }
     if(hitCount(action)>1&&positiveSequenceDamage&&nextTarget.hp>0&&action.debuff){
       const chance=debuffChance(attackActor,nextTarget,action);
@@ -1271,6 +1275,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
   }
 
+  if(action.houndingRush)houndingRetreat({...state,combatants:nextCombatants},nextActor,action.houndingMarked,action.houndingRetreat,logs);
   consumeOil(nextCombatants,spentOil);
   const resolved=normalizePuppets(resolveToolMovement(state,{
     ...state,
@@ -1311,6 +1316,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   if(nextActor.braceCommandGuard){nextActor.guarding=false;nextActor.guardSource=null;nextActor.braceCommandGuard=false;}
   let nextTarget = nextCombatants.find(c => c.id === target.id);
   const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
+  let nextGauge=state.gauge?{...state.gauge,readyAt:{...state.gauge.readyAt}}:null;
   const logs = [`${nextActor.name} uses ${item.label} on ${nextTarget.name}.`];
 
   item=commitCoordinated(nextActor,commitStealthAction(nextActor,item));
@@ -1353,7 +1359,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     if(diversion.diverted){logs.push(`${item.label} strikes ${nextTarget.name}'s clone. The decoy vanishes; the item is consumed.`);
     }else if (!hit) {
       logs.push(`${item.label} misses, but the prepared item is consumed.`);
-      if(prediction){const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,log:[]},nextTarget,nextActor,logs);if(reply){Object.assign(nextWalls,reply.bandWalls||{});for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}}
+      if(prediction){const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,log:[]},nextTarget,nextActor,logs);if(reply){Object.assign(nextWalls,reply.bandWalls||{});if(reply.gauge)nextGauge=reply.gauge;for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}}
     } else {
       let damage = Math.max(0,Math.round(guardDamage(nextTarget,item,absorbBandWall(nextWalls,nextTarget,{...item,basePower:item.amount},(item.amount||0)*damageFactor(nextActor,item)*tactical.damageMultiplier,wallClock(state),logs))));
       const escape=substituteHit(nextTarget,item,damage);Object.assign(nextTarget,escape.target);
@@ -1367,6 +1373,7 @@ function resolveItem(state, actorId, itemId, targetId) {
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,{...item,basePower:item.amount},damage,logs,routing.target.id!==targetId);
       consumeHunter(nextActor,nextTarget,item);
+      packMomentum({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,nextTarget,item,damage,logs);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
       if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
       nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
@@ -1384,6 +1391,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     combatants: syncBattlefield({combatants:nextCombatants}).combatants,
     bandWalls:nextWalls,
     inventory: nextInventory,
+    ...(nextGauge?{gauge:nextGauge}:{}),
     log: [...state.log, ...logs].slice(-18),
     turnIndex: state.turnIndex + 1
   };

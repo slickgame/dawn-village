@@ -9,7 +9,7 @@ export const hasBasicSense=a=>a?.jonin?.knownTechniques?.includes('Basic Chakra 
 export const concealed=a=>a?.hidden===true||live(a,'hidden')||a?.chakraSuppressed===true||live(a,'chakra-suppression')||Number(a?.concealmentVeil?.until||0)>turn(a);
 export const detectedFor=(a,t)=>!!(t?.detectedBy?.includes(a?.side)||t?.revealed===true||live(t,'revealed')||!concealed(t)&&Number(t?.sensoryIntel?.[a?.side]?.ordinaryUntil||0)>turn(t)||Number(t?.sensoryIntel?.[a?.side]?.detectedUntil||0)>turn(t)||Number(t?.sensoryIntel?.[a?.side]?.revealedUntil||0)>turn(t));
 export const revealedFor=(a,t)=>t?.revealed===true||live(t,'revealed')||Number(t?.sensoryIntel?.[a?.side]?.revealedUntil||0)>turn(t);
-export const sensoryVisibleTo=(a,t)=>!!a&&!!t&&t.targetable!==false&&(!(t.hidden===true||live(t,'hidden'))||detectedFor(a,t));
+export const sensoryVisibleTo=(a,t)=>!!a&&!!t&&t.targetable!==false&&(!(t.hidden===true||live(t,'hidden'))||detectedFor(a,t)||live(t,'mark-prey')&&t.conditions['mark-prey'].markerSide===a.side);
 export const sensoryTargetValid=(a,t)=>consciousSensor(a)&&sensoryRange(a,t)&&t.targetable!==false&&detectedFor(a,t);
 export function detectionChance(a,t,bonus=0){
  const concealment=Number(t.concealmentScore??(.6*effectiveValue(t.stats?.Control)+.4*effectiveValue(t.sensoryProficiency||0)))+Math.max(Number(t.concealmentBonus||0),t.suppressionMaintenance&&t.chakraSuppressed||Number(t.concealmentVeil?.until||0)>turn(t)?20:0);

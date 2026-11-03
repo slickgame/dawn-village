@@ -1,4 +1,5 @@
 import {consciousSensor,sensoryRange,concealed,detectedFor,revealedFor,detectionChance,intel,resolveSensoryEvents} from './sensory.js';
+import {applyInstantAdvance} from './instantDelay.js';
 import {meterSpeed} from './combatConditions.js';
 const turn=a=>Number(a?.conditionTurn||0);
 const damaging=action=>action?.targetType==='enemy'&&(action.basePower>0||action.effect==='damage')&&!action.damageOverTime&&!action.fixedSecondary&&!action.environmental;
@@ -16,8 +17,8 @@ export function applyEliteSensory(state,caster,action,logs,roll=Math.random){
   const clock=Number(state.gauge?.readyAt?.[activeId]??state.gauge?.clock??0);
   for(const a of state.combatants.filter(a=>a.side===caster.side&&consciousSensor(a)&&!a.noIndependentTurn&&a.kind!=='puppet')){
    a.coordinatedOpening={uses:1,until:turn(a)+2+(a.id===activeId?1:0)};
-   if(state.gauge){if(a.id===activeId)a.pendingGaugeAdvance=Math.min(90,Number(a.pendingGaugeAdvance||0)+20);else state.gauge.readyAt[a.id]=Math.max(clock,Number(state.gauge.readyAt[a.id]??clock)-20/meterSpeed(a));}
-   logs.push(`${a.name}: Gauge +20%; next damaging attack Accuracy/Critical Chance +15, strongest only.`);
+   if(state.gauge){if(a.id===activeId)a.pendingGaugeAdvance=Math.min(90,Number(a.pendingGaugeAdvance||0)+20);else applyInstantAdvance(state.gauge,a,20,meterSpeed(a),clock);}
+   logs.push(`${a.name}: Gauge up to +20% (external cap applies); next damaging attack Accuracy/Critical Chance +15, strongest only.`);
   }
  }else if(action.effect==='elite-sweep'){
   for(const t of state.combatants.filter(t=>sensoryRange(caster,t))){

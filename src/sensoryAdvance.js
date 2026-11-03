@@ -1,5 +1,6 @@
 import {consciousSensor,revealedFor,detectionChance} from './sensory.js';
 import {predictionReady,predictedEligible} from './advancedSensory.js';
+import {applyInstantAdvance} from './instantDelay.js';
 import {meterSpeed} from './combatConditions.js';
 const turn=a=>Number(a?.conditionTurn||0);
 export const advanceReady=(a,action)=>predictedEligible(action)&&a?.tacticalAdvance?.uses>0&&a.tacticalAdvance.until>turn(a);
@@ -11,9 +12,9 @@ export function applyTacticalAdvance(state,caster,logs){
   a.tacticalAdvance={uses:1,until:turn(a)+1+(a.id===activeId?1:0)};
   if(state.gauge){
    if(a.id===activeId)a.pendingGaugeAdvance=Math.min(90,Number(a.pendingGaugeAdvance||0)+10);
-   else state.gauge.readyAt[a.id]=Math.max(clock,Number(state.gauge.readyAt[a.id]??clock)-10/meterSpeed(a));
+   else applyInstantAdvance(state.gauge,a,10,meterSpeed(a),clock);
   }
-  logs.push(`${a.name}: Tactical Advance +10% Gauge; next direct attack +10 Evasion until next completed main turn.`);
+  logs.push(`${a.name}: Tactical Advance up to +10% Gauge (external cap applies); next direct attack +10 Evasion until next completed main turn.`);
  }
 }
 export const hunterReady=(actor,target,action)=>action?.targetType==='enemy'&&(action.basePower>0||action.effect==='damage')&&!action.damageOverTime&&!action.fixedSecondary&&!action.environmental&&target?.hunterLocks?.[actor?.side]?.uses>0&&target.hunterLocks[actor.side].until>turn(target)&&revealedFor(actor,target);
