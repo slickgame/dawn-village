@@ -739,6 +739,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='oil-slick')actualAction={...actualAction,committedOil:oilChoice(rolledActor)};
   if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
+  if(actualAction.effect==='fire-wall')actualAction={...actualAction,committedFireBoundary:fireBoundaryChoice(rolledActor)};
   if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction)};
   if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}
   if(actualAction.effect==='toxin-coat')actualAction={...actualAction,committedCarrier:chosenToxinCarrier(state.combatants.find(a=>a.id===targetId)||rolledActor)};
@@ -890,4 +891,5 @@ export function playerQuickSwap(inputState,itemId){
  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;}
  return swapReadyWeapon(state,itemId)||state;
 }
+import {fireBoundaryChoice} from './fireWall.js';
 import {clearPackGuard} from './dogAdvanced.js';

@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v159
+# Dawn Village / Village in the Dawn — continue after v160
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge or force-push. Parent3a8fe58e803bba6129e8de99e0f8b861f2d255f9. Read latest remote head and preserve full remote tree/LFS.
+
+Read docs/fire-wall-v160.md,docs/fire-wall-source-v160.json,docs/creator-content-checklist-v160.md. Regenerate checklist with scripts/audit-creator-content-v160.mjs. Historical handoffs below retain unresolved scope.
+
+Fire Wall NIN-112 playable:C2,12Chakra,3signs,CD2;enemy Front↔Mid or Mid↔Back automatic crossing hazard. Both directions,normal/forced movement,shared movement receipts,positiveHP Burn,Wet/Barrier,save/delayed cast selection tested. Furnace Wave now accepts Flame Arc OR Fire Wall; either full chain11TP/four purchases. Source and implementation working values explicitly separated; environmental/combo/persistence adapters NOT claimed complete. No new moves automatically granted.
+
+NEXT: Cinder Mine NIN-113 as a complete trap batch:concealment/detection/disarm,one-shot entry and manual detonation,Fire Wall OR Flame Arc prerequisite,saved ownership/charge. Then Firestorm Vortex CJ-001 paired reservation/chemistry/drill/failure/UI and retained rain/water/wind/ignition/collateral integrations. Continue ALL remaining canonical source rows and earlier integrations.20/20 eligible named summon kits does NOT mean all creator content.
+
+11 focused Fire Wall tests plus7 existing Fire tests; final selected regression1202tests/1199pass/3 unchanged baseline failures. Four older v89/v10 failures,Actions startup failures and intro-age bug remain. No local full build or fresh live campaign; prior Create new assignment save-overwrite rejection remains binding. Check exact-commit deployment after publishing.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrollable techniques,no Leadership,adult Genin18+,approved art/LFS; six disputed weapons UNCONFIRMED. Full content/integrations first,then safe five-step desktop/mobile creator verification,then multiple UI concepts for approval BEFORE redesign.
+
+## Historical v159 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR #38 must remain DRAFT and UNMERGED. No merge/force-push. Parent a73bf0699e7c8172a1bb37ec035b855c52012551; read latest remote head and preserve full remote tree/LFS.
 
