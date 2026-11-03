@@ -1,6 +1,6 @@
 // Staged follow-up transaction/effect contract. NOT imported by live combat.
-// Host must supply the ordinary fallback adapter and timeline/cast integration.
-import {activeElementalTerrain} from './elementalTerrain.js';
+// Thunder still requires an ordinary adapter; both need live timeline integration.
+import {activeElementalTerrain,terrainReason,shiftGround} from './elementalTerrain.js';
 import {sealE as E,sealingActionCost,consumeSealingAnchor} from './sealing.js';
 import {lockedTechnique} from './sealingCapstones.js';
 import {hasCondition,startCooldown,applyCondition,meterSpeed} from './combatConditions.js';
@@ -96,6 +96,26 @@ function mudEffects(s,r,roll){
  for(const owner of s.combatants)if(owner.elementalFields)owner.elementalFields=owner.elementalFields.filter(f=>f.id!==r.fieldId);
  return rows;
 }
+// Prepaid ordinary Ground Shift, not the enhanced Mudslide effect. The ordinary
+// helper owns damage, resistance, anchors and movement hazards; it never pays.
+// Called only on the detached settlement draft with the committed random tape.
+export function ordinaryMudslideFallback(s,r,roll){
+ if(r.recipeId!=='CJ-004'||r.component?.id!=='ground-shift'||typeof roll!=='function')return {ok:false};
+ const a=find(s,r.actorId);
+ if(!ready(a)||!a.actions?.some(m=>m.id==='ground-shift')||lockedTechnique(a,r.component))return {ok:true,outcome:'fizzled'};
+ const action={...r.component,committedTerrain:{band:r.fieldBand,side:a.side==='ally'?'enemy':'ally',direction:r.direction}};
+ if(terrainReason(s,a,action))return {ok:true,outcome:'fizzled'};
+ const logs=[];
+ if(!shiftGround(s,a,action,logs,roll))return {ok:false};
+ // One band is the authored field granularity. Only this matching, active field
+// was touched; do not erase unrelated terrain or a reused/changed field ID.
+ const field=fieldFor(s,r.fieldId);
+ if(field?.ownerId===r.waterId&&field.band===r.fieldBand){
+  for(const owner of s.combatants)if(owner.elementalFields)owner.elementalFields=owner.elementalFields.filter(f=>f!==field);
+ }
+ s.log=[...(s.log||[]),...logs].slice(-18);
+ return {ok:true,outcome:'ordinary-ground-shift'};
+}
 export function settleTerrainFollowup(s,id,{ordinaryFallback}={}){
  const original=s.terrainFollowups?.find(r=>r.id===id);if(!original)return invalid(s,'Unknown follow-up.');
  const {fingerprint,status}=original;
@@ -118,6 +138,7 @@ export function settleTerrainFollowup(s,id,{ordinaryFallback}={}){
   let targets=[];
   if(success)targets=r.recipeId==='CJ-002'?thunderEffects(next,r,roll):mudEffects(next,r,roll);
   else{
+   ordinaryFallback??=r.recipeId==='CJ-004'?ordinaryMudslideFallback:undefined;
    if(typeof ordinaryFallback!=='function')return invalid(s,'Ordinary component fallback adapter required; retain pending paid transaction.');
    const before=next.combatants.map(t=>[t.id,t.chakra,JSON.stringify(t.cooldowns)]);
    const result=ordinaryFallback(next,structuredClone(r),roll);

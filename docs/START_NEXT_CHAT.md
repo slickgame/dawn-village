@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v170
+# Dawn Village / Village in the Dawn — continue after v171
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent dd307ce3ca2cb1460eea9a9c44ef6d91f00f2694. Read latest remote HEAD; preserve full tree/art/LFS.
+
+Read docs/mudslide-fallback-v171.md, docs/creator-content-checklist-v171.md, docs/terrain-followups-v170.md and docs/elemental-source-v167.json. Regenerate with scripts/audit-creator-content-v171.mjs.
+
+v171 adds the real ordinary Ground Shift failure adapter to staged Mudslide: saved RNG, ordinary damage/one-step movement/defenses/hazards, no second payment, only matching touched terrain consumed. Invalid caster/ground fizzles without transformation. Thunder ordinary Chain Arc fallback remains unfinished. Both recipes remain runtimeReady:false and NOT live; no grants/count increases.
+
+Ten new checks pass;1420 selected/1417 pass/3 unchanged failures. v170 exact-commit Vercel succeeded; check v171 separately. No local full JSX build/fresh campaign. Earlier Create new assignment rejection remains binding; older baseline failures, Actions startup and adult intro-age bug remain.
+
+NEXT: Chain Arc production fallback with saved RNG/reactions; success parity; live paid casting/timing/interruption/cancellation; earned learning/drills and terrain/risk/queue controls with actual player/AI tests. Then complete Shrapnel Cyclone and Scalding Veil end-to-end. All four recipes remain unfinished. Do not repeat v169 component damage/preview migration or v171 Ground Shift adapter as unstarted.
+
+Preserve every retained checklist integration and creator constraint. Full content first, safe five-step desktop/mobile verification next, then multiple UI concepts for approval BEFORE redesign. No art changes or automatic saved-character grants.
+
+## Historical v170 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent380f4ab51bcd91c44c82a6e3bbbcad454b0865db. Read latest remote HEAD; preserve full remote tree/art/LFS.
 
