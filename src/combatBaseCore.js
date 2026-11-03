@@ -1,6 +1,6 @@
-import {packMomentum,houndingRetreat} from './dogAdvanced.js';
+import {packMomentum,houndingRetreat,clearPackGuard} from './dogAdvanced.js';
 import {applyInstantAdvance} from './instantDelay.js';
-import {linkedOpeningApplies,commandedStrikeApplies} from './combatConditions.js';
+import {linkedOpeningApplies,commandedStrikeApplies,huntOrderApplies} from './combatConditions.js';
 import {cocoonEligible,applyCocoon,placeSanctuary,sanctuaryBand} from './sanctuarySlug.js';
 import {applyColony} from './colonySlug.js';
 import {snarePlan,executeSnare,isBound,massBonus,massAllows} from './renga.js';
@@ -387,11 +387,11 @@ function baseDamageRange(actor, target, action) {
   return [Math.max(1, Math.round(base * 0.88)), Math.max(1, Math.round(base * 1.12))];
 }
 
-function multiHitPreview(actor,target,action,markedGuard=false,state=null,redirected=false){
+function multiHitPreview(actor,target,action,markedGuard=false,state=null,redirected=false,firstPacketOnly=false){
  const sequenceRoot=action.chainSequence?{...action,sequenceWasSlowed:action.sequenceWasSlowed??chainSlowed(target)}:action;
  return [.88,1.12].map(variance=>{
   const shelterSequence={},actors=structuredClone(state?.combatants||[target]);let recipient={...target,conditions:structuredClone(target.conditions||{})},total=0;actors.splice(actors.findIndex(a=>a.id===target.id),1,recipient);const walls=structuredClone(state?.bandWalls||{});
-  for(let i=0;i<hitCount(action);i++){
+  for(let i=0;i<(firstPacketOnly?1:hitCount(action));i++){
    if(sequenceRoot.chainSequence)action=chainStage(sequenceRoot,i);
    action=projectilePacket(action,action.previewOriginal!==false&&i===0);
    let damage=attackValue(actor,action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage)/hitCount(action)*variance*(actor.weakened>0?.7:1);
@@ -404,7 +404,7 @@ function multiHitPreview(actor,target,action,markedGuard=false,state=null,redire
    if(opening)recipient=removeCondition(recipient,'off-balance');
    recipient.guarding=false;recipient.guardSource=null;
    damage=absorbSummonBarrier(recipient,damage,[],{...state,combatants:actors},action);damage=Math.round(damage*dampeningFactor(state,recipient,action));
-   if(markedGuard)damage=Math.round(damage*.85);
+   if(markedGuard)damage=Math.round(damage*markedGuard);
    damage=painSuppressionDamage(recipient,damage,{consume:true});
    damage=shelterDamage(actors,recipient,action,damage,[],redirected,shelterSequence);
    damage=Math.round(damage*(1+windAmplification(actor,action)));
@@ -571,13 +571,13 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.projectileCopies)sourceAction={...sourceAction,previewOriginal:target.id===(sourceAction.originalTargetId||sourceAction.committedTargetIds?.[0]||bandChoices(state,actor,sourceAction,targetId)[0])};
   const action = displayAction(actor, sourceAction);
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
-  let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
+  let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id,routing.sharedPackGuard):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? routing.markedGuard : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
   if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(Math.round(minDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));maxDamage=Math.round(Math.round(maxDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));}
   if(linkedOpeningApplies(actor,target,sourceAction)){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(commandedStrikeApplies(actor,sourceAction)){minDamage=Math.round(minDamage*1.1);maxDamage=Math.round(maxDamage*1.1);}
   if(sourceAction.crushingCoil&&isBound(target)){minDamage=Math.round(minDamage*1.25);maxDamage=Math.round(maxDamage*1.25);}
   if(sourceAction.iaido&&hasCondition(target,'bleed')){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
-  if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id)[0];
+  if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id,routing.sharedPackGuard)[0];
   const chance = sourceAction.puppetBind?puppetBindChance(actor,target):sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
@@ -657,7 +657,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
     amount=Math.max(0,Math.round(guardDamage(target,item,absorbBandWall(structuredClone(state.bandWalls||{}),target,{...item,basePower:item.amount},item.amount*damageFactor(actor,item)*Math.max(openingProfile(actor,target,item).damageMultiplier,ambushProfile(actor,target,item).damage),wallClock(state)))));
     amount=Math.max(0,amount-(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)-(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0));
     amount=Math.round(amount*dampeningFactor(state,target,item));
-    if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*.85);
+    if(routing?.markedGuard&&target.id===routing.target.id)amount=Math.round(amount*routing.markedGuard);
     amount=painSuppressionDamage(target,amount);
     effectLabel = `${amount} explosive damage on a real hit after prepared defense. ${academyDefenseSummary(target)}`;
   }
@@ -761,7 +761,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
   if(action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if((action?.id?.startsWith('kageo-')||action?.id?.startsWith('tetsu-')||action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.id?.startsWith('gento-')||action?.id?.startsWith('kageo-')||action?.id?.startsWith('tetsu-')||action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
   if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -826,6 +826,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  if(!reactionAction)clearPackGuard(nextCombatants,nextActor.id);
   if(nextActor.braceCommandGuard&&!reactionAction){nextActor.guarding=false;nextActor.guardSource=null;nextActor.braceCommandGuard=false;}
   if(action.id==='sword-quickdraw')action={...action,quickdrawReady:action.quickdrawReady??swordReady(nextActor)};
   if(action.targetType==='enemy'&&(action.weaponSkill==='Blade'||action.requiredEquipment?.includes('Sword')))nextActor.bladeState='Drawn';
@@ -921,7 +922,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='sealing-reserve'){const amount=nextActor.chakraReserve.amount;Object.assign(nextActor,releaseChakraReserve(nextActor));logs.push(`${nextActor.name} releases ${amount} stored Chakra; this mission reserve is spent.`);
   } else if(action.effect==='sealing-status'){
     const shedChance=accuracyFor(nextActor,nextTarget,action,{...state,combatants:nextCombatants}),shed=spendShed(nextTarget,action,logs);let attached=false;
-    const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);
+    let diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);
     if(diversion.diverted)logs.push(`${action.label} is wasted on ${nextTarget.name}'s clone.`);
     else if(nextTarget.controlImmune||action.sealCondition==='sealing-bind'&&nextTarget.bindImmune)logs.push(`${nextTarget.name} is immune to ${action.label}.`);
     else if(Math.random()*100<shedChance){attached=true;
@@ -1028,6 +1029,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name} uses Combat Stimulant on ${nextTarget.name}: Damage +15%, Speed +20% for two own turns.`);
   } else if(isSummonSupport(action)){
     const plan=supportPlan(nextActor,nextTarget,action,state);
+    if(action.effect==='hunt-order')for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'hunt-order','summon',{turns:1}));}
+    if(action.effect==='pack-guard'){nextActor.packGuard={active:true,serial:Number(nextActor.conditionTurn||0)};for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'protect','pack-guard',{turns:1,protectorId:nextActor.id}));}}
     if(action.effect==='commanded-strike')for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);Object.assign(recipient,applyCondition(recipient,'commanded-strike','summon',{turns:1}));}
     if(action.effect==='brace-command'){nextTarget.guarding=true;nextTarget.guardSource='guard';nextTarget.braceCommandGuard=true;nextTarget.braceCommandSerial=Number(nextTarget.braceCommandSerial||0)+1;nextTarget.relationshipCover=null;}
     if(action.colonySupport&&action.bandTargets){for(const id of bandIds){const recipient=nextCombatants.find(a=>a.id===id);if(supportPlan(nextActor,recipient,action,state)){applyColony(nextActor,recipient,action);logs.push(`${action.label}: ${recipient.name} receives ${action.effect==='summon-purify'?'one eligible cleanse':'a support sluglet'}.`);}}}
@@ -1060,6 +1063,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(nextActor.hp>0&&(!action.landingCrash||formationBandOf(nextActor)==='Front')) {
     const attackActor={...nextActor};
     const commandedBonus=commandedStrikeApplies(attackActor,action);
+    if(huntOrderApplies(attackActor,nextTarget,action))Object.assign(nextActor,removeCondition(nextActor,'hunt-order'));
     if(commandedBonus){Object.assign(nextActor,removeCondition(nextActor,'commanded-strike'));logs.push(`${nextActor.name}'s Commanded Strike is spent.`);}
     if(nextActor.conditions?.['accuracy-down']?.consumeOnAttack)Object.assign(nextActor,removeCondition(nextActor,'accuracy-down'));
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
@@ -1074,7 +1078,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     nextTarget=nextCombatants.find(a=>a.id===targetId);
     if(action.chainTargets&&previousChainTarget&&!adjacentChainLink(previousChainTarget,nextTarget))break;
     if(action.chainTargets)previousChainTarget=nextTarget;
-    const routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,action,logs);nextTarget=routing.target;
+    let routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,action,logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
@@ -1085,7 +1089,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
     const linkedBonus=linkedOpeningApplies(attackActor,nextTarget,action);
-    const chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
+    let chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
     if(linkedBonus){Object.assign(nextTarget,removeCondition(nextTarget,'linked-opening'));logs.push(`${nextTarget.name}'s Linked Opening is spent.`);}
     const shed=spendShed(nextTarget,action,logs);let shedLanded=false;
     if(fanReactionReady(nextTarget,action)){nextTarget.cooldowns={...nextTarget.cooldowns,'deflecting-fan':2};logs.push(`${nextTarget.name} uses Deflecting Fan: this attack suffers −15 Accuracy.`);}
@@ -1102,11 +1106,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     nextActor.herbalIrritant = false;
     Object.assign(nextActor,consumeVeilAttempt(nextActor,nextTarget,action));
     if((nextActor.conditions?.['accuracy-up']?.projectileOnly||nextActor.conditions?.['accuracy-up']?.swordOnly)&&accuracyBuffApplies(nextActor,action))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
-    const diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
+    let diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
     const sequenceRoot=action;let chainSetupLanded=false;
     let swordLanded=0,swordWound=0;
     let crossfireRead=false,hunterLanded=false,positiveSequenceDamage=false,sequenceLanded=diversion.diverted;const shelterSequence={};
     for(let strike=0;strike<hitCount(action);strike++){
+    if(strike>0&&routing.sharedPackGuard){nextTarget=nextCombatants.find(a=>a.id===targetId);routing={target:nextTarget,markedGuard:false};chance=accuracyFor(attackActor,nextTarget,action,{...state,combatants:nextCombatants});diversion=divertToClone(nextTarget,action);Object.assign(nextTarget,diversion.target);}
     if(sequenceRoot.chainSequence){if(strike>0&&!chainSetupLanded)break;action=chainStage(sequenceRoot,strike);}
     const originalProjectile=targetId===(action.originalTargetId||action.committedTargetIds?.[0]||orderedTargets[0])&&strike===0;
     action=projectilePacket(action,originalProjectile);
@@ -1166,7 +1171,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        precriticalDamage=action.basePower>0?Math.max(1,Math.round(precriticalDamage)):0;
        if(activeWall)precriticalDamage=Math.max(0,Math.round(guardDamage(bleedTarget,action,absorbBandWall(bleedWalls,bleedTarget,action,precriticalDamage,wallClock(state),[]))));
        precriticalDamage=absorbSummonBarrier(bleedTarget,precriticalDamage,[],{...state,combatants:bleedActors},action);precriticalDamage=Math.round(precriticalDamage*dampeningFactor({combatants:nextCombatants},bleedTarget,action));
-       if(routing.markedGuard&&nextTarget.id===routing.target.id)precriticalDamage=Math.round(precriticalDamage*.85);
+       if(routing.markedGuard&&nextTarget.id===routing.target.id)precriticalDamage=Math.round(precriticalDamage*routing.markedGuard);
        precriticalDamage=painSuppressionDamage(bleedTarget,precriticalDamage);
        precriticalDamage=shelterDamage(bleedActors,bleedTarget,action,precriticalDamage,[],routing.target.id!==targetId,structuredClone(shelterSequence));
       }
@@ -1190,7 +1195,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
       damage=absorbSummonBarrier(nextTarget,damage,logs,{...state,combatants:nextCombatants},action);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,action));
-      if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
+      if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*routing.markedGuard);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
       const windBonus=windAmplification(attackActor,action);if(windBonus){damage=Math.round(damage*(1+windBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+windBonus));}
@@ -1313,6 +1318,7 @@ function resolveItem(state, actorId, itemId, targetId) {
   if(['smoke-bomb','explosive-tag'].includes(itemId)&&state.carriedPacks){if(readyOwnedCount(state,actor,itemId)<1)return state;state=spendOwnedMaterial(state,actorId,itemId);}
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,item);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  clearPackGuard(nextCombatants,nextActor.id);
   if(nextActor.braceCommandGuard){nextActor.guarding=false;nextActor.guardSource=null;nextActor.braceCommandGuard=false;}
   let nextTarget = nextCombatants.find(c => c.id === target.id);
   const nextInventory = { ...state.inventory, [itemId]: quantity - 1 };
@@ -1369,7 +1375,7 @@ function resolveItem(state, actorId, itemId, targetId) {
        nextTarget.guarding=false;nextTarget.guardSource=null;
       }
       damage=absorbSummonBarrier(nextTarget,damage,logs,{...state,combatants:nextCombatants},item);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,item));
-      if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*.85);
+      if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*routing.markedGuard);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
       damage=shelterDamage(nextCombatants,nextTarget,{...item,basePower:item.amount},damage,logs,routing.target.id!==targetId);
       consumeHunter(nextActor,nextTarget,item);

@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v158
+# Dawn Village / Village in the Dawn — continue after v159
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR #38 must remain DRAFT and UNMERGED. No merge/force-push. Parent a73bf0699e7c8172a1bb37ec035b855c52012551; read latest remote head and preserve full remote tree/LFS.
+
+Read docs/gento-v159.md, docs/gento-source-v159.json and docs/creator-content-checklist-v159.md. Regenerate checklist with scripts/audit-creator-content-v159.mjs. Older handoffs below are historical; retain their unresolved scope.
+
+Gento SUM-025 is playable: A5, call24Chakra/7signs,150HP44Chakra,Large×.55. Leader's Scent(up to3 marks),Alpha Fang(mark aim/free first advance),Pursuit Order(up to2 other allies; marked Contact/Reach attempt),Pack Guard(ONE shared redirect across up to2 same-band allies; marked attacker20% reduction),Keen Nose20 metadata. Dog4/4; all five families4/4;20/20 eligible named summon kits. NOT all creator content/integrations. No automatic grants.
+
+14 Gento focused tests and46 Gento/Kageo/Tetsu tests pass. Final selected suite1191/1188pass/3 unchanged failures: enemy support invalid snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs. Four older v89/v10 failures and unrelated Actions startup failures remain. Check exact-commit Vercel after publication; no local full build or fresh live campaign. Prior Create new assignment save-overwrite rejection remains binding.
+
+NEXT: canonical source reconciliation, starting retained Fire Wall NIN-112/Cinder Mine NIN-113 and prerequisite/environment/combo routes. Read live Moves/Learning Routes; distinguish aliases from missing mechanics. Continue ALL unresolved canonical rows/integrations: mission scent/Sensory,Sealing/Puppetry/Medical,gear/economy/Genin,global formulas/Resolve,Nimble/Clinging terrain,Numako Oil after exit,Kanna critical/nominal-turn/Ward,Tetsu Guard/reactions,Kageo custom movement/damage/AI and Gento custom action/redirect timing. No scope dropped at20/20.
+
+Only after full content: verify five-step desktop/mobile creator safely, then multiple UI concepts for approval BEFORE redesign. Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrollable techniques,no Leadership,adult Genin18+(intro bug tracked),approved art/LFS. Six disputed weapons remain UNCONFIRMED.
+
+## Historical v158 handoff
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent06d74a36e59e878b8142e33e0ae74fe63dcac08f. Read latest remote head;preserve full tree/LFS.
 

@@ -565,6 +565,7 @@ function finishTimelineStep(beforeState, afterState) {
   let state = applyCastInterruptions(beforeState, resolveToolMovement(beforeState,afterState));
   state = tickPendingCasts(beforeState, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
+  if(actor?.packGuard&&state.combatants.find(a=>a.id===actor.id)?.packGuard?.serial===actor.packGuard.serial){state={...state,combatants:structuredClone(state.combatants)};clearPackGuard(state.combatants,actor.id);}
   if(actor){const current={...state.combatants.find(a=>a.id===actor.id)};if(actor.braceCommandGuard&&current.braceCommandGuard&&actor.braceCommandSerial===current.braceCommandSerial){current.guarding=false;current.guardSource=null;current.braceCommandGuard=false;}const ended=endConditionTurn(actor,current,state);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
   return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(expireCocoons(state))));
 }
@@ -792,6 +793,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(coating){actualAction={...actualAction,toxinAttemptCommitted:true,toxinDelivery:{...coating}};rolledActor={...rolledActor,toxinCoating:null};state=replaceActor(state,rolledActor);if(actualAction.puppetCommand){state={...state,combatants:state.combatants.map(a=>a.kind==='puppet'&&a.ownerId===rolledActor.id?{...a,moduleCoatings:Object.fromEntries(Object.entries(a.moduleCoatings||{}).filter(([k])=>k!==coating.carrier))}:a)};rolledActor={...rolledActor,puppetState:{...rolledActor.puppetState,modulePayload:Object.fromEntries(Object.entries(rolledActor.puppetState.modulePayload||{}).filter(([k])=>k!==coating.carrier))}};state=replaceActor(state,rolledActor);}}
   rolledActor={...rolledActor};actualAction=commitStealthAction(rolledActor,actualAction);state=replaceActor(state,rolledActor);
   state={...state,combatants:breakQuietPreparations(state.combatants,rolledActor,actualAction)};
+  state={...state,combatants:structuredClone(state.combatants)};clearPackGuard(state.combatants,rolledActor.id);rolledActor=state.combatants.find(a=>a.id===rolledActor.id);
   if(rolledActor.braceCommandGuard){rolledActor={...rolledActor,guarding:false,guardSource:null,braceCommandGuard:false};state=replaceActor(state,rolledActor);}
   let after;
   if (cast.delaySteps > 0) {
@@ -888,3 +890,4 @@ export function playerQuickSwap(inputState,itemId){
  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;}
  return swapReadyWeapon(state,itemId)||state;
 }
+import {clearPackGuard} from './dogAdvanced.js';

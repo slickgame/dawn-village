@@ -1,3 +1,4 @@
+import {clearPackGuard} from './dogAdvanced.js';
 import {sanctuaryOwner} from './sanctuarySlug.js';
 import {barrierEnvelope} from './puppetEffects.js';
 import {absorbChakraGuard} from './chakraDefense.js';
@@ -23,10 +24,11 @@ export function routeSummonPacket(combatants,attacker,intended,action,logs=[]){
  const protect=intended.conditions?.protect;
  let guard=hasCondition(intended,'protect')?combatants.find(a=>a.id===protect.protectorId):null;
  if(!conscious(guard)||guard.id===intended.id||guard.side!==intended.side||guard.casting||guard.actionLocked||formationBandOf(guard)!==formationBandOf(intended))guard=null;
+ if(guard&&protect.source==='pack-guard'&&guard.packGuard?.active){clearPackGuard(combatants,guard.id);logs.push(`${guard.name} spends the shared Pack Guard charge.`);return {target:guard,sharedPackGuard:true,markedGuard:hasCondition(attacker,'mark-prey')?.8:false};}
  if(guard&&protect.source==='loyal-rush'){
   Object.assign(intended,removeCondition(intended,'protect'));
   logs.push(`${guard.name} uses Loyal Rush to intercept the attack on ${intended.name}.`);
-  return {target:guard,markedGuard:hasCondition(attacker,'mark-prey')};
+  return {target:guard,markedGuard:hasCondition(attacker,'mark-prey')?.85:false};
  }
  if(formationMode(action)!=='contact')return original;
  guard=combatants.find(a=>a.id!==intended.id&&a.side===intended.side&&a.summonId==='SUM-018'&&a.summonReactions?.intercept&&formationBandOf(a)===formationBandOf(intended)&&ready(a,'roku-guardstaff-intercept',3));

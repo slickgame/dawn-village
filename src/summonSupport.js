@@ -1,10 +1,10 @@
 import { formationBandOf, formationMovementBlocked } from './formation.js';
 export const conscious = a => !!a && a.hp > 0 && !a.incapacitated && !['sleep','freeze','stun'].some(id => Number(a.conditions?.[id]?.remaining || 0)>0);
 export const purifiable = (a,maxTier=2) => ['burn','poison'].find(id => Number(a?.conditions?.[id]?.remaining||0)>0 && a.conditions[id].source!=='illusion' && Number(a.conditions[id].tier||1)<=maxTier);
-export const isSummonSupport = action => ['commanded-strike','brace-command','summon-regeneration','summon-barrier','summon-purify','loyal-rush'].includes(action?.effect);
+export const isSummonSupport = action => ['hunt-order','pack-guard','commanded-strike','brace-command','summon-regeneration','summon-barrier','summon-purify','loyal-rush'].includes(action?.effect);
 export function supportPlan(actor,target,action,state=null) {
  if(!conscious(actor)||!(action.allowIncapacitatedSupport?target&&target.hp>=0&&!target.dead&&!target.deceased&&target.status!=='dead'&&target.lifeState!=='dead':conscious(target))||actor.side!==target.side||action.colonySupport&&target.kind==='puppet')return null;
- if(action.commandSupport&&(target.kind==='puppet'||action.effect==='commanded-strike'&&actor.id===target.id))return null;
+ if(action.commandSupport&&(target.kind==='puppet'||['commanded-strike','hunt-order','pack-guard'].includes(action.effect)&&actor.id===target.id))return null;
  const origin=formationBandOf(actor), destination=formationBandOf(target);
  if(action.effect!=='loyal-rush')return (action.remoteSupport||origin===destination) && (action.effect!=='summon-purify'||purifiable(target,action.purifyMaxTier||2))?{band:origin}:null;
  if(actor.id===target.id)return null;

@@ -44,6 +44,7 @@ const D_RANK_SUMMON_TRAITS = Object.freeze({
   'SUM-007': Object.freeze({passives:['serpentine-pursuit','low-profile']}),
   'SUM-012': Object.freeze({passives:['clinging-crawl'],forcedMovementResistance:15}),
   'SUM-017': Object.freeze({passives:['nimble-climber']}),
+  'SUM-025': Object.freeze({passives:['keen-nose'],missionBonuses:{scentTracking:20}}),
   'SUM-024': Object.freeze({passives:['keen-nose','pack-momentum'],missionBonuses:{scentTracking:15}}),
   'SUM-022': Object.freeze({passives:['keen-nose'],missionBonuses:{scentTracking:10}})
 });
@@ -141,7 +142,7 @@ export function summonActorFromState(id,encounterState=null,{side='ally',ownerId
     summonPassives:[...(D_RANK_SUMMON_TRAITS[id]?.passives||[])],forcedMovementResistance:Number(D_RANK_SUMMON_TRAITS[id]?.forcedMovementResistance||0),missionBonuses:clone(D_RANK_SUMMON_TRAITS[id]?.missionBonuses||{}),
     hp:clamp(state.hp,0,definition.maxHp),maxHp:definition.maxHp,chakra:clamp(state.chakra,0,definition.maxChakra),maxChakra:definition.maxChakra,
     guarding:!!state.guarding,guardSource:state.guardSource||null,weakened:0,weakenedLabel:null,conditions:clone(state.statuses||{}),
-    externalAdvance:clone(state.externalAdvance||null),externalDelay:clone(state.externalDelay||null),sanctuaryWard:clone(state.sanctuaryWard||null),summonReactions:clone(state.summonReactions||{}),cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
+    packGuard:clone(state.packGuard||null),externalAdvance:clone(state.externalAdvance||null),externalDelay:clone(state.externalDelay||null),sanctuaryWard:clone(state.sanctuaryWard||null),summonReactions:clone(state.summonReactions||{}),cooldowns:clone(state.cooldowns||{}),conditionTurn:Number(state.conditionTurn||0),summonPerTurnFlags:clone(state.perTurnFlags||{}),
     summonEncounterFlags:clone(state.encounterFlags||{}),formationBand:state.formationBand||'Mid',pose:'idle'
   };
 }
@@ -149,7 +150,7 @@ function encounterStateFromActor(actor,battle){
   const nextActionAt=battle?.gauge?.readyAt?.[actor.id]??null;
   const timelineDelay=Number.isFinite(nextActionAt)?Math.max(0,Number(nextActionAt)-Number(battle?.gauge?.clock||0)):null;
   return {summonId:actor.summonId,formationBand:actor.formationBand||'Mid',nextActionAt,timelineDelay,
-    externalAdvance:clone(actor.externalAdvance||null),externalDelay:clone(actor.externalDelay||null),sanctuaryWard:clone(actor.sanctuaryWard||null),summonReactions:clone(actor.summonReactions||{}),cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
+    packGuard:clone(actor.packGuard||null),externalAdvance:clone(actor.externalAdvance||null),externalDelay:clone(actor.externalDelay||null),sanctuaryWard:clone(actor.sanctuaryWard||null),summonReactions:clone(actor.summonReactions||{}),cooldowns:clone(actor.cooldowns||{}),statuses:clone(actor.conditions||{}),perTurnFlags:clone(actor.summonPerTurnFlags||{}),
     encounterFlags:clone(actor.summonEncounterFlags||{}),guarding:!!actor.guarding,guardSource:actor.guardSource||null,
     conditionTurn:Number(actor.conditionTurn||0),hp:Math.max(0,Number(actor.hp||0)),chakra:Math.max(0,Number(actor.chakra||0))};
 }

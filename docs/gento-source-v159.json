@@ -1,0 +1,111 @@
+{
+  "spreadsheetId": "1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0",
+  "range": "'Summoning Rebuild'!A455:F470",
+  "majorDimension": "ROWS",
+  "values": [
+    [
+      "GENTO — PACK LEADER HOUND — LOCKED"
+    ],
+    [
+      "Field",
+      "Working Value",
+      "Purpose",
+      "Status",
+      "Notes"
+    ],
+    [
+      "Technique",
+      "Summoning: Gento",
+      "Calls the A-rank Pack Leader Hound, the top creator-accessible Dog contract pursuit/protection coordinator.",
+      "LOCKED",
+      "Dog contract only; separate named summon rather than a Kageo upgrade."
+    ],
+    [
+      "Rank / creator cost",
+      "A-rank / 5 TP",
+      "Completes the creator curve with elite mark management, coordinated pursuit, and broader protection.",
+      "LOCKED"
+    ],
+    [
+      "Call cost / cast",
+      "24 Chakra / 7 hand signs / Standard Wind-Up",
+      "High call cost balances broad Mark Prey management and multi-ally coordination.",
+      "LOCKED"
+    ],
+    [
+      "Size / tempo",
+      "Large / ×0.55 summon tempo",
+      "Gento acts less often, but his commands can coordinate multiple allies or threats at once.",
+      "LOCKED",
+      "Final gauge = normal calculation from Gento's authored Agility ×0.55."
+    ],
+    [
+      "HP",
+      "150",
+      "Durable pack leader able to bodyguard when needed without becoming a pure tank summon.",
+      "LOCKED"
+    ],
+    [
+      "Chakra",
+      "44",
+      "Supports repeated pack commands while keeping the family primarily physical/tracking-based.",
+      "LOCKED"
+    ],
+    [
+      "Combat identity",
+      "Elite Mark Prey management + coordinated pursuit + shared protection",
+      "Gento directs multiple allies around marked threats instead of turning Mark Prey into a passive damage multiplier.",
+      "LOCKED",
+      "High Perception/Resolve/Agility, good Vitality/Strength; exact raw attributes later."
+    ],
+    [
+      "Leader's Scent",
+      "8 Chakra; choose up to 3 currently targetable enemies in any enemy formation bands; apply Mark Prey to each for 2 target turns; cooldown 3 Gento turns.",
+      "Makes Gento the strongest creator-accessible mark manager without changing what Mark Prey inherently does.",
+      "LOCKED",
+      "Every target must already be legal/targetable. No damage, no Revealed, no Front-screen bypass, and no extra information beyond STATE-MARK-PREY."
+    ],
+    [
+      "Alpha Fang",
+      "0 Chakra; Contact / Front; Power 17 / Accuracy 87. If the legal target is Marked Prey, gain +10 Accuracy and the first required 1-band auto-advance toward Front costs 0 Formation Shift recovery.",
+      "Provides strong A-rank pursuit damage while keeping the mark's benefit authored on the attack.",
+      "LOCKED",
+      "Still obeys ordinary Contact screening and cannot attack a deeper marked target through intervening enemies."
+    ],
+    [
+      "Pursuit Order",
+      "7 Chakra; choose up to 2 conscious allies in any allied formation bands; each gains Hunt Order until the end of their next turn; cooldown 2 Gento turns.",
+      "Lets the pack leader coordinate allies specifically around marked targets instead of giving a generic offensive buff.",
+      "LOCKED",
+      "For each affected ally, the next Contact or Reach attack attempt against a Marked Prey gains +10 Accuracy and the first required 1-band auto-advance toward Front for that attack costs 0 Formation Shift recovery. Marker is consumed on that eligible attempt whether hit or miss. Gento cannot target himself. Normal target legality and screening remain."
+    ],
+    [
+      "Pack Guard",
+      "7 Chakra; choose up to 2 conscious allies in Gento's current formation band; Gento protects both until the first eligible direct attack packet targeting either ally is redirected to Gento or until Gento begins his next main action; cooldown 3 Gento turns.",
+      "Broadens Dog protection without giving two independent interception charges.",
+      "LOCKED",
+      "Uses one shared STATE-PROTECT charge across the selected allies: the first eligible packet against either ally redirects, then both protections end. If the attacker is Marked Prey, Gento takes 20% less final HP damage from that redirected packet. AoE/zone and Protect-bypass attacks remain ineligible."
+    ],
+    [
+      "Innate — Keen Nose",
+      "Gento gains +20 on authored mission checks involving scent trails, recent-target tracking, or similar Dog-appropriate searches.",
+      "Makes the A-rank pack leader the strongest mundane scent tracker without replacing Sensory Arts.",
+      "LOCKED",
+      "Does not reveal chakra details, exact stats, or automatically defeat concealment unrelated to scent/tracking."
+    ],
+    [
+      "Role distinction",
+      "Maro = mark/pursuit; Rinbo = proactive single-ally protection; Kageo = multi-mark pack tempo; Gento = three-target mark management + ally pursuit orders + one-charge two-ally Pack Guard.",
+      "Makes A rank broader and more commanding rather than just a stronger Kageo.",
+      "LOCKED",
+      "Gento has no healing, barrier, hard control, counterattack, or inherent Mark Prey damage aura."
+    ],
+    [
+      "Starting contract rosters",
+      "COMPLETE",
+      "All five starting contract families now have creator ladders plus chosen progression-only elders/apex exceptions.",
+      "LOCKED",
+      "Next phase: summon stat-block calibration, then AI/persistence and cross-contract balance."
+    ]
+  ]
+}
