@@ -1,5 +1,5 @@
-// v162 staging API. Not wired to live combat menus/timeline until result/failure
-// adapters are complete. No automatic recipe grants and no HP effects here.
+// Shared player/AI reservation contract. Effects settle atomically in the
+// live adapter; this module never grants recipes or applies HP effects.
 import {sealE as E,sealingActionCost} from './sealing.js';
 import {lockedTechnique} from './sealingCapstones.js';
 import {hasCondition,startCooldown} from './combatConditions.js';

@@ -7,6 +7,8 @@ import {absorbSummonBarrier} from './summonGuard.js';
 import {absorbBandWall,wallClock} from './bandWalls.js';
 import {painSuppressionDamage} from './medicalSupport.js';
 import {sensoryVisibleTo} from './sensory.js';
+import {activeOil,oilAt,consumeOil} from './oilTerrain.js';
+import {fireIntensity} from './fireEnvironment.js';
 
 export const FIRESTORM_DAMAGE_POLICY=Object.freeze({areaEfficiency:.8,baseHit:72,criticalMultiplier:1}); // WORKING, not locked source values.
 const action=Object.freeze({id:'firestorm-vortex',sourceId:'COM-001',label:'Firestorm Vortex',element:'Fire',formula:'ninjutsu',category:'Ninjutsu',targetType:'enemy',basePower:28,area:true,tags:['Ninjutsu','Fire Release','Ranged','AoE']});
@@ -16,7 +18,7 @@ const band=a=>a.formationBand||'Front';
 export function firestormHitChance(reservation,target){
  const execution=reservation.math?.averageExecution;
  if(!valid(execution))throw new Error('Missing committed execution.');
- return Math.max(10,Math.min(95,72+.25*(execution-E(target.stats?.Agility))));
+ return Math.max(5,Math.min(95,72+.15*execution-.15*E(target.stats?.Agility)));
 }
 
 // Mutates only a caller-owned draft. Invoke inside an atomic parent transaction.
@@ -33,7 +35,7 @@ function damagePhase(draft,settlement,roll,packetAction){
  if(typeof roll!=='function')throw new Error('Explicit replayable random source required.');
  const sample=()=>{const n=roll();if(!valid(n)||n<0||n>=1)throw new Error('Invalid damage random sample.');return n;};
  const outgoing=[a,b].reduce((sum,c)=>sum+damageFactor(c,action)*suppressedOutput(c)*(c.weakened>0?.7:1),0)/2;
- const results=[],logs=[];
+ const results=[],logs=[],oils=activeOil(draft),spentOil=new Set();
  for(const id of p.targetIds){
   const t=find(draft,id);
   if(!t||t.hp<=0||t.side===a.side||band(t)!==p.targetBand||!sensoryVisibleTo(a,t)||!sensoryVisibleTo(b,t)){results.push({id,outcome:'ineligible',damage:0});continue;}
@@ -42,11 +44,14 @@ function damagePhase(draft,settlement,roll,packetAction){
   const hitChance=firestormHitChance(r,t);
   if(sample()*100>=hitChance){results.push({id,outcome:'miss',damage:0,hitChance,wasWet:wet});continue;}
   const variance=.88+.24*sample();
-  let damage=Math.max(1,Math.round(p.unmitigatedBudget*.8*outgoing*Math.max(0,defenseFactor(t,action))*wetMultiplier(t,action)*variance));
+  const fire=action.element==='Fire',intensity=fire?fireIntensity(draft,band(t)):1;
+  const exposedOil=fire&&intensity>0?oilAt(oils,t):[];
+  let damage=intensity===0?0:Math.max(1,Math.round(p.unmitigatedBudget*.8*outgoing*intensity*(exposedOil.length?1.15:1)*Math.max(0,defenseFactor(t,action))*wetMultiplier(t,action)*variance));
   damage=absorbBandWall(draft.bandWalls,t,action,damage,wallClock(draft),logs);
   damage=Math.max(0,Math.round(guardDamage(t,action,damage)));
   const escape=substituteHit(t,action,damage);Object.assign(t,escape.target);
   if(escape.escaped){results.push({id,outcome:'substituted',damage:0,hitChance,wasWet:wet});continue;}
+  for(const field of exposedOil)spentOil.add(field.id);
   t.guarding=false;t.guardSource=null;
   damage=absorbSummonBarrier(t,damage,logs,draft,action);
   damage=Math.round(damage*dampeningFactor(draft,t,action));
@@ -57,6 +62,7 @@ function damagePhase(draft,settlement,roll,packetAction){
   results.push({id,outcome:'hit',damage,hitChance,wasWet:wet,survived:t.hp>0});
   logs.push(`${t.name||id} takes ${damage} Firestorm HP damage.`);
  }
+ consumeOil(draft.combatants,spentOil);
  draft.log=[...(draft.log||[]),...logs].slice(-40);
  const result={damageResolved:true,ridersPending:true,targets:results,alreadyApplied:false};
  draft.firestormDamageReceipts={...draft.firestormDamageReceipts,[r.id]:{fingerprint,result:structuredClone(result)}};

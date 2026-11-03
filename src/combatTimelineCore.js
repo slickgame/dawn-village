@@ -611,6 +611,9 @@ function chooseEnemyIntent(state, actor) {
 }
 
 function resolveEnemyTurn(state, actor) {
+  const combo=runFirestormAI(state,actor);
+  if(combo?.spentAction)return finishTimelineStep(state,{...combo.state,turnIndex:combo.state.turnIndex+1});
+  if(combo){state=combo.state;actor=state.combatants.find(a=>a.id===actor.id);}
   if(actor.aiType==='herb-claimant')return finishTimelineStep(state,resolveHerbMedic(state,actor,resolveEnemySingle));
   if (['supply-scout','supply-bruiser'].includes(actor.aiType)) return finishTimelineStep(state, resolveSupplyBandit(state, actor, resolveEnemySingle));
   if (actor.aiType === MUTANT_CAT_ID) return finishTimelineStep(state, resolveMutantCatTurn(state, actor, resolveEnemySingle));
@@ -912,3 +915,4 @@ import {cinderBand,detonationTarget,cinderReason,knownMineOnPath} from './cinder
 import {fireBoundaryChoice} from './fireWall.js';
 import {clearPackGuard} from './dogAdvanced.js';
 import {actFirestorm,updateFirestorms,abandonFirestorm,firestormReserved} from './firestormCombat.js';
+import {runFirestormAI} from './firestormAI.js';

@@ -8,8 +8,8 @@ export function firestormQueuePreview(s,a){
  const request={primerId:a?.id,partnerId:choice.partnerId,primerComponent:choice.component||component,boundary:choice.boundary||'Front-Mid',targetBand:choice.targetBand||'Mid',targetIds:choice.targetIds||[]};
  return {request,...previewFirestorm(s,request)};
 }
-export function actFirestorm(s,actorId,command,{random=Math.random}={}){
- const a=s.combatants.find(a=>a.id===actorId);if(!a||s.winner||s.order[s.turnIndex]!==actorId||a.side!=='ally'||a.casting)return s;
+export function actFirestorm(s,actorId,command,{random=Math.random,allowEnemy=false}={}){
+ const a=s.combatants.find(a=>a.id===actorId);if(!a||s.winner||s.order[s.turnIndex]!==actorId||a.side!=='ally'&&!allowEnemy||a.casting)return s;
  const reserved=primedFirestorms(s).find(r=>r.partnerId===actorId||r.primerId===actorId);
  let result;
  if(command==='firestorm-prime')result=primeFirestorm(s,firestormQueuePreview(s,a).request,{random});

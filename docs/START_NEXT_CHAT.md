@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v165
+# Dawn Village / Village in the Dawn — continue after v166
+
+Repository slickgame/dawn-village; feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. v166 parent 7c8941703716d1ebd398e05f1ee4eb0c8d42e19f. Read current remote HEAD and preserve full tree/art/LFS.
+
+Read docs/firestorm-cooperation-v166.md, docs/firestorm-source-v166.json, docs/creator-content-checklist-v166.md and the v162–v165 contracts. Regenerate the complete checklist using scripts/audit-creator-content-v166.mjs. Historical statements below remain scope history, not current release status.
+
+v166 integrates learned-pair enemy combo AI with ally/interruption/value checks; real Fire Wall/Vacuum Pull battlefield overlap evidence and rare discovery; earned mentor referrals and paid planner lessons; once-per-report successful combo mastery; real Oil Slick consumption; authored rain/wind/water adapters; and canonical Firestorm base target-hit contributions. No automatic move/recipe grants, no new default enemy kits and no allied autoplay. Referral economy/weather/AI thresholds are WORKING, not locked source rules. Named NPC relationship quests and generated weather remain OPEN.
+
+22 new tests / 100 combined Firestorm checks. Selected suite 1317 tests / 1314 pass / 3 unchanged failures. No fresh live campaign or local full JSX build; earlier Create new assignment rejection remains binding. v165 exact-commit Vercel succeeded; check v166 separately. Keep older v89/v10 failures, Actions startup and adult intro-age bug tracked.
+
+NEXT coordinated work: canonical packet defense/modifier ordering and terrain lifecycle across existing elemental moves, then remaining complete source combos CJ-002 Thunder Current, CJ-003 Shrapnel Cyclone, CJ-004 Mudslide Shift and CJ-005 Scalding Veil. ALL retained environmental/canonical/prerequisite/mission/specialty integrations stay open unless explicitly implemented. Core30/30 and summons20/20 do not mean all creator content complete. Finish content, then safe desktop/mobile five-step creator verification, then multiple UI concepts for approval BEFORE redesign.
+
+Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adultGenin18+,approved art/LFS;six disputed weapon families UNCONFIRMED.
+
+## Historical v165 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR #38 DRAFT/UNMERGED; no merge or force-push. v165 parent 593fe6ab3666ab26777d966cd5584e4b41351567. Read latest remote HEAD and preserve full tree/LFS before editing.
 

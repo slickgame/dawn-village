@@ -99,6 +99,7 @@ export function createMissionCombat(run, encounterSpec) {
   const enemies = baseEnemies.slice(0, count).map((actor, index) => enemyFromTemplate(actor, templates[index], index));
   const prepared = applyMissionResourcesToBattle(run, {
     ...base,
+    environment:fireEnvironment(encounterSpec.environment||run.environment),
     combatants: [...allies, ...enemies],
     turnIndex: 0,
     round: 1,
@@ -127,3 +128,5 @@ export function restartMissionCombat(run, encounterSpec) {
   return advanceEnemies(createMissionCombat(run, encounterSpec));
 }
 
+
+import {fireEnvironment} from './fireEnvironment.js';

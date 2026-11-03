@@ -1,4 +1,5 @@
 import {applyCondition,hasCondition} from './combatConditions.js';
+import {fireIntensity} from './fireEnvironment.js';
 export function applyTierBurn(actor,tier,turns=2){
  if(actor.hp<=0||actor.kind==='puppet'||actor.burnImmune||hasCondition(actor,'wet'))return false;
  const old=actor.conditions?.burn;
@@ -11,6 +12,6 @@ export function exposeFirestormZone(state,actor){
  for(const z of activeFirestormZones(state).filter(z=>z.band===(actor.formationBand||'Front'))){
   if(actor.firestormExposures?.[z.id])continue;
   actor.firestormExposures={...actor.firestormExposures,[z.id]:true};
-  applyTierBurn(actor,1); // allies also exposed; Wet/immunity still spend first exposure
+  if(fireIntensity(state,z.band)>0)applyTierBurn(actor,1); // water/Wet/immunity spend first exposure
  }
 }

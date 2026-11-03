@@ -2,6 +2,7 @@ import React from 'react';
 import {firestormQueuePreview,primedFirestorms} from './firestormCombat.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {activeFirestormZones} from './firestormZone.js';
+import {fireEnvironmentRead} from './fireEnvironment.js';
 export default function FirestormQueue({battle,current,disabled,onChange,onAct}){
  const active=primedFirestorms(battle),mine=active.find(r=>r.primerId===current.id||r.partnerId===current.id);
  const moves=current.actions?.filter(m=>['fire-wall','vacuum-pull'].includes(m.id))||[];
@@ -11,6 +12,7 @@ export default function FirestormQueue({battle,current,disabled,onChange,onAct})
  const partners=battle.combatants.filter(a=>a.id!==current.id&&a.side===current.side&&a.hp>0&&a.actions?.some(m=>m.id===(request.primerComponent==='fire-wall'?'vacuum-pull':'fire-wall')));
  return <section aria-label="Firestorm Vortex queue" className="panel">
   <h3>Firestorm Vortex · paired technique</h3>
+  <p>{fireEnvironmentRead(battle)}</p>
   {active.map(r=><p key={r.id}>Primed: {battle.combatants.find(a=>a.id===r.primerId)?.name} → {battle.combatants.find(a=>a.id===r.partnerId)?.name} · {r.targetBand} · before primer’s next action · Chemistry {r.chemistry} / Drill {r.drill} · {Math.round(r.math.successChance)}% synchronization · {r.primerCost} Chakra paid / {r.partnerCost} held</p>)}
   {mine?<div><button disabled={disabled||mine.partnerId!==current.id} onClick={()=>onAct('firestorm-complete')}>Complete Firestorm</button><button disabled={disabled} onClick={()=>onAct('firestorm-cancel')}>Cancel reservation</button><p>Cancellation keeps the primer’s spent cost and resolves legal reduced effects. Taking another Fight action also cancels.</p></div>:moves.length>0&&<>
    <label>Component <select disabled={disabled} value={request.primerComponent} onChange={e=>update({component:e.target.value,partnerId:''})}>{moves.map(m=><option key={m.id} value={m.id}>{m.label} · {m.handSigns} signs</option>)}</select></label>
