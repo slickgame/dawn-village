@@ -1,4 +1,18 @@
-# Dawn Village / Village in the Dawn — continue after v168
+# Dawn Village / Village in the Dawn — continue after v169
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent9ae8d4264d04d3dc6fe3d954c0b58c4562b48d55. Read latest remote HEAD and preserve full tree/art/LFS.
+
+Read docs/component-packets-v169.md, docs/elemental-source-v167.json, docs/creator-content-checklist-v169.md and prior Firestorm contracts. Regenerate with scripts/audit-creator-content-v169.mjs.
+
+v169 completes the bounded ordinary Chain Arc/Cutting Gale/Flame Arc/Kunai Fan shared-defense AND preview migration. Both now use barrier-first/Guard .70/precise pools/medical mitigation/final rounding. Existing hit/critical/target/payment/casting/rider behavior stays in the ordinary resolver; HP and cleanup applied once. Flame Arc authored weather now agrees between preview and combat. No new moves or recipes granted.
+
+31 new checks pass; selected1386/1383pass/3 unchanged failures. v168 exact-commit Vercel succeeded; check v169 separately. No local full JSX build/fresh campaign. Prior Create new assignment rejection remains binding. Older baseline failures, Actions startup and adult intro-age bug remain.
+
+NEXT: implement complete CJ-002 Thunder Current, CJ-003 Shrapnel Cyclone, CJ-004 Mudslide Shift and CJ-005 Scalding Veil, including source effects/failures, paid timing/terrain provenance, saved random outcomes/receipts/interruption, earned learning/drills, queue controls and ally-risk/AI tests. ALL FOUR ARE STILL UNFINISHED. Do not repeat the four component defense/preview migration as unstarted; broader global output/accuracy/equipment/Resolve audit is separate and still open.
+
+Keep the complete checklist scope. Core30/30 and summons20/20 are not full content. Finish content, then safe five-step desktop/mobile creator validation, then multiple UI concepts for approval BEFORE redesign. Preserve14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adultGenin18+,approved art/LFS;six weapons UNCONFIRMED.
+
+## Historical v168 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent adaa2b94f45fe528a6a2b30d2571ce3f5976c895. Read latest remote HEAD; preserve full remote tree/art/LFS.
 

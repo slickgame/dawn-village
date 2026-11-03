@@ -1,3 +1,5 @@
+import {resolveElementalPacket} from './elementalPacket.js';
+import {fireIntensity} from './fireEnvironment.js';
 import {CINDER_UTILITIES,cinderCommands,cinderReason,placeCinderMine,inspectCinder,disarmCinder,detonationTarget,detonateMine} from './cinderMines.js';
 import {placeFireWall} from './fireWall.js';
 import {terrainReason,placeSlickGround,shiftGround} from './elementalTerrain.js';
@@ -380,6 +382,28 @@ function debuffChance(actor, target, action) {
   return Math.round(clamp(action.debuff.baseChance + modifier - exposurePenalty(target,action) - fearResistance(target,action), 10, 90));
 }
 
+
+const sharedComponentPacket=action=>['chain-arc','cutting-gale','flame-arc','kunai-fan'].includes(action?.id);
+function componentPacketBudget(state,actor,target,action,raw,{linked=false,commanded=false}={}){
+ return raw*(1+windAmplification(actor,action))*(1+oilBonus(state,target,action))*(linked?1.15:1)*(commanded?1.1:1)*(1+Number(action.finalDamageBonus||0))*(action.element==='Fire'?fireIntensity(state,target.formationBand||'Front'):1);
+}
+function componentPersonalFactor(target,action,relation,opening=false){
+ const vulnerability=1+defenseVulnerability(target,action);
+ const opened=Math.max(opening?1.15:1,vulnerability)/vulnerability;
+ const nature=elementMultiplier(relation);
+ return opened*(nature===1?1:nature/wetMultiplier(target,action));
+}
+function componentPacketPreview(state,actor,target,action,routing,redirected){
+ return [.88,1.12].map(variance=>{
+  const draft=structuredClone(state),recipient=draft.combatants.find(a=>a.id===target.id);
+  const opening=['weapon','taijutsu'].includes(action.formula)&&hasCondition(recipient,'off-balance');
+  const raw=attackValue(actor,action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage)*variance*(actor.weakened>0?.7:1);
+  const budget=componentPacketBudget(state,actor,target,action,raw,{linked:linkedOpeningApplies(actor,target,action),commanded:commandedStrikeApplies(actor,action)});
+  const packet=resolveElementalPacket(draft,recipient,action,budget,[],{applyHP:false,mitigation:puppetPhysicalReduction(recipient,action),damageTaken:componentPersonalFactor(recipient,action,elementReadFor(state,target,action),opening)*(routing.markedGuard||1)});
+  return packet.substituted?0:shelterDamage(draft.combatants,recipient,action,packet.damage,[],redirected);
+ });
+}
+
 function baseDamageRange(actor, target, action) {
   if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
   let base = attackValue(actor, action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage);
@@ -586,6 +610,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.crushingCoil&&isBound(target)){minDamage=Math.round(minDamage*1.25);maxDamage=Math.round(maxDamage*1.25);}
   if(sourceAction.iaido&&hasCondition(target,'bleed')){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id,routing.sharedPackGuard)[0];
+  if(sharedComponentPacket(sourceAction))[minDamage,maxDamage]=componentPacketPreview({...state,combatants:previewActors},actor,target,sourceAction,routing,routing.target.id!==intendedTarget.id);
   const chance = sourceAction.puppetBind?puppetBindChance(actor,target):sourceAction.chanceDelay?debuffChance(actor,target,{...sourceAction,debuff:{baseChance:sourceAction.chanceDelay.baseChance}}):sourceAction.id==='herbal-irritant'&&target.guarding||sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?0:debuffChance(actor, target, sourceAction);
   return {
     action,
@@ -1168,15 +1193,24 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       const physical=['taijutsu','weapon'].includes(action.formula);
       const opening=action.basePower>0&&physical&&hasCondition(nextTarget,'off-balance');
+      const migrated=sharedComponentPacket(action);
+      let relation = action.element?elementRelation(action.element,nextTarget.elementBarrier?.element):null;
+      let precriticalDamage=damage*tactical.damageMultiplier,escape;
+      if(migrated){
+        const budget=componentPacketBudget(state,attackActor,nextTarget,action,damage*tactical.damageMultiplier*critical,{linked:linkedBonus,commanded:commandedBonus});
+        const packet=resolveElementalPacket({...state,combatants:nextCombatants,bandWalls:nextWalls},nextTarget,action,budget,logs,{applyHP:false,mitigation:puppetPhysicalReduction(nextTarget,action),damageTaken:componentPersonalFactor(nextTarget,action,relation,opening)*(routing.markedGuard||1)});
+        damage=packet.damage;escape={escaped:!!packet.substituted};
+        if(action.element==='Fire'&&!packet.substituted&&budget>0)for(const f of oilAt(oilFields,nextTarget))spentOil.add(f.id);
+      }else{
       damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(nextTarget,action))-Math.max(defenseReduction(nextTarget,action),puppetPhysicalReduction(nextTarget,action));
       damage*=wetMultiplier(nextTarget,action);
       const bleedActors=critical>1?structuredClone(nextCombatants):null,bleedTarget=bleedActors?.find(a=>a.id===nextTarget.id),bleedWalls=critical>1?structuredClone(nextWalls):null;
-      let precriticalDamage=damage*tactical.damageMultiplier;
+      precriticalDamage=damage*tactical.damageMultiplier;
       damage*=critical*tactical.damageMultiplier;
       const activeWall=wallFor(nextWalls,nextTarget,action,wallClock(state));
       if(!activeWall)damage=guardDamage(nextTarget,action,damage);
 
-      let relation = null;
+      relation = null;
       if (action.element) {
         relation = elementRelation(action.element, nextTarget.elementBarrier?.element);
         damage *= elementMultiplier(relation)===1?1:elementMultiplier(relation)/wetMultiplier(nextTarget,action);
@@ -1195,7 +1229,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
       if(activeWall)damage=Math.max(0,Math.round(guardDamage(nextTarget,action,absorbBandWall(nextWalls,nextTarget,action,damage,wallClock(state),logs))));
-      const escape=substituteHit(nextTarget,action,damage);Object.assign(nextTarget,escape.target);
+      escape=substituteHit(nextTarget,action,damage);Object.assign(nextTarget,escape.target);
+
+      }
       if(!escape.escaped)shedLanded=true;
       if(escape.escaped){if(action.chainTargets)chainConnected=false;logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);damage=0;}else{
       if(action.element){
@@ -1206,12 +1242,13 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         }
       }
       if(opening){nextTarget.conditions={...nextTarget.conditions};delete nextTarget.conditions['off-balance'];}
-      if(nextTarget.guarding&&damage>0){
+      if(!migrated&&nextTarget.guarding&&damage>0){
        if((action.id==='guard-break'||action.bypassOrdinaryGuard)&&hasOrdinaryGuard(nextTarget))logs.push(`${nextTarget.name}'s ordinary Guard is broken.`);
        if(nextTarget.relationshipCover){nextTarget.coverResolvedSaved=(action.id==='guard-break'||action.bypassOrdinaryGuard)&&(!nextTarget.guardSource||nextTarget.guardSource==='guard')?0:Math.max(0,Math.round(damage*(.5/Math.max(.3,Math.min(.5,Number(nextTarget.relationshipCover.multiplier||.5)))))-damage);nextTarget.coverResolvedCount=Number(nextTarget.coverResolvedCount||0)+1;nextTarget.relationshipCover=null;}
        nextTarget.guarding=false;nextTarget.guardSource=null;
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
+      if(!migrated){
       damage=absorbSummonBarrier(nextTarget,damage,logs,{...state,combatants:nextCombatants},action);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,action));
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*routing.markedGuard);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
@@ -1222,6 +1259,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(commandedBonus){damage=Math.round(damage*1.1);if(critical>1)precriticalDamage=Math.round(precriticalDamage*1.1);}
       if(action.crushingCoil&&isBound(nextTarget))damage=Math.round(damage*1.25);
       if(action.finalDamageBonus){damage=Math.round(damage*(1+action.finalDamageBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+action.finalDamageBonus));}
+      }else damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
       if(sequenceRoot.chainSequence&&strike===0)chainSetupLanded=true;
       if(iaidoBonus)damage=Math.round(damage*1.15);
       hunterLanded=true;
