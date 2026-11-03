@@ -1,4 +1,20 @@
-# Dawn Village / Village in the Dawn — continue after v160
+# Dawn Village / Village in the Dawn — continue after v161
+
+Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED;no merge/force-push. Parent3b572811df893ab0097f60b9a7a5f756c6e9140a. Read latest remote head;preserve full remote tree/LFS.
+
+Read docs/cinder-mine-v161.md,docs/cinder-mine-source-v161.json,docs/creator-content-checklist-v161.md. Regenerate checklist with scripts/audit-creator-content-v161.mjs. Older handoffs retain unresolved scope,not current next-step authority.
+
+Cinder Mine NIN-113 playable:B3,14Chakra,5signs,CD2;Fire Wall OR Flame Arc,Ninjutsu50,Fire affinity,Ninja Tools specialty trap-training proxy(WORKING). Both full mine chains6TP/three purchases. Concealed one-shot band entry,manual owner main-action detonation,Inspect Traps detection and same-band Disarm,per-observer knowledge,saved charge receipts,delayed band choice,Wet/Barrier/Burn and known-mine AI path filtering implemented. No automatic Cinder grants;inspection/disarm are ordinary encounter utilities. Source status WORKING;exact gates/formulas/timing documented separately from source values.
+
+NEXT: Firestorm Vortex CJ-001 paired fusion with Fire Wall+Vacuum Pull:prime/reservation/partner timing,Chemistry35/Drill20,TTS/accuracy,base28 output,Pull/BurnII/hazard,60% failure components,no duplicate component damage,interruption/queue preview. Read live combo source before editing. Then elemental weather/water/wind/ignition/collateral,alternate earned trap-training/basic-Fire routes,remaining canonical rows and ALL prior integrations.
+
+Keep mine AI probing/disarm/custom sensor adapters,owner-removal/mission terrain persistence,global profile/defense/Resolve,summon terrain/AI/reactions,Medical/Puppetry/Sealing,Sensory/scent,gear/economy/Genin work OPEN.20/20 named summon kits is NOT all creator content. Never drop checklist scope to reach UI.
+
+15 focused Cinder tests pass;final selected suite1217tests/1214pass/3 unchanged failures. Known3 selected failures(enemy support snapshot,Low Feint longer penalty,Kunai Feint longer debuff),four older v89/v10 failures,Actions startup failures and adult intro-age bug remain. Check exact-commit Vercel;local full build unavailable. No fresh live campaign;prior Create new assignment save-overwrite rejection remains binding.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrollable techniques,no Leadership,adult Genin18+,approved art/LFS;six disputed weapons UNCONFIRMED. All content/integrations,then safe five-step desktop/mobile creator verification,then multiple UI concepts for approval BEFORE redesign.
+
+## Historical v160 handoff
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED; no merge or force-push. Parent3a8fe58e803bba6129e8de99e0f8b861f2d255f9. Read latest remote head and preserve full remote tree/LFS.
 

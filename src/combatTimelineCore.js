@@ -599,8 +599,8 @@ function chooseEnemyIntent(state, actor) {
 
   let targetId = null;
   if (action.targetType === 'enemy') {
-    const legal=legalFormationTargets(state,actor,action,allies).filter(target =>
-      !base.isPhysicalSummonControl(actor, action.id) || base.previewPhysicalSummonControl(state, actor.id, action.id, target.id).legal);
+    const legal=legalFormationTargets(state,actor,action,allies).filter(target => !knownMineOnPath(state,actor,formationPlanForAction(state,actor,action,target).destinationBand)&&
+      (!action.cinderUtility||!!detonationTarget(state,actor,target))&&(!base.isPhysicalSummonControl(actor, action.id) || base.previewPhysicalSummonControl(state, actor.id, action.id, target.id).legal));
     if(!legal.length)return guard?{action:guard,targetId:null}:null;
     const legalWeakest=[...legal].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
     targetId = Math.random() < 0.38 ? legalWeakest?.id : legal[Math.floor(Math.random() * legal.length)]?.id;
@@ -706,6 +706,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
   const selected=getAvailableActions(actor,state).find(a=>a.id===actionId);
+  if(selected?.cinderUtility&&(cinderReason(state,actor,selected,selected.targetType==='enemy'?state.combatants.find(t=>t.id===targetId):null)||selected.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===targetId))))return inputState;
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
   if(selected.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(a=>a.id===targetId)))return inputState;
@@ -739,6 +740,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='oil-slick')actualAction={...actualAction,committedOil:oilChoice(rolledActor)};
   if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
+  if(actualAction.effect==='cinder-mine')actualAction={...actualAction,committedCinderBand:cinderBand(rolledActor)};
   if(actualAction.effect==='fire-wall')actualAction={...actualAction,committedFireBoundary:fireBoundaryChoice(rolledActor)};
   if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction)};
   if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}
@@ -891,5 +893,6 @@ export function playerQuickSwap(inputState,itemId){
  if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;}
  return swapReadyWeapon(state,itemId)||state;
 }
+import {cinderBand,detonationTarget,cinderReason,knownMineOnPath} from './cinderMines.js';
 import {fireBoundaryChoice} from './fireWall.js';
 import {clearPackGuard} from './dogAdvanced.js';

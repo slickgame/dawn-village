@@ -1,3 +1,4 @@
+import {CINDER_UTILITIES,cinderCommands,cinderReason,placeCinderMine,inspectCinder,disarmCinder,detonationTarget,detonateMine} from './cinderMines.js';
 import {placeFireWall} from './fireWall.js';
 import {packMomentum,houndingRetreat,clearPackGuard} from './dogAdvanced.js';
 import {applyInstantAdvance} from './instantDelay.js';
@@ -271,7 +272,7 @@ function normalizeTurn(state) {
 }
 
 function actionForActor(actor, id) {
-  return actor?.actions?.find(action => action.id === id) || techniqueById(id) || null;
+  return actor?.actions?.find(action => action.id === id) || CINDER_UTILITIES.find(m=>m.id===id) || techniqueById(id) || null;
 }
 
 export function actionById(id, actor = null) {
@@ -447,6 +448,7 @@ function elementPreviewLabel(state, target, action) {
 }
 
 function disabledReason(actor, action, state=null) {
+  if(state&&cinderReason(state,actor,action))return cinderReason(state,actor,action);
   if(action?.id==='moro-shed-skin')return 'Optional reaction; configure Shed Skin outside the action menu.';
   if(state&&action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return 'No legal pursuit path (Bind,barrier or movement limit).';
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return reserveReleaseReason(actor);
@@ -502,6 +504,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
+  if(sourceAction?.cinderUtility)return cinderReason(state,actor,sourceAction,sourceAction.targetType==='enemy'?target:null)?null:{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='ready-sword')return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
@@ -520,7 +523,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction?.effect==='sealing-dampening'){const c=dampeningChoice(actor);return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`${c.element} HP damage −35% in allied ${c.band};2 caster turns.`};}
   if(sourceAction?.effect==='seal-break'){const c=selectedSealBreak(state,actor,target,sourceAction);return c?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:sealBreakChance(actor,c),supportLabel:`Attempt to remove ${c.label}; one effect only.`}:null;}
   if(sourceAction?.effect==='sealing-reserve')return reserveReleaseReason(actor)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:`Release ${actor.chakraReserve.amount} stored Chakra; restore usable maximum to ${actor.chakraReserve.baseMax}. Once this mission.`};
-  if(['fire-wall','tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(sourceAction?.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
+  if(['cinder-mine','fire-wall','tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(sourceAction?.effect))return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='quick-swap')return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='tool-flash')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:flashChance(actor,target),supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='sealing-status')return relayTargetValid(actor,target)?{action:displayAction(actor,sourceAction),target,minDamage:0,maxDamage:0,hitChance:target.controlImmune||sourceAction.sealCondition==='sealing-bind'&&target.bindImmune?0:accuracyFor(actor,target,sourceAction,state),supportLabel:sourceAction.description}:null;
@@ -607,7 +610,7 @@ function chooseTarget(state, side, preferredId = null) {
 }
 
 export function getAvailableActions(actor,state=null) {
-  return (actor?.actions || []).filter(a=>a.id!=='minor-barrier-seal'||!actor.actions.some(b=>b.id==='barrier-seal')).map(raw => {
+  return [...(actor?.actions || []),...cinderCommands(state,actor)].filter(a=>a.id!=='minor-barrier-seal'||!actor.actions.some(b=>b.id==='barrier-seal')).map(raw => {
     const action=wallAction(raw,state);
     const reason = disabledReason(actor, action,state);
     return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };
@@ -756,13 +759,14 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(reactionAction || actionForActor(actor, requestedActionId),state);
+  if(action?.cinderUtility&&(cinderReason(state,actor,action,action.targetType==='enemy'?state.combatants.find(t=>t.id===preferredTargetId):null)||!canUse(actor,action)||action.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===preferredTargetId))))return state;
   if(action?.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(t=>t.id===preferredTargetId)))return state;
   if((action?.colonySupport||action?.commandSupport)&&!action.bandTargets&&!supportPlan(actor,state.combatants.find(t=>t.id===preferredTargetId),action,state))return state;
   if(action?.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId),action))return state;
   if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
   if(action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if((action?.id==='fire-wall'||action?.id?.startsWith('gento-')||action?.id?.startsWith('kageo-')||action?.id?.startsWith('tetsu-')||action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.id==='cinder-mine'||action?.id==='fire-wall'||action?.id?.startsWith('gento-')||action?.id?.startsWith('kageo-')||action?.id?.startsWith('tetsu-')||action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
   if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -903,6 +907,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   } else if(action.effect==='oil-slick'){placeOil(nextActor,action);logs.push(`${nextActor.name} places Oil Slick for2 subsequent own turns.`);
   } else if(action.effect==='smoke-withdrawal'){applyWithdrawal({...state,combatants:nextCombatants},nextActor,nextTarget,logs);
+  } else if(action.effect==='cinder-mine'){placeCinderMine(nextActor,action,logs);
+  } else if(action.effect==='cinder-inspect'){inspectCinder({...state,combatants:nextCombatants},nextActor,logs);
+  } else if(action.effect==='cinder-disarm'){disarmCinder({...state,combatants:nextCombatants},nextActor,logs);
+  } else if(action.effect==='cinder-detonate'){const mines={...state,combatants:nextCombatants};detonateMine(mines,detonationTarget(mines,nextActor,nextTarget),nextTarget,logs);
   } else if(action.effect==='fire-wall'){placeFireWall(nextActor,action,logs);
   } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}

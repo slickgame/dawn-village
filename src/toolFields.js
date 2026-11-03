@@ -1,3 +1,4 @@
+import {activeCinderMines,cinderEntry,commitCinderReceipts} from './cinderMines.js';
 import {activeFireWalls,applyFireCrossing} from './fireWall.js';
 import {sealE as E} from './sealing.js';
 import {applyInstantDelay} from './instantDelay.js';
@@ -20,6 +21,7 @@ export function placeToolField(a,move,logs=[]){
 // Mutates only the cloned mover. The saved token prevents reload/re-entry rerolls.
 export function applyToolEntry(state,a,from,to,logs=[],roll=Math.random){
  if(from===to||a.hp<=0)return;
+ cinderEntry(state,a,from,to,logs,roll);if(a.hp<=0)return;
  applyFireCrossing(state,a,from,to,logs,roll);if(a.hp<=0)return;
  applyTrapEntry(state,a,from,to,logs);if(a.hp<=0)return;
  for(const f of activeToolFields(state).filter(f=>f.kind==='caltrops'&&f.side===a.side&&f.ownerSide!==a.side&&f.band===to)){
@@ -34,13 +36,14 @@ export function applyToolEntry(state,a,from,to,logs=[],roll=Math.random){
  }
 }
 export function resolveToolMovement(before,after){
- if(!activeFireWalls(after).length&&!activeToolFields(after).some(f=>['caltrops','trapline','kill-zone'].includes(f.kind))&&!after.combatants.some(a=>a.pendingTrapDelay))return after;
+ if(!activeCinderMines(after).length&&!after.combatants.some(a=>a.cinderReceipts)&&!activeFireWalls(after).length&&!activeToolFields(after).some(f=>['caltrops','trapline','kill-zone'].includes(f.kind))&&!after.combatants.some(a=>a.pendingTrapDelay))return after;
  const logs=[],combatants=after.combatants.map(a=>({...a}));
  const state={...after,combatants,gauge:after.gauge?{...after.gauge,readyAt:{...after.gauge.readyAt}}:undefined};
  for(const mover of combatants){const old=before.combatants.find(x=>x.id===mover.id);if(!old||mover.hp<=0||band(old)===band(mover)||Number(old.trapMovementRevision||0)!==Number(mover.trapMovementRevision||0))continue;
   const from=bands.indexOf(band(old)),to=bands.indexOf(band(mover));
   for(let i=from;i!==to;i+=Math.sign(to-from)){const entered=bands[i+Math.sign(to-from)];mover.formationBand=entered;applyToolEntry(state,mover,bands[i],entered,logs);if(mover.hp<=0)break;}
  }
+ commitCinderReceipts(combatants);
  // Commit recipient receipts to the persistent owner before a defeated summon
  // or puppet can be removed from the encounter.
  for(const mover of combatants)if(mover.trapReceipts){for(const [fieldId,counts]of Object.entries(mover.trapReceipts)){
