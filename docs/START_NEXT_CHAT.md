@@ -1,3 +1,19 @@
+# Dawn Village / Village in the Dawn — continue after v156
+
+Repository slickgame/dawn-village; branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent d47b803d12fea5ccabd1a01f68422a94f4723dfe. Read latest remote head; preserve full remote tree/LFS.
+
+Read docs/gaku-v156.md,docs/gaku-source-v156.json,docs/creator-content-checklist-v156.md. Regenerate with scripts/audit-creator-content-v156.mjs.
+
+Gaku SUM-019 playable: B3,call16Chakra/5signs,108HP24Chakra,Medium×.70. Heavy Staff Smash,Linked Assault and Warstaff Sweep. Linked Opening:another ally's next Contact/Reach attempt gains10 Accuracy and15% final damage,spent on attempt,expires at target's next turn start. Sweep selects up to2 frontmost-band enemies,pays once. Monkey3/4,overall17/20 eligible named kits. No automatic grants. This is NOT all creator content/integration completion.
+
+NEXT:live-source Tetsu SUM-020 A-rank Monkey:Masterstaff Crush,Commander's Call,Grand Staff Arc,Brace Command. Then eligible Dog B/A,remaining canonical rows and ALL retained integrations. Nimble Climber terrain routes and shared intercepted-attempt/reaction/formula policy remain OPEN. Preserve Kanna critical/nominal-turn/Ward environmental limits,Fire Wall,Cinder Mine,alternate prerequisites,environment/combos and every earlier integration. Full content,then five-step desktop/mobile verification,then multiple UI concepts for approval BEFORE redesign.
+
+Verification:12 focused pass;1145 selected/1142 pass/3 unchanged failures (invalid enemy support snapshot shape,Low Feint longer penalties,Kunai Feint longer debuffs). Four older v89/v10 failures and unrelated Actions startup failures remain. Recovered source from v155 Drive release after workspace maintenance;modified existing base files verified against exact remote blobs. No JSX changed/local full build unavailable;check exact-commit Vercel after publication. No fresh live campaign;prior automatic save-overwrite rejection remains binding.
+
+Keep14TP/max7,D1/C2/B3/A5,no startingS,numeric signs,scrolling,no Leadership,adult Genin18+ (intro-age bug tracked),approved art/LFS. Six disputed weapon families remain UNCONFIRMED.
+
+## Retained history and open scope
+
 # Dawn Village / Village in the Dawn — continue after v155
 
 Repository slickgame/dawn-village;branch feature/mission-routes-v33. PR38 DRAFT/UNMERGED. No merge/force-push. Parent60538e60aad5902a022baba6ba7056fff9cda5fb. Read latest remote head;preserve full remote tree/LFS.

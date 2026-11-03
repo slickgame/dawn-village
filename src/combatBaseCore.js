@@ -1,3 +1,4 @@
+import {linkedOpeningApplies} from './combatConditions.js';
 import {cocoonEligible,applyCocoon,placeSanctuary,sanctuaryBand} from './sanctuarySlug.js';
 import {applyColony} from './colonySlug.js';
 import {snarePlan,executeSnare,isBound,massBonus,massAllows} from './renga.js';
@@ -570,6 +571,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
   let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? .85 : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
   if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(Math.round(minDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));maxDamage=Math.round(Math.round(maxDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));}
+  if(linkedOpeningApplies(actor,target,sourceAction)){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(sourceAction.crushingCoil&&isBound(target)){minDamage=Math.round(minDamage*1.25);maxDamage=Math.round(maxDamage*1.25);}
   if(sourceAction.iaido&&hasCondition(target,'bleed')){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(sourceAction.randomAttempts)minDamage=multiHitPreview(actor,target,{...sourceAction,hitCount:1},routing.markedGuard,state,routing.target.id!==intendedTarget.id)[0];
@@ -756,7 +758,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(disarmBlocks(actor,action)||action?.id==='moro-shed-skin')return state;
   if(action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return state;
   if(toolsReason(state,actor,action)||action?.toolsSpecialty&&!canUse(actor,action))return state;
-  if((action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
+  if((action?.id?.startsWith('gaku-')||action?.id?.startsWith('kanna-')||action?.id?.startsWith('nuri-')||action?.id?.startsWith('renga-')||action?.id?.startsWith('moro-')||action?.id?.startsWith('numako-')||action?.id?.startsWith('buntao-'))&&!canUse(actor,action))return state;
   if((action?.effect==='frog-transport'||action?.landingCrash)&&!frogPlan(state,actor,action))return state;
   if(action?.effect==='smoke-withdrawal'&&(!withdrawalPlan(state,actor,state.combatants.find(t=>t.id===preferredTargetId))||!canUse(actor,action)))return state;
   if(action?.arsenalAttack&&(arsenalReason(state,actor,action)||!canUse(actor,action)))return state;
@@ -1073,7 +1075,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const prediction=predictionReady(nextTarget,action);
     const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
+    const linkedBonus=linkedOpeningApplies(attackActor,nextTarget,action);
     const chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
+    if(linkedBonus){Object.assign(nextTarget,removeCondition(nextTarget,'linked-opening'));logs.push(`${nextTarget.name}'s Linked Opening is spent.`);}
     const shed=spendShed(nextTarget,action,logs);let shedLanded=false;
     if(fanReactionReady(nextTarget,action)){nextTarget.cooldowns={...nextTarget.cooldowns,'deflecting-fan':2};logs.push(`${nextTarget.name} uses Deflecting Fan: this attack suffers −15 Accuracy.`);}
     if(vaultGuard)Object.assign(nextTarget,removeCondition(nextTarget,'vaulting-counter'));
@@ -1182,6 +1186,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       damage=shelterDamage(nextCombatants,nextTarget,action,damage,logs,routing.target.id!==targetId,shelterSequence);
       const windBonus=windAmplification(attackActor,action);if(windBonus){damage=Math.round(damage*(1+windBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+windBonus));}
       if(action.element==='Fire'&&action.basePower>0){const oils=oilAt(oilFields,nextTarget);if(oils.length){damage=Math.round(damage*1.15);if(critical>1)precriticalDamage=Math.round(precriticalDamage*1.15);for(const f of oils)spentOil.add(f.id);}}
+      if(linkedBonus){damage=Math.round(damage*1.15);if(critical>1)precriticalDamage=Math.round(precriticalDamage*1.15);}
       if(action.crushingCoil&&isBound(nextTarget))damage=Math.round(damage*1.25);
       if(action.finalDamageBonus){damage=Math.round(damage*(1+action.finalDamageBonus));if(critical>1)precriticalDamage=Math.round(precriticalDamage*(1+action.finalDamageBonus));}
       if(sequenceRoot.chainSequence&&strike===0)chainSetupLanded=true;
@@ -1217,6 +1222,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(action.landedDelay&&nextTarget.hp>0){const delay=applyInstantDelay(nextGauge,nextTarget,action.landedDelay,meterSpeed(nextTarget));if(delay)logs.push(`${nextTarget.name} receives Delay ${delay}.`);}
       if(action.wirePull&&nextTarget.hp>0){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)&&massAllows(nextTarget,action)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled by the anchored wire to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; anchored wire applies Delay ${delay}.`);}if(nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:.2,turns:1}));}
       if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
+      if(action.linkedAssault&&nextTarget.hp>0&&!escape.escaped)Object.assign(nextTarget,applyCondition(nextTarget,'linked-opening','physical',{turns:1,expireAtOwnTurnStart:true,callerId:nextActor.id,callerSide:nextActor.side}));
       if(action.id==='weapon-feint'&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'weapon-opening','physical',{turns:2,callerSide:nextActor.side}));
       if(nextTarget.hp>0)for(const rider of senbonRiders(nextActor,action)){Object.assign(nextTarget,applyCondition(nextTarget,rider.id,'physical',{power:rider.power,turns:2}));logs.push(`${action.label}: ${rider.id} application check succeeds.`);}
       const statusChance = action.debuff?.label==='Bleed'&&critical>1&&precriticalDamage<=0?null:hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);

@@ -43,6 +43,7 @@ export const CONDITIONS = {
  'veiled-target':{label:'Veiled Target',turns:2},
  'dust-mark':{label:'Dust Mark',turns:2},
  'called-opening':{label:'Called Opening · next ally',turns:2},
+ 'linked-opening':{label:'Linked Opening',turns:1},
  'coordination-opening':{label:'Coordination Opening',turns:1},
  'mark-prey':{label:'Mark Prey',turns:2},
  'accuracy-down':{label:'Accuracy Down',turns:2},burn:{label:'Burn',turns:4},paralysis:{label:'Paralysis',turns:4},
@@ -233,8 +234,9 @@ export const calledOpeningApplies=(actor,target,action)=>action?.basePower>0&&ha
 export const dustMarkApplies=(actor,target,action)=>action?.basePower>0&&action.formula==='weapon'&&action.tags?.includes('Ranged')&&hasCondition(target,'dust-mark')&&!hasCondition(target,'wet')&&target.conditions['dust-mark'].callerSide===actor.side&&actor.side!==target.side;
 const contactAttempt=action=>!!(action?.tags?.includes('Contact')||action?.formula==='taijutsu'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged')||action?.formula==='weapon'&&!action?.tags?.includes('Reach')&&!action?.tags?.includes('Ranged'));
 export const coordinationOpeningApplies=(actor,target,action)=>action?.basePower>0&&contactAttempt(action)&&hasCondition(target,'coordination-opening')&&target.conditions['coordination-opening'].callerSide===actor.side&&target.conditions['coordination-opening'].callerId!==actor.id&&actor.side!==target.side;
+export const linkedOpeningApplies=(actor,target,action)=>action?.basePower>0&&(contactAttempt(action)||action.tags?.includes('Reach'))&&hasCondition(target,'linked-opening')&&target.conditions['linked-opening'].callerSide===actor.side&&target.conditions['linked-opening'].callerId!==actor.id&&actor.side!==target.side;
 export const conditionalAccuracyBonus=(target,action)=>action?.accuracyBonusIfCondition?.id&&hasCondition(target,action.accuracyBonusIfCondition.id)?Number(action.accuracyBonusIfCondition.bonus||0):0;
-export const attackAccuracyBonus=(actor,target,action)=>Math.max(weaponOpeningApplies(actor,target,action)?10:0,falseOpeningBonus(actor,target,action),accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)||coordinationOpeningApplies(actor,target,action)?10:0,conditionalAccuracyBonus(target,action));
+export const attackAccuracyBonus=(actor,target,action)=>Math.max(weaponOpeningApplies(actor,target,action)?10:0,falseOpeningBonus(actor,target,action),accuracyBonus(actor,action),calledOpeningApplies(actor,target,action)||dustMarkApplies(actor,target,action)||coordinationOpeningApplies(actor,target,action)||linkedOpeningApplies(actor,target,action)?10:0,conditionalAccuracyBonus(target,action));
 export function breakQuietPreparations(combatants,actor,action){
  if(!isOffensiveAction(action))return combatants;
  return combatants.map(a=>a.conditions?.['veiled-target']?.source==='footwork'&&a.conditions['veiled-target'].casterId===actor.id?removeCondition(a,'veiled-target'):a);

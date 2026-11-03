@@ -1,0 +1,104 @@
+{
+  "spreadsheetId": "1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0",
+  "range": "'Summoning Rebuild'!A355:F369",
+  "readDate": "2026-11-03",
+  "values": [
+    [
+      "GAKU — WARSTAFF MONKEY — LOCKED"
+    ],
+    [
+      "Field",
+      "Working Value",
+      "Purpose",
+      "Status",
+      "Notes"
+    ],
+    [
+      "Technique",
+      "Summoning: Gaku",
+      "Calls the B-rank Warstaff Monkey, the first heavy offensive-coordination specialist in the Monkey contract.",
+      "LOCKED",
+      "Monkey contract only; separate named summon rather than a Roku upgrade."
+    ],
+    [
+      "Rank / creator cost",
+      "B-rank / 3 TP",
+      "Matches the creator curve while adding heavier staff pressure and a stronger ally follow-up window.",
+      "LOCKED"
+    ],
+    [
+      "Call cost / cast",
+      "16 Chakra / 5 hand signs / Standard Wind-Up",
+      "B-rank cost supports stronger physical output and team setup.",
+      "LOCKED"
+    ],
+    [
+      "Size / tempo",
+      "Medium / ×0.70 summon tempo",
+      "Gaku is a deliberate weapon fighter rather than a fast skirmisher.",
+      "LOCKED",
+      "Final gauge = normal calculation from Gaku's authored Agility ×0.70."
+    ],
+    [
+      "HP",
+      "108",
+      "Durable enough to hold a useful Reach position without becoming a tank.",
+      "LOCKED"
+    ],
+    [
+      "Chakra",
+      "24",
+      "Supports repeated coordination techniques while keeping the kit primarily physical.",
+      "LOCKED"
+    ],
+    [
+      "Combat identity",
+      "Heavy staff pressure + ally follow-up window",
+      "Gaku creates a stronger one-use opening for another ally while contributing meaningful Reach damage himself.",
+      "LOCKED",
+      "High Strength/weapon proficiency, good Perception, moderate Agility/Vitality; exact raw attributes later."
+    ],
+    [
+      "Heavy Staff Smash",
+      "0 Chakra; Reach; Power 15 / Accuracy 84. Usable from Front or Mid against the opposing frontmost occupied band; no rider.",
+      "Provides the Monkey family's first genuinely heavy basic Reach hit.",
+      "LOCKED",
+      "From Mid, Reach avoids Contact auto-advance. From Back, normal movement is required."
+    ],
+    [
+      "Linked Assault",
+      "4 Chakra; Reach; Power 10 / Accuracy 88; on hit place a Linked Opening on the target until the start of that target's next turn; cooldown 2 Gaku turns.",
+      "Upgrades the coordination concept from simple accuracy support into a meaningful follow-up attack window.",
+      "LOCKED",
+      "The next allied Contact or Reach attack attempt against that target by an ally other than Gaku gains +10 Accuracy. If that attack lands, it also deals +15% final damage. The marker is consumed on the attempt whether it hits or misses. Reapplication refreshes; it does not stack."
+    ],
+    [
+      "Warstaff Sweep",
+      "4 Chakra; Reach; target up to 2 enemies in the opposing frontmost occupied band; Power 9 / Accuracy 82 against each; cooldown 2 Gaku turns.",
+      "Adds modest front-line area pressure without introducing a control rider.",
+      "LOCKED",
+      "Each target resolves independently. No Push, Bind, Defense Down, or other status effect."
+    ],
+    [
+      "Innate — Nimble Climber",
+      "Ignores ordinary minor movement penalties from climbable trees, walls, branches, low obstacles, and similar routes a Medium monkey can physically traverse.",
+      "Preserves Monkey terrain identity.",
+      "LOCKED",
+      "Does not reduce normal Formation Shift recovery or bypass barriers/impassable terrain."
+    ],
+    [
+      "Role distinction",
+      "Kobu = light Reach/setup; Roku = interception/counter; Gaku = heavier Reach pressure + stronger allied follow-up.",
+      "Keeps B rank focused on coordinated offense rather than stronger reactions.",
+      "LOCKED",
+      "Gaku has no hard control, healing, elemental attack, or intercept/counter reaction."
+    ],
+    [
+      "Progression note",
+      "Gaku → Tetsu",
+      "Monkey progression reaches its creator endpoint through master-level weapon coverage and team command.",
+      "LOCKED",
+      "Tetsu is approved as SUM-020; Hakuzen is the current Working review."
+    ]
+  ]
+}
