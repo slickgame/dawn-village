@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {applyFirestormSettlement} from '../src/firestormSettlement.js';
 import {FIRESTORM_RECIPE,comboPairKey,comboTeamKey,firestormMath,previewFirestorm,primeFirestorm,completeFirestorm,cancelFirestorm,reconcileFirestorm,comboHeldChakra,comboSpendableChakra} from '../src/firestormReservation.js';
 const request={primerId:'fire',partnerId:'wind',primerComponent:'fire-wall',boundary:'Front-Mid',targetBand:'Mid',targetIds:['enemy']};
 function fixture(){
@@ -33,3 +34,5 @@ test('departed target is not replaced with new band occupant',()=>{const p=prime
 test('invalid random sample has no payment or settlement',()=>{const p=primed(),r=completeFirestorm(p.state,p.reservationId,{roll:()=>NaN});assert.equal(r.ok,false);assert.equal(r.state,p.state);assert.equal(r.state.combatants[1].chakra,100);});
 test('JSON save/reload retains hold, committed choices and single settlement',()=>{const p=primed(),s=JSON.parse(JSON.stringify(p.state));assert.equal(comboHeldChakra(s,'wind'),14);const r=completeFirestorm(s,p.reservationId,{roll:()=>0});assert.deepEqual(r.settlement.payload.targetIds,['enemy']);const restored=JSON.parse(JSON.stringify(r.state));assert.equal(completeFirestorm(restored,p.reservationId).ok,false);assert.equal(restored.firestormSettlements.length,1);assert.deepEqual(restored.comboKnowledge,s.comboKnowledge);});
 test('reverse component order works without granting moves',()=>{const s=fixture();s.turnIndex=1;const r=primeFirestorm(s,{...request,primerId:'wind',partnerId:'fire',primerComponent:'vacuum-pull'});assert.equal(r.ok,true);assert.equal(r.state.combatants[1].chakra,86);assert.equal(comboHeldChakra(r.state,'fire'),12);});
+test('actual cancellation retains geometry for atomic reduced consumer',()=>{const p=primed(),r=cancelFirestorm(p.state,p.reservationId);assert.deepEqual(r.settlement.payload.targetIds,['enemy']);const result=applyFirestormSettlement(r.state,p.reservationId,{randomTape:[],reduced:(draft,settlement)=>{assert.equal(settlement.payload.boundary,'Front-Mid');return {ok:true};}});assert.equal(result.ok,true);});
+test('actual success settlement accepted by atomic consumer after reload',()=>{const p=primed(),r=completeFirestorm(p.state,p.reservationId,{roll:()=>0});const result=applyFirestormSettlement(JSON.parse(JSON.stringify(r.state)),p.reservationId,{randomTape:[],fusion:()=>({ok:true})});assert.equal(result.ok,true);assert.equal(result.state.combatants[1].chakra,86);});

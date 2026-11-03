@@ -75,7 +75,7 @@ const fallback=(s,r,both=false)=>[r.primerId,...(both?[r.partnerId]:[])].filter(
 export function cancelFirestorm(s,id,reason='cancelled'){
  const old=active(s).find(r=>r.id===id);if(!old)return invalid(s,'Reservation is not active.');
  const next=structuredClone(s),r=next.firestormReservations.find(r=>r.id===id);
- return close(next,r,'cancelled',reason,{kind:'reduced-components',components:fallback(next,r),burnII:false,requiresTargetResolution:true});
+ return close(next,r,'cancelled',reason,{kind:'reduced-components',components:fallback(next,r),targetIds:[...r.targetIds],boundary:r.boundary,targetBand:r.targetBand,burnII:false,requiresTargetResolution:true});
 }
 export function reconcileFirestorm(s,{beginningMainActionId=null,interruptedActorId=null}={}){
  let next=s;
