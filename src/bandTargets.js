@@ -4,6 +4,7 @@ import {puppetSupportEligible} from './puppetEffects.js';
 import {visibleTo} from './advancedGenjutsu.js';
 import {formationBandOf,frontmostOccupiedBand} from './formation.js';
 import {elementalTargetReason} from './elementalInteractions.js';
+import {shockwaveReach} from './canonicalGeneralNinjutsu.js';
 
 const bandIndex=a=>['Front','Mid','Back'].indexOf(formationBandOf(a));
 export const adjacentChainLink=(a,b)=>!!a&&!!b&&Math.abs(bandIndex(a)-bandIndex(b))<=1;
@@ -11,16 +12,23 @@ export function bandPairChoice(actor,action){const pair=actor?.bandPairSelection
 export const isBandAttack=action=>action?.bandTargets===true;
 export function bandTargetEligible(actor,action,target,band=null){
  if(action.canonicalGenjutsu&&target?.kind==='puppet')return false;
+ if(action.chakraShockwave&&!shockwaveReach(actor,target))return false;
  return !!(actor&&target&&(target.hp>0||action.allowIncapacitatedSupport&&target.hp===0)&&(!action.commandSupport||supportPlan(actor,target,action))&&(!action.colonySupport||colonyEligible(actor,target,action)&&(action.effect!=='summon-purify'||purifiable(target,action.purifyMaxTier||2)))&&(!action.puppetFriendlyBand||puppetSupportEligible(actor,target))&&(action.friendlyBand?target.side===actor.side&&(action.puppetFriendlyBand||action.anyFriendlyBand||formationBandOf(target)===formationBandOf(actor)):target.side!==actor.side)&&visibleTo(actor,target)&&!elementalTargetReason(target,action)&&(!band||formationBandOf(target)===band));
 }
 export const frontmostBandEligible=(state,action,target)=>!action?.frontmostBandOnly||!!target&&formationBandOf(target)===frontmostOccupiedBand(state,target.side);
 export function bandChoices(state,actor,action,preferredId=null){
+ if(action?.chakraShockwave)return state?.combatants?.filter(a=>bandTargetEligible(actor,action,a)).map(a=>a.id)||[];
  const saved=actor?.bandTargetSelections?.[action?.id];
  if(Array.isArray(saved))return saved;
- const target=state?.combatants?.find(a=>a.id===preferredId&&bandTargetEligible(actor,action,a)&&frontmostBandEligible(state,action,a))||state?.combatants?.find(a=>bandTargetEligible(actor,action,a)&&frontmostBandEligible(state,action,a));
+ const requested=state?.combatants?.find(a=>a.id===preferredId&&bandTargetEligible(actor,action,a)&&frontmostBandEligible(state,action,a));
+ const target=requested||(action?.phoenixVolley&&preferredId!=null?null:state?.combatants?.find(a=>bandTargetEligible(actor,action,a)&&frontmostBandEligible(state,action,a)));
  return target?[target.id]:[];
 }
 export function validBandTargets(state,actor,action,ids=bandChoices(state,actor,action)){
+ if(action?.chakraShockwave){
+  const targets=bandChoices(state,actor,action);
+  return Array.isArray(ids)&&ids.length>0&&targets.length===ids.length&&targets.every(id=>ids.includes(id));
+ }
  if(!isBandAttack(action)||!Array.isArray(ids)||ids.length<1||ids.length>Number(action.maxTargets||3)||new Set(ids).size!==ids.length)return false;
  if(action.frontmostBandOnly&&!ids.every(id=>frontmostBandEligible(state,action,state.combatants.find(a=>a.id===id))))return false;
  if(action.maxTargetBands)return new Set(ids.map(id=>formationBandOf(state.combatants.find(a=>a.id===id)))).size<=action.maxTargetBands&&ids.every(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));
@@ -40,6 +48,7 @@ export function commitBandTargets(state,actor,action,preferredId){
  return validBandTargets(state,actor,action,ids)?{...action,committedTargetIds:[...ids],...(action.maxTargetBands?{committedBands:[...new Set(ids.map(id=>formationBandOf(state.combatants.find(a=>a.id===id))))]}:{}),...(action.adjacentBands?{committedBands:bandPairChoice(actor,action)}:{}),...(action.friendlyBand&&action.material?{materialCount:ids.length}:{}),committedBand:formationBandOf(state.combatants.find(a=>a.id===ids[0]))}:null;
 }
 export function remainingBandTargets(state,actor,action){
+ if(action.chakraShockwave)return bandChoices(state,actor,action);
  if(action.colonySupport||action.commandSupport)return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));
  if(action.maxTargetBands)return (action.committedTargetIds||[]).filter(id=>{const t=state.combatants.find(a=>a.id===id);return bandTargetEligible(actor,action,t)&&action.committedBands?.includes(formationBandOf(t));});
  if(action.anyEnemyBand)return (action.committedTargetIds||[]).filter(id=>bandTargetEligible(actor,action,state.combatants.find(a=>a.id===id)));

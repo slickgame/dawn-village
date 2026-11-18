@@ -20,6 +20,10 @@ import {CANONICAL_TAIJUTSU} from './canonicalTaijutsu.js';
 import {CANONICAL_GENJUTSU} from './canonicalGenjutsu.js';
 import {CANONICAL_MEDICAL_SUPPORT} from './canonicalMedicalSupport.js';
 import {CANONICAL_MEDICAL_PRECISION} from './medicalPrecision.js';
+import {CANONICAL_EARTH} from './canonicalEarth.js';
+import {CANONICAL_WATER} from './canonicalWater.js';
+import {CANONICAL_LIGHTNING} from './canonicalLightning.js';
+import {CANONICAL_GENERAL_NINJUTSU} from './canonicalGeneralNinjutsu.js';
 import {STARTER_STUDIES} from './starterCurriculum.js';
 import {
   basicEquipmentTechniqueLabels,
@@ -219,24 +223,11 @@ export const TECHNIQUE_LIBRARY = {
     description: 'A heavier ranged chakra attack with greater impact and a higher chakra cost.'
   }),
 
-  'Ember Shot': action({
-    id: 'ember-shot', label: 'Ember Shot', category: 'Ninjutsu', type: 'Fire Release', element: 'Fire', rank: 'D',
-    cost: 10, basePower: 13, accuracyBase: 90, formula: 'ninjutsu', pose: 'ninjutsu',
-    tags: ['Ninjutsu', 'Fire Release', 'Ranged'],
-    debuff: {label:'Burn',baseChance:25},
-    description: 'Launch a compact burst of flame that may inflict Burn for four target turns.'
-  }),
   'Cinder Veil': action({
     id: 'cinder-veil', label: 'Cinder Veil', category: 'Ninjutsu', type: 'Fire Release', element: 'Fire', rank: 'D',
     cost: 8, targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'veil',
     tags: ['Ninjutsu', 'Fire Release', 'Defensive'],
     description: 'Scatter heat and cinders around your position, obscuring the next clean attack against you.'
-  }),
-  'Water Bullet': action({
-    id: 'water-bullet', label: 'Water Bullet', category: 'Ninjutsu', type: 'Water Release', element: 'Water', rank: 'D',
-    cost: 9, basePower: 10, accuracyBase: 95, formula: 'ninjutsu', pose: 'ninjutsu',
-    tags: ['Ninjutsu', 'Water Release', 'Ranged', 'Precision'],
-    description: 'Fire a controlled bolt of water. It trades raw power for excellent reliability. A Water-affinity student with Ninjutsu 35 gains 25 learning toward both Slick Ground and Water Wall every four recorded uses.'
   }),
   'Flowing Guard': action({
     id: 'flowing-guard', label: 'Flowing Guard', category: 'Ninjutsu', type: 'Water Release', element: 'Water', rank: 'D',
@@ -466,10 +457,11 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
 const LEGACY_SHURIKEN_FAN=TECHNIQUE_LIBRARY['Shuriken Fan'];
 Object.assign(TECHNIQUE_LIBRARY, Object.fromEntries(Object.entries(TOOL_ACTIONS).filter(([label])=>label!=='Shuriken Fan')), TERRAIN_ACTIONS, SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS, BODY_FLICKER_ACTIONS);
-for (const technique of [BURST_STEP, ...CANONICAL_TAIJUTSU_DEFENSE, ...CANONICAL_TAIJUTSU, ...CANONICAL_WEAPON_ARTS]) {
-  TECHNIQUE_LIBRARY[technique.label] = technique;
-}
-for (const technique of [...CANONICAL_GENJUTSU,...CANONICAL_MEDICAL_SUPPORT,...CANONICAL_MEDICAL_PRECISION]) {
+for (const technique of [
+  BURST_STEP, ...CANONICAL_TAIJUTSU_DEFENSE, ...CANONICAL_TAIJUTSU, ...CANONICAL_WEAPON_ARTS,
+  ...CANONICAL_GENJUTSU, ...CANONICAL_MEDICAL_SUPPORT, ...CANONICAL_MEDICAL_PRECISION,
+  ...CANONICAL_EARTH, ...CANONICAL_WATER, ...CANONICAL_LIGHTNING, ...CANONICAL_GENERAL_NINJUTSU
+]) {
   TECHNIQUE_LIBRARY[technique.label] = technique;
 }
 

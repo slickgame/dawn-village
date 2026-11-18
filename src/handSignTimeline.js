@@ -224,6 +224,9 @@ export function castProjectionForAction(state, actor, action) {
 export function castStability(actor, cast) {
   return .42*illusionStat(actor,'Resolve') + .38*illusionStat(actor,'Control') + .2*Number(cast?.proficiencyScore||0);
 }
+export function castRiderInterruptChance(actor, execution, power) {
+  return Math.round(clamp(35 + 1.25 * (execution - castStability(actor, actor.casting)) + power, 10, 90));
+}
 
 export function interruptionChanceForCast(actor, cast, damage, afterActor = actor) {
   if (!actor?.casting || damage <= 0) return 0;

@@ -16,6 +16,7 @@ export const predictedEligible=action=>action?.targetType==='enemy'&&(action.bas
 export const predictionReady=(a,action)=>predictedEligible(action)&&a?.predictedCounter?.uses>0&&a.predictedCounter.until>turn(a);
 export function preparePrediction(a,t){t.predictedCounter={uses:1,until:turn(t)+2+(a.id===t.id?1:0)};}
 export const basicAttackCandidate=a=>a.basicAttack===true||['straight-punch','kunai-throw','shuriken-toss','senbon-throw','basic-slash','staff-strike'].includes(a.id);
-export const counterActorReady=a=>consciousSensor(a)&&!a.casting&&!a.actionLocked&&a.kind!=='puppet';
+export const counterActorReady=a=>consciousSensor(a)&&!a.casting&&!a.actionLocked&&a.kind!=='puppet'&&
+ !['water-prison','water-prison-channel'].some(key=>a.conditions?.[key]?.remaining>0);
 
 export const predictionRecipient=a=>consciousSensor(a)&&a.kind!=='puppet';

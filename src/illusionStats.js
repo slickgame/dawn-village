@@ -8,7 +8,8 @@ export function illusionStat(actor,stat){
  return Math.max(1,raw-penalty);
 }
 export const distanceAccuracyPenalty=(actor,action)=>action?.tags?.includes('Ranged')?Number(active(actor,'distance-distortion')?.power||0):0;
-export const distanceRecovery=actor=>Math.max(...['distance-distortion','false-footing','looping-corridor'].map(id=>Number(active(actor,id)?.movementRecovery||0)));
+export const distanceRecovery=actor=>Math.max(...['distance-distortion','false-footing','looping-corridor'].map(id=>Number(active(actor,id)?.movementRecovery||0)))+
+ Number(active(actor,'stone-armor')?.movementRecovery||0);
 export const focusAccuracyPenalty=actor=>Number(active(actor,'focus-fracture')?.power||0);
 export const footingAccuracyPenalty=(actor,mode)=>['contact','reach'].includes(mode)?Number(active(actor,'false-footing')?.power||0):0;
 export const footingEvasionPenalty=actor=>Number(active(actor,'false-footing')?.dodgePenalty||0);

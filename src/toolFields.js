@@ -49,7 +49,8 @@ export function placeToolField(a,move,logs=[]){
 export function applyToolEntry(state,a,from,to,logs=[],roll=Math.random,executionClock){
  if(from===to||a.hp<=0)return;
  exposeFirestormZone(state,a);
- exposeElementalTerrain(state,a,roll);
+ const terrainState=executionClock===undefined?state:{...state,terrainObservationClock:executionClock};
+ exposeElementalTerrain(terrainState,a,roll,logs);if(a.hp<=0)return;
  exposeSteamZones(state,a,roll,executionClock,logs);if(a.hp<=0)return;
  cinderEntry(state,a,from,to,logs,roll);if(a.hp<=0)return;
  applyFireCrossing(state,a,from,to,logs,roll);if(a.hp<=0)return;

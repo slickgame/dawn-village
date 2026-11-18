@@ -1,3 +1,13 @@
+# Dawn Village — continue after v178
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.
+
+v178 completes the final 20 general and elemental Ninjutsu entries. The audited starting catalogue now verifies all 193 eligible rows against the workbook's exact identity, rank, TP and a valid creator build. Read docs/ninjutsu-creator-v178.md and docs/canonical-creator-audit-v178.md. Regenerate the audit and checklist with node scripts/audit-creator-content-v178.mjs.
+
+Next implement campaign handoff for route illusions and persistent injury treatment. Connect Distant Voice and Looping Corridor to authored mission choices, carry injury/diagnosis records into mission reports and the hospital, and verify treatment, progression and reload. Preserve the earlier weapon compatibility decisions and prioritize behavior discrepancies the campaign pass exposes. After integration, exercise the five-step creator on desktop and mobile with a fresh save, squad assignment, mission entry, combat and reload. Present visual concepts for approval before redesign.
+
+## Historical v177 handoff
+
 # Dawn Village — continue after v177
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.

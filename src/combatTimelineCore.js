@@ -1,4 +1,5 @@
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
+import {anchoredGroundRecipients,anchorGroundBand,earthControlTarget,earthTechniqueReason} from './canonicalEarth.js';
 import {bodyFlickerDestinations,bodyFlickerPlan,commitFlickerAim,expireFlickerEvasion,isBandMovementAction} from './bodyFlicker.js';
 import {supportPlan as summonSupportPlan} from './summonSupport.js';
 import {snarePlan} from './renga.js';
@@ -22,9 +23,10 @@ import {dampeningChoice} from './sealing.js';
 import {selectedSealBreak} from './sealBreak.js';
 import {sealingActionCost} from './sealing.js';
 import {castReadReport,castReadText,castReadInterruptChance,interruptibleCast,predictionRecipient} from './advancedSensory.js';
-import {stealthTargetValid,blindspotBand,commitStealthAction,suppressionTurnStart,resolveStealthEvents} from './stealth.js';
+import {stealthTargetValid,blindspotBand,commitStealthAction,suppressionTurnStart,resolveStealthEvents,squadVeilChoice,squadVeilPlan} from './stealth.js';
+import {canonicalPulseContact,concealed,detectedFor,groupConcealmentActive} from './sensory.js';
 import {relayTargetValid} from './sensoryRelay.js';
-import {resolveSensoryEvents,sensoryTargetValid} from './sensory.js';
+import {resolveSensoryEvents,sensoryTargetValid,sensoryVisibleTo} from './sensory.js';
 import {puppetBindEscape} from './puppetEffects.js';
 import {activePuppet,puppetReason,normalizePuppets,puppetTurnStart} from './puppetry.js';
 import {tetherPlan,threadPlan} from './chakraThread.js';
@@ -35,10 +37,12 @@ import {medicalTurnStart} from './medicalTurnStart.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible} from './advancedGenjutsu.js';
 import {contradictCorridors} from './canonicalGenjutsu.js';
 import {focusPreparation} from './canonicalGenjutsuInterruption.js';
-import {isBandAttack,commitBandTargets,remainingBandTargets} from './bandTargets.js';
+import {isBandAttack,commitBandTargets,remainingBandTargets,bandTargetEligible,bandChoices} from './bandTargets.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 import {chooseClinicalTreatment} from './canonicalMedicalSupport.js';
 import {choosePrecisionMedicine} from './medicalPrecision.js';
+import {prepareWaterAction,reconcileWaterPrisons,settleWaterPrisonTurn,waterDisplacementTo,
+  waterPrisonActionBlocked,waterPrisonCommands,waterTargetValid} from './waterCombat.js';
 import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
@@ -63,6 +67,7 @@ import {
   decorateActionWithHandSigns,
   handSignSpeedForActor,
   interruptionChanceForCast,
+  castRiderInterruptChance,
   refundInterruptedCast,
 } from './handSignTimeline.js';
 
@@ -88,7 +93,8 @@ const rebuildOrder = rebuildTimelineOrder;
 
 function normalizeTimeline(inputState) {
   if (!inputState) return inputState;
-  let state = normalizePuppets({ ...inputState });
+  let state = reconcileWaterPrisons(normalizePuppets({ ...inputState }));
+  for(const actor of state.combatants){if(actor.casting&&hasCondition(actor,'water-prison'))state=refundInterruptedCast(state,actor.id);}
   state={...state,combatants:state.combatants.map(a=>a.actions?.some(t=>t.effect==='toxin-coat'&&t.targetType==='self')?{...a,actions:a.actions.map(t=>t.effect==='toxin-coat'?{...t,targetType:'ally'}:t)}:a)};
   const winner = winnerFor(state.combatants);
   for (const actor of state.combatants) {
@@ -274,7 +280,8 @@ function mergeTempCombatants(originalState, resultState, restore = {}) {
 
 function resolveAllySingle(state, actor, action, targetId, executionClock = terrainFollowupClock(state)) {
   const generatedWireLine=action.effect==='wire-snare-field'&&!actor.actions.some(row=>row.id===action.id);
-  const restoreLearnedActions=action.projectileChoices||action.finesseDisruption||action.canonicalTaijutsu||action.canonicalGenjutsu;
+  const restoreLearnedActions=action.canonicalWater||action.projectileChoices||action.finesseDisruption||action.canonicalTaijutsu||action.canonicalGenjutsu||action.phoenixVolley||action.canonicalEarth||
+    action.chakraShockwave||action.groupConcealment||action.signatureSuppression||action.canonicalChakraPulse||action.effect==='static-field';
   const tempCombatants = state.combatants.map(candidate => {
     if (candidate.id !== actor.id) return candidate;
     const forcedActions = candidate.actions.map(row => row.id === action.id ? { ...action } : row);
@@ -298,6 +305,21 @@ function resolveAllySingle(state, actor, action, targetId, executionClock = terr
 }
 
 function resolveEnemySingle(state, actor, action, targetId) {
+  if(action.waterPrisonCommand||action.effect==='flowing-guard-current'){
+    const target=action.waterPrisonCommand?actor:state.combatants.find(member=>member.id===targetId);
+    if(!waterTargetValid(actor,target,action))return state;
+    const tempState=replaceActor(state,{...actor,actions:[action,...actor.actions.filter(move=>move.id!==action.id)]});
+    const result=base.resolveSingleAction(tempState,actor.id,action.id,target.id);
+    const combatants=mergeTempCombatants(state,result,{actionsActorId:actor.id});
+    return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
+  }
+  if (action.signatureSuppression || action.canonicalChakraPulse || action.groupConcealment) {
+    const actions=[action,...actor.actions.filter(move=>move.id!==action.id)];
+    const tempState=replaceActor(state,{...actor,actions});
+    const result=base.resolveSingleAction(tempState,actor.id,action.id,null);
+    const combatants=mergeTempCombatants(state,result,{actionsActorId:actor.id});
+    return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
+  }
   if (action.clinicalTreatment || action.medicalDiagnostic || action.medicalPrecisionHeal || action.id==='ally-release') {
     const target = state.combatants.find(candidate => candidate.id === targetId && candidate.side === actor.side);
     if (!supportTargetValid(actor,target,action,state)) return state;
@@ -307,7 +329,7 @@ function resolveEnemySingle(state, actor, action, targetId) {
     const combatants = mergeTempCombatants(state,result,{actionsActorId:actor.id});
     return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
   }
-  if (isBandMovementAction(action)) {
+  if (isBandMovementAction(action) || action.effect==='static-field' || action.canonicalEarth && action.targetType === 'self') {
     const tempActor = {...actor, actions: [action]};
     const tempState = replaceActor({...state, terrainObservationClock: terrainFollowupClock(state)},tempActor);
     const {terrainObservationClock: _clock, ...result} = base.resolveSingleAction(tempState, actor.id, action.id, targetId);
@@ -320,7 +342,7 @@ function resolveEnemySingle(state, actor, action, targetId) {
     const resolved = base.resolvePhysicalSummonControl(state, actor.id, action.id, targetId);
     return resolved.ok ? resolved.state : state;
   }
-  const retainPrerequisites=action.projectileChoices||action.finesseDisruption||action.canonicalGenjutsu||action.medicalPrecisionStrike;
+  const retainPrerequisites=action.projectileChoices||action.finesseDisruption||action.canonicalGenjutsu||action.medicalPrecisionStrike||action.canonicalEarth;
   const actionContext=retainPrerequisites?actor:{...actor,actions:[action]};
   if(base.getAvailableActions(actionContext,state).find(row=>row.id===action.id)?.disabled) action=base.actionById('straight-punch',actor);
   const livingAllies = living(state.combatants, 'ally');
@@ -430,17 +452,21 @@ export function applyCastInterruptions(beforeState, afterState) {
   for (const beforeActor of beforeState.combatants.filter(actor => actor.hp > 0 && actor.casting)) {
     const afterActor = state.combatants.find(candidate => candidate.id === beforeActor.id);
     if (!afterActor?.casting) continue;
-    if(afterActor.hp>0&&!interruptibleCast(beforeActor))continue;
+    const waterCaptured=hasCondition(afterActor,'water-prison')&&afterActor.conditions['water-prison'].revision!==beforeActor.conditions?.['water-prison']?.revision;
+    if(afterActor.hp>0&&!interruptibleCast(beforeActor)&&!waterCaptured)continue;
     const damage = Math.max(0, beforeActor.hp - afterActor.hp);
     const offBalance=hasCondition(afterActor,'off-balance')&&afterActor.conditions['off-balance'].revision!==beforeActor.conditions?.['off-balance']?.revision;
     const sensoryStatic=hasCondition(afterActor,'sensory-noise')&&afterActor.conditions['sensory-noise'].sourceAction==='sensory-static'&&afterActor.conditions['sensory-noise'].revision!==beforeActor.conditions?.['sensory-noise']?.revision;
-    if (damage <= 0&&!offBalance&&!sensoryStatic) continue;
+    if (damage <= 0&&!offBalance&&!sensoryStatic&&!waterCaptured) continue;
 
     const footingChance=offBalance?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0;
-    const baseChance = afterActor.hp <= 0 ? 100 : Math.max(sensoryStatic?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0,footingChance,interruptionChanceForCast(beforeActor, beforeActor.casting, damage, afterActor));
     const source=Number(afterActor.interruptSource?.revision||0)!==Number(beforeActor.interruptSource?.revision||0)?afterActor.interruptSource:beforeState.combatants.find(a=>a.id===beforeState.order?.[beforeState.turnIndex]);
+    const rider=damage>0&&source?.riderInterrupt;
+    const damageChance=rider&&Number.isFinite(rider.execution)&&Number.isFinite(rider.power)
+      ?castRiderInterruptChance(afterActor,rider.execution,rider.power):interruptionChanceForCast(beforeActor,beforeActor.casting,damage,afterActor);
+    const baseChance = afterActor.hp <= 0 ? 100 : Math.max(sensoryStatic?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0,footingChance,damageChance);
     const chance=castReadInterruptChance(baseChance,source,afterActor);
-    const interrupted = afterActor.hp <= 0 || Math.random() * 100 < chance;
+    const interrupted = afterActor.hp <= 0 || waterCaptured || Math.random() * 100 < chance;
     if (!interrupted) {
       state = {
         ...state,
@@ -526,7 +552,8 @@ function executePendingCast(inputState, actorId, executionClock) {
   const executionTargetId=survivingBandIds?survivingBandIds[0]:cast.targetId;
   const target = cast.targetType === 'self'
     ? actor
-    : state.combatants.find(candidate => candidate.id === executionTargetId && (candidate.hp > 0 || ['kanna-network','kanna-cocoon','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(cast.actionId)));
+    : state.combatants.find(candidate => candidate.id === executionTargetId && waterTargetValid(actor,candidate,cast.rolledAction) &&
+      (candidate.hp > 0 || ['kanna-network','kanna-cocoon','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(cast.actionId)));
 
   if (cast.targetType !== 'self' && !target) {
     const partialRefund = Math.round((cast.reservedChakra || 0) * 0.25);
@@ -614,6 +641,7 @@ function tickPendingCasts(beforeState, afterState) {
 
 function finishTimelineStep(beforeState, afterState) {
   const actingId=beforeState.order?.[beforeState.turnIndex];
+  afterState=settleWaterPrisonTurn(beforeState,afterState,actingId);
   if(firestormReserved(beforeState,actingId)&&firestormReserved(afterState,actingId))afterState=abandonFirestorm(afterState,actingId);
   const activeFusion = activeQueuedFusion(beforeState, actingId);
   if (activeFusion && activeFusion.id === activeQueuedFusion(afterState, actingId)?.id) {
@@ -644,6 +672,22 @@ function chooseEnemyIntent(state, actor) {
   if (!allies.length) return null;
   const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
   const available = getAvailableActions(actor,state).filter(action => !action.disabled);
+  const scan=available.find(action=>action.canonicalChakraPulse);
+  if(scan&&allies.some(target=>canonicalPulseContact(actor,target)&&concealed(target)&&!detectedFor(actor,target)))
+    return {action:scan,targetId:null};
+  const burst=available.find(action=>action.chakraShockwave);
+  const burstTargets=burst?bandChoices(state,actor,burst):[];
+  if(burstTargets.length>=2)return {action:burst,targetId:burstTargets[0]};
+  const veil=available.find(action=>action.groupConcealment);
+  if(veil&&actor.hp<actor.maxHp*.5&&squadVeilPlan(state,actor,veil)?.recipients.some(member=>!groupConcealmentActive(member)))
+    return {action:veil,targetId:null};
+  const suppression=available.find(action=>action.signatureSuppression);
+  if(suppression&&actor.directlyObserved===false&&!actor.suppressionMaintenance)
+    return {action:suppression,targetId:null};
+  const flowingGuard=available.find(action=>action.id==='flowing-guard-current');
+  const threatened=flowingGuard&&state.combatants.find(target=>waterTargetValid(actor,target,flowingGuard)&&
+    !hasCondition(target,'flowing-guard-current')&&(hasCondition(target,'burn')||target.hp/target.maxHp<.4));
+  if(threatened)return {action:flowingGuard,targetId:threatened.id};
   const treatment = chooseClinicalTreatment(state,actor,available);
   if (treatment) return treatment;
   const focus = available.find(action => action.id === 'shattered-focus');
@@ -669,7 +713,11 @@ function chooseEnemyIntent(state, actor) {
   }
   if (actor.hp / actor.maxHp < .45) {
     for (const move of mobility.filter(action => action.targetType === 'self')) {
-      const band = bodyFlickerDestinations(state,actor,move).slice().reverse().find(to => to !== 'Front' && !knownMineOnPath(state,actor,to));
+      const band = bodyFlickerDestinations(state,actor,move).slice().reverse().find(to => {
+        if(to==='Front'||knownMineOnPath(state,actor,to))return false;
+        const plan=bodyFlickerPlan(state,actor,{...move,committedFlickerBand:to});
+        return !plan.strain||plan.strain.chance<=40||actor.hp/actor.maxHp<.25;
+      });
       if (band) return {action:{...move,committedFlickerBand:band},targetId:null};
     }
   }
@@ -684,8 +732,38 @@ function chooseEnemyIntent(state, actor) {
     if(caster)return {action:scalpel,targetId:caster.id};
   }
   const targeted = available.filter(action => action.targetType === 'enemy');
+  const armor=available.find(action=>action.id==='stone-armor');
+  if(armor&&!actor.conditions?.['stone-armor']?.remaining&&actor.hp<actor.maxHp*.65&&
+    allies.some(target=>target.actions?.some(move=>move.basePower>0&&['taijutsu','weapon'].includes(move.formula))))return {action:armor,targetId:null};
+  const rampart=available.find(action=>action.id==='stone-rampart');
+  if(rampart&&allies.some(target=>target.actions?.some(move=>move.basePower>0&&move.tags?.includes('Ranged')&&!move.area))){
+    const ward=living(state.combatants,actor.side).find(member=>{
+      const band=member.formationBand||'Front',wall=state.bandWalls?.[`${actor.side}:${band}`];
+      return member.hp<member.maxHp*.6&&(!wall||wall.integrity<=0||wall.expiresAt<=Number(state.gauge?.clock||0))&&
+        !wallReason(state,actor,{...rampart,committedWallBand:band});
+    });
+    if(ward)return {action:{...rampart,committedWallBand:ward.formationBand||'Front'},targetId:null};
+  }
+  const anchors=available.find(action=>action.id==='anchored-ground');
+  if(anchors&&allies.some(target=>target.actions?.some(move=>move.pushChance||move.pullChance||move.sealDirection||move.wirePull))){
+    const band=['Front','Mid','Back'].find(candidate=>anchoredGroundRecipients(state,actor,candidate)
+      .filter(member=>!member.conditions?.['sealing-anchor']?.remaining).length>=2);
+    if(band)return {action:{...anchors,committedEarthBand:band},targetId:null};
+  }
   const guard = available.find(action => action.id === 'guard');
   const elemental = targeted.filter(action => action.element);
+  const field=available.find(action=>action.effect==='static-field');
+  if(field){
+    const eligible=['Front','Mid','Back'].map(band=>staticFieldPlan(state,actor,{...field,committedStaticBand:band}))
+      .filter(plan=>plan&&plan.targets.length>0&&plan.targets.every(target=>target.side!==actor.side))
+      .map(plan=>({...plan,pressure:plan.targets.reduce((value,target)=>value+1+(lightningConductive(state,target,plan.band)?1:0),0)}))
+      .sort((a,b)=>b.pressure-a.pressure)[0];
+    if(eligible?.pressure>=2)return {action:{...field,committedStaticBand:eligible.band},targetId:null};
+  }
+  const spark=targeted.find(action=>action.sparkPrecision);
+  const conductiveTarget=spark&&legalFormationTargets(state,actor,spark,allies)
+    .find(target=>lightningConductive(state,target)&&target.conditions?.wet?.remaining>0);
+  if(conductiveTarget)return {action:spark,targetId:conductiveTarget.id};
 
   let action = null;
   if (actor.hp / actor.maxHp < 0.3 && guard && Math.random() < 0.28) action = guard;
@@ -693,27 +771,44 @@ function chooseEnemyIntent(state, actor) {
   else if (actor.role === 'Scout' && Math.random() < 0.42) action = targeted.find(item => item.category === 'Weapon Arts');
   else if (actor.role === 'Bruiser' && Math.random() < 0.55) action = targeted.find(item => item.label === 'Driving Strike');
   else if (elemental.length && Math.random() < 0.3) action = elemental[Math.floor(Math.random() * elemental.length)];
-  if (!action) action = targeted[Math.floor(Math.random() * targeted.length)] || guard || available[0];
+  if (!action) action = targeted[Math.floor(Math.random() * targeted.length)] || guard ||
+    available.find(move=>move.effect!=='static-field'&&move.effect!=='lightning-step');
   if (!action) return null;
 
   let targetId = null;
   if (action.targetType === 'enemy') {
-    const legal=legalFormationTargets(state,actor,action,allies).filter(target => (!action.canonicalGenjutsu||genjutsuTargetEligible(actor,target))&&
+    const legal=legalFormationTargets(state,actor,action,allies).filter(target => waterTargetValid(actor,target,action)&&(!action.canonicalGenjutsu||genjutsuTargetEligible(actor,target))&&
+      (!action.earthRestraint||earthControlTarget(actor,target))&&
       !knownMineOnPath(state,actor,formationPlanForAction(state,actor,action,target).destinationBand)&&
       (!action.cinderUtility||!!detonationTarget(state,actor,target))&&(!base.isPhysicalSummonControl(actor, action.id) || base.previewPhysicalSummonControl(state, actor.id, action.id, target.id).legal));
     if(!legal.length)return guard?{action:guard,targetId:null}:null;
     const legalWeakest=[...legal].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
     targetId = Math.random() < 0.38 ? legalWeakest?.id : legal[Math.floor(Math.random() * legal.length)]?.id;
-    if(action.canonicalGenjutsu&&action.bandTargets){
-      const chosen=legal.find(target=>target.id===targetId),band=chosen.formationBand||'Front';
-      const neighbors=legal.filter(target=>target.id!==targetId&&(target.formationBand||'Front')===band);
-      return {action:{...action,committedBand:band,committedTargetIds:[chosen,...neighbors].slice(0,action.maxTargets).map(target=>target.id)},targetId};
+    if((action.canonicalGenjutsu||action.earthRestraint||action.canonicalWater)&&action.bandTargets||action.phoenixVolley){
+      const eligible=action.phoenixVolley?legal.filter(target=>bandTargetEligible(actor,action,target)):legal;
+      if(!eligible.length)return guard?{action:guard,targetId:null}:null;
+      const dry=action.phoenixVolley?eligible.filter(target=>!hasCondition(target,'wet')):eligible;
+      const candidates=dry.length?dry:eligible;
+      const chosen=candidates.find(target=>target.id===targetId)||candidates[0],band=chosen.formationBand||'Front';
+      const neighbors=candidates.filter(target=>target.id!==chosen.id&&(target.formationBand||'Front')===band);
+      const committedTargetIds=[chosen,...neighbors].slice(0,action.maxTargets).map(target=>target.id);
+      return {action:{...action,committedBand:band,committedTargetIds},targetId:chosen.id};
+    }
+    if(action.id==='water-whip'){
+      const target=legal.find(member=>member.id===targetId);
+      const tether=target.hp>target.maxHp*.55&&waterDisplacementTo(state,target,'Front')&&state.combatants.some(member=>
+        member.id!==actor.id&&member.side===actor.side&&member.hp>0&&member.actions?.some(attack=>formationMode(attack)==='contact'));
+      action=prepareWaterAction(actor,{...action,committedWaterWhipMode:tether?'tether':'strike'});
     }
   }
   return { action, targetId };
 }
 
 function resolveEnemyTurn(state, actor) {
+  if(waterPrisonCommands(actor).length){
+    const command=getAvailableActions(actor,state).find(action=>action.waterPrisonCommand&&!action.disabled);
+    return finishTimelineStep(state,command?resolveEnemySingle(state,actor,command,null):{...state,turnIndex:state.turnIndex+1});
+  }
   const queued = chooseQueuedFusionIntent(state, actor);
   if (queued) {
     const result = actQueuedFusion(state, actor.id, queued.command, queued.choice, { allowEnemy: true });
@@ -763,7 +858,17 @@ function processMedicalStart(state,actor){
    state=reconcileQueuedFusions(before,state);
    actor=state.combatants.find(a=>a.id===actor.id);
  }
- if(activeElementalTerrain(state).length){state=structuredClone(state);actor=state.combatants.find(a=>a.id===actor.id);exposeElementalTerrain(state,actor);}
+ if(activeElementalTerrain(state).length){
+   const before=state,logs=[];
+   state=structuredClone(state);
+   actor=state.combatants.find(a=>a.id===actor.id);
+   exposeElementalTerrain({...state,terrainObservationClock:terrainFollowupClock(state)},actor,Math.random,logs);
+   if(logs.length){
+     state=applyCastInterruptions(before,{...state,log:[...(state.log||[]),...logs].slice(-18),winner:winnerFor(state.combatants)});
+     state=reconcileQueuedFusions(before,state);
+     actor=state.combatants.find(a=>a.id===actor.id);
+   }
+ }
  state=updateFirestorms(state,state,{beginningActorId:actor.id});actor=state.combatants.find(a=>a.id===actor.id);
  state=suppressionTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
  const escaped=puppetBindEscape(actor);if(escaped!==actor)state=replaceActor(state,escaped);
@@ -828,6 +933,7 @@ export function playerTerrainFollowup(inputState, request) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting || actor.id !== request.actorId) return inputState;
+  if(waterPrisonActionBlocked(actor))return inputState;
   if (needsLockCheck(actor)) {
     const turn = actor.conditionTurn || 0;
     state = advanceEnemies(state);
@@ -857,6 +963,7 @@ export function playerQueuedFusion(inputState, command, choice) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally') return inputState;
+  if(waterPrisonActionBlocked(actor))return inputState;
   if (command !== 'cancel') {
     const turn = actor.conditionTurn || 0;
     if (needsLockCheck(actor)) {
@@ -898,7 +1005,7 @@ export function playerShiftFormation(inputState,destination,{actorId=null}={}){
 export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
  if(hasCombinationHold(inputState,ownerId))return inputState;
  let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);
- if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
+ if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting||waterPrisonActionBlocked(actor))return inputState;
  const called=callSummonIntoBattle(state,summonId,{ownerId,ownerTurnToken:summonerTurnToken(state,ownerId),spaceEligible});if(!called.ok)return inputState;
  const after={...called.state,turnIndex:state.turnIndex+1,log:[...(state.log||[]),`${actor.name} calls ${called.actor.name}. ${called.callCost} Chakra is spent.`].slice(-18)};
  state=finishTimelineStep(state,after);return advanceEnemies(state);
@@ -906,7 +1013,7 @@ export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spa
 export function playerDismissSummon(inputState,{ownerId='player-jonin'}={}){
  if(hasCombinationHold(inputState,ownerId))return inputState;
  const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
- if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
+ if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting||waterPrisonActionBlocked(actor))return inputState;
  const activeId=state.summonState?.activeSummonId,summonName=activeId?state.combatants.find(candidate=>candidate.kind==='summon'&&candidate.summonId===activeId)?.name:null;
  const dismissed=dismissSummonFromBattle(state,{ownerTurnToken:summonerTurnToken(state,ownerId)});if(!dismissed.ok)return inputState;
  return normalizeTimeline({...dismissed.state,log:[...(state.log||[]),`${summonName||'The summon'} returns to the contract realm.`].slice(-18)});
@@ -917,6 +1024,7 @@ export function playerAct(inputState, actionId, targetId) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || state.winner || actor.side !== 'ally' || actor.casting) return state;
+  if(waterPrisonActionBlocked(actor,actionId))return inputState;
   state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
   if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
@@ -930,6 +1038,12 @@ export function playerAct(inputState, actionId, targetId) {
   if(selected?.cinderUtility&&(cinderReason(state,actor,selected,selected.targetType==='enemy'?state.combatants.find(t=>t.id===targetId):null)||selected.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===targetId))))return inputState;
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
+  if(selected.effect==='anchored-ground'&&!anchoredGroundRecipients(state,actor,anchorGroundBand(actor,selected)).length)return inputState;
+  if(selected.canonicalEarth&&selected.targetType==='enemy'&&(targetId!=null||!selected.bandTargets)){
+    const intended=state.combatants.find(member=>member.id===targetId);
+    if(!intended||intended.hp<=0||intended.side===actor.side||!sensoryVisibleTo(actor,intended)||
+       selected.earthRestraint&&!earthControlTarget(actor,intended))return inputState;
+  }
   if(selected.clinicalTreatment&&!supportTargetValid(actor,state.combatants.find(candidate=>candidate.id===targetId),selected,state))return inputState;
   if(selected.medicalDiagnostic&&!supportTargetValid(actor,state.combatants.find(member=>member.id===targetId),selected,state))return inputState;
   if(isBandMovementAction(selected)&&!bodyFlickerPlan(state,actor,selected,targetId))return inputState;
@@ -955,9 +1069,16 @@ export function playerAct(inputState, actionId, targetId) {
   if (!requested) return state;
 
   const overrideId = impulseOverride(rolledActor, actionId, state);
-  let actualAction = withProjectileChoice(rolledActor,rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested);
+  let actualAction = prepareWaterAction(rolledActor,withProjectileChoice(rolledActor,rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested));
+  if(waterPrisonActionBlocked(rolledActor,actualAction.id))return inputState;
   if(actualAction.clinicalTreatment&&!supportTargetValid(rolledActor,state.combatants.find(candidate=>candidate.id===targetId),actualAction,state))return inputState;
   const impulse = !!overrideId;
+  if(earthTechniqueReason(state,rolledActor,actualAction))return inputState;
+  if(actualAction.effect==='anchored-ground'){
+    const band=anchorGroundBand(rolledActor,actualAction);
+    if(!anchoredGroundRecipients(state,rolledActor,band).length)return inputState;
+    actualAction={...actualAction,committedEarthBand:band};
+  }
   if(isTagBlast(actualAction)){const plan=tagBlastPlan(state,rolledActor,actualAction,targetId);if(!plan)return inputState;actualAction={...actualAction,committedBlast:plan};}
   actualAction=commitSenbon(rolledActor,actualAction);
   if(actualAction.effect==='smoke-withdrawal'&&!withdrawalPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
@@ -966,6 +1087,10 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.id==='retreating-kick')actualAction={...actualAction,settings:{...actualAction.settings,retreatAfterHit:rolledActor.retreatAfterKick===true}};
   if(actualAction.effect==='oil-slick')actualAction={...actualAction,committedOil:oilChoice(rolledActor)};
   if(['slick-ground','ground-shift'].includes(actualAction.effect))actualAction={...actualAction,committedTerrain:terrainChoice(rolledActor)};
+  if(actualAction.effect==='static-field'){
+    actualAction={...actualAction,committedStaticBand:staticFieldBand(rolledActor)};
+    if(staticFieldReason(state,rolledActor,actualAction))return inputState;
+  }
   if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
   if(actualAction.effect==='cinder-mine')actualAction={...actualAction,committedCinderBand:cinderBand(rolledActor)};
@@ -992,11 +1117,12 @@ export function playerAct(inputState, actionId, targetId) {
   actualAction=wallAction(actualAction,state);
   if(wallReason(state,rolledActor,actualAction))return inputState;
   if(actualAction.effect==='stealth-entry')actualAction={...actualAction,committedBlindspotBand:blindspotBand(rolledActor)};
+  if(actualAction.groupConcealment)actualAction={...actualAction,committedSquadVeilChoice:squadVeilChoice(rolledActor)};
   if(actualAction.effect?.startsWith('stealth-')&&!stealthTargetValid(state,rolledActor,actualAction,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='gust-step'){actualAction={...actualAction,committedGustBand:gustStepBand(rolledActor)};if(!gustStepPlan(state,rolledActor,actualAction))return inputState;}
   if(actualAction.effect==='chakra-tether'){const plan=tetherPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction,state);if(!plan)return inputState;actualAction={...actualAction,committedTether:plan};}
   if(actualAction.effect==='chakra-thread'){const plan=threadPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedThread:{objectId:plan.objectId,interactionId:plan.interactionId}};}
-  if(['band-wall','sanctuary-ward'].includes(actualAction.effect))actualAction={...actualAction,committedWallBand:wallBand(rolledActor)};
+  if(['band-wall','sanctuary-ward'].includes(actualAction.effect))actualAction={...actualAction,committedWallBand:wallBand(rolledActor,actualAction)};
   if(lockedTechnique(rolledActor,actualAction))return inputState;
   if(actualAction.effect==='sealing-lock'&&!chakraLockTarget(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='sealing-lockdown'){actualAction={...actualAction,committedLockdownBand:lockdownBand(rolledActor)};if(!lockdownTargets(state,rolledActor,actualAction).length)return inputState;}
@@ -1009,6 +1135,7 @@ export function playerAct(inputState, actionId, targetId) {
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);
+  if(!waterTargetValid(rolledActor,formationTarget,actualAction))return inputState;
   if(actualAction.chainSequence)actualAction={...actualAction,sequenceWasSlowed:chainSlowed(formationTarget)};
   const formation=actualAction.targetType==='enemy'?formationPlanForAction(state,actualAction.puppetCommand?activePuppet(state,rolledActor)||rolledActor:rolledActor,actualAction,formationTarget):null;
   if(formation&&!formation.legal)return inputState;
@@ -1062,7 +1189,7 @@ export function playerAct(inputState, actionId, targetId) {
 export function playerRetrieveStorage(inputState,itemId,{quick=false}={}){
  if(hasCombinationHold(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
- if(!actor||actor.side!=='ally'||actor.casting||state.winner)return inputState;
+ if(!actor||actor.side!=='ally'||actor.casting||state.winner||waterPrisonActionBlocked(actor))return inputState;
  // Validate before processing turn effects; a rejected click cannot advance time.
  if(!retrieveSealedItem(state,actor.id,itemId,{quick}))return inputState;
  state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
@@ -1077,6 +1204,7 @@ export function playerUseItem(inputState, itemId, targetId) {
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
+  if(waterPrisonActionBlocked(actor))return inputState;
   state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
   if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
@@ -1123,6 +1251,7 @@ export function playerQuickSwap(inputState,itemId){
  if(hasCombinationHold(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  if(!swapReadyWeapon(inputState,itemId))return inputState;
  let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
+ if(waterPrisonActionBlocked(actor))return inputState;
  if(!swapReadyWeapon(state,itemId))return inputState;
  state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
  if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
@@ -1134,7 +1263,8 @@ import {fireBoundaryChoice} from './fireWall.js';
 import {clearPackGuard} from './dogAdvanced.js';
 import {actFirestorm,updateFirestorms,abandonFirestorm,firestormReserved} from './firestormCombat.js';
 import {runFirestormAI} from './firestormAI.js';
-import {activeElementalTerrain,exposeElementalTerrain,terrainChoice} from './elementalTerrain.js';
+import {activeElementalTerrain,exposeElementalTerrain,terrainChoice,staticFieldBand,staticFieldPlan,staticFieldReason} from './elementalTerrain.js';
+import {lightningConductive} from './canonicalLightning.js';
 import {FOLLOWUP_RECIPES,commitTerrainFollowup,settleTerrainFollowup,terrainFollowupClock} from './terrainFollowups.js';
 import {chooseTerrainFollowup} from './terrainFollowupAI.js';
 import {activeQueuedFusion,actQueuedFusion,abandonQueuedFusion,reconcileQueuedFusions} from './queuedFusions.js';

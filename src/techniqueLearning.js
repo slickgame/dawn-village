@@ -44,6 +44,12 @@ const mindMedicineLessons = new Set([
   'MED-001','MED-002','MED-003','MED-010','MED-011','MED-012','MED-014'
 ]);
 const isMindMedicineLesson = technique => mindMedicineLessons.has(technique?.sourceId);
+const ninjutsuLessons = new Set([
+  'NIN-010','NIN-011','NIN-017','NIN-019','NIN-102','NIN-202','NIN-211','NIN-214','NIN-215',
+  'NIN-301','NIN-302','NIN-310','NIN-312','NIN-313','NIN-315','NIN-510','NIN-511','NIN-512'
+]);
+const isNinjutsuLesson = technique => ninjutsuLessons.has(technique?.sourceId);
+const hasLessonGates = technique => isMindMedicineLesson(technique) || isNinjutsuLesson(technique);
 
 function lessonPrerequisites(known, technique) {
   const knownIds = new Set(known.map(label => techniqueByLabel(label)?.id));
@@ -53,7 +59,7 @@ function lessonPrerequisites(known, technique) {
 }
 
 function joninLessonRestriction(jonin, technique) {
-  if (!isMindMedicineLesson(technique)) return null;
+  if (!hasLessonGates(technique)) return null;
   const selectedTechniqueIds = jonin.knownTechniques.map(label => techniqueByLabel(label)?.id).filter(Boolean);
   return techniqueReason({ ...jonin, selectedTechniqueIds }, technique, { ignoreBudget: true });
 }
@@ -176,12 +182,23 @@ function affinityLearningFactor(student, technique) {
 export function studentLearningRestriction(student,technique){
  const movementReason = bodyFlickerStudyReason(student?.visible?.techniques || [], student?.hidden?.attributes, technique);
  if (movementReason) return movementReason;
- if (isMindMedicineLesson(technique)) {
+ if (hasLessonGates(technique)) {
   const known=student?.visible?.techniques || [];
   const stats=student?.hidden?.attributes || {};
   const medical=student?.hidden?.specialtyAptitudes?.['Medical Arts'] || 0;
   if (!lessonPrerequisites(known,technique)) return 'Learn the prerequisite technique first.';
   if (student?.rank==='Genin'&&!['D','C'].includes(technique.rank)) return 'This technique requires a higher training tier.';
+  if (isNinjutsuLesson(technique)) {
+   const ninjutsu=Number(student?.hidden?.disciplineAptitudes?.Ninjutsu||0);
+   const sensory=Number(student?.hidden?.specialtyAptitudes?.['Sensory Arts']||0);
+   if (technique.sensoryNinjutsuAccess&&ninjutsu<50&&sensory<60) return 'Requires Ninjutsu or Sensory Arts training.';
+   if (technique.sensoryPerceptionAccess&&sensory<60&&!(stats.Perception>=58)) return 'Requires Sensory Arts or strong Perception.';
+   if ((technique.requiresNinjutsu||technique.requiresCreatorNinjutsu)&&ninjutsu<50) return 'Requires basic Ninjutsu training.';
+   for (const key of ['Control','Perception','Chakra','Vitality']) {
+    const minimum=Math.floor((technique[`minimumCreator${key}`]||0)*.8);
+    if (minimum&&!(stats[key]>=minimum)) return `Requires ${key} ${minimum} for this lesson.`;
+   }
+  }
   if (technique.category==='Genjutsu'&&!technique.teamReleaseAccess&&
       (student?.hidden?.disciplineAptitudes?.Genjutsu||0)<(technique.rank==='D'?50:65)) return 'Requires Genjutsu training.';
   if (technique.category==='Medical'&&(stats.Control<(technique.rank==='D'?45:55)||
@@ -236,7 +253,7 @@ export function grantStudentTechniqueProgress(studentInput, techniqueLabel, amou
   if ((student.visible?.techniques || []).includes(techniqueLabel)) {
     return { student, learned: true, progress: 100, alreadyKnown: true };
   }
-  const restriction = isMindMedicineLesson(technique) && studentLearningRestriction(student, technique);
+  const restriction = hasLessonGates(technique) && studentLearningRestriction(student, technique);
   if (restriction) return { student, learned:false, progress:student.development.techniqueProgress?.[techniqueLabel]||0, error:restriction };
 
   const previous = student.development.techniqueProgress?.[techniqueLabel] || 0;
@@ -458,7 +475,7 @@ export function recordJoninTechniqueUse(joninInput, techniqueLabel, context = {}
     const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>{
       const technique=techniqueByLabel(label);
       if (!technique||jonin.knownTechniques.includes(label)) return false;
-      if (isMindMedicineLesson(technique)) return !joninLessonRestriction(jonin,technique);
+      if (hasLessonGates(technique)) return !joninLessonRestriction(jonin,technique);
       return (!technique.element||technique.element===jonin.affinity)&&
         (technique.category!=='Medical'||['Medical','Medical Arts'].includes(jonin.specialty));
     });

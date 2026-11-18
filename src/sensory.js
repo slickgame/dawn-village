@@ -6,21 +6,39 @@ export const consciousSensor=a=>!!a&&a.hp>0&&!a.incapacitated&&!['sleep','freeze
 export const sensoryRange=(a,t)=>!!a&&!!t&&a.side!==t.side&&t.hp>0&&t.kind!=='puppet'&&t.chakraSignature!==false&&t.outsideSensoryRange!==true&&!t.sensoryBlockedFrom?.includes(a.side)&&['Nearby',undefined,null].includes(t.sensoryDistance);
 export const sensorScore=a=>.6*effectiveValue(illusionStat(a,'Perception'))+.4*effectiveValue(a.sensoryProficiency||0);
 export const hasBasicSense=a=>a?.jonin?.knownTechniques?.includes('Basic Chakra Sense')||a?.knownTechniques?.includes('Basic Chakra Sense');
-export const concealed=a=>a?.hidden===true||live(a,'hidden')||a?.chakraSuppressed===true||live(a,'chakra-suppression')||Number(a?.concealmentVeil?.until||0)>turn(a);
+export const groupConcealmentActive=a=>!!a?.squadConcealment&&Number(a.squadConcealment.until)>turn(a);
+export const pulseExposed=a=>Number(a?.pulseExposureUntil||0)>turn(a);
+export const concealed=a=>a?.hidden===true||live(a,'hidden')||a?.chakraSuppressed===true||live(a,'chakra-suppression')||Number(a?.concealmentVeil?.until||0)>turn(a)||groupConcealmentActive(a);
 export const detectedFor=(a,t)=>!!(t?.detectedBy?.includes(a?.side)||t?.revealed===true||live(t,'revealed')||!concealed(t)&&Number(t?.sensoryIntel?.[a?.side]?.ordinaryUntil||0)>turn(t)||Number(t?.sensoryIntel?.[a?.side]?.detectedUntil||0)>turn(t)||Number(t?.sensoryIntel?.[a?.side]?.revealedUntil||0)>turn(t));
 export const revealedFor=(a,t)=>t?.revealed===true||live(t,'revealed')||Number(t?.sensoryIntel?.[a?.side]?.revealedUntil||0)>turn(t);
 export const sensoryVisibleTo=(a,t)=>!!a&&!!t&&t.targetable!==false&&(!(t.hidden===true||live(t,'hidden'))||detectedFor(a,t)||live(t,'mark-prey')&&t.conditions['mark-prey'].markerSide===a.side);
 export const sensoryTargetValid=(a,t)=>consciousSensor(a)&&sensoryRange(a,t)&&t.targetable!==false&&detectedFor(a,t);
+export const signatureSuppressionPower=a=>Math.max(12,Math.min(24,Math.round(
+  9+.14*(.65*effectiveValue(a?.stats?.Control)+.35*effectiveValue(a?.stats?.Resolve))
+)));
+export const signatureStrained=a=>Number(a?.suppressionMaintenance?.strainUntil||0)>turn(a);
+export function signatureSuppressionBonus(a){
+ const maintenance=a?.suppressionMaintenance;
+ if(!maintenance||!a.chakraSuppressed)return 0;
+ if(!maintenance.signature)return 20;
+ const power=Number(maintenance.power)||signatureSuppressionPower(a);
+ return signatureStrained(a)?Math.round(power/2):power;
+}
+function concealmentScore(t){
+ const base=Number(t.concealmentScore??(.6*effectiveValue(t.stats?.Control)+.4*effectiveValue(t.sensoryProficiency||0)));
+ const veil=groupConcealmentActive(t)?Number(t.squadConcealment.power)||0:0;
+ return base+Math.max(Number(t.concealmentBonus||0),signatureSuppressionBonus(t),Number(t.concealmentVeil?.until||0)>turn(t)?20:0,veil)-(pulseExposed(t)?12:0);
+}
 export function detectionChance(a,t,bonus=0){
- const concealment=Number(t.concealmentScore??(.6*effectiveValue(t.stats?.Control)+.4*effectiveValue(t.sensoryProficiency||0)))+Math.max(Number(t.concealmentBonus||0),t.suppressionMaintenance&&t.chakraSuppressed||Number(t.concealmentVeil?.until||0)>turn(t)?20:0);
- return Math.max(5,Math.min(95,50+(sensorScore(a)+bonus+(Number(t.sensoryFocus?.[a.id]?.until||0)>turn(t)?15:0)-concealment)));
+ return Math.max(5,Math.min(95,50+(sensorScore(a)+bonus+(Number(t.sensoryFocus?.[a.id]?.until||0)>turn(t)?15:0)-concealmentScore(t))));
 }
 export function intel(target,side,turns,reveal=false){
  const old=target.sensoryIntel?.[side]||{},until=turn(target)+turns;
  target.sensoryIntel={...target.sensoryIntel,[side]:{...old,detectedUntil:Math.max(Number(old.detectedUntil||0),until),...(reveal?{revealedUntil:Math.max(Number(old.revealedUntil||0),until)}:{})}};
 }
 export function sensoryBandRead(state,side,target){return detectedFor({side},target)&&(state?.combatants||[]).some(a=>a.side===side&&consciousSensor(a)&&hasBasicSense(a)&&sensoryRange(a,target))?(target.formationBand||'Front'):null;}
-const eventKey=t=>JSON.stringify([t.hidden===true,t.conditions?.hidden?.revision||0,live(t,'hidden'),t.chakraSuppressed===true,t.conditions?.['chakra-suppression']?.revision||0,live(t,'chakra-suppression'),t.concealmentRevision||0,Number(t.concealmentVeil?.until||0)>turn(t)]);
+const eventKey=t=>JSON.stringify([t.hidden===true,t.conditions?.hidden?.revision||0,live(t,'hidden'),t.chakraSuppressed===true,t.conditions?.['chakra-suppression']?.revision||0,live(t,'chakra-suppression'),t.concealmentRevision||0,Number(t.concealmentVeil?.until||0)>turn(t)])+
+ (t.suppressionMaintenance?.signature&&signatureStrained(t)?'|signature-strain':'')+(pulseExposed(t)?'|pulse-exposed':'')+(groupConcealmentActive(t)?'|squad-veil':'');
 // Only call on committed gameplay transitions. Preview/target hover must not roll.
 export const battlefieldActive=a=>consciousSensor(a)&&Number(a.battlefieldSense?.until||0)>turn(a);
 export function syncBattlefield(state){
@@ -87,7 +105,33 @@ SENSORY_CATALOGUE.push(
  {...base,id:'wide-signature-sweep',sourceId:'PLN-SEN-042',label:'Wide Signature Sweep',rank:'A',tp:5,cost:18,handSigns:10,cooldown:4,targetType:'self',effect:'elite-sweep',requires:'signature-pursuit',minimumSensory:65,description:'All in-range enemies:unsuppressed signatures automatically Detected. Hidden/suppressed or already Detected enemies contest at +30 for2-turn Revealed. Already Revealed refreshes2 turns; failure preserves Detection. No secret statistics or clone identity.'}
 );
 export const SENSORY_ACTIONS=Object.fromEntries(SENSORY_CATALOGUE.map(a=>[a.label,a]));
+const pulseStrength=a=>.50*effectiveValue(illusionStat(a,'Perception'))+.25*effectiveValue(a?.stats?.Chakra)+.25*effectiveValue(illusionStat(a,'Control'));
+export const canonicalPulseRadius=a=>pulseStrength(a)>=60?'Nearby and Medium':'Nearby';
+export const canonicalPulseContact=(a,t)=>sensoryRange(a,t)||
+  (t?.sensoryDistance==='Medium'&&pulseStrength(a)>=60&&sensoryRange(a,{...t,sensoryDistance:'Nearby'}));
+export function latestCanonicalPulseReport(state,side){
+  return state?.combatants?.filter(a=>a.side===side&&a.canonicalPulseReport?.side===side)
+    .map(a=>a.canonicalPulseReport).sort((a,b)=>b.sequence-a.sequence)[0]||null;
+}
+function applyCanonicalPulse(state,owner,logs,roll){
+  owner.pulseExposureUntil=turn(owner)+2;
+  const contacts=[];
+  for(const target of state.combatants.filter(t=>canonicalPulseContact(owner,t))){
+    const focus=Number(target.sensoryFocus?.[owner.id]?.until||0)>turn(target)?15:0;
+    const chance=Math.max(5,Math.min(95,65+pulseStrength(owner)+focus-concealmentScore(target)));
+    const margin=!concealed(target)||detectedFor(owner,target)?100:chance-roll()*100;
+    if(margin>=18){
+      intel(target,owner.side,2);
+      contacts.push({tier:'Confirmed',id:target.id,name:target.name,band:target.formationBand||'Front'});
+    }else if(margin>=0)contacts.push({tier:'Probable',band:target.formationBand||'Front'});
+    else if(margin>=-20)contacts.push({tier:'Ambiguous'});
+  }
+  const sequence=1+Math.max(0,...state.combatants.filter(a=>a.side===owner.side).map(a=>a.canonicalPulseReport?.sequence||0));
+  owner.canonicalPulseReport={side:owner.side,contacts,radius:canonicalPulseRadius(owner),sequence};
+  logs.push(`${owner.name} scans ${canonicalPulseRadius(owner)}. ${contacts.filter(c=>c.tier==='Confirmed').length} confirmed contact(s); their own signature is briefly exposed.`);
+}
 export function applySensoryAction(state,owner,action,target,logs,roll=Math.random){
+ if(action.canonicalChakraPulse){applyCanonicalPulse(state,owner,logs,roll);return;}
  if(action.effect==='sensory-focus'){target.sensoryFocus={...target.sensoryFocus,[owner.id]:{until:Math.max(turn(target)+2,Number(target.sensoryFocus?.[owner.id]?.until||0))}};logs.push(`${owner.name} focuses on ${target.name}'s signature for two target turns.`);return;}
  for(const t of action.effect==='sensory-pulse'?state.combatants.filter(t=>sensoryRange(owner,t)):[target]){
   const success=action.effect==='sensory-pulse'&&!concealed(t)||roll()*100<detectionChance(owner,t,action.effect==='sensory-pursuit'?25:20);

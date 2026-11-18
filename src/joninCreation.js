@@ -27,6 +27,10 @@ import {CANONICAL_TAIJUTSU} from './canonicalTaijutsu.js';
 import {CANONICAL_GENJUTSU} from './canonicalGenjutsu.js';
 import {CANONICAL_MEDICAL_SUPPORT} from './canonicalMedicalSupport.js';
 import {CANONICAL_MEDICAL_PRECISION} from './medicalPrecision.js';
+import {CANONICAL_EARTH} from './canonicalEarth.js';
+import {CANONICAL_WATER} from './canonicalWater.js';
+import {CANONICAL_LIGHTNING} from './canonicalLightning.js';
+import {CANONICAL_GENERAL_NINJUTSU} from './canonicalGeneralNinjutsu.js';
 
 export const CREATION_RULES = {version:1, baseline:60, budget:140, softLimit:80, cap:90, techniqueBudget:14, techniqueLimit:7};
 export const CONTRACTS = ['Frog','Snake','Slug','Monkey','Dog'];
@@ -78,6 +82,7 @@ export const CREATOR_CATALOGUE = [
  ...FLICKER_RULES.map(rule=>({...techniqueById(rule.id),...rule})),
  BURST_STEP, ...CANONICAL_TAIJUTSU_DEFENSE, ...CANONICAL_TAIJUTSU, ...CANONICAL_WEAPON_ARTS,
  ...CANONICAL_GENJUTSU, ...CANONICAL_MEDICAL_SUPPORT, ...CANONICAL_MEDICAL_PRECISION,
+ ...CANONICAL_EARTH, ...CANONICAL_WATER, ...CANONICAL_LIGHTNING, ...CANONICAL_GENERAL_NINJUTSU,
  ...TOOL_CATALOGUE, ...SEALING_CATALOGUE, ...SENSORY_CATALOGUE, ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE, ...TERRAIN_CATALOGUE
 ].filter((technique, index, catalogue) =>
  catalogue.findIndex(candidate => candidate.id === technique.id) === index
@@ -112,6 +117,12 @@ export function accessChannel(j,t){
  if(t.category==='Puppetry')return j.specialty==='Puppetry'?'Specialty':null;
  if(t.summonId)return j.specialty==='Summoning'?'Specialty':null;
  if(t.element)return t.element===j.affinity?'Nature':null;
+ if(t.sensoryPerceptionAccess)return j.specialty==='Sensory Arts'?'Specialty':'Aptitude';
+ if(t.sensoryNinjutsuAccess){
+  if(j.primary==='Ninjutsu')return 'Primary';
+  if(j.secondary==='Ninjutsu')return 'Secondary';
+  return j.specialty==='Sensory Arts'?'Specialty':null;
+ }
  if(SENSOR_IDS.includes(t.id))return j.specialty==='Sensory Arts'?'Specialty':null;
  if(t.category==='Medical')return j.specialty==='Medical Arts'?'Specialty':t.medicalControlAccess&&j.medicalBackground==='hospital'?'Background':j.specialty==='Generalist'?'Flex':null;
  if(t.category==='Weapon Arts')return j.specialty==='Ninja Tools'?'Specialty':j.specialty==='Generalist'?'Flex':null;
@@ -133,6 +144,8 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  }
  const channel=accessChannel(j,t);
  if(t.medicalControlAccess&&j.specialty!=='Medical Arts'&&(channel!=='Background'||!(j.attributes?.Control>=t.medicalControlAccess)))return `Requires Medical Arts or Hospital First Aid with Control ${t.medicalControlAccess}.`;
+ if(t.sensoryPerceptionAccess&&j.specialty!=='Sensory Arts'&&!(j.attributes?.Perception>=t.sensoryPerceptionAccess))return `Requires Sensory Arts or Perception ${t.sensoryPerceptionAccess}.`;
+ if(t.sensoryNinjutsuAccess&&!channel)return 'Requires Primary or Secondary Ninjutsu, or Sensory Arts.';
  if(!channel)return t.element?`Requires ${t.element} affinity.`:`Requires ${t.category==='Medical'?'Medical Arts':t.category==='Weapon Arts'?'Ninja Tools':SENSOR_IDS.includes(t.id)?'Sensory Arts':t.category} training.`;
  if(t.requiresWindTechnique&&![...j.selectedTechniqueIds,...includedIds(j)].some(id=>{const m=creationTechnique(id);return m?.element==='Wind'&&m.basePower>0;}))return 'Requires a learned damaging Wind technique.';
  if(t.requiredAffinity&&j.affinity!==t.requiredAffinity)return `Requires ${t.requiredAffinity} affinity.`;
@@ -155,23 +168,25 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.minimumMedical&&startingMedicalScore(j)<t.minimumMedical)return `Requires Medical Arts ${t.minimumMedical}+.`;
  if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;
  if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
- if(t.requiresNinjutsu&&![j.primary,j.secondary].includes('Ninjutsu'))return 'Requires Primary or Secondary Ninjutsu access/fundamentals.';
+ if((t.requiresNinjutsu||t.requiresCreatorNinjutsu)&&![j.primary,j.secondary].includes('Ninjutsu'))return 'Requires Primary or Secondary Ninjutsu access/fundamentals.';
  if(t.id==='body-flicker'&&channel==='Mobility'&&!(j.attributes?.Agility>=85&&j.attributes?.Control>=75)) {
   return 'Requires Primary or Secondary Ninjutsu, or Agility 85 and Control 75.';
  }
  if(t.canonicalTrip&&channel==='Mobility'&&!(j.attributes?.Agility>=75&&j.attributes?.Control>=65)) {
   return 'Requires Primary or Secondary Taijutsu, or Agility 75 and Control 65.';
  }
- for(const attribute of ['Strength','Agility','Perception','Control','Vitality']){
+ for(const attribute of ATTRIBUTES){
   const minimum=t[`minimumCreator${attribute}`];
   if(minimum&&!(j.attributes?.[attribute]>=minimum))return `Requires ${attribute} ${minimum}.`;
  }
  if(t.requiresAnatomy&&j.anatomyTraining!==true)return 'Requires Senbon anatomy training under Specialty.';
  if(t.requiredPriority&&!selectedWeapons(j).includes(t.requiredPriority))return `Requires ${t.requiredPriority} as a Priority Weapon.`;
  if(t.id==='quick-swap'&&selectedWeapons(j).length<2)return 'Requires two Priority Weapons; carry both in Supplies.';
- if(t.requiresAll&&!t.requiresAll.every(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAll.map(id=>creationTechnique(id)?.label||id).join(' and ')}.`;
- if(t.requiresAny&&!t.requiresAny.some(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAny.map(id=>creationTechnique(id)?.label||id).join(' or ')}.`;
- if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label||techniqueById(t.requires)?.label||t.requires}.`;
+ const known=new Set([...j.selectedTechniqueIds,...includedIds(j)]);
+ if(known.has('spark-needle-precision'))known.add('spark-needle');
+ if(t.requiresAll&&!t.requiresAll.every(id=>known.has(id)))return `Requires ${t.requiresAll.map(id=>creationTechnique(id)?.label||id).join(' and ')}.`;
+ if(t.requiresAny&&!t.requiresAny.some(id=>known.has(id)))return `Requires ${t.requiresAny.map(id=>creationTechnique(id)?.label||id).join(' or ')}.`;
+ if(t.requires&&!known.has(t.requires))return `Requires ${creationTechnique(t.requires)?.label||techniqueById(t.requires)?.label||t.requires}.`;
  const capabilities=Object.values(startingLoadout(j)).map(equipmentById).filter(Boolean).flatMap(i=>i.capabilities);
  if(t.effect==='toxin-coat'&&!capabilities.some(x=>TOXIN_CARRIERS.includes(x)))return 'Requires a compatible starting weapon or projectile kit.';
  const missing=(t.requiredEquipment||[]).filter(x=>!capabilities.includes(x));

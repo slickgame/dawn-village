@@ -3,6 +3,7 @@ import { applyCondition, hasCondition, removeCondition } from './combatCondition
 import { FORMATION_BANDS, formationBandOf, formationMovementBlocked } from './formation.js';
 import { distanceRecovery, illusionStat } from './illusionStats.js';
 import { moveThroughWindPath, windPath } from './windMovement.js';
+import { LIGHTNING_STEP, lightningStepRisk } from './canonicalLightning.js';
 
 const base = {
   category: 'Ninjutsu', type: 'General Ninjutsu', branch: 'General', tab: 'Ninjutsu',
@@ -40,7 +41,7 @@ export const BURST_STEP = Object.freeze({
   description: 'Spend the main action to move one or two bands. The first band has no base formation recovery; a second adds 10. Normal movement restrictions and hazards apply.',
 });
 export const isBandMovementAction = action => isBodyFlicker(action) ||
-  (typeof action === 'string' ? action : action?.id) === BURST_STEP.id;
+  [BURST_STEP.id, LIGHTNING_STEP.id].includes(typeof action === 'string' ? action : action?.id);
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const turn = actor => Number(actor?.conditionTurn || 0);
 const shifted = actor => Number(actor?.formationShiftBandsThisTurn || 0);
@@ -66,8 +67,13 @@ function planFor(state, actor, action, targetId, to) {
     const path = windPath(state, actor, to);
     const feint = action.id === 'body-flicker-feint-step';
     const burst = action.id === BURST_STEP.id;
-    const range = feint ? 1 : burst || movement >= 70 ? 2 : 1;
+    const lightning = action.id === LIGHTNING_STEP.id;
+    const range = feint ? 1 : burst || lightning || movement >= 70 ? 2 : 1;
     if (!path || path.length > range || shifted(actor) + path.length > 2) return null;
+    if (lightning) return {
+      origin, to, path, formationRecovery: 0, recovery: path.length * distanceRecovery(actor), extraCost: 0,
+      strain: lightningStepRisk(actor, action, path.length),
+    };
     if (burst) {
       const formationRecovery = (path.length - 1) * 10;
       return {origin, to, path, formationRecovery, recovery: formationRecovery + path.length * distanceRecovery(actor), extraCost: 0};
@@ -191,6 +197,19 @@ export function executeBodyFlicker(state, actor, action, target, plan, logs) {
   logs.push(`${actor.name} uses ${action.label} to reach ${formationBandOf(actor)}.`);
   if (action.id === BURST_STEP.id) {
     if (shifted(actor) - startShift === 2) actor.pendingFormationRecovery += plan.formationRecovery;
+    return;
+  }
+  if (action.id === LIGHTNING_STEP.id) {
+    const crossed = shifted(actor) - startShift;
+    if (crossed > 0 && actor.hp > 0) {
+      const strain = lightningStepRisk(actor, action, crossed);
+      actor.lightningStepStrain = strain.receipt;
+      if (Math.random() * 100 < strain.chance) {
+        Object.assign(actor, applyCondition(actor, 'slow', 'chakra', { turns: 1, power: .1, sourceTag: 'lightning-strain' }));
+        Object.assign(actor, applyCondition(actor, 'accuracy-down', 'chakra', { turns: 1, power: 5, sourceTag: 'lightning-strain' }));
+        logs.push(`${actor.name} strains the dash: Slow I and Accuracy Down I for one turn.`);
+      }
+    }
     return;
   }
   if (actor.hp <= 0 || formationBandOf(actor) !== plan.to) return;

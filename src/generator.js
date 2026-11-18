@@ -349,7 +349,41 @@ const basicIllusionStarters = {
   'False Sound': 'Distant Voice', 'Distracting Image': 'Phantom Double', 'Minor Veil': 'False Footing'
 };
 
-function startingTechniques(rng, disciplines, attributes, specialty, background) {
+const natureStarters = {
+  Fire: ['Ember Shot', 'Phoenix Ember Volley'],
+  Water: ['Water Bullet', 'Water Whip', 'Flowing Guard: Current', 'Surging Current'],
+  Earth: ['Stone Shot', 'Mud Bind'],
+  Lightning: ['Spark Needle: Precision', 'Lightning Step', 'Static Field']
+};
+const waterRareStarter = {
+  'Chakra Focus': 2, 'Projected Strike': 1, 'Chakra Burst': 3
+};
+
+function ninjutsuStart(discipline, stats, sensory, affinity, familiar) {
+  if (familiar.includes('Body Flicker Technique')) return familiar;
+  if (sensory >= 78 && stats.Perception >= 58 && familiar[0] === 'Chakra Focus') {
+    return ['Chakra Pulse: Scan', ...familiar.slice(1)];
+  }
+  if (discipline < 60 || stats.Control < 52) return familiar;
+  if (familiar.length === 2 && discipline >= 87 && stats.Chakra >= 62 && familiar[0] === 'Chakra Burst') {
+    return ['Chakra Burst: Shockwave', familiar[1]];
+  }
+  if (familiar[0] === 'Chakra Focus' && stats.Perception >= 55 && stats.Chakra < 56) {
+    return ['Chakra Suppression: Signature Control', ...familiar.slice(1)];
+  }
+  const choices = natureStarters[affinity];
+  if (!choices) return familiar;
+  if (familiar.length === 2 && discipline >= 83 && stats.Control >= 58) {
+    if (affinity === 'Earth' && stats.Control >= 62 && stats.Resolve >= 59) return ['Earth Wall', 'Anchored Ground'];
+    if (affinity === 'Earth' && stats.Perception >= 58) return ['Stone Rampart', 'Ground Snare'];
+    const rare = affinity === 'Water' ? waterRareStarter[familiar[0]]
+      : affinity === 'Lightning' && (stats.Control < 64 || stats.Vitality < 52) ? 2 : 1;
+    return [choices[0], choices[rare]];
+  }
+  return [choices[0], ...familiar.slice(1)];
+}
+
+function startingTechniques(rng, disciplines, attributes, specialty, background, affinity) {
   const base = ['Clone Technique', 'Transformation', 'Substitution'];
   const best = Object.entries(disciplines).sort((a, b) => b[1] - a[1])[0][0];
   const bonusCount = disciplines[best] >= 70 || rng() < 0.35 ? 2 : 1;
@@ -376,11 +410,16 @@ function startingTechniques(rng, disciplines, attributes, specialty, background)
     const firstAid = specialty['Medical Arts'] >= 72 ? 'Field Stabilization' : 'Chakra Diagnostic';
     return [...base, firstAid, ...familiar.slice(1)];
   }
+  if (best === 'Ninjutsu') {
+    return [...base, ...ninjutsuStart(disciplines.Ninjutsu, attributes, specialty['Sensory Arts'], affinity, familiar)];
+  }
   return [...base, ...familiar];
 }
 
 function techniqueEvidence(techniques, discipline) {
-  if (discipline === 'Ninjutsu' && techniques.includes('Body Flicker Technique')) return true;
+  if (discipline === 'Ninjutsu' && techniques.some(label =>
+    ['Body Flicker Technique', 'Chakra Suppression: Signature Control', 'Chakra Pulse: Scan', 'Chakra Burst: Shockwave',
+      ...Object.values(natureStarters).flat(), 'Stone Rampart', 'Ground Snare', 'Anchored Ground'].includes(label))) return true;
   if (discipline === 'Genjutsu' && techniques.some(label =>
     ['Fear Echo', 'Ally Release', ...Object.values(basicIllusionStarters)].includes(label))) return true;
   return (bonusByDisc[discipline] || []).some(t => techniques.includes(t));
@@ -463,7 +502,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
   applyBackgroundBias(backgroundEntry, attributes, growth, disciplines, specialty, tools, rng);
   applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, tools, rng);
 
-  const techniques = startingTechniques(rng, disciplines, attributes, specialty, backgroundEntry.label);
+  const techniques = startingTechniques(rng, disciplines, attributes, specialty, backgroundEntry.label, affinity);
   const visualProfile = makeVisualProfile(rng, index);
 
   const visibleAttributes = {};
@@ -481,7 +520,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
   return ensureAttributeGrowth({
     id: `genin-${index}-${Math.floor(rng() * 1e9)}`,
     name,
-    age: int(rng, 12, 15),
+    age: int(rng, 18, 21),
     gender: pick(rng, genders),
     rank: 'Genin',
     academyRecord: buildAcademyRecord(rng, attributes, disciplines, core),

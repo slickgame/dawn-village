@@ -38,8 +38,9 @@ export const sealingAnchorReady=actor=>Number(actor?.conditions?.['sealing-ancho
 // Call only after a successful hostile contest with an otherwise legal displacement.
 export function consumeSealingAnchor(actor,logs=[]){
  if(!sealingAnchorReady(actor))return false;
+ const name=actor.conditions['sealing-anchor'].source==='earth'?'Anchored Ground':'Anchoring Seal';
  actor.conditions={...actor.conditions};delete actor.conditions['sealing-anchor'];
- logs.push(`${actor.name||actor.id}'s Anchoring Seal prevents the forced move and is consumed.`);return true;
+ logs.push(`${actor.name||actor.id}'s ${name} prevents the forced move and is consumed.`);return true;
 }
 export const sealingConditionKeys=key=>key==='damage-down'?['sealing-damage-down','sealing-weakening']:key==='chakra-strain'?['sealing-chakra-drag','sealing-chakra-friction','sealing-suppression']:[`sealing-${key}`];
 export const sealingPower=(actor,key)=>Math.max(0,...sealingConditionKeys(key).map(id=>{const c=actor?.conditions?.[id];return c?.remaining>0?Number(c.power||0):0;}));

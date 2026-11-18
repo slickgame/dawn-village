@@ -5,6 +5,8 @@ import {dampeningFactor} from './sealing.js';
 import {directHitConditions,wetMultiplier,defenseReduction} from './combatConditions.js';
 import {defenseVulnerability} from './expansionCombat.js';
 import {painSuppressionDamage} from './medicalSupport.js';
+import {flowingGuardReduction} from './canonicalWater.js';
+import {stoneArmorReduction} from './canonicalEarth.js';
 // Shared direct elemental packet: intercept pools precede personal mitigation.
 // Caller owns the draft and supplies the already-scaled/rolled budget.
 export function resolveElementalPacket(s,target,action,budget,logs=[],{mitigation=0,damageTaken=1,applyHP=true,critical=false}={}){
@@ -19,7 +21,7 @@ export function resolveElementalPacket(s,target,action,budget,logs=[],{mitigatio
  // contact/projectile wards retain their existing eligibility checks.
  const ward=target.conditions?.['defense-up'];
  const physical=['weapon','taijutsu'].includes(action.formula);
- const defended=ward?.contactOnly||ward?.projectileOnly?defenseReduction(target,action):physical&&ward?.remaining>0?.1:0;
+ const defended=Math.max(stoneArmorReduction(target,action),flowingGuardReduction(target,action),ward?.contactOnly||ward?.projectileOnly?defenseReduction(target,action):physical&&ward?.remaining>0?.1:0);
  const scaled=spill*(1-mitigation)*(1-defended)*(1+defenseVulnerability(target,action))*guard*damageTaken*dampeningFactor(s,target,action)*wetMultiplier(target,action);
  const predicted=painSuppressionDamage(target,scaled,{precise:true});
  const incoming=Math.round(Math.max(spill*.2,predicted));

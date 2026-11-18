@@ -11,6 +11,8 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {injuryPenalty,medicalExtractionPlan} from './medicalSupport.js';
 import {clinicalTreatmentPlan} from './canonicalMedicalSupport.js';
 import {allyReleaseDistance} from './canonicalGenjutsu.js';
+import {flowingGuardReduction,minorWaterBurn} from './canonicalWater.js';
+import {stoneArmorAgility,stoneArmorReduction,wearStoneArmor} from './canonicalEarth.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
  'flicker-evasion':{label:'Body Flicker · Evasion',turns:1,buff:true},
@@ -34,11 +36,15 @@ export const CONDITIONS = {
  'bind':{label:'Illusory Bind · movement blocked; Release available',turns:1},
  'dread':{label:'Dread · Resolve −10',turns:2},
  'focus-fracture':{label:'Shattered Focus',turns:2},
+ 'flowing-guard-current':{label:'Flowing Guard: Current · direct ranged and Fire damage −25%',turns:2,buff:true},
+ 'water-prison':{label:'Water Prison · attempt Escape on your turn',turns:3},
+ 'water-prison-channel':{label:'Water Prison · Maintain or Release on your turn',turns:999,buff:true},
  'false-footing':{label:'False Footing',turns:2},
  'phantom-double':{label:'Phantom Double · viewer-scoped decoy',turns:2},
  'looping-corridor':{label:'Looping Corridor',turns:2},
  'fear-echo':{label:'Fear Echo',turns:2},
  'chakra-guard':{label:'Chakra Guard · next hit',turns:1,buff:true},
+ 'stone-armor':{label:'Stone Armor',turns:2,buff:true},
  'antitoxin':{label:'Antitoxin protection',turns:2,buff:true},'toxin-suppression':{label:'Toxin Suppression',turns:2,buff:true},
  bleed:{label:'Bleed',turns:3},'trauma-guard':{label:'Trauma Guard · −30% next hit',turns:999,buff:true},
  'pain-suppression':{label:'Pain Suppression · −15% next two hits',turns:2,buff:true},
@@ -76,10 +82,12 @@ function illusionConditionLabel(id,condition){
   case 'phantom-double':return `Phantom Double · ${casterName||'caster'} only`;
   case 'looping-corridor':return `Looping Corridor · +${movementRecovery} recovery/band`;
   case 'fear-echo':return `Fear Echo · Damage −${Math.round(power*100)}%, Resolve −${resolvePenalty}`;
+  case 'stone-armor':return `Stone Armor · physical damage −${Math.round(power*100)}% · ${condition.integrity} integrity · Agility −${condition.agilityPenalty} · +${movementRecovery} recovery/band · Piercing and Lightning weakness`;
+  case 'sealing-anchor':return condition.source==='earth'?'Anchored Ground · ignore next hostile forced move':null;
   default:return null;
  }
 }
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&(s.hidden!==true||s.detected===true)).map(([id,s])=>({id,label:id==='burn'&&s.tier?`Burn ${['','I','II','III'][s.tier]||s.tier} · ${[0,4,7,10][s.tier]} HP/tick`:id==='bind'?`Bind · movement only${s.source==='illusion'?' · Release':s.puppetSource?' · escape/source break':''}`:id==='sensory-noise'?`Perception −${s.power} · Analyze unreliable`:id==='chakra-guard'?`Chakra Guard · ${s.integrity} next hit`:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':illusionConditionLabel(id,s)||CONDITIONS[id]?.label||id),durationText:id==='protect'&&s.source==='pack-guard'?'One shared redirect or Gento’s next main action':id==='chakra-guard'?'Until next own turn or one direct hit':id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&(s.hidden!==true||s.detected===true)).map(([id,s])=>({id,label:id==='burn'&&s.tier?`Burn ${['','I','II','III'][s.tier]||s.tier} · ${[0,4,7,10][s.tier]} HP/tick`:id==='bind'?`Bind · movement only${s.source==='illusion'?' · Release':s.puppetSource?' · escape/source break':''}`:id==='sensory-noise'?`Perception −${s.power} · Analyze unreliable`:id==='chakra-guard'?`Chakra Guard · ${s.integrity} next hit`:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':illusionConditionLabel(id,s)||CONDITIONS[id]?.label||id),durationText:id==='water-prison-channel'?'Until the link breaks or the caster releases it':id==='protect'&&s.source==='pack-guard'?'One shared redirect or Gento’s next main action':id==='chakra-guard'?'Until next own turn or one direct hit':id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
@@ -203,7 +211,7 @@ export function defenseReduction(a,action){
  const applies=hasCondition(a,'defense-up')&&(!c.projectileOnly&&!c.contactOnly||projectileCoverApplies(a,action)||contactCoverApplies(a,action));
  const ordinary=physical&&c?.source==='physical'&&!c.projectileOnly&&!c.contactOnly;
  const ignore=ordinary?Math.max(0,Math.min(1,Number(action?.ordinaryMitigationIgnore||0))):0;
- return Math.max(physical?sealingPower(a,'defense-up'):0,applies?.15*(1-ignore):0);
+ return Math.max(physical?sealingPower(a,'defense-up'):0,applies?.15*(1-ignore):0,stoneArmorReduction(a,action),flowingGuardReduction(a,action));
 }
 export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up']?.contactOnly?removeCondition(actor,'defense-up'):actor;
 export function expireOwnTurnStartConditions(actor){
@@ -218,13 +226,13 @@ export function expireOwnTurnStartConditions(actor){
 export const defenseFactor=(a,action)=>1+defenseVulnerability(a,action)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
-export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(conditionPower(a,'caltrop-slow',.2),sealingPower(a,'slow'),conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0,hasCondition(a,'anatomical-disruption')&&a.conditions['anatomical-disruption'].type==='movement'?.2:0))*Number(a?.summonTempoMult||1));
+export const meterSpeed=a=>Math.max(1,(Math.max(0,Number(a.stats?.Agility||0)-stoneArmorAgility(a))+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(conditionPower(a,'caltrop-slow',.2),sealingPower(a,'slow'),conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0,hasCondition(a,'anatomical-disruption')&&a.conditions['anatomical-disruption'].type==='movement'?.2:0))*Number(a?.summonTempoMult||1));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){
  if(damage>0&&projectileCoverApplies(target,action))target=removeCondition(target,'defense-up');
- let next=damage>0?{...target,disguise:null}:target;
+ let next=damage>0?wearStoneArmor({...target,disguise:null},action,damage):target;
  if(damage>0)for(const id of ['sleep','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);
- if(action.element==='Water'&&(!action.wetOnPositiveDamage||damage>0)){next=removeCondition(next,'burn');next=applyCondition(next,'wet','water',action.wetTurns?{turns:Math.max(action.wetTurns,Number(next.conditions?.wet?.remaining||0))}:{});}
+ if(action.element==='Water'&&(!action.wetOnPositiveDamage||damage>0)){if(!action.mildBurnCleanup||minorWaterBurn(next))next=removeCondition(next,'burn');next=applyCondition(next,'wet','water',action.wetTurns?{turns:Math.max(action.wetTurns,Number(next.conditions?.wet?.remaining||0))}:{});}
  if(action.element==='Fire'){for(const id of ['wet','chill','freeze'])if(hasCondition(next,id))next=removeCondition(next,id,true);}
  if(action.element==='Lightning'&&hasCondition(next,'wet'))next=removeCondition(next,'wet');
  return next;
