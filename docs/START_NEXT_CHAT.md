@@ -1,3 +1,13 @@
+# Dawn Village — continue after v174
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.
+
+v174 groups Shrapnel Cyclone and Scalding Veil. All five authored combat combinations now work through their learned recipes and live Fight controls. Read docs/queued-fusions-v174.md and docs/creator-content-checklist-v174.md. Regenerate with scripts/audit-creator-content-v174.mjs.
+
+Next grouped pass: reconcile the canonical starting catalogue against the workbook, beginning with foundational and Body Flicker chains, source aliases, and actual missing moves. Then finish retained environment, combat and mission/save integration. Finally verify the five-step creator on desktop and mobile with a safe fresh-save flow. Present visual concepts for approval before redesign. Continue to group complete gameplay flows and preserve open source checklist scope.
+
+## Historical v173 handoff
+
 # Dawn Village — continue after v173
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve full art and Git LFS tree. Keep the PR in draft without merging.

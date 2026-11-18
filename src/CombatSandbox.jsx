@@ -36,6 +36,8 @@ import {upgradeCombatRules} from './combatRulesMigration.js';
 import {conditionRows,canCure,CONDITIONS,supportTargetValid,hasCondition} from './combatConditions.js';
 import CombatDetailsModal from './CombatDetailsModal.jsx';
 import TerrainFollowupQueue from './TerrainFollowupQueue.jsx';
+import QueuedFusion, { SteamZoneChips } from './QueuedFusion.jsx';
+import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
@@ -63,6 +65,7 @@ import {
   getTimelineEntries,
   playerAct,
   playerCancelTerrainFollowup,
+  playerQueuedFusion,
   playerTerrainFollowup,
   playerUseItem,
   restartCombat
@@ -210,7 +213,7 @@ function TimelineToken({ entry, active, index }) {
     <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''} ${entry.casting ? 'casting' : ''}`} aria-current={active ? 'step' : undefined} title={entry.casting ? `${actor.name} is casting ${entry.label}` : actor.name}>
       {portrait ? <img src={portrait} alt=""/> : <span>{actor.kind === 'jonin' ? 'J' : actor.role.slice(0, 1)}</span>}
       <small>{active ? 'NOW' : index + 1}</small><b className="dv10-token-name">{actor.name}</b>
-      {entry.firestormRole && <small>{entry.firestormRole}</small>}
+      {entry.comboRole && <small>{entry.comboRole}</small>}
     </div>
   );
 }
@@ -471,8 +474,13 @@ export default function CombatSandbox({
   const timelineEntries = useMemo(() => {
     if (!battle) return [];
     return getTimelineEntries(battle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11).map(entry => {
+      const fusion = entry.actor.side === 'ally' && activeQueuedFusion(battle, entry.actor.id);
+      if (fusion) {
+        const label = QUEUED_FUSION_RECIPES[fusion.recipeId].label;
+        return { ...entry, comboRole: fusion.primerId === entry.actor.id ? `${label} primed · expires here` : `Complete ${label}` };
+      }
       const reservation = (battle.firestormReservations || []).find(r => r.status === 'primed' && (r.primerId === entry.actor.id || r.partnerId === entry.actor.id));
-      return reservation ? {...entry, firestormRole: reservation.primerId === entry.actor.id ? 'Primed · expires here' : 'Firestorm partner'} : entry;
+      return reservation ? {...entry, comboRole: reservation.primerId === entry.actor.id ? 'Primed · expires here' : 'Firestorm partner'} : entry;
     });
   }, [battle, animation.busy, selectedAction?.id, current?.id]);
 
@@ -587,6 +595,23 @@ export default function CombatSandbox({
     if (next === battle) return;
     setBattle(next);
     setPreviewTargetId(null);
+  };
+
+  const actQueuedFusion = (action, choice) => {
+    if (animation.isBusy() || !battle || current?.side !== 'ally' || battle.winner) return;
+    const reservation = action === 'prime' ? choice : activeQueuedFusion(battle, current.id);
+    const recipe = QUEUED_FUSION_RECIPES[reservation?.recipeId];
+    if (!recipe) return;
+    const next = playerQueuedFusion(battle, action, choice);
+    if (next === battle) return;
+    if (action !== 'cancel') {
+      recordResolution('fight', battle, next, current, { id: reservation.recipeId, label: recipe.label, category: 'Ninjutsu' }, reservation.targetIds[0]);
+    }
+    revealPhoneBattle();
+    animation.play(battle, next);
+    setBattle(next);
+    setPreviewTargetId(null);
+    setCastWarning(null);
   };
 
   const retrieveStorage = item => {
@@ -813,7 +838,9 @@ export default function CombatSandbox({
         </fieldset>)}
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
           <section className="m3-battlefield" ref={stageRef} aria-busy={animation.busy}>
-            <div className="dv10-combat-tools">{wallRows(battle).map(w=><span key={`${w.side}:${w.band}`} title="One shared band pool; moving into/out of the band changes protection">{w.side} {w.band} · {w.element} Wall {Math.round(w.integrity)}</span>)}<div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
+            <div className="dv10-combat-tools">{wallRows(battle).map(w=><span key={`${w.side}:${w.band}`} title="One shared band pool; moving into/out of the band changes protection">{w.side} {w.band} · {w.element} Wall {Math.round(w.integrity)}</span>)}
+              <SteamZoneChips battle={battle}/>
+              <div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
               {enemies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
@@ -884,6 +911,7 @@ export default function CombatSandbox({
               {menu==='Fight'&&<FirestormQueue battle={battle} current={current} disabled={animation.busy||!!current.casting||!!battle.winner} onChange={choice=>setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,firestormChoice:choice}:a)}))} onAct={executeAction}/>}
               {menu==='Fight'&&<TerrainFollowupQueue battle={battle} current={current} disabled={animation.busy||!!battle.winner}
                 getProjection={componentId=>getCastProjection(battle,current.id,componentId)} onCast={castTerrainFollowup} onCancel={cancelTerrainFollowup}/>}
+              {menu==='Fight'&&<QueuedFusion battle={battle} current={current} disabled={animation.busy||!!current.casting||!!battle.winner} onAct={actQueuedFusion}/>}
               {menu==='Fight'&&['slick-ground','ground-shift'].includes(selectedAction?.effect)&&<fieldset disabled={animation.busy||!!current.casting}><legend>Terrain placement</legend><label>Band <select value={current.terrainBandChoice||'Mid'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>{selectedAction.effect==='ground-shift'&&<><label>Side <select value={current.terrainSideChoice||'enemy'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainSideChoice:value}:a)}));}}><option value="enemy">Enemy</option><option value="ally">Allied</option></select></label><label>Direction <select value={current.terrainDirectionChoice||'Back'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainDirectionChoice:value}:a)}));}}><option>Front</option><option>Back</option></select></label></>}<p>Slick Ground affects both sides. Ground Shift respects anchors and movement hazards; allied shifts deal no impact damage.</p></fieldset>}
               {menu==='Fight'&&selectedAction?.effect==='fire-wall'&&<label>Enemy boundary <select disabled={animation.busy||!!current.casting} value={fireBoundaryChoice(current)} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,fireBoundaryChoice:value}:a)}));}}><option value="Front-Mid">Front ↔ Mid</option><option value="Mid-Back">Mid ↔ Back</option></select></label>}
               {activeFireWalls(battle).length>0&&<p className="muted">Fire Walls: {activeFireWalls(battle).map(f=>`${f.side} ${f.boundary} · exposure ${Math.round(f.power)} · ${Math.max(0,f.until-Number(battle.combatants.find(a=>a.id===f.ownerId)?.conditionTurn||0)-1)} subsequent owner turns`).join(' / ')} · crossing hazards; Firestorm queue available for learned pairs</p>}

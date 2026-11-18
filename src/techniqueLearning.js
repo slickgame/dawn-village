@@ -300,10 +300,39 @@ function ruleEligibleForStudent(student, rule) {
   return true;
 }
 
-const WATER_USAGE_EVOLUTIONS = {
-  'Water Jet': { to: 'Water Bullet' },
-  'Water Bullet': { to: 'Slick Ground' }
+const STUDENT_USAGE_EVOLUTIONS = {
+  'Water Jet': ['Water Bullet'],
+  'Water Bullet': ['Slick Ground', 'Water Wall'],
+  'Kunai Throw': ['Kunai Fan']
 };
+
+function studentUsageEvolution(student, techniqueLabel, usage, context) {
+  const discoveries = [];
+  if (usage % 4 !== 0) return { student, discoveries };
+  // Kunai Throw is granted by an equipped throwing kit; the combat report
+  // provides actual usage evidence even though it is absent from learned moves.
+  if (techniqueLabel !== 'Kunai Throw' && !student.visible.techniques.includes(techniqueLabel)) {
+    return { student, discoveries };
+  }
+  for (const label of STUDENT_USAGE_EVOLUTIONS[techniqueLabel] || []) {
+    if (student.visible.techniques.includes(label)) continue;
+    const technique = techniqueByLabel(label);
+    if (!technique || studentLearningRestriction(student, technique)) continue;
+    const aptitude = Number(student.hidden?.disciplineAptitudes?.Ninjutsu || 0);
+    const training = Number(student.development?.combatTrainingGains?.Ninjutsu || 0);
+    const effectiveNinjutsu = aptitude + Math.max(0, Math.min(20, training));
+    if (effectiveNinjutsu < Number(technique.minimumDiscipline || 0)) continue;
+    const granted = grantStudentTechniqueProgress(student, label, 25, {
+      type: TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,
+      sourceName: techniqueLabel,
+      day: context.day ?? null,
+      note: 'Technique evolution through repeated practice.'
+    });
+    student = granted.student;
+    discoveries.push({ from: techniqueLabel, to: label, progress: granted.progress, learned: granted.learned });
+  }
+  return { student, discoveries };
+}
 
 export function recordStudentTechniqueUse(studentInput, techniqueLabel, context = {}) {
   let student = ensureStudentTechniqueLearning(studentInput);
@@ -335,24 +364,9 @@ export function recordStudentTechniqueUse(studentInput, techniqueLabel, context 
   }
 
   if(usage%4===0){const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>!student.visible.techniques.includes(label)&&!studentLearningRestriction(student,techniqueByLabel(label)));if(label){const granted=grantStudentTechniqueProgress(student,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,sourceName:techniqueLabel,day:context.day,note:'Four-use beginner curriculum milestone; learning is separate from mastery.'});student=granted.student;discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});}}
-  const waterEvolution = WATER_USAGE_EVOLUTIONS[techniqueLabel];
-  if (waterEvolution && usage % 4 === 0 && student.hidden?.affinity === 'Water' &&
-      student.visible?.techniques?.includes(techniqueLabel) && !student.visible.techniques.includes(waterEvolution.to)) {
-    const target = techniqueByLabel(waterEvolution.to);
-    const aptitude = Number(student.hidden?.disciplineAptitudes?.Ninjutsu || 0);
-    const training = Number(student.development?.combatTrainingGains?.Ninjutsu || 0);
-    const effectiveNinjutsu = aptitude + Math.max(0, Math.min(20, training));
-    if (effectiveNinjutsu >= Number(target?.minimumDiscipline || 0) && !studentLearningRestriction(student, target)) {
-      const granted = grantStudentTechniqueProgress(student, waterEvolution.to, 25, {
-        type: TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,
-        sourceName: techniqueLabel,
-        day: context.day ?? null,
-        note: 'Water Release usage evolution.'
-      });
-      student = granted.student;
-      discoveries.push({ from: techniqueLabel, to: waterEvolution.to, progress: granted.progress, learned: granted.learned });
-    }
-  }
+  const evolution = studentUsageEvolution(student, techniqueLabel, usage, context);
+  student = evolution.student;
+  discoveries.push(...evolution.discoveries);
 
   const refinement=studyPursuingStep(student.development,student.visible?.techniques||[],techniqueLabel);
   student={...student,development:refinement.record};

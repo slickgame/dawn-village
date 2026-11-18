@@ -614,12 +614,19 @@ function tickPendingCasts(beforeState, afterState) {
 function finishTimelineStep(beforeState, afterState) {
   const actingId=beforeState.order?.[beforeState.turnIndex];
   if(firestormReserved(beforeState,actingId)&&firestormReserved(afterState,actingId))afterState=abandonFirestorm(afterState,actingId);
-  let state = applyCastInterruptions(beforeState, resolveToolMovement(beforeState,afterState));
+  const activeFusion = activeQueuedFusion(beforeState, actingId);
+  if (activeFusion && activeFusion.id === activeQueuedFusion(afterState, actingId)?.id) {
+    afterState = abandonQueuedFusion(afterState, actingId);
+  }
+  let state = reconcileQueuedFusions(beforeState, applyCastInterruptions(beforeState, resolveToolMovement(beforeState,afterState)));
+  const beforeCasts = state;
   state = tickPendingCasts(beforeState, state);
+  state = reconcileQueuedFusions(beforeCasts, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
   if(actor?.packGuard&&state.combatants.find(a=>a.id===actor.id)?.packGuard?.serial===actor.packGuard.serial){state={...state,combatants:structuredClone(state.combatants)};clearPackGuard(state.combatants,actor.id);}
   if(actor){const current={...state.combatants.find(a=>a.id===actor.id)};if(actor.braceCommandGuard&&current.braceCommandGuard&&actor.braceCommandSerial===current.braceCommandSerial){current.guarding=false;current.guardSource=null;current.braceCommandGuard=false;}const ended=endConditionTurn(actor,current,state);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
-  return resolveSensoryEvents(resolveStealthEvents(normalizeTimeline(updateFirestorms(beforeState,expireCocoons(state)))));
+  const updated = normalizeTimeline(updateFirestorms(beforeState,expireCocoons(state)));
+  return resolveSensoryEvents(resolveStealthEvents(reconcileQueuedFusions(state, updated)));
 }
 
 function skipCastingTurn(state, actor) {
@@ -661,6 +668,15 @@ function chooseEnemyIntent(state, actor) {
 }
 
 function resolveEnemyTurn(state, actor) {
+  const queued = chooseQueuedFusionIntent(state, actor);
+  if (queued) {
+    const result = actQueuedFusion(state, actor.id, queued.command, queued.choice, { allowEnemy: true });
+    if (result.spentAction) return finishTimelineStep(state, { ...result.state, turnIndex: state.turnIndex + 1 });
+    if (result.state !== state) {
+      state = result.state;
+      actor = state.combatants.find(candidate => candidate.id === actor.id);
+    }
+  }
   const combo=runFirestormAI(state,actor);
   if(combo?.spentAction)return finishTimelineStep(state,{...combo.state,turnIndex:combo.state.turnIndex+1});
   if(combo){state=combo.state;actor=state.combatants.find(a=>a.id===actor.id);}
@@ -693,6 +709,14 @@ function resolveEnemyTurn(state, actor) {
 }
 
 function processMedicalStart(state,actor){
+ if(state.steamZones?.length){
+   const before=state;
+   state=structuredClone(state);
+   actor=state.combatants.find(a=>a.id===actor.id);
+   exposeSteamZones(state,actor,Math.random,terrainFollowupClock(state));
+   state=reconcileQueuedFusions(before,state);
+   actor=state.combatants.find(a=>a.id===actor.id);
+ }
  if(activeElementalTerrain(state).length){state=structuredClone(state);actor=state.combatants.find(a=>a.id===actor.id);exposeElementalTerrain(state,actor);}
  state=updateFirestorms(state,state,{beginningActorId:actor.id});actor=state.combatants.find(a=>a.id===actor.id);
  state=suppressionTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
@@ -703,6 +727,7 @@ function processMedicalStart(state,actor){
 }
 export function advanceEnemies(inputState) {
   let state = normalizeTimeline(resolveSensoryEvents(resolveStealthEvents(inputState)));
+  state = reconcileQueuedFusions(state, state);
   let safety = 0;
   while (!state?.winner && safety++ < 40) {
     let actor = getCurrentActor(state);
@@ -753,6 +778,7 @@ function startTerrainFollowup(state, actor, request) {
 
 export function playerTerrainFollowup(inputState, request) {
   if (!request || !FOLLOWUP_RECIPES[request.recipeId]?.runtimeReady) return inputState;
+  if (activeQueuedFusion(inputState, request.actorId)) return inputState;
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting || actor.id !== request.actorId) return inputState;
@@ -781,6 +807,28 @@ export function playerCancelTerrainFollowup(inputState, actorId) {
   }, caster, 'Cancelled by player.');
 }
 
+export function playerQueuedFusion(inputState, command, choice) {
+  let state = normalizeTimeline(inputState);
+  let actor = getCurrentActor(state);
+  if (!actor || actor.side !== 'ally') return inputState;
+  if (command !== 'cancel') {
+    const turn = actor.conditionTurn || 0;
+    if (needsLockCheck(actor)) {
+      state = advanceEnemies(state);
+      const next = getCurrentActor(state);
+      if (!next || next.id !== actor.id || (next.conditionTurn || 0) !== turn) return state;
+      actor = next;
+    } else {
+      state = processMedicalStart(state, actor);
+      actor = state.combatants.find(candidate => candidate.id === actor.id);
+      if (actor.hp <= 0) return advanceEnemies({ ...state, turnIndex: state.turnIndex + 1 });
+    }
+  }
+  const result = actQueuedFusion(state, actor.id, command, choice);
+  if (result.spentAction) return completeManualTurn(state, { ...result.state, turnIndex: state.turnIndex + 1 });
+  return result.state === state ? inputState : result.state;
+}
+
 function defaultEnemyTarget(state,actor=null,action=null) {
   const enemies = living(state.combatants, 'enemy');
   const legal=actor&&action?legalFormationTargets(state,actor,action,enemies):enemies;
@@ -793,7 +841,7 @@ function summonerTurnToken(state,ownerId){
  return `${ownerId}:${Number(state?.round||1)}:${Number(state?.turnIndex||0)}`;
 }
 export function playerShiftFormation(inputState,destination,{actorId=null}={}){
- if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
+ if(hasCombinationHold(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!actor||state.winner||actor.side!=='ally'||actor.casting||actorId&&actor.id!==actorId)return inputState;
  const shifted=shiftFormationActor(state,actor.id,destination);if(!shifted.ok)return inputState;
@@ -802,7 +850,7 @@ export function playerShiftFormation(inputState,destination,{actorId=null}={}){
  return normalizeTimeline({...reacted,log:[...(reacted.log||[]),`${actor.name} shifts ${shifted.originBand} → ${shifted.destinationBand} (+${shifted.recoveryAdded} recovery).`].slice(-18)});
 }
 export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
- if(firestormReserved(inputState,ownerId))return inputState;
+ if(hasCombinationHold(inputState,ownerId))return inputState;
  let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);
  if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
  const called=callSummonIntoBattle(state,summonId,{ownerId,ownerTurnToken:summonerTurnToken(state,ownerId),spaceEligible});if(!called.ok)return inputState;
@@ -810,7 +858,7 @@ export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spa
  state=finishTimelineStep(state,after);return advanceEnemies(state);
 }
 export function playerDismissSummon(inputState,{ownerId='player-jonin'}={}){
- if(firestormReserved(inputState,ownerId))return inputState;
+ if(hasCombinationHold(inputState,ownerId))return inputState;
  const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting)return inputState;
  const activeId=state.summonState?.activeSummonId,summonName=activeId?state.combatants.find(candidate=>candidate.kind==='summon'&&candidate.summonId===activeId)?.name:null;
@@ -956,7 +1004,7 @@ export function playerAct(inputState, actionId, targetId) {
 }
 
 export function playerRetrieveStorage(inputState,itemId,{quick=false}={}){
- if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
+ if(hasCombinationHold(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!actor||actor.side!=='ally'||actor.casting||state.winner)return inputState;
  // Validate before processing turn effects; a rejected click cannot advance time.
@@ -969,7 +1017,7 @@ export function playerRetrieveStorage(inputState,itemId,{quick=false}={}){
 }
 
 export function playerUseItem(inputState, itemId, targetId) {
-  if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
+  if(hasCombinationHold(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
@@ -1016,7 +1064,7 @@ export function restartCombat(run) {
 
 
 export function playerQuickSwap(inputState,itemId){
- if(firestormReserved(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
+ if(hasCombinationHold(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  if(!swapReadyWeapon(inputState,itemId))return inputState;
  let state=normalizeTimeline(inputState),actor=getCurrentActor(state);
  if(!swapReadyWeapon(state,itemId))return inputState;
@@ -1033,3 +1081,10 @@ import {runFirestormAI} from './firestormAI.js';
 import {activeElementalTerrain,exposeElementalTerrain,terrainChoice} from './elementalTerrain.js';
 import {FOLLOWUP_RECIPES,commitTerrainFollowup,settleTerrainFollowup,terrainFollowupClock} from './terrainFollowups.js';
 import {chooseTerrainFollowup} from './terrainFollowupAI.js';
+import {activeQueuedFusion,actQueuedFusion,abandonQueuedFusion,reconcileQueuedFusions} from './queuedFusions.js';
+import {chooseQueuedFusionIntent} from './queuedFusionAI.js';
+import {exposeSteamZones} from './queuedFusionEffects.js';
+
+function hasCombinationHold(state, actorId) {
+  return firestormReserved(state, actorId) || !!activeQueuedFusion(state, actorId);
+}

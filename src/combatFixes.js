@@ -1,5 +1,6 @@
 import * as relationships from './combatRelationships.js';
 import { itemById } from './fieldInventory.js';
+import { activeQueuedFusion } from './queuedFusions.js';
 
 const KO_STABILIZE_RATIO = 0.12;
 const JONIN_EARLY_BALANCE = {
@@ -187,7 +188,14 @@ export function playerTerrainFollowup(inputState, request) {
 
 export const playerCancelTerrainFollowup = relationships.playerCancelTerrainFollowup;
 
+export function playerQueuedFusion(inputState, command, choice) {
+  const state = applyPlaytestCombatFixes(inputState);
+  const result = relationships.playerQueuedFusion(state, command, choice);
+  return result === state ? inputState : result;
+}
+
 export function playerUseItem(inputState, itemId, targetId) {
+  if (activeQueuedFusion(inputState, inputState.order?.[inputState.turnIndex])) return inputState;
   const state = applyPlaytestCombatFixes(inputState);
   const actor = relationships.getCurrentActor(state);
   const target = state?.combatants?.find(candidate => candidate.id === targetId);

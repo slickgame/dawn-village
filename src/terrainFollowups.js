@@ -43,6 +43,7 @@ const firestormReserved=(s,id)=>(s.firestormReservations||[]).some(r=>r.status==
 export function previewTerrainFollowup(s,request){
  const r=FOLLOWUP_RECIPES[request?.recipeId],a=find(s,request?.actorId),f=liveTerrainFollowupFields(s).find(f=>f.id===request?.fieldId),water=find(s,f?.ownerId);
  if(s.winner||firestormReserved(s,a?.id))return {ok:false,reason:'Requires a battle in progress and an unreserved caster.'};
+ if((s.queuedFusions||[]).some(record=>record.status==='primed'&&[record.primerId,record.partnerId].includes(a?.id)))return {ok:false,reason:'Caster is already committed to a combination.'};
  if(!r||!ready(a)||!hasSlickGround(water)||water.hp<=0||a.id===water.id||a.side!==water.side||!sameField(f,water))return {ok:false,reason:'Requires a ready caster and an active Slick Ground field from a conscious teammate.'};
  const move=a.actions?.find(m=>m.id===r.component);
  if(!move||lockedTechnique(a,move)||Number(a.cooldowns?.[move.cooldownKey||move.id]||0)>0)return {ok:false,reason:'Learned component must be ready.'};

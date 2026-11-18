@@ -55,7 +55,10 @@ export function toolsReason(s,a,move){
  if(!validSenbonChoices(a,move))return 'Choose the required distinct Senbon disruptions before attacking.';
  if(move?.requiresNinjutsu&&!([a?.jonin?.primary,a?.jonin?.secondary].includes('Ninjutsu')||a?.sourceStudent&&Number(a.disciplines?.Ninjutsu)>=35))return 'Requires Ninjutsu access/fundamentals.';
  if(move?.ricochet&&s&&!s.combatants.some(t=>t.hp>0&&ricochetPath(s,a,t)))return 'No valid hard-surface ricochet path.';
- if(move?.requiredPriority&&!(a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[]).includes(move.requiredPriority))return `Requires ${move.requiredPriority} as a Priority Weapon.`;
+ // Students earn Kunai Fan through familiarity and recorded equipped throws.
+ // Jōnin still need to select Kunai as a Priority Weapon at creation.
+ const earnedStudentFan=move?.id==='kunai-fan'&&a?.sourceStudent?.visible?.techniques?.includes('Kunai Fan')&&Number(a.sourceStudent.hidden?.toolFamiliarity?.Kunai||0)>=55;
+ if(move?.requiredPriority&&!earnedStudentFan&&!(a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[]).includes(move.requiredPriority))return `Requires ${move.requiredPriority} as a Priority Weapon.`;
  if(trapMove(move)&&s){for(const [id,n]of Object.entries(trapSupplies(a,move)))if(readyOwnedCount(s,a,id)<n)return `Requires your own packed, ready ${n} ${id}.`;if(move.effect==='tool-trapline'&&(s.formationBlockedBoundaries||[]).some(b=>b.blocked!==false&&(!b.side||b.side!==a.side)&&['Front','Mid','Back'].includes(b.from)&&['Front','Mid','Back'].includes(b.to)&&b.from!==b.to))return 'Both enemy formation boundaries must be legal.';}
  if(move?.id==='weapon-feint'&&!feintWeapon(a))return 'Requires a compatible equipped contact weapon.';
  if(move?.ownedMaterial&&s&&readyOwnedCount(s,a,move.material)<1)return `Requires your own packed, ready ${move.material}.`;

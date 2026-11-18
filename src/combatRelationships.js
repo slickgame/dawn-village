@@ -515,6 +515,15 @@ export function playerTerrainFollowup(inputState, request) {
 
 export const playerCancelTerrainFollowup = timeline.playerCancelTerrainFollowup;
 
+export function playerQueuedFusion(inputState, command, choice) {
+  const before = pruneExpiredEffects(inputState);
+  const actor = timeline.getCurrentActor(before);
+  if (!actor || actor.side !== 'ally') return inputState;
+  const after = timeline.playerQueuedFusion(before, command, choice);
+  if (after === before) return inputState;
+  return command === 'cancel' ? after : finalizeRelationshipStep(before, before, after, actor.id);
+}
+
 export function advanceEnemies(inputState) {
   const before = pruneExpiredEffects(inputState);
   const after = timeline.advanceEnemies(before);

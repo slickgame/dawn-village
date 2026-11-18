@@ -57,10 +57,13 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
  prerequisiteText:`Summoning specialty · ${s.contract} contract`,later:s.progressionOnly,
  unavailableReason:s.progressionOnly?'Later / restricted summon.':!(D_RANK_SUMMON_ACTIONS[s.id]||C_RANK_SUMMON_ACTIONS[s.id]||ADVANCED_SUMMON_ACTIONS[s.id])?'Creature kit pending implementation.':null
 }));
+// Starter and specialty lists can share an ID. Keep the first entry, as creator lookups did before.
 export const CREATOR_CATALOGUE = [
  ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical'&&t.id!=='shuriken-fan').map(t=>({...t,tp:TP[t.rank]||1})),
  ...TOOL_CATALOGUE, ...SEALING_CATALOGUE, ...SENSORY_CATALOGUE, ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE, ...TERRAIN_CATALOGUE
-];
+].filter((technique, index, catalogue) =>
+ catalogue.findIndex(candidate => candidate.id === technique.id) === index
+);
 export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
 export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fromEntries(ATTRIBUTES.map(a=>[a,80])),primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Sensory Arts',affinity:'Wind',priorityWeapons:['Sword'],contractSpecies:'Frog',selectedTechniqueIds:[]});
 export const attributeCost = value=>Math.max(0,Math.min(value,80)-60)+Math.max(0,value-80)*2;

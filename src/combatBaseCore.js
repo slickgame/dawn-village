@@ -1,9 +1,11 @@
 import {resolveElementalPacket} from './elementalPacket.js';
+import {steamAccuracyPenalty} from './steamZones.js';
 import {fireIntensity} from './fireEnvironment.js';
 import {CINDER_UTILITIES,cinderCommands,cinderReason,placeCinderMine,inspectCinder,disarmCinder,detonationTarget,detonateMine} from './cinderMines.js';
 import {placeFireWall} from './fireWall.js';
 import {terrainReason,terrainChoice,placeSlickGround,shiftGround} from './elementalTerrain.js';
 import { recordTerrainFollowupPractice } from './terrainFollowupLearning.js';
+import { recordQueuedFusionPractice } from './queuedFusionLearning.js';
 import {recordFirestormOverlap} from './firestormLearning.js';
 import {packMomentum,houndingRetreat,clearPackGuard} from './dogAdvanced.js';
 import {applyInstantAdvance} from './instantDelay.js';
@@ -352,7 +354,7 @@ function accuracyFor(actor, target, action, state, enhancedChain = null) {
   chance+=adaptiveAttackBonus(actor,action)-(adaptiveReady(target,action)?10:0);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
   const bonus=Math.max(attackAccuracyBonus(actor,target,action),relay.bonus,ambushProfile(actor,target,action).accuracy);
-  const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor))+shedBonus(target,action);
+  const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),steamAccuracyPenalty(state,actor,target,action),simpleCoverPenalty(target,action,state,actor))+shedBonus(target,action);
   const evasion=Number(target.training?.evasion||0)+tacticalEvasion(target,action)+staffEvasion(target,action);
   const screen=Math.max(screenPenalty(target,action),fanScreenPenalty(state,actor,target,action),fanReactionReady(target,action)?15:0);
   if(enhancedChain)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
@@ -700,7 +702,7 @@ export function getItemPreview(state, actorId, itemId, targetId) {
 
   if(target.id!==intendedTarget.id)effectLabel+=` Protection or disguise redirects this attack to ${target.name}.`;
   const relay=relayAccuracy(actor,target,item);
-  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+Math.max(relay.bonus,ambushProfile(actor,target,item).accuracy))-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty,smokePenalty(state,target,item))+tacticalEvasion(target,item)+shedBonus(target,item):0), effectLabel };
+  return { actor, target, item, quantity, amount, hitChance: Math.min(100,(item.accuracy ?? 100)+Math.max(relay.bonus,ambushProfile(actor,target,item).accuracy))-(item.effect==='damage'?Math.max(accuracyPenalty(actor,target,item),relay.penalty,smokePenalty(state,target,item),steamAccuracyPenalty(state,actor,target,item))+tacticalEvasion(target,item)+shedBonus(target,item):0), effectLabel };
 }
 
 function firstUsable(actor, predicate = () => true) {
@@ -795,11 +797,37 @@ export function resolvePrepaidChainArc(state, actorId, component, targetIds, ran
   const action = enhancedChain
     ? {...component, label:enhancedChain.label, basePower:enhancedChain.power, accuracyBase:enhancedChain.accuracy, maxTargets:4, committedTargetIds:targetIds.slice(0,4)}
     : {...component, committedTargetIds:targetIds.slice(0,3)};
+  return resolvePrepaidDamage(state, actorId, action, targetIds[0], random, enhancedChain);
+}
+
+// Only these three queued components accept this prepaid fallback path.
+export function resolveReducedFusionAttack(state, actorId, component, band, targetIds, scale, random) {
+  if (!['kunai-fan', 'cutting-gale', 'flame-arc'].includes(component?.id) ||
+    !Number.isFinite(scale) || scale <= 0 || scale >= 1 || typeof random !== 'function') {
+    throw Error('Invalid reduced fusion component.');
+  }
+  const actor = state.combatants.find(member => member.id === actorId);
+  if (!actor || lockedTechnique(actor, component)) return state;
+  const action = {
+    ...component,
+    cost: 0,
+    reservedExecution: true,
+    projectilePaid: true,
+    damageScale: scale * Number(component.damageScale ?? 1),
+    committedTargetIds: targetIds.slice(0, component.maxTargets || 3),
+    committedBand: band,
+    committedBands: [band],
+  };
+  return resolvePrepaidDamage(state, actorId, action, targetIds[0], random);
+}
+
+function resolvePrepaidDamage(state, actorId, action, targetId, random, enhancedChain = null) {
   const previous=Math.random;
   try {
     Math.random=random;
-    const resolved=resolveAction({...state,log:state.log||[]},actorId,component.id,targetIds[0],false,null,action,enhancedChain);
-    return {...resolved,turnIndex:state.turnIndex};
+    const draft = {...state,log:state.log||[]};
+    const resolved=resolveAction(draft,actorId,action.id,targetId,false,null,action,enhancedChain);
+    return resolved === draft ? state : {...resolved,turnIndex:state.turnIndex};
   } finally { Math.random=previous; }
 }
 
@@ -1306,6 +1334,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
           !nextTarget.airborne && nextTarget.grounded !== false) {
         recordTerrainFollowupPractice({ ...state, combatants: nextCombatants }, nextActor, action.id, formationBandOf(nextTarget));
       }
+      if (damage > 0 && !prepaidAction && !reactionAction && !action.noCombination) {
+        recordQueuedFusionPractice({ ...state, combatants: nextCombatants, bandWalls: nextWalls }, nextActor, action, nextTarget);
+      }
       if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
@@ -1455,7 +1486,7 @@ function resolveItem(state, actorId, itemId, targetId) {
     const relay=relayAccuracy(nextActor,nextTarget,item);
     commitRelayAttempt(nextActor,[nextTarget],item);
     const prediction=predictionReady(nextTarget,item);
-    const itemChance=Math.min(100,(item.accuracy??100)+Math.max(relay.bonus,ambushProfile(nextActor,nextTarget,item).accuracy))-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty,smokePenalty(state,nextTarget,item))-tacticalEvasion(nextTarget,item)-shedBonus(nextTarget,item);
+    const itemChance=Math.min(100,(item.accuracy??100)+Math.max(relay.bonus,ambushProfile(nextActor,nextTarget,item).accuracy))-Math.max(accuracyPenalty(nextActor,nextTarget,item),relay.penalty,smokePenalty(state,nextTarget,item),steamAccuracyPenalty(state,nextActor,nextTarget,item))-tacticalEvasion(nextTarget,item)-shedBonus(nextTarget,item);
     const shed=spendShed(nextTarget,item,logs);let shedItemLanded=false;
     consumeAdvance(nextTarget,item);
     if(prediction)nextTarget.predictedCounter={...nextTarget.predictedCounter,uses:0};

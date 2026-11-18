@@ -43,6 +43,7 @@ export function previewFirestorm(s,request){
  const {primerId,partnerId,primerComponent,boundary,targetBand,targetIds}=request||{},a=actor(s,primerId),b=actor(s,partnerId);
  if(!a||!b||a.id===b.id||a.side!==b.side)return {ok:false,reason:'Two distinct teammates required.'};
  if(!FIRESTORM_RECIPE.components.includes(primerComponent))return {ok:false,reason:'Invalid component.'};
+ if((s.queuedFusions||[]).some(r=>r.status==='primed'&&[r.primerId,r.partnerId].some(id=>id===a.id||id===b.id)))return {ok:false,reason:'Participant already reserved for a combination.'};
  if(active(s).some(r=>[r.primerId,r.partnerId].some(id=>id===a.id||id===b.id)))return {ok:false,reason:'Participant already reserved.'};
  const first=availableComponent(a,primerComponent),second=availableComponent(b,other(primerComponent));
  if(!first||!second)return {ok:false,reason:'Both learned components must be ready.'};

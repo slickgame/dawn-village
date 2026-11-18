@@ -228,7 +228,7 @@ export const TECHNIQUE_LIBRARY = {
     id: 'water-bullet', label: 'Water Bullet', category: 'Ninjutsu', type: 'Water Release', element: 'Water', rank: 'D',
     cost: 9, basePower: 10, accuracyBase: 95, formula: 'ninjutsu', pose: 'ninjutsu',
     tags: ['Ninjutsu', 'Water Release', 'Ranged', 'Precision'],
-    description: 'Fire a controlled bolt of water. It trades raw power for excellent reliability. A Water-affinity student with Ninjutsu 35 gains 25 learning toward Slick Ground every four recorded uses.'
+    description: 'Fire a controlled bolt of water. It trades raw power for excellent reliability. A Water-affinity student with Ninjutsu 35 gains 25 learning toward both Slick Ground and Water Wall every four recorded uses.'
   }),
   'Flowing Guard': action({
     id: 'flowing-guard', label: 'Flowing Guard', category: 'Ninjutsu', type: 'Water Release', element: 'Water', rank: 'D',
@@ -320,7 +320,7 @@ export const TECHNIQUE_LIBRARY = {
     id: 'kunai-throw', label: 'Kunai Throw', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
     basePower: 8, accuracyBase: 92, formula: 'weapon', pose: 'ranged', rank: 'E', weaponSkill: 'Kunai',
     tags: ['Bukijutsu', 'Kunai', 'Ranged'], requiredEquipment: ['Kunai'],
-    description: 'A basic ranged kunai attack. Requires an equipped kunai pouch or compatible field kit.'
+    description: 'A basic ranged kunai attack. Requires an equipped kunai pouch or compatible field kit. A Genin with Kunai familiarity 55 gains 25 learning toward Kunai Fan every four recorded uses.'
   }),
   'Shuriken Toss': action({
     id: 'shuriken-toss', label: 'Shuriken Toss', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,

@@ -1,4 +1,5 @@
 import { TERRAIN_FOLLOWUP_DRILLS, terrainFollowupDrillReason, trainTerrainFollowupDay } from './terrainFollowupLearning.js';
+import { QUEUED_FUSION_DRILLS, queuedFusionDrillReason, trainQueuedFusionDay } from './queuedFusionLearning.js';
 import {attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
 import { ATTRIBUTES } from './gameData.js';
 import { rngFromSeed } from './generator.js';
@@ -42,6 +43,7 @@ export const TRAINING_ACTIVITIES = [
 
 export const SQUAD_ACTIVITIES = [
   ...TERRAIN_FOLLOWUP_DRILLS,
+  ...QUEUED_FUSION_DRILLS,
   { id:'firestorm-mentor', label:'Firestorm Mentor Lesson', description:'Requires an earned elemental mentor referral from three qualifying field reports. Two full days teach the recipe; Drill20 is still required. No component grants.', teamwork:0, fatigue:5, consumesDay:true },
   { id:'firestorm', label:'Firestorm Pair Drill', description:'Paid full-day elemental practice for rested Fire Wall / Vacuum Pull pairs. +3 pair Chemistry; rare breakthrough at35, then +5 recipe Drill/day. No free component techniques.', teamwork:0, fatigue:5, consumesDay:true },
   { id: 'formation', label: 'Formation Drills', description: 'Practice spacing, signals, and protecting teammates.', teamwork: 3, fatigue: 2, consumesDay: true },
@@ -660,6 +662,10 @@ export function validateTrainingDay(runInput, assignments = {}, squadActivityId 
     const reason = terrainFollowupDrillReason(run, squadActivity.recipeId);
     if (reason) errors.push(reason);
   }
+  if (squadActivity.fusionRecipeId) {
+    const reason = queuedFusionDrillReason(run, squadActivity.fusionRecipeId);
+    if (reason) errors.push(reason);
+  }
 
   if (squadActivity.consumesDay) {
     return { valid: errors.length===0, errors, squadActivity, joninSupervisionCount: 0 };
@@ -694,6 +700,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
 
   if (squadActivity.consumesDay) {
     if (squadActivity.recipeId) run = trainTerrainFollowupDay(run, squadActivity.recipeId, run.day);
+    if (squadActivity.fusionRecipeId) run = trainQueuedFusionDay(run, squadActivity.fusionRecipeId, run.day);
     const squadResult = resolveSquadDrill(run, squadActivity);
     const teamwork = run.teamwork + squadResult.teamworkGain;
     const squad = run.squad.map(student => {
@@ -737,6 +744,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
         day: run.day - 1,
         squadActivity: squadActivity.label,
         squadNote: squadActivity.recipeId ? run.terrainFollowupDrillNote :
+          squadActivity.fusionRecipeId ? run.queuedFusionDrillNote :
           squadActivity.id.startsWith('firestorm') ? run.firestormTrainingNote : squadResult.note,
         results
       }
