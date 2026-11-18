@@ -33,6 +33,28 @@ const RANK_DIFFICULTY = {
   S: 2.8
 };
 
+const BODY_FLICKER_STUDIES = {
+  Substitution: ['Body Flicker Technique'],
+  'Body Flicker Technique': ['Body Flicker: Feint Step', 'Body Flicker: Rescue Dash'],
+};
+
+function bodyFlickerStudyReason(known, stats, technique) {
+  switch (technique?.id) {
+    case 'body-flicker':
+      if (!known.includes('Substitution')) return 'Requires Substitution.';
+      if (!(stats?.Agility >= 55 && stats?.Control >= 55)) return 'Requires Agility 55 and Control 55 for movement training.';
+      return null;
+    case 'body-flicker-rescue-dash':
+      if (!(stats?.Strength >= 70)) return 'Requires Strength 70 for extraction training.';
+      // Both branches use learned Body Flicker as their movement foundation.
+      return known.includes('Body Flicker Technique') ? null : 'Requires Body Flicker Technique.';
+    case 'body-flicker-feint-step':
+      return known.includes('Body Flicker Technique') ? null : 'Requires Body Flicker Technique.';
+    default:
+      return null;
+  }
+}
+
 export const RELATED_DISCOVERY_RULES = [
   { from: 'Straight Punch', to: 'Driving Strike', minimumUses: 20, chancePerUse: 0.08, progress: 28, discipline: 'Taijutsu', minimumAptitude: 52 },
   { from: 'Sweeping Kick', to: 'Guard Break', minimumUses: 14, chancePerUse: 0.09, progress: 30, discipline: 'Taijutsu', minimumAptitude: 55 },
@@ -132,6 +154,8 @@ function affinityLearningFactor(student, technique) {
 }
 
 export function studentLearningRestriction(student,technique){
+ const movementReason = bodyFlickerStudyReason(student?.visible?.techniques || [], student?.hidden?.attributes, technique);
+ if (movementReason) return movementReason;
  if(technique?.id==='bitterleaf-flick'&&Number(student?.hidden?.attributes?.Control||0)<45)return 'Requires 45 Control for safe handling.';
  if(technique?.id==='herbal-irritant'&&(Number(student?.hidden?.attributes?.Control||0)<45||Number(student?.hidden?.specialtyAptitudes?.['Medical Arts']||0)<50))return 'Requires 45 Control and 50 Medical Arts aptitude for safe preparation.';
  if(technique?.element&&student?.hidden?.affinity!==technique.element)return `Requires ${technique.element} affinity.`;
@@ -303,7 +327,8 @@ function ruleEligibleForStudent(student, rule) {
 const STUDENT_USAGE_EVOLUTIONS = {
   'Water Jet': ['Water Bullet'],
   'Water Bullet': ['Slick Ground', 'Water Wall'],
-  'Kunai Throw': ['Kunai Fan']
+  'Kunai Throw': ['Kunai Fan'],
+  ...BODY_FLICKER_STUDIES,
 };
 
 function studentUsageEvolution(student, techniqueLabel, usage, context) {
@@ -395,6 +420,21 @@ export function recordJoninTechniqueUse(joninInput, techniqueLabel, context = {}
   }
 
   if(usage%4===0){const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>{const t=techniqueByLabel(label);return !jonin.knownTechniques.includes(label)&&(!t.element||t.element===jonin.affinity)&&(t.category!=='Medical'||['Medical','Medical Arts'].includes(jonin.specialty));});if(label){const granted=grantJoninTechniqueProgress(jonin,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,sourceName:techniqueLabel,day:context.day,note:'Four-use beginner curriculum milestone; learning is separate from mastery.'});jonin=granted.jonin;discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});}}
+  if (usage % 4 === 0 && jonin.knownTechniques.includes(techniqueLabel)) {
+    for (const label of BODY_FLICKER_STUDIES[techniqueLabel] || []) {
+      if (jonin.knownTechniques.includes(label)) continue;
+      const technique = techniqueByLabel(label);
+      if (!technique || bodyFlickerStudyReason(jonin.knownTechniques, jonin.attributes, technique)) continue;
+      const earned = grantJoninTechniqueProgress(jonin, label, 25, {
+        type: TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,
+        sourceName: techniqueLabel,
+        day: context.day,
+        note: 'Movement practice with a learned Body Flicker prerequisite.',
+      });
+      jonin = earned.jonin;
+      discoveries.push({ from: techniqueLabel, to: label, progress: earned.progress, learned: earned.learned });
+    }
+  }
   const refinement=studyPursuingStep(jonin,jonin.knownTechniques,techniqueLabel);
   jonin=refinement.record;
   if(refinement.discovery)discoveries.push(refinement.discovery);

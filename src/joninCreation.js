@@ -15,7 +15,7 @@ import {TOXIN_CARRIERS} from './toxinState.js';
 import {startingMedicalScore} from './medicalMath.js';
 import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {techniqueById} from './techniques.js';
-import {equipmentById} from './equipment.js';
+import {basicEquipmentTechniqueLabels,equipmentById} from './equipment.js';
 import {SUMMON_CATALOG, D_RANK_SUMMON_ACTIONS, C_RANK_SUMMON_ACTIONS, ADVANCED_SUMMON_ACTIONS} from './summoning.js';
 import {MEDICAL_CATALOGUE} from './medicalCatalogue.js';
 import {DISCIPLINE_EXPANSION} from './disciplineExpansion.js';
@@ -37,6 +37,14 @@ export const SPECIALTY_PATHS = {
  Generalist:['Combat','Fieldcraft','Support']
 };
 export const FUNDAMENTALS = ['straight-punch','clone-technique','transformation','substitution','genjutsu-release'];
+const FLICKER_RULES = [
+ {id:'body-flicker',tp:1,requires:'substitution',mobilityAccess:true,
+  prerequisiteText:'Substitution · Primary or Secondary Ninjutsu, or Agility 85 and Control 75'},
+ {id:'body-flicker-feint-step',tp:2,requires:'body-flicker',requiresNinjutsu:true,
+  prerequisiteText:'Body Flicker Technique · Primary or Secondary Ninjutsu'},
+ {id:'body-flicker-rescue-dash',tp:2,requires:'body-flicker',mobilityAccess:true,minimumCreatorStrength:70,
+  prerequisiteText:'Body Flicker Technique · Strength 70'},
+];
 // Explicit shipped catalogue. Story unlocks and material-dependent lessons are deliberately excluded.
 const IDS = `sweeping-kick driving-strike guard-break shoulder-check low-feint wrist-tap quick-footwork covering-retreat rallying-signal heel-pivot
  chakra-focus projected-strike chakra-burst chakra-padding chakra-reinforcement
@@ -60,16 +68,22 @@ export const SUMMON_CALLS=Object.values(SUMMON_CATALOG).map(s=>({
 // Starter and specialty lists can share an ID. Keep the first entry, as creator lookups did before.
 export const CREATOR_CATALOGUE = [
  ...IDS.map(techniqueById).filter(t=>t&&t.category!=='Medical'&&t.id!=='shuriken-fan').map(t=>({...t,tp:TP[t.rank]||1})),
+ ...FLICKER_RULES.map(rule=>({...techniqueById(rule.id),...rule})),
  ...TOOL_CATALOGUE, ...SEALING_CATALOGUE, ...SENSORY_CATALOGUE, ...PUPPET_CATALOGUE, CHAKRA_THREAD, ...MEDICAL_CATALOGUE, ...SUMMON_CALLS, ...DISCIPLINE_EXPANSION, ...LIGHTNING_PREREQUISITES, CHAKRA_GUARD, ...WALL_CATALOGUE, ...GENJUTSU_PREREQUISITES, ...WIND_CATALOGUE, DEFLECTION_CURRENT, ...FIRE_CATALOGUE, ...TERRAIN_CATALOGUE
 ].filter((technique, index, catalogue) =>
  catalogue.findIndex(candidate => candidate.id === technique.id) === index
 );
-export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id);
+export const creationTechnique = id=>CREATOR_CATALOGUE.find(t=>t.id===id)||
+ (FUNDAMENTALS.includes(id)||id==='kunai-throw'?{...techniqueById(id),tp:0}:undefined);
 export const freshCreator = ()=>({creationVersion:1,name:'',attributes:Object.fromEntries(ATTRIBUTES.map(a=>[a,80])),primary:'Ninjutsu',secondary:'Taijutsu',specialty:'Sensory Arts',affinity:'Wind',priorityWeapons:['Sword'],contractSpecies:'Frog',selectedTechniqueIds:[]});
 export const attributeCost = value=>Math.max(0,Math.min(value,80)-60)+Math.max(0,value-80)*2;
 export const attributeSpent = j=>ATTRIBUTES.reduce((n,k)=>n+attributeCost(Number(j.attributes?.[k]||0)),0);
 export const techniqueSpent = j=>(Array.isArray(j.selectedTechniqueIds)?j.selectedTechniqueIds:[]).reduce((n,id)=>n+(creationTechnique(id)?.tp||0),0);
-export const includedIds = j=>[...FUNDAMENTALS,...(j.specialty==='Sensory Arts'?['basic-chakra-sense','analyze']:[]),...(j.specialty==='Puppetry'?['puppet-deployment','puppet-strike']:[]),...(j.specialty==='Medical Arts'?['healing-palm','emergency-stabilization']:[])];
+export const includedIds = j=>[...FUNDAMENTALS,
+ ...(basicEquipmentTechniqueLabels(startingLoadout(j)).includes('Kunai Throw')?['kunai-throw']:[]),
+ ...(j.specialty==='Sensory Arts'?['basic-chakra-sense','analyze']:[]),
+ ...(j.specialty==='Puppetry'?['puppet-deployment','puppet-strike']:[]),
+ ...(j.specialty==='Medical Arts'?['healing-palm','emergency-stabilization']:[])];
 export const selectedWeapons = j=>j.specialty==='Ninja Tools'?(j.priorityWeapons||[]):[];
 export const startingEquipmentIds = j=>[...new Set(['standard-kunai-pouch',...selectedWeapons(j).map(w=>WEAPONS[w])].filter(Boolean))];
 export const startingEquipment = j=>startingEquipmentIds(j).map(equipmentById).filter(Boolean);
@@ -90,6 +104,7 @@ export function accessChannel(j,t){
  if(t.category==='Weapon Arts')return j.specialty==='Ninja Tools'?'Specialty':j.specialty==='Generalist'?'Flex':null;
  if(t.category===j.primary)return 'Primary';
  if(t.category===j.secondary)return 'Secondary';
+ if(t.mobilityAccess)return 'Mobility';
  if(j.specialty==='Generalist'&&DISCIPLINES.includes(t.category))return 'Flex';
  return null;
 }
@@ -98,6 +113,10 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.unavailableReason)return t.unavailableReason;
  if(t.rank==='S')return 'S-rank techniques are unavailable at creation.';
  if(includedIds(j).includes(t.id))return 'Included foundation — no purchase needed.';
+ if(t.id==='kunai-throw')return 'Included when a Kunai kit is equipped.';
+ if(t.id==='body-flicker-feint-step'&&![j.primary,j.secondary].includes('Ninjutsu')) {
+  return 'Requires Primary or Secondary Ninjutsu.';
+ }
  const channel=accessChannel(j,t);
  if(!channel)return t.element?`Requires ${t.element} affinity.`:`Requires ${t.category==='Medical'?'Medical Arts':t.category==='Weapon Arts'?'Ninja Tools':SENSOR_IDS.includes(t.id)?'Sensory Arts':t.category} training.`;
  if(t.requiresWindTechnique&&![...j.selectedTechniqueIds,...includedIds(j)].some(id=>{const m=creationTechnique(id);return m?.element==='Wind'&&m.basePower>0;}))return 'Requires a learned damaging Wind technique.';
@@ -119,11 +138,17 @@ export function techniqueReason(j,t,{ignoreBudget=false}={}){
  if(t.minimumTaijutsu&&!['primary','secondary'].some(k=>j[k]==='Taijutsu'))return `Requires Medical Arts and Taijutsu ${t.minimumTaijutsu}+.`;
  if(t.category==='Medical'&&channel==='Flex')return 'Requires Medical Arts training; Generalist does not bypass specialty prerequisites.';
  if(t.requiresNinjutsu&&![j.primary,j.secondary].includes('Ninjutsu'))return 'Requires Primary or Secondary Ninjutsu access/fundamentals.';
+ if(t.id==='body-flicker'&&channel==='Mobility'&&!(j.attributes?.Agility>=85&&j.attributes?.Control>=75)) {
+  return 'Requires Primary or Secondary Ninjutsu, or Agility 85 and Control 75.';
+ }
+ if(t.minimumCreatorStrength&&!(j.attributes?.Strength>=t.minimumCreatorStrength)) {
+  return `Requires Strength ${t.minimumCreatorStrength}.`;
+ }
  if(t.requiredPriority&&!selectedWeapons(j).includes(t.requiredPriority))return `Requires ${t.requiredPriority} as a Priority Weapon.`;
  if(t.id==='quick-swap'&&selectedWeapons(j).length<2)return 'Requires two Priority Weapons; carry both in Supplies.';
  if(t.requiresAll&&!t.requiresAll.every(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAll.map(id=>creationTechnique(id)?.label||id).join(' and ')}.`;
  if(t.requiresAny&&!t.requiresAny.some(id=>j.selectedTechniqueIds.includes(id)||includedIds(j).includes(id)))return `Requires ${t.requiresAny.map(id=>creationTechnique(id)?.label||id).join(' or ')}.`;
- if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label}.`;
+ if(t.requires&&!j.selectedTechniqueIds.includes(t.requires)&&!includedIds(j).includes(t.requires))return `Requires ${creationTechnique(t.requires)?.label||techniqueById(t.requires)?.label||t.requires}.`;
  const capabilities=Object.values(startingLoadout(j)).map(equipmentById).filter(Boolean).flatMap(i=>i.capabilities);
  if(t.effect==='toxin-coat'&&!capabilities.some(x=>TOXIN_CARRIERS.includes(x)))return 'Requires a compatible starting weapon or projectile kit.';
  const missing=(t.requiredEquipment||[]).filter(x=>!capabilities.includes(x));
@@ -164,6 +189,6 @@ export function finalizeCreator(j){
   medicalProficiency:startingMedicalScore(j),priorityWeapons:selectedWeapons(j),summonContract:j.specialty==='Summoning'?{species:j.contractSpecies,established:true,sage:false}:null,
   knownSummonIds:j.selectedTechniqueIds.map(creationTechnique).filter(t=>t?.summonId).map(t=>t.summonId),
   specialtyFoundations:j.specialty==='Sealing Arts'?['Basic Fuinjutsu literacy']:j.specialty==='Sensory Arts'?['Basic Chakra Sense','Analyze']:[],
-  purchasedTechniqueIds:[...j.selectedTechniqueIds],fundamentalTechniqueIds:includedIds(j),knownTechniques:ids.filter(id=>!creationTechnique(id)?.summonId).map(id=>techniqueById(id)?.label).filter(Boolean),
+  purchasedTechniqueIds:[...j.selectedTechniqueIds],fundamentalTechniqueIds:includedIds(j),knownTechniques:ids.filter(id=>id!=='kunai-throw'&&!creationTechnique(id)?.summonId).map(id=>techniqueById(id)?.label).filter(Boolean),
   equipmentLoadout:loadout,startingReserveEquipment:reserve,creationPointsSpent:techniqueSpent(j)};
 }

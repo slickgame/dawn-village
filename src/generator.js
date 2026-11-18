@@ -345,14 +345,17 @@ function applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, 
   }
 }
 
-function startingTechniques(rng, disciplines) {
+function startingTechniques(rng, disciplines, attributes) {
   const base = ['Clone Technique', 'Transformation', 'Substitution'];
   const best = Object.entries(disciplines).sort((a, b) => b[1] - a[1])[0][0];
   const bonusCount = disciplines[best] >= 70 || rng() < 0.35 ? 2 : 1;
-  return [...base, ...shuffled(rng, bonusByDisc[best]).slice(0, bonusCount)];
+  const drafted = shuffled(rng, bonusByDisc[best]).slice(0, bonusCount);
+  const mobile = best === 'Ninjutsu' && attributes.Agility >= 60 && attributes.Control >= 55;
+  return [...base, ...drafted.map(label => mobile && label === 'Projected Strike' ? 'Body Flicker Technique' : label)];
 }
 
 function techniqueEvidence(techniques, discipline) {
+  if (discipline === 'Ninjutsu' && techniques.includes('Body Flicker Technique')) return true;
   return (bonusByDisc[discipline] || []).some(t => techniques.includes(t));
 }
 
@@ -433,7 +436,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
   applyBackgroundBias(backgroundEntry, attributes, growth, disciplines, specialty, tools, rng);
   applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, tools, rng);
 
-  const techniques = startingTechniques(rng, disciplines);
+  const techniques = startingTechniques(rng, disciplines, attributes);
   const visualProfile = makeVisualProfile(rng, index);
 
   const visibleAttributes = {};

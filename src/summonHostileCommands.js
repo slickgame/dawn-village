@@ -113,7 +113,7 @@ export function resolveAuthoredSummonControl(input, actorId, actionId, targetId,
   for (const id of p.consume) delete state.combatants.find(a => a.id === id).conditions.protect;
   // A barrier blocks delivery before a decoy is touched. Neither branch causes
   // HP damage or spends damage-only defensive preparations.
-  const diversion = p.blocked ? { target, diverted: false } : divertToClone(target, p.action, roll);
+  const diversion = p.blocked ? { target, diverted: false } : divertToClone(target, p.action, roll, p.actor);
   Object.assign(target, diversion.target);
   if (!p.blocked) consumeDisguise(target, p.actor, p.action);
   const delivered = !p.blocked && !diversion.diverted;

@@ -13,6 +13,7 @@ import {CHAKRA_GUARD} from './chakraDefense.js';
 import {LIGHTNING_PREREQUISITE_ACTIONS} from './lightningPrerequisites.js';
 import {MEDICAL_ACTIONS} from './medicalCatalogue.js';
 import {DISCIPLINE_ACTIONS} from './disciplineExpansion.js';
+import {BODY_FLICKER_ACTIONS} from './bodyFlicker.js';
 import {STARTER_STUDIES} from './starterCurriculum.js';
 import {
   basicEquipmentTechniqueLabels,
@@ -50,6 +51,8 @@ export const NATURE_PACKAGES = {
 const action = ({
   id,
   label,
+  sourceId,
+  sourceName,
   category,
   type = category,
   tags = [],
@@ -77,6 +80,7 @@ const action = ({
 }) => ({
   id,
   label,
+  ...(sourceId ? { sourceId, sourceName: sourceName || label } : {}),
   menu: category === 'Tactics' ? 'Tactics' : 'Fight',
   tab: category,
   category,
@@ -136,7 +140,11 @@ export const TECHNIQUE_LIBRARY = {
   'Gravel Rise': action({id:'gravel-rise',label:'Gravel Rise',category:'Ninjutsu',rank:'D',element:'Earth',cost:5,cooldown:2,basePower:3,accuracyBase:90,formula:'ninjutsu',pose:'ninjutsu',tags:['Ninjutsu','Ranged','Grounded'],debuff:{label:'Off-Balance',baseChance:40},description:'Raise a shallow ripple of gravel under a grounded opponent. Low damage with a resisted chance of Off-Balance; no burial or impalement.'}),
   "Poison Purge": action({"id": "poison-purge", "label": "Poison Purge", "category": "Medical", "rank": "D", "cost": 5, "cooldown": 1, "targetType": "ally", "formula": "support", "pose": "ninjutsu", "effect": "cure", "description": "Remove ordinary Poison from one conscious ally. No HP healing.", "cure": "poison"}),
   "Warming Touch": action({"id": "warming-touch", "label": "Warming Touch", "category": "Medical", "rank": "D", "cost": 5, "cooldown": 1, "targetType": "ally", "formula": "support", "pose": "ninjutsu", "effect": "cure", "description": "Remove Chill from one conscious ally. Cannot dissolve substantial ice restraints.", "cure": "chill"}),
-  "Genjutsu Release": action({"id": "genjutsu-release", "label": "Genjutsu Release", "category": "Ninjutsu", "rank": "D", "cost": 4, "cooldown": 1, "targetType": "ally", "formula": "support", "pose": "ninjutsu", "effect": "release", "description": "Attempt to break one beginner illusion on yourself or a conscious ally. Control and Resolve influence success."}),
+  'Genjutsu Release': action({
+    id: 'genjutsu-release', sourceId: 'GEN-016', label: 'Genjutsu Release', category: 'Ninjutsu', rank: 'E',
+    cost: 4, cooldown: 1, targetType: 'ally', formula: 'support', pose: 'ninjutsu', effect: 'release',
+    description: 'Attempt to break one detected illusion on yourself or a conscious ally. A near success weakens the illusion. Physical conditions are unaffected.'
+  }),
   "Chakra Reinforcement": action({"id": "chakra-reinforcement", "label": "Chakra Reinforcement", "category": "Ninjutsu", "rank": "D", "cost": 5, "cooldown": 3, "targetType": "self", "formula": "support", "pose": "ninjutsu", "effect": "buff", "description": "Reinforce physical strikes with chakra: +15% direct physical damage for two own turns.", "buff": {"id": "damage-up", "physicalOnly": true}}),
   "Steady Aim": action({"id": "steady-aim", "label": "Steady Aim", "category": "Weapon Arts", "rank": "D", "cost": 0, "cooldown": 2, "targetType": "self", "formula": "support", "pose": "taijutsu", "effect": "buff", "description": "Aim carefully: +10 accuracy on your next projectile attack within two own turns. The attack still spends its ammunition.", "buff": {"id": "accuracy-up", "projectileOnly": true, "turns": 2}}),
   "Quick Footwork": action({"id": "quick-footwork", "label": "Quick Footwork", "category": "Taijutsu", "rank": "D", "cost": 0, "cooldown": 3, "targetType": "self", "formula": "support", "pose": "taijutsu", "effect": "buff", "description": "Increase turn-meter fill speed by 20% for two own turns. No free action or permanent attribute gain.", "buff": {"id": "speed-up"}}),
@@ -164,7 +172,7 @@ export const TECHNIQUE_LIBRARY = {
   'Mutant Cat Form: Swipe': action({id:'mutant-form-swipe',label:'Mutant Cat Form: Swipe',category:'Ninjutsu',cost:18,basePower:24,accuracyBase:88,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],description:'Briefly assume a giant cat form and deliver a diagonal claw strike, then revert. A learned imitation, not a permanent mutation.'}),
   'Mutant Cat Form: Intimidate': action({id:'mutant-form-intimidate',label:'Mutant Cat Form: Intimidate',category:'Ninjutsu',cost:14,basePower:3,accuracyBase:92,formula:'ninjutsu',pose:'ninjutsu',rank:'C',tags:['Ninjutsu','Transformation'],debuff:{label:'Damage Output Decrease',baseChance:85},description:'Briefly assume a giant cat form and roar, then revert. Light damage with a chance to reduce outgoing damage by 15% for two target turns. Does not alter turn order.'}),
   'Straight Punch': action({
-    id: 'straight-punch', label: 'Straight Punch', category: 'Taijutsu', cost: 0,
+    id: 'straight-punch', sourceId: 'TAI-001', sourceName: 'Straight Strike', label: 'Straight Punch', category: 'Taijutsu', cost: 0,
     basePower: 7, accuracyBase: 96, formula: 'taijutsu', pose: 'taijutsu', rank: 'E',
     tags: ['Taijutsu', 'Unarmed'],
     description: 'A simple zero-chakra strike. Reliable, direct, and always available while able to fight.'
@@ -298,26 +306,26 @@ export const TECHNIQUE_LIBRARY = {
   }),
 
   'Clone Technique': action({
-    id: 'clone-technique', label: 'Clone Technique', category: 'Special', cost: 5, cooldown: 2,
+    id: 'clone-technique', sourceId: 'NIN-002', label: 'Clone Technique', category: 'Special', cost: 5, cooldown: 2,
     targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'clone', rank: 'E',
     tags: ['Academy', 'Ninjutsu', 'Deception'],
-    description: 'Create one nonphysical decoy. A direct single-target attack has a 50/50 chance to eliminate it instead of hitting you. Area attacks still reach you. Expires at the start of your third subsequent turn; no independent attack.'
+    description: 'Protect yourself or one conscious ally with a visual decoy. Spread places a weaker decoy on each of you. Control and Clone proficiency oppose the attacker’s Perception. Each decoy can divert one direct attack and expires at the protected ninja’s third upcoming turn. Area attacks bypass and disperse it.'
   }),
   'Transformation': action({
-    id: 'transformation', label: 'Transformation', category: 'Special', cost: 4, cooldown: 2,
+    id: 'transformation', sourceId: 'NIN-001', sourceName: 'Transformation Technique', label: 'Transformation', category: 'Special', cost: 4, cooldown: 2,
     targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'transformation', rank: 'E',
     tags: ['Academy', 'Ninjutsu', 'Utility'],
     description: 'Choose a visible enemy or squadmate and one enemy observer. Enemy disguise can reduce their next attack accuracy against you; ally disguise can draw their next direct attack on that squadmate onto you. No copied powers. Recognition improves with repeated exposure. Ends next own turn, on damage or when acting.'
   }),
   'Substitution': action({
-    id: 'substitution', label: 'Substitution', category: 'Special', cost: 8, cooldown: 2,
+    id: 'substitution', sourceId: 'NIN-003', sourceName: 'Substitution Technique', label: 'Substitution', category: 'Special', cost: 8, cooldown: 2,
     targetType: 'self', formula: 'support', pose: 'ninjutsu', effect: 'substitution', rank: 'E',
     tags: ['Academy', 'Defensive', 'Ninjutsu'],
-    description: 'Prepare one escape until the start of your next turn. Choose next damaging hit, fatal hit, or at least 20/30/50% max HP. Cancel that hit and its on-hit effects against you, then consume the response. Does not cleanse existing effects or stop damage-over-time.'
+    description: 'Prepare one escape until your next turn. Choose next damaging hit, fatal hit, a damage threshold, or a critical or Heavy hit. Cancel the qualifying hit and its on-hit effects. Existing conditions and damage over time continue.'
   }),
 
   'Kunai Throw': action({
-    id: 'kunai-throw', label: 'Kunai Throw', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
+    id: 'kunai-throw', sourceId: 'BUK-001', label: 'Kunai Throw', category: 'Weapon Arts', type: 'Bukijutsu', cost: 0,
     basePower: 8, accuracyBase: 92, formula: 'weapon', pose: 'ranged', rank: 'E', weaponSkill: 'Kunai',
     tags: ['Bukijutsu', 'Kunai', 'Ranged'], requiredEquipment: ['Kunai'],
     description: 'A basic ranged kunai attack. Requires an equipped kunai pouch or compatible field kit. A Genin with Kunai familiarity 55 gains 25 learning toward Kunai Fan every four recorded uses.'
@@ -457,10 +465,15 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
 
 const LEGACY_SHURIKEN_FAN=TECHNIQUE_LIBRARY['Shuriken Fan'];
 Object.assign(TECHNIQUE_LIBRARY, Object.fromEntries(Object.entries(TOOL_ACTIONS).filter(([label])=>label!=='Shuriken Fan')), TERRAIN_ACTIONS, SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
-Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS);
+Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS, BODY_FLICKER_ACTIONS);
+
+const FOUNDATION_SOURCE_ALIASES = new Map(['Straight Punch', 'Transformation', 'Substitution'].map(label => {
+  const definition = TECHNIQUE_LIBRARY[label];
+  return [definition.sourceName, definition];
+}));
 
 export function techniqueByLabel(label) {
-  return TECHNIQUE_LIBRARY[label] || null;
+  return TECHNIQUE_LIBRARY[label] || FOUNDATION_SOURCE_ALIASES.get(label) || null;
 }
 
 export function techniqueById(id) {

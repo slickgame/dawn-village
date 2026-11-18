@@ -11,6 +11,8 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
+ 'flicker-evasion':{label:'Body Flicker · Evasion',turns:1,buff:true},
+ 'flicker-opening':{label:'Feint Step · next direct attack aim',turns:1,buff:true},
  'hunt-order':{label:'Hunt Order · next Contact/Reach against Marked Prey +10 aim / first advance free',turns:1,buff:true},
  'commanded-strike':{label:'Commanded Strike · next Contact/Reach +10 aim / +10% damage',turns:1,buff:true},
  'sword-deflection':{label:'Deflecting Guard · one weapon strike',turns:2,buff:true},
@@ -103,7 +105,8 @@ export function applyCondition(actor,id,source='physical',options={}){
 export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
 export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0||id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down')||id==='slow'&&hasCondition(actor,'caltrop-slow');}
 export function cureCondition(actor,id){if(id==='slow'&&hasCondition(actor,'caltrop-slow'))actor=removeCondition(actor,'caltrop-slow');if(id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down'))actor=removeCondition(actor,'flash-accuracy-down');let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)for(const key of sealingConditionKeys(id))next=removeCondition(next,key);return next;}
-export const releasableIllusions=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&s.source==='illusion').map(([id])=>id);
+export const releasableIllusions=a=>Object.entries(a?.conditions||{})
+ .filter(([,s])=>s.remaining>0&&s.source==='illusion'&&(s.hidden!==true||s.detected===true)).map(([id])=>id);
 export function supportTargetValid(actor,target,action,state=null){
  if(!actor||!target)return false;
  if(target.kind==='puppet'&&!action.effect?.startsWith('puppet-')&&!action.effect?.startsWith('toxin-'))return false;

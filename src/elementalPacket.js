@@ -7,7 +7,7 @@ import {defenseVulnerability} from './expansionCombat.js';
 import {painSuppressionDamage} from './medicalSupport.js';
 // Shared direct elemental packet: intercept pools precede personal mitigation.
 // Caller owns the draft and supplies the already-scaled/rolled budget.
-export function resolveElementalPacket(s,target,action,budget,logs=[],{mitigation=0,damageTaken=1,applyHP=true}={}){
+export function resolveElementalPacket(s,target,action,budget,logs=[],{mitigation=0,damageTaken=1,applyHP=true,critical=false}={}){
  if(!Number.isFinite(budget)||budget<0||!Number.isFinite(mitigation)||mitigation<0||mitigation>1||!Number.isFinite(damageTaken)||damageTaken<0)throw new TypeError('Invalid elemental packet');
  let spill=absorbBandWall(s.bandWalls,target,action,budget,wallClock(s),logs,{precise:true});
  spill=absorbSummonBarrier(target,spill,logs,s,action);
@@ -23,7 +23,7 @@ export function resolveElementalPacket(s,target,action,budget,logs=[],{mitigatio
  const scaled=spill*(1-mitigation)*(1-defended)*(1+defenseVulnerability(target,action))*guard*damageTaken*dampeningFactor(s,target,action)*wetMultiplier(target,action);
  const predicted=painSuppressionDamage(target,scaled,{precise:true});
  const incoming=Math.round(Math.max(spill*.2,predicted));
- const escape=substituteHit(target,action,incoming);Object.assign(target,escape.target);if(escape.escaped)return {damage:0,substituted:true};
+ const escape=substituteHit(target,action,incoming,{critical});Object.assign(target,escape.target);if(escape.escaped)return {damage:0,substituted:true};
  painSuppressionDamage(target,scaled,{consume:true,precise:true});
  target.guarding=false;target.guardSource=null;
  const damage=Math.min(target.hp,Math.max(0,incoming));

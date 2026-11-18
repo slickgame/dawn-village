@@ -101,7 +101,7 @@ export function previewPhysicalSummonControl(state, actorId, actionId, targetId)
       disguiseAccuracyPenalty: disguisePenalty(actor, target, p.action) });
     const retainsStrongerBind = rule.effect === 'bind' && active(target.conditions?.bind) &&
       Number.isFinite(target.conditions.bind.strength) && target.conditions.bind.strength > breakdown.bindStrength;
-    const deliveryChance = p.deliveryBlocked ? 0 : target.cloneDecoy ? 50 : 100;
+    const deliveryChance = p.deliveryBlocked ? 0 : 100 - cloneDiversionChance(target, actor);
     const overallApplicationChance = breakdown.applicationChance * deliveryChance / 100;
     let outcome = p.supportLabel;
     if (rule.effect === 'pull') {
@@ -136,3 +136,4 @@ export function resolvePhysicalSummonControl(state, actorId, actionId, targetId)
 }
 
 
+import {cloneDiversionChance} from './academyDefenses.js';

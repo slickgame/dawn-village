@@ -37,7 +37,7 @@ export function snarePlan(s,a,t,m=RENGA_ACTIONS[0]){
 export function executeSnare(s,a,t,m,logs,onEntry){
  const plan=snarePlan(s,a,t,m);if(!plan)return s;
  t=plan.target;for(const id of plan.route.consumeProtectFromIds){const ally=s.combatants.find(x=>x.id===id);ally.conditions={...ally.conditions};delete ally.conditions.protect;}
- const shed=spendShed(t,m,logs),diversion=plan.blocked?{target:t,diverted:false}:divertToClone(t,m);Object.assign(t,diversion.target);
+ const shed=spendShed(t,m,logs),diversion=plan.blocked?{target:t,diverted:false}:divertToClone(t,m,Math.random,a);Object.assign(t,diversion.target);
  if(!plan.blocked)consumeDisguise(t,a,m);
  const success=!plan.blocked&&!diversion.diverted&&Math.random()*100<plan.chance;
  if(!success){logs.push(`${m.label} fails to capture ${t.name}.`);if(shed)shedRetreat(s,t,true,logs);return s;}

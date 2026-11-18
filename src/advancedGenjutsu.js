@@ -1,5 +1,5 @@
 import {sensoryVisibleTo} from './sensory.js';
-import {hasCondition,applyCondition,removeCondition,releasableIllusions} from './combatConditions.js';
+import {hasCondition,applyCondition,removeCondition,releasableIllusions,releaseChance} from './combatConditions.js';
 export const isAdvancedGenjutsu=action=>action?.effect==='genjutsu-contest';
 export const visibleTo=sensoryVisibleTo;
 export const genjutsuTargetEligible=(actor,target)=>!!(target&&target.kind!=='puppet'&&target.hp>0&&target.side!==actor?.side&&visibleTo(actor,target));
@@ -17,10 +17,36 @@ export function applyIllusionPackage(target,actor,action,margin=0){
  if(action.bindingTier&&margin>=25&&bindReady)result={...result,illusionBindReadyAt:Number(target.conditionTurn||0)+2};
  return result;
 }
-export function releaseIllusionGroup(target){
- const first=releasableIllusions(target)[0];if(!first)return {target,ids:[]};
+function releaseGroupIds(target){
+ const first=releasableIllusions(target)[0];if(!first)return [];
  const group=target.conditions[first].illusionGroup;
- const ids=group?releasableIllusions(target).filter(id=>target.conditions[id].illusionGroup===group):[first];
+ return group?releasableIllusions(target).filter(id=>target.conditions[id].illusionGroup===group):[first];
+}
+export function releaseIllusionGroup(target){
+ const ids=releaseGroupIds(target);
  return {target:ids.reduce((a,id)=>removeCondition(a,id,true),target),ids};
+}
+export function releaseChances(actor,target){
+ const full=releaseGroupIds(target).length?releaseChance(actor,target):0;
+ return {full,partial:full?Math.min(15,95-full):0};
+}
+export function attemptGenjutsuRelease(actor,target,roll=Math.random){
+ const ids=releaseGroupIds(target);
+ if(!ids.length)return {target,ids,result:'none'};
+ const {full,partial}=releaseChances(actor,target);
+ const sample=roll()*100;
+ if(sample<full)return {...releaseIllusionGroup(target),result:'full'};
+ if(sample>=full+partial)return {target,ids,result:'failed'};
+ const conditions={...target.conditions};
+ for(const id of ids){
+  const prior=conditions[id];
+  conditions[id]={
+   ...prior,remaining:Math.max(1,prior.remaining-1),
+   strength:Math.max(0,Number(prior.strength??60)-15),
+   ...(Number.isFinite(prior.power)?{power:prior.power*.5}:{}),
+   ...(Number.isFinite(prior.movementRecovery)?{movementRecovery:prior.movementRecovery*.5}:{})
+  };
+ }
+ return {target:{...target,conditions},ids,result:'partial'};
 }
 

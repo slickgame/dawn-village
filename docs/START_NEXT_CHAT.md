@@ -1,3 +1,13 @@
+# Dawn Village — continue after v175
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.
+
+Read docs/foundations-and-flicker-v175.md and docs/canonical-creator-audit-v175.md. v175 maps the six free foundation rows and ships all three Body Flicker techniques through the creator and combat. The current live workbook snapshot is docs/source-creator-v175.json. Regenerate the checklist and audit with node scripts/audit-creator-content-v175.mjs.
+
+Next grouped pass: reconcile 29 open Taijutsu and Bukijutsu source rows (16 and 13). Compare real behavior, eligibility and prerequisite chains before adding a move. The current audit has 130 exact IDs and legal builds across 193 creator-eligible rows, with 23 alias candidates and 40 without a direct match. No direct match is a triage status pending behavior comparison. Then reconcile the rest of the catalogue, close retained environmental and campaign integrations, and verify the five-step creator on desktop and mobile. Present visuals for approval before redesign.
+
+## Historical v174 handoff
+
 # Dawn Village — continue after v174
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.

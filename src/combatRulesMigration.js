@@ -69,15 +69,19 @@ function refreshDisruptionCommands(battle){
 // Already-paid casts retain their committed definition, including legacy targeting.
 export function upgradeCombatRules(battle){
  const next=refreshDisruptionCommands(battle);if(!next)return next;
- const revised=new Map(['False Sound','Distracting Image','Minor Veil'].map(label=>{const a=TECHNIQUE_LIBRARY[label];return [a.id,a];}));
+ const revised=new Map(['False Sound','Distracting Image','Minor Veil','Transformation','Clone Technique','Substitution','Straight Punch','Kunai Throw','Genjutsu Release']
+  .map(label=>{const a=TECHNIQUE_LIBRARY[label];return [a.id,a];}));
  let changed=false;
  const combatants=next.combatants.map(actor=>{
   let actorChanged=false;
   const actions=actor.actions.map(action=>{
    const current=revised.get(action.id);
-   if(!current||action.description===current.description&&JSON.stringify(action.tags)===JSON.stringify(current.tags))return action;
+   if(!current)return action;
+   const foundation=current.sourceName&&current.rank==='E'?{sourceId:current.sourceId,sourceName:current.sourceName,rank:current.rank}:{};
+   if(action.description===current.description&&JSON.stringify(action.tags)===JSON.stringify(current.tags)&&
+      Object.entries(foundation).every(([key,value])=>action[key]===value))return action;
    actorChanged=true;
-   return {...action,tags:[...current.tags],description:current.description};
+   return {...action,...foundation,tags:[...current.tags],description:current.description};
   });
   if(!actorChanged)return actor;
   changed=true;

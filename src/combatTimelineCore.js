@@ -1,4 +1,5 @@
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
+import {bodyFlickerDestinations,bodyFlickerPlan,commitFlickerAim,expireFlickerEvasion,isBodyFlicker} from './bodyFlicker.js';
 import {supportPlan as summonSupportPlan} from './summonSupport.js';
 import {snarePlan} from './renga.js';
 import {frogPlan} from './frogTransport.js';
@@ -36,7 +37,7 @@ import {medicalExtractionPlan} from './medicalSupport.js';
 import {isShurikenFan,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
-import {expireAcademyPreparations} from './academyDefenses.js';
+import {clonePriority,expireAcademyPreparations} from './academyDefenses.js';
 import {breakQuietPreparations,expireContactCoverAtOwnTurn,expireFootingAtOwnTurn,expireOwnTurnStartConditions,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
 import {initializeGauge,advanceGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
@@ -105,7 +106,7 @@ function normalizeTimeline(inputState) {
       };
     }
     const actor = state.combatants.find(candidate => candidate.id === state.order[state.turnIndex]);
-    if (actor?.hp > 0) return replaceActor(state,expireOwnTurnStartConditions(expireContactCoverAtOwnTurn(expireFootingAtOwnTurn(expireAcademyPreparations(actor)))));
+    if (actor?.hp > 0) return replaceActor(state,expireFlickerEvasion(expireOwnTurnStartConditions(expireContactCoverAtOwnTurn(expireFootingAtOwnTurn(expireAcademyPreparations(actor))))));
     state = { ...state, turnIndex: state.turnIndex + 1 };
   }
   return state;
@@ -289,6 +290,13 @@ function resolveAllySingle(state, actor, action, targetId, executionClock = terr
 }
 
 function resolveEnemySingle(state, actor, action, targetId) {
+  if (isBodyFlicker(action)) {
+    const tempActor = {...actor, actions: [action]};
+    const tempState = replaceActor({...state, terrainObservationClock: terrainFollowupClock(state)},tempActor);
+    const {terrainObservationClock: _clock, ...result} = base.resolveSingleAction(tempState, actor.id, action.id, targetId);
+    const combatants = mergeTempCombatants(state,result,{actionsActorId:actor.id});
+    return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
+  }
   // v83: retain real sides and all possible interceptors for physical controls.
   // The outer timeline remains the only owner of turn completion.
   if (base.isPhysicalSummonControl(actor, action.id)) {
@@ -349,7 +357,7 @@ function castSnapshot(action, cast, targetId, reservedChakra) {
 function startCast(state, actor, action, targetId, impulse = false) {
   if(action.chainSequence&&action.sequenceWasSlowed===undefined)action={...action,sequenceWasSlowed:chainSlowed(state.combatants.find(a=>a.id===targetId))};
   if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){const beforeBand=actor.formationBand||'Front';state=base.resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);if(actor.hp<=0)return state;const plan=formationPlanForAction(state,actor,action,state.combatants.find(a=>a.id===targetId));if(beforeBand!==(actor.formationBand||'Front')&&(!plan.legal||plan.bandsMoved))return {...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception displacement prevents the Contact cast.'].slice(-18)};action={...action,quickdrawChecked:true};}
-  const prepared={...actor};action=commitStealthAction(prepared,action);state=replaceActor(state,prepared);actor=prepared;
+  const prepared={...actor};action=commitFlickerAim(prepared,commitStealthAction(prepared,action));state=replaceActor(state,prepared);actor=prepared;
   const cast = castProfileForAction(actor, action);
   const cost = effectiveRolledCost(actor, action);
   const nextCombatants = state.combatants.map(candidate => candidate.id === actor.id ? {
@@ -643,6 +651,27 @@ function chooseEnemyIntent(state, actor) {
   if (!allies.length) return null;
   const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
   const available = getAvailableActions(actor,state).filter(action => !action.disabled);
+  const mobility = (actor.actions || []).filter(action => isBodyFlicker(action) && available.some(ready => ready.id === action.id));
+  const rescue = mobility.find(action => action.id === 'body-flicker-rescue-dash');
+  if (rescue) {
+    const endangered = state.combatants.filter(target => target.side === actor.side &&
+      target.id !== actor.id && target.hp / Math.max(1,target.maxHp) <= .35);
+    endangered.sort((a,b) => a.hp / a.maxHp - b.hp / b.maxHp);
+    for (const target of endangered) {
+      const band = bodyFlickerDestinations(state,actor,rescue,target.id)
+        .find(to => to !== 'Front' && !knownMineOnPath(state,actor,to) && !knownMineOnPath(state,target,to));
+      if (!band) continue;
+      const action = {...rescue,committedFlickerBand:band};
+      const plan = bodyFlickerPlan(state,actor,action,target.id);
+      if (actor.chakra >= effectiveRolledCost(actor,{...action,cost:action.cost+plan.extraCost})) return {action,targetId:target.id};
+    }
+  }
+  if (actor.hp / actor.maxHp < .45) {
+    for (const move of mobility.filter(action => action.targetType === 'self')) {
+      const band = bodyFlickerDestinations(state,actor,move).slice().reverse().find(to => to !== 'Front' && !knownMineOnPath(state,actor,to));
+      if (band) return {action:{...move,committedFlickerBand:band},targetId:null};
+    }
+  }
   const targeted = available.filter(action => action.targetType === 'enemy');
   const guard = available.find(action => action.id === 'guard');
   const elemental = targeted.filter(action => action.element);
@@ -884,6 +913,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(selected?.cinderUtility&&(cinderReason(state,actor,selected,selected.targetType==='enemy'?state.combatants.find(t=>t.id===targetId):null)||selected.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===targetId))))return inputState;
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
+  if(isBodyFlicker(selected)&&!bodyFlickerPlan(state,actor,selected,targetId))return inputState;
   if(selected.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if((selected.colonySupport||selected.commandSupport)&&!selected.bandTargets&&!summonSupportPlan(actor,state.combatants.find(a=>a.id===targetId),selected,state))return inputState;
   if(selected.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(a=>a.id===targetId),selected))return inputState;
@@ -924,9 +954,10 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='toxin-coat')actualAction={...actualAction,committedCarrier:chosenToxinCarrier(state.combatants.find(a=>a.id===targetId)||rolledActor)};
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<toxinMaterialCost(actualAction))return inputState;
   if(['cure','buff','heal','wake','release','rinse','clearing-gust','quiet-footfall','call-opening','formation-shift-ally','cleanse-one','medical-stabilize','medical-extraction','medical-triage','medical-tempo','medical-stimulant','medical-purify','medical-regenerate','medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection','fan-screen'].includes(actualAction.effect)&&!supportTargetValid(rolledActor,actualAction.targetType==='self'?rolledActor:state.combatants.find(a=>a.id===targetId),actualAction,state))return inputState;
-  if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['summon-purify','sanctuary-cocoon','medical-stabilize','medical-extraction','chakra-tether'].includes(actualAction.effect))))return inputState;
+  if(actualAction.targetType==='ally'&&!state.combatants.some(a=>a.id===targetId&&a.side===actor.side&&(a.hp>0||['summon-purify','sanctuary-cocoon','medical-stabilize','medical-extraction','chakra-tether','body-flicker-rescue-dash'].includes(actualAction.effect))))return inputState;
   if(actualAction.effect==='cure'&&!state.combatants.some(a=>a.id===targetId&&canCure(a,actualAction.cure)))return inputState;
   if(actualAction.effect==='transformation'){actualAction.disguiseChoice=disguiseChoice(state,rolledActor);if(!disguiseContext(state,rolledActor,actualAction.disguiseChoice))return inputState;}
+  if(actualAction.effect==='clone')actualAction={...actualAction,committedClonePriority:clonePriority(rolledActor.clonePriority)};
 
   if(isAdvancedGenjutsu(actualAction)&&!genjutsuTargetEligible(rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='opening-call'&&!relayTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId))||actualAction.effect==='route-callout'&&!supportTargetValid(rolledActor,state.combatants.find(a=>a.id===targetId),actualAction,state))return inputState;
@@ -949,7 +980,10 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='sealing-lockdown'){actualAction={...actualAction,committedLockdownBand:lockdownBand(rolledActor)};if(!lockdownTargets(state,rolledActor,actualAction).length)return inputState;}
   if(actualAction.effect==='sealing-dampening')actualAction={...actualAction,committedDampening:dampeningChoice(rolledActor)};
   if(actualAction.effect==='seal-break'){const choice=selectedSealBreak(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction,state);if(!choice)return inputState;actualAction={...actualAction,committedSealBreakKey:choice.key};}
-  if(rolledActor.chakra<effectiveRolledCost(rolledActor,actualAction))return inputState;
+  const flickerPlan=isBodyFlicker(actualAction)?bodyFlickerPlan(state,rolledActor,actualAction,targetId):null;
+  if(isBodyFlicker(actualAction)&&!flickerPlan)return inputState;
+  const payingAction=flickerPlan?{...actualAction,cost:Number(actualAction.cost||0)+flickerPlan.extraCost}:actualAction;
+  if(rolledActor.chakra<effectiveRolledCost(rolledActor,payingAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);

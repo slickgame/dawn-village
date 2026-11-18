@@ -30,11 +30,13 @@ import {summonArt} from './summonArt.js';
 import {isShurikenFan,fanChoices,chooseFanTargets,validFanTargets} from './shurikenFan.js';
 import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseOptions,chooseTransformation,disguiseSummary} from './transformation.js';
-import {substitutionChoice,substitutionLabel,chooseSubstitution,academyDefenseSummary} from './academyDefenses.js';
+import {substitutionChoice,substitutionLabel,chooseSubstitution,academyDefenseSummary,clonePriority,clonePriorityTargets,chooseClonePriority,clonePlan,clonePlanLabel} from './academyDefenses.js';
 import './academy-defenses.css';
 import {upgradeCombatRules} from './combatRulesMigration.js';
 import {conditionRows,canCure,CONDITIONS,supportTargetValid,hasCondition} from './combatConditions.js';
 import CombatDetailsModal from './CombatDetailsModal.jsx';
+import BodyFlickerControls from './BodyFlickerControls.jsx';
+import { bodyFlickerDestinations, isBodyFlicker } from './bodyFlicker.js';
 import TerrainFollowupQueue from './TerrainFollowupQueue.jsx';
 import QueuedFusion, { SteamZoneChips } from './QueuedFusion.jsx';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
@@ -180,7 +182,7 @@ function FighterCard({ battle, actor, current, selected, focusable, validTarget,
           {actor.kind!=='puppet'&&<Meter label="Chakra" value={actor.chakra} max={actor.maxChakra} kind="chakra"/>}
           <div className="m3-status-row">
             {actor.aiType && catIntent(actor) && <span className="dv21-intent">{catIntent(actor)}</span>}
-            {Object.values(actor.moduleCoatings||{}).map(c=><span key={c.carrier}>{c.carrier} coating · {c.remaining} owner turns</span>)}{actor.puppetShelter&&<span title="Next direct single-target attack: half post-defense damage redirects to the puppet until next owner turn">Shelter Frame · 50%</span>}{actor.braceTurns>0&&<span>Puppet Brace · physical −20%</span>}{actor.toxinCoating&&<span title="Spent on the next compatible attack attempt, even a miss">{actor.toxinCoating.carrier} coating · {actor.toxinCoating.remaining} turns</span>}{actor.disguise&&<span title={`Observer: ${actor.disguise.observerName}`}>Disguise: {actor.disguise.modelName}</span>}{actor.cloneDecoy&&<span title="One nonphysical clone; direct attacks divert 50/50">Clone</span>}{actor.substitutionPrepared&&<span title={academyDefenseSummary(actor)}>Substitution</span>}{actor.footingProtection&&<span title="Blocks one physical Off-Balance application before your next turn; damage and illusions still apply">Footing · 1</span>}{hidden(actor)&&<span>Hidden{actor.ambushOpening?' · Ambush ready':''}</span>}{actor.suppressionMaintenance&&<span>Suppressing · upkeep2</span>}{actor.concealmentVeil?.until>Number(actor.conditionTurn||0)&&<span>Veil · +20 Concealment</span>}{actor.predictedCounter?.uses>0&&actor.predictedCounter.until>Number(actor.conditionTurn||0)&&<span>Predicted Counter · Evasion +15</span>}{actor.tacticalAdvance?.uses>0&&actor.tacticalAdvance.until>Number(actor.conditionTurn||0)&&<span>Tactical Advance · Evasion +10</span>}{actor.hunterLocks?.ally?.uses>0&&actor.hunterLocks.ally.until>Number(actor.conditionTurn||0)&&actor.sensoryIntel?.ally?.revealedUntil>Number(actor.conditionTurn||0)&&<span>Hunter’s Lock · {actor.hunterLocks.ally.uses} attacks</span>}{actor.battlefieldSenseBonus>0&&<span>Battlefield Sense · Accuracy/Evasion +10</span>}{actor.coordinatedOpening?.uses>0&&actor.coordinatedOpening.until>Number(actor.conditionTurn||0)&&<span>Coordinated Opening · Accuracy/Crit +15</span>}{actor.sanctuaryWard?.integrity>0&&actor.conditionTurn<actor.sanctuaryWard.until&&<span>Sanctuary · {actor.sanctuaryWard.band} · {actor.sanctuaryWard.integrity} shared</span>}{actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.durationText}`} aria-label={`${s.label}: ${s.durationText}`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.id==='trauma-guard'?'next hit':s.remaining}</span>)}
+            {Object.values(actor.moduleCoatings||{}).map(c=><span key={c.carrier}>{c.carrier} coating · {c.remaining} owner turns</span>)}{actor.puppetShelter&&<span title="Next direct single-target attack: half post-defense damage redirects to the puppet until next owner turn">Shelter Frame · 50%</span>}{actor.braceTurns>0&&<span>Puppet Brace · physical −20%</span>}{actor.toxinCoating&&<span title="Spent on the next compatible attack attempt, even a miss">{actor.toxinCoating.carrier} coating · {actor.toxinCoating.remaining} turns</span>}{actor.disguise&&<span title={`Observer: ${actor.disguise.observerName}`}>Disguise: {actor.disguise.modelName}</span>}{actor.cloneDecoy&&<span title={academyDefenseSummary(actor)}>Clone decoy</span>}{actor.substitutionPrepared&&<span title={academyDefenseSummary(actor)}>Substitution</span>}{actor.footingProtection&&<span title="Blocks one physical Off-Balance application before your next turn; damage and illusions still apply">Footing · 1</span>}{hidden(actor)&&<span>Hidden{actor.ambushOpening?' · Ambush ready':''}</span>}{actor.suppressionMaintenance&&<span>Suppressing · upkeep2</span>}{actor.concealmentVeil?.until>Number(actor.conditionTurn||0)&&<span>Veil · +20 Concealment</span>}{actor.predictedCounter?.uses>0&&actor.predictedCounter.until>Number(actor.conditionTurn||0)&&<span>Predicted Counter · Evasion +15</span>}{actor.tacticalAdvance?.uses>0&&actor.tacticalAdvance.until>Number(actor.conditionTurn||0)&&<span>Tactical Advance · Evasion +10</span>}{actor.hunterLocks?.ally?.uses>0&&actor.hunterLocks.ally.until>Number(actor.conditionTurn||0)&&actor.sensoryIntel?.ally?.revealedUntil>Number(actor.conditionTurn||0)&&<span>Hunter’s Lock · {actor.hunterLocks.ally.uses} attacks</span>}{actor.battlefieldSenseBonus>0&&<span>Battlefield Sense · Accuracy/Evasion +10</span>}{actor.coordinatedOpening?.uses>0&&actor.coordinatedOpening.until>Number(actor.conditionTurn||0)&&<span>Coordinated Opening · Accuracy/Crit +15</span>}{actor.sanctuaryWard?.integrity>0&&actor.conditionTurn<actor.sanctuaryWard.until&&<span>Sanctuary · {actor.sanctuaryWard.band} · {actor.sanctuaryWard.integrity} shared</span>}{actor.guarding && <span>Guarding</span>}{conditionRows(actor).slice(0,2).map(s=><span key={s.id} title={`${s.label}: ${s.durationText}`} aria-label={`${s.label}: ${s.durationText}`}>{({'damage-down':'Damage ↓','defense-down':'Defense ↓','accuracy-down':'Accuracy ↓'})[s.id]||s.label} · {s.id==='trauma-guard'?'next hit':s.remaining}</span>)}
             {colonyMarkers(battle,actor).map(m=><span key={m.id} title="Attached support marker only; no unit or turn">{m.label}</span>)}{conditionRows(actor).length>2&&<span title={conditionRows(actor).map(s=>`${s.label}: ${s.id==='trauma-guard'?'next hit':s.remaining}`).join(', ')}>+{conditionRows(actor).length-2} effects</span>}
             {actor.herbalIrritant && <span>Irritated: next attack −20 accuracy</span>}
             {actor.herbIntent && <span>{actor.herbIntent.type==='dressing'?'Next: Field Dressing':'Next: Irritant on '+actor.herbIntent.targetName}</span>}
@@ -235,6 +237,11 @@ function supplyDisplay(actor) {
 
 function targetMatches(actor, target, targetType, commandId = null, state = null) {
   if (!actor || !target || !targetType) return false;
+  if (state && isBodyFlicker(commandId)) {
+    const action = actor.actions?.find(move => move.id === commandId);
+    return !!action && (targetType === 'self' ? target.id === actor.id
+      : bodyFlickerDestinations(state, actor, action, target.id).length > 0);
+  }
   if (state && summonTargetReason(state, actor, commandId, target)) return false;
   const koStabilize = ['kanna-network','kanna-cocoon','stabilizing-salve','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(commandId) && targetType === 'ally' && target.side === actor.side;
   if (target.hp <= 0 && !koStabilize) return false;
@@ -276,12 +283,12 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
       <section className="m31-preview-panel empty">
         <p className="m3-eyebrow">Action Preview</p>
         <h3>{action.label}</h3>
-        <p>{action.disabledReason || action.description}</p>
+        <p>{action.disabledReason || (isBodyFlicker(action) && preview?.supportLabel) || action.description}</p>
         <CastRead cast={castProjection}/>
         {action.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
         {action.weaponSkill && <p className="m32-element-note">Weapon handling: {action.weaponSkill}{equipped?.length ? ` · ${equipped.join(' / ')}` : ''}</p>}
         {action.supplyCost && <p className="m32-element-note">Consumes on commit: {action.supplyCost}</p>}
-        {!action.disabled && <small>Click this action again, or click the acting ninja, to commit.</small>}
+        {!action.disabled && <small>{isBodyFlicker(action) ? 'Confirm the route in Fight to move.' : 'Click this action again, or click the acting ninja, to commit.'}</small>}
       </section>
     );
   }
@@ -459,7 +466,7 @@ export default function CombatSandbox({
   }, [actions]);
 
   const preview = battle && current && selectedAction && !selectedAction.disabled
-    ? getActionPreview(battle, current.id, selectedAction.id, previewTargetId)
+    ? getActionPreview(battle, current.id, selectedAction.id, isBodyFlicker(selectedAction) && selectedAction.targetType === 'self' ? null : previewTargetId)
     : null;
   const selectedCastProjection = battle && current && selectedAction && !selectedAction.disabled
     ? getCastProjection(battle, current.id, selectedAction.id)
@@ -486,6 +493,20 @@ export default function CombatSandbox({
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
   const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId, battle);
+  const flickerRouteReady = (command, targetId) => !isBodyFlicker(command) ||
+    !!getActionPreview(battle, current.id, command.id, command.targetType === 'self' ? null : targetId)?.bodyFlicker;
+
+  const setFlickerDestination = band => {
+    setBattle(state => ({ ...state, combatants: state.combatants.map(actor =>
+      actor.id === current.id ? { ...actor, bodyFlickerBandChoice: band || undefined } : actor
+    ) }));
+  };
+
+  const setFlickerTarget = targetId => {
+    setPreviewTargetId(targetId || null);
+    const destinations = targetId ? bodyFlickerDestinations(battle, current, selectedAction, targetId) : [];
+    if (current.bodyFlickerBandChoice && !destinations.includes(current.bodyFlickerBandChoice)) setFlickerDestination(null);
+  };
 
   const keepTargetIfValid = (targetType, commandId = null) => {
     if (!previewTargetId) return;
@@ -547,7 +568,9 @@ export default function CombatSandbox({
     const actor = current;
     const command = actions.find(action => action.id === actionId) || (actionId.startsWith('firestorm-')?{id:actionId,label:'Firestorm Vortex',category:'Ninjutsu'}:selectedAction);
     if (!command) return;
+    if (!flickerRouteReady(command, targetId)) return;
     const nextState = playerAct(beforeState, actionId, targetId);
+    if (nextState === beforeState && isBodyFlicker(command)) return;
     recordResolution('fight', beforeState, nextState, actor, command, targetId);
     revealPhoneBattle();
     animation.play(beforeState, nextState);
@@ -655,6 +678,7 @@ export default function CombatSandbox({
 
   const commitActiveCommand = targetId => {
     if (!activeCommand || activeCommand.disabled) return false;
+    if (!flickerRouteReady(activeCommand, targetId)) return false;
     if(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))return false;
     if(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))return false;
     if (!targetIsValid(targetId, activeCommand.targetType, activeCommand.id)) return false;
@@ -668,6 +692,10 @@ export default function CombatSandbox({
     const target = targetById(targetId);
     if (!target || !current || current.side !== 'ally' || battle?.winner) return;
 
+    if (menu === 'Fight' && isBodyFlicker(activeCommand)) {
+      if (activeCommand.targetType === 'ally' && targetIsValid(targetId, 'ally', activeCommand.id)) setFlickerTarget(targetId);
+      return;
+    }
     if(isBandAttack(activeCommand)){if(bandTargetEligible(current,activeCommand,target)&&validBandTargets(battle,current,activeCommand,[targetId])){setBattle(s=>chooseBandTargets(s,current.id,activeCommand,[targetId]));setPreviewTargetId(targetId);}return;}
     if(isShurikenFan(activeCommand)){const ids=fanChoices(battle,current);setBattle(s=>chooseFanTargets(s,current.id,[targetId,...ids.filter(id=>id!==targetId).slice(1)]));setPreviewTargetId(targetId);return;}
     const canCommit = activeCommand && !activeCommand.disabled && targetIsValid(targetId, activeCommand.targetType, activeCommand.id);
@@ -682,7 +710,7 @@ export default function CombatSandbox({
   const chooseAction = action => {
     if (action.disabled) return;
     const sameAction = menu === 'Fight' && selectedActionId === action.id;
-    if (sameAction) {
+    if (sameAction && !isBodyFlicker(action)) {
       if (action.targetType === 'self') {
         act(action.id);
         return;
@@ -797,7 +825,10 @@ export default function CombatSandbox({
   const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
 
   let targetingInstruction = 'Select a fighter first, or choose an action first.';
-  if (activeCommand?.id === 'stabilizing-salve') targetingInstruction = 'Select a conscious ally to cleanse, or a knocked-out ally to stabilize.';
+  if (isBodyFlicker(activeCommand)) targetingInstruction = activeCommand.targetType === 'ally'
+    ? 'Choose an ally and an extraction destination, then confirm.'
+    : 'Choose a reposition destination, then confirm.';
+  else if (activeCommand?.id === 'stabilizing-salve') targetingInstruction = 'Select a conscious ally to cleanse, or a knocked-out ally to stabilize.';
   else if (activeCommand?.targetType === 'self') targetingInstruction = 'Self action selected · click the acting ninja or selected action again to commit.';
   else if (focusedTarget && commandTargetValid) targetingInstruction = `Target held: ${focusedTarget.name} · compare compatible actions or click again to commit.`;
   else if (activeCommand?.targetType === 'ally') targetingInstruction = 'Select a valid ally once to preview · click target or action again to commit.';
@@ -890,13 +921,18 @@ export default function CombatSandbox({
             </div><section className="dv10-command-inspector" aria-label="Selected command details">
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div>{current.kind==='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}</div>
               {activeCommand&&<div className="dv10-facts">
-                <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:activeCommand.cost||0}</strong></div>
+                <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:isBodyFlicker(activeCommand)?preview?.action.cost??activeCommand.cost??0:activeCommand.cost||0}</strong></div>
                 {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{preview.followUpTargetId&&<div><small>Strike damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div>}{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
                 {current.kind==='summon'&&<div><small>Range</small><strong>{summonRange(activeCommand)}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.oncePerEncounter&&<div><small>Limit</small><strong>Once per encounter</strong></div>}{activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {menu === 'Fight' && isBodyFlicker(selectedAction) && (
+                <BodyFlickerControls battle={battle} actor={current} action={selectedAction} targetId={previewTargetId} preview={preview}
+                  disabled={animation.busy || !!current.casting || selectedAction.disabled} onTarget={setFlickerTarget}
+                  onDestination={setFlickerDestination}/>
+              )}
               {menu==='Fight'&&selectedAction?.senbonDisruption&&<fieldset disabled={animation.busy||!!current.casting}><legend>Choose {selectedAction.senbonDisruption==='eight'?'two different disruptions':'disruption'} before attacking</legend>{senbonOptions(selectedAction).map(k=>{const xs=senbonChoices(current,selectedAction),checked=xs.includes(k),multiple=selectedAction.senbonDisruption==='eight';return <label key={k}><input type={multiple?'checkbox':'radio'} name="senbon-disruption" checked={checked} disabled={multiple&&!checked&&xs.length>=2} onChange={()=>{const actionId=selectedAction.id,next=multiple?(checked?xs.filter(x=>x!==k):[...xs,k]):[k];setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,senbonSelections:{...a.senbonSelections,[actionId]:next}}:a)}));}}/>{k==='leg'?'Leg: Slow −20%':k==='arm'?'Arm: Damage Down −10%':SENBON_EFFECTS[k].label}</label>;})}<small>Two target turns. Application checks occur after a landed hit.</small></fieldset>}
               {menu==='Fight'&&selectedAction?.effect==='chakra-thread'&&<label>Chakra Thread interaction <select disabled={animation.busy||!!current.casting} value={JSON.stringify(threadPlan(battle,current)?{objectId:threadPlan(battle,current).objectId,interactionId:threadPlan(battle,current).interactionId}:null)} onChange={e=>{const threadChoice=JSON.parse(e.target.value);setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,threadChoice}:a)}));}}>{threadOptions(battle,current).map(o=><option key={`${o.objectId}:${o.interactionId}`} value={JSON.stringify({objectId:o.objectId,interactionId:o.interactionId})}>{o.label}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.effect==='puppet-step'&&<label>Puppet destination <select disabled={animation.busy||!!current.casting} value={current.puppetBandChoice||((activePuppet(battle,current)?.formationBand||'Front')==='Front'?'Mid':'Front')} onChange={e=>{const band=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,puppetBandChoice:band}:a)}));}}><option value=''>Choose band</option>{['Front','Mid','Back'].map(b=><option key={b} disabled={!puppetStepPlan(battle,current,{committedPuppetBand:b})}>{b}</option>)}</select></label>}
@@ -938,6 +974,25 @@ export default function CombatSandbox({
                 {fanChoices(battle,current).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance. ${p.defenseLabel||''}`:'Select a living enemy.'}</p>;})}
                 <p>Three shuriken total · zero chakra · one action. Bypasses Clone/disguise. Guard/Substitution checked per target. Only selected enemies are hit.</p>
               </fieldset>}
+              {menu==='Fight'&&selectedAction?.id==='clone-technique'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
+                <legend>Clone decoy priority</legend>
+                <label>Protect<select aria-label="Clone priority" value={clonePriority(current.clonePriority).mode} onChange={e=>{
+                  const mode=e.target.value;
+                  const eligible=clonePriorityTargets(battle,current);
+                  const previous=current.clonePriority?.targetId;
+                  const targetId=eligible.some(ally=>ally.id===previous)?previous:eligible[0]?.id;
+                  setBattle(s=>chooseClonePriority(s,current.id,{mode,targetId}));
+                }}>
+                  <option value="self">Self</option>
+                  <option value="ally" disabled={!clonePriorityTargets(battle,current).length}>One ally</option>
+                  <option value="spread" disabled={!clonePriorityTargets(battle,current).length}>Self and one ally</option>
+                </select></label>
+                {clonePriority(current.clonePriority).mode!=='self'&&<label>Ally<select aria-label="Clone ally" value={clonePriority(current.clonePriority).targetId||''} onChange={e=>setBattle(s=>chooseClonePriority(s,current.id,{...current.clonePriority,targetId:e.target.value}))}>
+                  {!clonePriorityTargets(battle,current).some(ally=>ally.id===current.clonePriority?.targetId)&&<option value={current.clonePriority?.targetId||''} disabled>Choose a conscious ally</option>}
+                  {clonePriorityTargets(battle,current).map(ally=><option key={ally.id} value={ally.id}>{ally.name}</option>)}
+                </select></label>}
+                <p>{clonePlanLabel(clonePlan(battle,current))}. Area attacks disperse decoys.</p>
+              </fieldset>}
               {menu==='Fight'&&selectedAction?.id==='transformation'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
                 <legend>Transformation disguise</legend>
                 <label>Appearance<select aria-label="Disguise appearance" value={disguiseChoice(battle,current).modelId||''} onChange={e=>setBattle(s=>chooseTransformation(s,current.id,{modelId:e.target.value}))}>{disguiseOptions(battle,current).models.map(a=><option key={a.id} value={a.id}>{a.name} ({a.side===current.side?'ally diversion':'enemy disguise'})</option>)}</select></label>
@@ -947,7 +1002,7 @@ export default function CombatSandbox({
               {menu==='Fight'&&selectedAction?.id==='substitution'&&<fieldset className="dv50-substitution" disabled={animation.busy||!!current.casting}>
                 <legend>Substitution trigger</legend>
                 <label>Activate on<select aria-label="Substitution activation" value={substitutionChoice(current.substitutionChoice).mode} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,mode:e.target.value}))}>
-                  <option value="next">Next damaging hit</option><option value="fatal">Fatal hit</option><option value="heavy">Damage threshold</option>
+                  <option value="next">Next damaging hit</option><option value="fatal">Fatal hit</option><option value="heavy">Damage threshold</option><option value="critical-heavy">Critical or Heavy hit</option>
                 </select></label>
                 {substitutionChoice(current.substitutionChoice).mode==='heavy'&&<label>Minimum damage<select aria-label="Substitution damage threshold" value={substitutionChoice(current.substitutionChoice).percent} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,percent:Number(e.target.value)}))}>{[20,30,50].map(n=><option value={n} key={n}>{n}% max HP ({Math.ceil(current.maxHp*n/100)} HP)</option>)}</select></label>}
                 <p>{substitutionLabel(current)}. Costs {selectedAction.cost} chakra when cast; expires at the start of your next turn. Existing Burn and Poison still tick.</p>
@@ -968,7 +1023,7 @@ export default function CombatSandbox({
                {menu==='Items'?<ItemPreview preview={itemPreview} item={selectedItem}/>:menu==='Tactics'?<TacticPreview preview={tacticPreview} action={selectedTactic}/>:<ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>}
               </CombatDetailsModal>}
             </section></div>
-            <div className="dv10-command-confirm"><span>{menu==='Fight'&&isBandAttack(activeCommand)?`Targets: ${bandChoices(battle,current,activeCommand).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:menu==='Fight'&&isShurikenFan(activeCommand)?`Targets: ${fanChoices(battle,current).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
+            <div className="dv10-command-confirm"><span>{menu==='Fight'&&isBandAttack(activeCommand)?`Targets: ${bandChoices(battle,current,activeCommand).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:menu==='Fight'&&isShurikenFan(activeCommand)?`Targets: ${fanChoices(battle,current).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||!flickerRouteReady(activeCommand,previewTargetId)||(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
           </div>
         </section>}
 
