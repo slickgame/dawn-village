@@ -1,3 +1,13 @@
+# Dawn Village — continue after v173
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve full art and Git LFS tree. Keep the PR in draft without merging.
+
+Use larger batches that finish a gameplay loop across combat, training, AI, player controls and save verification. v173 finishes the two Slick Ground follow-ups, Thunder Current and Mudslide Shift, together. See docs/terrain-followups-v173.md and docs/creator-content-checklist-v173.md. Regenerate the checklist with scripts/audit-creator-content-v173.mjs. The older staged records below preserve history.
+
+The next batch groups Shrapnel Cyclone and Scalding Veil as queued fusions. Cover component overlap, ammo or wet-field geometry, successful effects, failure/cancellation, saved casts, pair discovery and paid drills, AI, preview and sequence controls. Check the current workbook snapshot before balancing. Preserve all open source rows, creator and environment work. Complete creator verification before presenting UI redesign concepts for approval.
+
+## Historical v172 handoff
+
 # Dawn Village — continue after v172
 
 Repository slickgame/dawn-village; branch feature/mission-routes-v33; PR #38 DRAFT/UNMERGED. No merge/force-push. Parent 76cd04d17a91a1e36054f5c9a0ee11b0accad9a2. Read latest remote head and preserve full tree/art/LFS.

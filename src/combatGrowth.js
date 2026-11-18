@@ -1,3 +1,4 @@
+import { applyTerrainFollowupBattleLearning, terrainFollowupLearningEvidence } from './terrainFollowupLearning.js';
 import {settleSealedInventory} from './sealedInventory.js';
 import {persistentPuppet,normalizePuppets} from './puppetry.js';
 import { serializeSummonState, syncSummonStateFromBattle } from './summoning.js';
@@ -6,7 +7,21 @@ import * as base from './combatGrowthBase.js';
 export const appendedCombatLogs = base.appendedCombatLogs;
 export const recordCombatResolution = base.recordCombatResolution;
 export const ensureCombatGrowthState = base.ensureCombatGrowthState;
-export function applyCombatGrowth(run,report,context={}){const result=base.applyCombatGrowth(run,report,context);return result.applied?{...result,run:applyFirestormBattleLearning(result.run,report)}:result;}
+export function applyCombatGrowth(run, report, context = {}) {
+  const result = base.applyCombatGrowth(run, report, context);
+  if (!result.applied) return result;
+
+  const firestormRun = applyFirestormBattleLearning(result.run, report);
+  const terrain = applyTerrainFollowupBattleLearning(firestormRun, report);
+  if (!terrain.discoveries.length) return { ...result, run: terrain.run };
+
+  const summary = { ...result.summary, discoveries: [...result.summary.discoveries, ...terrain.discoveries] };
+  return {
+    ...result,
+    summary,
+    run: { ...terrain.run, combatGrowth: { ...terrain.run.combatGrowth, lastResult: summary } }
+  };
+}
 
 export function createCombatTelemetry(run, battle) {
   return {
@@ -41,6 +56,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
   return {
     ...report,
     firestormLearning:firestormLearningEvidence(battle),
+    terrainFollowupLearning: terrainFollowupLearningEvidence(battle),
     herbalIrritantObserved: (battle.combatants||[]).some(a=>a.aiType==='herb-claimant'&&a.herbIrritantUsed===true),
     relationshipEvents: [...(battle.relationshipEvents || [])],
     endingState: {

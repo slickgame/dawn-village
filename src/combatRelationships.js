@@ -503,6 +503,18 @@ export function playerUseItem(inputState, itemId, targetId) {
   return finalizeRelationshipStep(before, before, after, actor.id);
 }
 
+export function playerTerrainFollowup(inputState, request) {
+  const before = pruneExpiredEffects(inputState);
+  const actor = timeline.getCurrentActor(before);
+  if (!actor || actor.id !== request?.actorId || actor.side !== 'ally') return inputState;
+  const prepared = prepareActorForRelationshipEffects(before, actor.id);
+  const after = timeline.playerTerrainFollowup(prepared, request);
+  if (after === prepared) return inputState;
+  return finalizeRelationshipStep(before, before, restoreActorTransientFields(after, before, actor.id), actor.id);
+}
+
+export const playerCancelTerrainFollowup = timeline.playerCancelTerrainFollowup;
+
 export function advanceEnemies(inputState) {
   const before = pruneExpiredEffects(inputState);
   const after = timeline.advanceEnemies(before);

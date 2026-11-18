@@ -8,13 +8,13 @@ const unit=(id,side,band)=>({id,name:id,side,formationBand:band,hp:1000,maxHp:10
 function fixture(recipeId='CJ-002'){
  const a=unit('a','ally','Back'),w=unit('w','ally','Front'),es=['Front','Mid','Mid','Back'].map((b,i)=>unit('e'+i,'enemy',b));
  a.actions=[creationTechnique(FOLLOWUP_RECIPES[recipeId].component)];w.actions=[creationTechnique('slick-ground')];w.elementalFields=[{id:'paid-field',kind:'slick',ownerId:w.id,ownerSide:w.side,band:'Mid',expiresAt:10}];
- const s={combatants:[a,w,...es],order:['a','w',...es.map(t=>t.id)],turnIndex:0,gauge:{clock:0,readyAt:Object.fromEntries([a,w,...es].map(t=>[t.id,100]))},comboKnowledge:{[followupKnowledgeKey(recipeId,a.id,w.id)]:{learned:true,drill:100}},pairChemistry:{[followupPairKey(a.id,w.id)]:100}};
+ const s={combatants:[a,w,...es],order:['a','w',...es.map(t=>t.id)],turnIndex:0,gauge:{clock:0,readyAt:Object.fromEntries([a,w,...es].map(t=>[t.id,t.id===a.id?0:100]))},comboKnowledge:{[followupKnowledgeKey(recipeId,a.id,w.id)]:{learned:true,drill:100}},pairChemistry:{[followupPairKey(a.id,w.id)]:100}};
  const request={recipeId,actorId:'a',fieldId:'paid-field',targetIds:recipeId==='CJ-002'?es.map(t=>t.id):['e1','e2'],direction:'Back'};
  return {s,a,w,es,request};
 }
 const get=(s,id)=>s.combatants.find(t=>t.id===id);
 const committed=f=>commitTerrainFollowup(f.s,f.request,{random:()=>0});
-test('both recipes remain staged, not automatically playable',()=>{for(const r of Object.values(FOLLOWUP_RECIPES))assert.equal(r.runtimeReady,false);});
+test('both recipes are available in the timeline',()=>{for(const r of Object.values(FOLLOWUP_RECIPES))assert.equal(r.runtimeReady,true);});
 test('four-target chain intersection preview is pure and identifies field owner',()=>{const f=fixture(),before=JSON.stringify(f.s),p=previewTerrainFollowup(f.s,f.request);assert.ok(p.ok);assert.equal(p.waterId,'w');assert.equal(p.targetIds.length,4);assert.equal(JSON.stringify(f.s),before);});
 test('knowledge and exact pair thresholds gate both recipes',()=>{for(const recipe of ['CJ-002','CJ-004']){const f=fixture(recipe);f.s.comboKnowledge={};assert.equal(committed(f).ok,false);}});
 test('own, expired, absent or hostile-owner field is rejected',()=>{for(const mode of ['own','expired','absent','hostile']){const f=fixture();if(mode==='own')f.w.elementalFields[0].ownerId='a';if(mode==='expired')f.s.gauge.clock=10;if(mode==='absent')f.w.elementalFields=[];if(mode==='hostile')f.w.side='enemy';assert.equal(committed(f).ok,false);}});

@@ -2,7 +2,8 @@ import {resolveElementalPacket} from './elementalPacket.js';
 import {fireIntensity} from './fireEnvironment.js';
 import {CINDER_UTILITIES,cinderCommands,cinderReason,placeCinderMine,inspectCinder,disarmCinder,detonationTarget,detonateMine} from './cinderMines.js';
 import {placeFireWall} from './fireWall.js';
-import {terrainReason,placeSlickGround,shiftGround} from './elementalTerrain.js';
+import {terrainReason,terrainChoice,placeSlickGround,shiftGround} from './elementalTerrain.js';
+import { recordTerrainFollowupPractice } from './terrainFollowupLearning.js';
 import {recordFirestormOverlap} from './firestormLearning.js';
 import {packMomentum,houndingRetreat,clearPackGuard} from './dogAdvanced.js';
 import {applyInstantAdvance} from './instantDelay.js';
@@ -330,7 +331,7 @@ function attackValue(actor, action) {
   return action.basePower>0?chakraOutput(actor,action,value)*(isShurikenFan(action)?.6:1)*(action.damageScale??restrained[action.id]??1)*damageFactor(actor,action)*bracedMultiplier(actor,action):0;
 }
 
-function accuracyFor(actor, target, action, state) {
+function accuracyFor(actor, target, action, state, enhancedChain = null) {
   if(action?.id==='chakra-suppression-seal')return suppressionChance(actor,target);
   if (!target || action?.targetType === 'self') return 100;
   const s = actor.stats;
@@ -345,6 +346,7 @@ function accuracyFor(actor, target, action, state) {
   if(action.canonicalProjectile||action.chakraBlade||action.arsenalAttack)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
   if(action.effect==='tag-kunai')chance=tagPlacement(actor,target);
+  if(enhancedChain)chance = action.accuracyBase + .15 * (enhancedChain.execution - effectiveValue(t.Agility));
   chance+=quickdrawBonus(actor,action);
   if(action.slowedAccuracyBonus&&(hasCondition(target,'slow')||hasCondition(target,'caltrop-slow')||sealingPower(target,'slow')>0))chance+=action.slowedAccuracyBonus;
   chance+=adaptiveAttackBonus(actor,action)-(adaptiveReady(target,action)?10:0);
@@ -353,6 +355,7 @@ function accuracyFor(actor, target, action, state) {
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),simpleCoverPenalty(target,action,state,actor))+shedBonus(target,action);
   const evasion=Number(target.training?.evasion||0)+tacticalEvasion(target,action)+staffEvasion(target,action);
   const screen=Math.max(screenPenalty(target,action),fanScreenPenalty(state,actor,target,action),fanReactionReady(target,action)?15:0);
+  if(enhancedChain)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
   if(action.puppetCommand)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
   if(screen)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),60,99));
   return Math.round(clamp(chance + bonus - evasion, 60, 99)) - penalty;
@@ -785,20 +788,22 @@ export function resolveSingleAction(state, actorId, actionId, targetId) { return
 
 // Synchronous prepaid Chain Arc adapter. Randomness (including nested reactions)
 // comes from the settlement tape; always restore the ambient generator.
-export function resolvePrepaidChainArc(state, actorId, component, targetIds, random) {
+export function resolvePrepaidChainArc(state, actorId, component, targetIds, random, enhancedChain = null) {
   const actor=state.combatants.find(a=>a.id===actorId);
   if(component?.id!=='chain-arc'||typeof random!=='function')throw Error('Invalid prepaid Chain Arc');
   if(!actor||lockedTechnique(actor,component)||!canUse(actor,{...component,cost:0,reservedExecution:true}))return state;
-  const action={...component,committedTargetIds:targetIds.slice(0,3)};
+  const action = enhancedChain
+    ? {...component, label:enhancedChain.label, basePower:enhancedChain.power, accuracyBase:enhancedChain.accuracy, maxTargets:4, committedTargetIds:targetIds.slice(0,4)}
+    : {...component, committedTargetIds:targetIds.slice(0,3)};
   const previous=Math.random;
   try {
     Math.random=random;
-    const resolved=resolveAction({...state,log:state.log||[]},actorId,component.id,targetIds[0],false,null,action);
+    const resolved=resolveAction({...state,log:state.log||[]},actorId,component.id,targetIds[0],false,null,action,enhancedChain);
     return {...resolved,turnIndex:state.turnIndex};
   } finally { Math.random=previous; }
 }
 
-function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null, prepaidAction = null) {
+function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null, prepaidAction = null, enhancedChain = null) {
   let actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
 
@@ -959,7 +964,14 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(action.effect==='cinder-disarm'){disarmCinder({...state,combatants:nextCombatants},nextActor,logs);
   } else if(action.effect==='cinder-detonate'){const mines={...state,combatants:nextCombatants};detonateMine(mines,detonationTarget(mines,nextActor,nextTarget),nextTarget,logs);
   } else if(action.effect==='slick-ground'){placeSlickGround({...state,combatants:nextCombatants,bandWalls:nextWalls},nextActor,action,logs);
-  } else if(action.effect==='ground-shift'){shiftGround({...state,combatants:nextCombatants,bandWalls:nextWalls},nextActor,action,logs);
+  } else if (action.effect === 'ground-shift') {
+    const runtime = { ...state, combatants: nextCombatants, bandWalls: nextWalls };
+    const selectedTerrain = action.committedTerrain || terrainChoice(nextActor);
+    const touchesGroundedOccupant = nextCombatants.some(target => target.hp > 0 && target.side === selectedTerrain.side &&
+      formationBandOf(target) === selectedTerrain.band && !target.airborne && target.grounded !== false);
+    if (shiftGround(runtime, nextActor, action, logs) && touchesGroundedOccupant && !prepaidAction) {
+      recordTerrainFollowupPractice(runtime, nextActor, action.id, selectedTerrain.band);
+    }
   } else if(action.effect==='fire-wall'){placeFireWall(nextActor,action,logs);
   } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
@@ -1128,7 +1140,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(action.id==='braced-thrust'&&hasOrdinaryGuard(nextActor)){nextActor.guarding=false;nextActor.guardSource=null;logs.push(`${nextActor.name} commits ordinary Guard to Braced Thrust.`);}
     if(nextActor.conditions?.['damage-down']?.consumeOnAttack&&(!nextActor.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))&&action.basePower>0){Object.assign(nextActor,removeCondition(nextActor,'damage-down'));logs.push(`${nextActor.name}'s next-attack penalty is spent.`);}
     let pendingCoating=action.toxinAttemptCommitted?action.toxinDelivery:coatingAttempt(actor,action);if(pendingCoating){if(action.puppetCommand){const puppet=activePuppet({combatants:nextCombatants},nextActor);if(puppet){puppet.moduleCoatings={...puppet.moduleCoatings};delete puppet.moduleCoatings[pendingCoating.carrier];}nextActor.puppetState={...nextActor.puppetState,modulePayload:{...nextActor.puppetState.modulePayload}};delete nextActor.puppetState.modulePayload[pendingCoating.carrier];}else nextActor.toxinCoating=null;logs.push(`${pendingCoating.carrier}'s prepared coating is spent on this attack attempt.`);}
-    const orderedTargets=bandIds||fanIds||[nextTarget.id],scales=action.chainTargets?chainScales(state,action,orderedTargets):{};let chainConnected=true,previousChainTarget=null;
+    const orderedTargets=bandIds||fanIds||[nextTarget.id];
+    const scales=enhancedChain
+      ? Object.fromEntries(orderedTargets.map((id,i)=>[id,enhancedChain.retention[i]]))
+      : action.chainTargets?chainScales(state,action,orderedTargets):{};
+    let chainConnected=true,previousChainTarget=null;
     action={...action,relayAttempt:commitRelayAttempt(nextActor,orderedTargets.map(id=>nextCombatants.find(a=>a.id===id)).filter(Boolean),action,{deferCallouts:true})};
     for(const targetId of orderedTargets){
     if(action.randomAttempts){action={...action,hitCount:shurikenAttempts(action.randomAttempts)};logs.push(`${action.label}: ${hitCount(action)} attempts for the selected target.`);}
@@ -1148,7 +1164,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
     const linkedBonus=linkedOpeningApplies(attackActor,nextTarget,action);
-    let chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants});
+    let chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants},enhancedChain);
     if(linkedBonus){Object.assign(nextTarget,removeCondition(nextTarget,'linked-opening'));logs.push(`${nextTarget.name}'s Linked Opening is spent.`);}
     const shed=spendShed(nextTarget,action,logs);let shedLanded=false;
     if(fanReactionReady(nextTarget,action)){nextTarget.cooldowns={...nextTarget.cooldowns,'deflecting-fan':2};logs.push(`${nextTarget.name} uses Deflecting Fan: this attack suffers −15 Accuracy.`);}
@@ -1179,8 +1195,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
     const hit = !diversion.diverted && (action.tagBlastPacket || Math.random() * 100 < Math.min(99,chance+(sequenceRoot.chainSequence?action.accuracyBase-sequenceRoot.accuracyBase:0)+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0)));
     if(diversion.diverted){if(action.chainTargets)chainConnected=false;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
+      enhancedChain?.record({id:nextTarget.id,outcome:'clone'});
     } else if (!hit) {
       if(action.chainTargets)chainConnected=false;
+      enhancedChain?.record({id:nextTarget.id,outcome:'miss'});
       logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
       const staffCountered=replyWithStaff(nextTarget,nextActor,action,vaultGuard&&strike===0);
       const kunaiCountered=staffCountered||replyWithKunai(nextTarget,nextActor,action,adaptiveGuard&&strike===0);
@@ -1201,7 +1219,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const wasWet=hasCondition(nextTarget,'wet');
       if(kunaiDeflectionEligible(nextTarget,action)){const reaction=resolveKunaiDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflecting Kunai ${reaction.success?'succeeds: physical damage halved':'fails'}.`);if(reaction.success)replyWithKunai(nextTarget,nextActor,action,false);}
       if(nextActor.hp<=0)break;
-      let damage = attackValue(attackActor, action) * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24);
+      const output = enhancedChain ? enhancedChain.budget * damageFactor(attackActor,action) : attackValue(attackActor,action);
+      let damage = output * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24);
       if (attackActor.weakened > 0) {
         damage *= 0.7;
         nextActor.weakened = 0;
@@ -1283,6 +1302,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
       packMomentum({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,nextTarget,action,damage,logs);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
+      if (damage > 0 && !prepaidAction && action.id === 'chain-arc' && nextTarget.side !== nextActor.side &&
+          !nextTarget.airborne && nextTarget.grounded !== false) {
+        recordTerrainFollowupPractice({ ...state, combatants: nextCombatants }, nextActor, action.id, formationBandOf(nextTarget));
+      }
       if(damage>0)Object.assign(nextTarget,breakHidden(nextTarget));
       if(damage>0)nextTarget.pose = nextTarget.hp <= 0 ? 'ko' : 'hitLight';
 
@@ -1290,6 +1313,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(damage>0&&pendingCoating){const before=nextTarget.conditions?.poison;Object.assign(nextTarget,deliverCoating(nextTarget,nextActor,pendingCoating));logs.push(nextTarget.conditions?.poison!==before?`${nextTarget.name} receives Poison ${pendingCoating.tier}.`:`${nextTarget.name} resists the coating.`);pendingCoating=null;}
       if(damage>0)nextTarget.interruptSource={actorId:nextActor.id,side:nextActor.side,revision:Number(nextTarget.interruptSource?.revision||0)+1};
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
+      if(enhancedChain&&damage>0&&nextTarget.hp>0&&!nextTarget.controlImmune){
+        Object.assign(nextTarget,applyCondition(nextTarget,'slow','chakra',{turns:1,power:.1}));
+        const delay=applyInstantDelay(nextGauge,nextTarget,15,meterSpeed(nextTarget));
+        if(delay)logs.push(`${nextTarget.name} receives Slow I and Delay ${delay}.`);
+      }
       if(action.id==='fan-the-embers'&&hasCondition(nextTarget,'burn')&&nextTarget.hp>0){const tick=Math.min(nextTarget.hp,burnTick(nextTarget)),burn=nextTarget.conditions.burn;nextTarget.hp-=tick;nextTarget.conditions={...nextTarget.conditions,burn:{...burn,remaining:burn.remaining-1}};if(burn.remaining<=1)delete nextTarget.conditions.burn;logs.push(`The gust accelerates ${tick} Burn damage and consumes one remaining tick.`);}
       const powderBlocked=action.id==='herbal-irritant'&&nextTarget.guarding;
       if(powderBlocked){nextTarget.guarding=false;nextTarget.guardSource=null;nextTarget.relationshipCover=null;logs.push(`${nextTarget.name}'s Guard blocks the herbal powder.`);}
@@ -1331,6 +1359,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         if(appliedDelay)logs.push(`${nextTarget.name} is delayed by ${appliedDelay} timeline points.`);
       }
       }
+      enhancedChain?.record({id:nextTarget.id,damage,substituted:escape.escaped});
       if(hitCount(action)>1||isBandAttack(action))logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
       else logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
       if(escape.escaped&&hitCount(action)>1)break;

@@ -85,7 +85,14 @@ function normalizeTimeline(inputState) {
   let state = normalizePuppets({ ...inputState });
   state={...state,combatants:state.combatants.map(a=>a.actions?.some(t=>t.effect==='toxin-coat'&&t.targetType==='self')?{...a,actions:a.actions.map(t=>t.effect==='toxin-coat'?{...t,targetType:'ally'}:t)}:a)};
   const winner = winnerFor(state.combatants);
-  if (winner) return normalizePuppets({ ...state, winner, combatants:state.combatants.map(a=>({...a,cloneDecoy:null,substitutionPrepared:null})) });
+  for (const actor of state.combatants) {
+    if (!actor.casting?.terrainFollowupId) continue;
+    if (actor.hp <= 0) state = endTerrainCast(state, actor, 'The caster was knocked out.');
+    else if (winner) state = endTerrainCast(state, actor, 'The battle ended.');
+  }
+  if (winner) {
+    return normalizePuppets({ ...state, winner, combatants:state.combatants.map(a=>({...a,cloneDecoy:null,substitutionPrepared:null})) });
+  }
 
   let safety = 0;
   while (safety++ < 40) {
@@ -259,14 +266,17 @@ function mergeTempCombatants(originalState, resultState, restore = {}) {
   });
 }
 
-function resolveAllySingle(state, actor, action, targetId) {
+function resolveAllySingle(state, actor, action, targetId, executionClock = terrainFollowupClock(state)) {
   const tempCombatants = state.combatants.map(candidate => {
     if (candidate.id !== actor.id) return candidate;
     const forcedActions = candidate.actions.map(row => row.id === action.id ? { ...action } : row);
     return { ...candidate, kind: candidate.kind === 'genin' ? 'jonin' : candidate.kind, actions: forcedActions };
   });
-  const tempState = { ...state, combatants: tempCombatants, order: [actor.id, actor.id], turnIndex: 0, winner: null };
-  const result = base.playerAct(tempState, action.id, targetId);
+  const tempState = {
+    ...state, combatants: tempCombatants, order: [actor.id, actor.id], turnIndex: 0, winner: null,
+    terrainObservationClock: executionClock,
+  };
+  const { terrainObservationClock: _executionClock, ...result } = base.playerAct(tempState, action.id, targetId);
   const combatants = mergeTempCombatants(state, result, { kindActorId: actor.id });
   return {
     ...result,
@@ -436,6 +446,9 @@ export function applyCastInterruptions(beforeState, afterState) {
       log: [...(state.log || []), `${afterActor.name}'s ${afterActor.casting.publicLabel||afterActor.casting.label} is interrupted! ${refund.chakraRefund} reserved Chakra returns; ${refund.wasted} Chakra is lost.`].slice(-18)
     };
     if (afterActor.hp > 0) state = insertGaugeRefund(state, afterActor.id, refund.gaugeRefundSlots);
+    if (afterActor.casting.terrainFollowupId) {
+      state = recordTerrainInterruption(state, afterActor.casting.terrainFollowupId, 'Hand signs interrupted.');
+    }
   }
   return state;
 }
@@ -465,11 +478,47 @@ function clearCastingActor(state, actorId, pose = 'idle') {
   };
 }
 
-function executePendingCast(inputState, actorId) {
+function recordTerrainInterruption(state, id, reason) {
+  const settled = settleTerrainFollowup(state, id, { interrupted: true, reason });
+  return settled.ok ? settled.state : state;
+}
+
+function endTerrainCast(state, actor, reason) {
+  const cleared = clearCastingActor(state, actor.id);
+  return recordTerrainInterruption(cleared, actor.casting.terrainFollowupId, reason);
+}
+
+function resolveTerrainCast(state, actor, executionClock, checkInterruptions = true) {
+  const cast = actor.casting;
+  const record = state.terrainFollowups?.find(row => row.id === cast.terrainFollowupId);
+  if (!record || record.actorId !== actor.id) return clearCastingActor(state, actor.id);
+  if (winnerFor(state.combatants)) return endTerrainCast(state, actor, 'The battle ended.');
+  if (actor.hp <= 0 || actor.incapacitated || actor.actionLocked || chakraLocked(actor)
+    || ['sleep', 'freeze', 'paralysis', 'stun'].some(id => hasCondition(actor, id))) {
+    return endTerrainCast(state, actor, 'The caster can no longer finish the technique.');
+  }
+  const cleared = clearCastingActor(state, actor.id, cast.rolledAction?.pose);
+  const timed = cleared.gauge ? { ...cleared, gauge: { ...cleared.gauge, clock: executionClock } } : cleared;
+  const settled = settleTerrainFollowup(timed, record.id);
+  if (!settled.ok) {
+    return endTerrainCast(state, actor, 'The committed technique could not resolve.');
+  }
+  const message = settled.receipt.status === 'succeeded'
+    ? `${actor.name} completes ${cast.label}.`
+    : `${actor.name}'s ${cast.label} loses synchronization.`;
+  const resolved = settled.alreadyApplied ? settled.state : {
+    ...settled.state,
+    log: [...(settled.state.log || []), message].slice(-18),
+  };
+  return checkInterruptions ? applyCastInterruptions(state, resolved) : resolved;
+}
+
+function executePendingCast(inputState, actorId, executionClock) {
   let state = inputState;
   const actor = state.combatants.find(candidate => candidate.id === actorId);
   const cast = actor?.casting;
   if (!actor || !cast) return state;
+  if (cast.terrainFollowupId) return resolveTerrainCast(state, actor, executionClock);
   if (actor.hp <= 0) return clearCastingActor(state, actorId);
 
   const survivingBandIds=isBandAttack(cast.rolledAction)?remainingBandTargets(state,actor,cast.rolledAction):null;
@@ -518,7 +567,7 @@ function executePendingCast(inputState, actorId) {
   const tempActor = { ...actor, actions: actor.actions.map(row => row.id === action.id ? action : row) };
   const executionState = replaceActor(state, tempActor);
   let resolved = actor.side === 'ally'
-    ? resolveAllySingle(executionState, tempActor, action, executionTargetId)
+    ? resolveAllySingle(executionState, tempActor, action, executionTargetId, executionClock)
     : resolveEnemySingle(executionState, tempActor, action, executionTargetId);
 
   resolved = {
@@ -535,6 +584,7 @@ function executePendingCast(inputState, actorId) {
 }
 
 function tickPendingCasts(beforeState, afterState) {
+  const executionClock = terrainFollowupClock(beforeState);
   const activeBefore = new Set(beforeState.combatants.filter(actor => actor.casting).map(actor => actor.id));
   let state = {
     ...afterState,
@@ -554,7 +604,7 @@ function tickPendingCasts(beforeState, afterState) {
   while (safety++ < 8) {
     const due = state.combatants.find(actor => actor.hp > 0 && actor.casting && actor.casting.remainingSteps <= 0);
     if (!due) break;
-    state = executePendingCast(state, due.id);
+    state = executePendingCast(state, due.id, executionClock);
     state = normalizeTimeline(state);
     if (state.winner) break;
   }
@@ -617,6 +667,11 @@ function resolveEnemyTurn(state, actor) {
   if(actor.aiType==='herb-claimant')return finishTimelineStep(state,resolveHerbMedic(state,actor,resolveEnemySingle));
   if (['supply-scout','supply-bruiser'].includes(actor.aiType)) return finishTimelineStep(state, resolveSupplyBandit(state, actor, resolveEnemySingle));
   if (actor.aiType === MUTANT_CAT_ID) return finishTimelineStep(state, resolveMutantCatTurn(state, actor, resolveEnemySingle));
+  const followup = chooseTerrainFollowup(state, actor);
+  if (followup) {
+    const after = startTerrainFollowup(state, actor, followup);
+    if (after) return finishTimelineStep(state, after);
+  }
   const intent = chooseEnemyIntent(state, actor);
   if (!intent) return finishTimelineStep(state,{ ...state, turnIndex: state.turnIndex + 1 });
   const { action, targetId } = intent;
@@ -653,7 +708,10 @@ export function advanceEnemies(inputState) {
     let actor = getCurrentActor(state);
     if (!actor) break;
     state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
-    if(actor.hp<=0){state=normalizeTimeline({...state,turnIndex:state.turnIndex+1});continue;}
+    if(actor.hp<=0){
+      if(actor.casting?.terrainFollowupId) state=endTerrainCast(state,actor,'The caster was knocked out.');
+      state=normalizeTimeline({...state,turnIndex:state.turnIndex+1});continue;
+    }
     if(needsLockCheck(actor)){const skipped=controlSkips(actor);const prepared={...actor,controlProtected:skipped,paralysisProtected:skipped,controlCheckedAt:lockToken(actor),...(skipped?{controlSkippedTurn:actor.conditionTurn||0,controlRecovery:1}:{})};if(skipped){state=finishTimelineStep(state,{...replaceActor(state,prepared),turnIndex:state.turnIndex+1,log:[...state.log,`${actor.name} loses this action to ${hasCondition(actor,'sleep')?'Sleep':hasCondition(actor,'freeze')?'Freeze':'Paralysis'}.`].slice(-18)});continue;}state=replaceActor(state,prepared);}
     if (actor.casting) {
       state = skipCastingTurn(state, actor);
@@ -667,6 +725,60 @@ export function advanceEnemies(inputState) {
 
 export function completeManualTurn(beforeState, steppedState) {
   return advanceEnemies(finishTimelineStep(beforeState, steppedState));
+}
+
+function startTerrainFollowup(state, actor, request) {
+  const recipe = FOLLOWUP_RECIPES[request.recipeId];
+  if (!recipe?.runtimeReady) return null;
+  const result = commitTerrainFollowup(state, request);
+  if (!result.ok) return null;
+
+  const record = result.state.terrainFollowups.find(row => row.id === result.id);
+  const action = { ...record.component, label: recipe.label };
+  const cast = castProfileForAction(actor, action);
+  const payer = result.state.combatants.find(member => member.id === actor.id);
+  const casting = {
+    ...castSnapshot(action, cast, record.targetIds[0], record.paid),
+    terrainFollowupId: result.id,
+  };
+  const queued = {
+    ...replaceActor(result.state, { ...payer, casting, reservedChakra: record.paid, pose: action.pose }),
+    turnIndex: state.turnIndex + 1,
+    log: [...(state.log || []), `${actor.name} begins ${recipe.label}. ${record.paid} Chakra is reserved.`].slice(-18),
+  };
+  if (cast.delaySteps > 0) return queued;
+  // The turn finisher detects interruptions caused by immediate resolution.
+  return resolveTerrainCast(queued, { ...payer, casting }, terrainFollowupClock(state), false);
+}
+
+export function playerTerrainFollowup(inputState, request) {
+  if (!request || !FOLLOWUP_RECIPES[request.recipeId]?.runtimeReady) return inputState;
+  let state = normalizeTimeline(inputState);
+  let actor = getCurrentActor(state);
+  if (!actor || actor.side !== 'ally' || actor.casting || actor.id !== request.actorId) return inputState;
+  if (needsLockCheck(actor)) {
+    const turn = actor.conditionTurn || 0;
+    state = advanceEnemies(state);
+    const next = getCurrentActor(state);
+    if (!next || next.id !== actor.id || (next.conditionTurn || 0) !== turn) return state;
+    actor = next;
+  } else {
+    state = processMedicalStart(state, actor);
+    actor = state.combatants.find(member => member.id === actor.id);
+    if (actor.hp <= 0) return advanceEnemies({ ...state, turnIndex: state.turnIndex + 1 });
+  }
+  const after = startTerrainFollowup(state, actor, request);
+  return after ? completeManualTurn(state, after) : inputState;
+}
+
+export function playerCancelTerrainFollowup(inputState, actorId) {
+  const active = getCurrentActor(inputState);
+  const caster = inputState.combatants.find(member => member.id === actorId && member.side === 'ally');
+  if (active?.side !== 'ally' || !caster?.casting?.terrainFollowupId) return inputState;
+  return endTerrainCast({
+    ...inputState,
+    log: [...(inputState.log || []), `${caster.name} abandons ${caster.casting.label}.`].slice(-18),
+  }, caster, 'Cancelled by player.');
 }
 
 function defaultEnemyTarget(state,actor=null,action=null) {
@@ -919,3 +1031,5 @@ import {clearPackGuard} from './dogAdvanced.js';
 import {actFirestorm,updateFirestorms,abandonFirestorm,firestormReserved} from './firestormCombat.js';
 import {runFirestormAI} from './firestormAI.js';
 import {activeElementalTerrain,exposeElementalTerrain,terrainChoice} from './elementalTerrain.js';
+import {FOLLOWUP_RECIPES,commitTerrainFollowup,settleTerrainFollowup,terrainFollowupClock} from './terrainFollowups.js';
+import {chooseTerrainFollowup} from './terrainFollowupAI.js';

@@ -35,6 +35,7 @@ import './academy-defenses.css';
 import {upgradeCombatRules} from './combatRulesMigration.js';
 import {conditionRows,canCure,CONDITIONS,supportTargetValid,hasCondition} from './combatConditions.js';
 import CombatDetailsModal from './CombatDetailsModal.jsx';
+import TerrainFollowupQueue from './TerrainFollowupQueue.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
@@ -61,6 +62,8 @@ import {
   getItemPreview,
   getTimelineEntries,
   playerAct,
+  playerCancelTerrainFollowup,
+  playerTerrainFollowup,
   playerUseItem,
   restartCombat
 } from './combat.js';
@@ -391,7 +394,7 @@ function CastWarning({ warning, onCancel, onContinue }) {
         <h2>{warning.command.label} will not execute immediately.</h2>
         <p>{warning.actorName} must complete {cast.handSigns} hand sign{cast.handSigns === 1 ? '' : 's'}. The projected execution point comes after {cast.delaySteps} other timeline action{cast.delaySteps === 1 ? '' : 's'}.</p>
         <div className="risk-list">Enemies acting first: {cast.enemiesBefore.map(enemy => enemy.name).join(', ')}</div>
-        <p>If the caster is hit while forming signs, damage severity, Resolve, Control, jutsu proficiency, and technique complexity determine whether the cast is interrupted. After you continue, the cast cannot be voluntarily cancelled.</p>
+        <p>If the caster is hit while forming signs, damage severity, Resolve, Control, jutsu proficiency, and technique complexity determine whether the cast is interrupted. {warning.terrainRequest ? 'You may cancel a pending terrain cast during an allied turn. The Chakra and action spent to start it stay spent.' : 'After you continue, the cast cannot be voluntarily cancelled.'}</p>
         <div className="m33c-warning-actions">
           <button type="button" className="secondary big" onClick={onCancel}>Cancel</button>
           <button type="button" className="primary big" onClick={onContinue}>Continue Casting</button>
@@ -555,6 +558,35 @@ export default function CombatSandbox({
       return;
     }
     executeAction(actionId, targetId);
+  };
+
+  const executeTerrainFollowup = (request, command) => {
+    if (animation.isBusy() || current?.side !== 'ally' || current.id !== request.actorId || battle.winner) return;
+    const next = playerTerrainFollowup(battle, request);
+    if (next === battle) return;
+    recordResolution('fight', battle, next, current, command, request.targetIds[0]);
+    revealPhoneBattle();
+    animation.play(battle, next);
+    setBattle(next);
+    setPreviewTargetId(null);
+    setCastWarning(null);
+  };
+
+  const castTerrainFollowup = (request, preview, projection) => {
+    const command = { ...preview.component, id: request.recipeId, label: preview.recipeLabel || (request.recipeId === 'CJ-002' ? 'Thunder Current' : 'Mudslide Shift') };
+    if (projection?.interruptionRisk) {
+      setCastWarning({ terrainRequest: request, command, projection, actorName: current.name });
+      return;
+    }
+    executeTerrainFollowup(request, command);
+  };
+
+  const cancelTerrainFollowup = actorId => {
+    if (animation.isBusy() || current?.side !== 'ally' || battle.winner) return;
+    const next = playerCancelTerrainFollowup(battle, actorId);
+    if (next === battle) return;
+    setBattle(next);
+    setPreviewTargetId(null);
   };
 
   const retrieveStorage = item => {
@@ -850,6 +882,8 @@ export default function CombatSandbox({
               {menu==='Fight'&&selectedAction?.effect==='cinder-disarm'&&<label>Detected mine <select disabled={animation.busy||!!current.casting} value={selectedCinderMine(battle,current)?.id||''} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,cinderMineChoice:value}:a)}));}}><option value="">Choose detected mine</option>{visibleCinderMines(battle,current).filter(m=>m.ownerSide!==current.side&&m.band===(current.formationBand||'Front')).map(m=><option key={m.id} value={m.id}>{m.band} · Cinder Mine</option>)}</select></label>}
               {current?.side==='ally'&&visibleCinderMines(battle,current).length>0&&<p className="muted">Known mines: {visibleCinderMines(battle,current).map(m=>`${m.ownerId===current.id?'Owned':'Detected'} · ${m.side} ${m.band} · one charge`).join(' / ')}</p>}
               {menu==='Fight'&&<FirestormQueue battle={battle} current={current} disabled={animation.busy||!!current.casting||!!battle.winner} onChange={choice=>setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,firestormChoice:choice}:a)}))} onAct={executeAction}/>}
+              {menu==='Fight'&&<TerrainFollowupQueue battle={battle} current={current} disabled={animation.busy||!!battle.winner}
+                getProjection={componentId=>getCastProjection(battle,current.id,componentId)} onCast={castTerrainFollowup} onCancel={cancelTerrainFollowup}/>}
               {menu==='Fight'&&['slick-ground','ground-shift'].includes(selectedAction?.effect)&&<fieldset disabled={animation.busy||!!current.casting}><legend>Terrain placement</legend><label>Band <select value={current.terrainBandChoice||'Mid'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>{selectedAction.effect==='ground-shift'&&<><label>Side <select value={current.terrainSideChoice||'enemy'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainSideChoice:value}:a)}));}}><option value="enemy">Enemy</option><option value="ally">Allied</option></select></label><label>Direction <select value={current.terrainDirectionChoice||'Back'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainDirectionChoice:value}:a)}));}}><option>Front</option><option>Back</option></select></label></>}<p>Slick Ground affects both sides. Ground Shift respects anchors and movement hazards; allied shifts deal no impact damage.</p></fieldset>}
               {menu==='Fight'&&selectedAction?.effect==='fire-wall'&&<label>Enemy boundary <select disabled={animation.busy||!!current.casting} value={fireBoundaryChoice(current)} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,fireBoundaryChoice:value}:a)}));}}><option value="Front-Mid">Front ↔ Mid</option><option value="Mid-Back">Mid ↔ Back</option></select></label>}
               {activeFireWalls(battle).length>0&&<p className="muted">Fire Walls: {activeFireWalls(battle).map(f=>`${f.side} ${f.boundary} · exposure ${Math.round(f.power)} · ${Math.max(0,f.until-Number(battle.combatants.find(a=>a.id===f.ownerId)?.conditionTurn||0)-1)} subsequent owner turns`).join(' / ')} · crossing hazards; Firestorm queue available for learned pairs</p>}
@@ -916,7 +950,11 @@ export default function CombatSandbox({
       <CastWarning
         warning={castWarning}
         onCancel={() => setCastWarning(null)}
-        onContinue={() => castWarning && act(castWarning.actionId, castWarning.targetId, true)}
+        onContinue={() => {
+          if (!castWarning) return;
+          if (castWarning.terrainRequest) executeTerrainFollowup(castWarning.terrainRequest, castWarning.command);
+          else act(castWarning.actionId, castWarning.targetId, true);
+        }}
       />
     </div>
   );

@@ -1,5 +1,4 @@
-// Staged follow-up transaction/effect contract. NOT imported by live combat.
-// Both recipes still need live timeline integration.
+// Paid terrain follow-up commitments and deterministic settlement for the timeline.
 import {resolvePrepaidChainArc} from './combatBaseCore.js';
 import {activeElementalTerrain,terrainReason,shiftGround} from './elementalTerrain.js';
 import {sealE as E,sealingActionCost,consumeSealingAnchor} from './sealing.js';
@@ -7,13 +6,13 @@ import {lockedTechnique} from './sealingCapstones.js';
 import {hasCondition,startCooldown,applyCondition,meterSpeed} from './combatConditions.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {resolveElementalPacket} from './elementalPacket.js';
-import {divertToClone} from './academyDefenses.js';
-import {applyInstantDelay} from './instantDelay.js';
+import {breakHidden} from './stealth.js';
+import {remainingBandTargets} from './bandTargets.js';
 import {windPath,moveThroughWindPath,windPullChance} from './windMovement.js';
 import {formationMovementBlocked} from './formation.js';
 export const FOLLOWUP_RECIPES=Object.freeze({
- 'CJ-002':Object.freeze({id:'CJ-002',label:'Thunder Current',component:'chain-arc',chemistry:25,drill:15,difficulty:34,accuracy:80,power:26,runtimeReady:false}),
- 'CJ-004':Object.freeze({id:'CJ-004',label:'Mudslide Shift',component:'ground-shift',chemistry:30,drill:20,difficulty:37,accuracy:80,power:10,runtimeReady:false})
+ 'CJ-002':Object.freeze({id:'CJ-002',label:'Thunder Current',component:'chain-arc',chemistry:25,drill:15,difficulty:34,accuracy:80,power:26,runtimeReady:true}),
+ 'CJ-004':Object.freeze({id:'CJ-004',label:'Mudslide Shift',component:'ground-shift',chemistry:30,drill:20,difficulty:37,accuracy:80,power:10,runtimeReady:true})
 });
 const bands=['Front','Mid','Back'],find=(s,id)=>s.combatants?.find(a=>a.id===id),band=a=>a.formationBand||'Front';
 const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
@@ -25,10 +24,26 @@ const output=a=>(1+E(a.stats?.Control)/100)*(1+.004*E(a.disciplines?.Ninjutsu));
 const execution=a=>.5*E(a.stats?.Control)+.2*E(a.stats?.Perception)+.3*E(a.disciplines?.Ninjutsu);
 const invalid=(s,reason)=>({ok:false,state:s,reason});
 const fieldFor=(s,id)=>activeElementalTerrain(s).find(f=>f.id===id&&f.kind==='slick');
-const validTarget=(a,t)=>t?.hp>0&&t.side!==a.side&&sensoryVisibleTo(a,t);
+// The gauge clock still holds the previous action time during target selection.
+// The ready timestamp gives the acting ninja's actual time on this turn.
+export function terrainFollowupClock(state) {
+  const gauge = state.gauge;
+  return Math.max(gauge?.clock || 0, gauge?.readyAt?.[state.order?.[state.turnIndex]] || 0);
+}
+
+export function liveTerrainFollowupFields(state) {
+  const time = terrainFollowupClock(state);
+  return activeElementalTerrain(state).filter(field => field.kind === 'slick' && field.expiresAt > time);
+}
+const validTarget=(a,t)=>!!a&&t?.hp>0&&t.side!==a.side&&sensoryVisibleTo(a,t);
+const grounded=t=>!t.airborne&&t.grounded!==false;
+const sameField=(field,owner)=>!!owner&&field?.ownerId===owner.id&&field.ownerSide===owner.side&&owner.elementalFields?.includes(field);
+const hasSlickGround=owner=>owner?.actions?.some(move=>move.id==='slick-ground');
+const firestormReserved=(s,id)=>(s.firestormReservations||[]).some(r=>r.status==='primed'&&[r.primerId,r.partnerId].includes(id));
 export function previewTerrainFollowup(s,request){
- const r=FOLLOWUP_RECIPES[request?.recipeId],a=find(s,request?.actorId),f=fieldFor(s,request?.fieldId),water=find(s,f?.ownerId);
- if(!r||!ready(a)||!ready(water)||a.id===water.id||a.side!==water.side||!water.actions?.some(m=>m.id==='slick-ground'))return {ok:false,reason:'Requires two ready teammates and a real active teammate Slick Ground field.'};
+ const r=FOLLOWUP_RECIPES[request?.recipeId],a=find(s,request?.actorId),f=liveTerrainFollowupFields(s).find(f=>f.id===request?.fieldId),water=find(s,f?.ownerId);
+ if(s.winner||firestormReserved(s,a?.id))return {ok:false,reason:'Requires a battle in progress and an unreserved caster.'};
+ if(!r||!ready(a)||!hasSlickGround(water)||water.hp<=0||a.id===water.id||a.side!==water.side||!sameField(f,water))return {ok:false,reason:'Requires a ready caster and an active Slick Ground field from a conscious teammate.'};
  const move=a.actions?.find(m=>m.id===r.component);
  if(!move||lockedTechnique(a,move)||Number(a.cooldowns?.[move.cooldownKey||move.id]||0)>0)return {ok:false,reason:'Learned component must be ready.'};
  const knowledge=s.comboKnowledge?.[followupKnowledgeKey(r.id,a.id,water.id)],chem=s.pairChemistry?.[followupPairKey(a.id,water.id)];
@@ -36,19 +51,19 @@ export function previewTerrainFollowup(s,request){
  const ids=request.targetIds;
  if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||!ids.every(id=>validTarget(a,find(s,id))))return {ok:false,reason:'Choose distinct visible enemy targets.'};
  if(r.id==='CJ-002'){
-  if(ids.length>4||!ids.some(id=>band(find(s,id))===f.band)||!ids.every((id,i)=>!i||Math.abs(bands.indexOf(band(find(s,id)))-bands.indexOf(band(find(s,ids[i-1]))))<=1))return {ok:false,reason:'Ordered chain must intersect the wet field with adjacent links; maximum4.'};
+  if(ids.length>4||!ids.some(id=>band(find(s,id))===f.band)||!ids.every((id,i)=>!i||Math.abs(bands.indexOf(band(find(s,id)))-bands.indexOf(band(find(s,ids[i-1]))))<=1))return {ok:false,reason:'Ordered chain must intersect the wet field with adjacent links; maximum 4.'};
  }else{
   if(s.environment?.groundAvailable===false||a.airborne||a.grounded===false||!['Front','Back'].includes(request.direction)||!bands[bands.indexOf(f.band)+(request.direction==='Front'?-1:1)]||!ids.every(id=>band(find(s,id))===f.band&&!find(s,id).airborne&&find(s,id).grounded!==false))return {ok:false,reason:'Requires connected wet ground and a legal direction.'};
  }
  const cost=sealingActionCost(a,move);
  if(!Number.isFinite(cost)||cost<0||a.chakra<cost)return {ok:false,reason:'Insufficient Chakra.'};
  const averageExecution=(execution(a)+execution(water))/2,tts=.6*averageExecution+.25*chem+.15*knowledge.drill,coordination=clamp(.8+.0025*chem+.0015*knowledge.drill,.85,1.2);
- return {ok:true,recipeId:r.id,actorId:a.id,waterId:water.id,fieldId:f.id,fieldBand:f.band,targetIds:[...ids],direction:request.direction||null,cost,component:structuredClone(move),chemistry:chem,drill:knowledge.drill,math:{execution:averageExecution,coordination,chance:clamp(75+tts-r.difficulty,10,95),budget:r.power*(r.id==='CJ-002'?output(a):(output(a)+output(water))/2)*coordination},allyRiskIds:s.combatants.filter(t=>t.side===a.side&&t.hp>0&&band(t)===f.band&&!t.airborne&&t.grounded!==false).map(t=>t.id)};
+ return {ok:true,recipeId:r.id,actorId:a.id,waterId:water.id,fieldId:f.id,fieldBand:f.band,targetIds:[...ids],direction:request.direction||null,cost,component:structuredClone(move),chemistry:chem,drill:knowledge.drill,math:{execution:averageExecution,coordination,chance:clamp(r.accuracy+tts-r.difficulty,10,95),budget:r.power*(r.id==='CJ-002'?output(a):(output(a)+output(water))/2)*coordination},allyRiskIds:s.combatants.filter(t=>t.side===a.side&&t.hp>0&&band(t)===f.band&&grounded(t)).map(t=>t.id)};
 }
 export function commitTerrainFollowup(s,request,{random=Math.random}={}){
  const p=previewTerrainFollowup(s,request);if(!p.ok)return invalid(s,p.reason);
  const a=find(s,p.actorId),token=JSON.stringify([a.id,Number(a.conditionTurn||0)]);
- if(s.winner||s.order?.[s.turnIndex]!==a.id||s.comboActionReceipts?.[token]||(s.firestormReservations||[]).some(r=>r.status==='primed'&&[r.primerId,r.partnerId].includes(a.id)))return invalid(s,'Requires an unused, unreserved current main action.');
+ if(s.order?.[s.turnIndex]!==a.id||s.comboActionReceipts?.[token])return invalid(s,'Requires an unused current main action.');
  const tape=Array.from({length:256},()=>random());if(!tape.every(n=>Number.isFinite(n)&&n>=0&&n<1))return invalid(s,'Invalid committed random tape.');
  const next=structuredClone(s),caster=find(next,a.id),revision=Number(next.terrainFollowupRevision||0)+1,id=p.recipeId+':'+revision;
  caster.chakra-=p.cost;Object.assign(caster,startCooldown(caster,p.component));
@@ -59,43 +74,76 @@ export function commitTerrainFollowup(s,request,{random=Math.random}={}){
  return {ok:true,state:next,id,mainActionSpent:true,requiresTimelineAdapter:true};
 }
 function thunderEffects(s,r,roll){
- const a=find(s,r.actorId),rows=[],retention=[1,.85,.7,.55];
- const action={...r.component,basePower:26,area:false};
- let previous=null;
- for(let i=0;i<r.targetIds.length;i++){
-  const t=find(s,r.targetIds[i]);if(!validTarget(a,t)||previous&&Math.abs(bands.indexOf(band(t))-bands.indexOf(band(previous)))>1)break;previous=t;
-  const clone=divertToClone(t,action,roll);Object.assign(t,clone.target);if(clone.diverted)break;
-  const chance=clamp(80+.15*r.math.execution-.15*E(t.stats?.Agility),5,95);if(roll()*100>=chance){rows.push({id:t.id,outcome:'miss'});break;}
-  const hit=resolveElementalPacket(s,t,action,r.math.budget*retention[i]*(.88+.24*roll()));
-  rows.push({id:t.id,...hit});if(hit.substituted)break;
-  if(hit.damage>0&&t.hp>0){Object.assign(t,applyCondition(t,'slow','chakra',{turns:1,power:.1}));applyInstantDelay(s.gauge,t,15,meterSpeed(t));}
- }
+ const rows=[];
+ const {label,power,accuracy}=FOLLOWUP_RECIPES[r.recipeId];
+ const resolved=resolvePrepaidChainArc(s,r.actorId,r.component,r.targetIds,roll,{
+  label,power,accuracy,budget:r.math.budget,execution:r.math.execution,retention:[1,.85,.7,.55],record:row=>rows.push(row)
+ });
+ Object.assign(s,resolved);
  return rows;
+}
+function areaPacket(s,actor,target,action,budget,logs){
+ const hit=resolveElementalPacket(s,target,action,budget,logs);
+ if(hit.damage>0){
+  Object.assign(target,breakHidden(target));
+  target.pose=target.hp<=0?'ko':'hitLight';
+  target.interruptSource={actorId:actor.id,side:actor.side,revision:Number(target.interruptSource?.revision||0)+1};
+ }
+ return hit;
 }
 function conductiveRisk(s,r,roll){
- const field=fieldFor(s,r.fieldId);if(!field)return [];
- const a=find(s,r.actorId),rows=[];
- // WORKING: one20% base follow-up packet per grounded ally in conductive band.
- for(const t of s.combatants.filter(t=>t.hp>0&&t.side===a.side&&band(t)===field.band&&!t.airborne&&t.grounded!==false)){
-  const hit=resolveElementalPacket(s,t,{...r.component,basePower:26,area:true,tags:['Ninjutsu','Lightning Release','AoE']},r.math.budget*.2*(.88+.24*roll()));rows.push({id:t.id,...hit});
+ const field=fieldFor(s,r.fieldId);
+ if(!sameField(field,find(s,r.waterId))||field.band!==r.fieldBand)return [];
+ const actor=find(s,r.actorId),rows=[],logs=[];
+ const action={...r.component,basePower:26,area:true,tags:['Ninjutsu','Lightning Release','AoE']};
+ // Working balance: one 20% budget packet per grounded ally in the wet band.
+ for(const target of s.combatants.filter(t=>t.hp>0&&t.side===actor.side&&band(t)===field.band&&grounded(t))){
+  const hit=areaPacket(s,actor,target,action,r.math.budget*.2*(.88+.24*roll()),logs);
+  if(hit.damage>0)logs.push(`${target.name} takes ${hit.damage} damage from Thunder Current's conductive water.`);
+  rows.push({id:target.id,...hit});
  }
+ s.log=[...(s.log||[]),...logs].slice(-18);
  return rows;
 }
-function mudEffects(s,r,roll){
- const a=find(s,r.actorId),rows=[],step=r.direction==='Front'?-1:1;
- for(const id of r.targetIds){
-  const t=find(s,id);if(!validTarget(a,t)||band(t)!==r.fieldBand||t.airborne||t.grounded===false)continue;
-  const hit=resolveElementalPacket(s,t,{...r.component,basePower:10,element:'Earth',formula:'ninjutsu',area:true,targetType:'enemy'},r.math.budget);
-  rows.push({id,...hit});if(hit.substituted||t.hp<=0||t.controlImmune)continue;
-  const margin=windPullChance(a,t,60)-roll()*100;if(margin<0)continue;
-  if(t.forcedMovementImmune||t.anchored||formationMovementBlocked(t,{forced:true})||consumeSealingAnchor(t))continue;
-  const steps=margin>=30?2:1;
-  for(let i=0;i<steps&&t.hp>0;i++){const to=bands[bands.indexOf(band(t))+step];if(!to||!windPath(s,t,to))break;moveThroughWindPath(s,t,to,[],roll);}
-  if(t.hp>0){Object.assign(t,applyCondition(t,'slow','physical',{turns:1,power:.2}));if(margin>=30)t.conditions={...t.conditions,bind:{remaining:1,source:'physical',sourceId:a.id}};}
+function mudslideMovement(s,target,direction,steps,logs,roll){
+ if(target.forcedMovementImmune||target.forcedFormationMovementBlocked||target.anchored||hasCondition(target,'anchored')||formationMovementBlocked(target,{forced:true}))return 0;
+ let moved=0;
+ for(let i=0;i<steps&&target.hp>0;i++){
+  const to=bands[bands.indexOf(band(target))+direction];
+  if(!to||!windPath(s,target,to)||(!i&&consumeSealingAnchor(target,logs)))break;
+  moved+=moveThroughWindPath(s,target,to,logs,roll);
  }
- // The whole selected one-band field was touched; unrelated owner fields remain.
- for(const owner of s.combatants)if(owner.elementalFields)owner.elementalFields=owner.elementalFields.filter(f=>f.id!==r.fieldId);
- return rows;
+ return moved;
+}
+function mudEffects(s,r,roll){
+ const actor=find(s,r.actorId),rows=[],risk=[],logs=[],step=r.direction==='Front'?-1:1;
+ const action={...r.component,basePower:10,element:'Earth',formula:'ninjutsu',area:true,targetType:'enemy',tags:[...(r.component.tags||[]),'AoE']};
+ for(const id of r.targetIds){
+  const target=find(s,id);
+  if(!validTarget(actor,target)||band(target)!==r.fieldBand||!grounded(target))continue;
+  const hit=areaPacket(s,actor,target,action,r.math.budget,logs);
+  rows.push({id,...hit});
+  if(hit.damage>0)logs.push(`${target.name} takes ${hit.damage} damage from Mudslide Shift.`);
+  if(hit.substituted||target.hp<=0||target.controlImmune)continue;
+  const margin=windPullChance(actor,target,60)-roll()*100;
+  if(margin<=0)continue;
+  const steps=mudslideMovement(s,target,step,margin>=30?2:1,logs,roll);
+  if(!steps||target.hp<=0)continue;
+  Object.assign(target,applyCondition(target,'slow','physical',{turns:1,power:.2}));
+  if(margin>=30&&!hasCondition(target,'bind'))Object.assign(target,applyCondition(target,'bind','physical',{turns:1,sourceId:actor.id}));
+  logs.push(`${target.name} is swept to ${band(target)} by Mudslide Shift.`);
+ }
+ // Friendly occupants can be displaced. The ordinary friendly Ground Shift rule
+ // supplies the working limit of one step without incidental damage or a debuff.
+ for(const ally of s.combatants.filter(t=>t.hp>0&&t.side===actor.side&&band(t)===r.fieldBand&&grounded(t))){
+  const from=band(ally),steps=mudslideMovement(s,ally,step,1,logs,roll);
+  if(steps){risk.push({id:ally.id,from,to:band(ally)});logs.push(`${ally.name} is swept to ${band(ally)} by Mudslide Shift.`);}
+ }
+ // Transform only the selected field. Other producers and bands are untouched.
+ const owner=find(s,r.waterId),field=fieldFor(s,r.fieldId);
+ if(sameField(field,owner)&&field.band===r.fieldBand)owner.elementalFields=owner.elementalFields.filter(f=>f!==field);
+ s.log=[...(s.log||[]),...logs].slice(-18);
+ return {targets:rows,risk};
 }
 // Prepaid ordinary Ground Shift, not the enhanced Mudslide effect. The ordinary
 // helper owns damage, resistance, anchors and movement hazards; it never pays.
@@ -111,9 +159,8 @@ export function ordinaryMudslideFallback(s,r,roll){
  // One band is the authored field granularity. Only this matching, active field
 // was touched; do not erase unrelated terrain or a reused/changed field ID.
  const field=fieldFor(s,r.fieldId);
- if(field?.ownerId===r.waterId&&field.band===r.fieldBand){
-  for(const owner of s.combatants)if(owner.elementalFields)owner.elementalFields=owner.elementalFields.filter(f=>f!==field);
- }
+ const owner=find(s,r.waterId);
+ if(sameField(field,owner)&&field.band===r.fieldBand)owner.elementalFields=owner.elementalFields.filter(f=>f!==field);
  s.log=[...(s.log||[]),...logs].slice(-18);
  return {ok:true,outcome:'ordinary-ground-shift'};
 }
@@ -126,7 +173,7 @@ export function ordinaryThunderFallback(s,r,roll){
  Object.assign(s,resolved);
  return {ok:true,outcome:executed?'ordinary-chain-arc':'fizzled',executed};
 }
-export function settleTerrainFollowup(s,id,{ordinaryFallback}={}){
+export function settleTerrainFollowup(s,id,{ordinaryFallback,interrupted=false,reason}={}){
  const original=s.terrainFollowups?.find(r=>r.id===id);if(!original)return invalid(s,'Unknown follow-up.');
  const {fingerprint,status}=original;
  // Property ordering is preserved by cloning; use the stored original record form.
@@ -134,19 +181,31 @@ export function settleTerrainFollowup(s,id,{ordinaryFallback}={}){
  if(JSON.stringify(expected)!==fingerprint)return invalid(s,'Changed commitment.');
  const receipt=s.terrainFollowupReceipts?.[id];if(receipt)return {ok:true,state:s,alreadyApplied:true,receipt};
  if(status!=='pending')return invalid(s,'Follow-up not pending.');
- const a=find(s,original.actorId),water=find(s,original.waterId);
+ const next=structuredClone(s),r=next.terrainFollowups.find(r=>r.id===id);
+ if(interrupted){
+  r.status='interrupted';
+  const receipt={id,status:r.status,targets:[],risk:[],draws:0,reason:reason||'Component cast interrupted.'};
+  next.terrainFollowupReceipts={...next.terrainFollowupReceipts,[id]:receipt};
+  return {ok:true,state:next,receipt,requiresTimelineAdapter:true};
+ }
+ const a=find(next,r.actorId),water=find(next,r.waterId);
  if(a?.casting)return invalid(s,'Wait for the component cast to finish.');
- const next=structuredClone(s),r=next.terrainFollowups.find(r=>r.id===id);let index=1;
+ let index=1;
  const roll=()=>{const n=r.tape[index++];if(!Number.isFinite(n)||n<0||n>=1)throw Error('Exhausted/invalid random tape');return n;};
  const protectedRecords=JSON.stringify([next.terrainFollowups,next.terrainFollowupReceipts,next.comboKnowledge,next.pairChemistry,next.comboActionReceipts]);
  try{
   const field=fieldFor(next,r.fieldId);
-  const intersects=r.targetIds.some(id=>{const t=find(next,id);return validTarget(a,t)&&band(t)===r.fieldBand;});
-  const ground=r.recipeId!=='CJ-004'||next.environment?.groundAvailable!==false&&!a.airborne&&a.grounded!==false;
-  const eligible=ready(a)&&ready(water)&&a.side===water.side&&a.actions?.some(m=>m.id===r.component.id)&&!lockedTechnique(a,r.component)&&field?.ownerId===r.waterId&&field.band===r.fieldBand&&intersects&&ground;
+  const orderedIds=r.recipeId==='CJ-002'&&a?remainingBandTargets(next,a,{...r.component,committedTargetIds:r.targetIds}):r.targetIds;
+  const intersects=orderedIds.some(id=>{
+   const target=find(next,id);
+   return validTarget(a,target)&&band(target)===r.fieldBand&&(r.recipeId==='CJ-002'||grounded(target));
+  });
+  const ground=r.recipeId!=='CJ-004'||next.environment?.groundAvailable!==false&&a&&grounded(a);
+  const eligible=ready(a)&&water?.hp>0&&hasSlickGround(water)&&a.side===water.side&&a.actions?.some(m=>m.id===r.component.id)&&!lockedTechnique(a,r.component)&&sameField(field,water)&&field.band===r.fieldBand&&intersects&&ground;
   const success=!!eligible&&r.tape[0]*100<r.math.chance;
-  let targets=[],conductive=true;
-  if(success)targets=r.recipeId==='CJ-002'?thunderEffects(next,r,roll):mudEffects(next,r,roll);
+  let targets=[],risk=[],conductive=intersects;
+  if(success&&r.recipeId==='CJ-002')targets=thunderEffects(next,r,roll);
+  else if(success)({targets,risk}=mudEffects(next,r,roll));
   else{
    ordinaryFallback??=r.recipeId==='CJ-004'?ordinaryMudslideFallback:ordinaryThunderFallback;
    if(typeof ordinaryFallback!=='function')return invalid(s,'Ordinary component fallback adapter required; retain pending paid transaction.');
@@ -156,9 +215,9 @@ export function settleTerrainFollowup(s,id,{ordinaryFallback}={}){
    // The built-in Chain Arc resolver may spend defensive reaction resources.
    // Injected adapters retain the strict transaction guard.
    if(ordinaryFallback!==ordinaryThunderFallback&&JSON.stringify(before)!==JSON.stringify(next.combatants.map(t=>[t.id,t.chakra,JSON.stringify(t.cooldowns)])))throw Error('Fallback changed already-paid resources.');
-   conductive=result.executed!==false;
+   conductive=conductive&&result.executed!==false;
   }
-  const risk=r.recipeId==='CJ-002'&&conductive?conductiveRisk(next,r,roll):[];
+  if(r.recipeId==='CJ-002'&&conductive)risk=conductiveRisk(next,r,roll);
   if(next.combatants.some(t=>!Number.isFinite(t.hp)||t.hp<0))throw Error('Invalid effect HP.');
   if(protectedRecords!==JSON.stringify([next.terrainFollowups,next.terrainFollowupReceipts,next.comboKnowledge,next.pairChemistry,next.comboActionReceipts]))throw Error('Effect adapter changed protected transaction records.');
   r.status=success?'succeeded':'failed';

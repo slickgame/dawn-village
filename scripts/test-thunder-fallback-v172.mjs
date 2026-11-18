@@ -9,7 +9,7 @@ function fixture(roll=.1){
  const a=unit('a','ally','Back'),w=unit('w','ally','Front'),es=['Front','Mid','Mid','Back'].map((b,i)=>unit('e'+i,'enemy',b));
  a.actions=[creationTechnique('chain-arc')];w.actions=[creationTechnique('slick-ground')];
  w.elementalFields=[{id:'field',kind:'slick',ownerId:'w',ownerSide:'ally',band:'Mid',expiresAt:10}];
- const s={combatants:[a,w,...es],log:[],order:['a','w',...es.map(e=>e.id)],turnIndex:0,gauge:{clock:0,readyAt:Object.fromEntries([a,w,...es].map(t=>[t.id,100]))},comboKnowledge:{[followupKnowledgeKey('CJ-002','a','w')]:{learned:true,drill:100}},pairChemistry:{[followupPairKey('a','w')]:100}};
+ const s={combatants:[a,w,...es],log:[],order:['a','w',...es.map(e=>e.id)],turnIndex:0,gauge:{clock:0,readyAt:Object.fromEntries([a,w,...es].map(t=>[t.id,t.id===a.id?0:100]))},comboKnowledge:{[followupKnowledgeKey('CJ-002','a','w')]:{learned:true,drill:100}},pairChemistry:{[followupPairKey('a','w')]:100}};
  let n=0;const c=commitTerrainFollowup(s,{recipeId:'CJ-002',actorId:'a',fieldId:'field',targetIds:es.map(e=>e.id)},{random:()=>n++===0?.99:roll});
  assert.ok(c.ok,c.reason);return c;
 }

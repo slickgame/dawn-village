@@ -179,6 +179,14 @@ export function playerAct(inputState, actionId, targetId) {
   return relationships.playerAct(applyPlaytestCombatFixes(inputState), actionId, targetId);
 }
 
+export function playerTerrainFollowup(inputState, request) {
+  const state = applyPlaytestCombatFixes(inputState);
+  const result = relationships.playerTerrainFollowup(state, request);
+  return result === state ? inputState : result;
+}
+
+export const playerCancelTerrainFollowup = relationships.playerCancelTerrainFollowup;
+
 export function playerUseItem(inputState, itemId, targetId) {
   const state = applyPlaytestCombatFixes(inputState);
   const actor = relationships.getCurrentActor(state);
