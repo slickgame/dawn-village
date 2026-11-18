@@ -1,5 +1,10 @@
 import {resolveElementalPacket} from './elementalPacket.js';
-import {bodyFlickerAvailable,bodyFlickerPlan,executeBodyFlicker,expireFlickerEvasion,flickerEvasion,flickerOpening,isBodyFlicker,spendFlickerEvasion} from './bodyFlicker.js';
+import {
+  canonicalTaijutsuAccuracyLoss, canonicalTaijutsuAvailability, canonicalTaijutsuDisruptDefense,
+  canonicalTaijutsuHit, canonicalTaijutsuMiss, canonicalTaijutsuPower, canonicalTaijutsuPreview,
+  canonicalTaijutsuSetup, resolveCanonicalTaijutsuEscape
+} from './canonicalTaijutsu.js';
+import {bodyFlickerAvailable,bodyFlickerPlan,executeBodyFlicker,expireFlickerEvasion,flickerEvasion,flickerOpening,isBandMovementAction,spendFlickerEvasion} from './bodyFlicker.js';
 import {steamAccuracyPenalty} from './steamZones.js';
 import {fireIntensity} from './fireEnvironment.js';
 import {CINDER_UTILITIES,cinderCommands,cinderReason,placeCinderMine,inspectCinder,disarmCinder,detonationTarget,detonateMine} from './cinderMines.js';
@@ -30,11 +35,12 @@ import {swordDeflectionEligible,resolveSwordDeflection} from './swordDefense.js'
 import {QUICKDRAW_COUNTER,swordReady,quickdrawBonus} from './swordTechniques.js';
 import {removableWeapon,disarmBlocks} from './equipmentControl.js';
 import {vaultReady,staffEvasion,staffReply,disarmChance} from './staffReactions.js';
-import {tagBlastPlan,blastPower,tagPlacement,blastRecipient} from './tagKunai.js';
+import {tagBlastPlan,blastPower,tagPlacement,blastRecipient,isTagBlast} from './tagKunai.js';
 import {adaptiveReady,adaptiveAttackBonus,kunaiReplyAction,kunaiDeflectionEligible,kunaiDeflectionChance,resolveKunaiDeflection} from './kunaiTechniques.js';
-import {commitSenbon,senbonRiders} from './senbonTechniques.js';
-import {ricochetPath,ricochetEnvironment,simpleCoverPenalty} from './ricochet.js';
-import {shurikenPower,shurikenAccuracy,shurikenAttempts,projectilePacket} from './shurikenTechniques.js';
+import {commitSenbon,senbonRiders,senbonChoices,senbonDisruptionChance} from './senbonTechniques.js';
+import {ricochetPath,ricochetEnvironment,simpleCoverPenalty,ricochetComplexity} from './ricochet.js';
+import {shurikenPower,shurikenAccuracy,shurikenAttempts,projectilePacket,shurikenScore} from './shurikenTechniques.js';
+import {withProjectileChoice,wireTripLineCommand,wireRestraintChance,wireRestraintQuality} from './canonicalWeaponArts.js';
 import {trapMove,spendTrapSupplies} from './ninjaTools.js';
 import {quickSwapReason} from './readyWeapons.js';
 import {placeToolField,clearSmokeField,toolFieldChoice,smokePenalty,resolveToolMovement} from './toolFields.js';
@@ -77,6 +83,7 @@ import {isShurikenFan,fanChoices,validFanTargets} from './shurikenFan.js';
 import {disguiseContext,disguiseChoice,prepareDisguise,disguiseSummary,disguiseRedirect,consumeDisguise} from './transformation.js';
 import {isBeginnerIllusion,exposurePenalty,recordIllusionExposure,accuracyPenalty,consumeVeilAttempt,illusionOptions,illusionRead} from './beginnerGenjutsu.js';
 import {pursuitAccuracy,bracedMultiplier,hasOrdinaryGuard,physicalInteraction} from './physicalRefinements.js';
+import {applyTaijutsuDefenseHit,consumeGuardCounter,guardCounterFor,guardCounterPrecision,GUARD_BREAKER_MISS_DELAY,prepareCounterstep,resolveCounterstep,taijutsuDefenseRead} from './canonicalTaijutsuDefense.js';
 import {elementalTargetReason,elementalInteraction} from './elementalInteractions.js';
 import {clonePlan,clonePlanLabel,applyClonePlan,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
 import {medicalHealing,attackAccuracyBonus,calledOpeningApplies,dustMarkApplies,breakQuietPreparations,CONDITIONS,supportTargetValid,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
@@ -283,7 +290,9 @@ function normalizeTurn(state) {
 }
 
 function actionForActor(actor, id) {
-  return actor?.actions?.find(action => action.id === id) || CINDER_UTILITIES.find(m=>m.id===id) || techniqueById(id) || null;
+  const learned=actor?.actions?.find(action => action.id === id);
+  const tripLine=wireTripLineCommand(actor);
+  return withProjectileChoice(actor,learned || (tripLine?.id===id?tripLine:null) || CINDER_UTILITIES.find(m=>m.id===id) || techniqueById(id) || null);
 }
 
 export function actionById(id, actor = null) {
@@ -319,7 +328,7 @@ function attackValue(actor, action) {
   const d = actor.disciplines;
   const base = action?.basePower || 0;
   let value = 0;
-  if(action.effect==='tag-kunai'||action.tagBlastPacket)return blastPower(actor,action);
+  if(isTagBlast(action)||action.tagBlastPacket)return blastPower(actor,action);
   if(action.chakraBlade)value=chakraBladePower(actor,action);
   else if(action.arsenalAttack)value=arsenalPower(actor,action);
   else if(action.fanWind)value=fanWindPower(actor,action);
@@ -327,12 +336,13 @@ function attackValue(actor, action) {
   else if(action.canonicalWeapon)value=feintPower(actor);
   else if(action.puppetCommand)value=puppetAttackValue(actor,action);
   else if(action.medicalDamage)value=medicalAttackValue(actor,action);
-  else if (action?.formula === 'taijutsu') value = base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12;
+  else if (action?.formula === 'taijutsu') value = canonicalTaijutsuPower(actor, action) ?? (base + (s.Strength || 45) * 0.22 + (d.Taijutsu || 45) * 0.12);
   else if (action?.formula === 'ninjutsu') value = base + (s.Chakra || 45) * 0.22 + (s.Control || 45) * 0.16 + (d.Ninjutsu || 45) * 0.12;
   else if (action?.formula === 'weapon') value = base + (s.Agility || 45) * 0.14 + actor.tool * 0.16;
   else if (action?.formula === 'genjutsu') value = base + (s.Control || 45) * 0.08 + (d.Genjutsu || 45) * 0.08;
 
   if (value > 0 && hasConfirmedAffinitySynergy(actor, action)) value *= 1.1;
+  if(action.taijutsuPrecisionCounter)value+=.1*(guardCounterPrecision(actor)-50);
   const restrained={'low-feint':.25,'guard-break':.6,'double-needle':.5,'spark-flinch':.25,'kindling-touch':.25,'ankle-wash':.25,'wrist-tap':.5,'shoulder-check':.65,'hilt-check':.65,'gravel-rise':.3,'water-splash':.3,'cinder-flick':.35,'static-pulse':.4,'fan-the-embers':.3,'numbing-touch':.15};
   return action.basePower>0?chakraOutput(actor,action,value)*(isShurikenFan(action)?.6:1)*(action.damageScale??restrained[action.id]??1)*damageFactor(actor,action)*bracedMultiplier(actor,action):0;
 }
@@ -345,15 +355,18 @@ function accuracyFor(actor, target, action, state, enhancedChain = null) {
   const d = actor.disciplines;
   let chance = (action?.accuracyBase ?? 92)+pursuitAccuracy(actor,target,action);
   if (action?.formula === 'taijutsu') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.18 + ((d.Taijutsu || 50) - 50) * 0.06;
+  if(action.taijutsuPrecisionCounter)chance+=.12*(guardCounterPrecision(actor)-50);
   if (action?.formula === 'ninjutsu') chance += ((s.Control || 50) - (t.Agility || 50)) * 0.16 + ((d.Ninjutsu || 50) - 50) * 0.06;
   if (action?.formula === 'weapon') chance += (illusionStat(actor,'Perception') - (t.Agility || 50)) * 0.16 + (actor.tool - 50) * 0.06;
   if (action?.formula === 'genjutsu') chance += ((s.Control || 50) - illusionStat(target,'Resolve')) * 0.18 + ((d.Genjutsu || 50) - 50) * 0.07;
   if(action.puppetCommand){const ranged=action.tags?.includes('Ranged'),execution=(ranged?.4:.5)*effectiveValue(s.Agility)+(ranged?.3:.2)*effectiveValue(illusionStat(actor,'Perception'))+.3*effectiveValue(puppetScore(actor));chance=(action.accuracyBase??88)+.15*execution-.15*effectiveValue(t.Agility);}
   if(action.canonicalProjectile||action.chakraBlade||action.arsenalAttack)chance=shurikenAccuracy({...actor,stats:{...s,Perception:illusionStat(actor,'Perception')}},target,action);
   if(action.canonicalWeapon)chance=feintAccuracy(actor,target);
-  if(action.effect==='tag-kunai')chance=tagPlacement(actor,target);
+  if(isTagBlast(action))chance=tagPlacement(actor,target,action);
+  if(action.id==='ricochet-throw')chance+=.08*(shurikenScore(actor,action.weaponSkill)-50)-5*ricochetComplexity(ricochetPath(state,actor,target));
+  if(action.wireBind)chance+=.15*(wireRestraintQuality(actor)-effectiveValue(t.Agility));
   if(enhancedChain)chance = action.accuracyBase + .15 * (enhancedChain.execution - effectiveValue(t.Agility));
-  chance+=quickdrawBonus(actor,action);
+  chance+=quickdrawBonus(actor,action)+(canonicalTaijutsuSetup(actor,target,action)?.accuracy||0);
   if(action.slowedAccuracyBonus&&(hasCondition(target,'slow')||hasCondition(target,'caltrop-slow')||sealingPower(target,'slow')>0))chance+=action.slowedAccuracyBonus;
   chance+=adaptiveAttackBonus(actor,action)-(adaptiveReady(target,action)?10:0);
   const relay=action.relayAttempt?{bonus:action.relayAttempt.bonuses[target.id]||0,penalty:action.relayAttempt.penalties[target.side]||0}:relayAccuracy(actor,target,action);
@@ -361,6 +374,7 @@ function accuracyFor(actor, target, action, state, enhancedChain = null) {
   const penalty=Math.max(accuracyPenalty(actor,target,action),relay.penalty,smokePenalty(state,target,action),steamAccuracyPenalty(state,actor,target,action),simpleCoverPenalty(target,action,state,actor))+shedBonus(target,action);
   const evasion=Number(target.training?.evasion||0)+Math.max(tacticalEvasion(target,action),flickerEvasion(target,action,actor))+staffEvasion(target,action);
   const screen=Math.max(screenPenalty(target,action),fanScreenPenalty(state,actor,target,action),fanReactionReady(target,action)?15:0);
+  if(action.projectileChoices||action.finesseDisruption)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
   if(enhancedChain)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
   if(action.puppetCommand)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),5,95));
   if(screen)return Math.round(clamp(chance+bonus-evasion-Math.max(screen,penalty),60,99));
@@ -416,6 +430,7 @@ function componentPacketPreview(state,actor,target,action,routing,redirected){
 function baseDamageRange(actor, target, action) {
   if (!actor || !target || action?.targetType === 'self' || !action?.basePower) return [0, 0];
   let base = attackValue(actor, action)*Math.max(openingProfile(actor,target,action).damageMultiplier,ambushProfile(actor,target,action).damage);
+  base*=canonicalTaijutsuSetup(actor,target,action)?.damage||1;
   if (actor.weakened > 0) base *= 0.7;
   const opening=action.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&hasCondition(target,'off-balance');
   base*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(target,action))-Math.max(defenseReduction(target,action),puppetPhysicalReduction(target,action));
@@ -489,6 +504,9 @@ function disabledReason(actor, action, state=null) {
   if(state&&action?.effect==='moro-pursuit'&&!pursuitPlan(state,actor))return 'No legal pursuit path (Bind,barrier or movement limit).';
   if(action?.effect==='sealing-reserve'&&reserveReleaseReason(actor))return reserveReleaseReason(actor);
   if (!actor || !action) return 'No active fighter.';
+  const taijutsuReason=canonicalTaijutsuAvailability(actor,action);
+  if(taijutsuReason)return taijutsuReason;
+  if(action.id==='guard-counter'&&action.reactionOnly)return 'Automatic reaction after a successful ordinary Guard or weapon parry.';
   if(action.minimumSensory&&Number(actor.sensoryProficiency||0)<action.minimumSensory)return `Requires Sensory Arts ${action.minimumSensory}+.`;
   if(action?.id==='quick-swap')return quickSwapReason(actor);
   if(arsenalReason(state,actor,action))return arsenalReason(state,actor,action);
@@ -498,7 +516,7 @@ function disabledReason(actor, action, state=null) {
   if(action.oncePerEncounter&&actor.encounterUses?.[action.id]&&!action.reservedExecution)return 'Already used this encounter.';
   if(state&&puppetReason(state,actor,action))return puppetReason(state,actor,action);
   if(action?.effect==='gust-step'&&!['Front','Mid','Back'].some(b=>gustStepPlan(state,actor,{committedGustBand:b})))return 'No legal Gust Step destination (movement limit, Bind or boundary).';
-  if(isBodyFlicker(action)&&!bodyFlickerAvailable(state,actor,action))return 'No legal Body Flicker route (movement limit, Bind, boundary or ally load).';
+  if(isBandMovementAction(action)&&!bodyFlickerAvailable(state,actor,action))return action.id==='burst-step'?'No legal Burst Step route (movement limit, Bind or boundary).':'No legal Body Flicker route (movement limit, Bind, boundary or ally load).';
   if(action.effect==='chakra-thread'&&state&&!threadPlan(state,actor,action))return 'No legal authored light-object interaction.';
   if(wallReason(state,actor,action))return wallReason(state,actor,action);
   const cooldownKey=action.cooldownKey||action.id;
@@ -542,13 +560,30 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
   let sourceAction = wallAction(actionForActor(actor, actionId),state);
-  if(isBodyFlicker(sourceAction)){
+  if((sourceAction?.projectileChoices||sourceAction?.finesseDisruption)&&disabledReason(actor,sourceAction,state))return null;
+  if(sourceAction?.effect==='wire-snare-field'){
+    const {boundary}=toolFieldChoice(actor,sourceAction,state);
+    return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,
+      supportLabel:`Enemy ${boundary.replace('-', ' ↔ ')} · one trigger · two subsequent turns`};
+  }
+  if(sourceAction?.effect==='tag-volley'){
+    const plan=tagBlastPlan(state,actor,sourceAction,targetId);
+    if(!plan)return null;
+    const anchor=state.combatants.find(fighter=>fighter.id===plan.primary);
+    const [minDamage,maxDamage]=previewDamageRange(state,actor,target,sourceAction);
+    const occupants=plan.targets.map(entry=>`${state.combatants.find(fighter=>fighter.id===entry.id)?.name||entry.id}${entry.friendly?' (friendly fire)':''}`);
+    return {action:displayAction(actor,sourceAction),target,minDamage,maxDamage,hitChance:accuracyFor(actor,anchor,sourceAction,state),
+      interactionLabel:`Enemy ${plan.band} band · one placement check. Affected fighters: ${occupants.join(', ')}.`,tagVolleyPlan:plan};
+  }
+  if(isBandMovementAction(sourceAction)){
     const plan=bodyFlickerPlan(state,actor,sourceAction,targetId);
     if(!plan)return null;
     const prepared={...sourceAction,cost:Number(sourceAction.cost||0)+plan.extraCost};
     if(disabledReason(actor,prepared,state))return null;
     const timing=plan.recovery?` · +${plan.recovery} distortion recovery`:'';
-    const supportLabel=sourceAction.targetType==='ally'
+    const supportLabel=sourceAction.id==='burst-step'
+      ? `Shift to ${plan.to} · ${plan.recovery ? `+${plan.recovery}` : '0'} formation and distortion recovery`
+      : sourceAction.targetType==='ally'
       ? `Carry ${target.name} to ${plan.to} · load ${plan.load}${timing}`
       : `Shift to ${plan.to} · +${plan.evasion} Evasion${plan.opening?` · next direct attack +${plan.opening} aim`:` · next gauge +${Math.round(plan.initiative*100)}%`}${timing}`;
     return {action:displayAction(actor,prepared),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,bodyFlicker:plan,
@@ -556,10 +591,19 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   }
   if(sourceAction?.cinderUtility)return cinderReason(state,actor,sourceAction,sourceAction.targetType==='enemy'?target:null)?null:{action:displayAction(actor,sourceAction),target:target||actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.effect==='ready-sword')return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
+  if(sourceAction?.effect==='counterstep-ready')return disabledReason(actor,sourceAction,state)?null:{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description};
   if(sourceAction?.disarming&&!removableWeapon(target))return null;
   if(sourceAction?.chainTargets){const ids=sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId);const scale=chainScales(state,sourceAction,ids)[targetId]??1;sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)*scale};}
   if(sourceAction?.sharedTargetBudget&&!sourceAction.sharedBudgetCommitted){const n=(sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId)).length||1;sourceAction={...sourceAction,basePower:sourceAction.basePower/n,powerPerHit:sourceAction.powerPerHit/n};}
+  if(sourceAction?.sharedTaijutsuBudget){
+    const count=(sourceAction.committedTargetIds||bandChoices(state,actor,sourceAction,targetId)).length||1;
+    sourceAction={...sourceAction,damageScale:Number(sourceAction.damageScale??1)/count};
+  }
   if(sourceAction?.targetType==='self')target=actor;
+  if(sourceAction?.effect==='canonical-clinch-break'){
+    if(disabledReason(actor,sourceAction,state))return null;
+    return {action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:canonicalTaijutsuPreview(state,actor,actor,sourceAction)};
+  }
   if(sourceAction?.effect==='renga-snare'){const p=snarePlan(state,actor,target,sourceAction);return p?{action:displayAction(actor,sourceAction),target:p.target,minDamage:0,maxDamage:0,hitChance:p.blocked?0:p.chance,supportLabel:sourceAction.description}:null;}
   if(sourceAction?.effect==='moro-pursuit')return pursuitPlan(state,actor)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
   if(sourceAction?.effect==='frog-transport')return frogPlan(state,actor,sourceAction)?{action:displayAction(actor,sourceAction),target:actor,minDamage:0,maxDamage:0,hitChance:100,supportLabel:sourceAction.description}:null;
@@ -634,8 +678,10 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
   if(sourceAction.ricochet&&!ricochetPath(state,actor,target))return null;
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
+  if(sourceAction.id==='ricochet-throw'&&!ricochetPath(state,actor,target))return null;
   if(sourceAction.projectileCopies)sourceAction={...sourceAction,previewOriginal:target.id===(sourceAction.originalTargetId||sourceAction.committedTargetIds?.[0]||bandChoices(state,actor,sourceAction,targetId)[0])};
   const action = displayAction(actor, sourceAction);
+  const taijutsuPreview=sourceAction.canonicalTaijutsu?canonicalTaijutsuPreview(state,actor,target,sourceAction,formationPlanForAction(state,actor,sourceAction,intendedTarget)):null;
   const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
   let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id,routing.sharedPackGuard):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? routing.markedGuard : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
   if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(Math.round(minDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));maxDamage=Math.round(Math.round(maxDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));}
@@ -656,10 +702,14 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     criticalMultiplier:criticalProfile(sourceAction).multiplier,
     supportLabel:['heavy-sleeves','swaying-floor'].includes(sourceAction.id)?'No damage':sourceAction.id==='soot-wisp'?'0 damage':sourceAction.id==='herbal-irritant'?(target.guarding?'Guard blocks powder; no damage':'Accuracy Down; no damage'):isBeginnerIllusion(sourceAction)?'No damage':null,
     debuffChance: chance,
+    ...(sourceAction.wireBind?{supportLabel:`After landing: ${Math.round(wireRestraintChance(wireRestraintQuality(actor),target))}% Bind for one target turn.`}:{}),
+    ...(sourceAction.finesseDisruption?{supportLabel:`After landing: ${senbonDisruptionChance(actor,sourceAction,target)}% ${senbonChoices(actor,sourceAction)[0]==='leg'?'Slow −20%':'Damage Down −10%'} for two target turns.`}:{}),
+    ...(sourceAction.id==='ricochet-throw'?{supportLabel:`Bank surface ${ricochetPath(state,actor,target).surfaceId} · bypasses ordinary simple cover.`}:{}),
     debuffLabel:sourceAction.puppetBind?`${Math.round(chance)}% physical Bind after positive HP damage · movement only · 1 target turn`:sourceAction.chanceDelay?`${chance}% Delay ${sourceAction.chanceDelay.points} · positive HP hit`: ({'false-sound':'Aim −15 · 2 turns','distracting-image':'Off-Balance · 1 turn','minor-veil':'Veil −20 · next'})[sourceAction.id]|| (sourceAction.id==='dust-marker'?(chance?'Projectile +10':'Wet blocks mark'):sourceAction.id==='paper-skitter'?`Aim −15 · ${chance}%`:sourceAction.id==='bitterleaf-flick'?`Poison · ${chance}%`:sourceAction.id==='swaying-floor'?`Off-Balance · ${chance}%`:sourceAction.id==='static-touch'?`Paralysis · ${chance}%`:['low-feint','kunai-feint'].includes(sourceAction.id)?`Defense −15% · ${chance}%`:sourceAction.id==='heavy-sleeves'?`Attack −15% · ${chance}%`:sourceAction.id==='double-needle'?`${chance}% Slow`:['soot-wisp','spark-flinch'].includes(sourceAction.id)?`Aim −15 · ${chance}%`:sourceAction.element==='Fire'&&hasCondition(target,'wet')&&sourceAction.debuff?.label==='Burn'?'Burn blocked by Wet':sourceAction.id==='kindling-touch'?`Burn (${chance}% chance)`:sourceAction.id==='ankle-wash'?`Wet · ${chance}% Slow`:sourceAction.id==='wrist-tap'?`Physical attack −15% (${chance}% chance)`:chance != null ? `${sourceAction.debuff.label}${CONDITIONS[statusId(sourceAction.debuff.label)]?` (${sourceAction.debuff.options?.turns||CONDITIONS[statusId(sourceAction.debuff.label)].turns} target turns)`:''}` : null),
     defenseLabel:`Damage range excludes critical hits; ${criticalProfile(sourceAction,openingProfile(actor,target,sourceAction).criticalBonus).chance}% critical chance, ×${criticalProfile(sourceAction).multiplier}. `+(kunaiDeflectionEligible(target,sourceAction)?`Deflecting Kunai: ${kunaiDeflectionChance(actor,target,sourceAction)}% chance to halve one light physical packet. `:'')+(target.puppetShelter?'Shelter Frame: next landed single-target attack redirects half post-defense damage to puppet. ':'')+(deflectionEligible(target,sourceAction)?`Deflection Current: ${deflectionChance(actor,target,sourceAction)}% contest after hit; strong success disperses, partial halves damage. Conservative damage range; maximum assumes failure. `:'')+(target.id!==intendedTarget.id?`This attack is redirected to ${target.name}. `:'')+academyDefenseSummary(target)+(sourceAction.inescapable?' · Inescapable: Substitution cannot cancel this attack.':''),
-    interactionLabel:sourceAction.effect==='tag-kunai'?sourceAction.description+' Affected: '+(tagBlastPlan(state,actor,sourceAction,target.id)?.targets||[]).map(x=>(state.combatants.find(a=>a.id===x.id)?.name||x.id)+(x.friendly?' (FRIENDLY FIRE)':'')+' Power'+x.power).join(', '):sourceAction.canonicalProjectile?sourceAction.description:sourceAction.pullChance||sourceAction.id==='gale-front'?windMoveRead(state,actor,target,sourceAction):hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
+    interactionLabel:sourceAction.effect==='tag-kunai'?sourceAction.description+' Affected: '+(tagBlastPlan(state,actor,sourceAction,target.id)?.targets||[]).map(x=>(state.combatants.find(a=>a.id===x.id)?.name||x.id)+(x.friendly?' (FRIENDLY FIRE)':'')+' Power'+x.power).join(', '):sourceAction.canonicalProjectile?sourceAction.description:sourceAction.pullChance||sourceAction.id==='gale-front'?windMoveRead(state,actor,target,sourceAction):hitCount(sourceAction)>1?`${hitCount(sourceAction)} strikes; damage preview totals all hits landing. Accuracy is checked per strike; Clone/Substitution can cancel the sequence.`:elementalInteraction(target,sourceAction)||taijutsuDefenseRead(actor,target,sourceAction)||physicalInteraction(actor,target,sourceAction)|| (sourceAction.id==='herbal-irritant'?'One prepared pouch spent, including misses. Guard blocks exposure and is spent; Clear Sight cures physical Accuracy Down.':isBeginnerIllusion(sourceAction)?illusionRead(target,sourceAction,chance):sourceAction.element==='Water'?(sourceAction.wetOnPositiveDamage?`Positive HP damage applies Wet for ${sourceAction.wetTurns} target turns and extinguishes Burn.`:'Applies Wet and extinguishes Burn on a hit.'):hasCondition(target,'wet')&&sourceAction.element==='Lightning'?'Wet: +20% damage, then consumed (explicit barriers take precedence).':hasCondition(target,'wet')&&sourceAction.element==='Fire'?'Wet: −20% damage, dries the target, prevents Burn on this hit.':null),
     element: sourceAction.element || null,
+    ...(taijutsuPreview?{interactionLabel:taijutsuPreview}:{}),
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
   };
@@ -673,8 +723,12 @@ function chooseTarget(state, side, preferredId = null) {
 }
 
 export function getAvailableActions(actor,state=null) {
-  return [...(actor?.actions || []),...cinderCommands(state,actor)].filter(a=>a.id!=='minor-barrier-seal'||!actor.actions.some(b=>b.id==='barrier-seal')).map(raw => {
-    const action=wallAction(raw,state);
+  const tripLine=wireTripLineCommand(actor);
+  const known=actor?.actions||[];
+  return [...known,...cinderCommands(state,actor),...(tripLine&&!known.some(action=>action.id===tripLine.id)?[tripLine]:[])]
+  .filter(a=>a.id!=='minor-barrier-seal'||!known.some(b=>b.id==='barrier-seal'))
+  .filter(action=>!canonicalTaijutsuAvailability(actor,action)).map(raw => {
+    const action=wallAction(withProjectileChoice(actor,raw),state);
     const reason = disabledReason(actor, action,state);
     return { ...displayAction(actor, action), disabled: !!reason, disabledReason: reason };
   });
@@ -763,6 +817,11 @@ function impulseOverride(actor, chosenActionId, state) {
 
 function resolveSelfAction(nextActor, action, logs) {
   if(action.effect==='ready-sword'){nextActor.bladeState='Ready';logs.push(`${nextActor.name} readies the Sword.`);return true;}
+  if(action.effect==='counterstep-ready'){
+    Object.assign(nextActor,prepareCounterstep(nextActor));
+    logs.push(`${nextActor.name} prepares Counterstep until their next turn.`);
+    return true;
+  }
   if (action.effect === 'guard') {
     nextActor.guarding = true;
     nextActor.guardSource = action.id;
@@ -864,8 +923,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!actor || actor.hp <= 0) return state;
 
   let action = wallAction(prepaidAction || reactionAction || actionForActor(actor, requestedActionId),state);
-  const flickerPlan=isBodyFlicker(action)?bodyFlickerPlan(state,actor,action,preferredTargetId):null;
-  if(isBodyFlicker(action)){
+  if(action?.effect==='wire-snare-field')action={...action,committedToolField:toolFieldChoice(actor,action,state)};
+  if(action&&canonicalTaijutsuAvailability(actor,action))return state;
+  const flickerPlan=isBandMovementAction(action)?bodyFlickerPlan(state,actor,action,preferredTargetId):null;
+  if(isBandMovementAction(action)){
     if(!flickerPlan)return state;
     action={...action,cost:Number(action.cost||0)+flickerPlan.extraCost};
     if(disabledReason(actor,action,state))return state;
@@ -885,7 +946,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action?.effect==='storage-draw'&&(storageDrawReason(state,actor,action)||!canUse(actor,action)))return state;
   if(action?.disarming&&!removableWeapon(state.combatants.find(t=>t.id===preferredTargetId)))return state;
   action=commitSenbon(actor,action);
-  if(action?.effect==='tag-kunai'){const plan=tagBlastPlan(state,actor,action,preferredTargetId);if(!plan)return state;action={...action,committedBlast:plan};preferredTargetId=plan.primary;}
+  if(isTagBlast(action)){const plan=tagBlastPlan(state,actor,action,preferredTargetId);if(!plan)return state;action={...action,committedBlast:plan};preferredTargetId=plan.primary;}
   if(action?.toolsSpecialty&&action.targetType==='enemy'&&(!state.combatants.some(t=>t.id===preferredTargetId&&relayTargetValid(actor,t))))return state;
   if(action?.ricochet&&!ricochetPath(state,actor,state.combatants.find(a=>a.id===preferredTargetId)))return state;
   if(lockedTechnique(actor,action))return state;
@@ -943,7 +1004,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(!action.quickdrawChecked&&!action.counterattack&&!action.noReactions&&action.basePower>0&&!action.area&&!action.bandTargets&&formationMode(action)==='contact'){const beforeBand=formationBandOf(actor);state=resolveQuickdrawCounters(state,actor.id);actor=state.combatants.find(a=>a.id===actorId);target=target&&state.combatants.find(a=>a.id===target.id);if(!actor||actor.hp<=0)return state;if(beforeBand!==formationBandOf(actor)){const plan=formationPlanForAction(state,actor,action,target);if(!plan.legal||plan.bandsMoved)return {...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception displacement prevents the Contact action.'].slice(-18)};}}
   state=spendArsenal(state,actor,action);
   if(trapMove(action))state=spendTrapSupplies(state,actor,action);
-  if(action.ownedMaterial)state=spendOwnedMaterial(state,actor.id,action.material);
+  if(action.ownedMaterial)state=spendOwnedMaterial(state,actor.id,action.material,toxinMaterialCost(action));
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
@@ -958,6 +1019,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const oilFields=activeOil(state),spentOil=new Set();
   let nextElementReads = state.elementReads || {};
   let nextGauge=state.gauge?{...state.gauge,readyAt:{...(state.gauge.readyAt||{})},turns:{...(state.gauge.turns||{})}}:state.gauge;
+  let guardBreakerPunished=false;
 
   function replyWithStaff(defender,attacker,incoming,vault){
     const replyAction=staffReply(defender,incoming,vault);
@@ -983,6 +1045,23 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(!adaptive)defender.cooldowns={...defender.cooldowns,'counter-throw':3};
     logs.push(`${defender.name} triggers ${adaptive?'Adaptive Kunai Counter':'Counter Throw'}.`,...reply.log);return true;
   }
+  function replyWithTaijutsu(defender, attacker, replyAction){
+    if(!replyAction||!counterActorReady(defender)||attacker.hp<=0||!relayTargetValid(defender,attacker)||!canUse(defender,replyAction))return false;
+    const snapshot={...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,log:[]};
+    const plan=formationPlanForAction(snapshot,defender,replyAction,attacker);
+    if(!plan.legal||plan.bandsMoved)return false;
+    const reply=resolveAction(snapshot,defender.id,replyAction.id,attacker.id,false,replyAction);
+    if(reply===snapshot)return false;
+    Object.assign(nextWalls,reply.bandWalls||{});
+    if(reply.gauge)nextGauge=reply.gauge;
+    for(const updated of reply.combatants){
+      const existing=nextCombatants.find(a=>a.id===updated.id);
+      if(existing)Object.assign(existing,updated);
+    }
+    if(replyAction.id==='guard-counter')Object.assign(defender,consumeGuardCounter(defender));
+    logs.push(`${defender.name} triggers ${replyAction.label}.`,...reply.log);
+    return true;
+  }
   const inventory=action.material?{...state.inventory,[action.material]:state.inventory[action.material]-toxinMaterialCost(action)}:state.inventory;
 
   const supplyCost = action.projectilePaid?null:projectileCostLabel(action);
@@ -995,6 +1074,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   action=commitCoordinated(nextActor,action);
   const actionCost = prepaidAction?0:effectiveActionCost(nextActor, action);
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
+  if(action.fastRecovery&&!reactionAction)nextActor.pendingGaugeAdvance=Number(nextActor.pendingGaugeAdvance||0)+action.fastRecovery;
   nextActor.pose = action.pose;
   if(action.landingCrash){
    const beforeLeap={...state,combatants:structuredClone(nextCombatants)},moving={...state,combatants:nextCombatants,gauge:nextGauge,log:[]};
@@ -1005,7 +1085,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
   if(action.effect!=='transformation')nextActor.disguise=null;
   let nextThreadObjects=state.threadObjects,nextSensoryEvents=state.sensoryEvents;
-  if(action.effect==='renga-snare'){
+  if(action.effect==='canonical-clinch-break'){
+   resolveCanonicalTaijutsuEscape({state:{...state,combatants:nextCombatants,gauge:nextGauge},actor:nextActor,action,logs});
+  } else if(action.effect==='renga-snare'){
    const runtime={...state,combatants:nextCombatants,gauge:nextGauge,log:[]},result=executeSnare(runtime,nextActor,nextTarget,action,logs,resolveQuickdrawEntry);
    for(const updated of result.combatants){const old=nextCombatants.find(a=>a.id===updated.id);if(old)Object.assign(old,updated);}nextGauge=result.gauge;logs.push(...result.log);
   } else if(action.effect==='moro-pursuit'){
@@ -1037,19 +1119,19 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       recordTerrainFollowupPractice(runtime, nextActor, action.id, selectedTerrain.band);
     }
   } else if(action.effect==='fire-wall'){placeFireWall(nextActor,action,logs);
-  } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(action.effect)){placeToolField(nextActor,action,logs);
+  } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone','wire-snare-field'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
   } else if(['sealing-array','sealing-lockdown'].includes(action.effect)){applySealingArray({...state,combatants:nextCombatants},nextActor,action,logs);
   } else if(action.effect==='sealing-lock'){const diversion=divertToClone(nextTarget,action,Math.random,nextActor);Object.assign(nextTarget,diversion.target);if(!diversion.diverted&&Math.random()*100<capstoneChance(nextActor,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,'sealing-chakra-lock','sealing',{...sealMetadata(nextActor,action),turns:1}));logs.push(`${nextTarget.name}: Chakra-costing techniques sealed for1 target turn.`);}else logs.push('Chakra Lock Seal fails to attach.');
   } else if(action.effect==='seal-break'){const choice=selectedSealBreak(state,nextActor,nextTarget,action);if(choice&&Math.random()*100<sealBreakChance(nextActor,choice)){removeSelectedSeal(nextTarget,choice);logs.push(`${action.label} removes ${choice.label}.`);}else logs.push('Seal Break fails; the selected effect remains.');
   } else if(action.effect==='sealing-dampening'){const choice=action.committedDampening||dampeningChoice(nextActor);Object.assign(nextActor,applyCondition(nextActor,'sealing-dampening','sealing',{...sealMetadata(nextActor,action),...choice,side:nextActor.side,turns:2}));logs.push(`${nextActor.name} seals allied ${choice.band}: ${choice.element} HP damage −35% for2 own turns.`);
-  } else if(action.effect==='tag-kunai'){
+  } else if(isTagBlast(action)){
     const plan=action.committedBlast,primary=blastRecipient({...state,combatants:nextCombatants},nextActor,plan,plan.targets[0]);
-    if(!primary)logs.push('Explosive Tag Kunai has no valid committed primary;supplies remain spent.');
-    else if(Math.random()*100>=accuracyFor(nextActor,primary,action,{...state,combatants:nextCombatants}))logs.push('Explosive Tag Kunai placement misses;no detonation damage;supplies spent.');
+    if(!primary)logs.push(`${action.label} has no valid committed target. Supplies remain spent.`);
+    else if(Math.random()*100>=accuracyFor(nextActor,primary,action,{...state,combatants:nextCombatants}))logs.push(`${action.label} placement misses. Supplies remain spent.`);
     else for(const entry of plan.targets){
       const recipient=blastRecipient({...state,combatants:nextCombatants},nextActor,plan,entry);if(!recipient)continue;
-      const packet={...action,id:'tag-kunai-blast',label:entry.friendly?'Explosive Tag Kunai friendly blast':'Explosive Tag Kunai blast',effect:null,tagBlastPacket:true,basePower:entry.power,targetType:'any',toolsSpecialty:false,requiredPriority:null,requiredEquipment:[],projectileCost:{},material:null,ownedMaterial:false,cooldown:0,noReactions:true,noCombination:true,committedBlast:null};
+      const packet={...action,id:`${action.id}-blast`,label:`${action.label}${entry.friendly?' friendly':''} blast`,effect:null,tagBlastPacket:true,basePower:entry.power,targetType:'any',toolsSpecialty:false,requiredPriority:null,requiredEquipment:[],projectileChoices:null,projectileCost:{},material:null,ownedMaterial:false,cooldown:0,noReactions:true,noCombination:true,committedBlast:null};
       const reply=resolveAction({...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,inventory,log:[]},actorId,packet.id,recipient.id,false,packet);
       Object.assign(nextWalls,reply.bandWalls||{});if(reply.gauge)nextGauge=reply.gauge;
       for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);
@@ -1218,7 +1300,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const orderedTargets=bandIds||fanIds||[nextTarget.id];
     const scales=enhancedChain
       ? Object.fromEntries(orderedTargets.map((id,i)=>[id,enhancedChain.retention[i]]))
-      : action.chainTargets?chainScales(state,action,orderedTargets):{};
+      : action.chainTargets?chainScales(state,action,orderedTargets)
+      : action.sharedTaijutsuBudget?Object.fromEntries(orderedTargets.map(id=>[id,1/(action.committedTargetIds?.length||orderedTargets.length)])):{};
     let chainConnected=true,previousChainTarget=null;
     action={...action,relayAttempt:commitRelayAttempt(nextActor,orderedTargets.map(id=>nextCombatants.find(a=>a.id===id)).filter(Boolean),action,{deferCallouts:true})};
     for(const targetId of orderedTargets){
@@ -1230,6 +1313,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(action.chainTargets)previousChainTarget=nextTarget;
     let routing=routeSummonPacket(nextCombatants,nextActor,nextTarget,action,logs);nextTarget=routing.target;
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
+    if(action.id==='ricochet-throw'&&!ricochetPath(state,nextActor,nextTarget)){logs.push('The bank path cannot reach the redirected target.');continue;}
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
     action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
@@ -1239,6 +1323,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const vaultGuard=vaultReady(nextTarget,action);
     const adaptiveGuard=adaptiveReady(nextTarget,action);
     const linkedBonus=linkedOpeningApplies(attackActor,nextTarget,action);
+    const taijutsuSetup=canonicalTaijutsuSetup(attackActor,nextTarget,action);
+    const taijutsuAccuracyLoss=canonicalTaijutsuAccuracyLoss(action,nextTarget,1);
     let chance = accuracyFor(attackActor, nextTarget, action,{...state,combatants:nextCombatants},enhancedChain);
     if(linkedBonus){Object.assign(nextTarget,removeCondition(nextTarget,'linked-opening'));logs.push(`${nextTarget.name}'s Linked Opening is spent.`);}
     const shed=spendShed(nextTarget,action,logs);let shedLanded=false;
@@ -1259,7 +1345,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if((nextActor.conditions?.['accuracy-up']?.projectileOnly||nextActor.conditions?.['accuracy-up']?.swordOnly)&&accuracyBuffApplies(nextActor,action))Object.assign(nextActor,removeCondition(nextActor,'accuracy-up'));
     let diversion=divertToClone(nextTarget,action,Math.random,nextActor);Object.assign(nextTarget,diversion.target);if(diversion.clearedByArea)logs.push(`The area attack disperses ${nextTarget.name}'s clone.`);
     const sequenceRoot=action;let chainSetupLanded=false;
-    let swordLanded=0,swordWound=0;
+    let swordLanded=0,swordWound=0,rushLanded=0,rushDamage=0;
     let crossfireRead=false,hunterLanded=false,positiveSequenceDamage=false,sequenceLanded=diversion.diverted;const shelterSequence={};
     for(let strike=0;strike<hitCount(action);strike++){
     if(strike>0&&routing.sharedPackGuard){nextTarget=nextCombatants.find(a=>a.id===targetId);routing={target:nextTarget,markedGuard:false};chance=accuracyFor(attackActor,nextTarget,action,{...state,combatants:nextCombatants});diversion=divertToClone(nextTarget,action,Math.random,nextActor);Object.assign(nextTarget,diversion.target);}
@@ -1269,13 +1355,17 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(action.projectileCopies&&!originalProjectile)pendingCoating=null;
     cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
-    const hit = !diversion.diverted && (action.tagBlastPacket || Math.random() * 100 < Math.min(99,chance+(sequenceRoot.chainSequence?action.accuracyBase-sequenceRoot.accuracyBase:0)+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0)));
+    const hit = !diversion.diverted && (action.tagBlastPacket || Math.random() * 100 < Math.min(99,chance-strike*taijutsuAccuracyLoss+(sequenceRoot.chainSequence?action.accuracyBase-sequenceRoot.accuracyBase:0)+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0)));
     if(diversion.diverted){if(action.chainTargets)chainConnected=false;logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}'s clone. The decoy vanishes; the real ninja takes no damage or on-hit effects.`);
+      if(action.canonicalGuardBreaker)guardBreakerPunished=true;
+      canonicalTaijutsuMiss({actor:nextActor,action,logs});
       enhancedChain?.record({id:nextTarget.id,outcome:'clone'});
     } else if (!hit) {
+      if(action.canonicalGuardBreaker)guardBreakerPunished=true;
       if(action.chainTargets)chainConnected=false;
       enhancedChain?.record({id:nextTarget.id,outcome:'miss'});
-      logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
+      if(sequenceRoot.canonicalTaijutsu!=='rush-combo')logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}, but the attack misses.`);
+      canonicalTaijutsuMiss({actor:nextActor,action,logs});
       const staffCountered=replyWithStaff(nextTarget,nextActor,action,vaultGuard&&strike===0);
       const kunaiCountered=staffCountered||replyWithKunai(nextTarget,nextActor,action,adaptiveGuard&&strike===0);
       const counter=!kunaiCountered&&!prediction&&!action.noReactions&&riposteAction({...state,combatants:nextCombatants},nextTarget,nextActor,action);
@@ -1287,16 +1377,40 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     } else {
       sequenceLanded=true;
       let deflectionMultiplier=1;
-      if(swordDeflectionEligible(nextTarget,action)){const reaction=resolveSwordDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflecting Guard ${reaction.success?'succeeds':'fails'}.`);if(reaction.success)replyWithKunai(nextTarget,nextActor,action,false);if(!deflectionMultiplier)continue;}
+      let parried=false,taijutsuParryReply=null;
+      if(swordDeflectionEligible(nextTarget,action)){
+        const reaction=resolveSwordDeflection(attackActor,nextTarget,action,Math.random());
+        Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;
+        logs.push(`${nextTarget.name}'s Deflecting Guard ${reaction.success?'succeeds':'fails'}.`);
+        if(reaction.success){
+          parried=true;
+          const reply=strike===0?guardCounterFor(nextTarget,action,{parried}):null;
+          if(deflectionMultiplier>0&&reply)taijutsuParryReply=reply;
+          else if(!replyWithTaijutsu(nextTarget,nextActor,reply))replyWithKunai(nextTarget,nextActor,action,false);
+        }
+        if(!deflectionMultiplier)continue;
+      }
       if(!action.noReactions&&deflectionEligible(nextTarget,action)){const reaction=resolveDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflection Current: ${reaction.result}.`);if(!deflectionMultiplier){replyWithKunai(nextTarget,nextActor,action,false);if(action.chainTargets)chainConnected=false;break;}}
       if(action.crossfire&&strike===0)crossfireRead=true;
       const critical=rollCritical(action,tactical.criticalBonus);
       const cleaveGuard=action.cleaveGuard&&hasOrdinaryGuard(nextTarget);
       const wasWet=hasCondition(nextTarget,'wet');
-      if(kunaiDeflectionEligible(nextTarget,action)){const reaction=resolveKunaiDeflection(attackActor,nextTarget,action,Math.random());Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;logs.push(`${nextTarget.name}'s Deflecting Kunai ${reaction.success?'succeeds: physical damage halved':'fails'}.`);if(reaction.success)replyWithKunai(nextTarget,nextActor,action,false);}
+      if(kunaiDeflectionEligible(nextTarget,action)){
+        const reaction=resolveKunaiDeflection(attackActor,nextTarget,action,Math.random());
+        Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;
+        logs.push(`${nextTarget.name}'s Deflecting Kunai ${reaction.success?'succeeds: physical damage halved':'fails'}.`);
+        if(reaction.success&&!parried){
+          parried=true;
+          taijutsuParryReply=strike===0?guardCounterFor(nextTarget,action,{parried}):null;
+          if(!taijutsuParryReply)replyWithKunai(nextTarget,nextActor,action,false);
+        }
+      }
+      if(action.canonicalGuardBreaker&&parried)guardBreakerPunished=true;
       if(nextActor.hp<=0)break;
+      const ordinaryGuard=hasOrdinaryGuard(nextTarget)&&!nextTarget.relationshipCover&&action.id!=='guard-break'&&
+        !action.bypassOrdinaryGuard&&Number(action.ordinaryMitigationIgnore||0)<1;
       const output = enhancedChain ? enhancedChain.budget * damageFactor(attackActor,action) : attackValue(attackActor,action);
-      let damage = output * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24);
+      let damage = output * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24) * (taijutsuSetup?.damage||1);
       if (attackActor.weakened > 0) {
         damage *= 0.7;
         nextActor.weakened = 0;
@@ -1344,7 +1458,17 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
 
       }
       if(!escape.escaped)shedLanded=true;
-      if(escape.escaped){if(action.chainTargets)chainConnected=false;logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);damage=0;}else{
+      if(escape.escaped){if(action.canonicalGuardBreaker)guardBreakerPunished=true;if(action.chainTargets)chainConnected=false;logs.push(`${nextTarget.name}'s Substitution cancels ${damage} damage and the hit's effects.`);canonicalTaijutsuMiss({actor:nextActor,action,logs});damage=0;}else{
+      const step=strike===0&&!parried&&damage>0&&counterActorReady(nextTarget)?resolveCounterstep({attacker:attackActor,defender:nextTarget,action}):null;
+      if(step?.attempted){
+        Object.assign(nextTarget,step.defender);
+        if(step.counter){
+          damage=Math.ceil(damage*step.multiplier);
+          precriticalDamage=Math.ceil(precriticalDamage*step.multiplier);
+          if(action.canonicalGuardBreaker)guardBreakerPunished=true;
+        }
+        logs.push(step.counter?`${nextTarget.name} sidesteps with Counterstep and halves the incoming damage.`:`${nextTarget.name}'s Counterstep fails.`);
+      }
       if(action.element){
         if (relation === 'advantage') logs.push(`The ${action.element} nature matchup amplifies the hit.`);
         if (relation === 'resisted') logs.push(`${nextTarget.name}'s nature resists part of the ${action.element} technique.`);
@@ -1359,7 +1483,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        nextTarget.guarding=false;nextTarget.guardSource=null;
        logs.push(`${nextTarget.name}'s prepared defense is spent on the hit.`);
       }
+      const contactLanded=damage>0;
       if(!migrated){
+      if(contactLanded)canonicalTaijutsuDisruptDefense({actor:attackActor,target:nextTarget,action,logs});
       damage=absorbSummonBarrier(nextTarget,damage,logs,{...state,combatants:nextCombatants},action);damage=Math.round(damage*dampeningFactor({combatants:nextCombatants},nextTarget,action));
       if(routing.markedGuard&&nextTarget.id===routing.target.id)damage=Math.round(damage*routing.markedGuard);
       damage=painSuppressionDamage(nextTarget,damage,{consume:true});
@@ -1375,6 +1501,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(iaidoBonus)damage=Math.round(damage*1.15);
       hunterLanded=true;
       if(action.woundBleed??action.swordBleed){swordLanded++;swordWound+=Math.max(0,critical>1?precriticalDamage:damage);}
+      if(sequenceRoot.canonicalTaijutsu==='rush-combo'&&damage>0){rushLanded++;rushDamage+=damage;}
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
       packMomentum({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,nextTarget,action,damage,logs);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
@@ -1392,6 +1519,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(damage>0&&pendingCoating){const before=nextTarget.conditions?.poison;Object.assign(nextTarget,deliverCoating(nextTarget,nextActor,pendingCoating));logs.push(nextTarget.conditions?.poison!==before?`${nextTarget.name} receives Poison ${pendingCoating.tier}.`:`${nextTarget.name} resists the coating.`);pendingCoating=null;}
       if(damage>0)nextTarget.interruptSource={actorId:nextActor.id,side:nextActor.side,revision:Number(nextTarget.interruptSource?.revision||0)+1};
       Object.assign(nextTarget,directHitConditions(nextTarget,action,damage));
+      applyTaijutsuDefenseHit({actor:attackActor,target:nextTarget,action,gauge:nextGauge,hadOrdinaryGuard:ordinaryGuard,damage,logs});
       if(enhancedChain&&damage>0&&nextTarget.hp>0&&!nextTarget.controlImmune){
         Object.assign(nextTarget,applyCondition(nextTarget,'slow','chakra',{turns:1,power:.1}));
         const delay=applyInstantDelay(nextGauge,nextTarget,15,meterSpeed(nextTarget));
@@ -1419,7 +1547,12 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){const from=nextTarget.formationBand||'Front';moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);if(action.id==='vacuum-pull')recordFirestormOverlap({...state,combatants:nextCombatants},nextActor,nextTarget,from,nextTarget.formationBand);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
       if(action.linkedAssault&&nextTarget.hp>0&&!escape.escaped)Object.assign(nextTarget,applyCondition(nextTarget,'linked-opening','physical',{turns:1,expireAtOwnTurnStart:true,callerId:nextActor.id,callerSide:nextActor.side}));
       if(action.id==='weapon-feint'&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'weapon-opening','physical',{turns:2,callerSide:nextActor.side}));
-      if(nextTarget.hp>0)for(const rider of senbonRiders(nextActor,action)){Object.assign(nextTarget,applyCondition(nextTarget,rider.id,'physical',{power:rider.power,turns:2}));logs.push(`${action.label}: ${rider.id} application check succeeds.`);}
+      if(action.wireBind&&nextTarget.hp>0){
+        const bound=Math.random()*100<wireRestraintChance(wireRestraintQuality(nextActor),nextTarget);
+        if(bound)Object.assign(nextTarget,applyCondition(nextTarget,'bind','physical',{turns:1,sourceTag:'wire-snare'}));
+        logs.push(bound?`${nextTarget.name} is bound by Wire Snare for one turn.`:`${nextTarget.name} resists Wire Snare.`);
+      }
+      if(nextTarget.hp>0)for(const rider of senbonRiders(nextActor,action,Math.random,nextTarget)){Object.assign(nextTarget,applyCondition(nextTarget,rider.id,'physical',{power:rider.power,turns:2}));logs.push(`${action.label}: ${rider.id} application check succeeds.`);}
       const statusChance = action.debuff?.label==='Bleed'&&critical>1&&precriticalDamage<=0?null:hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action);
       if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
         const debuffId=statusId(action.debuff.label);
@@ -1437,10 +1570,21 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         const appliedDelay=applyInstantDelay(nextGauge,nextTarget,delayPoints,meterSpeed(nextTarget));
         if(appliedDelay)logs.push(`${nextTarget.name} is delayed by ${appliedDelay} timeline points.`);
       }
+      if(step?.counter)replyWithTaijutsu(nextTarget,nextActor,step.counter);
+      else if(strike===0&&!parried&&ordinaryGuard&&damage>0){
+        const replied=replyWithTaijutsu(nextTarget,nextActor,guardCounterFor(nextTarget,action,{ordinaryGuard:true}));
+        if(replied&&action.canonicalGuardBreaker)guardBreakerPunished=true;
       }
+      if(contactLanded&&(action.canonicalTaijutsu||action.id==='sweeping-kick')){
+        canonicalTaijutsuHit({state:{...state,combatants:nextCombatants,gauge:nextGauge},actor:nextActor,target:nextTarget,action,setup:taijutsuSetup,damage,logs});
+      }
+      }
+      if(taijutsuParryReply&&!replyWithTaijutsu(nextTarget,nextActor,taijutsuParryReply))replyWithKunai(nextTarget,nextActor,action,false);
       enhancedChain?.record({id:nextTarget.id,damage,substituted:escape.escaped});
-      if(hitCount(action)>1||isBandAttack(action))logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
-      else logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
+      if(sequenceRoot.canonicalTaijutsu!=='rush-combo'){
+        if(hitCount(action)>1||isBandAttack(action))logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
+        else logs.unshift(`${nextActor.name} uses ${action.label} on ${nextTarget.name} for ${damage} damage.`);
+      }
       if(escape.escaped&&hitCount(action)>1)break;
       if (nextTarget.hp <= 0) logs.push(`${nextTarget.name} is knocked out.`);
     }
@@ -1453,6 +1597,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const reply=resolvePredictedReply({...state,combatants:nextCombatants,bandWalls:nextWalls,gauge:nextGauge,log:[]},nextTarget,nextActor,logs);
       if(reply){Object.assign(nextWalls,reply.bandWalls||{});if(reply.gauge)nextGauge=reply.gauge;for(const updated of reply.combatants){const existing=nextCombatants.find(a=>a.id===updated.id);if(existing)Object.assign(existing,updated);}logs.push(...reply.log);}
     }
+    if(sequenceRoot.canonicalTaijutsu==='rush-combo')logs.push(`${sequenceRoot.label}: ${rushLanded} of ${hitCount(sequenceRoot)} strikes deal ${rushDamage} total damage.`);
     if(hitCount(action)>1&&positiveSequenceDamage&&nextTarget.hp>0&&action.debuff){
       const chance=debuffChance(attackActor,nextTarget,action);
       if(Math.random()*100<chance){const applied=applyCondition(nextTarget,statusId(action.debuff.label),'physical',action.debuff.options);if(applied!==nextTarget){Object.assign(nextTarget,applied);logs.push(`${action.label} applies ${action.debuff.label} once after the sequence.`);}}
@@ -1460,6 +1605,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     }
   }
 
+  if(action.canonicalGuardBreaker&&guardBreakerPunished){
+    nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+GUARD_BREAKER_MISS_DELAY;
+    logs.push(`${nextActor.name}'s committed Guard Breaker adds ${GUARD_BREAKER_MISS_DELAY} recovery.`);
+  }
   if(action.houndingRush)houndingRetreat({...state,combatants:nextCombatants},nextActor,action.houndingMarked,action.houndingRetreat,logs);
   consumeOil(nextCombatants,spentOil);
   const resolved=normalizePuppets(resolveToolMovement(state,{

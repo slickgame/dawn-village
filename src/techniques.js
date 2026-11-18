@@ -13,7 +13,10 @@ import {CHAKRA_GUARD} from './chakraDefense.js';
 import {LIGHTNING_PREREQUISITE_ACTIONS} from './lightningPrerequisites.js';
 import {MEDICAL_ACTIONS} from './medicalCatalogue.js';
 import {DISCIPLINE_ACTIONS} from './disciplineExpansion.js';
-import {BODY_FLICKER_ACTIONS} from './bodyFlicker.js';
+import {BODY_FLICKER_ACTIONS, BURST_STEP} from './bodyFlicker.js';
+import {CANONICAL_TAIJUTSU_DEFENSE, LOW_SWEEP} from './canonicalTaijutsuDefense.js';
+import {CANONICAL_WEAPON_ARTS} from './canonicalWeaponArts.js';
+import {CANONICAL_TAIJUTSU} from './canonicalTaijutsu.js';
 import {STARTER_STUDIES} from './starterCurriculum.js';
 import {
   basicEquipmentTechniqueLabels,
@@ -177,13 +180,7 @@ export const TECHNIQUE_LIBRARY = {
     tags: ['Taijutsu', 'Unarmed'],
     description: 'A simple zero-chakra strike. Reliable, direct, and always available while able to fight.'
   }),
-  'Sweeping Kick': action({
-    id: 'sweeping-kick', label: 'Sweeping Kick', category: 'Taijutsu', cost: 0, cooldown: 2,
-    basePower: 9, accuracyBase: 92, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
-    tags: ['Taijutsu', 'Unarmed', 'Control'],
-    debuff: { label: 'Off-Balance', baseChance: 55 },
-    description: 'A low sweep that sacrifices some raw force for a chance to break the target’s stance.'
-  }),
+  'Sweeping Kick': LOW_SWEEP,
   'Driving Strike': action({
     id: 'driving-strike', label: 'Driving Strike', category: 'Taijutsu', cost: 0, cooldown: 1,
     basePower: 12, accuracyBase: 90, formula: 'taijutsu', pose: 'taijutsu', rank: 'D',
@@ -466,11 +463,15 @@ function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
 const LEGACY_SHURIKEN_FAN=TECHNIQUE_LIBRARY['Shuriken Fan'];
 Object.assign(TECHNIQUE_LIBRARY, Object.fromEntries(Object.entries(TOOL_ACTIONS).filter(([label])=>label!=='Shuriken Fan')), TERRAIN_ACTIONS, SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS, BODY_FLICKER_ACTIONS);
+for (const technique of [BURST_STEP, ...CANONICAL_TAIJUTSU_DEFENSE, ...CANONICAL_TAIJUTSU, ...CANONICAL_WEAPON_ARTS]) {
+  TECHNIQUE_LIBRARY[technique.label] = technique;
+}
 
 const FOUNDATION_SOURCE_ALIASES = new Map(['Straight Punch', 'Transformation', 'Substitution'].map(label => {
   const definition = TECHNIQUE_LIBRARY[label];
   return [definition.sourceName, definition];
 }));
+FOUNDATION_SOURCE_ALIASES.set(LOW_SWEEP.sourceName, LOW_SWEEP);
 
 export function techniqueByLabel(label) {
   return TECHNIQUE_LIBRARY[label] || FOUNDATION_SOURCE_ALIASES.get(label) || null;

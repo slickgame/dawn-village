@@ -1,3 +1,13 @@
+# Dawn Village — continue after v176
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.
+
+v176 reconciles the full 29-row Taijutsu and Bukijutsu group through the Jōnin creator. Start with docs/physical-creator-v176.md and docs/canonical-creator-audit-v176.md. Regenerate the audit and checklist with node scripts/audit-creator-content-v176.mjs.
+
+The next grouped pass covers 14 open Genjutsu and Medical Ninjutsu rows (seven each). The remaining elemental and general group contains 20 rows (Earth 6, Water 5, Ninjutsu 4, Lightning 3, Fire 2). The current ledger verifies 159 of 193 creator-eligible source rows by source identity, rank/TP and legal starting build. Preserve the authored exclusions and review the recorded weapon parity differences before changing existing builds. Finish environmental and campaign integration, then verify the five-step creator and fresh-save flow on desktop and mobile. Present visual concepts for approval before redesign.
+
+## Historical v175 handoff
+
 # Dawn Village — continue after v175
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.

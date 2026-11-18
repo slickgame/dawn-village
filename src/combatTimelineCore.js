@@ -1,5 +1,5 @@
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
-import {bodyFlickerDestinations,bodyFlickerPlan,commitFlickerAim,expireFlickerEvasion,isBodyFlicker} from './bodyFlicker.js';
+import {bodyFlickerDestinations,bodyFlickerPlan,commitFlickerAim,expireFlickerEvasion,isBandMovementAction} from './bodyFlicker.js';
 import {supportPlan as summonSupportPlan} from './summonSupport.js';
 import {snarePlan} from './renga.js';
 import {frogPlan} from './frogTransport.js';
@@ -9,7 +9,8 @@ import {arsenalReason,spendArsenal} from './arsenalCombat.js';
 import {storageDrawSelection} from './arsenalScrolls.js';
 import {fanScreenChoice} from './warFanDefense.js';
 import {chainSlowed} from './chainSequences.js';
-import {tagBlastPlan} from './tagKunai.js';
+import {tagBlastPlan,isTagBlast} from './tagKunai.js';
+import {withProjectileChoice} from './canonicalWeaponArts.js';
 import {commitSenbon} from './senbonTechniques.js';
 import {spendProjectileSupply} from './fieldInventory.js';
 import {ricochetPath} from './ricochet.js';
@@ -268,9 +269,12 @@ function mergeTempCombatants(originalState, resultState, restore = {}) {
 }
 
 function resolveAllySingle(state, actor, action, targetId, executionClock = terrainFollowupClock(state)) {
+  const generatedWireLine=action.effect==='wire-snare-field'&&!actor.actions.some(row=>row.id===action.id);
+  const restoreLearnedActions=action.projectileChoices||action.finesseDisruption||action.canonicalTaijutsu;
   const tempCombatants = state.combatants.map(candidate => {
     if (candidate.id !== actor.id) return candidate;
     const forcedActions = candidate.actions.map(row => row.id === action.id ? { ...action } : row);
+    if(generatedWireLine)forcedActions.push(action);
     return { ...candidate, kind: candidate.kind === 'genin' ? 'jonin' : candidate.kind, actions: forcedActions };
   });
   const tempState = {
@@ -278,7 +282,7 @@ function resolveAllySingle(state, actor, action, targetId, executionClock = terr
     terrainObservationClock: executionClock,
   };
   const { terrainObservationClock: _executionClock, ...result } = base.playerAct(tempState, action.id, targetId);
-  const combatants = mergeTempCombatants(state, result, { kindActorId: actor.id });
+  const combatants = mergeTempCombatants(state, result, { kindActorId: actor.id, ...(restoreLearnedActions?{actionsActorId:actor.id}:{}) });
   return {
     ...result,
     combatants,
@@ -290,7 +294,7 @@ function resolveAllySingle(state, actor, action, targetId, executionClock = terr
 }
 
 function resolveEnemySingle(state, actor, action, targetId) {
-  if (isBodyFlicker(action)) {
+  if (isBandMovementAction(action)) {
     const tempActor = {...actor, actions: [action]};
     const tempState = replaceActor({...state, terrainObservationClock: terrainFollowupClock(state)},tempActor);
     const {terrainObservationClock: _clock, ...result} = base.resolveSingleAction(tempState, actor.id, action.id, targetId);
@@ -303,7 +307,8 @@ function resolveEnemySingle(state, actor, action, targetId) {
     const resolved = base.resolvePhysicalSummonControl(state, actor.id, action.id, targetId);
     return resolved.ok ? resolved.state : state;
   }
-  if(base.getAvailableActions({...actor,actions:[action]})[0]?.disabled) action=base.actionById('straight-punch',actor);
+  const actionContext=action.projectileChoices||action.finesseDisruption?actor:{...actor,actions:[action]};
+  if(base.getAvailableActions(actionContext,state).find(row=>row.id===action.id)?.disabled) action=base.actionById('straight-punch',actor);
   const livingAllies = living(state.combatants, 'ally');
   const legalAllies=legalFormationTargets(state,actor,action,livingAllies);
   const target = legalAllies.find(candidate => candidate.id === targetId) || legalAllies[0];
@@ -316,7 +321,8 @@ function resolveEnemySingle(state, actor, action, targetId) {
   if(formation.bandsMoved&&formationMode(action)==='contact'&&(actor.formationBand||'Front')!==formation.destinationBand)return {...state,turnIndex:state.turnIndex+1,log:[...state.log,'Interception stops the Contact advance.'].slice(-18)};
 
   const tempCombatants = state.combatants.map(candidate => {
-    if (candidate.id === actor.id) return { ...candidate, actions: [{ ...action }] };
+    if (candidate.id === actor.id) return { ...candidate, actions: action.projectileChoices||action.finesseDisruption?
+      [{...action},...candidate.actions.filter(row=>row.id!==action.id)]:[{...action}] };
 
     return candidate;
   });
@@ -651,7 +657,7 @@ function chooseEnemyIntent(state, actor) {
   if (!allies.length) return null;
   const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
   const available = getAvailableActions(actor,state).filter(action => !action.disabled);
-  const mobility = (actor.actions || []).filter(action => isBodyFlicker(action) && available.some(ready => ready.id === action.id));
+  const mobility = (actor.actions || []).filter(action => isBandMovementAction(action) && available.some(ready => ready.id === action.id));
   const rescue = mobility.find(action => action.id === 'body-flicker-rescue-dash');
   if (rescue) {
     const endangered = state.combatants.filter(target => target.side === actor.side &&
@@ -913,7 +919,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(selected?.cinderUtility&&(cinderReason(state,actor,selected,selected.targetType==='enemy'?state.combatants.find(t=>t.id===targetId):null)||selected.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===targetId))))return inputState;
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
-  if(isBodyFlicker(selected)&&!bodyFlickerPlan(state,actor,selected,targetId))return inputState;
+  if(isBandMovementAction(selected)&&!bodyFlickerPlan(state,actor,selected,targetId))return inputState;
   if(selected.effect==='sanctuary-cocoon'&&!cocoonEligible(actor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if((selected.colonySupport||selected.commandSupport)&&!selected.bandTargets&&!summonSupportPlan(actor,state.combatants.find(a=>a.id===targetId),selected,state))return inputState;
   if(selected.effect==='renga-snare'&&!snarePlan(state,actor,state.combatants.find(a=>a.id===targetId),selected))return inputState;
@@ -936,20 +942,21 @@ export function playerAct(inputState, actionId, targetId) {
   if (!requested) return state;
 
   const overrideId = impulseOverride(rolledActor, actionId, state);
-  let actualAction = rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested;
+  let actualAction = withProjectileChoice(rolledActor,rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested);
   const impulse = !!overrideId;
-  if(actualAction.effect==='tag-kunai'){const plan=tagBlastPlan(state,rolledActor,actualAction,targetId);if(!plan)return inputState;actualAction={...actualAction,committedBlast:plan};}
+  if(isTagBlast(actualAction)){const plan=tagBlastPlan(state,rolledActor,actualAction,targetId);if(!plan)return inputState;actualAction={...actualAction,committedBlast:plan};}
   actualAction=commitSenbon(rolledActor,actualAction);
   if(actualAction.effect==='smoke-withdrawal'&&!withdrawalPlan(state,rolledActor,state.combatants.find(a=>a.id===targetId)))return inputState;
   if(actualAction.effect==='frog-transport'||actualAction.landingCrash){const plan=frogPlan(state,rolledActor,actualAction);if(!plan)return inputState;actualAction={...actualAction,committedFrog:plan};}
   if(actualAction.houndingRush)actualAction={...actualAction,houndingRetreat:!!rolledActor.summonReactions?.houndingRetreat};
+  if(actualAction.id==='retreating-kick')actualAction={...actualAction,settings:{...actualAction.settings,retreatAfterHit:rolledActor.retreatAfterKick===true}};
   if(actualAction.effect==='oil-slick')actualAction={...actualAction,committedOil:oilChoice(rolledActor)};
   if(['slick-ground','ground-shift'].includes(actualAction.effect))actualAction={...actualAction,committedTerrain:terrainChoice(rolledActor)};
   if(actualAction.effect==='storage-draw')actualAction={...actualAction,committedDrawId:storageDrawSelection(rolledActor,actualAction)};
   if(actualAction.effect==='fan-screen')actualAction={...actualAction,committedFanScreen:fanScreenChoice(rolledActor,state.combatants.find(a=>a.id===targetId))};
   if(actualAction.effect==='cinder-mine')actualAction={...actualAction,committedCinderBand:cinderBand(rolledActor)};
   if(actualAction.effect==='fire-wall')actualAction={...actualAction,committedFireBoundary:fireBoundaryChoice(rolledActor)};
-  if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction)};
+  if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone','wire-snare-field'].includes(actualAction.effect))actualAction={...actualAction,committedToolField:toolFieldChoice(rolledActor,actualAction,state)};
   if(isBandAttack(actualAction)){actualAction=commitBandTargets(state,rolledActor,actualAction,targetId);if(!actualAction)return inputState;targetId=actualAction.committedTargetIds[0];}
   if(actualAction.effect==='toxin-coat')actualAction={...actualAction,committedCarrier:chosenToxinCarrier(state.combatants.find(a=>a.id===targetId)||rolledActor)};
   if(actualAction.material&&Number(state.inventory?.[actualAction.material]||0)<toxinMaterialCost(actualAction))return inputState;
@@ -980,8 +987,8 @@ export function playerAct(inputState, actionId, targetId) {
   if(actualAction.effect==='sealing-lockdown'){actualAction={...actualAction,committedLockdownBand:lockdownBand(rolledActor)};if(!lockdownTargets(state,rolledActor,actualAction).length)return inputState;}
   if(actualAction.effect==='sealing-dampening')actualAction={...actualAction,committedDampening:dampeningChoice(rolledActor)};
   if(actualAction.effect==='seal-break'){const choice=selectedSealBreak(state,rolledActor,state.combatants.find(a=>a.id===targetId),actualAction,state);if(!choice)return inputState;actualAction={...actualAction,committedSealBreakKey:choice.key};}
-  const flickerPlan=isBodyFlicker(actualAction)?bodyFlickerPlan(state,rolledActor,actualAction,targetId):null;
-  if(isBodyFlicker(actualAction)&&!flickerPlan)return inputState;
+  const flickerPlan=isBandMovementAction(actualAction)?bodyFlickerPlan(state,rolledActor,actualAction,targetId):null;
+  if(isBandMovementAction(actualAction)&&!flickerPlan)return inputState;
   const payingAction=flickerPlan?{...actualAction,cost:Number(actualAction.cost||0)+flickerPlan.extraCost}:actualAction;
   if(rolledActor.chakra<effectiveRolledCost(rolledActor,payingAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);

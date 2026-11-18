@@ -11,6 +11,8 @@ import {validSenbonChoices} from './senbonTechniques.js';
 import {SENBON_CATALOGUE} from './senbonTechniques.js';
 import {SHURIKEN_CATALOGUE} from './shurikenTechniques.js';
 import {sealE as E} from './sealing.js';
+import {compatibleProjectile} from './canonicalWeaponArts.js';
+import {wireTripLineBoundary} from './toolFields.js';
 const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Shared Fieldcraft',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'attack',formula:'weapon'};
 export const TOOL_CATALOGUE=[
  {...base,id:'weapon-feint',sourceId:'PLN-TOOL-001',label:'Weapon Feint',rank:'D',tp:1,cooldown:1,basePower:6,accuracyBase:92,tags:['Weapon Arts','Contact'],canonicalWeapon:true,description:'Equipped contact weapon: landed hit opens the target to the next allied weapon attack, +10 Accuracy. Attempt consumes it, hit or miss; refreshes, expires after2 target turns.'},
@@ -42,6 +44,10 @@ export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula===
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
 export function toolsReason(s,a,move){
+ if(move?.projectileChoices&&!compatibleProjectile(a,move))return 'Requires an equipped Kunai or Shuriken.';
+ if(move?.effect==='wire-snare-field'&&s&&!wireTripLineBoundary(s,a,move))return 'Choose an open enemy formation boundary.';
+ if((move?.wireBind||move?.effect==='wire-snare-field')&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return 'Requires the basic Kunai Throw.';
+ if(move?.projectileChoices&&move.requiresAny&&!move.requiresAny.some(id=>a.actions?.some(x=>x.id===id)))return 'Requires a basic equipped throwing technique.';
  if(move?.chakraBlade&&move.requires&&!a.actions?.some(x=>x.id===move.requires))return 'Requires learned Chakra Blades predecessor.';
  if(move?.passive)return 'Passive while its equipment and training requirements are met.';
  if(move?.fanDeflection)return 'Automatic reaction against an eligible incoming physical projectile.';
@@ -61,14 +67,18 @@ export function toolsReason(s,a,move){
  if(move?.requiredPriority&&!earnedStudentFan&&!(a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[]).includes(move.requiredPriority))return `Requires ${move.requiredPriority} as a Priority Weapon.`;
  if(trapMove(move)&&s){for(const [id,n]of Object.entries(trapSupplies(a,move)))if(readyOwnedCount(s,a,id)<n)return `Requires your own packed, ready ${n} ${id}.`;if(move.effect==='tool-trapline'&&(s.formationBlockedBoundaries||[]).some(b=>b.blocked!==false&&(!b.side||b.side!==a.side)&&['Front','Mid','Back'].includes(b.from)&&['Front','Mid','Back'].includes(b.to)&&b.from!==b.to))return 'Both enemy formation boundaries must be legal.';}
  if(move?.id==='weapon-feint'&&!feintWeapon(a))return 'Requires a compatible equipped contact weapon.';
- if(move?.ownedMaterial&&s&&readyOwnedCount(s,a,move.material)<1)return `Requires your own packed, ready ${move.material}.`;
+ if(move?.ownedMaterial&&s&&readyOwnedCount(s,a,move.material)<(move.materialCount||1))return `Requires your own packed, ready ${move.materialCount||1} ${move.material}.`;
  return null;
 }
-export function spendOwnedMaterial(state,actorId,id){
+export function spendOwnedMaterial(state,actorId,id,count=1){
  const next={...state,carriedPacks:structuredClone(state.carriedPacks||{}),storageAccess:state.storageAccess?structuredClone(state.storageAccess):undefined};
  const box=next.storageAccess?.containers?.[actorId];
- if(box?.retrieved?.[id]>0)box.retrieved[id]--;
- else {next.carriedPacks[actorId][id]--;if(next.storageAccess)next.storageAccess.initialReady[id]=Math.max(0,Number(next.storageAccess.initialReady[id]||0)-1);}
+ const retrieved=Math.min(count,Number(box?.retrieved?.[id]||0)),packed=count-retrieved;
+ if(retrieved)box.retrieved[id]-=retrieved;
+ if(packed){
+  next.carriedPacks[actorId][id]-=packed;
+  if(next.storageAccess)next.storageAccess.initialReady[id]=Math.max(0,Number(next.storageAccess.initialReady[id]||0)-packed);
+ }
  return next;
 }
 export const spendFlashOwnership=(state,actorId)=>spendOwnedMaterial(state,actorId,'flash-bomb');

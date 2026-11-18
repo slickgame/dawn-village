@@ -8,7 +8,8 @@ import {senbonChoices,senbonOptions,SENBON_EFFECTS} from './senbonTechniques.js'
 import {readyWeaponChoices,activeWeaponLabel,quickSwapSelection} from './readyWeapons.js';
 import {cinderBand,visibleCinderMines,selectedCinderMine} from './cinderMines.js';
 import {fireBoundaryChoice,activeFireWalls} from './fireWall.js';
-import {toolFieldChoice,activeToolFields} from './toolFields.js';
+import {toolFieldChoice,activeToolFields,wireTripLineBoundary,wireTripLineBoundaries,trapSpent} from './toolFields.js';
+import {ricochetPath} from './ricochet.js';
 import {storageRetrievalRows} from './sealedInventory.js';
 import {playerRetrieveStorage} from './combatTimeline.js';
 import {chakraLockTarget,lockdownBand} from './sealingCapstones.js';
@@ -36,7 +37,7 @@ import {upgradeCombatRules} from './combatRulesMigration.js';
 import {conditionRows,canCure,CONDITIONS,supportTargetValid,hasCondition} from './combatConditions.js';
 import CombatDetailsModal from './CombatDetailsModal.jsx';
 import BodyFlickerControls from './BodyFlickerControls.jsx';
-import { bodyFlickerDestinations, isBodyFlicker } from './bodyFlicker.js';
+import { bodyFlickerDestinations, isBandMovementAction } from './bodyFlicker.js';
 import TerrainFollowupQueue from './TerrainFollowupQueue.jsx';
 import QueuedFusion, { SteamZoneChips } from './QueuedFusion.jsx';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
@@ -237,7 +238,7 @@ function supplyDisplay(actor) {
 
 function targetMatches(actor, target, targetType, commandId = null, state = null) {
   if (!actor || !target || !targetType) return false;
-  if (state && isBodyFlicker(commandId)) {
+  if (state && isBandMovementAction(commandId)) {
     const action = actor.actions?.find(move => move.id === commandId);
     return !!action && (targetType === 'self' ? target.id === actor.id
       : bodyFlickerDestinations(state, actor, action, target.id).length > 0);
@@ -248,7 +249,7 @@ function targetMatches(actor, target, targetType, commandId = null, state = null
   if(commandId==='chakra-lock-seal')return chakraLockTarget(actor,target);
   if(commandId==='seal-break')return sealBreakChoices(state,actor,target).length>0;
   if(targetType==='any')return toxinTargetValid(actor,target,techniqueById(commandId));
-  if (targetType === 'enemy') {const action=techniqueById(commandId);if(!sensoryVisibleTo(actor,target))return false;if(action?.effect?.startsWith('sensory-')&&!sensoryTargetValid(actor,target))return false;return target.side !== actor.side&&(!isAdvancedGenjutsu(action)||genjutsuTargetEligible(actor,target))&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action,state));}
+  if (targetType === 'enemy') {const action=techniqueById(commandId);if(!sensoryVisibleTo(actor,target))return false;if(action?.ricochet&&!ricochetPath(state,actor,target))return false;if(action?.effect?.startsWith('sensory-')&&!sensoryTargetValid(actor,target))return false;return target.side !== actor.side&&(!isAdvancedGenjutsu(action)||genjutsuTargetEligible(actor,target))&&(!isBandAttack(action)||bandTargetEligible(actor,action,target))&&!elementalTargetReason(target,action)&&(!['quiet-footfall','call-opening'].includes(action?.effect)||supportTargetValid(actor,target,action,state));}
   if (targetType === 'ally') {
     if (target.side !== actor.side) return false;
     if((commandId?.startsWith('nuri-')||commandId?.startsWith('kanna-')))return !!getActionPreview(state,actor.id,commandId,target.id);
@@ -283,12 +284,12 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
       <section className="m31-preview-panel empty">
         <p className="m3-eyebrow">Action Preview</p>
         <h3>{action.label}</h3>
-        <p>{action.disabledReason || (isBodyFlicker(action) && preview?.supportLabel) || action.description}</p>
+        <p>{action.disabledReason || (isBandMovementAction(action) && preview?.supportLabel) || action.description}</p>
         <CastRead cast={castProjection}/>
         {action.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
         {action.weaponSkill && <p className="m32-element-note">Weapon handling: {action.weaponSkill}{equipped?.length ? ` · ${equipped.join(' / ')}` : ''}</p>}
         {action.supplyCost && <p className="m32-element-note">Consumes on commit: {action.supplyCost}</p>}
-        {!action.disabled && <small>{isBodyFlicker(action) ? 'Confirm the route in Fight to move.' : 'Click this action again, or click the acting ninja, to commit.'}</small>}
+        {!action.disabled && <small>{isBandMovementAction(action) ? 'Confirm the route in Fight to move.' : 'Click this action again, or click the acting ninja, to commit.'}</small>}
       </section>
     );
   }
@@ -466,7 +467,7 @@ export default function CombatSandbox({
   }, [actions]);
 
   const preview = battle && current && selectedAction && !selectedAction.disabled
-    ? getActionPreview(battle, current.id, selectedAction.id, isBodyFlicker(selectedAction) && selectedAction.targetType === 'self' ? null : previewTargetId)
+    ? getActionPreview(battle, current.id, selectedAction.id, isBandMovementAction(selectedAction) && selectedAction.targetType === 'self' ? null : previewTargetId)
     : null;
   const selectedCastProjection = battle && current && selectedAction && !selectedAction.disabled
     ? getCastProjection(battle, current.id, selectedAction.id)
@@ -493,7 +494,7 @@ export default function CombatSandbox({
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
   const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId, battle);
-  const flickerRouteReady = (command, targetId) => !isBodyFlicker(command) ||
+  const flickerRouteReady = (command, targetId) => !isBandMovementAction(command) ||
     !!getActionPreview(battle, current.id, command.id, command.targetType === 'self' ? null : targetId)?.bodyFlicker;
 
   const setFlickerDestination = band => {
@@ -570,7 +571,7 @@ export default function CombatSandbox({
     if (!command) return;
     if (!flickerRouteReady(command, targetId)) return;
     const nextState = playerAct(beforeState, actionId, targetId);
-    if (nextState === beforeState && isBodyFlicker(command)) return;
+    if (nextState === beforeState && isBandMovementAction(command)) return;
     recordResolution('fight', beforeState, nextState, actor, command, targetId);
     revealPhoneBattle();
     animation.play(beforeState, nextState);
@@ -692,7 +693,7 @@ export default function CombatSandbox({
     const target = targetById(targetId);
     if (!target || !current || current.side !== 'ally' || battle?.winner) return;
 
-    if (menu === 'Fight' && isBodyFlicker(activeCommand)) {
+    if (menu === 'Fight' && isBandMovementAction(activeCommand)) {
       if (activeCommand.targetType === 'ally' && targetIsValid(targetId, 'ally', activeCommand.id)) setFlickerTarget(targetId);
       return;
     }
@@ -710,7 +711,7 @@ export default function CombatSandbox({
   const chooseAction = action => {
     if (action.disabled) return;
     const sameAction = menu === 'Fight' && selectedActionId === action.id;
-    if (sameAction && !isBodyFlicker(action)) {
+    if (sameAction && !isBandMovementAction(action)) {
       if (action.targetType === 'self') {
         act(action.id);
         return;
@@ -825,10 +826,11 @@ export default function CombatSandbox({
   const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
 
   let targetingInstruction = 'Select a fighter first, or choose an action first.';
-  if (isBodyFlicker(activeCommand)) targetingInstruction = activeCommand.targetType === 'ally'
+  if (isBandMovementAction(activeCommand)) targetingInstruction = activeCommand.targetType === 'ally'
     ? 'Choose an ally and an extraction destination, then confirm.'
     : 'Choose a reposition destination, then confirm.';
   else if (activeCommand?.id === 'stabilizing-salve') targetingInstruction = 'Select a conscious ally to cleanse, or a knocked-out ally to stabilize.';
+  else if (activeCommand?.effect === 'tag-volley') targetingInstruction = 'Choose an enemy band to preview everyone in the blast area.';
   else if (activeCommand?.targetType === 'self') targetingInstruction = 'Self action selected · click the acting ninja or selected action again to commit.';
   else if (focusedTarget && commandTargetValid) targetingInstruction = `Target held: ${focusedTarget.name} · compare compatible actions or click again to commit.`;
   else if (activeCommand?.targetType === 'ally') targetingInstruction = 'Select a valid ally once to preview · click target or action again to commit.';
@@ -838,6 +840,11 @@ export default function CombatSandbox({
   else if (focusedTarget) targetingInstruction = `Target held: ${focusedTarget.name} · choose a compatible action.`;
 
   const isValidForActiveCommand = actor => !!(activeCommand && targetMatches(current, actor, activeCommand.targetType, activeCommand.id, battle));
+  const visibleFields = activeToolFields(battle).filter(field=>field.kind!=='wire-snare'||
+    field.ownerSide==='ally'&&!trapSpent(battle,field,field.boundary));
+  const volleyBands = selectedAction?.effect==='tag-volley'?['Front','Mid','Back'].map(band=>
+    ({band,target:enemies.find(actor=>(actor.formationBand||'Front')===band&&targetIsValid(actor.id,'enemy',selectedAction.id))})).filter(entry=>entry.target):[];
+  const volleyTargetSelected = actor => menu==='Fight'&&preview?.tagVolleyPlan?.targets.some(entry=>entry.id===actor.id);
 
   return (
     <div className="m3-backdrop">
@@ -874,14 +881,14 @@ export default function CombatSandbox({
               <div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
-              {enemies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {enemies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):volleyTargetSelected(actor)||previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
 
             <div className="m3-field-divider"><span>ROAD</span></div>
 
             <div className="m3-side-label"><span>Squad {run.squadNumber}</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row allies">
-              {allies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
+              {allies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):volleyTargetSelected(actor)||previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
             <CombatAnimationEffects frame={animation.frame} stageRef={stageRef} reduced={animation.reduced}/>
             <CombatActionBanner frame={animation.frame} actors={battle.combatants} stageMessage={stageMessage}/>
@@ -921,18 +928,23 @@ export default function CombatSandbox({
             </div><section className="dv10-command-inspector" aria-label="Selected command details">
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div>{current.kind==='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}</div>
               {activeCommand&&<div className="dv10-facts">
-                <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:isBodyFlicker(activeCommand)?preview?.action.cost??activeCommand.cost??0:activeCommand.cost||0}</strong></div>
+                <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:isBandMovementAction(activeCommand)?preview?.action.cost??activeCommand.cost??0:activeCommand.cost||0}</strong></div>
                 {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{preview.followUpTargetId&&<div><small>Strike damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div>}{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
                 {current.kind==='summon'&&<div><small>Range</small><strong>{summonRange(activeCommand)}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.oncePerEncounter&&<div><small>Limit</small><strong>Once per encounter</strong></div>}{activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
-              {menu === 'Fight' && isBodyFlicker(selectedAction) && (
+              {menu === 'Fight' && isBandMovementAction(selectedAction) && (
                 <BodyFlickerControls battle={battle} actor={current} action={selectedAction} targetId={previewTargetId} preview={preview}
                   disabled={animation.busy || !!current.casting || selectedAction.disabled} onTarget={setFlickerTarget}
                   onDestination={setFlickerDestination}/>
               )}
+              {menu==='Fight'&&selectedAction?.id==='retreating-kick'&&<label>
+                <input type="checkbox" checked={current.retreatAfterKick===true} disabled={animation.busy||!!current.casting}
+                  onChange={event=>{const retreatAfterKick=event.target.checked;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,retreatAfterKick}:a)}));}}/>
+                Retreat one band after a damaging hit
+              </label>}
               {menu==='Fight'&&selectedAction?.senbonDisruption&&<fieldset disabled={animation.busy||!!current.casting}><legend>Choose {selectedAction.senbonDisruption==='eight'?'two different disruptions':'disruption'} before attacking</legend>{senbonOptions(selectedAction).map(k=>{const xs=senbonChoices(current,selectedAction),checked=xs.includes(k),multiple=selectedAction.senbonDisruption==='eight';return <label key={k}><input type={multiple?'checkbox':'radio'} name="senbon-disruption" checked={checked} disabled={multiple&&!checked&&xs.length>=2} onChange={()=>{const actionId=selectedAction.id,next=multiple?(checked?xs.filter(x=>x!==k):[...xs,k]):[k];setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,senbonSelections:{...a.senbonSelections,[actionId]:next}}:a)}));}}/>{k==='leg'?'Leg: Slow −20%':k==='arm'?'Arm: Damage Down −10%':SENBON_EFFECTS[k].label}</label>;})}<small>Two target turns. Application checks occur after a landed hit.</small></fieldset>}
               {menu==='Fight'&&selectedAction?.effect==='chakra-thread'&&<label>Chakra Thread interaction <select disabled={animation.busy||!!current.casting} value={JSON.stringify(threadPlan(battle,current)?{objectId:threadPlan(battle,current).objectId,interactionId:threadPlan(battle,current).interactionId}:null)} onChange={e=>{const threadChoice=JSON.parse(e.target.value);setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,threadChoice}:a)}));}}>{threadOptions(battle,current).map(o=><option key={`${o.objectId}:${o.interactionId}`} value={JSON.stringify({objectId:o.objectId,interactionId:o.interactionId})}>{o.label}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.effect==='puppet-step'&&<label>Puppet destination <select disabled={animation.busy||!!current.casting} value={current.puppetBandChoice||((activePuppet(battle,current)?.formationBand||'Front')==='Front'?'Mid':'Front')} onChange={e=>{const band=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,puppetBandChoice:band}:a)}));}}><option value=''>Choose band</option>{['Front','Mid','Back'].map(b=><option key={b} disabled={!puppetStepPlan(battle,current,{committedPuppetBand:b})}>{b}</option>)}</select></label>}
@@ -951,7 +963,9 @@ export default function CombatSandbox({
               {menu==='Fight'&&['slick-ground','ground-shift'].includes(selectedAction?.effect)&&<fieldset disabled={animation.busy||!!current.casting}><legend>Terrain placement</legend><label>Band <select value={current.terrainBandChoice||'Mid'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>{selectedAction.effect==='ground-shift'&&<><label>Side <select value={current.terrainSideChoice||'enemy'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainSideChoice:value}:a)}));}}><option value="enemy">Enemy</option><option value="ally">Allied</option></select></label><label>Direction <select value={current.terrainDirectionChoice||'Back'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainDirectionChoice:value}:a)}));}}><option>Front</option><option>Back</option></select></label></>}<p>Slick Ground affects both sides. Ground Shift respects anchors and movement hazards; allied shifts deal no impact damage.</p></fieldset>}
               {menu==='Fight'&&selectedAction?.effect==='fire-wall'&&<label>Enemy boundary <select disabled={animation.busy||!!current.casting} value={fireBoundaryChoice(current)} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,fireBoundaryChoice:value}:a)}));}}><option value="Front-Mid">Front ↔ Mid</option><option value="Mid-Back">Mid ↔ Back</option></select></label>}
               {activeFireWalls(battle).length>0&&<p className="muted">Fire Walls: {activeFireWalls(battle).map(f=>`${f.side} ${f.boundary} · exposure ${Math.round(f.power)} · ${Math.max(0,f.until-Number(battle.combatants.find(a=>a.id===f.ownerId)?.conditionTurn||0)-1)} subsequent owner turns`).join(' / ')} · crossing hazards; Firestorm queue available for learned pairs</p>}
-              {activeToolFields(battle).length>0&&<p className="muted">Fields: {activeToolFields(battle).map(f=>`${f.kind} · ${f.side} ${f.band}`).join(' / ')}</p>}
+              {visibleFields.length>0&&<p className="muted">Fields: {visibleFields.map(f=>f.kind==='wire-snare'?`Wire Snare · ${f.side} ${f.boundary.replace('-', ' ↔ ')}`:`${f.kind} · ${f.side} ${f.band}`).join(' / ')}</p>}
+              {menu==='Fight'&&selectedAction?.effect==='wire-snare-field'&&<label>Enemy boundary <select disabled={animation.busy||!!current.casting} value={wireTripLineBoundary(battle,current,selectedAction)||''} onChange={e=>{const boundary=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,wireTripLineChoice:boundary}:a)}));}}>{wireTripLineBoundaries(battle,current).map(boundary=><option key={boundary} value={boundary}>{boundary.replace('-', ' ↔ ')}</option>)}</select></label>}
+              {menu==='Fight'&&selectedAction?.effect==='tag-volley'&&<label>Enemy band <select disabled={animation.busy||!!current.casting} value={preview?.tagVolleyPlan?.band||''} onChange={e=>setPreviewTargetId(volleyBands.find(entry=>entry.band===e.target.value)?.target.id||null)}><option value="">Choose a band</option>{volleyBands.map(entry=><option key={entry.band}>{entry.band}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.effect==='tool-trapline'&&<label>Enemy Front↔Mid and Mid↔Back · optional tag <select disabled={animation.busy||!!current.casting} value={current.trapTagChoice||'none'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,trapTagChoice:value}:a)}));}}><option value="none">No tag</option><option value="Front-Mid">Front↔Mid (+1 tag)</option><option value="Mid-Back">Mid↔Back (+1 tag)</option></select></label>}
               {menu==='Fight'&&['tool-smoke','tool-caltrops','tool-kill-zone','oil-slick'].includes(selectedAction?.effect)&&<><label>Field band <select disabled={animation.busy||!!current.casting} value={toolFieldChoice(current,selectedAction).band} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,toolBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>{['tool-smoke','oil-slick'].includes(selectedAction.effect)&&<label>Field side <select disabled={animation.busy||!!current.casting} value={toolFieldChoice(current,selectedAction).side} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,toolSideChoice:value}:a)}));}}><option value="ally">Allied</option><option value="enemy">Enemy</option></select></label>}</>}
               {menu==='Fight'&&selectedAction?.effect==='storage-draw'&&<label>Stored weapon <select disabled={animation.busy||!!current.casting} value={storageDrawSelection(current)||''} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,storageDrawChoice:value}:a)}));}}><option value="">Choose a stored weapon</option>{storedWeaponChoices(current).map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select><small>Uses the main action · empty scroll retained · no ammunition refill</small></label>}

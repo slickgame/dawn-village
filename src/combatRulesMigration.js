@@ -1,5 +1,6 @@
 import {decorateActionWithProficiency} from './jutsuProficiency.js';
 import {TECHNIQUE_LIBRARY} from './techniques.js';
+import {LOW_SWEEP} from './canonicalTaijutsuDefense.js';
 
 // Upgrade an in-progress checkpoint once without resetting its combat resources,
 // pending casts, inventory, or the already-promised current actor.
@@ -65,7 +66,7 @@ function refreshDisruptionCommands(battle){
  return changed?{...next,combatants}:next;
 }
 
-// Reconcile the existing illusion commands without re-pricing or re-rolling them.
+// Reconcile existing commands without re-pricing or re-rolling them.
 // Already-paid casts retain their committed definition, including legacy targeting.
 export function upgradeCombatRules(battle){
  const next=refreshDisruptionCommands(battle);if(!next)return next;
@@ -75,6 +76,15 @@ export function upgradeCombatRules(battle){
  const combatants=next.combatants.map(actor=>{
   let actorChanged=false;
   const actions=actor.actions.map(action=>{
+   if(action.id===LOW_SWEEP.id&&!action.canonicalTrip){
+    actorChanged=true;
+    const updated={
+     ...action, sourceId:LOW_SWEEP.sourceId, sourceName:LOW_SWEEP.sourceName, canonicalTrip:true,
+     tags:[...new Set([...(action.tags||[]),...LOW_SWEEP.tags])], description:LOW_SWEEP.description,
+    };
+    delete updated.debuff;
+    return updated;
+   }
    const current=revised.get(action.id);
    if(!current)return action;
    const foundation=current.sourceName&&current.rank==='E'?{sourceId:current.sourceId,sourceName:current.sourceName,rank:current.rank}:{};

@@ -37,6 +37,7 @@ export const CONDITIONS = {
  'pain-suppression':{label:'Pain Suppression · −15% next two hits',turns:2,buff:true},
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
+ 'counterstep-ready':{label:'Counterstep Ready · one melee contest',turns:1,buff:true},
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
  'sealing-chakra-lock':{label:'Chakra Seal · Chakra-costing techniques blocked',turns:1},
  'sealing-suppression':{label:'Chakra Suppression · cost +25%, chakra output −10%',turns:2},'sealing-dampening':{label:'Element Dampening · selected band −35%',turns:2,buff:true},
@@ -185,6 +186,7 @@ export const expireContactCoverAtOwnTurn=actor=>actor?.conditions?.['defense-up'
 export function expireOwnTurnStartConditions(actor){
  let next=actor;
  if(hasCondition(next,'chakra-guard')&&Number(next.conditionTurn||0)>Number(next.conditions['chakra-guard'].armedAt||0))next=removeCondition(next,'chakra-guard');
+ if(hasCondition(next,'counterstep-ready')&&Number(next.conditionTurn||0)>Number(next.conditions['counterstep-ready'].preparedOnTurn||0))next=removeCondition(next,'counterstep-ready');
  for(const [id,condition] of Object.entries(actor?.conditions||{})){
   if(condition?.expireAtOwnTurnStart&&Number(condition.armedAtConditionTurn??-1)===Number(actor?.conditionTurn||0))next=removeCondition(next,id);
  }

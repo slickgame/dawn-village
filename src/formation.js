@@ -55,16 +55,53 @@ export function formationPlanForAction(state,actor,action,target){
  const origin=formationBandOf(actor);
  const bands=['contact','reach'].includes(mode)?Math.max(0,bandIndex(origin)-bandIndex(required)):0;
  const markedFree=!!(bands&&(action.freeAdvanceIfCondition&&Number(target?.conditions?.[action.freeAdvanceIfCondition]?.remaining||0)>0||action.basePower>0&&['contact','reach'].includes(mode)&&Number(actor.conditions?.['hunt-order']?.remaining||0)>0&&Number(target.conditions?.['mark-prey']?.remaining||0)>0));
- const recoveryAdded=Math.max(0,bands-(markedFree||actor.summonPassives?.includes('great-frog-leap')?1:0))*FORMATION_RECOVERY_PER_BAND+bands*distanceRecovery(actor)+oilRecovery(state,actor,origin,required);
- if(bands&&(actor.summonPassives?.includes('great-frog-leap')||['SUM-024','SUM-025'].includes(actor.summonId)||Number(actor.conditions?.['hunt-order']?.remaining||0)>0)&&!windPath(state,actor,required))return {...base,legal:false,relevant:true,reason:'Blocked formation boundary.'};
+ const freeBands=Math.max(Number(action.freeAdvanceBands||0),markedFree||actor.summonPassives?.includes('great-frog-leap')?1:0);
+ const recoveryAdded=Math.max(0,bands-freeBands)*FORMATION_RECOVERY_PER_BAND+bands*distanceRecovery(actor)+oilRecovery(state,actor,origin,required);
+ if(bands&&(action.freeAdvanceBands||actor.summonPassives?.includes('great-frog-leap')||['SUM-024','SUM-025'].includes(actor.summonId)||Number(actor.conditions?.['hunt-order']?.remaining||0)>0)&&!windPath(state,actor,required))return {...base,legal:false,relevant:true,reason:'Blocked formation boundary.'};
  if(bands&&formationMovementBlocked(actor))return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded,reason:'Formation movement is blocked.'};
  if(Number(actor?.formationShiftBandsThisTurn||0)+bands>2)return {...base,legal:false,relevant:true,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded,reason:'Formation shift limit reached for this turn.'};
- return {...base,relevant:bands>0||actor.formationBand!=null||target.formationBand!=null,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded};
+ return {...base,relevant:bands>0||actor.formationBand!=null||target.formationBand!=null,frontmostBand:frontmost,targetBand,destinationBand:required,bandsMoved:bands,recoveryAdded,
+  ...(freeBands?{freeBands}:null),...(action.freeAdvanceBands?{pathAdvance:true}:null)};
+}
+function wireSnareStops(before,after,destination){
+ return formationBandOf(after)!==destination&&after.conditions?.bind?.sourceTag==='wire-snare'&&
+  after.conditions.bind.revision!==before.conditions?.bind?.revision;
 }
 export function applyFormationPlan(state,actorId,plan,{free=false}={}){
  if(!plan?.legal||!plan.bandsMoved)return state;
- if(state.combatants.some(a=>a.id===actorId&&(a.summonPassives?.includes('great-frog-leap')||['SUM-024','SUM-025'].includes(a.summonId)||Number(a.conditions?.['hunt-order']?.remaining||0)>0)))return moveGreatFrog(state,actorId,plan.destinationBand,free?0:plan.recoveryAdded);
- return resolveToolMovement(state,{...state,combatants:(state.combatants||[]).map(actor=>actor.id===actorId?{...actor,formationBand:plan.destinationBand,formationShiftBandsThisTurn:Number(actor.formationShiftBandsThisTurn||0)+plan.bandsMoved,pendingFormationRecovery:Number(actor.pendingFormationRecovery||0)+(free?plan.bandsMoved*distanceRecovery(actor):plan.recoveryAdded)}:actor)});
+ if(plan.pathAdvance){
+  const combatants=state.combatants.map(actor=>actor.id===actorId?{...actor}:actor);
+  const actor=combatants.find(candidate=>candidate.id===actorId),logs=[];
+  if(!actor)return state;
+  const moved=moveThroughWindPath({...state,combatants},actor,plan.destinationBand,logs);
+  actor.formationShiftBandsThisTurn=Number(actor.formationShiftBandsThisTurn||0)+moved;
+  const recovery=free?moved*distanceRecovery(actor):moved===plan.bandsMoved?plan.recoveryAdded:
+   Math.max(0,moved-plan.freeBands)*FORMATION_RECOVERY_PER_BAND+moved*distanceRecovery(actor)
+   +oilRecovery(state,actor,plan.originBand,formationBandOf(actor));
+  actor.pendingFormationRecovery=Number(actor.pendingFormationRecovery||0)+recovery;
+  return resolveToolMovement(state,{...state,combatants,log:[...(state.log||[]),...logs].slice(-18)});
+ }
+ const actor=state.combatants.find(candidate=>candidate.id===actorId);
+ if(!actor)return state;
+ const recoveryFor=(moved,destination)=>moved*distanceRecovery(actor)+(free?0:
+  Math.max(0,moved-(plan.freeBands||0))*FORMATION_RECOVERY_PER_BAND+oilRecovery(state,actor,plan.originBand,destination));
+ if(actor.summonPassives?.includes('great-frog-leap')||['SUM-024','SUM-025'].includes(actor.summonId)||Number(actor.conditions?.['hunt-order']?.remaining||0)>0)
+  return moveGreatFrog(state,actorId,plan.destinationBand,free?0:plan.recoveryAdded,false,free?()=>0:recoveryFor);
+ const recovery=free?plan.bandsMoved*distanceRecovery(actor):plan.recoveryAdded;
+ return resolvePlannedTravel(state,actor,plan.destinationBand,plan.bandsMoved,recovery,recoveryFor);
+}
+function resolvePlannedTravel(state,actor,destination,bands,recovery,recoveryFor,fields={}){
+ const moved=resolveToolMovement(state,{...state,combatants:state.combatants.map(candidate=>candidate.id===actor.id?
+  {...candidate,...fields,formationBand:destination,
+   formationShiftBandsThisTurn:Number(actor.formationShiftBandsThisTurn||0)+bands,
+   pendingFormationRecovery:Number(actor.pendingFormationRecovery||0)+recovery}:candidate)});
+ const traveler=moved.combatants.find(candidate=>candidate.id===actor.id);
+ if(wireSnareStops(actor,traveler,destination)){
+  const actual=formationBandOf(traveler),crossed=Math.abs(bandIndex(actual)-bandIndex(formationBandOf(actor)));
+  traveler.formationShiftBandsThisTurn-=bands-crossed;
+  traveler.pendingFormationRecovery+=recoveryFor(crossed,actual)-recovery;
+ }
+ return moved;
 }
 export function shiftFormationActor(state,actorId,destination,{free=false}={}){
  const actor=(state?.combatants||[]).find(candidate=>candidate.id===actorId);
@@ -75,9 +112,15 @@ export function shiftFormationActor(state,actorId,destination,{free=false}={}){
  if(formationMovementBlocked(actor))return {ok:false,state,reason:'Formation movement is blocked.'};
  if(actor.summonPassives?.includes('great-frog-leap')&&!windPath(state,actor,destination))return {ok:false,state,reason:'Blocked formation boundary.'};
  const pursuitFree=!free&&bands===1&&bandIndex(destination)===bandIndex(origin)-1&&actor.summonPassives?.includes('serpentine-pursuit')&&!actor.summonPerTurnFlags?.pursuitUsed;
- const effectiveFree=free||pursuitFree,route=!free&&routeReady(actor),recoveryAdded=bands*distanceRecovery(actor)+Math.max(0,bands*(effectiveFree?0:FORMATION_RECOVERY_PER_BAND)-(!effectiveFree&&actor.summonPassives?.includes('great-frog-leap')?10:0)-(route&&!effectiveFree?FORMATION_RECOVERY_PER_BAND:0))+oilRecovery(state,actor,origin,destination);
- if(actor.summonPassives?.includes('great-frog-leap'))return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:moveGreatFrog(state,actorId,destination,recoveryAdded,route)};
- return {ok:true,bandsMoved:bands,recoveryAdded,originBand:origin,destinationBand:destination,state:resolveToolMovement(state,{...state,combatants:state.combatants.map(candidate=>candidate.id===actorId?{...candidate,formationBand:destination,...(route?{routeCallout:{...candidate.routeCallout,uses:0}}:{}),formationShiftBandsThisTurn:Number(candidate.formationShiftBandsThisTurn||0)+bands,pendingFormationRecovery:Number(candidate.pendingFormationRecovery||0)+recoveryAdded,...(pursuitFree?{summonPerTurnFlags:{...(candidate.summonPerTurnFlags||{}),pursuitUsed:true}}:{})}:candidate)})};
+ const effectiveFree=free||pursuitFree,route=!free&&routeReady(actor),greatFrog=actor.summonPassives?.includes('great-frog-leap');
+ const recoveryFor=(count,to)=>count*distanceRecovery(actor)+Math.max(0,count*(effectiveFree?0:FORMATION_RECOVERY_PER_BAND)-(!effectiveFree&&greatFrog?10:0)-(route&&!effectiveFree?FORMATION_RECOVERY_PER_BAND:0))+oilRecovery(state,actor,origin,to);
+ const recoveryAdded=recoveryFor(bands,destination);
+ const moved=greatFrog?moveGreatFrog(state,actorId,destination,recoveryAdded,route,recoveryFor):
+  resolvePlannedTravel(state,actor,destination,bands,recoveryAdded,recoveryFor,{...(route?{routeCallout:{...actor.routeCallout,uses:0}}:{}),...(pursuitFree?{summonPerTurnFlags:{...actor.summonPerTurnFlags,pursuitUsed:true}}:{})});
+ const traveler=moved.combatants.find(candidate=>candidate.id===actorId);
+ const stopped=wireSnareStops(actor,traveler,destination);
+ const actual=stopped?formationBandOf(traveler):destination,bandsMoved=stopped?Math.abs(bandIndex(origin)-bandIndex(actual)):bands;
+ return {ok:true,bandsMoved,recoveryAdded:stopped?recoveryFor(bandsMoved,actual):recoveryAdded,originBand:origin,destinationBand:actual,state:moved};
 }
 export function legalFormationTargets(state,actor,action,candidates){
  return (candidates||[]).filter(target=>formationPlanForAction(state,actor,action,target).legal);
@@ -91,9 +134,10 @@ export function clearFormationTurnState(actor){
 
 
 
-function moveGreatFrog(state,id,to,recovery,route=false){
+function moveGreatFrog(state,id,to,recovery,route=false,recoveryFor=null){
  const combatants=state.combatants.map(a=>a.id===id?{...a}:a),a=combatants.find(a=>a.id===id),logs=[];
  const moved=moveThroughWindPath({...state,combatants},a,to,logs);
+ if(recoveryFor&&wireSnareStops(state.combatants.find(actor=>actor.id===id),a,to))recovery=recoveryFor(moved,formationBandOf(a));
  a.formationShiftBandsThisTurn=Number(a.formationShiftBandsThisTurn||0)+moved;
  a.pendingFormationRecovery=Number(a.pendingFormationRecovery||0)+recovery;
  if(route)a.routeCallout={...a.routeCallout,uses:0};

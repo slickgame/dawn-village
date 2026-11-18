@@ -31,6 +31,16 @@ export const BODY_FLICKER_ACTIONS = Object.freeze(Object.fromEntries([
 
 const ids = new Set(Object.values(BODY_FLICKER_ACTIONS).map(action => action.id));
 export const isBodyFlicker = action => ids.has(typeof action === 'string' ? action : action?.id);
+export const BURST_STEP = Object.freeze({
+  ...base, id: 'burst-step', sourceId: 'TAI-018', label: 'Burst Step', rank: 'D', tp: 1,
+  category: 'Taijutsu', type: 'Taijutsu', branch: 'Movement', tab: 'Taijutsu',
+  cost: 0, cooldown: 0, targetType: 'self', effect: 'burst-step',
+  minimumCreatorAgility: 70, mobilityAccess: true, prerequisiteText: 'Agility 70',
+  tags: ['Taijutsu', 'Mobility'], targetLabel: 'A legal formation band',
+  description: 'Spend the main action to move one or two bands. The first band has no base formation recovery; a second adds 10. Normal movement restrictions and hazards apply.',
+});
+export const isBandMovementAction = action => isBodyFlicker(action) ||
+  (typeof action === 'string' ? action : action?.id) === BURST_STEP.id;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const turn = actor => Number(actor?.conditionTurn || 0);
 const shifted = actor => Number(actor?.formationShiftBandsThisTurn || 0);
@@ -48,15 +58,20 @@ function rescueLoad(target) {
 }
 
 function planFor(state, actor, action, targetId, to) {
-  if (!state || state.winner || !isBodyFlicker(action) || actor?.hp <= 0 || !movable(actor) || !FORMATION_BANDS.includes(to)) return null;
+  if (!state || state.winner || !isBandMovementAction(action) || actor?.hp <= 0 || !movable(actor) || !FORMATION_BANDS.includes(to)) return null;
   const origin = formationBandOf(actor);
   const movement = mobility(actor);
 
   if (action.id !== 'body-flicker-rescue-dash') {
     const path = windPath(state, actor, to);
     const feint = action.id === 'body-flicker-feint-step';
-    const range = feint ? 1 : movement >= 70 ? 2 : 1;
+    const burst = action.id === BURST_STEP.id;
+    const range = feint ? 1 : burst || movement >= 70 ? 2 : 1;
     if (!path || path.length > range || shifted(actor) + path.length > 2) return null;
+    if (burst) {
+      const formationRecovery = (path.length - 1) * 10;
+      return {origin, to, path, formationRecovery, recovery: formationRecovery + path.length * distanceRecovery(actor), extraCost: 0};
+    }
     const quality = Math.round(.8 * movement + .2 * score(actor, 'Perception'));
     return {
       origin, to, path, recovery: path.length * distanceRecovery(actor), extraCost: 0,
@@ -171,8 +186,13 @@ export function executeBodyFlicker(state, actor, action, target, plan, logs) {
     return;
   }
 
+  const startShift = shifted(actor);
   relocate(state, actor, plan.to, logs);
   logs.push(`${actor.name} uses ${action.label} to reach ${formationBandOf(actor)}.`);
+  if (action.id === BURST_STEP.id) {
+    if (shifted(actor) - startShift === 2) actor.pendingFormationRecovery += plan.formationRecovery;
+    return;
+  }
   if (actor.hp <= 0 || formationBandOf(actor) !== plan.to) return;
   Object.assign(actor, applyCondition(actor, 'flicker-evasion', 'physical', {
     turns: 1, power: plan.evasion, quality: plan.quality, feint: plan.feint, untilTurn: turn(actor) + 1,
