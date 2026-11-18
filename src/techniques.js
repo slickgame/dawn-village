@@ -17,6 +17,9 @@ import {BODY_FLICKER_ACTIONS, BURST_STEP} from './bodyFlicker.js';
 import {CANONICAL_TAIJUTSU_DEFENSE, LOW_SWEEP} from './canonicalTaijutsuDefense.js';
 import {CANONICAL_WEAPON_ARTS} from './canonicalWeaponArts.js';
 import {CANONICAL_TAIJUTSU} from './canonicalTaijutsu.js';
+import {CANONICAL_GENJUTSU} from './canonicalGenjutsu.js';
+import {CANONICAL_MEDICAL_SUPPORT} from './canonicalMedicalSupport.js';
+import {CANONICAL_MEDICAL_PRECISION} from './medicalPrecision.js';
 import {STARTER_STUDIES} from './starterCurriculum.js';
 import {
   basicEquipmentTechniqueLabels,
@@ -464,6 +467,9 @@ const LEGACY_SHURIKEN_FAN=TECHNIQUE_LIBRARY['Shuriken Fan'];
 Object.assign(TECHNIQUE_LIBRARY, Object.fromEntries(Object.entries(TOOL_ACTIONS).filter(([label])=>label!=='Shuriken Fan')), TERRAIN_ACTIONS, SEALING_ACTIONS, SENSORY_ACTIONS, PUPPET_ACTIONS, FIRE_ACTIONS, WIND_ACTIONS, GENJUTSU_PREREQUISITE_ACTIONS, WALL_ACTIONS, MEDICAL_ACTIONS, LIGHTNING_PREREQUISITE_ACTIONS, {'Chakra Thread':CHAKRA_THREAD,'Chakra Guard':CHAKRA_GUARD,'Deflection Current':DEFLECTION_CURRENT});
 Object.assign(TECHNIQUE_LIBRARY, DISCIPLINE_ACTIONS, BODY_FLICKER_ACTIONS);
 for (const technique of [BURST_STEP, ...CANONICAL_TAIJUTSU_DEFENSE, ...CANONICAL_TAIJUTSU, ...CANONICAL_WEAPON_ARTS]) {
+  TECHNIQUE_LIBRARY[technique.label] = technique;
+}
+for (const technique of [...CANONICAL_GENJUTSU,...CANONICAL_MEDICAL_SUPPORT,...CANONICAL_MEDICAL_PRECISION]) {
   TECHNIQUE_LIBRARY[technique.label] = technique;
 }
 

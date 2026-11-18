@@ -1,6 +1,7 @@
 import {STARTER_STUDIES} from './starterCurriculum.js';
 import {studyPursuingStep} from './physicalRefinements.js';
 import { buildJoninCombatProfile, techniqueByLabel } from './techniques.js';
+import { techniqueReason } from './joninCreation.js';
 
 export const TECHNIQUE_SOURCE_TYPES = {
   JONIN_INSTRUCTION: 'Jonin Instruction',
@@ -37,6 +38,25 @@ const BODY_FLICKER_STUDIES = {
   Substitution: ['Body Flicker Technique'],
   'Body Flicker Technique': ['Body Flicker: Feint Step', 'Body Flicker: Rescue Dash'],
 };
+
+const mindMedicineLessons = new Set([
+  'GEN-007','GEN-010','GEN-011','GEN-012','GEN-013','GEN-014','GEN-017',
+  'MED-001','MED-002','MED-003','MED-010','MED-011','MED-012','MED-014'
+]);
+const isMindMedicineLesson = technique => mindMedicineLessons.has(technique?.sourceId);
+
+function lessonPrerequisites(known, technique) {
+  const knownIds = new Set(known.map(label => techniqueByLabel(label)?.id));
+  const required = [technique.requires, ...(technique.requiresAll || [])].filter(Boolean);
+  return required.every(id => knownIds.has(id)) &&
+    (!technique.requiresAny?.length || technique.requiresAny.some(id => knownIds.has(id)));
+}
+
+function joninLessonRestriction(jonin, technique) {
+  if (!isMindMedicineLesson(technique)) return null;
+  const selectedTechniqueIds = jonin.knownTechniques.map(label => techniqueByLabel(label)?.id).filter(Boolean);
+  return techniqueReason({ ...jonin, selectedTechniqueIds }, technique, { ignoreBudget: true });
+}
 
 function bodyFlickerStudyReason(known, stats, technique) {
   switch (technique?.id) {
@@ -156,6 +176,17 @@ function affinityLearningFactor(student, technique) {
 export function studentLearningRestriction(student,technique){
  const movementReason = bodyFlickerStudyReason(student?.visible?.techniques || [], student?.hidden?.attributes, technique);
  if (movementReason) return movementReason;
+ if (isMindMedicineLesson(technique)) {
+  const known=student?.visible?.techniques || [];
+  const stats=student?.hidden?.attributes || {};
+  const medical=student?.hidden?.specialtyAptitudes?.['Medical Arts'] || 0;
+  if (!lessonPrerequisites(known,technique)) return 'Learn the prerequisite technique first.';
+  if (student?.rank==='Genin'&&!['D','C'].includes(technique.rank)) return 'This technique requires a higher training tier.';
+  if (technique.category==='Genjutsu'&&!technique.teamReleaseAccess&&
+      (student?.hidden?.disciplineAptitudes?.Genjutsu||0)<(technique.rank==='D'?50:65)) return 'Requires Genjutsu training.';
+  if (technique.category==='Medical'&&(stats.Control<(technique.rank==='D'?45:55)||
+      medical<Math.max(50,technique.minimumMedical||0))) return 'Requires Medical Arts aptitude and Control for this lesson.';
+ }
  if(technique?.id==='bitterleaf-flick'&&Number(student?.hidden?.attributes?.Control||0)<45)return 'Requires 45 Control for safe handling.';
  if(technique?.id==='herbal-irritant'&&(Number(student?.hidden?.attributes?.Control||0)<45||Number(student?.hidden?.specialtyAptitudes?.['Medical Arts']||0)<50))return 'Requires 45 Control and 50 Medical Arts aptitude for safe preparation.';
  if(technique?.element&&student?.hidden?.affinity!==technique.element)return `Requires ${technique.element} affinity.`;
@@ -205,6 +236,8 @@ export function grantStudentTechniqueProgress(studentInput, techniqueLabel, amou
   if ((student.visible?.techniques || []).includes(techniqueLabel)) {
     return { student, learned: true, progress: 100, alreadyKnown: true };
   }
+  const restriction = isMindMedicineLesson(technique) && studentLearningRestriction(student, technique);
+  if (restriction) return { student, learned:false, progress:student.development.techniqueProgress?.[techniqueLabel]||0, error:restriction };
 
   const previous = student.development.techniqueProgress?.[techniqueLabel] || 0;
   const progress = clamp(previous + Math.max(0, amount), 0, 100);
@@ -244,6 +277,8 @@ export function grantJoninTechniqueProgress(joninInput, techniqueLabel, amount, 
   if (jonin.knownTechniques.includes(techniqueLabel)) {
     return { jonin, learned: true, progress: 100, alreadyKnown: true };
   }
+  const restriction = joninLessonRestriction(jonin, technique);
+  if (restriction) return { jonin, learned:false, progress:jonin.techniqueProgress?.[techniqueLabel]||0, error:restriction };
 
   const previous = jonin.techniqueProgress?.[techniqueLabel] || 0;
   const progress = clamp(previous + Math.max(0, amount), 0, 100);
@@ -419,7 +454,21 @@ export function recordJoninTechniqueUse(joninInput, techniqueLabel, context = {}
     discoveries.push({ from: techniqueLabel, to: rule.to, progress: granted.progress, learned: granted.learned });
   }
 
-  if(usage%4===0){const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>{const t=techniqueByLabel(label);return !jonin.knownTechniques.includes(label)&&(!t.element||t.element===jonin.affinity)&&(t.category!=='Medical'||['Medical','Medical Arts'].includes(jonin.specialty));});if(label){const granted=grantJoninTechniqueProgress(jonin,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,sourceName:techniqueLabel,day:context.day,note:'Four-use beginner curriculum milestone; learning is separate from mastery.'});jonin=granted.jonin;discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});}}
+  if(usage%4===0){
+    const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>{
+      const technique=techniqueByLabel(label);
+      if (!technique||jonin.knownTechniques.includes(label)) return false;
+      if (isMindMedicineLesson(technique)) return !joninLessonRestriction(jonin,technique);
+      return (!technique.element||technique.element===jonin.affinity)&&
+        (technique.category!=='Medical'||['Medical','Medical Arts'].includes(jonin.specialty));
+    });
+    if(label){
+      const granted=grantJoninTechniqueProgress(jonin,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,
+        sourceName:techniqueLabel,day:context.day,note:'Four-use curriculum milestone; learning is separate from mastery.'});
+      jonin=granted.jonin;
+      discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});
+    }
+  }
   if (usage % 4 === 0 && jonin.knownTechniques.includes(techniqueLabel)) {
     for (const label of BODY_FLICKER_STUDIES[techniqueLabel] || []) {
       if (jonin.knownTechniques.includes(label)) continue;

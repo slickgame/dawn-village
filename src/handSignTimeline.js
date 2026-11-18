@@ -1,3 +1,6 @@
+import { illusionStat } from './illusionStats.js';
+import { settleTerrainFollowup } from './terrainFollowups.js';
+
 const HAND_SIGN_COUNTS = {
   'Chakra Focus': 0,
   'Projected Strike': 2,
@@ -218,11 +221,15 @@ export function castProjectionForAction(state, actor, action) {
   };
 }
 
+export function castStability(actor, cast) {
+  return .42*illusionStat(actor,'Resolve') + .38*illusionStat(actor,'Control') + .2*Number(cast?.proficiencyScore||0);
+}
+
 export function interruptionChanceForCast(actor, cast, damage, afterActor = actor) {
   if (!actor?.casting || damage <= 0) return 0;
   const hpSeverity = clamp(damage / Math.max(1, actor.maxHp), 0, 1);
-  const resolve = Number(afterActor?.stats?.Resolve || actor.stats?.Resolve || 50);
-  const control = Number(afterActor?.stats?.Control || actor.stats?.Control || 50);
+  const resolve = illusionStat(afterActor || actor,'Resolve');
+  const control = illusionStat(afterActor || actor,'Control');
   const proficiency = Number(cast?.proficiencyScore || 0);
   const rankPressure = RANK_COMPLEXITY[cast?.rank] || 8;
   const disruption = afterActor?.weakened > 0 ? 12 : 0;
@@ -242,6 +249,38 @@ export function interruptionRefund(cast) {
   const chakraRefund = Math.max(0, reserved - wasted);
   const gaugeRefundSlots = progress >= 0.66 ? 1 : progress >= 0.33 ? 2 : 3;
   return { progress, wasted, chakraRefund, gaugeRefundSlots };
+}
+
+function insertGaugeRefund(state, actorId, slots) {
+  if (state.gauge) {
+    const currentTime = Math.min(...state.combatants.filter(actor=>actor.hp>0).map(actor=>state.gauge.readyAt[actor.id]??Infinity));
+    const at = Math.min(state.gauge.readyAt[actorId] ?? Infinity, currentTime + .25*Math.max(1,slots));
+    return {...state,gauge:{...state.gauge,readyAt:{...state.gauge.readyAt,[actorId]:at}}};
+  }
+  const order = [...state.order];
+  const existing = order.findIndex((id,index)=>index>=state.turnIndex && id===actorId);
+  if (existing>=0) order.splice(existing,1);
+  order.splice(Math.min(order.length,state.turnIndex+Math.max(1,slots)),0,actorId);
+  return {...state,order};
+}
+
+export function refundInterruptedCast(state, actorId) {
+  const actor = state.combatants.find(candidate=>candidate.id===actorId);
+  if (!actor?.casting) return state;
+  const cast = actor.casting;
+  const refund = interruptionRefund(cast);
+  const next = {
+    ...state,
+    combatants:state.combatants.map(candidate=>candidate.id!==actorId?candidate:{
+      ...candidate, chakra:clamp(candidate.chakra+refund.chakraRefund,0,candidate.maxChakra),
+      casting:null, reservedChakra:0, pose:candidate.hp<=0?'ko':'hitLight',
+    }),
+    log:[...(state.log||[]), `${actor.name}'s ${cast.publicLabel||cast.label} is interrupted! ${refund.chakraRefund} reserved Chakra returns; ${refund.wasted} Chakra is lost.`].slice(-18),
+  };
+  const scheduled = actor.hp>0 ? insertGaugeRefund(next,actorId,refund.gaugeRefundSlots) : next;
+  if (!cast.terrainFollowupId) return scheduled;
+  const settlement = settleTerrainFollowup(scheduled,cast.terrainFollowupId,{interrupted:true,reason:'Hand signs interrupted.'});
+  return settlement.ok ? settlement.state : scheduled;
 }
 
 

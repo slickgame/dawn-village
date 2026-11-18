@@ -1,3 +1,13 @@
+# Dawn Village — continue after v177
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.
+
+v177 adds all 14 open Genjutsu and Medical Ninjutsu creator entries and verifies their rank, TP and starting builds. Read docs/mind-medicine-creator-v177.md and docs/canonical-creator-audit-v177.md. Regenerate the audit and checklist with node scripts/audit-creator-content-v177.mjs.
+
+The next grouped pass covers all 20 remaining elemental and general Ninjutsu rows (Earth 6, Water 5, general Ninjutsu 4, Lightning 3, Fire 2). The ledger verifies 173 of 193 creator-eligible source rows. Compare overlapping variants such as Flowing Guard, Lightning Step and existing sensory/control commands before merging IDs. Revisit the retained weapon combat-parity decisions and mission integration, including route lures and persistent injury treatment. Then test the full five-step creator and fresh-save flow on desktop and mobile through squad assignment, mission entry and reload. Present visual concepts for approval before redesign.
+
+## Historical v176 handoff
+
 # Dawn Village — continue after v176
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.

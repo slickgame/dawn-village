@@ -8,7 +8,9 @@ import {poisonSuppressed,toxinRiderPower} from './toxinState.js';
 import {toxinTargetValid} from './toxinCombat.js';
 import {medicalPotency} from './medicalMath.js';
 import {defenseVulnerability} from './expansionCombat.js';
-import {medicalExtractionPlan} from './medicalSupport.js';
+import {injuryPenalty,medicalExtractionPlan} from './medicalSupport.js';
+import {clinicalTreatmentPlan} from './canonicalMedicalSupport.js';
+import {allyReleaseDistance} from './canonicalGenjutsu.js';
 // Combat-only state. No permanent attributes or mission inventory are changed here.
 export const CONDITIONS = {
  'flicker-evasion':{label:'Body Flicker · Evasion',turns:1,buff:true},
@@ -31,13 +33,21 @@ export const CONDITIONS = {
  'distance-distortion':{label:'Distorted Distance · ranged aim −15, movement recovery +10/band',turns:2},
  'bind':{label:'Illusory Bind · movement blocked; Release available',turns:1},
  'dread':{label:'Dread · Resolve −10',turns:2},
+ 'focus-fracture':{label:'Shattered Focus',turns:2},
+ 'false-footing':{label:'False Footing',turns:2},
+ 'phantom-double':{label:'Phantom Double · viewer-scoped decoy',turns:2},
+ 'looping-corridor':{label:'Looping Corridor',turns:2},
+ 'fear-echo':{label:'Fear Echo',turns:2},
  'chakra-guard':{label:'Chakra Guard · next hit',turns:1,buff:true},
  'antitoxin':{label:'Antitoxin protection',turns:2,buff:true},'toxin-suppression':{label:'Toxin Suppression',turns:2,buff:true},
  bleed:{label:'Bleed',turns:3},'trauma-guard':{label:'Trauma Guard · −30% next hit',turns:999,buff:true},
  'pain-suppression':{label:'Pain Suppression · −15% next two hits',turns:2,buff:true},
+ 'bleed-treatment':{label:'Bleeding Controlled · temporary',turns:2,buff:true},
+ 'injury-pain-suppression':{label:'Pain Masked · injury remains',turns:2,buff:true},
  regeneration:{label:'Regeneration I',turns:2,buff:true},barrier:{label:'Barrier',turns:2,buff:true},protect:{label:'Protect',turns:1,buff:true},
  'slow-ward':{label:'Physical Slow Ward · once',turns:1,buff:true},
  'counterstep-ready':{label:'Counterstep Ready · one melee contest',turns:1,buff:true},
+ 'anatomical-disruption':{label:'Anatomical Disruption',turns:1},
  'off-balance':{label:'Off-Balance',turns:1},'defense-down':{label:'Defense Down',turns:2},
  'sealing-chakra-lock':{label:'Chakra Seal · Chakra-costing techniques blocked',turns:1},
  'sealing-suppression':{label:'Chakra Suppression · cost +25%, chakra output −10%',turns:2},'sealing-dampening':{label:'Element Dampening · selected band −35%',turns:2,buff:true},
@@ -58,7 +68,18 @@ export const CONDITIONS = {
 };
 export const statusId=label=>Object.keys(CONDITIONS).find(id=>CONDITIONS[id].label===label)||({Weakened:'damage-down',Intimidated:'damage-down',Disrupted:'off-balance'})[label];
 export const hasCondition=(a,id)=>Number(a?.conditions?.[id]?.remaining||0)>0;
-export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0).map(([id,s])=>({id,label:id==='burn'&&s.tier?`Burn ${['','I','II','III'][s.tier]||s.tier} · ${[0,4,7,10][s.tier]} HP/tick`:id==='bind'?`Bind · movement only${s.source==='illusion'?' · Release':s.puppetSource?' · escape/source break':''}`:id==='sensory-noise'?`Perception −${s.power} · Analyze unreliable`:id==='chakra-guard'?`Chakra Guard · ${s.integrity} next hit`:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':CONDITIONS[id]?.label||id),durationText:id==='protect'&&s.source==='pack-guard'?'One shared redirect or Gento’s next main action':id==='chakra-guard'?'Until next own turn or one direct hit':id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
+function illusionConditionLabel(id,condition){
+ const {power,controlPenalty,dodgePenalty,movementRecovery,resolvePenalty,casterName}=condition;
+ switch(id){
+  case 'focus-fracture':return `Shattered Focus · Control −${controlPenalty}, Accuracy −${power}`;
+  case 'false-footing':return `False Footing · melee aim −${power}, physical evasion −${dodgePenalty}, +${movementRecovery} recovery/band`;
+  case 'phantom-double':return `Phantom Double · ${casterName||'caster'} only`;
+  case 'looping-corridor':return `Looping Corridor · +${movementRecovery} recovery/band`;
+  case 'fear-echo':return `Fear Echo · Damage −${Math.round(power*100)}%, Resolve −${resolvePenalty}`;
+  default:return null;
+ }
+}
+export const conditionRows=a=>Object.entries(a?.conditions||{}).filter(([,s])=>s.remaining>0&&(s.hidden!==true||s.detected===true)).map(([id,s])=>({id,label:id==='burn'&&s.tier?`Burn ${['','I','II','III'][s.tier]||s.tier} · ${[0,4,7,10][s.tier]} HP/tick`:id==='bind'?`Bind · movement only${s.source==='illusion'?' · Release':s.puppetSource?' · escape/source break':''}`:id==='sensory-noise'?`Perception −${s.power} · Analyze unreliable`:id==='chakra-guard'?`Chakra Guard · ${s.integrity} next hit`:id==='poison'?`Poison ${s.tier||''} · ${s.tickDamage??'ordinary'} HP/tick${poisonSuppressed(a)?' · suppressed':''}${s.rider?.remaining>0?` · ${s.rider.id} (${s.rider.power}, ${s.rider.remaining} turns)`:''}`:id==='pain-suppression'?`Pain Suppression · −15% · ${s.hits} hit(s)`:id==='barrier'?`Barrier · ${s.integrity} integrity`:id==='regeneration'?'Regeneration I · Heal 4':id==='protect'&&s.source==='loyal-rush'?'Loyal Rush · one redirect':id==='defense-up'&&s.contactOnly?'Contact Cover · until turn':id==='defense-up'&&s.projectileOnly?'Projectile Cover · once':id==='damage-down'&&s.consumeOnAttack&&!s.physicalOnly?'Attack Down · next':id==='veiled-target'?`${s.source==='footwork'?'Quiet':'Veiled'}: ${s.casterName||'caster'}`:(id==='damage-down'&&s.physicalOnly?'Physical Attack Down · next':illusionConditionLabel(id,s)||CONDITIONS[id]?.label||id),durationText:id==='protect'&&s.source==='pack-guard'?'One shared redirect or Gento’s next main action':id==='chakra-guard'?'Until next own turn or one direct hit':id==='trauma-guard'?'Until the next positive direct hit':`${s.remaining} target turns remaining`,remaining:s.remaining,buff:!!CONDITIONS[id]?.buff}));
 const lockIds=['paralysis','sleep','freeze'];
 export const lockToken=a=>`${a.conditionTurn||0}:${lockIds.map(id=>a.conditions?.[id]?.revision||0).join(':')}`;
 export const needsLockCheck=a=>lockIds.some(id=>hasCondition(a,id))&&a.controlCheckedAt!==lockToken(a);
@@ -77,7 +98,7 @@ export function applyCondition(actor,id,source='physical',options={}){
   if(old?.remaining>0&&!poisonSuppressed(actor)&&Number(old.tickDamage??4)>Number(options.tickDamage??4))return actor;
  }
  if(id==='burn'&&hasCondition(actor,id))options={...options,...(actor.conditions.burn.tier?{tier:Math.max(actor.conditions.burn.tier,Number(options.tier||1))}:{}),turns:Math.max(actor.conditions.burn.remaining,Number(options.turns||CONDITIONS.burn.turns))};
- if(id==='bleed'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.tickDamage)>Number(options.tickDamage))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||3))};}
+ if(id==='bleed'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.tickDamage)>Number(options.tickDamage))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||3))};actor=removeCondition(actor,'bleed-treatment');}
  if(id==='regeneration'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.heal||4)>Number(options.heal||4))return actor;options={...options,turns:Math.max(old.remaining,Number(options.turns||2))};}
  if(id==='dust-mark'&&hasCondition(actor,'wet'))return actor;
  if(id==='wet'&&hasCondition(actor,'dust-mark'))actor=removeCondition(actor,'dust-mark');
@@ -103,13 +124,14 @@ export function applyCondition(actor,id,source='physical',options={}){
  const normalizedOptions=options.expireAtOwnTurnStart?{...options,armedAtConditionTurn:Number(actor.conditionTurn||0)}:options;
  return {...actor,conditionRevision:revision,conditions:{...actor.conditions,[id]:{remaining,source,revision,...normalizedOptions}}};
 }
-export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
+export function removeCondition(actor,id,protect=false){const conditions={...actor.conditions};delete conditions[id];if(id==='bleed')delete conditions['bleed-treatment'];return {...actor,conditions,...(protect&&lockIds.includes(id)?{controlRecovery:1,controlProtected:true,...(id==='paralysis'?{paralysisRecovery:1}:{} )}:{})};}
 export function canCure(actor,id){return hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'||sealingPower(actor,id)>0||id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down')||id==='slow'&&hasCondition(actor,'caltrop-slow');}
 export function cureCondition(actor,id){if(id==='slow'&&hasCondition(actor,'caltrop-slow'))actor=removeCondition(actor,'caltrop-slow');if(id==='accuracy-down'&&hasCondition(actor,'flash-accuracy-down'))actor=removeCondition(actor,'flash-accuracy-down');let next=hasCondition(actor,id)&&actor.conditions[id].source!=='illusion'?removeCondition(actor,id,true):actor;if(sealingPower(next,id)>0)for(const key of sealingConditionKeys(id))next=removeCondition(next,key);return next;}
 export const releasableIllusions=a=>Object.entries(a?.conditions||{})
  .filter(([,s])=>s.remaining>0&&s.source==='illusion'&&(s.hidden!==true||s.detected===true)).map(([id])=>id);
 export function supportTargetValid(actor,target,action,state=null){
  if(!actor||!target)return false;
+ if(action.clinicalTreatment)return !!clinicalTreatmentPlan(actor,target,action);
  if(target.kind==='puppet'&&!action.effect?.startsWith('puppet-')&&!action.effect?.startsWith('toxin-'))return false;
  if(action.effect?.startsWith('toxin-'))return toxinTargetValid(actor,target,action);
  if(['puppet-shelter','puppet-fortress'].includes(action.effect))return puppetSupportEligible(actor,target);
@@ -139,7 +161,8 @@ export function supportTargetValid(actor,target,action,state=null){
  if(action.effect==='rinse')return canCure(target,'burn');
  if(action.effect==='cure')return canCure(target,action.cure);
  if(action.effect==='wake')return hasCondition(target,'sleep');
- if(action.effect==='release')return releasableIllusions(target).length>0;
+ if(action.effect==='release')return releasableIllusions(target).length>0&&
+  (action.id!=='ally-release'||actor.id!==target.id&&!target.incapacitated&&allyReleaseDistance(actor,target)<=1);
  return true;
 }
 export const cooldownRemaining=(a,id)=>Math.max(0,Number(a?.cooldowns?.[id]||0));
@@ -172,7 +195,7 @@ export function controlSkips(actor,roll=Math.random()){
  return hasCondition(actor,'sleep')||hasCondition(actor,'freeze')||paralysisSkips(actor,roll);
 }
 export const conditionPower=(a,id,fallback)=>Math.max(hasCondition(a,id)?Number(a.conditions[id].power??fallback):0,toxinRiderPower(a,id));
-export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-Math.max(sealingPower(a,'damage-down'),toxinRiderPower(a,'damage-down'),hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-down',.15):0);
+export const damageFactor=(a,action)=>1+(hasCondition(a,'damage-up')&&(!a.conditions['damage-up'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?conditionPower(a,'damage-up',.15):0)-Math.max(sealingPower(a,'damage-down'),toxinRiderPower(a,'damage-down'),conditionPower(a,'fear-echo',.10),hasCondition(a,'damage-down')&&(!a.conditions['damage-down'].physicalOnly||['taijutsu','weapon'].includes(action.formula))?injuryPenalty(a,'damage-down',.15):0);
 export const projectileCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].projectileOnly&&action?.basePower>0&&action.tags?.includes('Ranged')&&!action.area;
 export const contactCoverApplies=(a,action)=>hasCondition(a,'defense-up')&&a.conditions['defense-up'].contactOnly&&action?.basePower>0&&['taijutsu','weapon'].includes(action.formula)&&!action.tags?.includes('Ranged')&&!action.area&&!action.tags?.includes('AoE');
 export function defenseReduction(a,action){
@@ -195,7 +218,7 @@ export function expireOwnTurnStartConditions(actor){
 export const defenseFactor=(a,action)=>1+defenseVulnerability(a,action)-defenseReduction(a,action);
 export const accuracyBuffApplies=(a,action)=>hasCondition(a,'accuracy-up')&&(!a.conditions['accuracy-up'].projectileOnly&&!a.conditions['accuracy-up'].swordOnly||a.conditions['accuracy-up'].projectileOnly&&action.tags?.includes('Ranged')&&action.formula==='weapon'||a.conditions['accuracy-up'].swordOnly&&action.tags?.includes('Sword')&&action.formula==='weapon'&&action.basePower>0);
 export const accuracyBonus=(a,action)=>accuracyBuffApplies(a,action)?10:0;
-export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(conditionPower(a,'caltrop-slow',.2),sealingPower(a,'slow'),conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0))*Number(a?.summonTempoMult||1));
+export const meterSpeed=a=>Math.max(1,(Number(a.stats?.Agility||0)+illusionStat(a,'Perception')*.35)*(1+conditionPower(a,'speed-up',.2)-Math.max(conditionPower(a,'caltrop-slow',.2),sealingPower(a,'slow'),conditionPower(a,'slow',.2),hasCondition(a,'chill')?.2:0,hasCondition(a,'anatomical-disruption')&&a.conditions['anatomical-disruption'].type==='movement'?.2:0))*Number(a?.summonTempoMult||1));
 export const wetMultiplier=(target,action)=>hasCondition(target,'wet')?(action.element==='Lightning'?1.2:action.element==='Fire'?.8:1):1;
 export function directHitConditions(target,action,damage){
  if(damage>0&&projectileCoverApplies(target,action))target=removeCondition(target,'defense-up');
@@ -231,7 +254,7 @@ export function advanceGauge(before,after,actorId){
  return orderGauge({...after,combatants,gauge:{clock,readyAt,turns},round:1+Math.min(...combatants.filter(a=>a.hp>0&&!a.noIndependentTurn).map(a=>turns[a.id]||0))});
 }
 
-export function releaseChance(actor,target){const id=releasableIllusions(target)[0],strength=Number(target?.conditions?.[id]?.strength||60);return Math.round(Math.max(35,Math.min(90,65+(Number(actor?.stats?.Control||50)+illusionStat(target,'Resolve')*.25-strength)*.25)));}
+export function releaseChance(actor,target,bonus=0){const id=releasableIllusions(target)[0],strength=Number(target?.conditions?.[id]?.strength||60);return Math.round(Math.max(35,Math.min(90,65+(illusionStat(actor,'Control')+illusionStat(target,'Resolve')*.25-strength)*.25+bonus)));}
 
 export function expireFootingAtOwnTurn(actor){return actor?.footingProtection&&Number(actor.conditionTurn||0)>actor.footingProtection.armedAt?{...actor,footingProtection:null}:actor;}
 

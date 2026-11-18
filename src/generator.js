@@ -345,17 +345,44 @@ function applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, 
   }
 }
 
-function startingTechniques(rng, disciplines, attributes) {
+const basicIllusionStarters = {
+  'False Sound': 'Distant Voice', 'Distracting Image': 'Phantom Double', 'Minor Veil': 'False Footing'
+};
+
+function startingTechniques(rng, disciplines, attributes, specialty, background) {
   const base = ['Clone Technique', 'Transformation', 'Substitution'];
   const best = Object.entries(disciplines).sort((a, b) => b[1] - a[1])[0][0];
   const bonusCount = disciplines[best] >= 70 || rng() < 0.35 ? 2 : 1;
   const drafted = shuffled(rng, bonusByDisc[best]).slice(0, bonusCount);
   const mobile = best === 'Ninjutsu' && attributes.Agility >= 60 && attributes.Control >= 55;
-  return [...base, ...drafted.map(label => mobile && label === 'Projected Strike' ? 'Body Flicker Technique' : label)];
+  const familiar = drafted.map(label => mobile && label === 'Projected Strike' ? 'Body Flicker Technique' : label);
+  if (best === 'Genjutsu' && attributes.Control >= 52 && disciplines.Genjutsu >= 60) {
+    if (bonusCount === 2 && disciplines.Genjutsu >= 88 && attributes.Resolve >= 60) {
+      return [...base, 'Fear Echo', basicIllusionStarters[familiar[1]]];
+    }
+    if (bonusCount === 2 && attributes.Resolve >= 58 && familiar[1] === 'Minor Veil') {
+      return [...base, 'Genjutsu Release', 'Ally Release'];
+    }
+    return [...base, basicIllusionStarters[familiar[0]], ...familiar.slice(1)];
+  }
+  if (background === 'Hospital Household' && !familiar.includes('Body Flicker Technique') &&
+      specialty['Medical Arts'] >= 58 && attributes.Control >= 52) {
+    if (bonusCount === 2 && attributes.Control >= 62 && specialty['Medical Arts'] >= 85) {
+      return [...base, 'Field Stabilization', 'Mystical Palm Technique'];
+    }
+    if (bonusCount === 2 && specialty['Medical Arts'] >= 66) {
+      return [...base, 'Chakra Diagnostic', 'Wound Closure'];
+    }
+    const firstAid = specialty['Medical Arts'] >= 72 ? 'Field Stabilization' : 'Chakra Diagnostic';
+    return [...base, firstAid, ...familiar.slice(1)];
+  }
+  return [...base, ...familiar];
 }
 
 function techniqueEvidence(techniques, discipline) {
   if (discipline === 'Ninjutsu' && techniques.includes('Body Flicker Technique')) return true;
+  if (discipline === 'Genjutsu' && techniques.some(label =>
+    ['Fear Echo', 'Ally Release', ...Object.values(basicIllusionStarters)].includes(label))) return true;
   return (bonusByDisc[discipline] || []).some(t => techniques.includes(t));
 }
 
@@ -436,7 +463,7 @@ function genOne(rng, index, usedFirstNames, usedSurnames) {
   applyBackgroundBias(backgroundEntry, attributes, growth, disciplines, specialty, tools, rng);
   applyRareTraitBias(hidden, attributes, growth, disciplines, specialty, tools, rng);
 
-  const techniques = startingTechniques(rng, disciplines, attributes);
+  const techniques = startingTechniques(rng, disciplines, attributes, specialty, backgroundEntry.label);
   const visualProfile = makeVisualProfile(rng, index);
 
   const visibleAttributes = {};

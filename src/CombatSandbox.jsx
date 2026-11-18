@@ -236,6 +236,19 @@ function supplyDisplay(actor) {
   return entries.length ? entries.map(([kind, amount]) => `${kind} ${amount}`).join(' · ') : 'No projectile supply';
 }
 
+function MedicalFindings({ patient }) {
+  const report = patient?.medicalDiagnosis?.ally;
+  if (!report) return null;
+  return <details open className="dv10-target-conditions">
+    <summary>Chakra Diagnostic · {patient.name}</summary>
+    <small>{report.examiner} examined this patient before their turn {report.atTurn + 1}.</small>
+    <ul>{report.rows.map(row => <li key={row.label}>
+      <b>{row.tier} · {row.label}</b> {row.text}
+      {row.options?.length > 0 && <span> · Treatment options: {row.options.join(', ')}</span>}
+    </li>)}</ul>
+  </details>;
+}
+
 function targetMatches(actor, target, targetType, commandId = null, state = null) {
   if (!actor || !target || !targetType) return false;
   if (state && isBandMovementAction(commandId)) {
@@ -438,6 +451,7 @@ export default function CombatSandbox({
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [selectedTacticId, setSelectedTacticId] = useState(null);
   const [previewTargetId, setPreviewTargetId] = useState(null);
+  const [medicalPatientId, setMedicalPatientId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(true);
   useEffect(() => {const close = () => setLogCollapsed(true);document.addEventListener('dv10-terrain-open', close);return () => document.removeEventListener('dv10-terrain-open', close);}, []);
   const [telemetry, setTelemetry] = useState(() => initialCheckpoint?.telemetry || null);
@@ -449,6 +463,8 @@ export default function CombatSandbox({
   const current = battle ? getCurrentActor(battle) : null;
   const currentEquipment = useMemo(() => equippedDisplay(current), [current]);
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
+  const examinedPatients=allies.filter(ally=>ally.medicalDiagnosis?.ally);
+  const chosenPatient=examinedPatients.find(ally=>ally.id===medicalPatientId)||examinedPatients[0];
   const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
   const actions = useMemo(() => summonMenuActions(current, getAvailableActions(current,battle)), [current,battle]);
   const summonTactic = useMemo(() => chooseSummonTactic(battle), [battle]);
@@ -577,6 +593,7 @@ export default function CombatSandbox({
     animation.play(beforeState, nextState);
     setBattle(nextState);
     setPreviewTargetId(null);
+    if(command.medicalDiagnostic&&nextState.combatants.some(unit=>unit.id===targetId&&unit.medicalDiagnosis?.ally))setMedicalPatientId(targetId);
     setCastWarning(null);
   };
 
@@ -978,8 +995,10 @@ export default function CombatSandbox({
               {menu==='Fight'&&isBandAttack(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
                 <legend>{selectedAction.effect==='pack-guard'?`Choose 1–2 other conscious allies in Gento’s current band`:(selectedAction.colonySupport||selectedAction.commandSupport)?`Choose 1–${selectedAction.maxTargets} eligible allies across allied bands`:selectedAction.effect==='puppet-fortress'?'Choose 1–3 conscious allies in the puppet band':selectedAction.maxTargetBands?`Choose 1–${selectedAction.maxTargets} enemies across up to ${selectedAction.maxTargetBands} bands`:selectedAction.effect==='mark-prey'?`Choose 1–${selectedAction.maxTargets} currently targetable enemies across bands`:selectedAction.anyEnemyBand?`Choose 1–${selectedAction.maxTargets} visible enemies across bands`:selectedAction.frontmostBandOnly?`Choose 1–${selectedAction.maxTargets} enemies in the frontmost occupied enemy band`:selectedAction.adjacentBands?`Choose 1–${selectedAction.maxTargets} enemies in ${bandPairChoice(current,selectedAction).join(' + ')}`:selectedAction.chainTargets?'Choose 1–3 enemies in jump order · each jump same/adjacent band':['chakra-barrier','wind-screen'].includes(selectedAction.effect)?'Choose 1–3 allies in one friendly band':selectedAction.friendlyBand?'Choose 1–3 allies in your band · one Antidote each':`Choose 1–${selectedAction.maxTargets||3} enemies in one band`}</legend>
                 <p>Click a fighter to start a new selection. Add or remove targets below, then confirm once.</p>
+                {selectedAction.canonicalGenjutsu&&bandChoices(battle,current,selectedAction).length>0&&
+                  <p>{selectedAction.id==='distant-voice'?'False voice origin':'Affected path'} · {targetById(bandChoices(battle,current,selectedAction)[0])?.formationBand||'Front'} band</p>}
                 {(selectedAction.friendlyBand?allies:enemies).filter(a=>bandTargetEligible(current,selectedAction,a)).map(a=>{const ids=bandChoices(battle,current,selectedAction),checked=ids.includes(a.id),candidate=checked?ids.filter(id=>id!==a.id):[...ids,a.id];return <label key={a.id}><input type="checkbox" checked={checked} disabled={!checked&&!validBandTargets(battle,current,selectedAction,candidate)} onChange={()=>{setBattle(s=>chooseBandTargets(s,current.id,selectedAction,candidate));setPreviewTargetId(candidate[0]||null);}}/>{selectedAction.chainTargets&&checked?`${ids.indexOf(a.id)+1}. `:''}{a.name} · {a.formationBand||'Front'}</label>;})}
-                {bandChoices(battle,current,selectedAction).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?selectedAction.effect==='mark-prey'?`${p.target.name}: Mark Prey for2 target turns;no damage`:(selectedAction.colonySupport||selectedAction.commandSupport)?`${p.target.name}: ${p.supportLabel}`:selectedAction.effect==='puppet-fortress'?`${p.target.name}: 28 Barrier for 2 turns; ends on puppet control loss`:selectedAction.effect==='wind-screen'?`${p.target.name}: incoming weapon-projectile aim −15 for 2 turns`:selectedAction.effect==='chakra-barrier'?`${p.target.name}: ${selectedAction.barrierValue} Barrier for 2 turns`:selectedAction.friendlyBand?`${p.target.name}: cure ordinary Poison and protect for 2 turns`:`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance${selectedAction.pullChance?' · '+p.interactionLabel:p.debuffLabel?' · '+p.debuffLabel:''}`:'Selected target is no longer eligible.'}</p>;})}
+                {bandChoices(battle,current,selectedAction).map(id=>{const p=getActionPreview(battle,current.id,selectedAction.id,id);return <p key={id}>{p?selectedAction.effect==='mark-prey'?`${p.target.name}: Mark Prey for2 target turns;no damage`:(selectedAction.colonySupport||selectedAction.commandSupport)?`${p.target.name}: ${p.supportLabel}`:selectedAction.effect==='puppet-fortress'?`${p.target.name}: 28 Barrier for 2 turns; ends on puppet control loss`:selectedAction.effect==='wind-screen'?`${p.target.name}: incoming weapon-projectile aim −15 for 2 turns`:selectedAction.effect==='chakra-barrier'?`${p.target.name}: ${selectedAction.barrierValue} Barrier for 2 turns`:selectedAction.friendlyBand?`${p.target.name}: cure ordinary Poison and protect for 2 turns`:selectedAction.canonicalGenjutsu?`${p.target.name}: ${p.hitChance}% illusion contest`:`${p.target.name}: ${p.minDamage}–${p.maxDamage} damage · ${p.hitChance}% hit chance${selectedAction.pullChance?' · '+p.interactionLabel:p.debuffLabel?' · '+p.debuffLabel:''}`:'Selected target is no longer eligible.'}</p>;})}
                 <p>{selectedAction.effect==='pack-guard'?'One shared charge, not one per ally. Recipients must still be in Gento’s band; no replacements.':(selectedAction.colonySupport||selectedAction.commandSupport)?'One Chakra payment and cooldown. Selected conscious allies may move between allied bands; no replacement targets.':selectedAction.maxTargetBands?'One ammunition payment and cooldown. Only selected enemies still in the committed bands are affected; no replacements.':selectedAction.effect==='mark-prey'?'One Chakra payment and cooldown. Only selected targetable enemies are marked;no replacement targets.':selectedAction.anyEnemyBand?'One ammunition payment and cooldown. Selected visible enemies may occupy different bands; no replacement targets.':selectedAction.adjacentBands?'One payment and cooldown. Selected targets must remain in the committed band pair; no replacements.':selectedAction.chainTargets?'One chakra payment and cooldown. Selection order is jump order. Invalid links, misses, Clone diversion and Substitution end the chain; no replacement targets.':'One chakra payment and cooldown. Only selected targets still eligible in this band when casting finishes are affected. Supplies are spent at commitment.'}</p>
               </fieldset>}
               {menu==='Fight'&&isShurikenFan(selectedAction)&&<fieldset className="dv50-substitution dv53-fan" disabled={animation.busy||!!current.casting}>
@@ -1031,6 +1050,10 @@ export default function CombatSandbox({
               {preview?.interactionLabel&&<p className="dv10-target-conditions">{preview.interactionLabel}</p>}
               {focusedTarget&&castReadReport(battle,'ally',focusedTarget)&&<p>{castReadText(castReadReport(battle,'ally',focusedTarget))}</p>}
               {focusedTarget&&sensoryBandRead(battle,'ally',focusedTarget)&&<p>Squad sensory read: {sensoryBandRead(battle,'ally',focusedTarget)} band</p>}
+              {examinedPatients.length>1&&<label>Examined patient <select value={chosenPatient.id} onChange={e=>setMedicalPatientId(e.target.value)}>
+                {examinedPatients.map(patient=><option key={patient.id} value={patient.id}>{patient.name}</option>)}
+              </select></label>}
+              <MedicalFindings patient={chosenPatient}/>
               {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.durationText}`).join(' · ')}</p>}
               {current.kind!=='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}
               {detailsOpen&&activeCommand&&<CombatDetailsModal command={activeCommand} menu={menu} preview={menu==='Items'?itemPreview:menu==='Tactics'?tacticPreview:preview} cast={menu==='Fight'?selectedCastProjection:null} target={activeCommand.targetType==='self'?current:focusedTarget} targetValid={targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClose={()=>setDetailsOpen(false)}>

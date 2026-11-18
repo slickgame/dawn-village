@@ -24,7 +24,17 @@ export const STARTER_STUDIES={
  'Wind Cutter':['Fan the Embers'],'Focused Gust':['Fan the Embers','Crosswind Nudge','Clearing Gust'],
  'False Sound':['Drowsy Whisper','Distracting Image'],
  'Distracting Image':['Minor Veil','Heavy Sleeves'],'Minor Veil':['Genjutsu Release','Swaying Floor'],
+ 'False Opening':['False Footing','Phantom Double'],
+ 'False Footing':['Looping Corridor'], 'Echoing Footsteps':['Distant Voice'],
+ 'Looping Corridor':['Fear Echo'],
+ 'Sensory Static':['Shattered Focus'], 'Binding Image':['Shattered Focus'],
+ 'Genjutsu Release':['Ally Release'],
+ 'Emergency Stabilization':['Field Stabilization'],
+ 'Field Stabilization':['Chakra Diagnostic','Mystical Palm Technique'],
+ 'Chakra Diagnostic':['Wound Closure','Pain Suppression (Combat Medicine)'],
+ 'Wound Closure':['Hemorrhage Control'], 'Mystical Palm Technique':['Chakra Scalpel: Precision'],
  'Healing Palm':['Burn Treatment','Poison Purge','Steadying Touch','Nerve Release','Mobility Recovery','Strength Recovery','Clear Sight','Guard Recovery','Warming Touch','Muscle Support','Numbing Touch']
 };
 export const STARTER_NEW_LESSONS=[...new Set(Object.values(STARTER_STUDIES).flat())];
+
 
