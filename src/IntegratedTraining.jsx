@@ -1,32 +1,46 @@
 import React, { useRef, useState } from 'react';
-import { TrainingPlanScreen, TrainingResultsScreen } from './M2Hub.jsx';
-import UnifiedTraining from './UnifiedTraining.jsx';
-import { ensureIntegratedRun, resolveIntegratedTraining } from './trainingIntegration.js';
 import { loadCombatCheckpoint } from './combatCheckpoint.js';
-import { campaignDowntimeReason, ensureHospitalCareState } from './hospitalCare.js';
+import { campaignDowntimeReason } from './hospitalCare.js';
+import { pairPracticeChoices, resolvePairPractice } from './pairPractice.js';
 
 export default function IntegratedTraining({ run, onChange, onClose }) {
   const [report, setReport] = useState(null);
-  const [advanced, setAdvanced] = useState(false);
   const [error, setError] = useState('');
   const resolving = useRef(false);
-  const prepared = ensureIntegratedRun(ensureHospitalCareState(run));
-  const battlePending = !!loadCombatCheckpoint(run);
-  const blocked = campaignDowntimeReason(run, { battlePending });
-  const complete = schedule => {
-    if (resolving.current || blocked) return;
+  const options = { battlePending: !!loadCombatCheckpoint(run) };
+  const blocked = campaignDowntimeReason(run, options);
+  const choices = blocked || report ? [] : pairPracticeChoices(run, options);
+
+  const complete = id => {
+    if (resolving.current) return;
     resolving.current = true;
-    try {
-      const result = resolveIntegratedTraining(prepared, schedule);
-      onChange(result.run);
-      setReport(result.report);
-    } catch (failure) { setError(failure.message); resolving.current = false; }
+    const result = resolvePairPractice(run, id, options);
+    if (!result.ok) {
+      setError(result.reason);
+      resolving.current = false;
+      return;
+    }
+    setError('');
+    setReport(result);
+    onChange(result.run);
   };
-  if (blocked) return <div className="m6-training-overlay"><section className="m6-training-message"><h1>{battlePending ? 'Battle in progress' : 'Assignment in progress'}</h1><p>{blocked}</p><button onClick={onClose}>Return to Hub</button></section></div>;
-  if (advanced) return <UnifiedTraining run={prepared} initialMode="mastery" onChange={onChange} onClose={() => setAdvanced(false)}/>;
-  return <div className="m6-training-overlay">
-    {error && <div className="m6-training-error" role="alert">{error}</div>}
-    {report ? <TrainingResultsScreen run={prepared} report={report} onContinue={onClose}/>
-      : <TrainingPlanScreen run={prepared} onBack={onClose} onComplete={complete} onAdvanced={() => setAdvanced(true)}/>}
-  </div>;
+
+  return (
+    <div className="m6-training-overlay">
+      <section className="m6-training-message" aria-label="Pair practice">
+        <h1>{report?.label || 'Pair Practice'}</h1>
+        {error && <p role="alert">{error}</p>}
+        {report ? <div role="status"><p>Day {report.run.day}</p><p>{report.message}</p></div>
+          : blocked ? <p>{blocked}</p>
+          : choices.length ? <ul>{choices.map(choice => <li key={choice.id}>
+              <p>{choice.description}</p>
+              <button className="m6-advanced-training" type="button" onClick={() => complete(choice.id)}>
+                {choice.label} · {choice.days} day
+              </button>
+            </li>)}</ul>
+          : <p>Pair practice opens when available squad members know the required techniques.</p>}
+        <p><button type="button" onClick={onClose}>Return to Hub</button></p>
+      </section>
+    </div>
+  );
 }

@@ -1,3 +1,13 @@
+# Dawn Village — continue after v182
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the full art and Git LFS tree. Keep the PR draft and unmerged.
+
+Read docs/mission-led-growth-v182.md and the v182 delivery in Game Planning. The five-day Training Plan and Advanced Training are retired from the campaign. Shiori’s one-day rest reduces up to 18 fatigue per living member and advances existing admissions. Qualified squads can take individual one-day Pair Practice sessions for existing combination techniques. Previous report, progression, and save data carry forward.
+
+Next implement bounded, mission-earned attribute gains with rank caps and one-time report credit. Review Patrol pay against the shorter recovery cycle. Migrate more pair mastery into qualifying mission events as practical. Verify the updated loop on a mobile device and present visual concepts for approval before redesign.
+
+## Historical v181 handoff
+
 # Dawn Village — continue after v181
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the full art and Git LFS tree. Keep the PR in draft and unmerged.

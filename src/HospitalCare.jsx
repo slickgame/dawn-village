@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { admitHospitalPatient, hospitalPatients, hospitalRestReason, restHospitalDay } from './hospitalCare.js';
+import {
+  admitHospitalPatient, hospitalPatients, hospitalRestReason, restHospitalDay,
+  SQUAD_REST_FATIGUE_RECOVERY
+} from './hospitalCare.js';
 import './hospital-care.css';
 
 export default function HospitalCare({ run, onChange, onClose, battlePending }) {
@@ -12,7 +15,7 @@ export default function HospitalCare({ run, onChange, onClose, battlePending }) 
   }, []);
   const options = { battlePending };
   const patients = hospitalPatients(run, options);
-  const waiting = hospitalRestReason(run, options);
+  const restReason = hospitalRestReason(run, options);
 
   function apply(result) {
     setNotice(result.ok ? result.message : result.reason);
@@ -71,8 +74,8 @@ export default function HospitalCare({ run, onChange, onClose, battlePending }) 
         </article>)}
       </div>
       <footer className="dv-hospital-footer">
-        <button type="button" disabled={!!waiting} onClick={() => apply(restHospitalDay(run, options))}>Rest one day</button>
-        <span>{waiting || 'Advance the campaign calendar by one day. Admitted patients sit out deployment during treatment.'}</span>
+        <button type="button" disabled={!!restReason} onClick={() => apply(restHospitalDay(run, options))}>Rest one day</button>
+        <span>{restReason || `Advance one day. Squad members recover up to ${SQUAD_REST_FATIGUE_RECOVERY} fatigue and admitted patients continue treatment.`}</span>
       </footer>
       <p className="dv-hospital-notice" role="status">{notice}</p>
     </div>

@@ -6,6 +6,8 @@ const TREATMENT_TERMS = {
   critical: { cost: 60, days: 3, startHp: .4 }
 };
 
+export const SQUAD_REST_FATIGUE_RECOVERY = 18;
+
 const LEADER = 'player-jonin';
 const campaignDay = run => Math.max(1, Number(run?.day) || 1);
 const isDead = member => member && (
@@ -111,19 +113,47 @@ export function admitHospitalPatient(run, patientId, options = {}) {
   return { ok: true, run: next, message: patient.name + ' admitted. Planned discharge on day ' + (day + patient.terms.days) + '.' };
 }
 
-export function hospitalRestReason(run, { battlePending = false } = {}) {
-  return campaignDowntimeReason(run, { battlePending }) ||
-    (!hospitalPatients(run).some(patient => patient.stay) ? 'No patient is waiting for discharge.' : '');
+function fatigueRecovery(member, fatigue) {
+  const amount = Number(fatigue);
+  if (isDead(member) || !Number.isFinite(amount)) return 0;
+  return Math.max(0, Math.min(amount, SQUAD_REST_FATIGUE_RECOVERY));
+}
+
+export function hospitalRestReason(run, options = {}) {
+  const blocked = campaignDowntimeReason(run, options);
+  if (blocked) return blocked;
+  const jonin = run?.jonin;
+  const hasFatigue = fatigueRecovery(jonin, jonin?.fatigue) ||
+    run?.squad?.some(member => fatigueRecovery(member, member.development?.fatigue));
+  return hasFatigue || hospitalPatients(run).some(patient => patient.stay)
+    ? '' : 'No patient is waiting for discharge and the squad is rested.';
 }
 
 export function restHospitalDay(run, options = {}) {
   const reason = hospitalRestReason(run, options);
   if (reason) return { ok: false, run, reason };
+
   const day = campaignDay(run) + 1;
-  const next = ensureHospitalCareState({ ...run, day });
-  const discharged = hospitalPatients(next).filter(patient => patient.discharge?.day === day).map(patient => patient.name);
-  return {
-    ok: true, run: next,
-    message: 'Day ' + day + (discharged.length ? '. Discharged ' + discharged.join(', ') + '.' : '. Treatment continues.')
-  };
+  const joninRecovered = fatigueRecovery(run.jonin, run.jonin?.fatigue);
+  let squadRecovered = false;
+  const squad = run.squad?.map(member => {
+    const fatigue = member.development?.fatigue;
+    const recovered = fatigueRecovery(member, fatigue);
+    if (!recovered) return member;
+    squadRecovered = true;
+    return { ...member, development: { ...member.development, fatigue: fatigue - recovered } };
+  });
+  const next = ensureHospitalCareState({
+    ...run,
+    day,
+    ...(joninRecovered && { jonin: { ...run.jonin, fatigue: run.jonin.fatigue - joninRecovered } }),
+    ...(squadRecovered && { squad })
+  });
+  const patients = hospitalPatients(next);
+  const discharged = patients.filter(patient => patient.discharge?.day === day).map(patient => patient.name);
+  const messages = [`Day ${day}.`];
+  if (joninRecovered || squadRecovered) messages.push('Squad fatigue reduced.');
+  if (discharged.length) messages.push(`Discharged ${discharged.join(', ')}.`);
+  if (patients.some(patient => patient.stay)) messages.push('Treatment continues.');
+  return { ok: true, run: next, message: messages.join(' ') };
 }

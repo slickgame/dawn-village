@@ -1,16 +1,9 @@
 import JoninCreator from './JoninCreator.jsx';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import TitleScreen from './TitleScreen.jsx';
 import { generateSquad, makeSeed } from './generator.js';
-import {
-  TRAINING_ACTIVITIES, SQUAD_ACTIVITIES, ensureRunDevelopment,
-  resolveTrainingBlock, getDiscoveryRows
-} from './training.js';
-import {
-  getJoninKnownTechniqueLabels,
-  getTeachableTechniquesForStudent,
-  getTechniqueProgressRows
-} from './techniqueLearning.js';
+import { getDiscoveryRows } from './training.js';
+import { getTechniqueProgressRows } from './techniqueLearning.js';
 import { ensurePrototypeVisuals, getGeninAsset, getPrototypeVisualLabel } from './geninAssets.js';
 import './m2.css';
 import { HomeHub } from './OverlookHub.jsx';
@@ -129,51 +122,6 @@ function SquadScreen({ run, onTitle, onTrain }) {
   );
 }
 
-function TrainingScreen({ run, onCancel, onComplete }) {
-  const [plans, setPlans] = useState(() => Object.fromEntries(run.squad.map(s => [s.id, s.visible.affinity === 'Untested' ? 'affinity' : 'control'])));
-  const [instructions, setInstructions] = useState(() => Object.fromEntries(run.squad.map(student => {
-    const first = getTeachableTechniquesForStudent(run.jonin, student).find(item => item.teachable);
-    return [student.id, first?.label || ''];
-  })));
-  const [squadActivity, setSquadActivity] = useState('formation');
-  const setPlan = (student, activity) => {
-    setPlans(p => ({...p, [student.id]: activity}));
-    if (activity === 'instruction' && !instructions[student.id]) {
-      const first = getTeachableTechniquesForStudent(run.jonin, student).find(item => item.teachable);
-      if (first) setInstructions(current => ({...current, [student.id]: first.label}));
-    }
-  };
-  const setInstruction = (id, technique) => setInstructions(current => ({...current, [id]: technique}));
-  return (
-    <main className="shell m2-training-page">
-      <header className="topbar"><button className="ghost" onClick={onCancel}>← Squad</button><div className="brand"><Crest size={34}/><span>TRAINING PLAN</span></div><span className="prototype-pill">Days {run.day}–{run.day+4}</span></header>
-      <section className="training-hero"><div><p className="eyebrow">Five-Day Training Block</p><h1>What do you work on?</h1><p>Each student receives one primary focus. Technique Instruction is limited to techniques your player Jonin personally knows; other jutsu will eventually come from outside mentors, quests, scrolls, and field discovery.</p></div><div className="teamwork-box"><span>Teamwork</span><b>{run.teamwork}</b></div></section>
-      <section className="training-plan-grid">
-        {run.squad.map(student => {
-          const teachable = getTeachableTechniquesForStudent(run.jonin, student);
-          const eligible = teachable.filter(item => item.teachable);
-          const selectedTechnique = teachable.find(item => item.label === instructions[student.id]);
-          return <article className="training-student" key={student.id}>
-            <div className="training-student-head"><StudentAvatar student={student}/><div><h2>{student.name}</h2><p>Fatigue {Math.round(student.development?.fatigue ?? 0)} / 100</p><p>Affinity: {student.visible.affinity}</p></div></div>
-            <label className="training-select-label">Primary focus<select value={plans[student.id]} onChange={e=>setPlan(student,e.target.value)}>{TRAINING_ACTIVITIES.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
-            <p className="training-description">{TRAINING_ACTIVITIES.find(a=>a.id===plans[student.id])?.description}</p>
-            {plans[student.id] === 'instruction' && <div className="technique-instruction-box">
-              <label className="training-select-label">Technique to teach<select value={instructions[student.id] || ''} onChange={e=>setInstruction(student.id,e.target.value)} disabled={!eligible.length}>
-                {!eligible.length && <option value="">No new Jonin-known techniques available</option>}
-                {eligible.map(technique => <option key={technique.id} value={technique.label}>{technique.label} · {technique.rank || '—'}-rank · {technique.type}</option>)}
-              </select></label>
-              {selectedTechnique ? <p className="instruction-detail"><b>{selectedTechnique.currentProgress}% learned</b><span>{selectedTechnique.description}</span>{selectedTechnique.element && <small>{student.visible.affinity === 'Untested' ? 'Affinity interaction is still untested.' : `Student affinity: ${student.visible.affinity}`}</small>}</p> : <p className="instruction-detail unavailable">Your Jonin has nothing new to teach this student right now.</p>}
-              <p className="instruction-rule">Direct instruction only lists techniques the player Jonin knows. NPC mentors, quests, scrolls, and self-discovery will use separate learning sources.</p>
-            </div>}
-          </article>;
-        })}
-      </section>
-      <section className="squad-drill-panel"><div><p className="eyebrow">Squad Drill</p><h2>Shared fifth-day exercise</h2></div><div className="squad-drill-options">{SQUAD_ACTIVITIES.map(a=><button key={a.id} className={squadActivity===a.id?'selected':''} onClick={()=>setSquadActivity(a.id)}><b>{a.label}</b><span>{a.description}</span></button>)}</div></section>
-      <div className="training-actions"><button className="secondary big" onClick={onCancel}>Cancel</button><button className="primary big" onClick={()=>onComplete(plans,squadActivity,instructions)}>Advance 5 Days</button></div>
-    </main>
-  );
-}
-
 function TrainingResults({ run, report, onContinue }) {
   return (
     <main className="shell results-page">
@@ -188,7 +136,7 @@ function TrainingResults({ run, report, onContinue }) {
   );
 }
 
-export default function App({ initialScreen = 'title', onTraining, onCombat, onDevelopment, onNavigate, onScreenChange, resumeBattle }) {
+export default function App({ initialScreen = 'title', onCombat, onDevelopment, onNavigate, onScreenChange, resumeBattle }) {
   const existing = loadGame();
   const [screen, setScreen] = useState(initialScreen);
   const [run, setRun] = useState(existing?.run ? hydrateRun(existing.run) : null);
@@ -205,26 +153,13 @@ export default function App({ initialScreen = 'title', onTraining, onCombat, onD
   const continueRun = () => {
     const saved = loadGame(); if (!saved?.run) return;
     const upgraded = hydrateRun(saved.run); setRun(upgraded); setTrainingReport(saved.report || null);
-    setScreen(saved.screen === 'training-results' && saved.report ? 'training-results' : saved.screen === 'training' ? 'training' : saved.screen === 'reveal' ? 'reveal' : 'squad');
-  };
-  const completeTraining = (plans, squadActivity, instructions) => {
-    const resolved = resolveTrainingBlock(run, plans, squadActivity, instructions);
-    setRun(resolved.run); setTrainingReport(resolved.report); setScreen('training-results');
-    saveGame({screen:'training-results', run:resolved.run, report:resolved.report});
+    setScreen(saved.screen === 'training-results' && saved.report ? 'training-results' : saved.screen === 'reveal' ? 'reveal' : 'squad');
   };
   const finishResults = () => { setTrainingReport(null); setScreen('squad'); saveGame({screen:'squad', run}); };
 
   if (screen === 'creator') return <JoninCreator onComplete={completeCreator} onBack={()=>setScreen('title')}/>;
   if (screen === 'reveal' && run) return <Reveal run={run} onAccept={accept}/>;
-  if (screen === 'training' && run) return <ResumeTraining onResume={() => { setScreen('squad'); onTraining?.(); }}/>;
   if (screen === 'training-results' && run && trainingReport) return <TrainingResults run={run} report={trainingReport} onContinue={finishResults}/>;
-  if (screen === 'squad' && run) return <HomeHub run={run} onTitle={()=>setScreen('title')} onTraining={onTraining} onSquad={onDevelopment} onBattlePreview={onCombat} onNavigate={onNavigate} resumeBattle={resumeBattle}/>;
+  if (screen === 'squad' && run) return <HomeHub run={run} onTitle={()=>setScreen('title')} onSquad={onDevelopment} onBattlePreview={onCombat} onNavigate={onNavigate} resumeBattle={resumeBattle}/>;
   return <TitleScreen onNew={startNew} onContinue={continueRun} savedRun={existing?.run || loadGame()?.run}/>;
 }
-
-function ResumeTraining({ onResume }) {
-  useEffect(() => { onResume(); }, []);
-  return null;
-}
-
-

@@ -77,14 +77,49 @@ test('admission and calendar changes refuse poor funds, active missions and batt
   assert.match(blocked.reason, /assignment or battle/);
 });
 
+test('one-day rest reduces fatigue without granting progress or treating an unadmitted wound', () => {
+  const run = campaign();
+  run.jonin.fatigue = 7;
+  run.squad[0] = {...run.squad[0], development: {fatigue: 43, handSignSpeed: 12, blocks: 2}};
+  run.squad[1] = {...run.squad[1], development: {fatigue: 6}};
+  run.squad[2] = {...run.squad[2], dead: true, development: {fatigue: 33}};
+  for (const [pendingRun, options] of [
+    [run, {battlePending: true}],
+    [{...run, missions: {activeMission: {id: 'sortie'}}}, {}]
+  ]) {
+    const blocked = restHospitalDay(pendingRun, options);
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.run, pendingRun);
+    assert.match(blocked.reason, /assignment or battle/);
+  }
+
+  const rested = restHospitalDay(run);
+  assert.equal(rested.ok, true);
+  assert.equal(rested.message, 'Day 8. Squad fatigue reduced.');
+  assert.deepEqual(rested.run, {
+    ...run,
+    day: 8,
+    jonin: {...run.jonin, fatigue: 0},
+    squad: [
+      {...run.squad[0], development: {fatigue: 25, handSignSpeed: 12, blocks: 2}},
+      {...run.squad[1], development: {fatigue: 0}},
+      run.squad[2]
+    ]
+  });
+  assert.equal(campaignStartingHp(rested.run.squad[0], 100), 65);
+  assert.equal(run.squad[0].development.fatigue, 43);
+});
+
 test('saved stays stay paid and clear exactly the scheduled wounds at discharge', () => {
   const run = campaign();
+  run.squad[0].development = {fatigue: 24};
   const admitted = admitHospitalPatient(run, run.squad[0].id).run;
   const loaded = JSON.parse(JSON.stringify(admitted));
   const dayEight = restHospitalDay(loaded).run;
   assert.equal(dayEight.day, 8);
   assert.equal(dayEight.ryo, 80);
   assert.ok(dayEight.squad[0].hospitalized);
+  assert.equal(dayEight.squad[0].development.fatigue, 6);
   dayEight.squad[0].injuries.push(wound('moderate', 'unlisted'));
   const result = restHospitalDay(dayEight);
   assert.equal(result.ok, true);

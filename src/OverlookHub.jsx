@@ -3,13 +3,14 @@ import { getGeninPortrait, getGeninBattleAsset } from './geninAssets.js';
 import { getJoninPortrait, getJoninExactRearAsset } from './joninAssets.js';
 import { getDiscoveryRows } from './trainingDiscovery.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
+import { pairPracticeChoices } from './pairPractice.js';
 import './overlook-hub.css';
 
 const PREFERENCES_KEY = 'dawn-village-overlook-panel-v1';
 const NAVIGATION = [
-  ['missions', 'Mission Board'], ['training', 'Training'], ['squad', 'Squad Records'],
+  ['missions', 'Mission Board'], ['squad', 'Squad Records'],
   ['equipment', 'Equipment'], ['relationships', 'Relationships'], ['bingo', 'Bingo Book'], ['travel', 'Travel'],
-  ['hospital', 'Hospital']
+  ['hospital', 'Hospital'], ['pairPractice', 'Pair Practice']
 ];
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 function readPreferences() {
@@ -36,7 +37,7 @@ function memberCondition(run, member, leader) {
   return leader ? 'Jonin leader' : `Fatigue ${Math.round(member.development?.fatigue ?? 0)}`;
 }
 
-export function HomeHub({ run, onTitle, onTraining, onSquad, onNavigate = {}, resumeBattle }) {
+export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }) {
   const [preferences, setPreferences] = useState(readPreferences);
   const [collapsed, setCollapsed] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
@@ -52,7 +53,10 @@ export function HomeHub({ run, onTitle, onTraining, onSquad, onNavigate = {}, re
   const shown = members.slice(page * 4, page * 4 + 4).filter(member => !campaignFighterUnavailable(member));
   const discoveries = squad.reduce((sum, student) => sum + getDiscoveryRows(student).length, 0);
   const activeMission = run.missions?.activeMission;
-  const directive = activeMission ? activeMission.title || 'Continue your assignment' : run.trainingBlock > 0 ? 'Review the evidence' : 'Assess your new squad';
+  const directive = activeMission ? activeMission.title || 'Continue your assignment' : 'Choose an assignment from the Mission Board';
+  const canPractice = !activeMission && !resumeBattle && typeof onNavigate.pairPractice === 'function' &&
+    pairPracticeChoices(run).length > 0;
+  const links = canPractice ? NAVIGATION : NAVIGATION.filter(([id]) => id !== 'pairPractice');
   function changePreferences(patch) {
     setPreferences(current => ({ ...current, ...patch }));
   }
@@ -73,8 +77,7 @@ export function HomeHub({ run, onTitle, onTraining, onSquad, onNavigate = {}, re
   }
   function endResize() { drag.current = null; }
   function navigate(id) {
-    if (id === 'training') onTraining?.();
-    else if (id === 'squad') onSquad?.();
+    if (id === 'squad') onSquad?.();
     else onNavigate[id]?.();
   }
   return <main className="dv-overlook" style={{ '--squad-width': `${preferences.width}px`, '--squad-height': `${preferences.height}px` }}>
@@ -124,7 +127,7 @@ export function HomeHub({ run, onTitle, onTraining, onSquad, onNavigate = {}, re
               </article>;
             })}
           </div>
-          <footer className="dv-overlook-panel-footer">{discoveries} insights · {run.trainingBlock || 0} training blocks</footer>
+          <footer className="dv-overlook-panel-footer">{discoveries} {discoveries === 1 ? 'insight' : 'insights'} recorded</footer>
           {preferenceError && <p className="dv-overlook-preference-error" role="status">{preferenceError}</p>}
           <button type="button" className="dv-overlook-resize" aria-label="Resize squad panel; arrow keys adjust width and height" onPointerDown={beginResize} onPointerMove={resize} onPointerUp={endResize} onPointerCancel={endResize} onLostPointerCapture={endResize}
             onKeyDown={event => {
@@ -149,7 +152,7 @@ export function HomeHub({ run, onTitle, onTraining, onSquad, onNavigate = {}, re
       </section>
     </div>
     <footer className="dv-overlook-navigation"><span>COMMAND MENU</span><nav aria-label="Village navigation">
-      {NAVIGATION.map(([id, label]) => <button type="button" key={id} disabled={id === 'training' ? !onTraining : id === 'squad' ? !onSquad : !onNavigate[id]} onClick={() => navigate(id)}>{label}</button>)}
+      {links.map(([id, label]) => <button type="button" key={id} disabled={id === 'squad' ? !onSquad : !onNavigate[id]} onClick={() => navigate(id)}>{label}</button>)}
     </nav></footer>
   </main>;
 }

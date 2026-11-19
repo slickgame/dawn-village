@@ -96,7 +96,7 @@ function persistRun(run) {
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
     // Any M3/M4 player-facing flow happens after an assignment exists. Persist the
-    // underlying M2 screen as the squad hub so closing missions/training/combat does
+    // underlying M2 screen as the squad hub so closing mission and village screens does
     // not strand the player back on the title screen.
     localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, screen: 'squad', run }));
   } catch {
@@ -122,8 +122,7 @@ export default function AppM3() {
   const [equipmentRun, setEquipmentRun] = useState(null);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [bingoRun, setBingoRun] = useState(null);
-  const [trainingOpen, setTrainingOpen] = useState(false);
-  const [trainingRun, setTrainingRun] = useState(null);
+  const [pairPracticeRun, setPairPracticeRun] = useState(null);
   const [developmentOpen, setDevelopmentOpen] = useState(false);
   const [developmentStudentId, setDevelopmentStudentId] = useState(null);
   const [developmentRun, setDevelopmentRun] = useState(null);
@@ -166,7 +165,6 @@ export default function AppM3() {
 
   const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentOpen(true); };
   const openBingoBook = () => { setBingoRun(loadSavedRun()); setBingoOpen(true); };
-  const openTraining = () => { setTrainingRun(loadSavedRun()); setTrainingOpen(true); };
   const openDevelopment = (studentId = null) => { setDevelopmentStudentId(typeof studentId === 'string' ? studentId : null); setDevelopmentRun(loadSavedRun()); setDevelopmentOpen(true); };
   const openMissionBoard = () => { setMissionRun(loadSavedRun()); setMissionOpen(true); };
   const openBonds = () => { setBondsRun(loadSavedRun()); setBondsOpen(true); };
@@ -175,7 +173,7 @@ export default function AppM3() {
     setCombatRun(updated);
     setEquipmentRun(current => current ? updated : current);
     setBingoRun(current => current ? updated : current);
-    setTrainingRun(current => current ? updated : current);
+    setPairPracticeRun(current => current ? updated : current);
     setDevelopmentRun(current => current ? updated : current);
     setMissionRun(current => current ? updated : current);
     setBondsRun(current => current ? updated : current);
@@ -185,14 +183,6 @@ export default function AppM3() {
   const refreshResumeFor = run => setResumeStatus(run ? combatCheckpointStatus(run) : null);
 
   const updateEquipment = nextRun => {
-    const hydrated = hydrateM3Run(nextRun);
-    persistRun(hydrated);
-    syncRunCopies(hydrated);
-    refreshResumeFor(hydrated);
-    setM2Revision(value => value + 1);
-  };
-
-  const updateTraining = nextRun => {
     const hydrated = hydrateM3Run(nextRun);
     persistRun(hydrated);
     syncRunCopies(hydrated);
@@ -307,16 +297,16 @@ export default function AppM3() {
   return (
     <>
       <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
-        onTraining={openTraining} onCombat={openCombat} onDevelopment={openDevelopment}
+        onCombat={openCombat} onDevelopment={openDevelopment}
         resumeBattle={resumeStatus ? { round: resumeStatus.round, label: resumeLabel, onResume: resumeBattle } : null}
-        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, travel: () => setTravelRun(loadSavedRun()), hospital: () => setHospitalRun(loadSavedRun()) }}/>
+        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, pairPractice: () => setPairPracticeRun(loadSavedRun()), travel: () => setTravelRun(loadSavedRun()), hospital: () => setHospitalRun(loadSavedRun()) }}/>
 
 
 
       {travelRun && <TravelMenu run={travelRun} battlePending={!!resumeStatus} onClose={() => setTravelRun(null)} />}
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
       {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
-      {trainingOpen && trainingRun && <IntegratedTraining run={trainingRun} onChange={updateTraining} onClose={() => setTrainingOpen(false)} />}
+      {pairPracticeRun && <IntegratedTraining run={pairPracticeRun} onChange={updateMissionState} onClose={() => setPairPracticeRun(null)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} initialStudentId={developmentStudentId} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
