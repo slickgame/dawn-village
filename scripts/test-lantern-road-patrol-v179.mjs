@@ -19,6 +19,7 @@ test('the posted D-rank patrol links creator purchases, saved route effects, bat
   const campaign = { seed, day:1, jonin, squad:generateSquad(seed) };
   const offer = lanternRoadPatrol(campaign);
   assert.deepEqual([offer.title,offer.rank,offer.terrain],['Lantern Road Patrol','D','Woodland']);
+  assert.equal(offer.reward,300);
   assert.deepEqual(offer.routineEncounters.plan.map(contact=>[contact.nodeIndex,contact.mandatory]), [[2,false],[4,true]]);
   const accepted = acceptMission(campaign,offer.id);
   assert.equal(accepted.ok,true);
@@ -65,6 +66,8 @@ test('the posted D-rank patrol links creator purchases, saved route effects, bat
   take(row=>!row.requirement);
   const filed = finalizeMission(JSON.parse(JSON.stringify(run)));
   assert.equal(filed.ok,true,filed.reason);
+  assert.equal(filed.report.reward.base,300);
+  assert.equal(filed.run.ryo - (run.ryo || 0),filed.report.reward.total);
   const patient = filed.run.squad.find(member=>member.id===patientId);
   assert.equal(patient.injuries[0]?.severity,'moderate');
   assert.ok(filed.report.medicalRecords.some(entry=>entry.actorId===patientId));
@@ -75,4 +78,29 @@ test('the posted D-rank patrol links creator purchases, saved route effects, bat
   assert.equal(discharge.ok,true);
   assert.equal(discharge.run.day,stay.run.day+1);
   assert.deepEqual(discharge.run.squad.find(member=>member.id===patientId).injuries,[]);
+});
+
+test('saved Patrols honor accepted pay while newly posted Patrols use the current rate', () => {
+  const seed = 'lantern-pay-migration';
+  const campaign = { seed, day:1, ryo:50, jonin:finalizeCreator({ ...freshCreator(), name:'Rin' }), squad:generateSquad(seed) };
+  const offer = lanternRoadPatrol(campaign);
+  const accepted = acceptMission(campaign,offer.id);
+  assert.equal(accepted.ok,true);
+  assert.equal(accepted.mission.reward,300);
+
+  const saved = JSON.parse(JSON.stringify(accepted.run));
+  saved.missions.activeMission.reward = 650;
+  const resumed = startMissionField(saved);
+  assert.equal(resumed.ok,true,resumed.reason);
+  assert.equal(resumed.mission.reward,650);
+  const oldPatrol = resumed.run.missions.activeMission;
+  oldPatrol.fieldState.routeComplete = true;
+  oldPatrol.objectiveState = { ...oldPatrol.objectiveState, resolved:true, result:'Excellent' };
+  const filed = finalizeMission(JSON.parse(JSON.stringify(resumed.run)));
+  assert.equal(filed.ok,true,filed.reason);
+  assert.equal(filed.report.reward.base,650);
+  assert.equal(filed.report.reward.objectiveAdjustment,100);
+  assert.equal(filed.run.ryo,800);
+  assert.equal(filed.run.missions.history.at(-1).reward.total,750);
+  assert.equal(lanternRoadPatrol(filed.run).reward,300);
 });

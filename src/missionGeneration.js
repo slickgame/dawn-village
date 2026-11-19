@@ -113,6 +113,8 @@ const RISK_BY_RANK = {
   S: { label: 'Extreme', expectedOpposition: 'Village-level strategic threat', baseReward: 16000, distance: [5, 9] }
 };
 
+const LANTERN_ROAD_PATROL_BASE_PAY = 300;
+
 const FIELD_UTILITY_BY_TECHNIQUE = {
   Transformation: ['infiltration', 'deception'],
   'Clone Technique': ['scouting', 'trap-testing', 'deception'],
@@ -300,7 +302,7 @@ export function lanternRoadPatrol(run) {
     id, generatedDay:day, rank:'D', archetype:'patrol', archetypeLabel:'Patrol',
     title:'Lantern Road Patrol', client:'Dawn road wardens', destination:route.destination,
     objective:'Check the lookout near Pine Marker and clear the roadblock before filing the route report.',
-    terrain:route.terrain, distanceDays:1, reward:RISK_BY_RANK.D.baseReward,
+    terrain:route.terrain, distanceDays:1, reward:LANTERN_ROAD_PATROL_BASE_PAY,
     civilianRisk:'Low', expectedOpposition:'Roadside lookout and a bandit roadblock', publicRisk:'Low',
     briefingConfidence:'Confirmed',
     briefingNotes:['A side trail off Pine Marker could let the squad pass the lookout.', 'The roadblock at the crossing must be secured.'],

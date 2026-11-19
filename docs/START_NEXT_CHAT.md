@@ -1,3 +1,13 @@
+# Dawn Village — continue after v184
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep it draft and unmerged. Preserve the game art and Git LFS tree.
+
+Read docs/lantern-patrol-pay-v184.md, docs/mission-attribute-growth-v183.md, and the delivery in Game Planning. Newly posted Lantern Road Patrols have a 300 ryō base. Previously accepted and completed Patrols retain their existing amounts. In the 48 simulated first weeks, every squad could redeploy on day seven after a rest. v183 filed-attribute growth carries through the update.
+
+Next let an already-learned pair earn Drill from existing mission combat evidence when the exact partners, component actions and battlefield conditions qualify. Use one receipt per pair and encounter. Keep one-day Pair Practice available. Then continue attribute evidence for the remaining attributes, complete a mobile-device playthrough, and present visual concepts for approval before redesign.
+
+## Historical v183 handoff
+
 # Dawn Village — continue after v183
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep it draft and unmerged. Preserve the game art and Git LFS tree.
