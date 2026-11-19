@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { getTimelineEntries, playerAct } from '../../src/combat.js';
 import { attackChoices, currentActor, guard, guardForesight, missionChoices, wait } from './patrol-mobile-fixture.mjs';
 
 const require = createRequire(import.meta.url);
@@ -22,9 +23,10 @@ const logs = [];
 const screenshots = [];
 const exceptions = [];
 const metrics = {};
+const viewport = { width: Number(process.env.DAWN_MOBILE_WIDTH || 390), height: Number(process.env.DAWN_MOBILE_HEIGHT || 844) };
 await fs.mkdir(evidence, { recursive: true });
 const browser = await chromium.launch({ executablePath, args: packagedChromium?.args });
-const context = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+const context = await browser.newContext({ ...devices['Pixel 7'], viewport, reducedMotion: 'reduce' });
 if (process.env.DAWN_HOSTED_BUILD_TRANSPORT) {
   const { serveHostedBuild } = await import('./hosted-build-transport.mjs');
   await serveHostedBuild(context, target);
@@ -42,6 +44,10 @@ const textCommand = caption => page.locator('.m31-action-list button').filter({ 
 const combatNav = page.getByRole('navigation', { name: 'Combat commands' });
 const fightNav = page.getByRole('navigation', { name: 'Fight disciplines' });
 const outcome = page.locator('.m3-outcome');
+const summary = page.getByRole('region', { name: 'Current and next turn' });
+const fullOrder = page.getByRole('dialog', { name: 'Full turn order' });
+const confirmAction = exactButton('Confirm Action');
+const receipt = page.locator('section.dv193-mobile-receipt');
 const targetCard = id => page.locator(`.m3-fighter[data-actor-id="${id}"]`);
 const missionNav = () => page.getByRole('navigation', { name: 'Village navigation' }).getByRole('button', { name: 'Mission Board', exact: true });
 const read = key => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
@@ -59,7 +65,8 @@ async function describeLayout() {
   return page.evaluate(() => {
     const selectors = ['.m31-turn-order', '.m31-turn-order > div', '.m31-turn-token', '.m3-battlefield',
       '.m3-fighter-row.enemies>.m3-fighter', '.m31-main-nav button', '.m31-action-list button',
-      '.dv10-command-confirm button', '.dv14-report', '[aria-label="Attribute gains"]'];
+      '.m193-turn-summary', '.m193-turn-event', '.m193-order-list', '.dv10-command-confirm button',
+      '.dv14-report', '.dv193-mobile-receipt', '[aria-label="Attribute gains"]'];
     const dimensions = {};
     for (const selector of selectors) {
       const element = document.querySelector(selector);
@@ -72,6 +79,85 @@ async function describeLayout() {
     return { viewport: { width: innerWidth, height: innerHeight, touchPoints: navigator.maxTouchPoints,
       coarsePointer: matchMedia('(pointer: coarse)').matches }, pageWidth: document.documentElement.scrollWidth, dimensions };
   });
+}
+
+function actionState(saved) {
+  assert.ok(saved?.battle, 'Expected an active combat checkpoint');
+  const { battle, telemetry } = saved;
+  return {
+    identity: saved.identity, actors: aliveTurn(battle), order: battle.order,
+    turnIndex: battle.turnIndex, gauge: battle.gauge, log: battle.log, inventory: battle.inventory,
+    supplies: battle.combatants.map(actor => [actor.id, actor.supplies]),
+    commands: telemetry?.commands || []
+  };
+}
+
+async function assertPreviewOnly(before) {
+  // Give the render and checkpoint effects a chance to settle after the touch.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.deepEqual(actionState(await checkpoint()), before, 'Preview touch settled combat before Confirm Action');
+  assert.equal(await confirmAction.isEnabled(), true);
+}
+
+async function checkDock(label) {
+  await page.waitForFunction(expected => {
+    const target = document.querySelector('.dv10-command-confirm .m193-dock-target');
+    return target?.innerText.split('\n')[0].trim() === expected;
+  }, label);
+}
+
+async function visibleBounds(locator, label) {
+  const box = await locator.boundingBox();
+  assert.ok(box && box.x >= 0 && box.y >= 0 &&
+    box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1,
+  `${label} should be in the same visible phone viewport, without scrolling to it: ${JSON.stringify(box)}`);
+  const hit = await locator.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  });
+  assert.ok(hit, `${label} is covered in the visible phone viewport`);
+  return box;
+}
+
+function eventName(entry) {
+  return entry.type === 'cast' ? entry.label : entry.actor.name;
+}
+
+function eventType(entry) {
+  return entry.proposed ? 'projected' : entry.type;
+}
+
+async function checkTimeline(battle, actionId = null, { captureOrder = false } = {}) {
+  const expected = getTimelineEntries(battle, actionId, currentActor(battle)?.id, 11);
+  const events = summary.locator('.m193-turn-event');
+  await summary.waitFor();
+  assert.equal(await events.count(), 2);
+  for (let index = 0; index < 2; index++) {
+    const card = events.nth(index);
+    const text = (await card.innerText()).replace(/\s+/g, ' ').trim();
+    const entry = expected[index];
+    assert.equal(await card.getAttribute('data-event-type'), eventType(entry));
+    assert.match(text, index === 0 ? /\bNow\b/i : /\bNext\b/i);
+    assert.ok(text.includes(eventName(entry)), `Expected ${eventName(entry)} in ${text}`);
+    if (entry.type === 'cast') assert.match(text, /cast/i);
+  }
+  if (!captureOrder) return;
+  await exactButton('Full Order').tap();
+  await fullOrder.waitFor();
+  const list = fullOrder.locator('.m193-order-list');
+  await list.waitFor();
+  const rows = list.locator('li');
+  for (const [index, event] of expected.slice(0, 3).entries()) {
+    const row = rows.nth(index);
+    assert.equal(await row.getAttribute('data-event-type'), eventType(event));
+    const text = (await row.innerText()).replace(/\s+/g, ' ').trim();
+    assert.ok(text.includes(eventName(event)), `Expected ${eventName(event)} at Full Order position ${index + 1}`);
+    if (event.type === 'cast') assert.match(text, /Jutsu Executes|Cast resolves/i);
+  }
+  metrics.fullOrder = { now: eventName(expected[0]), next: eventName(expected[1]), nextType: expected[1].type };
+  await capture('03-roadblock-full-order');
+  await fullOrder.getByRole('button', { name: 'Close', exact: true }).tap();
+  await fullOrder.waitFor({ state: 'hidden' });
 }
 
 async function waitForBattleAction(before, {allowOutcome = true} = {}) {
@@ -87,10 +173,25 @@ async function waitForBattleAction(before, {allowOutcome = true} = {}) {
   await Promise.race([combatNav.waitFor(), outcome.waitFor()]);
 }
 
-async function tapCommand(choice, battle, {captureTarget = false} = {}) {
+function expectedResolution(battle, choice) {
+  // Match the browser fixture's combat roll while keeping the snapshot detached.
+  const previous = Math.random;
+  try {
+    Math.random = () => .4;
+    const target = choice.action.menu === 'Tactics' ? null : choice.target;
+    return playerAct(structuredClone(battle), choice.action.id, target);
+  } finally {
+    Math.random = previous;
+  }
+}
+
+async function tapCommand(choice, battle, { captureTarget = false, captureGuard = false } = {}) {
   await combatNav.getByRole('button', { name: choice.action.menu, exact: true }).tap();
   if (choice.action.menu === 'Fight') {
     await fightNav.getByRole('button', { name: choice.action.tab, exact: true }).tap();
+  }
+  if (captureTarget && await confirmAction.count()) {
+    assert.equal(await confirmAction.isEnabled(), false, 'Fight selection should start without a valid confirmation');
   }
   const action = textCommand(choice.action.label);
   if (await action.getAttribute('aria-pressed') !== 'true') await action.tap();
@@ -102,22 +203,50 @@ async function tapCommand(choice, battle, {captureTarget = false} = {}) {
       await target.tap();
       changedTarget = true;
     }
-    await page.locator('.dv10-command-confirm').getByText(`Target: ${choice.targetName}`, { exact: true }).waitFor();
+    await checkDock(`Target: ${choice.targetName}`);
     if (captureTarget) {
-      await target.scrollIntoViewIfNeeded();
-      await capture('02-roadblock-target');
-      await exactButton('Confirm Action').scrollIntoViewIfNeeded();
-      await capture('03-roadblock-confirm');
+      const before = actionState(await checkpoint());
+      await target.tap();
+      await assertPreviewOnly(before);
+      await action.tap();
+      await assertPreviewOnly(before);
+      await target.tap();
+      await assertPreviewOnly(before);
+      assert.match(await target.getAttribute('class'), /selected-target/);
       metrics.targetConfirmation = await describeLayout();
-      const targetBox = await target.boundingBox();
-      const confirmBox = await exactButton('Confirm Action').boundingBox();
+      const targetBox = await visibleBounds(target, 'Selected enemy');
+      const confirmBox = await visibleBounds(confirmAction, 'Confirm Action');
+      assert.ok(confirmBox.height >= 44 && confirmBox.width >= 44, 'Confirm Action touch target must be at least 44 by 44 CSS pixels');
+      metrics.targetConfirmation.target = targetBox;
+      metrics.targetConfirmation.confirm = confirmBox;
       metrics.targetConfirmation.targetToConfirmPx = Math.round(confirmBox.y - targetBox.y);
+      await capture('02-roadblock-target-confirm');
+      await checkTimeline(battle, choice.action.id, { captureOrder: true });
     }
   }
-  await exactButton('Confirm Action').tap();
+  if (captureGuard) {
+    await checkDock(`Self: ${choice.targetName}`);
+    const before = actionState(await checkpoint());
+    await action.tap();
+    await assertPreviewOnly(before);
+    await capture('04-roadblock-guard-preview');
+  }
+  const beforeConfirm = captureTarget || captureGuard ? (await checkpoint()).telemetry.commands.length : null;
+  await confirmAction.tap();
   const warning = page.getByRole('dialog', { name: 'Interruption Risk' });
   if (await warning.isVisible()) await warning.getByRole('button', { name: 'Continue Casting', exact: true }).tap();
   await waitForBattleAction(battle);
+  if (beforeConfirm !== null) {
+    const recorded = await checkpoint();
+    const commands = recorded.telemetry.commands;
+    assert.equal(commands.length, beforeConfirm + 1, 'One confirmation should record one command');
+    assert.equal(commands.at(-1).requestedId, choice.action.id);
+    assert.equal(commands.at(-1).actorId, currentActor(battle).id);
+    const expected = expectedResolution(battle, choice);
+    assert.deepEqual(aliveTurn(recorded.battle), aliveTurn(expected), 'One confirmation should produce one normal engine resolution');
+    assert.deepEqual(recorded.battle.gauge, expected.gauge, 'One confirmation should advance the combat gauge once');
+    (metrics.confirmations ||= []).push({ action: choice.action.label, actor: currentActor(battle).name, recorded: 1 });
+  }
   return changedTarget;
 }
 
@@ -130,7 +259,7 @@ async function playEncounter(mandatory) {
   let reloaded = false;
   let targetCaptured = false;
   if (mandatory) {
-    await page.locator('.m31-turn-order').scrollIntoViewIfNeeded();
+    await checkTimeline((await checkpoint()).battle);
     metrics.turnOrder = await describeLayout();
     await capture('01-roadblock-turn-order');
   }
@@ -145,7 +274,7 @@ async function playEncounter(mandatory) {
     const choice = guarded || (useWait ? { action: wait, target: active.id, targetName: active.name } : attackChoices(battle)[0]);
     const selected = choice || { action: wait, target: active.id, targetName: active.name };
     const captureTarget = mandatory && selected.action.menu === 'Fight' && !targetCaptured;
-    const changedTarget = await tapCommand(selected, battle, { captureTarget });
+    const changedTarget = await tapCommand(selected, battle, { captureTarget, captureGuard: mandatory && selected.action.id === guard.id });
     if (captureTarget) targetCaptured = true;
     turns.push({ actor: active.name, command: selected.action.label, target: selected.targetName, changedTarget });
     if (selected.action.id === guard.id) {
@@ -165,7 +294,7 @@ async function playEncounter(mandatory) {
       assert.deepEqual(resumed.battle.gauge, afterGuard.battle.gauge);
       assert.deepEqual(resumed.battle.log, afterGuard.battle.log);
       assert.equal(resumed.battle.combatants.find(a => a.id === active.id).missionAttributeEvidence?.Vitality, true);
-      await capture('04-roadblock-resumed');
+      await capture('05-roadblock-resumed');
       reloaded = true;
     }
   }
@@ -173,6 +302,7 @@ async function playEncounter(mandatory) {
   if (mandatory) {
     assert.ok(reloaded, 'Expected checkpoint reload after credited Guard');
     assert.ok(targetCaptured, 'Expected visible target confirmation');
+    assert.equal(metrics.fullOrder.nextType, 'cast', 'The roadblock sample should show a cast as the next event');
     assert.ok(turns.some(turn => turn.changedTarget), 'Expected a touch to change the selected target');
   }
   logs.push({ event: mandatory ? 'roadblock' : 'lookout', turns, reloaded });
@@ -184,7 +314,8 @@ try {
   await page.goto(target, { waitUntil: 'domcontentloaded' });
   const module = await page.locator('script[type="module"]').getAttribute('src');
   metrics.device = (await describeLayout()).viewport;
-  assert.equal(metrics.device.width, 390);
+  assert.equal(metrics.device.width, viewport.width);
+  assert.equal(metrics.device.height, viewport.height);
   assert.ok(metrics.device.touchPoints > 0);
   assert.equal(metrics.device.coarsePointer, true);
 
@@ -223,8 +354,16 @@ try {
 
   const file = exactButton('File Mission Report');
   await file.waitFor();
+  const ready = receipt.getByRole('heading', { name: 'Ready to file', exact: true });
+  await ready.waitFor();
+  await visibleBounds(ready, 'Ready to file outcome');
+  assert.equal(await page.getByRole('group', { name: 'Attribute gains' }).count(), 0);
+  await capture('06-report-ready');
   await file.tap();
-  const growth = page.getByRole('group', { name: 'Attribute gains' });
+  const filedOutcome = receipt.getByRole('heading', { name: 'Success', exact: true });
+  await filedOutcome.waitFor();
+  await receipt.getByText(/350\s+ryō/).waitFor();
+  const growth = receipt.getByRole('group', { name: 'Attribute gains' });
   await growth.getByText(/Vitality \+/).waitFor();
   const filed = await readRun();
   assert.equal(filed.lastMissionReport.finalized, true);
@@ -235,13 +374,16 @@ try {
   assert.equal(vitality?.name, 'Lena Mizori');
   assert.equal(vitality.gain, 0.5);
   assert.equal(metrics.guard.hpBefore - metrics.guard.hpAfter, 15);
-  await growth.scrollIntoViewIfNeeded();
   metrics.debrief = await describeLayout();
-  await capture('05-filed-vitality');
+  metrics.debrief.outcome = await visibleBounds(filedOutcome, 'Filed outcome');
+  metrics.debrief.gain = await visibleBounds(growth.getByText(/Vitality \+/), 'Filed Vitality gain');
+  await capture('07-filed-vitality');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await exactButton('Continue').tap();
   await missionNav().tap();
-  await page.getByRole('group', { name: 'Attribute gains' }).getByText(/Vitality \+/).waitFor();
+  const reopenedGain = receipt.getByRole('group', { name: 'Attribute gains' }).getByText(/Vitality \+/);
+  await reopenedGain.waitFor();
+  await visibleBounds(reopenedGain, 'Reopened Vitality gain');
   assert.equal(await file.count(), 0);
   assert.equal((await readRun()).missions.history.filter(entry => entry.id === filed.lastMissionReport.id).length, 1);
   assert.deepEqual(exceptions, []);

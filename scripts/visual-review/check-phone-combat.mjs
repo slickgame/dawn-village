@@ -52,7 +52,9 @@ try{
  console.log('Review animated release');
  await p.clock.install();await p.clock.pauseAt(new Date());
  await p.getByRole('button',{name:'Confirm Action',exact:true}).evaluate(el=>el.click());
- assert.ok(Math.abs((await p.locator('.m3-battlefield').boundingBox()).y)<2,'confirm brings phone battlefield into view');
+ const battlefield=await p.locator('.m3-battlefield').boundingBox();
+ const timeline=await p.getByRole('region',{name:'Current and next turn'}).boundingBox();
+ assert.ok(battlefield.y>=0&&battlefield.y<=timeline.y+timeline.height+24,'confirm brings the phone battlefield into view beneath the timeline');
  await p.clock.runFor(220);
  assert.equal(await p.locator('[data-effect-phase=release]').count(),2,'both projectile paths present in one release');
  await capture('.m3-battlefield','fan-release-390.png');

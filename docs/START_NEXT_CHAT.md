@@ -1,3 +1,13 @@
+# Dawn Village — continue after v193
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/mobile-combat-integration-v193.md and the v193 release in Game Planning. Phone combat now uses a persistent Confirm Action dock with preview-only move and target taps, a chronological Now and Next strip, and a Full Order dialog. The mobile mission receipt puts stored attribute gains beside the filed result. The Lantern Road Patrol replay verifies both combat checkpoint recovery and a single stored Vitality award.
+
+Next, check the layout on a physical phone, including safe areas and landscape. Then try a larger encounter with multiple targets or a queued combination to assess whether the compact battlefield needs more room for statuses and cast information.
+
+## Historical v192 handoff
+
 # Dawn Village — continue after v192
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

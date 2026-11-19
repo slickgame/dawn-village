@@ -1,13 +1,25 @@
 import MissionAttributeGains from './MissionAttributeGains.jsx';
 import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import {FieldFinds} from './MissionRewards.jsx';
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {MissionIcon} from './missionPresentation.jsx';
 import {
   acknowledgeMissionReport,
   buildMissionReport,
   finalizeMission
 } from './missionPersistence.js';
+import './mission-report-v193.css';
+
+const mobileReportWidth = '(max-width: 760px)';
+const reputationFormat = new Intl.NumberFormat('en', { signDisplay: 'always' });
+
+function subscribeToReportWidth(onChange) {
+  const media = window.matchMedia(mobileReportWidth);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+const isMobileReport = () => window.matchMedia(mobileReportWidth).matches;
 
 function outcomeClass(outcome) {
   return String(outcome || 'Incomplete').toLowerCase();
@@ -128,9 +140,42 @@ function fieldEvidenceRead(run, report, entry, finalized) {
   return { shown, percent: Math.round((shown / 3) * 100), confirmed: after >= 3 };
 }
 
+function MobileReceipt({ report, squad, routine, error, onClose, onFile }) {
+  const { finalized, postedRank, outcome, reward, reputationChange, completedDay, objectiveResult } = report;
+  const receiptRef = useRef(null);
+  useLayoutEffect(() => {
+    // The Mission Board keeps the same scroll container from route to receipt.
+    const scroller = receiptRef.current?.closest('.dv14-content');
+    if (scroller) scroller.scrollTop = 0;
+  }, [report.id, finalized]);
+
+  return (
+    <section className="dv193-mobile-receipt" aria-label="Mission receipt" ref={receiptRef}>
+      <div className="dv193-receipt-outcome" aria-live="polite">
+        <p className="dv193-receipt-rank">{postedRank}-rank{objectiveResult?.result && ` · ${objectiveResult.result}`}</p>
+        <h2>{finalized ? outcome : 'Ready to file'}</h2>
+        <p>{finalized
+          ? `${reward.total.toLocaleString()} ryō · Reputation ${reputationFormat.format(reputationChange)}`
+          : 'File the report to record rewards and attribute gains.'}</p>
+      </div>
+      <p className="dv193-receipt-contacts">
+        <span><b>{routine.victories}</b> contact{routine.victories === 1 ? '' : 's'} cleared</span>
+        <span><b>Day {completedDay}</b> return to Dawn</span>
+      </p>
+      <MissionAttributeGains report={report} mobileReceipt squad={squad}/>
+      {error && <p role="alert">{error}</p>}
+      {!finalized && <div className="dv193-file-actions">
+        <button onClick={onClose}>Review Later</button>
+        <button className="dv14-primary" onClick={onFile}>File Mission Report</button>
+      </div>}
+    </section>
+  );
+}
+
 export default function MissionReport({ run, onChange, onClose }) {
   const report = useMemo(() => buildMissionReport(run), [run]);
   const [error, setError] = useState('');
+  const mobile = useSyncExternalStore(subscribeToReportWidth, isMobileReport, () => false);
   if (!report) return null;
   const finalized = !!report.finalized;
   const routine = report.routineContacts || { victories: 0, avoided: 0, defeats: 0, totalResolved: 0 };
@@ -159,16 +204,17 @@ export default function MissionReport({ run, onChange, onClose }) {
   };
 
   return <section className="dv14-report">
-    <header><div><h1>{report.title}</h1><p>{report.postedRank}-Rank · {report.outcome} · Day {report.completedDay}</p></div><strong>{finalized?'Report saved':'Ready to file'}</strong></header>
+    <header><div><h1>{report.title}</h1>{!mobile && <p>{report.postedRank}-Rank · {report.outcome} · Day {report.completedDay}</p>}</div>{!mobile && <strong>{finalized?'Report saved':'Ready to file'}</strong>}</header>
+    {mobile && <MobileReceipt report={report} squad={run.squad} routine={routine} error={error} onClose={onClose} onFile={finalize}/>}
     <div className="dv14-result-banner"><h2>{objective?.result||report.outcome}</h2><p>{objective?.narrative||report.objective}</p></div>
     <div className="dv14-report-panels">
       <section><h2><MissionIcon kind="coin"/>Contract Pay</h2><dl><div><dt>Base compensation</dt><dd>{report.reward.base.toLocaleString()} ryō</dd></div>{report.reward.objectiveAdjustment!==0&&<div><dt>Objective adjustment</dt><dd>{report.reward.objectiveAdjustment>0?'+':''}{report.reward.objectiveAdjustment.toLocaleString()} ryō</dd></div>}{report.reward.dangerBonus>0&&<div><dt>Danger compensation</dt><dd>+{report.reward.dangerBonus.toLocaleString()} ryō</dd></div>}<div className="dv14-total"><dt>Squad wallet credit</dt><dd>{report.reward.total.toLocaleString()} ryō</dd></div></dl><p className="dv14-muted">{finalized?'Recorded in your funds.':'Applied when the report is filed.'}</p></section>
-      <section><h2><MissionIcon kind="people"/>Character Progress</h2><p>Squad teamwork {teamworkChange(report)>0?`+${teamworkChange(report)}`:'unchanged'}</p>{report.contributions.length?<ul>{report.contributions.filter((entry,i,all)=>all.findIndex(x=>x.actorId===entry.actorId&&x.capability===entry.capability)===i).map((entry,i)=>{const evidence=fieldEvidenceRead(run,report,entry,finalized);return <li key={i}><b>{entry.actorName}</b> · {String(entry.capability||entry.source).replaceAll('-',' ')}{evidence&&<span> — {evidence.confirmed?'Confirmed':`${evidence.shown}/3 evidence`}</span>}</li>})}</ul>:<p>No specialized field applications recorded.</p>}<p className="dv14-muted">Combat proficiency is recorded after each encounter.</p><MissionAttributeGains report={report}/></section>
+      <section><h2><MissionIcon kind="people"/>Character Progress</h2><p>Squad teamwork {teamworkChange(report)>0?`+${teamworkChange(report)}`:'unchanged'}</p>{report.contributions.length?<ul>{report.contributions.filter((entry,i,all)=>all.findIndex(x=>x.actorId===entry.actorId&&x.capability===entry.capability)===i).map((entry,i)=>{const evidence=fieldEvidenceRead(run,report,entry,finalized);return <li key={i}><b>{entry.actorName}</b> · {String(entry.capability||entry.source).replaceAll('-',' ')}{evidence&&<span> — {evidence.confirmed?'Confirmed':`${evidence.shown}/3 evidence`}</span>}</li>})}</ul>:<p>No specialized field applications recorded.</p>}<p className="dv14-muted">Combat proficiency is recorded after each encounter.</p>{!mobile && <MissionAttributeGains report={report}/>}</section>
       <section><h2><MissionIcon kind="map"/>Village Gains</h2><p><b>Reputation {report.reputationChange>=0?'+':''}{report.reputationChange}</b></p><p>{routine.victories} hostile contacts cleared · {routine.avoided} avoided</p>{report.dangerResult&&<p>Unexpected opposition recorded in the mission report.</p>}<p className="dv14-muted">{finalized?'Mission added to village history.':'Mission history updates when filed.'}</p></section>
       <section><h2><MissionIcon kind="book"/>Lasting Consequences</h2>{Object.entries(report.recoveredItems||{}).map(([id,n])=><p key={id}><b>Recovered supplies:</b> {id.replaceAll('-',' ')} ×{n}</p>)}<p>{report.elapsedDays} day{report.elapsedDays===1?'':'s'} elapsed · Day {report.completedDay}</p>{(report.resources||[]).filter(row=>row.id!=='player-jonin').map(row=>{const student=run.squad?.find(s=>s.id===row.id),gain=missionFatigueGain(report,row),stored=Number(student?.development?.fatigue||0),before=finalized?clamp(stored-gain):stored,after=finalized?stored:clamp(stored+gain);return <p key={row.id}><b>{row.name}</b> · {row.condition} · <span className="dv14-muted">Fatigue {finalized?Math.round(after):`${Math.round(before)} → ${Math.round(after)}`}</span></p>})}{hooks.length>0&&<details><summary>{hooks.length} relationship memories</summary>{hooks.map(h=><p key={h.id}>{h.fromName} → {h.towardName}: {h.note}</p>)}</details>}</section>
     </div>
 <CampaignMedicalReport report={report}/>    <details className="dv14-report-journal"><summary>Mission Journal & return condition</summary><div>{report.resources.map(row=><p key={row.id}><b>{row.name}</b> · HP {row.hpPercent}% · Chakra {row.chakraPercent}% · {row.condition}</p>)}{report.warnings.map((w,i)=><p key={i}>{w}</p>)}{report.injuryNotes.map((n,i)=><p key={i}>{n.actorName}: {n.note}</p>)}</div></details>
-    {error&&<p role="alert">{error}</p>}
-    <FieldFinds state={report}/><footer><span>{finalized?'Mission record saved.':'Review and file to apply mission rewards and consequences.'}</span>{finalized?<><button onClick={acknowledge}>Mission Board</button><button className="dv14-primary" onClick={returnToVillage}>Return to Village</button></>:<><button onClick={onClose}>Review Later</button><button className="dv14-primary" onClick={finalize}>File Mission Report</button></>}</footer>
+    {!mobile&&error&&<p role="alert">{error}</p>}
+    <FieldFinds state={report}/>{(!mobile || finalized) && <footer><span>{finalized?'Mission record saved.':'Review and file to apply mission rewards and consequences.'}</span>{finalized?<><button onClick={acknowledge}>Mission Board</button><button className="dv14-primary" onClick={returnToVillage}>Return to Village</button></>:<><button onClick={onClose}>Review Later</button><button className="dv14-primary" onClick={finalize}>File Mission Report</button></>}</footer>}
   </section>;
 }

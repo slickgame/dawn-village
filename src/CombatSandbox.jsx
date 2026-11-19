@@ -89,7 +89,7 @@ import {
   recordCombatResolution
 } from './combatGrowth.js';
 
-
+const phoneBattle = () => window.matchMedia('(max-width: 500px)').matches;
 
 function Crest({ size = 30 }) {
   return (
@@ -224,6 +224,38 @@ function TimelineToken({ entry, active, index }) {
   );
 }
 
+function mobileEventType(entry) {
+  return entry.type === 'cast' ? (entry.proposed ? 'projected' : 'cast') : 'actor';
+}
+
+function MobileTimelineEvent({ entry, position, status, statusLabel }) {
+  if (!entry) return <div className="m193-turn-event" data-event-type={status || 'empty'}><small>{position}</small><b>{statusLabel || '—'}</b></div>;
+  const type = mobileEventType(entry);
+  const cast = type !== 'actor';
+  return <div className="m193-turn-event" data-event-type={type} aria-current={position === 'Now' ? 'step' : undefined}>
+    <small>{position}{cast ? type === 'projected' ? ' · Projected cast' : ' · Cast' : ''}</small>
+    <b>{cast ? entry.label : entry.actor.name}</b>
+    {cast && <span>{entry.actor.name}</span>}
+  </div>;
+}
+
+function MobileFullOrder({ entries, dialogRef }) {
+  return <dialog className="m193-order-sheet" ref={dialogRef} aria-labelledby="m193-order-heading">
+    <header><h2 id="m193-order-heading">Full turn order</h2><form method="dialog"><button type="submit">Close</button></form></header>
+    <ol className="m193-order-list">
+      {entries.map((entry, index) => {
+        const type = mobileEventType(entry);
+        const cast = type !== 'actor';
+        return <li key={`${entry.type}-${entry.actor.id}-${index}`} data-event-type={type}>
+          <b>{cast ? entry.label : entry.actor.name}</b>
+          <span>{cast ? `${entry.actor.name} · ${type === 'projected' ? 'Projected cast' : 'Cast resolves'}` : 'Turn'}</span>
+          {entry.comboRole && <small>{entry.comboRole}</small>}
+        </li>;
+      })}
+    </ol>
+  </dialog>;
+}
+
 function equippedDisplay(actor) {
   const loadout = actor?.kind === 'genin'
     ? actor.sourceStudent?.equipmentLoadout
@@ -322,7 +354,7 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
         {action.element && <p className="m32-element-note">{action.element} Release{action.affinitySynergy ? ' · confirmed affinity synergy' : ''}</p>}
         {action.weaponSkill && <p className="m32-element-note">Weapon handling: {action.weaponSkill}{equipped?.length ? ` · ${equipped.join(' / ')}` : ''}</p>}
         {action.supplyCost && <p className="m32-element-note">Consumes on commit: {action.supplyCost}</p>}
-        {!action.disabled && <small>{isBandMovementAction(action) ? 'Confirm the route in Fight to move.' : 'Click this action again, or click the acting ninja, to commit.'}</small>}
+        {!action.disabled && <small>{isBandMovementAction(action) ? 'Confirm the route in Fight to move.' : 'Use Confirm Action when ready.'}</small>}
       </section>
     );
   }
@@ -361,7 +393,7 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
       {preview.elementRead && <p className="m32-element-read">Nature Read: {preview.elementRead}</p>}
       {preview.action.weaponSkill && equipped?.length > 0 && <p className="m32-element-read">Equipped: {equipped.join(' · ')}</p>}
       {preview.debuffLabel && <p className="m31-preview-effect">{preview.debuffLabel}</p>}
-      <small>{preview.action.supplyCost ? 'Projectile supply is spent when this action is committed, even on a miss. ' : ''}The estimate applies to the selected command; a Genin may occasionally act on instinct instead. Click the target or selected action again to confirm.</small>
+      <small>{preview.action.supplyCost ? 'Projectile supply is spent when this action is committed, even on a miss. ' : ''}The estimate applies to the selected command. A Genin may occasionally act on instinct. Use Confirm Action when ready.</small>
     </section>
   );
 }
@@ -371,7 +403,7 @@ function ItemPreview({ preview, item }) {
     return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Item Preview</p><h3>Choose an item</h3><p>Select a target first or choose a field item first; a compatible held target will remain selected while you compare items.</p></section>;
   }
   if (!preview) {
-    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Item Preview</p><h3>{item.label}</h3><p>{item.disabledReason || item.description}</p><p className="m32-element-note">Carried: {item.quantity}</p>{!item.disabled && <small>Select a valid {item.targetType}; then click the same target or this item again to commit.</small>}</section>;
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Item Preview</p><h3>{item.label}</h3><p>{item.disabledReason || item.description}</p><p className="m32-element-note">Carried: {item.quantity}</p>{!item.disabled && <small>Select a valid {item.targetType}, then confirm to use the item.</small>}</section>;
   }
   return (
     <section className="m31-preview-panel">
@@ -386,7 +418,7 @@ function ItemPreview({ preview, item }) {
         {preview.hitChance < 100 && <div><dt>Hit Chance</dt><dd>{preview.hitChance}%</dd></div>}
       </dl>
       <p className="m31-preview-effect">{preview.effectLabel}</p>
-      <small>One item is consumed when committed. Click this target or the selected item again to use it.</small>
+      <small>Confirm Action consumes one item.</small>
     </section>
   );
 }
@@ -396,10 +428,10 @@ function TacticPreview({ preview, action }) {
     return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>Choose a tactic</h3><p>You can hold a battlefield target before choosing Analyze or Protect.</p></section>;
   }
   if (action.targetType === 'self') {
-    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>{action.label}</h3><p>{action.disabledReason || action.description}</p><small>Click this tactic again, or click the acting ninja, to commit.</small></section>;
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>{action.label}</h3><p>{action.disabledReason || action.description}</p><small>Use Confirm Action when ready.</small></section>;
   }
   if (!preview) {
-    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>{action.label}</h3><p>{action.disabledReason || action.description}</p><small>Select a valid target once to preview. Then click the target or this tactic again to commit.</small></section>;
+    return <section className="m31-preview-panel empty"><p className="m3-eyebrow">Tactic Preview</p><h3>{action.label}</h3><p>{action.disabledReason || action.description}</p><small>Select a valid target to preview, then confirm.</small></section>;
   }
   return (
     <section className="m31-preview-panel">
@@ -408,7 +440,7 @@ function TacticPreview({ preview, action }) {
       <h3>{preview.action.label}</h3>
       <p className="m31-preview-effect">{preview.effectLabel}</p>
       {preview.knownEntry && <p className="m32f-bingo-read">Already recorded: {enemyKnowledgeSummary(preview.knownEntry)}</p>}
-      <small>Click this target or the selected tactic again to commit.</small>
+      <small>Use Confirm Action when ready.</small>
     </section>
   );
 }
@@ -470,6 +502,8 @@ export default function CombatSandbox({
   });
   const animation = useCombatAnimation(battle, { opening: !resumedFromCheckpoint });
   const stageRef = useRef(null);
+  const commandNavRef = useRef(null);
+  const orderDialogRef = useRef(null);
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
   const [selectedActionId, setSelectedActionId] = useState(null);
@@ -599,9 +633,7 @@ export default function CombatSandbox({
   };
 
   const revealPhoneBattle = () => {
-    if (window.matchMedia('(max-width: 500px)').matches) {
-      stageRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    }
+    if (phoneBattle()) stageRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
   const executeAction = (actionId, targetId = null) => {
@@ -720,7 +752,7 @@ export default function CombatSandbox({
   const activeCommand = menu === 'Items' ? selectedItem : menu === 'Tactics' ? selectedTactic : selectedAction;
 
   const commitActiveCommand = targetId => {
-    if (!activeCommand || activeCommand.disabled) return false;
+    if (!activeCommand || activeCommand.disabled || animation.isBusy() || castWarning) return false;
     if (!flickerRouteReady(activeCommand, targetId)) return false;
     if(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))return false;
     if(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))return false;
@@ -733,7 +765,7 @@ export default function CombatSandbox({
 
   const chooseBattleTarget = targetId => {
     const target = targetById(targetId);
-    if (!target || !current || current.side !== 'ally' || battle?.winner) return;
+    if (!target || !current || current.side !== 'ally' || battle?.winner || animation.isBusy() || castWarning) return;
 
     if (menu === 'Fight' && isBandMovementAction(activeCommand)) {
       if (activeCommand.targetType === 'ally' && targetIsValid(targetId, 'ally', activeCommand.id)) setFlickerTarget(targetId);
@@ -742,8 +774,10 @@ export default function CombatSandbox({
     if(activeCommand?.chakraShockwave){if(bandTargetEligible(current,activeCommand,target))setPreviewTargetId(targetId);return;}
     if(isBandAttack(activeCommand)){if(bandTargetEligible(current,activeCommand,target)&&validBandTargets(battle,current,activeCommand,[targetId])){setBattle(s=>chooseBandTargets(s,current.id,activeCommand,[targetId]));setPreviewTargetId(targetId);}return;}
     if(isShurikenFan(activeCommand)){const ids=fanChoices(battle,current);setBattle(s=>chooseFanTargets(s,current.id,[targetId,...ids.filter(id=>id!==targetId).slice(1)]));setPreviewTargetId(targetId);return;}
+    const mobile = phoneBattle();
+    if (mobile && activeCommand?.targetType === 'self') return;
     const canCommit = activeCommand && !activeCommand.disabled && targetIsValid(targetId, activeCommand.targetType, activeCommand.id);
-    if (previewTargetId === targetId && canCommit) {
+    if (!mobile && previewTargetId === targetId && canCommit) {
       commitActiveCommand(targetId);
       return;
     }
@@ -754,7 +788,7 @@ export default function CombatSandbox({
   const chooseAction = action => {
     if (action.disabled) return;
     const sameAction = menu === 'Fight' && selectedActionId === action.id;
-    if (sameAction && !isBandMovementAction(action)) {
+    if (!phoneBattle() && sameAction && !isBandMovementAction(action)) {
       if (action.targetType === 'self') {
         act(action.id);
         return;
@@ -775,7 +809,7 @@ export default function CombatSandbox({
   const chooseItem = item => {
     if (item.disabled) return;
     const sameItem = menu === 'Items' && selectedItemId === item.id;
-    if (sameItem && previewTargetId && targetIsValid(previewTargetId, item.targetType, item.id)) {
+    if (!phoneBattle() && sameItem && previewTargetId && targetIsValid(previewTargetId, item.targetType, item.id)) {
       useItem(item.id, previewTargetId);
       return;
     }
@@ -790,7 +824,7 @@ export default function CombatSandbox({
   const chooseTactic = action => {
     if (action.disabled) return;
     const sameTactic = menu === 'Tactics' && selectedTacticId === action.id;
-    if (sameTactic) {
+    if (!phoneBattle() && sameTactic) {
       if (action.targetType === 'self') {
         useTactic(action.id);
         return;
@@ -867,6 +901,20 @@ export default function CombatSandbox({
     ? targetIsValid(previewTargetId, activeCommand.targetType, activeCommand.id)
     : false;
   const fightActions = actions.filter(action => action.menu === 'Fight' && action.tab === fightTab);
+  const selfCommand = activeCommand?.targetType === 'self';
+  const commandTargetId = selfCommand ? current?.id : previewTargetId;
+  const selectedBand = menu === 'Fight' && isBandAttack(activeCommand);
+  const selectedFan = menu === 'Fight' && isShurikenFan(activeCommand);
+  const dockTarget = selectedBand
+    ? `Targets: ${bandChoices(battle, current, activeCommand).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
+    : selectedFan
+      ? `Targets: ${fanChoices(battle, current).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
+      : focusedTarget ? `Target: ${focusedTarget.name}` : 'Choose a target';
+  const confirmReady = activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield &&
+    flickerRouteReady(activeCommand, previewTargetId) &&
+    (!isBandAttack(activeCommand) || validBandTargets(battle, current, activeCommand)) &&
+    (!isShurikenFan(activeCommand) || validFanTargets(battle, current)) &&
+    targetIsValid(commandTargetId, activeCommand.targetType, activeCommand.id);
 
   let targetingInstruction = 'Select a fighter first, or choose an action first.';
   if (isBandMovementAction(activeCommand)) targetingInstruction = activeCommand.targetType === 'ally'
@@ -883,6 +931,13 @@ export default function CombatSandbox({
   else if (activeCommand?.targetType === 'any') targetingInstruction = 'Select a visible living unit to assess its current Poison.';
   else if (activeCommand?.targetType === 'enemy') targetingInstruction = 'Select a valid enemy once to preview · click target or action again to commit.';
   else if (focusedTarget) targetingInstruction = `Target held: ${focusedTarget.name} · choose a compatible action.`;
+  if (phoneBattle()) {
+    if (selfCommand) targetingInstruction = 'Self action selected. Confirm to act.';
+    else if (focusedTarget && commandTargetValid) targetingInstruction = `Target held: ${focusedTarget.name}. Confirm to act.`;
+    else if (activeCommand?.targetType === 'enemy' || activeCommand?.targetType === 'ally') {
+      targetingInstruction = 'Select a valid target to preview, then confirm.';
+    }
+  }
 
   const isValidForActiveCommand = actor => !!(activeCommand && targetMatches(current, actor, activeCommand.targetType, activeCommand.id, battle));
   const visibleFields = activeToolFields(battle).filter(field=>field.kind!=='wire-snare'||
@@ -902,8 +957,17 @@ export default function CombatSandbox({
 
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
           <span>{animation.busy ? 'Upcoming · Resolving' : 'Action Timeline'}</span>
-          <div>{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={!animation.busy && index === highlightedTurn} index={index}/>)}</div>
+          <div className="m193-desktop-timeline">{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={!animation.busy && index === highlightedTurn} index={index}/>)}</div>
+          <section className="m193-turn-summary" aria-label="Current and next turn">
+            <MobileTimelineEvent position="Now" entry={!animation.busy && !battle.winner ? timelineEntries[0] : null}
+              status={animation.busy ? 'resolving' : battle.winner ? 'complete' : null}
+              statusLabel={animation.busy ? 'Resolving…' : battle.winner ? 'Battle complete' : null}/>
+            <MobileTimelineEvent position="Next" entry={battle.winner ? null : timelineEntries[animation.busy ? 0 : 1]}/>
+            <button type="button" className="m193-full-order" disabled={battle.winner || !timelineEntries.length}
+              aria-haspopup="dialog" onClick={() => orderDialogRef.current?.showModal()}>Full Order</button>
+          </section>
         </section>
+        <MobileFullOrder entries={battle.winner ? [] : timelineEntries} dialogRef={orderDialogRef}/>
 
         <section className="m3-playtest-banner"><b>M3.3C:</b> jutsu with longer hand-sign sequences now reserve Chakra and execute later on the action timeline. Enemy turns before completion create interruption risk; once committed, casting cannot be voluntarily cancelled.</section>
 
@@ -925,7 +989,9 @@ export default function CombatSandbox({
             <div className="dv10-combat-tools">{wallRows(battle).map(w=><span key={`${w.side}:${w.band}`} title="One shared band pool; moving into/out of the band changes protection">{w.side} {w.band} · {wallName(w)} {Math.round(w.integrity)}</span>)}
               <SteamZoneChips battle={battle}/>
               {activeStaticFields(battle).map(field=><span key={field.id} title="Both sides exposed on entry or turn start">Static Field · {field.band}</span>)}
-              <div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button></div>
+              <div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button>
+              {canFocusBattlefield && <button type="button" className="m193-mobile-shortcut" onClick={() => commandNavRef.current?.scrollIntoView({block:'start', behavior:'instant'})}>Moves</button>}
+            </div>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
               {enemies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):areaTargetSelected(actor)||previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
@@ -963,7 +1029,8 @@ export default function CombatSandbox({
           </aside>
 
           <div className="m31-command-center">
-            <nav className="m31-main-nav" aria-label="Combat commands">{['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label} className={menu===label?'active':''} onClick={()=>chooseMenu(label)}>{label}</button>)}</nav>
+            <nav className="m31-main-nav" aria-label="Combat commands" ref={commandNavRef}>{['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label} className={menu===label?'active':''} onClick={()=>chooseMenu(label)}>{label}</button>)}</nav>
+            <button type="button" className="m193-mobile-shortcut m193-return-targets" onClick={revealPhoneBattle}>Battlefield</button>
             {menu==='Fight'&&<nav className="m31-subtabs" aria-label="Fight disciplines">{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
             {hasSummonTactics(current)&&<div className="dv89-tactical-choice"><button type="button" disabled={!summonTactic||animation.busy} onClick={()=>{if(!summonTactic)return;setMenu('Fight');setFightTab('Summon');setSelectedActionId(summonTactic.actionId);setSelectedItemId(null);setSelectedTacticId(null);setPreviewTargetId(summonTactic.targetId);}}>Tactical choice</button><span>{summonTactic?`${summonTactic.label} → ${summonTactic.targetName}. ${summonTactic.reason} Confirm to act.`:'No tactical choice available.'}</span></div>}
             <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${menu} choices`}>
@@ -1126,7 +1193,13 @@ export default function CombatSandbox({
                {menu==='Items'?<ItemPreview preview={itemPreview} item={selectedItem}/>:menu==='Tactics'?<TacticPreview preview={tacticPreview} action={selectedTactic}/>:<ActionPreview preview={preview} action={selectedAction} equipped={currentEquipment} castProjection={selectedCastProjection}/>}
               </CombatDetailsModal>}
             </section></div>
-            <div className="dv10-command-confirm"><span>{menu==='Fight'&&isBandAttack(activeCommand)?`Targets: ${bandChoices(battle,current,activeCommand).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:menu==='Fight'&&isShurikenFan(activeCommand)?`Targets: ${fanChoices(battle,current).map(id=>targetById(id)?.name||'Choose target').join(', ')}`:activeCommand?.targetType==='self'?`Target: ${current.name}`:focusedTarget?`Target: ${focusedTarget.name}`:'Choose a target'}</span><button type="button" disabled={!activeCommand||activeCommand.disabled||!flickerRouteReady(activeCommand,previewTargetId)||(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))||(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))||!targetIsValid(activeCommand.targetType==='self'?current.id:previewTargetId,activeCommand.targetType,activeCommand.id)} onClick={()=>commitActiveCommand(activeCommand.targetType==='self'?current.id:previewTargetId)}>Confirm Action</button></div>
+            <div className="dv10-command-confirm">
+              <span className="m193-dock-target">{selfCommand ? <>
+                <span className="m193-desktop-target-label">Target: </span><span className="m193-mobile-target-label">Self: </span>{current.name}
+              </> : dockTarget}
+              {activeCommand && <small className="m193-dock-action">{activeCommand.label}</small>}</span>
+              <button type="button" disabled={!confirmReady} onClick={()=>commitActiveCommand(commandTargetId)}>Confirm Action</button>
+            </div>
           </div>
         </section>}
 

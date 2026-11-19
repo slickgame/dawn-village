@@ -32,3 +32,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 import './m6-integration.css';
 
 import './v10-combat.css';
+import './mobile-combat-v193.css';
