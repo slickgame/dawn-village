@@ -59,6 +59,7 @@ import {syncBattlefield} from './sensory.js';
 import {tacticalEvasion,consumeAdvance,applyTacticalAdvance,applyHunterLock,consumeHunter} from './sensoryAdvance.js';
 import {markAdvanced,preparePrediction,predictionReady,basicAttackCandidate,counterActorReady,castReadReport,castReadText,predictionRecipient,interruptibleCast,castReadInterruptChance} from './advancedSensory.js';
 import {castRiderInterruptChance} from './handSignTimeline.js';
+import {recordCombatAttribute,recordCompletedMissionCast,recordHeldMissionCast} from './missionAttributeEvidence.js';
 import {formationPlanForAction,formationMode,formationBandOf} from './formation.js';
 import {stealthTargetValid,applyStealthAction,ambushProfile,commitStealthAction,breakHidden,squadVeilPlan} from './stealth.js';
 import {criticalProfile,rollCritical,openingProfile,consumeOpening,markOpening,applyRoute} from './criticalCombat.js';
@@ -1012,13 +1013,6 @@ function cloneCombatants(state) {
   }));
 }
 
-function recordCombatAttribute(state, actor, attribute) {
-  if (!state.missionEncounter?.id || !state.missionEncounter?.missionId ||
-      actor.side !== 'ally' || !['genin', 'jonin'].includes(actor.kind) || actor.missionAttributeEvidence?.[attribute]) return;
-
-  actor.missionAttributeEvidence = { ...actor.missionAttributeEvidence, [attribute]: true };
-}
-
 function divertToDecoy(target,action,observer) {
   const phantomChance=phantomDoubleChance(observer,target,action);
   if(phantomChance&&Math.random()*100<phantomChance){
@@ -1183,6 +1177,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextWalls=structuredClone(state.bandWalls||{});
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
+  const executingCastId = action.reservedExecution && action.id === nextActor.casting?.actionId ? action.id : null;
   if(!reactionAction)clearPackGuard(nextCombatants,nextActor.id);
   if(nextActor.braceCommandGuard&&!reactionAction){nextActor.guarding=false;nextActor.guardSource=null;nextActor.braceCommandGuard=false;}
   if(action.id==='sword-quickdraw')action={...action,quickdrawReady:action.quickdrawReady??swordReady(nextActor)};
@@ -1409,6 +1404,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       Object.assign(recipient,recordIllusionExposure(recipient,action));
       if(roll>=chance){
         if(chance>0&&nextActor.side==='enemy')recordCombatAttribute(state,recipient,'Resolve');
+        if(chance>0&&preparation?.kind==='cast')Object.assign(recipient,recordHeldMissionCast(state,recipient,nextActor));
         logs.push(`${recipient.name} resists ${action.label}${preparation?' and holds their preparation':''}.`);
         continue;
       }
@@ -1900,6 +1896,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name}'s committed Guard Breaker adds ${GUARD_BREAKER_MISS_DELAY} recovery.`);
   }
   if(action.houndingRush)houndingRetreat({...state,combatants:nextCombatants},nextActor,action.houndingMarked,action.houndingRetreat,logs);
+  if (executingCastId && nextActor.casting?.actionId === executingCastId) recordCompletedMissionCast(state,nextActor,nextActor.casting);
   consumeOil(nextCombatants,spentOil);
   let resolved=normalizePuppets(resolveToolMovement(state,{
     ...state,

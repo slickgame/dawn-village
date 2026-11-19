@@ -1,3 +1,13 @@
+# Dawn Village — continue after v187
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
+
+Read docs/mission-control-growth-v187.md and the v187 delivery in Game Planning. A deployed squad member who completes a paid cast with at least two hand signs after holding it through a hostile interruption roll can gain up to 0.5 Control at eligible mission filing. The evidence belongs to the cast until release. The existing mission receipt, rank cap and D-rank scaling determine the gain.
+
+Next, audit Chakra and Vitality progression. Start by tracing how raw attributes change max Chakra and HP, and how those resource pools carry between encounters and across saves. Then define a Chakra growth trigger tied to useful paid techniques in mission combat. Complete a mobile-device playthrough and present visual concepts for approval before redesign.
+
+## Historical v186 handoff
+
 # Dawn Village — continue after v186
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.

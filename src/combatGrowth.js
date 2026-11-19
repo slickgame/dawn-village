@@ -82,7 +82,7 @@ function missionCombatAttributeEvidence(report, battle) {
     if (actor.side !== 'ally' || !['genin', 'jonin'].includes(actor.kind) ||
         !Object.hasOwn(report.startingAllies || {}, actor.id)) continue;
 
-    for (const attribute of ['Strength', 'Agility', 'Resolve']) {
+    for (const attribute of ['Strength', 'Agility', 'Resolve', 'Control']) {
       if (actor.missionAttributeEvidence?.[attribute] === true) {
         evidence = recordMissionAttributeEvidence(evidence, actor.id, attribute);
       }

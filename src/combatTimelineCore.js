@@ -37,6 +37,7 @@ import {medicalTurnStart} from './medicalTurnStart.js';
 import {isAdvancedGenjutsu,genjutsuTargetEligible} from './advancedGenjutsu.js';
 import {contradictCorridors} from './canonicalGenjutsu.js';
 import {focusPreparation} from './canonicalGenjutsuInterruption.js';
+import {recordCompletedMissionCast,recordHeldMissionCast} from './missionAttributeEvidence.js';
 import {isBandAttack,commitBandTargets,remainingBandTargets,bandTargetEligible,bandChoices} from './bandTargets.js';
 import {medicalExtractionPlan} from './medicalSupport.js';
 import {chooseClinicalTreatment} from './canonicalMedicalSupport.js';
@@ -447,7 +448,7 @@ function failImmediateJutsu(state, actor, action, impulse = false) {
   };
 }
 
-export function applyCastInterruptions(beforeState, afterState) {
+export function applyCastInterruptions(beforeState, afterState, pressureActor) {
   let state = afterState;
   for (const beforeActor of beforeState.combatants.filter(actor => actor.hp > 0 && actor.casting)) {
     const afterActor = state.combatants.find(candidate => candidate.id === beforeActor.id);
@@ -460,7 +461,8 @@ export function applyCastInterruptions(beforeState, afterState) {
     if (damage <= 0&&!offBalance&&!sensoryStatic&&!waterCaptured) continue;
 
     const footingChance=offBalance?clamp(40-(Number(afterActor.stats?.Resolve||50)-50)*.15-(Number(afterActor.stats?.Control||50)-50)*.15-Number(beforeActor.casting.proficiencyScore||0)*.1,10,65):0;
-    const source=Number(afterActor.interruptSource?.revision||0)!==Number(beforeActor.interruptSource?.revision||0)?afterActor.interruptSource:beforeState.combatants.find(a=>a.id===beforeState.order?.[beforeState.turnIndex]);
+    const hasTaggedSource=Number(afterActor.interruptSource?.revision||0)!==Number(beforeActor.interruptSource?.revision||0);
+    const source=hasTaggedSource?afterActor.interruptSource:beforeState.combatants.find(a=>a.id===beforeState.order?.[beforeState.turnIndex]);
     const rider=damage>0&&source?.riderInterrupt;
     const damageChance=rider&&Number.isFinite(rider.execution)&&Number.isFinite(rider.power)
       ?castRiderInterruptChance(afterActor,rider.execution,rider.power):interruptionChanceForCast(beforeActor,beforeActor.casting,damage,afterActor);
@@ -468,6 +470,11 @@ export function applyCastInterruptions(beforeState, afterState) {
     const chance=castReadInterruptChance(baseChance,source,afterActor);
     const interrupted = afterActor.hp <= 0 || waterCaptured || Math.random() * 100 < chance;
     if (!interrupted) {
+      if (chance > 0) {
+        const hostileSource = hasTaggedSource || pressureActor === undefined ? source : pressureActor;
+        const held = recordHeldMissionCast(state, afterActor, hostileSource);
+        if (held !== afterActor) state = replaceActor(state, held);
+      }
       state = {
         ...state,
         log: [...(state.log || []), `${afterActor.name} holds the hand signs for ${afterActor.casting.publicLabel||afterActor.casting.label} through the hit.`].slice(-18)
@@ -530,6 +537,10 @@ function resolveTerrainCast(state, actor, executionClock, checkInterruptions = t
   if (!settled.ok) {
     return endTerrainCast(state, actor, 'The committed technique could not resolve.');
   }
+  if (!settled.alreadyApplied && settled.receipt.status === 'succeeded') {
+    const caster = settled.state.combatants.find(member => member.id === actor.id);
+    recordCompletedMissionCast(settled.state, caster, cast);
+  }
   const message = settled.receipt.status === 'succeeded'
     ? `${actor.name} completes ${cast.label}.`
     : `${actor.name}'s ${cast.label} loses synchronization.`;
@@ -537,7 +548,7 @@ function resolveTerrainCast(state, actor, executionClock, checkInterruptions = t
     ...settled.state,
     log: [...(settled.state.log || []), message].slice(-18),
   };
-  return checkInterruptions ? applyCastInterruptions(state, resolved) : resolved;
+  return checkInterruptions ? applyCastInterruptions(state, resolved, actor) : resolved;
 }
 
 function executePendingCast(inputState, actorId, executionClock) {
@@ -607,7 +618,7 @@ function executePendingCast(inputState, actorId, executionClock) {
   };
   resolved = clearCastingActor(resolved, actor.id, action.pose || 'idle');
   resolved=replaceActor(resolved,{...resolved.combatants.find(a=>a.id===actor.id),actions:actor.actions});
-  resolved = applyCastInterruptions(beforeExecution, resolved);
+  resolved = applyCastInterruptions(beforeExecution, resolved, actor);
   return resolved;
 }
 
@@ -864,7 +875,7 @@ function processMedicalStart(state,actor){
    actor=state.combatants.find(a=>a.id===actor.id);
    exposeElementalTerrain({...state,terrainObservationClock:terrainFollowupClock(state)},actor,Math.random,logs);
    if(logs.length){
-     state=applyCastInterruptions(before,{...state,log:[...(state.log||[]),...logs].slice(-18),winner:winnerFor(state.combatants)});
+     state=applyCastInterruptions(before,{...state,log:[...(state.log||[]),...logs].slice(-18),winner:winnerFor(state.combatants)},null);
      state=reconcileQueuedFusions(before,state);
      actor=state.combatants.find(a=>a.id===actor.id);
    }
