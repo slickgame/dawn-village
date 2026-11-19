@@ -68,7 +68,8 @@ test('misses, decoys, full absorption, and noncontact damage grant no mission St
     assert.notEqual(attacked, battle, mode);
     if (mode === 'noncontact') assert.ok(fighter(attacked, enemyId).hp < target.hp);
     else assert.equal(fighter(attacked, enemyId).hp, target.hp, mode);
-    assert.equal(report(telemetry, attacked).attributeEvidence, undefined, mode);
+    const expectedEvidence = mode === 'noncontact' ? {[leaderId]: {Chakra: true}} : undefined;
+    assert.deepEqual(report(telemetry, attacked).attributeEvidence, expectedEvidence, mode);
   }
 });
 

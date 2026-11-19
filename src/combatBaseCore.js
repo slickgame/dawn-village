@@ -60,6 +60,7 @@ import {tacticalEvasion,consumeAdvance,applyTacticalAdvance,applyHunterLock,cons
 import {markAdvanced,preparePrediction,predictionReady,basicAttackCandidate,counterActorReady,castReadReport,castReadText,predictionRecipient,interruptibleCast,castReadInterruptChance} from './advancedSensory.js';
 import {castRiderInterruptChance} from './handSignTimeline.js';
 import {recordCombatAttribute,recordCompletedMissionCast,recordHeldMissionCast} from './missionAttributeEvidence.js';
+import {isJutsuProficiencyEligible} from './jutsuProficiency.js';
 import {formationPlanForAction,formationMode,formationBandOf} from './formation.js';
 import {stealthTargetValid,applyStealthAction,ambushProfile,commitStealthAction,breakHidden,squadVeilPlan} from './stealth.js';
 import {criticalProfile,rollCritical,openingProfile,consumeOpening,markOpening,applyRoute} from './criticalCombat.js';
@@ -1244,7 +1245,25 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(action.oncePerEncounter)nextActor.encounterUses={...nextActor.encounterUses,[action.id]:true};
   action=commitCoordinated(nextActor,action);
   const actionCost = prepaidAction?0:effectiveActionCost(nextActor, action);
+  const chakraBeforePayment = nextActor.chakra;
   if (actionCost) nextActor.chakra = clamp(nextActor.chakra - actionCost, 0, nextActor.maxChakra);
+  const releasedCast = executingCastId ? nextActor.casting : null;
+  const paidTechnique = releasedCast ? releasedCast.rolledAction || techniqueById(executingCastId) : action;
+  const chakraPaid = releasedCast ? releasedCast.reservedChakra : chakraBeforePayment - nextActor.chakra;
+  const chakraTaijutsu = paidTechnique?.menu === 'Fight' && paidTechnique.combatUsable &&
+    paidTechnique.category === 'Taijutsu';
+  const paidMissionJutsu = !prepaidAction && !reactionAction && chakraPaid > 0 &&
+    (isJutsuProficiencyEligible(paidTechnique) || chakraTaijutsu);
+  const creditChakraDamage = (recipient, damage) => {
+    if (paidMissionJutsu && recipient.side === 'enemy' && damage > 0) {
+      recordCombatAttribute(state, nextActor, 'Chakra');
+    }
+  };
+  const creditChakraHealing = (recipient, healed) => {
+    if (paidMissionJutsu && recipient.side === 'ally' && healed > 0) {
+      recordCombatAttribute(state, nextActor, 'Chakra');
+    }
+  };
   if(action.fastRecovery&&!reactionAction)nextActor.pendingGaugeAdvance=Number(nextActor.pendingGaugeAdvance||0)+action.fastRecovery;
   if(action.earthRecovery&&!reactionAction)nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+action.earthRecovery;
   if(action.medicalPrecisionHeal&&!reactionAction)nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+10;
@@ -1290,11 +1309,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const selectedTerrain = action.committedTerrain || terrainChoice(nextActor);
     const touchesGroundedOccupant = nextCombatants.some(target => target.hp > 0 && target.side === selectedTerrain.side &&
       formationBandOf(target) === selectedTerrain.band && !target.airborne && target.grounded !== false);
-    if (shiftGround(runtime, nextActor, action, logs) && touchesGroundedOccupant && !prepaidAction) {
+    if (shiftGround(runtime, nextActor, action, logs, Math.random, creditChakraDamage) && touchesGroundedOccupant && !prepaidAction) {
       recordTerrainFollowupPractice(runtime, nextActor, action.id, selectedTerrain.band);
     }
   } else if(action.effect==='static-field'){
-    placeStaticField({...state,combatants:nextCombatants,bandWalls:nextWalls},nextActor,action,logs);
+    placeStaticField({...state,combatants:nextCombatants,bandWalls:nextWalls},nextActor,action,logs,Math.random,creditChakraDamage);
   } else if(action.effect==='fire-wall'){placeFireWall(nextActor,action,logs);
   } else if(['tool-smoke','tool-caltrops','tool-trapline','tool-kill-zone','wire-snare-field'].includes(action.effect)){placeToolField(nextActor,action,logs);
   } else if(action.effect==='tool-flash'){for(const id of bandIds){const victim=nextCombatants.find(a=>a.id===id);if(Math.random()*100<flashChance(nextActor,victim)){Object.assign(victim,applyCondition(victim,'flash-accuracy-down','physical',{power:15,turns:1,sourceTag:'flash'}));logs.push(`${victim.name} is exposed to Flash Bomb Burst: Accuracy −15 for1 turn.`);}else logs.push(`${victim.name} resists Flash Bomb Burst.`);}
@@ -1418,6 +1437,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(clinicalPlan){
     if(clinicalPlan.kind==='closure'){
       nextTarget.hp+=clinicalPlan.healing;
+      creditChakraHealing(nextTarget, clinicalPlan.healing);
       nextTarget.woundClosureHealed=(Number(nextTarget.woundClosureHealed)||0)+clinicalPlan.healing;
       if(clinicalPlan.closeBleed)Object.assign(nextTarget,removeCondition(nextTarget,'bleed'));
     }else if(clinicalPlan.kind==='pain'){
@@ -1441,11 +1461,18 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name} examines ${nextTarget.name}. The patient panel records the findings.`);
   } else if(action.effect==='medical-regenerate'){
     const amount=medicalHealing(nextActor,nextTarget,action),healed=Math.min(amount,nextTarget.maxHp-nextTarget.hp);
-    nextTarget.hp+=healed;Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','medical',{turns:3,startTick:true,heal:Math.floor(amount*.2)}));
+    nextTarget.hp+=healed;
+    creditChakraHealing(nextTarget, healed);
+    Object.assign(nextTarget,applyCondition(nextTarget,'regeneration','medical',{turns:3,startTick:true,heal:Math.floor(amount*.2)}));
     logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}: ${healed} HP restored; Regeneration for three turn starts.`);
   } else if(['medical-party-heal','medical-party-buff','toxin-coat','toxin-assess','toxin-suppress','toxin-antidote','puppet-shelter','puppet-fortress','chakra-guard','chakra-barrier','wind-screen','wind-deflection','fan-screen'].includes(action.effect)){
     for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&a.kind!=='puppet')){
-      if(action.effect==='medical-party-heal'){const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP from ${action.label}.`);}
+      if(action.effect==='medical-party-heal'){
+        const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);
+        recipient.hp+=healed;
+        creditChakraHealing(recipient, healed);
+        logs.push(`${recipient.name} recovers ${healed} HP from ${action.label}.`);
+      }
       else{Object.assign(recipient,applyCondition(applyCondition(recipient,'damage-up','medical',{power:.1,turns:2}),'speed-up','medical',{power:.15,turns:2}));logs.push(`${recipient.name} gains Battle Stimulant: Damage +10%, Speed +15%.`);}
     }
   } else if(action.effect==='medical-triage'){
@@ -1453,7 +1480,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     logs.push(`${nextActor.name} uses Triage Pulse on the allied ${band} band.`);
     for(const recipient of nextCombatants.filter(a=>a.side===nextActor.side&&a.hp>0&&a.kind!=='puppet'&&(a.formationBand||'Front')===band)){
       const healed=Math.min(medicalHealing(nextActor,recipient,action),recipient.maxHp-recipient.hp);
-      recipient.hp+=healed;logs.push(`${recipient.name} recovers ${healed} HP.`);
+      recipient.hp+=healed;
+      creditChakraHealing(recipient, healed);
+      logs.push(`${recipient.name} recovers ${healed} HP.`);
     }
   } else if(action.effect==='sanctuary-ward'){placeSanctuary(nextActor,action);logs.push(`${nextActor.name} shelters ${nextActor.sanctuaryWard.band} with one shared Barrier36.`);
   } else if(action.effect==='sanctuary-cocoon'){applyCocoon(nextActor,nextTarget,state);logs.push(`${nextTarget.name} is stabilized at0HP with Barrier18; no revival.`);
@@ -1516,6 +1545,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       settleMysticalPalm(nextTarget,palm);
       if(palm.shortensBleed)logs.push(`${nextTarget.name}'s Bleed is shortened by one turn.`);
     } else nextTarget.hp+=healed;
+    creditChakraHealing(nextTarget, healed);
     const cure=action.medicalCleanseOne?.find(id=>canCure(nextTarget,id)&&nextTarget.conditions[id].source==='physical');
     if(cure)Object.assign(nextTarget,cureCondition(nextTarget,cure));
     logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
@@ -1749,7 +1779,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(sequenceRoot.canonicalTaijutsu==='rush-combo'&&damage>0){rushLanded++;rushDamage+=damage;}
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
       packMomentum({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,nextTarget,action,damage,logs);
-      nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
+      const hpBeforeHit = nextTarget.hp;
+      nextTarget.hp = clamp(hpBeforeHit - damage, 0, nextTarget.maxHp);
+      creditChakraDamage(nextTarget, hpBeforeHit - nextTarget.hp);
       if (damage > 0 && !prepaidAction && !reactionAction && !action.counterattack &&
           !action.puppetCommand && !action.area && !action.bandTargets && !action.zone && !action.chainTargets &&
           nextTarget.side === 'enemy' && nextTarget.kind === 'enemy' &&

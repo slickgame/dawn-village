@@ -1,3 +1,13 @@
+# Dawn Village — continue after v189
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
+
+Read docs/mission-chakra-growth-v189.md and the v189 delivery in Game Planning. A deployed squad member can gain up to 0.5 raw Chakra at eligible mission filing after a paid individual jutsu deals actual enemy HP damage or restores missing allied HP. Delayed releases use their matching reservation. Existing rank ceilings, D-rank scaling, and one-time reward receipts apply.
+
+Next, design the first Vitality trigger. Evaluate whether deliberately guarding through a direct hostile hit and surviving is a reliable defensive action to reward without encouraging damage farming. Check which early missions offer a fair opportunity and carry forward the HP audit in v188. Then complete a mobile-device playthrough and present visual concepts for approval before redesign.
+
+## Historical v188 handoff
+
 # Dawn Village — continue after v188
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.

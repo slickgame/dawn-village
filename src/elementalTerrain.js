@@ -33,7 +33,7 @@ export function activeStaticFields(state){
  return activeElementalTerrain(state).filter(field=>field.kind==='static-field'&&field.expiresAt>clock);
 }
 const staticPacket={id:'static-field-pulse',element:'Lightning',basePower:8,area:true,zone:true,environmental:true,damageOverTime:true,tags:['Ninjutsu','AoE']};
-function exposeStaticField(state,target,fields,logs,roll){
+function exposeStaticField(state,target,fields,logs,roll,onDamage){
  const turn=Number(target.conditionTurn||0);
  if(!grounded(target)||target.staticFieldExposedTurn===turn)return;
  const field=fields.filter(row=>row.band===bandOf(target)).sort((a,b)=>b.power-a.power)[0];
@@ -44,6 +44,7 @@ function exposeStaticField(state,target,fields,logs,roll){
  const power=field.power*(conductive&&!isWetForLightning(target)?1.2:1);
  const result=resolveElementalPacket(state,target,staticPacket,power,logs);
  if(!result.damage)return;
+ onDamage?.(target,result.damage,field);
  Object.assign(target,breakHidden(target));
  target.interruptSource={actorId:field.ownerId,side:field.ownerSide,revision:Number(target.interruptSource?.revision||0)+1};
  logs.push(`${target.name} takes ${result.damage} HP from Static Field${conductive?' (conductive exposure)':''}.`);
@@ -54,7 +55,7 @@ function exposeStaticField(state,target,fields,logs,roll){
   logs.push(`${target.name} is numbed by Static Field.`);
  }
 }
-export function placeStaticField(state,actor,action,logs=[],roll=Math.random){
+export function placeStaticField(state,actor,action,logs=[],roll=Math.random,onDamage){
  const plan=staticFieldPlan(state,actor,action);
  if(!plan)return false;
  actor.terrainRevision=Number(actor.terrainRevision||0)+1;
@@ -64,7 +65,9 @@ export function placeStaticField(state,actor,action,logs=[],roll=Math.random){
  actor.elementalFields=[...(actor.elementalFields||[]).filter(row=>row.kind!==field.kind),field];
  logs.push(`${actor.name} electrifies ${field.band} for two nominal caster turns. Both sides are exposed.`);
  const fields=activeStaticFields(state).filter(row=>row.band===field.band);
- for(const target of state.combatants)exposeStaticField(state,target,fields,logs,roll);
+ for(const target of state.combatants)exposeStaticField(state,target,fields,logs,roll,(recipient,damage,source)=>{
+  if(source===field)onDamage?.(recipient,damage);
+ });
  return true;
 }
 function exposeSlickTerrain(s,a,roll=Math.random){
@@ -88,11 +91,15 @@ export function placeSlickGround(s,a,m,logs=[]){
  for(const t of s.combatants)exposeSlickTerrain(s,t);
  logs.push(`${a.name} creates Slick Ground in ${c.band}; both sides are exposed.`);return true;
 }
-export function shiftGround(s,a,m,logs=[],roll=Math.random){
+export function shiftGround(s,a,m,logs=[],roll=Math.random,onDamage){
  if(terrainReason(s,a,m))return false;const c=m.committedTerrain||terrainChoice(a),to=bands[bands.indexOf(c.band)+(c.direction==='Front'?-1:1)];if(!to)return false;
  for(const t of s.combatants.filter(t=>t.hp>0&&t.side===c.side&&(t.formationBand||'Front')===c.band&&!t.airborne&&t.grounded!==false)){
   const friendly=t.side===a.side;
-  if(!friendly){const hit=resolveElementalPacket(s,t,{id:'ground-shift',element:'Earth',basePower:8,area:true,targetType:'enemy',tags:['Ninjutsu','AoE']},8*(1+E(a.stats?.Control)/100)*(1+.004*E(a.disciplines?.Ninjutsu)),logs);if(hit.substituted||t.hp<=0)continue;}
+  if(!friendly){
+   const hit=resolveElementalPacket(s,t,{id:'ground-shift',element:'Earth',basePower:8,area:true,targetType:'enemy',tags:['Ninjutsu','AoE']},8*(1+E(a.stats?.Control)/100)*(1+.004*E(a.disciplines?.Ninjutsu)),logs);
+   if(hit.damage>0)onDamage?.(t,hit.damage);
+   if(hit.substituted||t.hp<=0)continue;
+  }
   if(!friendly&&(t.controlImmune||roll()*100>=windPullChance(a,t,60)))continue;
   if(!windPath(s,t,to)||formationMovementBlocked(t,{forced:true})||t.forcedMovementImmune||t.anchored||!friendly&&consumeSealingAnchor(t,logs))continue;
   moveThroughWindPath(s,t,to,logs,roll);logs.push(`${a.name} shifts ${t.name} to ${to}.`);
