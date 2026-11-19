@@ -4,6 +4,7 @@ import {knowsChakraReserve} from './chakraReserve.js';
 import {storageProfile} from './sealing.js';
 import {createCombat} from './combatFixes.js';
 import {createCombatItemInventory, FIELD_ITEM_LIBRARY} from './fieldInventory.js';
+import { deploymentReadinessReason } from './hospitalCare.js';
 
 // Provisional preparation balance: each consumable unit occupies one slot.
 // Weapon ammunition and equipped gear retain their existing separate systems.
@@ -25,6 +26,8 @@ export function beginPacking(run) {
   return {...run, missions: {...run.missions, activeMission: {...run.missions.activeMission, packing: {version: 1, packs: {}}}}};
 }
 export function validatePacking(run, actors = packingActors(run)) {
+  const readiness = deploymentReadinessReason(run);
+  if (readiness) return { ok: false, reason: readiness };
   const packing = run.missions?.activeMission?.packing;
   if(scrollPackingReason(run))return {ok:false,reason:scrollPackingReason(run)};
   if(readyPackingReason(run))return {ok:false,reason:readyPackingReason(run)};
@@ -79,6 +82,8 @@ export function clearPacking(run) {
   return canPrepare(run) ? {...run, missions: {...run.missions, activeMission: {...run.missions.activeMission, packing: {version: 1, packs: {}}}}} : run;
 }
 export function deploymentSupplies(run, actors, legacyInventory) {
+  const readiness = deploymentReadinessReason(run);
+  if (readiness) return { ok: false, reason: readiness };
   // In-flight and historical direct-deploy saves keep their original inventory behavior.
   if (!run.missions.activeMission.packing) return {ok: true, inventory: {...legacyInventory}};
   const profiles=packingActors(run);

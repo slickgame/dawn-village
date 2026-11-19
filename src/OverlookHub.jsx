@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getGeninPortrait, getGeninBattleAsset } from './geninAssets.js';
 import { getJoninPortrait, getJoninExactRearAsset } from './joninAssets.js';
 import { getDiscoveryRows } from './trainingDiscovery.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
 import './overlook-hub.css';
 
 const PREFERENCES_KEY = 'dawn-village-overlook-panel-v1';
 const NAVIGATION = [
   ['missions', 'Mission Board'], ['training', 'Training'], ['squad', 'Squad Records'],
-  ['equipment', 'Equipment'], ['relationships', 'Relationships'], ['bingo', 'Bingo Book'], ['travel', 'Travel']
+  ['equipment', 'Equipment'], ['relationships', 'Relationships'], ['bingo', 'Bingo Book'], ['travel', 'Travel'],
+  ['hospital', 'Hospital']
 ];
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 function readPreferences() {
@@ -23,11 +25,14 @@ function Portrait({ src, name }) {
     : <span className="dv-overlook-portrait dv-overlook-initials" aria-hidden="true">{name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('')}</span>;
 }
 function memberCondition(run, member, leader) {
+  if (member.hospitalStay) return 'Hospital · discharge day ' + member.hospitalStay.dischargeDay;
+  if (member.hospitalized) return 'In hospital';
   const resource = run.missions?.activeMission?.resources?.allies?.[leader ? 'player-jonin' : member.id];
   if (resource) {
     const ratio = Number(resource.hpRatio ?? 1);
     return ratio <= 0 ? 'Knocked out in field' : ratio < .55 ? 'Injured in field' : 'On assignment';
   }
+  if (member.injuries?.length) return member.injuries.length + (member.injuries.length === 1 ? ' field wound' : ' field wounds');
   return leader ? 'Jonin leader' : `Fatigue ${Math.round(member.development?.fatigue ?? 0)}`;
 }
 
@@ -44,7 +49,7 @@ export function HomeHub({ run, onTitle, onTraining, onSquad, onNavigate = {}, re
   const members = [leader, ...squad];
   const pages = Math.ceil(members.length / 4);
   const page = Math.min(scenePage, pages - 1);
-  const shown = members.slice(page * 4, page * 4 + 4);
+  const shown = members.slice(page * 4, page * 4 + 4).filter(member => !campaignFighterUnavailable(member));
   const discoveries = squad.reduce((sum, student) => sum + getDiscoveryRows(student).length, 0);
   const activeMission = run.missions?.activeMission;
   const directive = activeMission ? activeMission.title || 'Continue your assignment' : run.trainingBlock > 0 ? 'Review the evidence' : 'Assess your new squad';

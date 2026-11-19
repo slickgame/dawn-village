@@ -156,12 +156,15 @@ export function checkForRoutineEncounter(runInput) {
   const planned = (state.plan || []).find(entry => !resolved.has(entry.id) && Number(entry.nodeIndex) <= currentIndex);
   if (!planned) return { run: ensured, triggered: false };
 
+  const approach = field.nodes?.[currentIndex-1]?.outcome?.fieldTechnique;
+  const prepared = approach?.encounterId === planned.id;
   const active = {
     ...planned,
     status: 'revealed',
     detectedEarly: detectedEarly(mission),
     preparation: null,
-    result: null
+    result: null,
+    ...(prepared ? {fieldTechnique:approach} : {})
   };
   const nextMission = {
     ...mission,
@@ -191,6 +194,12 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
   const leaderFight = rank === 'C' && objectiveFight && mission?.archetype === 'suppression';
   const roles = encounterRoles(rank, rng, leaderFight);
   const enemies = roles.map((role, index) => enemyTemplate(rng, rank, role, index, leaderFight || (rank === 'C' && index === roles.length - 1)));
+  const approach = active.fieldTechnique;
+  const openingDelays = approach?.delayPoints>0
+    ? [{actorId:approach.delayTargetId,points:approach.delayPoints,text:'Looping Corridor slows the lookout’s arrival.'}]
+    : approach?.exposure
+      ? [{actorId:approach.casterId,points:5,text:'The lookout reacts to the caster’s exposed Chakra signature.'}]
+      : [];
   return {
     id: active.id,
     missionId: mission.id,
@@ -202,6 +211,7 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
     trueThreatRank: rank,
     enemyCount: enemies.length,
     enemies,
+    ...(openingDelays.length ? {openingDelays} : {}),
     preparation,
     powerGap: 'baseline',
     dangerous: false,
@@ -325,3 +335,4 @@ export function routineEncounterSummary(mission) {
     active: state?.active || null
   };
 }
+

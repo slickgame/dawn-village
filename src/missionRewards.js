@@ -1,6 +1,7 @@
 import {offerFieldFind} from './carriedSupplies.js';
 import {rngFromSeed} from './generator.js';
 import {FIELD_ITEM_LIBRARY,createCombatItemInventory} from './fieldInventory.js';
+import {settleCampaignMedicalReport} from './campaignInjuries.js';
 export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
 // Basis points. Every row totals 10,000. Versioned seeds keep reloads stable.
 export const DROP_RATES={field:{None:6500,Common:3000,Rare:450,Epic:45,Legendary:5},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
@@ -44,7 +45,8 @@ export const QUESTS=[
  {id:'field-caster',label:'Practical jutsu',detail:'Successfully use a clone or disguise in three filed missions.',metric:'fieldCast',goal:3,items:{'concentrated-ration':2}},
 ];
 export function settleMissionRewards(run){
- const report=run.lastMissionReport;if(!report?.finalized||run.rewardJournal?.settled?.[report.missionId])return run;
+ const finalized=run.lastMissionReport;if(!finalized?.finalized||run.rewardJournal?.settled?.[finalized.missionId])return run;
+ const medical=settleCampaignMedicalReport(run,finalized);run=medical.run;const report=medical.report;
  const journal=structuredClone(run.rewardJournal||{settled:{},stats:{},claimed:[],pending:[],recent:[]});
  const success=report.outcome==='Success',partial=report.outcome==='Partial success';
  const drops=structuredClone(report.loot||[]);const inventory=createCombatItemInventory(run);
@@ -68,3 +70,4 @@ export function learnReward(run,dropId,studentId){const j=run.rewardJournal,drop
 }
 
 export function exchangeInsight(run,id){const j=run.rewardJournal;if(!j?.pending?.some(d=>d.id===id)||run.missions?.activeMission?.status==='deployed')return run;return {...run,fieldInventory:{...run.fieldInventory,items:{...run.fieldInventory?.items,'sage-ration':(run.fieldInventory?.items?.['sage-ration']||0)+1}},rewardJournal:{...j,pending:j.pending.filter(d=>d.id!==id),recent:[{id:id+':exchange',label:'Sage Ration ×1 (insight exchanged)',rarity:'Legendary',channel:'completion'},...j.recent].slice(0,40)}};}
+

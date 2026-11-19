@@ -5,6 +5,7 @@ import {settleMissionRewards} from './missionRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
 import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatTimeline.js';
+import { combineMedicalEvidence } from './campaignInjuries.js';
 import {
   ensureMissionObjectiveState,
   objectiveSummary,
@@ -103,15 +104,21 @@ export function applyMissionResourcesToBattle(run, battleInput) {
 export function updateMissionResourcesFromCombatReport(runInput, report) {
   const mission = runInput?.missions?.activeMission;
   const ending = report?.endingState;
-  if (!mission?.resources || !ending || mission.resources.lastCombatReportId === report.id) return runInput;
+  if (!mission?.resources || !ending || (report.missionId && report.missionId !== mission.id)) return runInput;
+  const reportIds = new Set([...(mission.resources.combatReportIds || []), mission.resources.lastCombatReportId].filter(Boolean));
+  if (reportIds.has(report.id) || mission.resources.lastCombatReportId === report.id) return runInput;
+  if (report.id) reportIds.add(report.id);
   const allies = { ...mission.resources.allies };
   for (const actor of ending.allies || []) {
-    if (!['summon','puppet'].includes(actor.kind)) allies[actor.id] = resourceFromActor(actor);
+    if (['summon','puppet'].includes(actor.kind)) continue;
+    const evidence = combineMedicalEvidence(allies[actor.id]?.medicalEvidence, actor.medicalEvidence);
+    allies[actor.id] = { ...resourceFromActor(actor), ...(evidence ? { medicalEvidence: evidence } : {}) };
   }
   const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
   const resources = {
     ...mission.resources, allies,...(ending.carriedPacks?{carriedPacks:structuredClone(ending.carriedPacks)}:{}), inventory: { ...(ending.inventory || mission.resources.inventory || {}) },...(ending.sealedPacks?{sealedPacks:structuredClone(ending.sealedPacks)}:{}),
     encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id,
+    combatReportIds: [...reportIds],
     ...(summons ? { summons } : {})
   };
   return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, resources } } };
@@ -125,7 +132,8 @@ export function missionResourceRows(run) {
     id, name: names.get(id) || id,
     hp: Math.round(entry.hp), maxHp: Math.round(entry.maxHp), hpPercent: Math.round(Number(entry.hpRatio || 0) * 100),
     chakra: Math.round(entry.chakra), maxChakra: Math.round(entry.maxChakra), chakraPercent: Math.round(Number(entry.chakraRatio || 0) * 100),
-    supplies: copySupplies(entry.supplies)
+    supplies: copySupplies(entry.supplies),
+    ...(entry.medicalEvidence ? { medicalEvidence: entry.medicalEvidence } : {})
   }));
 }
 
@@ -163,9 +171,9 @@ function resourceConditionRows(run) {
 }
 
 function injuryNotes(rows) {
-  return rows.filter(row => row.hpPercent < 55).map(row => ({
+  return rows.filter(row => row.hpPercent < 55 && !row.medicalEvidence?.injury).map(row => ({
     actorId: row.id, actorName: row.name, condition: row.condition,
-    note: row.hpPercent <= 0 ? 'Was knocked out during the mission. Permanent injury/death remains disabled for this prototype.' : 'Returned in poor condition. This is recorded as injury groundwork, but no permanent injury is applied yet.'
+    note: row.hpPercent <= 0 ? 'Returned unconscious.' : 'Returned in poor condition.'
   }));
 }
 
@@ -279,6 +287,7 @@ function finalizeMissionBase(runInput) {
   const conditionMap = new Map(report.resources.map(row => [row.id, row]));
   const squad = (runInput.squad || []).map(student => {
     const condition = conditionMap.get(student.id);
+    if (!condition && (student.hospitalized || student.dead)) return student;
     const fatigueGain = 5 + report.elapsedDays + (report.dangerous ? 4 : 0) + (condition?.hpPercent <= 0 ? 8 : condition?.hpPercent < 40 ? 4 : 0);
     const relationshipSeeds = report.relationshipHooks.filter(hook => hook.fromId === student.id || hook.towardId === student.id);
     let next = {
@@ -303,6 +312,7 @@ function finalizeMissionBase(runInput) {
   });
 
   const joninUtility = report.contributions.filter(entry => entry.actorId === 'player-jonin').length;
+  const joninUnavailable = (runInput.jonin?.hospitalized || runInput.jonin?.dead) && !conditionMap.has('player-jonin');
   const finalizedReport = { ...report, finalized: true };
   const previousTotals = runInput.missionTotals || {};
   const missions = {
@@ -320,7 +330,8 @@ function finalizeMissionBase(runInput) {
     fieldInventory: {...runInput.fieldInventory,items:Object.fromEntries(Object.entries(createCombatItemInventory(runInput)).map(([id,n])=>[id,n+Number(report.recoveredItems?.[id]||0)]))},
     reputation: Number(runInput.reputation || 0) + report.reputationChange,
     teamwork: Number(runInput.teamwork || 0) + teamworkGain,
-    jonin: { ...runInput.jonin, missionRecord: missionRecord(runInput.jonin?.missionRecord, report.outcome, report.dangerous, joninUtility) },
+    jonin: joninUnavailable ? runInput.jonin
+      : { ...runInput.jonin, missionRecord: missionRecord(runInput.jonin?.missionRecord, report.outcome, report.dangerous, joninUtility) },
     squad,
     missions,
     lastMissionReport: finalizedReport,

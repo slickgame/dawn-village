@@ -66,7 +66,7 @@ function MissionResources({ run }) {
       </div>
       <p className="m40d-inventory-line"><b>Shared items:</b> {itemText || 'No remaining field items.'}</p>
       {(routine.victories > 0 || routine.avoided > 0) && <p className="m41a-routine-line"><b>Routine contacts:</b> {routine.victories} cleared · {routine.avoided} avoided</p>}
-      <small>HP, Chakra, projectile stock, and shared combat items carry between encounters until the squad returns to Dawn. Field-use ninjutsu also consumes Chakra from this same mission pool.</small>
+      <small>HP, Chakra, projectile stock, and shared combat items carry between encounters until the squad returns to Dawn. Field techniques use the same mission Chakra pool.</small>
     </section>
   );
 }
@@ -98,7 +98,11 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   const [error, setError] = useState('');
   const [showAll,setShowAll]=useState(false);
   const orderedChoices=[...choices.filter(c=>c.id==='v16-cache-collect'),...choices.filter(c=>c.id!=='v16-cache-collect'&&c.available&&!c.requirement),...choices.filter(c=>c.available&&c.application),...choices.filter(c=>c.available&&c.requirement&&!c.application),...choices.filter(c=>!c.available)];
-  const shownChoices=showAll?orderedChoices:orderedChoices.filter(c=>c.available).slice(0,3);
+  const availableChoices=orderedChoices.filter(choice=>choice.available);
+  const routeTechnique=availableChoices.find(choice=>choice.id.startsWith('route-technique:'));
+  const firstChoices=availableChoices.slice(0,3);
+  const shownChoices=showAll?orderedChoices:routeTechnique&&!firstChoices.includes(routeTechnique)
+    ? [...firstChoices.slice(0,2),routeTechnique] : firstChoices;
 
   if (!mission?.fieldState) return null;
   const state = mission.fieldState;

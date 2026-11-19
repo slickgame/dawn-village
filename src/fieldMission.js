@@ -1,5 +1,6 @@
 import { rngFromSeed } from './generator.js';
 import { fieldUtilityTagsForTechnique } from './missionGeneration.js';
+import { campaignFighterUnavailable, deploymentReadinessReason } from './hospitalCare.js';
 
 const SPECIALTY_UTILITY = {
   'Sensory Arts': ['sensing', 'tracking', 'ambush-warning', 'routefinding'],
@@ -134,13 +135,14 @@ function unique(list) {
 
 function techniqueSources(run) {
   const sources = [];
-  for (const label of run?.jonin?.knownTechniques || []) {
+  const jonin = campaignFighterUnavailable(run?.jonin) ? null : run?.jonin;
+  for (const label of jonin?.knownTechniques || []) {
     for (const tag of fieldUtilityTagsForTechnique(label)) sources.push({ tag, actorId: 'player-jonin', actorName: 'Player Jonin', source: label, kind: 'technique' });
   }
-  for (const tag of SPECIALTY_UTILITY[run?.jonin?.specialty] || []) {
-    sources.push({ tag, actorId: 'player-jonin', actorName: 'Player Jonin', source: run.jonin.specialty, kind: 'specialty' });
+  for (const tag of SPECIALTY_UTILITY[jonin?.specialty] || []) {
+    sources.push({ tag, actorId: 'player-jonin', actorName: 'Player Jonin', source: jonin.specialty, kind: 'specialty' });
   }
-  for (const student of run?.squad || []) {
+  for (const student of (run?.squad || []).filter(member => !campaignFighterUnavailable(member))) {
     for (const label of student?.visible?.techniques || []) {
       for (const tag of fieldUtilityTagsForTechnique(label)) sources.push({ tag, actorId: student.id, actorName: student.name, source: label, kind: 'technique' });
     }
@@ -196,6 +198,8 @@ export function startMissionField(runInput) {
   const active = runInput?.missions?.activeMission;
   if (!active) return { run: runInput, ok: false, reason: 'No accepted mission.' };
   if (active.fieldState) return { run: runInput, ok: true, mission: active };
+  const readiness = deploymentReadinessReason(runInput);
+  if (readiness) return { run: runInput, ok: false, reason: readiness };
   const mission = {
     ...active,
     status: 'deployed',
@@ -317,3 +321,4 @@ export function resolveFieldChoice(runInput, choiceId) {
     run: { ...runInput, missions: { ...runInput.missions, activeMission: nextMission } }
   };
 }
+

@@ -1,3 +1,13 @@
+# Dawn Village — continue after v179
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.
+
+v179 opens Lantern Road Patrol from the Mission Board, wires five terrain-dependent route techniques, records persistent battle wounds and allied diagnosis findings at mission filing, and opens Shiori’s hospital from the village hub. See docs/campaign-integration-v179.md and the v179 delivery ZIP in the existing Game Planning folder. The previous audit covers all 193 eligible starting-catalogue rows.
+
+Next broaden campaign integration by exposing appropriate reconnaissance and terrain options on Cat and Silverleaf, checking repeat deployment after discharge, and balancing route chances and care terms. Revisit the three tracked combat failures and finish a full-art desktop/mobile browser pass on the deployment. Present visual concepts for approval before redesign.
+
+## Historical v178 handoff
+
 # Dawn Village — continue after v178
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.

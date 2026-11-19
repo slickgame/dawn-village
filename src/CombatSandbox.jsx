@@ -1125,7 +1125,9 @@ export default function CombatSandbox({
           </div>
         </section>}
 
-        {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">Combat Test Complete</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.winner === 'ally' ? 'The roadside group is neutralized. Combat growth is saved; HP, chakra depletion, injuries, and actual supply depletion are still sandbox-only.' : 'The squad is overwhelmed. Combat growth from the completed encounter is still recorded, while injury/death consequences remain disabled.'}</p><CombatGrowthSummary summary={growthSummary}/><div><button className="secondary big" onClick={replay}>Replay Encounter</button><button className="primary big" onClick={onClose}>Return to Game</button></div></section>}
+        {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">{battle.missionEncounter ? 'Mission Combat Complete' : 'Combat Test Complete'}</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.missionEncounter
+          ? 'Ending resources return to the mission. Documented wounds and diagnoses carry into the mission report.'
+          : 'Combat growth from this practice encounter is saved.'}</p><CombatGrowthSummary summary={growthSummary}/><div>{!battle.missionEncounter && <button className="secondary big" onClick={replay}>Replay Encounter</button>}<button className="primary big" onClick={onClose}>{battle.missionEncounter ? 'Return to Mission' : 'Return to Game'}</button></div></section>}
       </main>
 
       <CastWarning

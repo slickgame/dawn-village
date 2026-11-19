@@ -1,0 +1,42 @@
+.dv-hospital {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  overflow: auto;
+  padding: clamp(.75rem, 3vw, 2rem);
+  background: #101827ec;
+  color: #f5ebd9;
+}
+.dv-hospital-panel {
+  width: min(100%, 52rem);
+  padding: clamp(.9rem, 3vw, 1.75rem);
+  border: 1px solid #9c7c4f;
+  border-radius: 1rem;
+  background: #202c40;
+}
+.dv-hospital-header, .dv-hospital-patient header, .dv-hospital-status, .dv-hospital-action, .dv-hospital-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+}
+.dv-hospital h1, .dv-hospital h2, .dv-hospital p { margin: 0; }
+.dv-hospital-header p, .dv-hospital-status { color: #f4ca87; }
+.dv-hospital-status { margin-block: 1rem; padding-block: .65rem; border-block: 1px solid #ffffff24; }
+.dv-hospital-list { display: grid; gap: .75rem; }
+.dv-hospital-patient { display: grid; gap: .75rem; padding: .9rem; border: 1px solid #b9a88e5c; border-radius: .7rem; background: #172233; }
+.dv-hospital-patient h2 { font-size: 1.1rem; }
+.dv-hospital-patient header p, .dv-hospital-patient small, .dv-hospital-footer span { color: #dfd4c2; }
+.dv-hospital-patient ul { display: grid; gap: .35rem; padding-left: 1.1rem; margin: 0; }
+.dv-hospital-patient li span { margin-inline-start: .5rem; }
+.dv-hospital-patient summary { cursor: pointer; }
+.dv-hospital-patient details p { margin-block: .3rem; }
+.dv-hospital-footer { margin-top: 1rem; }
+.dv-hospital button { border: 1px solid #b29362; border-radius: .4rem; padding: .55rem .8rem; background: #314057; color: #fff1d4; }
+.dv-hospital button:focus-visible, .dv-hospital summary:focus-visible { outline: 2px solid #f4ca87; outline-offset: 2px; }
+.dv-hospital button:disabled { opacity: .55; }
+.dv-hospital .dv-hospital-notice { min-height: 1.5rem; margin-top: .65rem; color: #f4ca87; }

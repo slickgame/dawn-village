@@ -37,8 +37,8 @@ function updateMissionCombatChrome(encounter, mission) {
     setText(copy, encounter.kind === 'mutant-cat'
       ? outcome.classList.contains('victory') ? 'The calico is subdued and alive. Return to the mission to help the wildlife handler stabilize her and secure transport. Squad resources retain their ending values.' : 'Containment failed. The wildlife team takes over. Return to file the outcome; spent supplies and squad condition are recorded.'
       : encounter.dangerous
-      ? 'The dangerous mission engagement is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.'
-      : 'The expected mission contact is resolved. HP, Chakra, items, and projectile stock remain at their ending values when the squad returns to the field mission.');
+      ? 'The dangerous engagement is resolved. The squad returns with its ending HP, Chakra and supplies. Documented wounds and diagnoses carry into the mission report.'
+      : 'The contact is resolved. The squad returns with its ending HP, Chakra and supplies. Documented wounds and diagnoses carry into the mission report.');
   }
   if (replay && replay.style.display !== 'none') replay.style.display = 'none';
   setText(returnButton, 'Return to Mission');

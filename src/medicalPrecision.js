@@ -1,5 +1,6 @@
 import {effectiveValue, medicalPotency} from './medicalMath.js';
 import {clinicalBleed} from './medicalSupport.js';
+import {campaignInjuries} from './campaignInjuries.js';
 
 const base = {
   category: 'Medical', type: 'Medical', menu: 'Fight', tab: 'Medical',
@@ -114,6 +115,12 @@ function complexity(state, base) {
 
 function injuryFinding(target) {
   const ratio = target.hp / Math.max(1, target.maxHp);
+  const wounds = campaignInjuries(target.sourceStudent || target.jonin);
+  if (wounds.length) return {
+    detail: wounds.length === 1 ? 'One recorded battle wound needs hospital care.' : `${wounds.length} recorded battle wounds need hospital care.`,
+    partial: 'Possible underlying injury complication.',
+    difficulty: 64,
+  };
   const recorded = target.persistentInjuryState || target.sourceStudent?.development?.injury || target.jonin?.development?.injury;
   if (recorded) return {
     detail: 'A recorded injury requires separate evaluation or treatment.',

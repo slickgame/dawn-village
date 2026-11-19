@@ -12,6 +12,8 @@ import NinjaDevelopment from './NinjaDevelopment.jsx';
 import { applyCatCombatResult } from './catEscalation.js';
 import MissionBoard from './MissionBoard.jsx';
 import SquadBonds from './SquadBonds.jsx';
+import HospitalCare from './HospitalCare.jsx';
+import { ensureHospitalCareState } from './hospitalCare.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
 import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
@@ -74,7 +76,7 @@ function hydrateM3Run(run) {
   if (withRelationships.lastMissionReport?.finalized) {
     withRelationships = applyMissionRelationshipReport(withRelationships, withRelationships.lastMissionReport);
   }
-  return withRelationships;
+  return ensureHospitalCareState(withRelationships);
 }
 
 function loadSavedRun() {
@@ -129,6 +131,7 @@ export default function AppM3() {
   const [missionRun, setMissionRun] = useState(null);
   const [bondsOpen, setBondsOpen] = useState(false);
   const [bondsRun, setBondsRun] = useState(null);
+  const [hospitalRun, setHospitalRun] = useState(null);
   const [devOpen, setDevOpen] = useState(false);
 
   const handleHubScreenChange = useCallback(screen => {
@@ -176,6 +179,7 @@ export default function AppM3() {
     setDevelopmentRun(current => current ? updated : current);
     setMissionRun(current => current ? updated : current);
     setBondsRun(current => current ? updated : current);
+    setHospitalRun(current => current ? updated : current);
   };
 
   const refreshResumeFor = run => setResumeStatus(run ? combatCheckpointStatus(run) : null);
@@ -305,7 +309,7 @@ export default function AppM3() {
       <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
         onTraining={openTraining} onCombat={openCombat} onDevelopment={openDevelopment}
         resumeBattle={resumeStatus ? { round: resumeStatus.round, label: resumeLabel, onResume: resumeBattle } : null}
-        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, travel: () => setTravelRun(loadSavedRun()) }}/>
+        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, travel: () => setTravelRun(loadSavedRun()), hospital: () => setHospitalRun(loadSavedRun()) }}/>
 
 
 
@@ -315,6 +319,7 @@ export default function AppM3() {
       {trainingOpen && trainingRun && <IntegratedTraining run={trainingRun} onChange={updateTraining} onClose={() => setTrainingOpen(false)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} initialStudentId={developmentStudentId} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
+      {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
       {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
       {combatOpen && <CombatSandbox
         run={combatRun}

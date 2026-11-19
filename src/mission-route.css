@@ -12,4 +12,8 @@
 .dv14-content>.dv33>.hand-screen,.dv14-content>.dv33>.dv33-event{flex:1;min-height:0;overflow:auto;width:100%}
 .dv14-content>.dv33>.dv33-map-layout{flex:1;min-height:0}
 .dv33 footer.dv33-squad{margin-top:0}
-@media(max-width:760px){.dv14-content>.dv33>.dv33-map-layout{overflow:auto}.dv14-content>.dv33>.dv33-map-layout .dv33-route-details{flex-shrink:0}}
+@media(max-width:760px){
+  .dv14-content>.dv33>.dv33-map-layout{overflow:auto}
+  .dv14-content>.dv33>.dv33-map-layout .dv33-map-column,
+  .dv14-content>.dv33>.dv33-map-layout .dv33-route-details{flex-shrink:0}
+}

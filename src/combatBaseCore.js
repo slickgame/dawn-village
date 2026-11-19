@@ -86,6 +86,7 @@ import {frontmostBandEligible,isBandAttack,commitBandTargets,remainingBandTarget
 import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summonSupport.js';
 import {medicalExtractionPlan,painSuppressionDamage} from './medicalSupport.js';
 import {clinicalTreatmentPlan} from './canonicalMedicalSupport.js';
+import { campaignFighterUnavailable, campaignStartingHp } from './hospitalCare.js';
 import {startingDisciplines} from './startingDisciplines.js';
 import { routeSummonPacket, absorbSummonBarrier, riposteAction, spendReaction } from './summonGuard.js';
 import {joninAttribute} from './joninAttributes.js';
@@ -182,7 +183,7 @@ function makeAllyFromStudent(student) {
     affinity: student?.hidden?.affinity || null,
     affinityKnown: !!visibleAffinity && visibleAffinity !== 'Untested',
     coreTrait: student.hidden?.coreTrait || 'Unknown',
-    hp: maxHp,
+    hp: campaignStartingHp(student, maxHp),
     maxHp,
     chakra: maxChakra,
     maxChakra,
@@ -207,7 +208,7 @@ function makeJonin(jonin) {
     sensoryProficiency:jonin?.sensoryProficiency||0,jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
     equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
     affinity: jonin?.affinity || null, affinityKnown: true,
-    coreTrait: null, hp: maxHp, maxHp, chakra: maxChakra, maxChakra,
+    coreTrait: null, hp: campaignStartingHp(jonin, maxHp), maxHp, chakra: maxChakra, maxChakra,
     guarding: false, weakened: 0, weakenedLabel: null, pose: 'idle'
   };
 }
@@ -248,7 +249,12 @@ function rebuildOrder(combatants) {
 }
 
 export function createCombat(run) {
-  const combatants = [makeJonin(run.jonin), ...run.squad.map(makeAllyFromStudent), ...ENEMY_TEMPLATES.map(makeEnemy)];
+  const leaderAvailable = !campaignFighterUnavailable(run.jonin);
+  const students = run.squad.filter(member => !campaignFighterUnavailable(member) &&
+    (leaderAvailable || Number(member.age) >= 18));
+  const combatants = [
+    ...(leaderAvailable ? [makeJonin(run.jonin)] : []), ...students.map(makeAllyFromStudent), ...ENEMY_TEMPLATES.map(makeEnemy)
+  ];
   const order = rebuildOrder(combatants);
   const authoredEnvironment=run?.missions?.activeMission?.environment;
   return normalizeTurn({

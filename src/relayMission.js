@@ -1,6 +1,7 @@
 import {repeatContractId,grantFieldDrop,settleMissionRewards} from './missionRewards.js';
 import {createCombat} from './combatTimeline.js';
 import {skillProfile,resolveCheck,checkPreview,addPractice} from './fieldChecks.js';
+import { deploymentReadinessReason } from './hospitalCare.js';
 
 export const RELAY_TYPE='relay-v15';
 export const CAMP_FOCUSES=[
@@ -33,6 +34,8 @@ export function deployRelay(run) {
   const mission=run.missions?.activeMission;
   if(mission?.engine!==RELAY_TYPE)return {ok:false,run,reason:'No relay contract accepted.'};
   if(mission.relay)return {ok:true,run};
+  const readiness = deploymentReadinessReason(run);
+  if (readiness) return { ok: false, run, reason: readiness };
   const battle=createCombat(run),actors=battle.combatants.filter(a=>a.side==='ally').map(a=>{
     const student=run.squad?.find(s=>s.id===a.id);
     return {id:a.id,name:a.name,stats:a.stats,hp:a.hp,maxHp:a.maxHp,chakra:a.chakra,maxChakra:a.maxChakra,fieldSkills:student?skillProfile(student,run.seed):run.jonin?.fieldSkills||{},isJonin:a.id==='player-jonin'};
@@ -114,3 +117,4 @@ function fileRelayBase(run) {
 }
 
 export function fileRelay(...args){const result=fileRelayBase(...args);if(!result.ok)return result;const run=settleMissionRewards(result.run);return {...result,run,...(result.report?{report:run.lastMissionReport}:{})};}
+

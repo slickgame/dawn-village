@@ -3,6 +3,7 @@ import { QUEUED_FUSION_DRILLS, queuedFusionDrillReason, trainQueuedFusionDay } f
 import {attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
 import { ATTRIBUTES } from './gameData.js';
 import { rngFromSeed } from './generator.js';
+import { campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
 
 export const CORE_PROFICIENCIES = ['Ninjutsu', 'Taijutsu', 'Genjutsu', 'Hand Signs', 'Guard', 'Evasion'];
 
@@ -508,7 +509,7 @@ function updatedUnlocks(teamwork, existing = []) {
 
 function applyPairSynergy(run, amount) {
   const pairs = { ...(run.teamSynergy?.pairs || {}) };
-  const ids = run.squad.map(student => student.id);
+  const ids = run.squad.filter(student => !campaignFighterUnavailable(student)).map(student => student.id);
   for (let a = 0; a < ids.length; a += 1) {
     for (let b = a + 1; b < ids.length; b += 1) {
       const key = pairKey(ids[a], ids[b]);
@@ -528,7 +529,8 @@ function resolveSquadDrill(run, squadActivity) {
     };
   }
 
-  const mentor = run.jonin.mentorStyle === 'Adaptive' || run.jonin.mentorStyle === 'Patient' ? 1 : 0;
+  const mentor = !campaignFighterUnavailable(run.jonin) &&
+    (run.jonin.mentorStyle === 'Adaptive' || run.jonin.mentorStyle === 'Patient') ? 1 : 0;
   return {
     teamworkGain: squadActivity.teamwork + mentor,
     pairGain: Math.max(1, Math.round(squadActivity.teamwork / 2)),
@@ -673,6 +675,7 @@ export function validateTrainingDay(runInput, assignments = {}, squadActivityId 
 
   let joninSupervisionCount = 0;
   for (const student of run.squad) {
+    if (campaignFighterUnavailable(student)) continue;
     const assignment = assignments[student.id];
     if (!assignment) {
       errors.push(`${student.name} has no assignment.`);
@@ -682,7 +685,10 @@ export function validateTrainingDay(runInput, assignments = {}, squadActivityId 
     const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment.activityId);
     if (!activity) errors.push(`${student.name} has an invalid training activity.`);
     if (activity?.requiresTarget && !assignment.target) errors.push(`${student.name}'s technique mastery session needs a target technique.`);
-    if (assignment.method === 'jonin') joninSupervisionCount += 1;
+    if (assignment.method === 'jonin') {
+      if (campaignFighterUnavailable(run.jonin)) errors.push('The Jōnin is unavailable to supervise training.');
+      joninSupervisionCount += 1;
+    }
     if (assignment.method === 'trainer' && !(run.trainers || []).length) errors.push(`${student.name} cannot use an external trainer because none are available.`);
   }
 
@@ -691,7 +697,7 @@ export function validateTrainingDay(runInput, assignments = {}, squadActivityId 
 }
 
 export function resolveTrainingDay(runInput, assignments = {}, squadActivityId = 'none', dayIndex = 0) {
-  let run = ensureRunDevelopment(runInput);
+  let run = ensureRunDevelopment(ensureHospitalCareState(runInput));
   const validation = validateTrainingDay(run, assignments, squadActivityId);
   if (!validation.valid) throw new Error(validation.errors.join(' '));
 
@@ -704,6 +710,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
     const squadResult = resolveSquadDrill(run, squadActivity);
     const teamwork = run.teamwork + squadResult.teamworkGain;
     const squad = run.squad.map(student => {
+      if (campaignFighterUnavailable(student)) return student;
       let trained = student;
       const key = squadActivity.drillFocus;
       const focusGains = [];
@@ -737,6 +744,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
 
     if(squadActivity.id==='firestorm')run=trainFirestormDay(run,run.day-1);
     if(squadActivity.id==='firestorm-mentor')run=trainFirestormMentorDay(run,run.day-1);
+    run = ensureHospitalCareState(run);
     return {
       run,
       report: {
@@ -752,6 +760,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
   }
 
   const squad = run.squad.map((student, index) => {
+    if (campaignFighterUnavailable(student)) return student;
     const assignment = assignments[student.id];
     const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment.activityId) || TRAINING_ACTIVITIES[0];
     const resolved = resolveStudent(student, activity, run, index, assignment);
@@ -759,7 +768,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
     return resolved.student;
   });
 
-  run = { ...run, day: run.day + 1, squad };
+  run = ensureHospitalCareState({ ...run, day: run.day + 1, squad });
   return {
     run,
     report: {

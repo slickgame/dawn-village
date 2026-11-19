@@ -1,4 +1,5 @@
-import {initializeGauge} from './combatConditions.js';
+import {initializeGauge,meterSpeed,orderGauge} from './combatConditions.js';
+import {applyInstantDelay} from './instantDelay.js';
 import {herbMoves} from './herbThreat.js';
 import { applyCatPreparation } from './catFieldChoices.js';
 import { MUTANT_CAT_ID, CAT_MOVES } from './mutantCat.js';
@@ -6,6 +7,7 @@ import { advanceEnemies, applyPlaytestCombatFixes, createCombat } from './combat
 import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
 import { applyMissionResourcesToBattle } from './missionPersistence.js';
+import { medicalStartByActor } from './campaignInjuries.js';
 
 function initiative(actor) {
   return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
@@ -29,7 +31,7 @@ function scaleJonin(actor) {
     disciplines,
     tool: Math.min(105, Math.round(Number(actor.tool || 70) * 1.08)),
     maxHp,
-    hp: maxHp,
+    hp: Math.round(maxHp * (actor.hp / actor.maxHp)),
     maxChakra,
     chakra: maxChakra,
     missionLead: true
@@ -115,13 +117,21 @@ export function createMissionCombat(run, encounterSpec) {
     },
     log: [...(encounterSpec.initialLog || ['A mission encounter begins.'])]
   });
-  return initializeGauge({...applyCatPreparation(run, applyPlaytestCombatFixes({
+  const ready = applyCatPreparation(run, applyPlaytestCombatFixes({
     ...prepared,
     order: rebuildOrder(prepared.combatants),
     turnIndex: 0,
     round: 1,
     winner: null
-  })),gauge:null});
+  }));
+  const initialized = initializeGauge({...ready,medicalStartByActor:medicalStartByActor(ready.combatants),gauge:null});
+  if (!encounterSpec.openingDelays?.length) return initialized;
+  const log = [...initialized.log];
+  for (const opening of encounterSpec.openingDelays) {
+    const recipient = initialized.combatants.find(actor=>actor.id===opening.actorId && actor.hp>0);
+    if (recipient && applyInstantDelay(initialized.gauge,recipient,opening.points,meterSpeed(recipient))) log.push(opening.text);
+  }
+  return orderGauge({...initialized,log});
 }
 
 export function restartMissionCombat(run, encounterSpec) {

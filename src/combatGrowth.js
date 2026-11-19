@@ -3,10 +3,15 @@ import { applyQueuedFusionBattleLearning, queuedFusionLearningEvidence } from '.
 import {settleSealedInventory} from './sealedInventory.js';
 import {persistentPuppet,normalizePuppets} from './puppetry.js';
 import { serializeSummonState, syncSummonStateFromBattle } from './summoning.js';
+import { endingMedicalEvidence, medicalStartByActor, observeCombatInjuries } from './campaignInjuries.js';
+import { clinicalBleed } from './medicalSupport.js';
 import * as base from './combatGrowthBase.js';
 
 export const appendedCombatLogs = base.appendedCombatLogs;
-export const recordCombatResolution = base.recordCombatResolution;
+export function recordCombatResolution(telemetry, details) {
+  const result = base.recordCombatResolution(telemetry, details);
+  return observeCombatInjuries(result, details?.afterState, clinicalBleed);
+}
 export const ensureCombatGrowthState = base.ensureCombatGrowthState;
 export function applyCombatGrowth(run, report, context = {}) {
   const result = base.applyCombatGrowth(run, report, context);
@@ -27,15 +32,18 @@ export function applyCombatGrowth(run, report, context = {}) {
 }
 
 export function createCombatTelemetry(run, battle) {
+  const missionId = battle?.missionEncounter?.missionId || null;
   return {
     ...base.createCombatTelemetry(run, battle?.storageAccess?{...battle,inventory:settleSealedInventory(battle).inventory}:battle),
     missionEncounterId: battle?.missionEncounter?.id || null,
     missionEncounterKind: battle?.missionEncounter?.kind || null,
-    missionId: battle?.missionEncounter?.missionId || null
+    missionId,
+    ...(missionId ? { medicalStartByActor: battle.medicalStartByActor || medicalStartByActor(battle.combatants) } : {})
   };
 }
 
-function endingActorSnapshot(actor) {
+function endingActorSnapshot(actor, telemetry) {
+  const medicalEvidence = endingMedicalEvidence(actor, telemetry);
   return {
     id: actor.id,
     name: actor.name,
@@ -48,12 +56,14 @@ function endingActorSnapshot(actor) {
     ...(actor.weaponState?{weaponState:structuredClone(actor.weaponState)}:{}),
     ...(actor.chakraReserve?{chakraReserve:{...actor.chakraReserve}}:{}),
     ...(actor.puppetState?{puppetState:persistentPuppet(actor)}:{}),
+    ...(medicalEvidence ? { medicalEvidence } : {}),
     supplies: { ...(actor.supplies || {}) }
   };
 }
 
 export function finalizeCombatTelemetry(telemetry, battle) {
   battle=normalizePuppets(battle);
+  telemetry=observeCombatInjuries(telemetry,battle,clinicalBleed);
   const report = base.finalizeCombatTelemetry(telemetry, battle?.storageAccess?{...battle,inventory:settleSealedInventory(battle).inventory}:battle);
   if (!report || !battle) return report;
   return {
@@ -64,7 +74,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
     herbalIrritantObserved: (battle.combatants||[]).some(a=>a.aiType==='herb-claimant'&&a.herbIrritantUsed===true),
     relationshipEvents: [...(battle.relationshipEvents || [])],
     endingState: {
-      allies: (battle.combatants || []).filter(actor => actor.side === 'ally').map(endingActorSnapshot),
+      allies: (battle.combatants || []).filter(actor => actor.side === 'ally').map(actor => endingActorSnapshot(actor, telemetry)),
       ...settleSealedInventory(battle),
       ...(battle.summonState ? { summons: serializeSummonState(syncSummonStateFromBattle(battle)) } : {})
     }

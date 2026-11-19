@@ -1,4 +1,5 @@
 import { rngFromSeed } from './generator.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
 
 export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
 
@@ -128,7 +129,12 @@ const FIELD_UTILITY_BY_TECHNIQUE = {
   'Flash Step': ['traversal', 'mobility'],
   'False Sound': ['deception', 'distraction'],
   'Distracting Image': ['deception', 'infiltration'],
-  'Minor Veil': ['concealment', 'infiltration']
+  'Minor Veil': ['concealment', 'infiltration'],
+  'Distant Voice': ['deception', 'scouting'],
+  'Looping Corridor': ['control', 'infiltration'],
+  'Chakra Pulse: Scan': ['sensing', 'ambush-warning'],
+  'Chakra Suppression: Signature Control': ['concealment', 'scouting'],
+  'Concealment Veil: Squad': ['concealment', 'infiltration']
 };
 
 const SPECIALTY_UTILITY = {
@@ -221,16 +227,18 @@ export function fieldUtilityTagsForTechnique(label) {
 }
 
 export function fieldUtilityProfileForRun(run) {
-  const joninKnown = run?.jonin?.knownTechniques || [];
-  const squadKnown = (run?.squad || []).flatMap(student => student?.visible?.techniques || []);
+  const jonin = campaignFighterUnavailable(run?.jonin) ? null : run?.jonin;
+  const joninKnown = jonin?.knownTechniques || [];
+  const squadKnown = (run?.squad || []).filter(student => !campaignFighterUnavailable(student))
+    .flatMap(student => student?.visible?.techniques || []);
   const techniqueTags = unique([...joninKnown, ...squadKnown].flatMap(fieldUtilityTagsForTechnique));
-  const specialtyTags = SPECIALTY_UTILITY[run?.jonin?.specialty] || [];
+  const specialtyTags = SPECIALTY_UTILITY[jonin?.specialty] || [];
   const tags = unique([...techniqueTags, ...specialtyTags]);
   return {
     tags,
     sensory: tags.includes('sensing') || tags.includes('ambush-warning'),
     sources: {
-      joninSpecialty: run?.jonin?.specialty || null,
+      joninSpecialty: jonin?.specialty || null,
       taggedTechniques: unique([...joninKnown, ...squadKnown].filter(label => fieldUtilityTagsForTechnique(label).length))
     }
   };
@@ -284,6 +292,31 @@ export function generateMission(run, slot = 0, boardCycle = 0) {
   };
 }
 
+export function lanternRoadPatrol(run) {
+  const day = run?.day || 1;
+  const id = `lantern-road-patrol-${run?.seed || 'dawn'}-${day}`;
+  const route = ROUTES.find(candidate => candidate.id === 'east-forest');
+  return {
+    id, generatedDay:day, rank:'D', archetype:'patrol', archetypeLabel:'Patrol',
+    title:'Lantern Road Patrol', client:'Dawn road wardens', destination:route.destination,
+    objective:'Check the lookout near Pine Marker and clear the roadblock before filing the route report.',
+    terrain:route.terrain, distanceDays:1, reward:RISK_BY_RANK.D.baseReward,
+    civilianRisk:'Low', expectedOpposition:'Roadside lookout and a bandit roadblock', publicRisk:'Low',
+    briefingConfidence:'Confirmed',
+    briefingNotes:['A side trail off Pine Marker could let the squad pass the lookout.', 'The roadblock at the crossing must be secured.'],
+    requestedUtility:['sensing','scouting','deception','control'],
+    route:makeRouteShell(route,rngFromSeed(id),'patrol'),
+    status:'available', hidden:{generationSeed:id,escalation:{active:false}},
+    routineEncounters:{
+      plan:[
+        {id:`${id}:lookout`,nodeIndex:2,mandatory:false,reason:'route-contact',seed:17901},
+        {id:`${id}:roadblock`,nodeIndex:4,mandatory:true,reason:'mission-objective',seed:17902}
+      ],
+      history:[], resolvedIds:[], active:null
+    }
+  };
+}
+
 export function ensureMissionState(runInput) {
   if (!runInput) return runInput;
   const existing = runInput.missions || {};
@@ -321,7 +354,8 @@ export function refreshMissionBoard(runInput) {
 
 export function acceptMission(runInput, missionId) {
   const run = ensureMissionState(runInput);
-  const mission = run.missions.board.find(item => item.id === missionId);
+  const patrol = lanternRoadPatrol(run);
+  const mission = run.missions.board.find(item => item.id === missionId) || (missionId===patrol.id ? patrol : null);
   if (!mission) return { run, ok: false, reason: 'Mission is no longer available.' };
   if (run.missions.activeMission) return { run, ok: false, reason: 'A mission is already active.' };
   const accepted = {
@@ -357,3 +391,4 @@ export function releaseAcceptedMission(runInput) {
     }
   };
 }
+
