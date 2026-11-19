@@ -1407,7 +1407,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         action.id==='false-footing'&&(recipient.airborne||recipient.grounded===false)?0:debuffChance(nextActor,recipient,action);
       const roll=Math.random()*100;
       Object.assign(recipient,recordIllusionExposure(recipient,action));
-      if(roll>=chance){logs.push(`${recipient.name} resists ${action.label}${preparation?' and holds their preparation':''}.`);continue;}
+      if(roll>=chance){
+        if(chance>0&&nextActor.side==='enemy')recordCombatAttribute(state,recipient,'Resolve');
+        logs.push(`${recipient.name} resists ${action.label}${preparation?' and holds their preparation':''}.`);
+        continue;
+      }
       Object.assign(recipient,applyIllusionPackage(recipient,nextActor,action,chance-roll));
       if(preparation)focusInterrupt={id:recipient.id,preparation};
       const delayPoints=action.id==='looping-corridor'||action.id==='fear-echo'&&chance-roll>=25?10:
@@ -1828,7 +1832,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         } else logs.push(`${nextTarget.name} resists Anatomical Disruption.`);
       }
       const statusChance = sparkNumb??(action.debuff?.label==='Bleed'&&critical>1&&precriticalDamage<=0?null:hitCount(action)>1||action.positiveDamageRider&&damage<=0?null:powderBlocked?null:action.element==='Fire'&&wasWet?null:debuffChance(attackActor, nextTarget, action));
-      if (statusChance != null && nextTarget.hp > 0 && Math.random() * 100 < statusChance) {
+      const rolledStatus = statusChance != null && nextTarget.hp > 0;
+      if (rolledStatus && Math.random() * 100 < statusChance) {
         const debuffId=statusId(action.debuff.label);
         const applied=applyCondition(nextTarget,debuffId,action.debuffSource||(action.category==='Genjutsu'?'illusion':action.element?'chakra':'physical'),action.category==='Genjutsu'?illusionOptions(nextActor,action):{...(action.id==='dust-marker'?{callerSide:nextActor.side,sourceTag:'dust'}:{}),...(action.id==='soot-wisp'?{sourceTag:'smoke'}:{}),...(debuffId==='coordination-opening'?{callerId:nextActor.id,callerSide:nextActor.side}:{}),...(action.debuff.options||{}),...(debuffId==='bleed'?{tickDamage:Math.max(1,Math.floor((critical>1?precriticalDamage:damage)*.2))}:{}),...(action.positiveDamageRider&&debuffId==='slow'?{turns:Math.max(action.debuff.options?.turns||2,nextTarget.conditions?.slow?.remaining||0)}:{})});
         if(applied!==nextTarget){
@@ -1840,6 +1845,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
           logs.push(slowBlocked?`${nextTarget.name}'s physical Slow ward is spent; Slow is blocked.`:footingBlocked?`${nextTarget.name}'s Footing blocks Off-Balance and is spent.`:
             action.sparkPrecision?`${nextTarget.name} is numbed by ${action.label}${sparkDelay?` and receives Delay ${sparkDelay}`:''}.`:`${nextActor.name}'s ${action.label} leaves ${nextTarget.name} ${action.debuff.label}.`);
         }
+      } else if (rolledStatus && statusChance > 0 && action.category === 'Genjutsu' && nextActor.side === 'enemy') {
+        recordCombatAttribute(state,nextTarget,'Resolve');
       }
 
       Object.assign(nextTarget,recordIllusionExposure(nextTarget,action));

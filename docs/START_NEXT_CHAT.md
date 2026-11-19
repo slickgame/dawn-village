@@ -1,3 +1,13 @@
+# Dawn Village — continue after v186
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
+
+Read docs/mission-resolve-growth-v186.md and the v186 delivery in Game Planning. A deployed squad member who resists a hostile roll for a Genjutsu effect can gain up to 0.5 Resolve at eligible mission filing. The existing evidence receipts, D-rank scaling and rank ceilings apply. Lantern Road Patrol Tricksters provide a normal campaign opportunity.
+
+Next, add a combat evidence path for Control when a squad member completes a paid, multi-sign jutsu after holding the cast through a real interruption attempt. Use one mission credit and the existing filing caps. Then audit Chakra and Vitality progression, complete a mobile-device playthrough, and present visual concepts for approval before redesign.
+
+## Historical v185 handoff
+
 # Dawn Village — continue after v185
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the artwork and Git LFS tree intact. Leave PR #38 in draft.

@@ -1,4 +1,4 @@
-export const MISSION_ATTRIBUTES = ['Strength', 'Agility', 'Perception'];
+export const MISSION_ATTRIBUTES = ['Strength', 'Agility', 'Perception', 'Resolve'];
 
 export function recordMissionAttributeEvidence(ledger, actorId, attribute) {
   if (typeof actorId !== 'string' || !actorId || !MISSION_ATTRIBUTES.includes(attribute)) return ledger;

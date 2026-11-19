@@ -106,7 +106,7 @@ test('Patrol files capped gains once across encounter receipts and refreshes onl
   const start = missionFixture();
   const [lead, absent] = start.squad;
   const claims = {
-    [lead.id]: { Strength: true, Agility: true, Perception: true, Resolve: true },
+    [lead.id]: { Strength: true, Agility: true, Perception: true, Vitality: true },
     [absent.id]: { Strength: true }
   };
   const before = combatReceipt(start, 'contact-receipt', 'first-contact', claims);
@@ -126,7 +126,7 @@ test('Patrol files capped gains once across encounter receipts and refreshes onl
   assert.equal(trained.hidden.attributes.Strength, 55);
   assert.equal(trained.hidden.attributes.Agility, 58);
   assert.equal(trained.hidden.attributes.Perception, 56);
-  assert.equal(trained.hidden.attributes.Resolve, lead.hidden.attributes.Resolve);
+  assert.equal(trained.hidden.attributes.Vitality, lead.hidden.attributes.Vitality);
   assert.equal(trained.visible.attributes.Agility, 'Good');
   assert.deepEqual(excluded, absent);
   assert.deepEqual(filed.lastMissionReport.attributeGains.map(({ attribute, gain }) => [attribute, gain]),
