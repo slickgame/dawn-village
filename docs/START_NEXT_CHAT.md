@@ -1,3 +1,13 @@
+# Dawn Village — continue after v191
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
+
+Read docs/mobile-patrol-review-v191.md and the v191 review package in Game Planning. The hosted v190 gameplay completed a 390 × 844 touch-emulated playthrough from a fresh squad through Lantern Road Patrol and a roadblock combat reload. Lena Mizori earned 0.5 Vitality at filing. The archived report reopened with one reward receipt. The replay and its assertions are in scripts/visual-review/mobile-patrol.mjs.
+
+Next, present the mobile combat concept for approval. Put the selected enemy and an explicit Confirm Action control on the same screen, with a readable Now and Next display and access to full turn order. Follow with a debrief concept that puts earned attribute gains near the mission outcome. Include a physical-phone check when one is available.
+
+## Historical v190 handoff
+
 # Dawn Village — continue after v190
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
