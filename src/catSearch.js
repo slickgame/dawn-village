@@ -1,6 +1,7 @@
 import {grantFieldDrop} from './missionRewards.js';
 import {rngFromSeed} from './generator.js';
 import {resolveCheck} from './fieldChecks.js';
+import {recordMissionAttributeEvidence} from './missionAttributeEvidence.js';
 export const CAT_LOCATIONS=[{id:'roof',title:'Sunlit awning roof',art:'rooftop',facts:['high above the street','dry and warm']},{id:'drain',title:'Shaded irrigation drain',art:'tracks',facts:['at ground level','damp and shaded']},{id:'store',title:'Shuttered fish storeroom',art:'shopkeeper',facts:['at ground level','dry and dark']}];
 export function newCatSearch(id){return {location:CAT_LOCATIONS[Math.floor(rngFromSeed(id+':location23')()*3)].id,visited:[],clues:[],events:[],found:false};}
 export const SEARCH_APPROACHES=[{id:'witness',title:'Question the shopkeeper',skill:'Negotiation',art:'shopkeeper'},{id:'prints',title:'Examine the tracks',skill:'Tracking',art:'tracks'},{id:'survey',title:'Investigate the service lanes',skill:'Investigation',art:'market'}];
@@ -24,7 +25,9 @@ export function actCatSearch(run,id,leadId,key){
   const check=resolveCheck(m.id,'search23:'+id,actor,a.skill,{difficulty:m.rank==='C'?32:24,partial:false});
   const loc=CAT_LOCATIONS.find(l=>l.id===q.location);s.minutes+=20;q.visited.push(id);
   let text;
-  if(check.progress>=2){const fact=id==='witness'?loc.facts[0]:id==='prints'?loc.facts[1]:`${loc.facts[0]}, ${loc.facts[1]}`;text=`${actor.name} finds a reliable clue: the cat sought somewhere ${fact}.`;const narrative=id==='witness'?({roof:'“I saw her on the roof across from my shop. She climbed up beside the awning.”',drain:'“She ran under the footbridge, right beside the irrigation channel.”',store:'“She slipped behind the fish shop and disappeared through a shutter.”'})[loc.id]:id==='prints'?({roof:'The prints cross dusty tiles warmed by the sun.',drain:'Small pawprints press into the wet soil beneath the bridge.',store:'Dry fish scales cling to the pawprints near a dark doorway.'})[loc.id]:`The signs point somewhere ${fact}.`; q.clues.push({source:a.title,text:fact,narrative}); text=`${actor.name} records a reliable clue. ${narrative}`;s.gains[actor.id]||={};s.gains[actor.id][a.skill]=(s.gains[actor.id][a.skill]||0)+10;}
+  if(check.progress>=2){
+   if(id==='prints'||id==='survey') s.attributeEvidence=recordMissionAttributeEvidence(s.attributeEvidence,actor.id,'Perception');
+   const fact=id==='witness'?loc.facts[0]:id==='prints'?loc.facts[1]:`${loc.facts[0]}, ${loc.facts[1]}`;text=`${actor.name} finds a reliable clue: the cat sought somewhere ${fact}.`;const narrative=id==='witness'?({roof:'“I saw her on the roof across from my shop. She climbed up beside the awning.”',drain:'“She ran under the footbridge, right beside the irrigation channel.”',store:'“She slipped behind the fish shop and disappeared through a shutter.”'})[loc.id]:id==='prints'?({roof:'The prints cross dusty tiles warmed by the sun.',drain:'Small pawprints press into the wet soil beneath the bridge.',store:'Dry fish scales cling to the pawprints near a dark doorway.'})[loc.id]:`The signs point somewhere ${fact}.`; q.clues.push({source:a.title,text:fact,narrative}); text=`${actor.name} records a reliable clue. ${narrative}`;s.gains[actor.id]||={};s.gains[actor.id][a.skill]=(s.gains[actor.id][a.skill]||0)+10;}
   else text=`${actor.name} cannot establish a reliable clue here. ${id==='witness'?'The witness confuses today’s sighting with yesterday’s.':id==='prints'?'Foot traffic has smeared the prints.':'The lanes show too many unrelated disturbances.'}`;
   s.log.push({action:id,text,check});
   const roll=rngFromSeed(m.id+':event23:'+id)();
@@ -39,3 +42,4 @@ export function actCatSearch(run,id,leadId,key){
  s.step++;
  return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,cat:s}}}};
 }
+

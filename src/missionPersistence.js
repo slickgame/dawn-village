@@ -7,6 +7,7 @@ import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatTimeline.js';
 import { combineMedicalEvidence } from './campaignInjuries.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
+import { mergeMissionAttributeEvidence } from './missionAttributeEvidence.js';
 import {
   ensureMissionObjectiveState,
   objectiveSummary,
@@ -115,11 +116,23 @@ export function updateMissionResourcesFromCombatReport(runInput, report) {
     const evidence = combineMedicalEvidence(allies[actor.id]?.medicalEvidence, actor.medicalEvidence);
     allies[actor.id] = { ...resourceFromActor(actor), ...(evidence ? { medicalEvidence: evidence } : {}) };
   }
+  let attributeEvidence = mission.resources.attributeEvidence;
+  const matchesEncounter = [mission.encounterState, mission.routineEncounters?.active].some(encounter =>
+    encounter?.status === 'combat' && encounter.spec?.id === report.missionEncounterId
+  );
+  if (report.completed && report.id && report.missionId === mission.id && report.missionEncounterId && matchesEncounter) {
+    for (const actor of ending.allies || []) {
+      if (actor.kind !== 'genin' || !Object.hasOwn(mission.resources.allies || {}, actor.id) ||
+          !Object.hasOwn(report.attributeEvidence || {}, actor.id)) continue;
+      attributeEvidence = mergeMissionAttributeEvidence(attributeEvidence, { [actor.id]: report.attributeEvidence[actor.id] });
+    }
+  }
   const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
   const resources = {
     ...mission.resources, allies,...(ending.carriedPacks?{carriedPacks:structuredClone(ending.carriedPacks)}:{}), inventory: { ...(ending.inventory || mission.resources.inventory || {}) },...(ending.sealedPacks?{sealedPacks:structuredClone(ending.sealedPacks)}:{}),
     encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id,
     combatReportIds: [...reportIds],
+    ...(attributeEvidence ? { attributeEvidence } : {}),
     ...(summons ? { summons } : {})
   };
   return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, resources } } };
@@ -243,6 +256,7 @@ export function buildMissionReport(run) {
     warnings: [...(mission?.fieldState?.warnings || [])], contributions, resources: conditions,
     injuryNotes: injuryNotes(conditions), encountersCompleted: Number(mission?.resources?.encountersCompleted || 0),
     recoveredItems: recoveredSupplies(mission), discoveries: {...mission.fieldState?.discoveries},
+    ...(mission.resources?.attributeEvidence ? { attributeEvidence: mission.resources.attributeEvidence } : {}),
     finalized: false, acknowledged: false
   };
 }

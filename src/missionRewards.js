@@ -2,6 +2,7 @@ import {offerFieldFind} from './carriedSupplies.js';
 import {rngFromSeed} from './generator.js';
 import {FIELD_ITEM_LIBRARY,createCombatItemInventory} from './fieldInventory.js';
 import {settleCampaignMedicalReport} from './campaignInjuries.js';
+import {applyMissionAttributeGrowth} from './missionAttributeGrowth.js';
 export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
 // Basis points. Every row totals 10,000. Versioned seeds keep reloads stable.
 export const DROP_RATES={field:{None:6500,Common:3000,Rare:450,Epic:45,Legendary:5},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
@@ -50,7 +51,9 @@ export const QUESTS=[
 ];
 export function settleMissionRewards(run){
  const finalized=run.lastMissionReport;if(!finalized?.finalized||run.rewardJournal?.settled?.[finalized.missionId])return run;
- const medical=settleCampaignMedicalReport(run,finalized);run=medical.run;const report=medical.report;
+ const medical=settleCampaignMedicalReport(run,finalized);
+ const growth=applyMissionAttributeGrowth(medical.run,medical.report);
+ run=growth.run;const report=growth.report;
  const journal=structuredClone(run.rewardJournal||{settled:{},stats:{},claimed:[],pending:[],recent:[]});
  const success=report.outcome==='Success',partial=report.outcome==='Partial success';
  const drops=structuredClone(report.loot||[]);const inventory=createCombatItemInventory(run);

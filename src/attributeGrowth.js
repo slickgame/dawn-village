@@ -2,6 +2,14 @@
 export const ATTRIBUTE_RANK_BASE={Genin:58,Chunin:75,Jonin:90};
 export const ATTRIBUTE_KEYS=['Vitality','Strength','Agility','Chakra','Control','Perception','Resolve'];
 const rankKey=rank=>String(rank||'Genin').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+export function attributeAssessment(value) {
+  if (value >= 68) return 'Excellent';
+  if (value >= 58) return 'Good';
+  if (value >= 48) return 'Average';
+  if (value >= 38) return 'Below Average';
+  return 'Poor';
+}
+
 export function ensureAttributeGrowth(student){
  if(!student?.hidden)return student;
  const saved=student.hidden.attributePotential||{};
@@ -24,3 +32,4 @@ export function grantAttributeMilestone(student,key,eventId,amount=2){
  const d=student.development||{};
  return {...student,development:{...d,attributeMilestones:[...(d.attributeMilestones||[]),eventId],attributeCapBonuses:{...d.attributeCapBonuses,[key]:Math.min(6,Number(d.attributeCapBonuses?.[key]||0)+Math.max(0,amount))}}};
 }
+

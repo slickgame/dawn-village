@@ -1,6 +1,6 @@
 import { TERRAIN_FOLLOWUP_DRILLS, terrainFollowupDrillReason, trainTerrainFollowupDay } from './terrainFollowupLearning.js';
 import { QUEUED_FUSION_DRILLS, queuedFusionDrillReason, trainQueuedFusionDay } from './queuedFusionLearning.js';
-import {attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
+import {attributeAssessment,attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
 import { ATTRIBUTES } from './gameData.js';
 import { rngFromSeed } from './generator.js';
 import { campaignDowntimeReason, campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
@@ -72,14 +72,6 @@ function qualityLabel(v) {
   if (v >= 68) return 'High';
   if (v >= 50) return 'Moderate';
   return 'Limited';
-}
-
-function currentAssessment(value) {
-  if (value >= 68) return 'Excellent';
-  if (value >= 58) return 'Good';
-  if (value >= 48) return 'Average';
-  if (value >= 38) return 'Below Average';
-  return 'Poor';
 }
 
 export function getFatigueState(value) {
@@ -303,7 +295,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier, target = null) 
       const current = hidden.attributes[key] ?? 50;
       const gain = (rawGain / activity.focus.length) * developmentRoomMultiplier(current, 68);
       hidden.attributes[key] = attributeGain(student,key,gain).after;
-      if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = currentAssessment(hidden.attributes[key]);
+      if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = attributeAssessment(hidden.attributes[key]);
       focusGains.push({ key, gain: activity.aptitude === 'growth' ? hidden.attributes[key]-current : Math.max(0,Math.min(gain,100-current)) });
     }
 
@@ -729,7 +721,7 @@ export function resolveTrainingDay(runInput, assignments = {}, squadActivityId =
         const value = attribute ? attributeGain(student,key,squadActivity.drillGain).after : Math.min(100,current+squadActivity.drillGain);
         focusGains.push({key, gain: value - current});
         trained = attribute
-          ? {...student, hidden: {...student.hidden, attributes: {...student.hidden.attributes, [key]:value}}, visible: {...student.visible, attributes: {...student.visible.attributes, [key]:student.visible.attributes[key] === 'Unknown' ? 'Unknown' : currentAssessment(value)}}}
+          ? {...student, hidden: {...student.hidden, attributes: {...student.hidden.attributes, [key]:value}}, visible: {...student.visible, attributes: {...student.visible.attributes, [key]:student.visible.attributes[key] === 'Unknown' ? 'Unknown' : attributeAssessment(value)}}}
           : {...student, development: {...student.development, proficiencies: {...student.development.proficiencies, [key]:value}}};
       }
       trained = {...trained, development: {...trained.development,

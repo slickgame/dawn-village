@@ -5,6 +5,7 @@ import {persistentPuppet,normalizePuppets} from './puppetry.js';
 import { serializeSummonState, syncSummonStateFromBattle } from './summoning.js';
 import { endingMedicalEvidence, medicalStartByActor, observeCombatInjuries } from './campaignInjuries.js';
 import { clinicalBleed } from './medicalSupport.js';
+import { recordMissionAttributeEvidence } from './missionAttributeEvidence.js';
 import * as base from './combatGrowthBase.js';
 
 export const appendedCombatLogs = base.appendedCombatLogs;
@@ -61,13 +62,34 @@ function endingActorSnapshot(actor, telemetry) {
   };
 }
 
+function missionCombatAttributeEvidence(report, battle) {
+  const encounter = battle.missionEncounter;
+  if (!report.missionId || report.missionId !== encounter?.missionId ||
+      !report.missionEncounterId || report.missionEncounterId !== encounter.id) return {};
+
+  let evidence = {};
+  for (const actor of battle.combatants || []) {
+    if (actor.side !== 'ally' || !['genin', 'jonin'].includes(actor.kind) ||
+        !Object.hasOwn(report.startingAllies || {}, actor.id)) continue;
+
+    for (const attribute of ['Strength', 'Agility']) {
+      if (actor.missionAttributeEvidence?.[attribute] === true) {
+        evidence = recordMissionAttributeEvidence(evidence, actor.id, attribute);
+      }
+    }
+  }
+  return evidence;
+}
+
 export function finalizeCombatTelemetry(telemetry, battle) {
   battle=normalizePuppets(battle);
   telemetry=observeCombatInjuries(telemetry,battle,clinicalBleed);
   const report = base.finalizeCombatTelemetry(telemetry, battle?.storageAccess?{...battle,inventory:settleSealedInventory(battle).inventory}:battle);
   if (!report || !battle) return report;
+  const attributeEvidence = missionCombatAttributeEvidence(report, battle);
   return {
     ...report,
+    ...(Object.keys(attributeEvidence).length ? { attributeEvidence } : {}),
     firestormLearning:firestormLearningEvidence(battle),
     terrainFollowupLearning: terrainFollowupLearningEvidence(battle),
     queuedFusionLearning: queuedFusionLearningEvidence(battle),

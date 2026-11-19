@@ -1,3 +1,13 @@
+# Dawn Village — continue after v183
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep it draft and unmerged. Preserve the game art and Git LFS tree.
+
+Read docs/mission-attribute-growth-v183.md and the v183 delivery in Game Planning. Mission filing now awards real squad members up to 0.5 base Strength, Agility, or Perception for qualifying actions per attribute. Existing rank caps, D-rank diminishing returns, participant checks, and one-time reward receipts apply. Saved encounters preserve evidence and the filed report shows awarded gains.
+
+Next tune Lantern Road Patrol pay around the one-day recovery cadence. Continue adding reliable mission evidence for the remaining attributes and moving pair practice into qualifying field events. Complete a mobile-device playthrough and present visual concepts for approval before redesign.
+
+## Historical v182 handoff
+
 # Dawn Village — continue after v182
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the full art and Git LFS tree. Keep the PR draft and unmerged.

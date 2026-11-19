@@ -1012,6 +1012,13 @@ function cloneCombatants(state) {
   }));
 }
 
+function recordCombatAttribute(state, actor, attribute) {
+  if (!state.missionEncounter?.id || !state.missionEncounter?.missionId ||
+      actor.side !== 'ally' || !['genin', 'jonin'].includes(actor.kind) || actor.missionAttributeEvidence?.[attribute]) return;
+
+  actor.missionAttributeEvidence = { ...actor.missionAttributeEvidence, [attribute]: true };
+}
+
 function divertToDecoy(target,action,observer) {
   const phantomChance=phantomDoubleChance(observer,target,action);
   if(phantomChance&&Math.random()*100<phantomChance){
@@ -1610,6 +1617,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       sequenceLanded=true;
       let deflectionMultiplier=1;
       let parried=false,taijutsuParryReply=null;
+      let counterstepReducedDamage = false;
       if(swordDeflectionEligible(nextTarget,action)){
         const reaction=resolveSwordDeflection(attackActor,nextTarget,action,Math.random());
         Object.assign(nextTarget,reaction.target);deflectionMultiplier*=reaction.multiplier;
@@ -1698,7 +1706,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(step?.attempted){
         Object.assign(nextTarget,step.defender);
         if(step.counter){
-          damage=Math.ceil(damage*step.multiplier);
+          const reducedDamage = Math.ceil(damage * step.multiplier);
+          counterstepReducedDamage = reducedDamage < damage;
+          damage = reducedDamage;
           precriticalDamage=Math.ceil(precriticalDamage*step.multiplier);
           if(action.canonicalGuardBreaker)guardBreakerPunished=true;
         }
@@ -1740,6 +1750,15 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       if(critical>1&&damage>0)logs.push(`Critical hit: ${critical}× direct damage.`);
       packMomentum({...state,combatants:nextCombatants,gauge:nextGauge},nextActor,nextTarget,action,damage,logs);
       nextTarget.hp = clamp(nextTarget.hp - damage, 0, nextTarget.maxHp);
+      if (damage > 0 && !prepaidAction && !reactionAction && !action.counterattack &&
+          !action.puppetCommand && !action.area && !action.bandTargets && !action.zone && !action.chainTargets &&
+          nextTarget.side === 'enemy' && nextTarget.kind === 'enemy' &&
+          ['taijutsu', 'weapon'].includes(action.formula) && formationMode(action) === 'contact') {
+        recordCombatAttribute(state, nextActor, 'Strength');
+      }
+      if (damage > 0 && counterstepReducedDamage && nextActor.side === 'enemy') {
+        recordCombatAttribute(state, nextTarget, 'Agility');
+      }
       if (damage > 0 && !prepaidAction && action.id === 'chain-arc' && nextTarget.side !== nextActor.side &&
           !nextTarget.airborne && nextTarget.grounded !== false) {
         recordTerrainFollowupPractice({ ...state, combatants: nextCombatants }, nextActor, action.id, formationBandOf(nextTarget));
