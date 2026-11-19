@@ -148,7 +148,7 @@ export function terrainFollowupLearningEvidence(battle) {
     .flatMap(actor => actor.terrainFollowupEvidence || []);
 }
 
-export function applyTerrainFollowupBattleLearning(run, report) {
+export function applyTerrainFollowupBattleLearning(run, report, awardDrill) {
   const observations = report?.terrainFollowupLearning;
   if (!report?.completed || !report.id || !observations?.length || run.terrainFollowupLearningReceipts?.[report.id]) {
     return { run, discoveries: [] };
@@ -169,7 +169,10 @@ export function applyTerrainFollowupBattleLearning(run, report) {
 
     const chemistry = cappedGain(next.pairChemistry[pair.chemistryKey], reportChemistry);
     next.pairChemistry[pair.chemistryKey] = chemistry;
-    if (next.comboKnowledge[key]?.learned) continue;
+    if (next.comboKnowledge[key]?.learned) {
+      awardDrill?.(next, recipeId, waterId, casterId);
+      continue;
+    }
 
     const practice = cappedGain(next.terrainFollowupPractice[key], 1);
     next.terrainFollowupPractice[key] = practice;

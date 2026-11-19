@@ -1,3 +1,13 @@
+# Dawn Village — continue after v185
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the artwork and Git LFS tree intact. Leave PR #38 in draft.
+
+Read docs/mission-combo-drill-v185.md and the v185 delivery in Game Planning. A learned pair now earns up to 2 Drill after demonstrating its combination in a completed mission encounter. Exact battle participants, existing component evidence and successful cast receipts control credit. The saved encounter receipt allows one Drill award per pair. Firestorm retains its successful-cast progress, and one-day Pair Practice remains available.
+
+Next extend mission-earned attribute evidence to Resolve. Start with real defenders who resist a hostile genjutsu effect through the existing resistance check, with one mark per ninja per mission and existing caps at filing. Then audit the remaining attribute paths, complete a mobile-device playthrough, and present visual concepts for approval before redesign.
+
+## Historical v184 handoff
+
 # Dawn Village — continue after v184
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep it draft and unmerged. Preserve the game art and Git LFS tree.

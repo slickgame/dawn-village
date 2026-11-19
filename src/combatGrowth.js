@@ -5,7 +5,9 @@ import {persistentPuppet,normalizePuppets} from './puppetry.js';
 import { serializeSummonState, syncSummonStateFromBattle } from './summoning.js';
 import { endingMedicalEvidence, medicalStartByActor, observeCombatInjuries } from './campaignInjuries.js';
 import { clinicalBleed } from './medicalSupport.js';
+import { applyFirestormBattleLearning, firestormLearningEvidence } from './firestormLearning.js';
 import { recordMissionAttributeEvidence } from './missionAttributeEvidence.js';
+import { missionComboDrill, missionComboSuccesses } from './missionComboDrill.js';
 import * as base from './combatGrowthBase.js';
 
 export const appendedCombatLogs = base.appendedCombatLogs;
@@ -18,17 +20,29 @@ export function applyCombatGrowth(run, report, context = {}) {
   const result = base.applyCombatGrowth(run, report, context);
   if (!result.applied) return result;
 
-  const firestormRun = applyFirestormBattleLearning(result.run, report);
-  const terrain = applyTerrainFollowupBattleLearning(firestormRun, report);
-  const queued = applyQueuedFusionBattleLearning(terrain.run, report);
+  const drill = missionComboDrill(result.run, report);
+  let learned = applyFirestormBattleLearning(result.run, report, drill?.award);
+  if (drill && report.comboSuccesses?.length) {
+    learned = { ...learned, comboKnowledge: { ...learned.comboKnowledge } };
+    for (const { recipeId, firstId, secondId } of report.comboSuccesses) {
+      drill.award(learned, recipeId, firstId, secondId);
+    }
+  }
+  const terrain = applyTerrainFollowupBattleLearning(learned, report, drill?.award);
+  const queued = applyQueuedFusionBattleLearning(terrain.run, report, drill?.award);
+  const nextRun = drill?.commit(queued.run) ?? queued.run;
   const discoveries = [...terrain.discoveries, ...queued.discoveries];
-  if (!discoveries.length) return { ...result, run: queued.run };
+  if (!discoveries.length && !drill?.gains.length) return { ...result, run: nextRun };
 
-  const summary = { ...result.summary, discoveries: [...result.summary.discoveries, ...discoveries] };
+  const summary = {
+    ...result.summary,
+    discoveries: [...result.summary.discoveries, ...discoveries],
+    ...(drill?.gains.length ? { comboDrill: drill.gains } : {})
+  };
   return {
     ...result,
     summary,
-    run: { ...queued.run, combatGrowth: { ...queued.run.combatGrowth, lastResult: summary } }
+    run: { ...nextRun, combatGrowth: { ...nextRun.combatGrowth, lastResult: summary } }
   };
 }
 
@@ -63,10 +77,6 @@ function endingActorSnapshot(actor, telemetry) {
 }
 
 function missionCombatAttributeEvidence(report, battle) {
-  const encounter = battle.missionEncounter;
-  if (!report.missionId || report.missionId !== encounter?.missionId ||
-      !report.missionEncounterId || report.missionEncounterId !== encounter.id) return {};
-
   let evidence = {};
   for (const actor of battle.combatants || []) {
     if (actor.side !== 'ally' || !['genin', 'jonin'].includes(actor.kind) ||
@@ -86,10 +96,16 @@ export function finalizeCombatTelemetry(telemetry, battle) {
   telemetry=observeCombatInjuries(telemetry,battle,clinicalBleed);
   const report = base.finalizeCombatTelemetry(telemetry, battle?.storageAccess?{...battle,inventory:settleSealedInventory(battle).inventory}:battle);
   if (!report || !battle) return report;
-  const attributeEvidence = missionCombatAttributeEvidence(report, battle);
+  const encounter = battle.missionEncounter;
+  const matchesEncounter = report.missionId && report.missionId === encounter?.missionId &&
+    report.missionEncounterId && report.missionEncounterId === encounter.id;
+  const attributeEvidence = matchesEncounter ? missionCombatAttributeEvidence(report, battle) : {};
+  const comboSuccesses = matchesEncounter ? missionComboSuccesses(battle) : [];
   return {
     ...report,
+    ...(matchesEncounter ? { missionComboVerified: true } : {}),
     ...(Object.keys(attributeEvidence).length ? { attributeEvidence } : {}),
+    ...(comboSuccesses.length ? { comboSuccesses } : {}),
     firestormLearning:firestormLearningEvidence(battle),
     terrainFollowupLearning: terrainFollowupLearningEvidence(battle),
     queuedFusionLearning: queuedFusionLearningEvidence(battle),
@@ -102,6 +118,3 @@ export function finalizeCombatTelemetry(telemetry, battle) {
     }
   };
 }
-
-import {applyFirestormBattleLearning,firestormLearningEvidence} from './firestormLearning.js';
-

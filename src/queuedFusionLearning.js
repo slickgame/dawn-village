@@ -174,7 +174,7 @@ function stableRoll(key) {
   return (hash >>> 0) / 4294967296;
 }
 
-export function applyQueuedFusionBattleLearning(run, report) {
+export function applyQueuedFusionBattleLearning(run, report, awardDrill) {
   const observations = report?.queuedFusionLearning;
   if (!report?.completed || !report.id || !observations?.length || run.queuedFusionLearningReceipts?.[report.id]) {
     return { run, discoveries: [] };
@@ -201,7 +201,9 @@ export function applyQueuedFusionBattleLearning(run, report) {
     next.pairChemistry[pair.chemistryKey] = chemistry;
     next.queuedFusionPractice[key] = capGain(next.queuedFusionPractice[key], 1);
 
-    if (!next.comboKnowledge[key]?.learned && chemistry >= recipe.minimumChemistry &&
+    if (next.comboKnowledge[key]?.learned) {
+      awardDrill?.(next, recipeId, actorId, teammateId);
+    } else if (chemistry >= recipe.minimumChemistry &&
         stableRoll(`${run.seed}|${report.id}|${key}`) < BREAKTHROUGH_CHANCE) {
       next.comboKnowledge[key] = { learned: true, drill: 0, learnedDay: report.day ?? run.day, route: 'battlefield-breakthrough' };
       discoveries.push({ actorId: key, actorName: pair.name, to: recipe.label, progress: 100, learned: true });

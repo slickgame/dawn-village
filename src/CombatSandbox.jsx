@@ -423,6 +423,11 @@ function CombatGrowthSummary({ summary }) {
       <b>Combat growth recorded</b>
       <span>{summary.techniqueUses} technique use{summary.techniqueUses === 1 ? '' : 's'} · {summary.itemUses} item use{summary.itemUses === 1 ? '' : 's'} · {summary.tacticUses} tactic use{summary.tacticUses === 1 ? '' : 's'}</span>
       {projectileText && <span>Projectile telemetry: {projectileText}</span>}
+      {!!summary.comboDrill?.length && <div role="group" aria-label="Combination Drill">
+        {summary.comboDrill.map(({ recipeId, actorIds, pairName, label, drillGain, drillAfter }) => (
+          <span key={JSON.stringify([recipeId, ...actorIds])}><strong>{pairName}</strong> · {label} Drill +{drillGain} ({drillAfter}/100)</span>
+        ))}
+      </div>}
       {!!summary.discoveries?.length && <div>{summary.discoveries.map((entry, index) => <span key={`${entry.actorId}-${entry.to}-${index}`}><strong>{entry.actorName}</strong> gains insight toward {entry.to} ({entry.progress}%){entry.learned ? ' · learned!' : ''}</span>)}</div>}
     </div>
   );
