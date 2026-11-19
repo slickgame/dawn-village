@@ -4,7 +4,7 @@ import {installSealedInventory} from './sealedInventory.js';
 import {settleMissionRewards} from './missionRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
 import {createCombatItemInventory} from './fieldInventory.js';
-import { createCombat } from './combatTimeline.js';
+import { createCombat } from './combatFixes.js';
 import { combineMedicalEvidence } from './campaignInjuries.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { mergeMissionAttributeEvidence } from './missionAttributeEvidence.js';
@@ -77,6 +77,19 @@ export function initializeMissionResources(runInput) {
   return { ...withObjective, missions: { ...withObjective.missions, activeMission: { ...mission, resources: makeInitialResources(withObjective) } } };
 }
 
+function resourceFraction(amount, maximum, ratio) {
+  const fraction = Number.isFinite(amount) && Number.isFinite(maximum) && maximum > 0
+    ? amount / maximum : ratio == null ? null : Number(ratio);
+  return Number.isFinite(fraction) ? clamp(fraction, 0, 1) : null;
+}
+
+function carriedResource(amount, ratio, maximum, openingMaximum = null) {
+  if (Number.isFinite(amount) && !(Number.isFinite(openingMaximum) && openingMaximum > 0)) {
+    return clamp(amount, 0, maximum);
+  }
+  return clamp(Math.round(maximum * (resourceFraction(amount, openingMaximum, ratio) ?? 1)), 0, maximum);
+}
+
 export function applyMissionResourcesToBattle(run, battleInput) {
   const resources = run?.missions?.activeMission?.resources;
   if (!resources || !battleInput || battleInput.storageAccess) return battleInput;
@@ -84,11 +97,15 @@ export function applyMissionResourcesToBattle(run, battleInput) {
     if (actor.side !== 'ally') return actor;
     const saved = resources.allies?.[actor.id];
     if (!saved) return actor;
+    // The Jōnin's opening combat profile can have a different maximum from the route roster.
+    const scaleOpening = actor.kind === 'jonin' && !(resources.encountersCompleted > 0 || resources.lastCombatReportId);
+    const reserve = saved.chakraReserve;
+    const maxChakra = reserve && Number.isFinite(saved.maxChakra) ? saved.maxChakra : actor.maxChakra;
     return {
       ...actor,
-      hp: clamp(Math.round(actor.maxHp * Number(saved.hpRatio ?? 1)), 0, actor.maxHp),
-      chakra: clamp(Math.round(actor.maxChakra * Number(saved.chakraRatio ?? 1)), 0, actor.maxChakra),
-      ...(saved.chakraReserve?{chakraReserve:{...saved.chakraReserve},maxChakra:saved.maxChakra,chakra:clamp(saved.chakra,0,saved.maxChakra)}:{}),
+      hp: carriedResource(saved.hp, saved.hpRatio, actor.maxHp, scaleOpening ? saved.maxHp : null),
+      chakra: carriedResource(saved.chakra, saved.chakraRatio, maxChakra, scaleOpening && !reserve ? saved.maxChakra : null),
+      ...(reserve ? { chakraReserve: { ...reserve }, maxChakra } : {}),
       supplies: Object.keys(saved.supplies || {}).length ? copySupplies(saved.supplies) : actor.supplies,
       ...(saved.puppetState?{puppetState:{...saved.puppetState,deployed:false,controlLost:false}}:{}),
       reservedChakra: 0
@@ -142,13 +159,19 @@ export function missionResourceRows(run) {
   const resources = run?.missions?.activeMission?.resources;
   if (!resources) return [];
   const names = new Map([['player-jonin', 'Player Jonin'], ...(run.squad || []).map(student => [student.id, student.name])]);
-  return Object.entries(resources.allies || {}).map(([id, entry]) => ({
-    id, name: names.get(id) || id,
-    hp: Math.round(entry.hp), maxHp: Math.round(entry.maxHp), hpPercent: Math.round(Number(entry.hpRatio || 0) * 100),
-    chakra: Math.round(entry.chakra), maxChakra: Math.round(entry.maxChakra), chakraPercent: Math.round(Number(entry.chakraRatio || 0) * 100),
-    supplies: copySupplies(entry.supplies),
-    ...(entry.medicalEvidence ? { medicalEvidence: entry.medicalEvidence } : {})
-  }));
+  return Object.entries(resources.allies || {}).map(([id, entry]) => {
+    const hpFraction = resourceFraction(entry.hp, entry.maxHp, entry.hpRatio) ?? 0;
+    const chakraFraction = resourceFraction(entry.chakra, entry.maxChakra, entry.chakraRatio) ?? 0;
+    return {
+      id, name: names.get(id) || id,
+      hp: Math.round(entry.hp ?? entry.maxHp * hpFraction),
+      maxHp: Math.round(entry.maxHp), hpPercent: Math.round(hpFraction * 100),
+      chakra: Math.round(entry.chakra ?? entry.maxChakra * chakraFraction),
+      maxChakra: Math.round(entry.maxChakra), chakraPercent: Math.round(chakraFraction * 100),
+      supplies: copySupplies(entry.supplies),
+      ...(entry.medicalEvidence ? { medicalEvidence: entry.medicalEvidence } : {})
+    };
+  });
 }
 
 function missionOutcome(mission) {

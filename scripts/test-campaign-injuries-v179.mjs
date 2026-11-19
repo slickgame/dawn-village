@@ -106,7 +106,9 @@ test('severe acute bleed survives field stabilization, HP restoration, and two e
 
 test('preexisting low HP, legacy status, non-mission practice and old reports do not create wounds', () => {
   const {run,patient} = fixture('no-new-injury');
-  run.missions.activeMission.resources.allies[patient.id].hpRatio = .40;
+  const resource = run.missions.activeMission.resources.allies[patient.id];
+  resource.hp = Math.round(resource.maxHp * .40);
+  resource.hpRatio = resource.hp / resource.maxHp;
   const battle = encounter(run,'undamaged-round');
   const target = unit(battle,patient.id);
   const telemetry = createCombatTelemetry(run,battle);

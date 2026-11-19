@@ -1,3 +1,13 @@
+# Dawn Village — continue after v188
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
+
+Read docs/mission-resource-audit-v188.md and the v188 delivery in Game Planning. HP and Chakra carry as saved amounts between encounters, clamped to the new maxima. Fresh generic route resources use the standard Jōnin combat profile. The first-encounter Jōnin preparation boost still scales proportionally, and old ratio-only saves and Chakra reserves can load.
+
+Next, record one Chakra growth mark per eligible deployed squad member when a genuinely paid jutsu deals positive enemy HP damage or restores missing HP to an ally. Use the existing mission filing cap and D-rank scaling. Validate instant and delayed casts, multi-hit, proficiency failure, zero effect, and replay. Then design the first Vitality trigger, complete a mobile-device playthrough, and present visual concepts for approval before redesign.
+
+## Historical v187 handoff
+
 # Dawn Village — continue after v187
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
