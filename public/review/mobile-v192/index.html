@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1820">
+  <title>Dawn Village · Mobile combat concept</title>
+  <link rel="stylesheet" href="./concept.css">
+  <script src="./concept.js" defer></script>
+</head>
+<body>
+  <header class="review-bar">
+    <div class="review-brand"><strong>Village in the Dawn</strong><span>Mobile concept</span></div>
+    <nav class="review-tabs" aria-label="Concept screens">
+      <button type="button" data-screen="battle" aria-pressed="true">Battle</button>
+      <button type="button" data-screen="debrief" aria-pressed="false">Debrief</button>
+    </nav>
+  </header>
+
+  <main class="review">
+    <aside class="review-notes">
+      <p class="eyebrow">Lantern Road Patrol</p>
+      <h1>Keep the target<br>in view.</h1>
+      <p class="review-intro">A mobile concept based on the roadblock playthrough.</p>
+      <ul>
+        <li><strong>Targeting</strong><span>Tap an enemy and check the action preview. Confirm stays in view.</span></li>
+        <li><strong>Turn order</strong><span>See who acts now and which cast resolves next. Open the full order for more.</span></li>
+        <li><strong>Debrief</strong><span>File the sample report to reveal earned gains next to the outcome.</span></li>
+      </ul>
+      <p class="demo-note">Interactive mockup · Sample data</p>
+    </aside>
+
+    <div class="phone" aria-label="Mobile game concept">
+      <section class="battle-screen" aria-label="Roadblock battle">
+        <header class="game-header">
+          <div><p class="eyebrow">Lantern Road Patrol</p><h2>Roadblock</h2></div>
+          <button type="button" class="quiet reset" id="reset-battle">Reset</button>
+        </header>
+
+        <section class="turn-strip" aria-label="Current and next turn">
+          <div class="turn-cell now">
+            <img id="now-portrait" src="./art/sena-portrait.webp" alt="" width="32" height="32">
+            <span id="now-cast" class="cast-mark" aria-hidden="true" hidden>✦</span>
+            <div><span class="eyebrow" id="now-kind">Now</span><strong id="now-name">Sena Noren</strong></div>
+          </div>
+          <div class="turn-cell next">
+            <span id="next-cast" class="cast-mark" aria-hidden="true">✦</span>
+            <img id="next-portrait" src="./art/jalen-portrait.webp" alt="" width="32" height="32" hidden>
+            <div><span class="eyebrow" id="next-kind">Next · Cast</span><strong id="next-name">False Sound</strong></div>
+          </div>
+          <button type="button" class="quiet order-button" id="open-order" aria-haspopup="dialog">Full<br>Order</button>
+        </section>
+
+        <section class="battlefield" aria-label="Enemy targets">
+          <div class="field-heading"><span>Enemy front line</span><span>Round 2</span></div>
+          <div class="enemy-grid">
+            <button type="button" class="target" data-target="trail" aria-pressed="false">
+              <span class="target-art"><img src="./art/trail-runner.webp" alt=""><span class="target-badge">Selected</span></span>
+              <span class="enemy-name">Trail Runner</span>
+              <span class="enemy-status">Ready</span>
+              <span class="hp" data-hp="trail" aria-label="132 out of 132 HP">132 / 132 HP</span>
+              <span class="hp-bar" aria-hidden="true"><i data-bar="trail"></i></span>
+            </button>
+            <button type="button" class="target" data-target="hired" aria-pressed="false">
+              <span class="target-art"><img src="./art/hired.webp" alt=""><span class="target-badge">Selected</span></span>
+              <span class="enemy-name">Hired Shinobi</span>
+              <span class="enemy-status casting">Casting False Sound</span>
+              <span class="hp" data-hp="hired" aria-label="138 out of 138 HP">138 / 138 HP</span>
+              <span class="hp-bar" aria-hidden="true"><i data-bar="hired"></i></span>
+            </button>
+          </div>
+          <div class="squad-strip" aria-label="Squad on the battlefield">
+            <span class="squad-member" aria-label="Mika"><img src="./art/mika-portrait.webp" alt=""><span>Mika</span></span>
+            <span class="squad-member" aria-label="Lena Mizori"><img src="./art/lena-portrait.webp" alt=""><span>Lena</span></span>
+            <span class="squad-member active" aria-label="Sena Noren, current fighter"><img src="./art/sena-portrait.webp" alt=""><span>Sena</span></span>
+            <span class="squad-member" aria-label="Jalen Aven"><img src="./art/jalen-portrait.webp" alt=""><span>Jalen</span></span>
+          </div>
+        </section>
+
+        <section class="action-panel" aria-label="Action preview and confirmation">
+          <div class="action-toolbar">
+            <button type="button" class="quiet" id="open-moves" aria-haspopup="dialog">Moves</button>
+            <button type="button" class="quiet" id="choose-guard" aria-pressed="false">Guard</button>
+          </div>
+          <div class="action-preview">
+            <div><p class="eyebrow" id="action-category">Taijutsu</p><h3 id="action-name">Straight Punch</h3></div>
+            <div class="combat-estimate" id="combat-estimate">0 Chakra</div>
+          </div>
+          <div class="action-dock">
+            <div class="dock-target"><p class="eyebrow" id="target-label">Target</p><strong id="target-name">Choose an enemy</strong></div>
+            <button type="button" class="primary" id="confirm-action" disabled>Confirm Action</button>
+          </div>
+          <p class="action-status" id="action-status" role="status"></p>
+        </section>
+      </section>
+
+      <section class="debrief-screen" aria-label="Mission debrief" hidden>
+        <header class="game-header"><div><p class="eyebrow">Lantern Road Patrol</p><h2>Mission debrief</h2></div></header>
+        <div class="debrief-content">
+          <div class="outcome">
+            <p class="eyebrow">D-rank · Full coverage</p>
+            <h3 id="report-heading">Ready to file</h3>
+            <p id="report-subtitle">File the report to record rewards and attribute gains.</p>
+          </div>
+          <div class="reward-line">
+            <span><b>2</b> contacts cleared</span>
+            <span><b>Day 3</b> return to Dawn</span>
+          </div>
+          <div class="filed-details" hidden>
+            <section class="gains-card" aria-labelledby="gains-title">
+              <header><div><p class="eyebrow">Character progress</p><h3 id="gains-title">Attribute gains</h3></div></header>
+              <ul>
+                <li><img src="./art/lena-portrait.webp" alt=""><div><strong>Lena Mizori</strong><span>Strength +0.5</span></div><b>Vitality +0.5</b></li>
+                <li><img src="./art/sena-portrait.webp" alt=""><div><strong>Sena Noren</strong><span>Strength +0.25</span></div></li>
+                <li><img src="./art/jalen-portrait.webp" alt=""><div><strong>Jalen Aven</strong><span>Strength +0.25</span></div></li>
+              </ul>
+              <details><summary>View gain details</summary><p>Lena Mizori · Vitality 50 → 50.5</p></details>
+            </section>
+            <section class="aftercare"><h3>Medical handoff</h3><p>Lena Mizori · Severe battle wound</p></section>
+          </div>
+        </div>
+        <div class="report-footer">
+          <button type="button" class="primary" id="file-report">File Mission Report</button>
+          <p id="filed-status" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="sheet" id="order-sheet" aria-labelledby="order-heading">
+    <header><h2 id="order-heading">Full turn order</h2><form method="dialog"><button class="quiet">Close</button></form></header>
+    <ol id="order-list" class="order-list">
+      <li data-event="turn"><span>Now</span><strong>Sena Noren</strong><small>Turn</small></li>
+      <li data-event="cast"><span>Next</span><strong>False Sound</strong><small>Hired Shinobi · Cast resolves</small></li>
+      <li data-event="turn"><span>03</span><strong>Jalen Aven</strong><small>Turn</small></li>
+      <li data-event="turn"><span>04</span><strong>Mika</strong><small>Turn</small></li>
+      <li data-event="turn"><span>05</span><strong>Trail Runner</strong><small>Turn</small></li>
+      <li data-event="turn"><span>06</span><strong>Lena Mizori</strong><small>Turn</small></li>
+    </ol>
+  </dialog>
+
+  <dialog class="sheet" id="moves-sheet" aria-labelledby="moves-heading">
+    <header><h2 id="moves-heading">Choose a move</h2><form method="dialog"><button class="quiet">Close</button></form></header>
+    <div class="move-list">
+      <button type="button" data-move="punch" aria-pressed="true"><strong>Straight Punch</strong><span>Taijutsu · 0 Chakra</span></button>
+      <button type="button" data-move="guard" aria-pressed="false"><strong>Guard</strong><span>Tactics · Self</span></button>
+    </div>
+  </dialog>
+</body>
+</html>

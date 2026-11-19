@@ -1,3 +1,13 @@
+# Dawn Village — continue after v192
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/mobile-concept-v192.md and open the [mobile concept](https://dawn-village-playtest.vercel.app/review/mobile-v192/index.html). The approval mock shows the Lantern Road Patrol roadblock with a visible target and confirmation, current and next timeline events, a Full Order sheet, and a debrief that reveals gains at filing.
+
+Next, apply the approved mobile targeting and timeline layout to the real battle UI. Check cast warnings, safe-area spacing, and unambiguous single confirmation in the v191 touch replay. Then wire the debrief summary to filed mission data and repeat the replay. Use an available physical phone for an additional check.
+
+## Historical v191 handoff
+
 # Dawn Village — continue after v191
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.

@@ -1,0 +1,2 @@
+# Compact derivatives for this offline review are ordinary Git blobs.
+*.webp -filter -diff -merge -text
