@@ -106,7 +106,7 @@ test('Patrol files capped gains once across encounter receipts and refreshes onl
   const start = missionFixture();
   const [lead, absent] = start.squad;
   const claims = {
-    [lead.id]: { Strength: true, Agility: true, Perception: true, Vitality: true },
+    [lead.id]: { Strength: true, Agility: true, Perception: true, Luck: true },
     [absent.id]: { Strength: true }
   };
   const before = combatReceipt(start, 'contact-receipt', 'first-contact', claims);

@@ -1,4 +1,4 @@
-export const MISSION_ATTRIBUTES = ['Strength', 'Agility', 'Perception', 'Resolve', 'Control', 'Chakra'];
+export const MISSION_ATTRIBUTES = ['Strength', 'Agility', 'Perception', 'Resolve', 'Control', 'Chakra', 'Vitality'];
 
 const isMissionAlly = (state, actor) => state.missionEncounter?.id && state.missionEncounter?.missionId &&
   actor.side === 'ally' && ['genin', 'jonin'].includes(actor.kind);

@@ -956,7 +956,7 @@ function impulseOverride(actor, chosenActionId, state) {
   return override.id;
 }
 
-function resolveSelfAction(nextActor, action, logs) {
+function resolveSelfAction(nextActor, action, logs, impulse) {
   if(action.effect==='ready-sword'){nextActor.bladeState='Ready';logs.push(`${nextActor.name} readies the Sword.`);return true;}
   if(action.effect==='counterstep-ready'){
     Object.assign(nextActor,prepareCounterstep(nextActor));
@@ -966,6 +966,7 @@ function resolveSelfAction(nextActor, action, logs) {
   if (action.effect === 'guard') {
     nextActor.guarding = true;
     nextActor.guardSource = action.id;
+    nextActor.deliberateGuard = action.id === 'guard' && !impulse;
     nextActor.chakra = clamp(nextActor.chakra + (action.id==='guard'?3:0), 0, nextActor.maxChakra);
     logs.push(`${nextActor.name} uses ${action.label} and braces for the next attack.`);
     return true;
@@ -1179,6 +1180,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   const nextCombatants = breakQuietPreparations(cloneCombatants(state),actor,action);
   const nextActor = nextCombatants.find(c => c.id === actor.id);
   const executingCastId = action.reservedExecution && action.id === nextActor.casting?.actionId ? action.id : null;
+  const vitalityTargets = state.missionEncounter?.missionId && nextActor.side === 'enemy' &&
+    !prepaidAction && !reactionAction ? new Set() : null;
   if(!reactionAction)clearPackGuard(nextCombatants,nextActor.id);
   if(nextActor.braceCommandGuard&&!reactionAction){nextActor.guarding=false;nextActor.guardSource=null;nextActor.braceCommandGuard=false;}
   if(action.id==='sword-quickdraw')action={...action,quickdrawReady:action.quickdrawReady??swordReady(nextActor)};
@@ -1549,7 +1552,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const cure=action.medicalCleanseOne?.find(id=>canCure(nextTarget,id)&&nextTarget.conditions[id].source==='physical');
     if(cure)Object.assign(nextTarget,cureCondition(nextTarget,cure));
     logs.push(`${nextActor.name} uses ${action.label} on ${nextTarget.name}.`,`${nextTarget.name} recovers ${healed} HP.`);
-  } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs)) {
+  } else if (action.targetType === 'self' && resolveSelfAction(nextActor, action, logs, impulse)) {
     // handled above
   } else if(nextActor.hp>0&&(!action.landingCrash||formationBandOf(nextActor)==='Front')) {
     const attackActor={...nextActor};
@@ -1682,6 +1685,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }):null;
       const ordinaryGuard=hasOrdinaryGuard(nextTarget)&&!nextTarget.relationshipCover&&action.id!=='guard-break'&&
         !action.bypassOrdinaryGuard&&Number(action.ordinaryMitigationIgnore||0)<1;
+      const measureGuard = !!vitalityTargets && ordinaryGuard && nextTarget.side === 'ally' &&
+        nextTarget.guardSource === 'guard' && nextTarget.deliberateGuard === true && !nextTarget.braceCommandGuard &&
+        action.basePower > 0 && !action.bypassGuard && !action.tags?.includes('Bypass Guard') &&
+        !action.environmental && !action.damageOverTime && !action.counterattack;
+      let guardReducedDamage = false;
       const output = enhancedChain ? enhancedChain.budget * damageFactor(attackActor,action) : attackValue(attackActor,action);
       let damage = output * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24) * (taijutsuSetup?.damage||1);
       if (attackActor.weakened > 0) {
@@ -1696,8 +1704,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       let precriticalDamage=damage*tactical.damageMultiplier,escape;
       if(migrated){
         const budget=componentPacketBudget(state,attackActor,nextTarget,action,damage*tactical.damageMultiplier*critical,{linked:linkedBonus,commanded:commandedBonus});
-        const packet=resolveElementalPacket({...state,combatants:nextCombatants,bandWalls:nextWalls},nextTarget,action,budget,logs,{applyHP:false,critical:critical>1,mitigation:puppetPhysicalReduction(nextTarget,action),damageTaken:componentPersonalFactor(nextTarget,action,relation,opening)*(routing.markedGuard||1)});
+        const packet=resolveElementalPacket({...state,combatants:nextCombatants,bandWalls:nextWalls},nextTarget,action,budget,logs,{applyHP:false,critical:critical>1,mitigation:puppetPhysicalReduction(nextTarget,action),damageTaken:componentPersonalFactor(nextTarget,action,relation,opening)*(routing.markedGuard||1),measureGuard});
         damage=packet.damage;escape={escaped:!!packet.substituted};
+        guardReducedDamage=packet.guardReducedDamage===true;
         if(action.element==='Fire'&&!packet.substituted&&budget>0)for(const f of oilAt(oilFields,nextTarget))spentOil.add(f.id);
       }else{
       damage*=Math.max(opening?(action.id==='driving-strike'?1.2:1.15):1,1+defenseVulnerability(nextTarget,action))-Math.max(defenseReduction(nextTarget,action),puppetPhysicalReduction(nextTarget,action));
@@ -1706,12 +1715,15 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       precriticalDamage=damage*tactical.damageMultiplier;
       damage*=critical*tactical.damageMultiplier;
       const activeWall=wallFor(nextWalls,nextTarget,action,wallClock(state));
+      let beforeGuard=measureGuard&&!activeWall?damage:null;
       if(!activeWall)damage=guardDamage(nextTarget,action,damage);
 
       relation = null;
       if (action.element) {
         relation = elementRelation(action.element, nextTarget.elementBarrier?.element);
-        damage *= elementMultiplier(relation)===1?1:elementMultiplier(relation)/wetMultiplier(nextTarget,action);
+        const elementalFactor=elementMultiplier(relation)===1?1:elementMultiplier(relation)/wetMultiplier(nextTarget,action);
+        damage *= elementalFactor;
+        if(beforeGuard!==null)beforeGuard*=elementalFactor;
 
       }
 
@@ -1726,7 +1738,11 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
        precriticalDamage=shelterDamage(bleedActors,bleedTarget,action,precriticalDamage,[],routing.target.id!==targetId,structuredClone(shelterSequence));
       }
       damage = action.basePower>0?Math.max(1, Math.round(damage)):0;
-      if(activeWall)damage=Math.max(0,Math.round(guardDamage(nextTarget,action,absorbBandWall(nextWalls,nextTarget,action,damage,wallClock(state),logs))));
+      if(activeWall){
+        const spill=absorbBandWall(nextWalls,nextTarget,action,damage,wallClock(state),logs);
+        damage=Math.max(0,Math.round(guardDamage(nextTarget,action,spill)));
+        if(measureGuard)guardReducedDamage=damage<Math.round(spill);
+      }else if(beforeGuard!==null)guardReducedDamage=damage<Math.max(1,Math.round(beforeGuard));
       escape=substituteHit(nextTarget,action,damage,{critical:critical>1});Object.assign(nextTarget,escape.target);
 
       }
@@ -1782,6 +1798,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       const hpBeforeHit = nextTarget.hp;
       nextTarget.hp = clamp(hpBeforeHit - damage, 0, nextTarget.maxHp);
       creditChakraDamage(nextTarget, hpBeforeHit - nextTarget.hp);
+      if (guardReducedDamage && nextTarget.hp < hpBeforeHit) vitalityTargets.add(nextTarget.id);
       if (damage > 0 && !prepaidAction && !reactionAction && !action.counterattack &&
           !action.puppetCommand && !action.area && !action.bandTargets && !action.zone && !action.chainTargets &&
           nextTarget.side === 'enemy' && nextTarget.kind === 'enemy' &&
@@ -1946,6 +1963,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if(focusInterrupt)resolved=settleFocusInterrupt(resolved,focusInterrupt.id,focusInterrupt.preparation);
   resolved=contradictCorridors(state,resolved);
   resolved=reconcileWaterPrisons(resolved);
+  for (const id of vitalityTargets || []) {
+    const defender = resolved.combatants.find(member => member.id === id);
+    if (defender?.hp > 0) recordCombatAttribute(resolved, defender, 'Vitality');
+  }
   return flickerPlan||['gust-step','loyal-rush'].includes(action.effect)?resolveQuickdrawEntry(state,resolved,actor.id):resolved;
 }
 

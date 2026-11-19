@@ -1177,6 +1177,10 @@ export function playerAct(inputState, actionId, targetId) {
   } else {
     after = resolveAllySingle(state, rolledActor, actualAction, actualTargetId);
     if (impulse) {
+      if (actualAction.id === 'guard') {
+        const guarded = after.combatants.find(member => member.id === rolledActor.id);
+        after = replaceActor(after, { ...guarded, deliberateGuard: false });
+      }
       const newLogs = appendedLogs(state.log || [], after.log || []);
       after = {
         ...after,

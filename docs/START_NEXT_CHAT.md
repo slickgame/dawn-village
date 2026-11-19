@@ -1,3 +1,13 @@
+# Dawn Village — continue after v190
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
+
+Read docs/mission-vitality-growth-v190.md and the v190 delivery in Game Planning. A squad member who deliberately uses Guard, reduces a direct hostile hit, and survives the whole attack with some HP lost earns one Vitality mark. Eligible mission filing awards up to 0.5 raw Vitality per deployed squad member under the existing caps and D-rank scaling. Lantern Road Patrol's roadblock provides an early opportunity.
+
+Next, play the current build on mobile from squad setup through Lantern Road Patrol, including Guard, a combat reload, and mission filing. Review touch targeting, the turn meter, and the debrief before presenting visual concepts for approval. The v188 resource audit and v189 Chakra rule are linked below.
+
+## Historical v189 handoff
+
 # Dawn Village — continue after v189
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Leave the pull request in draft.
