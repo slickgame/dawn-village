@@ -76,5 +76,5 @@ test('direct offensive items break Quiet Footfall but cannot consume a called te
 }));
 test('enemy support rejects missing, friendly or fallen targets before payment in both resolvers; input and checkpoint state remain intact',()=>{
  for(const id of ['quiet-footfall','call-the-opening'])for(const who of ['missing','partner','target']){const s=fixture();target(s).analyzedBy=[actor(s).id];if(who==='target')target(s).hp=0;s.combatants.push({...target(s),id:'other',hp:1000});const before=reload(s);assert.equal(preview(s,id,who),null);assert.equal(timeline.playerAct(s,id,who),s);assert.deepEqual(base.playerAct(s,id,who),s);assert.deepEqual(s,before);}
- const s=call(fixture());s.combatRulesVersion=53;const checkpoint=reload(s);assert.deepEqual(upgradeCombatRules(checkpoint),s);assert.equal(target(checkpoint).conditions['called-opening'].callerId,actor(s).id);
+ const s=call(fixture());s.combatRulesVersion=53;const checkpoint=reload(s);assert.deepEqual(upgradeCombatRules(checkpoint),reload(s));assert.equal(target(checkpoint).conditions['called-opening'].callerId,actor(s).id);
 });

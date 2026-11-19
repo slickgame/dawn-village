@@ -6,6 +6,7 @@ import {recoveredSupplies} from './missionConsequences.js';
 import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatTimeline.js';
 import { combineMedicalEvidence } from './campaignInjuries.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
 import {
   ensureMissionObjectiveState,
   objectiveSummary,
@@ -287,7 +288,7 @@ function finalizeMissionBase(runInput) {
   const conditionMap = new Map(report.resources.map(row => [row.id, row]));
   const squad = (runInput.squad || []).map(student => {
     const condition = conditionMap.get(student.id);
-    if (!condition && (student.hospitalized || student.dead)) return student;
+    if (!condition && campaignFighterUnavailable(student)) return student;
     const fatigueGain = 5 + report.elapsedDays + (report.dangerous ? 4 : 0) + (condition?.hpPercent <= 0 ? 8 : condition?.hpPercent < 40 ? 4 : 0);
     const relationshipSeeds = report.relationshipHooks.filter(hook => hook.fromId === student.id || hook.towardId === student.id);
     let next = {
@@ -312,7 +313,7 @@ function finalizeMissionBase(runInput) {
   });
 
   const joninUtility = report.contributions.filter(entry => entry.actorId === 'player-jonin').length;
-  const joninUnavailable = (runInput.jonin?.hospitalized || runInput.jonin?.dead) && !conditionMap.has('player-jonin');
+  const joninUnavailable = campaignFighterUnavailable(runInput.jonin) && !conditionMap.has('player-jonin');
   const finalizedReport = { ...report, finalized: true };
   const previousTotals = runInput.missionTotals || {};
   const missions = {

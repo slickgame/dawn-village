@@ -1,3 +1,13 @@
+# Dawn Village — continue after v180
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.
+
+v180 brings techniques to both authored twelve-stage assignments. The Cat route adds a paid market scan and an optional rooftop Body Flicker approach. Silverleaf adds survey cover and an optional Looping Corridor delay at the C-rank commitment. The hospital regression reaches a second battle after discharge and verifies that absent fighters earn no combat, mission or relationship credit. The batch also closes the three inherited failures in the selected regression suite. Read docs/campaign-routes-v180.md and the v180 delivery ZIP in Game Planning.
+
+The Jōnin starting catalogue is complete at 193 eligible entries with legal starting builds. Next take a first-week balance pass across Cat, Silverleaf, Lantern Road Patrol and Shiori’s hospital with ordinary and technique-equipped squads. Play through mission filing, training downtime and repeat deployment. Complete a full-art desktop and mobile gameplay pass in a session with an isolated save. Present visual concepts for approval before redesign.
+
+## Historical v179 handoff
+
 # Dawn Village — continue after v179
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.

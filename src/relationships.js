@@ -1,3 +1,5 @@
+import { campaignFighterUnavailable } from './hospitalCare.js';
+
 const JONIN_ID = 'player-jonin';
 const MAX_MEMORIES = 18;
 const MAX_APPLIED = 120;
@@ -183,8 +185,12 @@ export function ensureRelationshipState(runInput) {
 }
 
 function leadershipSeeds(run, report) {
+  const participants = report.actors?.length ? report.actors : report.resources;
+  const deployed = id => participants?.length ? participants.some(actor => actor.id === id) : null;
+  if (!(deployed(JONIN_ID) ?? !campaignFighterUnavailable(run?.jonin))) return [];
   const rows = [];
   for (const student of run?.squad || []) {
+    if (!(deployed(student.id) ?? !campaignFighterUnavailable(student))) continue;
     const success = report?.outcome === 'Success';
     const responsibleRetreat = report?.outcome === 'Retreated' && report?.dangerous;
     const intensity = report?.objectiveResult?.result === 'Excellent' ? 2 : 1;

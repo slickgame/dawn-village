@@ -1,4 +1,5 @@
 import { rngFromSeed } from './generator.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
 
 const OBJECTIVE_META = {
   escort: { title: 'Protect the Client', primary: 'Client condition', secondary: 'Safe arrival' },
@@ -124,7 +125,7 @@ export function objectiveChoicesForRun(run) {
 }
 
 function pairForHook(run, seedSuffix) {
-  const squad = run?.squad || [];
+  const squad = (run?.squad || []).filter(student => !campaignFighterUnavailable(student));
   if (squad.length < 2) return null;
   const rng = rngFromSeed(`${run?.missions?.activeMission?.id || 'mission'}|relationship|${seedSuffix}`);
   const firstIndex = Math.floor(rng() * squad.length);

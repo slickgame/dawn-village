@@ -1,4 +1,5 @@
 import { techniqueByLabel } from './techniques.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
 import {
   ensureJoninTechniqueLearning,
   ensureStudentTechniqueLearning,
@@ -399,14 +400,18 @@ export function applyCombatGrowth(runInput, report, context = {}) {
     for (const discovery of result.discoveries || []) discoveries.push({ actorId: use.actorId, actorName: use.actorName, ...discovery });
   }
 
+  const endingAllies = report.endingState?.allies || [];
+  const joninEnding = endingAllies.find(actor => actor.id === 'player-jonin');
+  const wasAbsent = (member, actorId) => campaignFighterUnavailable(member)
+    && !endingAllies.some(actor => actor.id === actorId);
   run = {
     ...run,
-    jonin: {
+    jonin: wasAbsent(run.jonin, 'player-jonin') ? run.jonin : {
       ...run.jonin,
-      ...(report.endingState?.allies?.find(a=>a.id==='player-jonin')?.puppetState?{puppetEquipment:{...report.endingState.allies.find(a=>a.id==='player-jonin').puppetState}}:{}),
+      ...(joninEnding?.puppetState ? { puppetEquipment: { ...joninEnding.puppetState } } : {}),
       combatRecord: updateParticipantRecord(run.jonin?.combatRecord, report, 'player-jonin')
     },
-    squad: run.squad.map(student => ({
+    squad: run.squad.map(student => wasAbsent(student, student.id) ? student : ({
       ...student,
       development: {
         ...student.development,

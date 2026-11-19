@@ -114,8 +114,12 @@ export function applyCondition(actor,id,source='physical',options={}){
  if(['slow','caltrop-slow'].includes(id)&&source==='physical'&&hasCondition(actor,'slow-ward'))return removeCondition(actor,'slow-ward');
  if(['accuracy-down','damage-down','slow','sensory-noise','distance-distortion','dread'].includes(id)&&hasCondition(actor,id)){const old=actor.conditions[id],fallback=id==='accuracy-down'?15:id==='slow'?.2:.15;if(Number(old.power??fallback)>Number(options.power??fallback)||!old.physicalOnly&&options.physicalOnly)return actor;options={...options,turns:Math.max(Number(options.turns||CONDITIONS[id].turns),old.remaining)};}
  if(id==='defense-up'&&(options.projectileOnly||options.contactOnly)&&hasCondition(actor,id)&&!actor.conditions[id].projectileOnly&&!actor.conditions[id].contactOnly)return actor;
- if(id==='defense-down'&&hasCondition(actor,id)){const old=actor.conditions[id];if(Number(old.power??.15)>Number(options.power??.15)||!old.physicalOnly&&options.physicalOnly)return actor;options={...options,turns:Math.max(Number(options.turns||2),old.remaining)};}
- if(id==='defense-down'&&options.turns&&hasCondition(actor,id)&&actor.conditions[id].remaining>options.turns)return actor;
+ if(id==='defense-down'&&hasCondition(actor,id)){
+  const old=actor.conditions[id];
+  const turns=Number(options.turns||CONDITIONS[id].turns);
+  // A short reapplication cannot inherit the old status's duration or change its cure source.
+  if(old.remaining>turns||Number(old.power??.15)>Number(options.power??.15)||!old.physicalOnly&&options.physicalOnly)return actor;
+ }
  if(id==='damage-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
  if(id==='accuracy-down'&&options.consumeOnAttack&&hasCondition(actor,id)&&!actor.conditions[id].consumeOnAttack)return actor;
  if(id==='damage-up'&&options.physicalOnly&&hasCondition(actor,id)&&!actor.conditions[id].physicalOnly)return actor;
