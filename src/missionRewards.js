@@ -6,6 +6,10 @@ export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
 // Basis points. Every row totals 10,000. Versioned seeds keep reloads stable.
 export const DROP_RATES={field:{None:6500,Common:3000,Rare:450,Epic:45,Legendary:5},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
 export const DROP_POOLS={Common:[['poison-dose',1],['first-aid-kit',1],['chakra-ration',1],['smoke-bomb',1],['stabilizing-salve',1]],Rare:[['field-medicine',1],['concentrated-ration',1],['explosive-tag',2]],Epic:[['field-medicine',2],['concentrated-ration',2]],Legendary:[['phoenix-medicine',1],['sage-ration',1]]};
+export function splitSpecialistPay(gross) {
+  const squad = Math.round(gross * .7);
+  return {gross,squad,dawn:gross-squad};
+}
 export function repeatContractId(run,base){const used=new Set([...(run.missions?.history||[]).map(r=>r.missionId),...Object.keys(run.rewardJournal?.settled||{})]);let id=base,n=1;while(used.has(id))id=base+':repeat:'+ ++n;return id;}
 export function rollDrop(missionId,key,channel,{catBoss=false,roll,pick}={}){
  const rates=DROP_RATES[channel];if(!rates)throw new Error('Unknown reward channel');

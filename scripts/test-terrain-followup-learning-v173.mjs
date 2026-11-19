@@ -174,6 +174,8 @@ test('ordinary campaign Water field lessons and use evolution allow a Lightning 
   }
   assert.ok(run.squad[0].visible.techniques.includes('Water Jet'));
   assert.ok(!run.squad[0].visible.techniques.includes('Slick Ground'));
+  // The field lesson assignment is complete before the squad returns to train.
+  run = { ...run, missions: { ...run.missions, activeMission: null } };
 
   for (const [source, destination] of [['Water Jet', 'Water Bullet'], ['Water Bullet', 'Slick Ground']]) {
     for (let use = 0; use < 16; use++) {

@@ -61,7 +61,7 @@ export function ensureHospitalCareState(run) {
     ? run : { ...run, jonin, squad };
 }
 
-const canChangeCare = (run, battlePending) =>
+export const campaignDowntimeReason = (run, { battlePending = false } = {}) =>
   run?.missions?.activeMission || battlePending ? 'Return to the village and finish the active assignment or battle first.' : '';
 
 export function hospitalPatients(run, { battlePending = false } = {}) {
@@ -78,7 +78,7 @@ export function hospitalPatients(run, { battlePending = false } = {}) {
       return candidate && (!worst || candidate.days > worst.days) ? candidate : worst;
     }, null);
     const reason = stay ? 'Already receiving treatment.' : member.hospitalized ? 'An older admission is still recorded.'
-      : !terms ? 'No active wound needs treatment.' : canChangeCare(ready, battlePending) ||
+      : !terms ? 'No active wound needs treatment.' : campaignDowntimeReason(ready, { battlePending }) ||
         (Number(ready.ryo || 0) < terms.cost ? 'Needs ' + terms.cost + ' ryō.' : '');
     return {
       id, name: member.name || 'Unnamed ninja', injuries, stay,
@@ -112,7 +112,7 @@ export function admitHospitalPatient(run, patientId, options = {}) {
 }
 
 export function hospitalRestReason(run, { battlePending = false } = {}) {
-  return canChangeCare(run, battlePending) ||
+  return campaignDowntimeReason(run, { battlePending }) ||
     (!hospitalPatients(run).some(patient => patient.stay) ? 'No patient is waiting for discharge.' : '');
 }
 

@@ -5,6 +5,7 @@ const injuryReasons = {
   'low-hp': 'Ended an encounter with a significant HP deficit',
 };
 const diagnosisTiers = new Set(['Confirmed', 'Probable', 'Unknown']);
+const significantHpLoss = .1;
 
 function strongerInjury(first, second) {
   if (!second || severityRank[first?.severity] >= severityRank[second.severity]) return first;
@@ -65,7 +66,7 @@ export function endingMedicalEvidence(actor, telemetry) {
   if (!eligibleActor(actor) || !telemetry?.missionId) return null;
   const ratio = vitalityRatio(actor);
   const start = telemetry.medicalStartByActor?.[actor.id];
-  const deficit = ratio < .55 && Number.isFinite(start) && ratio < start
+  const deficit = ratio < .55 && Number.isFinite(start) && start - ratio + Number.EPSILON >= significantHpLoss
     ? { severity: ratio < .25 ? 'severe' : 'moderate', reason: 'low-hp' } : null;
   const injury = strongerInjury(telemetry.observedWounds?.[actor.id], deficit);
   const diagnosis = copyAlliedDiagnosis(actor.medicalDiagnosis?.ally);

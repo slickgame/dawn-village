@@ -11,6 +11,7 @@ import { createCombatItemInventory } from '../src/fieldInventory.js';
 import { generateSquad } from '../src/generator.js';
 import { admitHospitalPatient, ensureHospitalCareState, restHospitalDay } from '../src/hospitalCare.js';
 import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
+import { ensureMasteryTrainingState, resolveMasteryTrainingBlock } from '../src/masteryTraining.js';
 import { acceptMission, ensureMissionState, lanternRoadPatrol } from '../src/missionGeneration.js';
 import { acknowledgeMissionReport, finalizeMission, initializeMissionResources, updateMissionResourcesFromCombatReport } from '../src/missionPersistence.js';
 import { settleMissionRewards } from '../src/missionRewards.js';
@@ -18,6 +19,7 @@ import { recordCombatRelationshipSeeds, recordFieldRelationshipSeed } from '../s
 import { applyMissionRelationshipReport, ensureRelationshipState } from '../src/relationships.js';
 import { applyRoutineEncounterCombatResult, beginRoutineEncounter, checkForRoutineEncounter, continueAfterRoutineEncounter } from '../src/routineEncounter.js';
 import { ensureIntegratedRun } from '../src/trainingIntegration.js';
+import { ensureRunDevelopment, resolveTrainingBlock } from '../src/training.js';
 
 const LEADER = 'player-jonin';
 const patientFor = (run, id) => id === LEADER ? run.jonin : run.squad.find(member => member.id === id);
@@ -212,3 +214,59 @@ for (const isLeader of [false, true]) {
     assert.equal((present.combatRecord || present.development.combatRecord).battles, 2);
   });
 }
+
+test('advanced five-day development and mastery discharge patients without training them during the block', () => {
+  const home = campaign('hospital-advanced-v181');
+  home.jonin.mentorStyle = 'Patient';
+  const genin = home.squad[0].id;
+  const independent = home.squad[1].id;
+  const instruction = home.squad[2].id;
+  let admitted = home;
+  for (const id of [LEADER,genin]) {
+    patientFor(admitted,id).injuries = [{
+      id:'advanced-ward-'+id,kind:'battle-wound',severity:'severe',missionId:'earlier-sortie',
+      missionTitle:'Earlier Sortie',recordedDay:home.day
+    }];
+    const admission = admitHospitalPatient(admitted,id);
+    assert.ok(admission.ok,admission.reason);
+    admitted = admission.run;
+  }
+  const ready = reload(admitted);
+  const generalPlans = {[genin]:'control',[independent]:'control',[instruction]:'instruction'};
+  const masteryPlans = {jonin:{type:'mentor'},students:{
+    [genin]:{type:'handsigns'},[independent]:{type:'handsigns'},[instruction]:{type:'handsigns'}
+  }};
+  const development = resolveTrainingBlock(ready,generalPlans,'formation',{[instruction]:'Clone Technique'});
+  const mastery = resolveMasteryTrainingBlock(ready,masteryPlans);
+  for (const result of [development,mastery]) {
+    assert.equal(result.run.day,ready.day+5);
+    assert.equal(result.run.ryo,home.ryo-80);
+    assert.deepEqual(result.report.results.map(row=>row.studentId),[independent,instruction]);
+    for (const id of [LEADER,genin]) {
+      const fighter = patientFor(result.run,id);
+      assert.equal(fighter.hospitalized,false);
+      assert.equal(fighter.hospitalStay,null);
+      assert.deepEqual(fighter.lastHospitalDischarge,{day:home.day+2,treatedCount:1});
+      assert.deepEqual(campaignInjuries(fighter),[]);
+    }
+  }
+  assert.deepEqual(patientFor(development.run,genin).development,patientFor(ensureRunDevelopment(ready),genin).development);
+  assert.equal(development.run.teamwork,ready.teamwork+3);
+  const missedInstruction = development.report.results.find(row=>row.studentId===instruction);
+  assert.match(missedInstruction.narrative,/unavailable to teach/);
+  assert.equal(missedInstruction.techniqueProgress,undefined);
+  assert.equal(mastery.report.mentorActive,false);
+  assert.equal(mastery.report.joninResult,null);
+  assert.deepEqual(patientFor(mastery.run,genin).development,patientFor(ensureMasteryTrainingState(ready),genin).development);
+  const personal = resolveMasteryTrainingBlock(ready,{...masteryPlans,jonin:{type:'handsigns'}});
+  assert.equal(personal.report.joninResult,null);
+  assert.equal(personal.run.jonin.handSignTrainingXp,ready.jonin.handSignTrainingXp);
+
+  const next = resolveMasteryTrainingBlock(reload(mastery.run),masteryPlans);
+  assert.equal(next.report.mentorActive,true);
+  assert.ok(next.report.results.some(row=>row.studentId===genin));
+
+  const assigned = deployPatrol(reload(mastery.run));
+  assert.throws(()=>resolveTrainingBlock(assigned,generalPlans),/finish the active assignment/);
+  assert.throws(()=>resolveMasteryTrainingBlock(assigned,masteryPlans),/finish the active assignment/);
+});

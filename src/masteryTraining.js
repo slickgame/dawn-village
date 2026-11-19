@@ -1,6 +1,7 @@
 import {joninAttribute} from './joninAttributes.js';
 import { rngFromSeed } from './generator.js';
 import { ensureHandSignGrowthState } from './handSignTimeline.js';
+import { campaignDowntimeReason, campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
 import { techniqueByLabel } from './techniques.js';
 import {
@@ -343,7 +344,7 @@ function resolveJoninPlan(joninInput, run, plan) {
     result: {
       type: 'mentor',
       label: 'Active Mentorship',
-      narrative: 'The Jonin spends the block circulating between the three Genin, correcting technique mechanics and hand-sign form.'
+      narrative: 'The Jonin spends the block correcting technique mechanics and hand-sign form with the participating Genin.'
     }
   };
 }
@@ -358,16 +359,20 @@ function compactHistory(report) {
 }
 
 export function resolveMasteryTrainingBlock(runInput, plansInput = {}) {
-  const run = ensureMasteryTrainingState(runInput);
+  const blocked = campaignDowntimeReason(runInput);
+  if (blocked) throw new Error(blocked);
+  const run = ensureMasteryTrainingState(ensureHospitalCareState(runInput));
   const plans = {
     jonin: plansInput.jonin || { type: 'mentor' },
     students: plansInput.students || {}
   };
-  const activeMentor = plans.jonin.type === 'mentor';
+  const joninAvailable = !campaignFighterUnavailable(run.jonin);
+  const activeMentor = joninAvailable && plans.jonin.type === 'mentor';
 
-  const joninResolution = resolveJoninPlan(run.jonin, run, plans.jonin);
+  const joninResolution = joninAvailable ? resolveJoninPlan(run.jonin, run, plans.jonin) : { jonin: run.jonin, result: null };
   const results = [];
   const squad = run.squad.map((student, index) => {
+    if (campaignFighterUnavailable(student)) return student;
     const rows = practiceRowsForStudent(student);
     const fallback = rows.length ? { type: 'technique', techniqueLabel: rows[0].label } : { type: 'handsigns' };
     const plan = plans.students[student.id] || fallback;
@@ -406,5 +411,6 @@ export function resolveMasteryTrainingBlock(runInput, plansInput = {}) {
     }
   };
 
-  return { run: updatedRun, report };
+  return { run: ensureHospitalCareState(updatedRun), report };
 }
+

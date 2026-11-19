@@ -6,7 +6,7 @@ import { diagnosePatient } from '../src/medicalPrecision.js';
 import { buildMissionReport, finalizeMission, initializeMissionResources, updateMissionResourcesFromCombatReport } from '../src/missionPersistence.js';
 import { beginCatContainment, applyCatCombatResult, finishCatPacification } from '../src/catEscalation.js';
 import { catReport, fileCat } from '../src/catMission.js';
-import { campaignInjuries, campaignMedicalReportRows } from '../src/campaignInjuries.js';
+import { campaignInjuries, campaignMedicalReportRows, endingMedicalEvidence } from '../src/campaignInjuries.js';
 import { settleMissionRewards } from '../src/missionRewards.js';
 import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
 import { generateSquad } from '../src/generator.js';
@@ -167,4 +167,13 @@ test('an already hospitalized member who did not deploy earns no report fatigue 
   assert.equal(filed.ok,true);
   assert.deepEqual(filed.run.squad.find(member=>member.id===absent.id),absent);
   assert.deepEqual(filed.run.jonin,j);
+});
+
+test('preexisting low HP only records a new deficit after losing ten percent of max HP', () => {
+  const actor = {id:'patient', kind:'genin', side:'ally', hp:39, maxHp:100};
+  const telemetry = {missionId:'next-mission', medicalStartByActor:{patient:.4}};
+  assert.equal(endingMedicalEvidence(actor,telemetry),null);
+  assert.equal(endingMedicalEvidence({...actor,hp:31},telemetry),null);
+  assert.deepEqual(endingMedicalEvidence({...actor,hp:30},telemetry),
+    {injury:{severity:'moderate',reason:'low-hp'}});
 });

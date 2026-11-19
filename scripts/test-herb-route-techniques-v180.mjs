@@ -204,3 +204,19 @@ test('a legacy linear Silverleaf save opens the techniques only when its survey 
   assert.equal(herb(tried.run).minutes,40);
   assert.equal(herb(tried.run).routeMap,undefined);
 });
+
+test('filing Silverleaf preserves earned Jōnin field practice and advances the skill tier', () => {
+  const {before} = seekSurvey('D',pulse,outcome=>outcome.cover);
+  const priorSkill = {tier:'Familiar',progress:95};
+  const experienced = {...before,jonin:{...before.jonin,fieldSkills:{'Field Medicine':priorSkill}}};
+  const surveyed = unwrap(resolveRouteNode(experienced,{mode:'leaves',actorId:joninId},'6:0'));
+  assert.equal(herb(surveyed).gains[joninId]['Field Medicine'],10);
+  assert.deepEqual(surveyed.jonin.fieldSkills['Field Medicine'],priorSkill);
+
+  let harvest = enterStage(leaveSurvey(reload(surveyed)),12);
+  if (!herb(harvest).identified) harvest = perform(harvest,'chart');
+  const filed = reload(unwrap(fileHerb(perform(harvest,'pluck'))));
+  assert.equal(filed.lastMissionReport.gains[joninId]['Field Medicine'],10);
+  assert.deepEqual(filed.jonin.fieldSkills['Field Medicine'],{tier:'Trained',progress:5});
+  assert.equal(fileHerb(filed).ok,false);
+});

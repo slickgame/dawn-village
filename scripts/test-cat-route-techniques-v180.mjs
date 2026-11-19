@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {decideFieldFind} from '../src/carriedSupplies.js';
 import {beginCatContainment} from '../src/catEscalation.js';
 import {acceptCat,actCat,catChoices,catKey,catReport,deployCat,fileCat} from '../src/catMission.js';
 import {catRouteTechniqueChoices,catRouteTechniqueKey,resolveCatRouteTechnique} from '../src/catRouteTechniques.js';
@@ -186,4 +187,21 @@ test('a Cat scan cannot skip required C-rank containment and its Chakra cost car
   assert.equal(cat(combat).stage,'combat');
   assert.equal(combat.missions.activeMission.encounterState.spec.kind,'mutant-cat');
   assert.equal(combat.missions.activeMission.resources.allies[jonin].chakra,chakra(located));
+});
+
+test('filing Cat Recovery preserves earned Jōnin field practice through reload',()=>{
+  const market = enterStage(deploy('cat-v181-mentor-investigation',{labels:[]}),6);
+  let investigated = success(resolveRouteNode(market,{mode:'witness',actorId:jonin},'6:0'));
+  assert.equal(cat(investigated).gains[jonin].Negotiation,10);
+  assert.equal(investigated.jonin.fieldSkills,undefined);
+  const find = cat(investigated).pendingFinds?.[0];
+  if (find) investigated = success(decideFieldFind(investigated,{findId:find.id,mode:'leave'}));
+
+  const deduction = enterStage(reload(investigated),12);
+  const located = choose(deduction,cat(deduction).searchPlan.location);
+  const returned = success(actCat(located,'lure',lead(located),catKey(cat(located))));
+  const filed = reload(success(fileCat(returned)));
+  assert.equal(filed.lastMissionReport.gains[jonin].Negotiation,10);
+  assert.deepEqual(filed.jonin.fieldSkills.Negotiation,{tier:'Untrained',progress:10});
+  assert.equal(fileCat(filed).ok,false);
 });

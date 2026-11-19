@@ -1,3 +1,13 @@
+# Dawn Village — continue after v181
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the full art and Git LFS tree. Keep the PR in draft and unmerged.
+
+Read docs/first-week-balance-v181.md and the v181 delivery in Game Planning. The first-week balance pass compares ordinary and technique-equipped squads across Cat, Silverleaf, Lantern Road Patrol and Shiori’s hospital. v181 makes contested reconnaissance more demanding, saves earned Jōnin field practice, clarifies posted versus credited pay, and reconciles the training planner with admission and discharge. The Jōnin creator catalogue remains audited at 193 entries.
+
+Next review first-week pay and downtime pacing, including immediate short-roster deployment, one-day rest and a five-day training block. Exercise the exact release in a full-art desktop and mobile isolated save, with a focus on Silverleaf’s fallback and the training planner across a hospital discharge. Use the hosted playtest linked in the delivery. Present visual concepts for approval before redesign.
+
+## Historical v180 handoff
+
 # Dawn Village — continue after v180
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Preserve the art and Git LFS tree. Keep the PR in draft.

@@ -3,7 +3,7 @@ import { QUEUED_FUSION_DRILLS, queuedFusionDrillReason, trainQueuedFusionDay } f
 import {attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
 import { ATTRIBUTES } from './gameData.js';
 import { rngFromSeed } from './generator.js';
-import { campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
+import { campaignDowntimeReason, campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
 
 export const CORE_PROFICIENCIES = ['Ninjutsu', 'Taijutsu', 'Genjutsu', 'Hand Signs', 'Guard', 'Evasion'];
 
@@ -387,6 +387,11 @@ function trainingInjuryRisk(fatigueBefore, activity, intensity) {
   return risk;
 }
 
+function sessionFatigue(activity, intensity, multiplier) {
+  if (activity.id === 'rest') return activity.fatigue * (intensity.id === 'light' ? 1.15 : 1);
+  return Math.max(0, activity.fatigue) * multiplier;
+}
+
 function resolveStudent(studentInput, activity, run, index, options = {}) {
   let student = ensureDevelopment(studentInput);
   const method = getMethod(options.method || 'solo');
@@ -401,6 +406,7 @@ function resolveStudent(studentInput, activity, run, index, options = {}) {
   };
 
   const beforeFatigue = student.development.fatigue;
+  const fatigueDelta = sessionFatigue(activity, intensity, modifier.fatigue);
 
   if (activity.id === 'affinity') {
     const visible = { ...student.visible, affinity: student.hidden.affinity };
@@ -410,7 +416,7 @@ function resolveStudent(studentInput, activity, run, index, options = {}) {
       development: {
         ...student.development,
         blocks: student.development.blocks + 1,
-        fatigue: clamp(beforeFatigue + 3 * modifier.fatigue, 0, 100)
+        fatigue: clamp(beforeFatigue + fatigueDelta, 0, 100)
       }
     };
     return {
@@ -431,12 +437,11 @@ function resolveStudent(studentInput, activity, run, index, options = {}) {
   }
 
   if (activity.id === 'rest') {
-    const recovery = Math.abs(activity.fatigue) * (intensity.id === 'light' ? 1.15 : 1);
     student = {
       ...student,
       development: {
         ...student.development,
-        fatigue: clamp(beforeFatigue - recovery, 0, 100),
+        fatigue: clamp(beforeFatigue + fatigueDelta, 0, 100),
         blocks: student.development.blocks + 1
       }
     };
@@ -465,7 +470,6 @@ function resolveStudent(studentInput, activity, run, index, options = {}) {
   const evidenceResult = addEvidence(student, activity, aptitude, evidenceGain);
   student = evidenceResult.student;
 
-  const fatigueDelta = Math.max(0, activity.fatigue) * modifier.fatigue;
   const injuryRisk = trainingInjuryRisk(beforeFatigue, activity, intensity);
   let injury = null;
   if (rng() < injuryRisk) injury = 'Minor Training Strain';
@@ -548,9 +552,7 @@ export function getTrainingProjection(runInput, studentId, assignment = {}) {
   const method = getMethod(assignment.method || 'solo');
   const intensity = getIntensity(assignment.intensity || 'standard');
   const mentor = mentorModifier(run.jonin, activity, method.id);
-  const fatigueDelta = activity.id === 'rest'
-    ? activity.fatigue
-    : Math.max(0, activity.fatigue) * method.fatigue * intensity.fatigue * mentor.fatigue;
+  const fatigueDelta = sessionFatigue(activity, intensity, method.fatigue * intensity.fatigue * mentor.fatigue);
   const projectedFatigue = clamp(student.development.fatigue + fatigueDelta, 0, 100);
 
   const modifier = {growth: method.growth * intensity.growth * mentor.growth};
@@ -590,13 +592,16 @@ export function getTrainingScheduleProjection(runInput, schedule = []) {
 
   for (let index = 0; index < 5; index += 1) {
     const day = schedule[index] || {};
-    const squadActivity = SQUAD_ACTIVITIES.find(entry => entry.id === (day.squadActivityId || 'none')) || SQUAD_ACTIVITIES.at(-1);
+    const roster = ensureHospitalCareState({ ...run, day: run.day + index,
+      squad: run.squad.map(student => ({ ...student, development: { ...student.development, fatigue: fatigueByStudent[student.id] } })) });
+    const available = roster.squad.filter(student => !campaignFighterUnavailable(student));
+    const joninAvailable = !campaignFighterUnavailable(roster.jonin);
+    const { squadActivity, errors, valid } = validateTrainingDay(roster, day.assignments, day.squadActivityId);
     const entries = [];
 
     if (squadActivity.consumesDay) {
-      const mentorBonus = run.jonin.mentorStyle === 'Adaptive' || run.jonin.mentorStyle === 'Patient' ? 1 : 0;
-      teamworkGain += squadActivity.teamwork + mentorBonus;
-      for (const student of run.squad) {
+      teamworkGain += resolveSquadDrill(roster, squadActivity).teamworkGain;
+      for (const student of available) {
         const before = fatigueByStudent[student.id];
         const after = clamp(before + squadActivity.fatigue, 0, 100);
         fatigueByStudent[student.id] = after;
@@ -609,19 +614,17 @@ export function getTrainingScheduleProjection(runInput, schedule = []) {
         });
       }
     } else {
-      for (const student of run.squad) {
+      for (const student of available) {
         const assignment = day.assignments?.[student.id];
         if (!assignment) continue;
         const activity = TRAINING_ACTIVITIES.find(entry => entry.id === assignment.activityId) || TRAINING_ACTIVITIES[0];
         const method = getMethod(assignment.method || 'solo');
         const intensity = getIntensity(assignment.intensity || 'standard');
-        const mentor = mentorModifier(run.jonin, activity, method.id);
-        if (method.id === 'jonin') joninDays += 1;
+        const mentor = mentorModifier(roster.jonin, activity, method.id);
+        if (method.id === 'jonin' && joninAvailable) joninDays += 1;
 
         const before = fatigueByStudent[student.id];
-        const delta = activity.id === 'rest'
-          ? activity.fatigue
-          : Math.max(0, activity.fatigue) * method.fatigue * intensity.fatigue * mentor.fatigue;
+        const delta = sessionFatigue(activity, intensity, method.fatigue * intensity.fatigue * mentor.fatigue);
         const after = clamp(before + delta, 0, 100);
         fatigueByStudent[student.id] = after;
         entries.push({
@@ -639,6 +642,10 @@ export function getTrainingScheduleProjection(runInput, schedule = []) {
     daily.push({
       index,
       day: run.day + index,
+      errors,
+      valid,
+      availableIds: available.map(student => student.id),
+      joninAvailable,
       squadActivity: squadActivity.consumesDay ? squadActivity.label : null,
       entries
     });
@@ -656,8 +663,10 @@ export function getTrainingScheduleProjection(runInput, schedule = []) {
 }
 
 export function validateTrainingDay(runInput, assignments = {}, squadActivityId = 'none') {
-  const run = ensureRunDevelopment(runInput);
+  const run = ensureRunDevelopment(ensureHospitalCareState(runInput));
   const squadActivity = SQUAD_ACTIVITIES.find(entry => entry.id === squadActivityId) || SQUAD_ACTIVITIES.at(-1);
+  const blocked = campaignDowntimeReason(run);
+  if (blocked) return { valid: false, errors: [blocked], squadActivity, joninSupervisionCount: 0 };
   const errors = [];
   if(squadActivityId==='firestorm-mentor'&&!firestormMentorAvailable(run))errors.push('Firestorm Mentor Lesson requires an earned referral and an eligible rested pair.');
   if (squadActivity.recipeId) {
