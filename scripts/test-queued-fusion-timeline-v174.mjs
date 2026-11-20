@@ -129,12 +129,42 @@ test('if the committed wet source expires before completion, only reduced Fire c
     { id: 'slick', kind: 'slick', ownerId: 'watch', ownerSide: 'ally', band: 'Mid', expiresAt: .009 }
   ];
   choice.fieldId = 'slick';
-  const queued = prime(state, choice);
+  const queued = JSON.parse(JSON.stringify(prime(state, choice)));
   const record = activeQueuedFusion(queued, 'second');
   assert.equal(record.partnerCost, 10);
-  assert.equal(previewQueuedFusionCompletion(queued, 'second').collapsed, true);
+  assert.equal(previewQueuedFusionCompletion(queued, 'second').collapsedWater, true);
   const resolved = playerQueuedFusion(queued, 'complete');
-  assert.equal(resolved.queuedFusionReceipts[record.id].reason, 'overlap-lost');
+  const receipt = resolved.queuedFusionReceipts[record.id];
+  assert.equal(receipt.reason, 'water-source-lost');
+  assert.deepEqual(receipt.releasedRoles, ['primer']);
+  assert.deepEqual(receipt.effects.fallback.map(move => move.componentId), ['flame-arc']);
+  assert.deepEqual(receipt.effects.targets.map(target => target.id), ['e1', 'e2']);
+  assert.equal(actor(resolved, 'e3').hp, 100);
+  assert.equal(actor(resolved, 'first').chakra, 100 - record.primerCost);
   assert.equal(actor(resolved, 'second').chakra, 100);
   assert.equal(resolved.steamZones?.length || 0, 0);
+});
+
+test('losing water and every committed target preserves the held Fire Chakra and partner turn', () => {
+  const { state, choice } = fixture('CJ-005');
+  const first = actor(state, 'first'), second = actor(state, 'second');
+  [first.actions, second.actions] = [second.actions, first.actions];
+  actor(state, 'watch').elementalFields = [
+    { id: 'slick', kind: 'slick', ownerId: 'watch', ownerSide: 'ally', band: 'Mid', expiresAt: .009 }
+  ];
+  choice.fieldId = 'slick';
+  const queued = JSON.parse(JSON.stringify(prime(state, choice)));
+  actor(queued, 'e1').formationBand = 'Back';
+  actor(queued, 'e2').formationBand = 'Back';
+
+  assert.deepEqual(previewQueuedFusionCompletion(queued, 'second'), {
+    ok: false,
+    reason: 'The selected Slick Ground is gone and no committed target is in reach. Cancel the fusion to keep this turn.',
+  });
+  assert.equal(playerQueuedFusion(queued, 'complete'), queued);
+  const cancelled = playerQueuedFusion(queued, 'cancel');
+  assert.equal(getCurrentActor(cancelled).id, 'second');
+  assert.equal(actor(cancelled, 'first').chakra, 90);
+  assert.equal(actor(cancelled, 'second').chakra, 100);
+  assert.equal(actor(cancelled, 'e3').hp, 100);
 });

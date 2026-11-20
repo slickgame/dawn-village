@@ -12,8 +12,8 @@ const reasons = {
 };
 
 function reducedRelease(record, receipt) {
-  const cause = receipt.reason === 'overlap-lost'
-    ? 'The shared area changed before release.' : 'The pair fell out of sync.';
+  const cause = receipt.reason === 'water-source-lost' ? 'The selected Slick Ground is gone.'
+    : receipt.reason === 'overlap-lost' ? 'The shared area changed before release.' : 'The pair fell out of sync.';
   const effects = receipt.effects;
   if (effects?.partial && effects.zoneId) return `${cause} Partial steam formed in the ${record.band} band.`;
 

@@ -147,7 +147,7 @@ export function applyQueuedFusion(state, record, outcome, roll) {
     return reducedComponents(state, record, roll, { packetBudgetLimit });
   }
   if (outcome.status === 'succeeded') return createSteam(state, record, partner, false);
-  if (record.releasedRoles.length === 2 && outcome.reason !== 'overlap-lost' && outcome.margin > PARTIAL_STEAM_MARGIN) {
+  if (record.releasedRoles.length === 2 && outcome.reason === 'synchronization' && outcome.margin > PARTIAL_STEAM_MARGIN) {
     return createSteam(state, record, partner, true);
   }
   return reducedComponents(state, record, roll, { dominantOnly: true });

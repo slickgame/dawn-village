@@ -20,7 +20,7 @@ const descriptions = {
   },
   'CJ-005': {
     geometry: 'Steam zone',
-    effect: 'Two turns of steam limit sight for both sides. Enemies inside lose Precision, take scald damage, and can receive Burn I. Sensors, nearby observers, and area attacks can still work through it.',
+    effect: 'Full steam scalds all enemies in the band for two turns and can inflict Burn I. A near miss creates one turn of steam that disrupts aim without scalding.',
   },
 };
 
@@ -39,8 +39,10 @@ export function SteamZoneChips({ battle }) {
   return activeSteamZones(battle).map(zone => (
     <details key={zone.id} className="dv-queued-fusion-steam">
       <summary>{zone.partial ? 'Partial steam' : 'Steam veil'} · {zone.band}</summary>
-      <small>{zone.partial ? 'The creator’s opponents inside lose Precision. Partial steam obstructs sight without scalding.' :
-        'Steam obstructs both sides’ sight. The creator’s opponents inside lose Precision and can be scalded. Sensors, nearby observers, and area attacks can work through it.'}</small>
+      <small>{zone.partial
+        ? `Cross-band visual aim −${zone.concealment} when an opponent of the caster is inside. Those opponents also lose ${zone.precision} Precision. No scald or Burn.`
+        : `Both sides have −${zone.concealment} cross-band visual aim when either fighter is inside. The caster’s opponents inside also lose ${zone.precision} Precision and can take scald damage and Burn I.`}</small>
+      <small>Only the larger aim penalty applies. Same-band shots, area attacks and sensor detection bypass the sight penalty. Targets remain selectable.</small>
     </details>
   ));
 }
@@ -62,10 +64,13 @@ function visibleNames(battle, ids) {
   return (ids || []).map(id => battle.combatants.find(actor => actor.id === id)?.name).filter(Boolean);
 }
 
-function QueuedFusionStats({ record, pending = false }) {
+function QueuedFusionStats({ record, pending = false, partnerUnspent = false }) {
+  const payment = pending
+    ? `${record.primerCost} paid · ${record.partnerCost} ${partnerUnspent ? 'unspent' : 'held'}`
+    : `${record.primerCost} now · ${record.partnerCost} on release`;
   return (
     <dl className="dv-queued-fusion-stats">
-      <div><dt>Chakra</dt><dd>{pending ? `${record.primerCost} paid · ${record.partnerCost} held` : `${record.primerCost} now · ${record.partnerCost} on release`}</dd></div>
+      <div><dt>Chakra</dt><dd>{payment}</dd></div>
       {record.kunaiCost > 0 && <div><dt>Kunai at release</dt><dd>{record.kunaiCost}</dd></div>}
       <div><dt>Chemistry</dt><dd>{Math.round(record.chemistry)}</dd></div>
       <div><dt>Drill</dt><dd>{Math.round(record.drill)}</dd></div>
@@ -83,8 +88,10 @@ function PendingFusion({ battle, current, record, disabled, onAct }) {
     <fieldset className="dv-terrain-followup" disabled={disabled}>
       <legend>{recipe.label} · Primed</legend>
       <p>{names.join(' → ')} · {record.band} band</p>
-      <QueuedFusionStats record={record} pending />
-      {completion?.collapsed && <p className="dv-terrain-followup-risk">The shared area has changed. Completing now attempts the available fallback.</p>}
+      <QueuedFusionStats record={record} pending partnerUnspent={completion?.collapsedWater && record.partnerComponent === 'water-wall'} />
+      {completion?.collapsed && <p className="dv-terrain-followup-risk">{completion.collapsedWater
+        ? 'The selected Slick Ground is gone. Completing now releases only reduced Flame Arc.'
+        : 'The shared area has changed. Completing now attempts the available fallback.'}</p>}
       {!completion?.ok && completion?.reason && <p role="status">{completion.reason}</p>}
       {!partnerTurn && <p>Only the paired teammate can complete the fusion.</p>}
       <div className="dv-queued-fusion-actions">
@@ -119,12 +126,17 @@ function FusionChoice({ battle, current, timeline, recipeId, partners, disabled,
   const pairKnowledge = partner && battle.comboKnowledge?.[followupKnowledgeKey(recipeId, current.id, partner.id)];
   const chemistry = partner && (battle.pairChemistry?.[followupPairKey(current.id, partner.id)] || 0);
   const allyNames = visibleNames(battle, preview.allyRiskIds);
-  const selectedFieldExpired = choice.fieldId && !fields.some(field => field.id === choice.fieldId);
+  const allyRisk = steam
+    ? `${allyNames.length ? `${allyNames.join(', ')} may have reduced aim in full steam. ` : ''}Allies take no scald damage.`
+    : allyNames.length ? `Allies exposed in ${selection.band}: ${allyNames.join(', ')}.` : 'No allies currently exposed.';
+  const selectedField = fields.find(field => field.id === choice.fieldId);
+  const selectedFieldExpired = choice.fieldId && !selectedField;
   const status = !partners.length ? 'Requires a teammate who knows the other component.' :
     !partner ? 'Choose a teammate.' : selectedFieldExpired ? 'The selected Slick Ground has expired. Choose another water source.' : preview.reason;
   const turn = timeline.findIndex(entry => entry.type === 'actor' && entry.actor.id === current.id);
   const timing = preview.ok && turn >= 0 ? combinationTurnWindow(timeline, current.id, partner.id, turn + 1) : null;
   const expiresFirst = timing?.expiryTurn >= 0 && timing.partnerTurn < 0;
+  const fieldExpiresFirst = timing?.partnerTurn >= 0 && selectedField?.expiresAt <= battle.gauge?.readyAt?.[partner.id];
 
   return (
     <fieldset className="dv-terrain-followup" disabled={disabled}>
@@ -154,6 +166,7 @@ function FusionChoice({ battle, current, timeline, recipeId, partners, disabled,
             {selectedFieldExpired && <option value={selection.fieldId}>Expired Slick Ground</option>}
           </select>
         </label>}
+        {steam && <small>Choose at least one enemy to anchor the steam. Reduced Flame Arc uses the selected targets still in reach.</small>}
         <div className="dv-terrain-followup-targets" role="group" aria-label={`${recipe.label} targets`}>
           {candidates.map(target => {
             const selected = choice.targetIds.includes(target.id);
@@ -171,13 +184,12 @@ function FusionChoice({ battle, current, timeline, recipeId, partners, disabled,
       {preview.ok && <>
         <p>{current.name} · {preview.components.primer.label} → {partner.name} · {preview.components.partner.label}</p>
         <QueuedFusionStats record={preview} />
-        <p className={allyNames.length ? 'dv-terrain-followup-risk' : undefined}>
-          {allyNames.length ? `${steam ? 'Allies whose sight may be obscured' : `Allies exposed in ${selection.band}`}: ${allyNames.join(', ')}.` : 'No allies currently exposed.'}
-        </p>
-        {(timing?.partnerTurn >= 0 || expiresFirst) && <p className={expiresFirst ? 'dv-terrain-followup-risk' : undefined}>
+        <p className={allyNames.length ? 'dv-terrain-followup-risk' : undefined}>{allyRisk}</p>
+        {(timing?.partnerTurn >= 0 || expiresFirst) && <p className={expiresFirst || fieldExpiresFirst ? 'dv-terrain-followup-risk' : undefined}>
           <b>Projected order</b> · {expiresFirst
             ? `${current.name} acts again before ${partner.name} can complete the fusion.`
-            : `${partner.name} can complete the fusion before ${current.name} acts again.`}
+            : fieldExpiresFirst ? `Slick Ground is projected to expire before ${partner.name} acts. Choose Water Wall placement to attempt steam.`
+              : `${partner.name} can complete the fusion before ${current.name} acts again.`}
         </p>}
         <small>The partner must act before the primer’s next turn. An interruption breaks the queue. A change in the shared area can lead to reduced effects on release.</small>
       </>}

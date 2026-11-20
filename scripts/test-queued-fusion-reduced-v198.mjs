@@ -41,3 +41,15 @@ test('partial steam reports its lane and the spent partner Chakra', () => {
   assert.equal(outcome.detail, 'The pair fell out of sync. Partial steam formed in the Mid band.');
   assert.equal(outcome.resources, '8 Chakra spent · 11 partner Chakra spent');
 });
+
+test('an expired Slick Ground notice identifies surviving Fire and the unused Wall payment', () => {
+  const outcome = describeQueuedFusionEnd({
+    recipeId: 'CJ-005', band: 'Mid', primerCost: 10, partnerCost: 10,
+    components: { primer: { id: 'flame-arc', label: 'Flame Arc' }, partner: { id: 'water-wall', label: 'Water Wall' } },
+  }, {
+    id: 'CJ-005:1', status: 'failed', reason: 'water-source-lost', releasedRoles: ['primer'],
+    effects: { fallback: [{ componentId: 'flame-arc', targets: [] }] },
+  });
+  assert.equal(outcome.detail, 'The selected Slick Ground is gone. Flame Arc released at reduced strength.');
+  assert.equal(outcome.resources, '10 Chakra spent · 10 partner Chakra unspent');
+});

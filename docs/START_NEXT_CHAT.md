@@ -1,3 +1,13 @@
+# Dawn Village — continue after v200
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/scalding-veil-outcomes-v200.md and the v200 release in Game Planning. Scalding Veil now explains the difference between full steam, partial steam, and the reduced Flame Arc available when selected Slick Ground expires. The missing source is named in the release receipt. If the source and all selected targets are gone, the partner can cancel the fusion and keep their turn and Chakra.
+
+Next, validate Thunder Current and Mudslide Shift together in campaign combat. Compare their successful and weakened outcomes, check which allies are exposed or displaced, and verify terrain provenance, Chakra, and Drill across a checkpoint. Physical phone checks are still pending.
+
+## Historical v199 handoff
+
 # Dawn Village — continue after v199
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

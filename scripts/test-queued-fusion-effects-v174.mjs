@@ -166,8 +166,10 @@ test('Shrapnel reduced packets still hit walls and respect Substitution', () => 
 
 test('Full steam scalds enemy occupants, applies first Burn, and uses turn-safe exposure receipts', () => {
   const d = fixture('CJ-005');
+  d.record.targetIds = [d.enemy.id];
   const expanded = applyQueuedFusion(d.state,d.record,succeeds,succeedsOnAim);
   assert.equal(expanded.zoneId, 'CJ-005:1');
+  assert.deepEqual(expanded.targets.map(target => target.id), ['e', 'f']);
   assert.equal(activeSteamZones(d.state)[0].turns, 2);
   assert.equal(d.enemy.hp, 192);
   assert.equal(d.enemy.conditions.burn.tier, 1);
@@ -251,11 +253,15 @@ test('Production attack preview reflects bilateral steam cover and Precision Dow
 
 test('A narrow miss produces smaller partial steam without scald, and loses its effects at expiry', () => {
   const d = fixture('CJ-005');
+  const shot = {targetType:'enemy',tags:['Ranged']};
   const result = applyQueuedFusion(d.state,d.record,{status:'failed',reason:'synchronization',margin:-10},succeedsOnAim);
   assert.equal(result.partial, true);
   assert.equal(activeSteamZones(d.state)[0].turns, 1);
   assert.equal(steamPrecisionPenalty(d.state,d.enemy), 15);
   assert.equal(steamPrecisionPenalty(d.state,d.ally), 0);
+  assert.equal(steamAccuracyPenalty(d.state,d.primer,d.enemy,shot), 10);
+  assert.equal(steamAccuracyPenalty(d.state,d.enemy,d.primer,shot), 15);
+  assert.equal(steamAccuracyPenalty(d.state,d.third,d.ally,shot), 0);
   assert.equal(d.enemy.hp, 200);
   assert.equal(d.enemy.conditions.burn, undefined);
   assert.deepEqual(exposeSteamZones(d.state,d.enemy), []);

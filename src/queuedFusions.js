@@ -153,6 +153,7 @@ export function previewQueuedFusionCompletion(state, actorId) {
     return error('A component is unavailable or its reserved cost changed.');
   }
   const targetIds = legalTargets(state, primer, partner, record.components, record.band, record.targetIds);
+  if (collapsedWater && !targetIds.length) return error('The selected Slick Ground is gone and no committed target is in reach. Cancel the fusion to keep this turn.');
   return { ok: true, collapsed: collapsedWater || !targetIds.length, collapsedWater, targetIds, record };
 }
 
@@ -221,10 +222,10 @@ export function actQueuedFusion(state, actorId, command, choice, { allowEnemy = 
   next.comboActionReceipts = { ...next.comboActionReceipts, [tokenFor(actor)]: true };
   const margin = record.math.successChance - record.randomTape[0] * 100;
   const success = !preview.collapsed && margin > 0;
+  const reason = preview.collapsedWater ? 'water-source-lost' : preview.collapsed ? 'overlap-lost' : 'synchronization';
   applySettlement(next, record, {
     status: success ? 'succeeded' : 'failed',
-    reason: preview.collapsed ? 'overlap-lost' : 'synchronization',
-    margin, targetIds: preview.targetIds, releasedRoles
+    reason, margin, targetIds: preview.targetIds, releasedRoles
   });
   return { state: next, spentAction: true };
 }
