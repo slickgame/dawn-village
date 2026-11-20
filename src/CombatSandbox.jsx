@@ -43,6 +43,7 @@ import BodyFlickerControls from './BodyFlickerControls.jsx';
 import { bodyFlickerDestinations, isBandMovementAction } from './bodyFlicker.js';
 import TerrainFollowupQueue from './TerrainFollowupQueue.jsx';
 import QueuedFusion, { SteamZoneChips } from './QueuedFusion.jsx';
+import { markCombinationTurns } from './combinationTimeline.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
@@ -238,6 +239,7 @@ function MobileTimelineEvent({ entry, position, status, statusLabel }) {
     <small>{position}{cast ? type === 'projected' ? ' · Projected cast' : ' · Cast' : ''}</small>
     <b>{cast ? entry.label : entry.actor.name}</b>
     {cast && <span>{entry.actor.name}</span>}
+    {entry.comboRole && <span className="m193-combo-cue">{entry.comboCue || entry.comboRole}</span>}
   </div>;
 }
 
@@ -558,15 +560,13 @@ export default function CombatSandbox({
 
   const timelineEntries = useMemo(() => {
     if (!battle) return [];
-    return getTimelineEntries(battle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11).map(entry => {
-      const fusion = entry.actor.side === 'ally' && activeQueuedFusion(battle, entry.actor.id);
-      if (fusion) {
-        const label = QUEUED_FUSION_RECIPES[fusion.recipeId].label;
-        return { ...entry, comboRole: fusion.primerId === entry.actor.id ? `${label} primed · expires here` : `Complete ${label}` };
-      }
-      const reservation = (battle.firestormReservations || []).find(r => r.status === 'primed' && (r.primerId === entry.actor.id || r.partnerId === entry.actor.id));
-      return reservation ? {...entry, comboRole: reservation.primerId === entry.actor.id ? 'Primed · expires here' : 'Firestorm partner'} : entry;
-    });
+    const entries = getTimelineEntries(battle, animation.busy ? null : selectedAction?.id || null, current?.id || null, 11);
+    const queued = (battle.queuedFusions || []).filter(record => record.status === 'primed' &&
+      battle.combatants.some(actor => actor.id === record.primerId && actor.side === 'ally'))
+      .map(record => ({ ...record, label: QUEUED_FUSION_RECIPES[record.recipeId].label }));
+    const firestorms = (battle.firestormReservations || []).filter(record => record.status === 'primed')
+      .map(record => ({ ...record, label: 'Firestorm Vortex' }));
+    return markCombinationTurns(entries, [...queued, ...firestorms]);
   }, [battle, animation.busy, selectedAction?.id, current?.id]);
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
@@ -1101,7 +1101,7 @@ export default function CombatSandbox({
               {menu==='Fight'&&<FirestormQueue battle={battle} current={current} disabled={animation.busy||!!current.casting||!!battle.winner} onChange={choice=>setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,firestormChoice:choice}:a)}))} onAct={executeAction}/>}
               {menu==='Fight'&&<TerrainFollowupQueue battle={battle} current={current} disabled={animation.busy||!!battle.winner}
                 getProjection={componentId=>getCastProjection(battle,current.id,componentId)} onCast={castTerrainFollowup} onCancel={cancelTerrainFollowup}/>}
-              {menu==='Fight'&&<QueuedFusion battle={battle} current={current} disabled={animation.busy||!!current.casting||!!battle.winner} onAct={actQueuedFusion}/>}
+              {menu==='Fight'&&<QueuedFusion battle={battle} current={current} timeline={timelineEntries} disabled={animation.busy||!!current.casting||!!battle.winner} onAct={actQueuedFusion}/>}
               {menu==='Fight'&&['slick-ground','ground-shift'].includes(selectedAction?.effect)&&<fieldset disabled={animation.busy||!!current.casting}><legend>Terrain placement</legend><label>Band <select value={current.terrainBandChoice||'Mid'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>{selectedAction.effect==='ground-shift'&&<><label>Side <select value={current.terrainSideChoice||'enemy'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainSideChoice:value}:a)}));}}><option value="enemy">Enemy</option><option value="ally">Allied</option></select></label><label>Direction <select value={current.terrainDirectionChoice||'Back'} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,terrainDirectionChoice:value}:a)}));}}><option>Front</option><option>Back</option></select></label></>}<p>Slick Ground affects both sides. Ground Shift respects anchors and movement hazards; allied shifts deal no impact damage.</p></fieldset>}
               {menu==='Fight'&&selectedAction?.id==='water-whip'&&<label>Water Whip mode <select disabled={animation.busy||!!current.casting} value={current.waterWhipMode||'strike'} onChange={event=>{const mode=event.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,waterWhipMode:mode}:a)}));}}><option value="strike">Strike · damage + Wet</option><option value="tether">Tether · Pull or Delay</option></select></label>}
               {menu==='Fight'&&selectedAction?.effect==='fire-wall'&&<label>Enemy boundary <select disabled={animation.busy||!!current.casting} value={fireBoundaryChoice(current)} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,fireBoundaryChoice:value}:a)}));}}><option value="Front-Mid">Front ↔ Mid</option><option value="Mid-Back">Mid ↔ Back</option></select></label>}

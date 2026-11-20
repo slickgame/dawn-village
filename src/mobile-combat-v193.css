@@ -82,6 +82,11 @@
     overflow-wrap: anywhere;
   }
 
+  .m193-turn-event .m193-combo-cue {
+    color: #ffe0a4;
+    font-weight: 700;
+  }
+
   .m3-shell.dv10-combat .m193-full-order {
     align-self: stretch;
     min-height: 44px;

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { combinationTurnWindow } from './combinationTimeline.js';
 import { FORMATION_BANDS, formationBandOf } from './formation.js';
 import { activeSteamZones } from './queuedFusionEffects.js';
 import { sensoryVisibleTo } from './sensory.js';
@@ -84,7 +85,7 @@ function PendingFusion({ battle, current, record, disabled, onAct }) {
   );
 }
 
-function FusionChoice({ battle, current, recipeId, partners, disabled, onAct }) {
+function FusionChoice({ battle, current, timeline, recipeId, partners, disabled, onAct }) {
   const recipe = QUEUED_FUSION_RECIPES[recipeId];
   const description = descriptions[recipeId];
   const steam = recipeId === 'CJ-005';
@@ -110,6 +111,9 @@ function FusionChoice({ battle, current, recipeId, partners, disabled, onAct }) 
   const selectedFieldExpired = choice.fieldId && !fields.some(field => field.id === choice.fieldId);
   const status = !partners.length ? 'Requires a teammate who knows the other component.' :
     !partner ? 'Choose a teammate.' : selectedFieldExpired ? 'The selected Slick Ground has expired. Choose another water source.' : preview.reason;
+  const turn = timeline.findIndex(entry => entry.type === 'actor' && entry.actor.id === current.id);
+  const timing = preview.ok && turn >= 0 ? combinationTurnWindow(timeline, current.id, partner.id, turn + 1) : null;
+  const expiresFirst = timing?.expiryTurn >= 0 && timing.partnerTurn < 0;
 
   return (
     <fieldset className="dv-terrain-followup" disabled={disabled}>
@@ -159,6 +163,11 @@ function FusionChoice({ battle, current, recipeId, partners, disabled, onAct }) 
         <p className={allyNames.length ? 'dv-terrain-followup-risk' : undefined}>
           {allyNames.length ? `${steam ? 'Allies whose sight may be obscured' : `Allies exposed in ${selection.band}`}: ${allyNames.join(', ')}.` : 'No allies currently exposed.'}
         </p>
+        {(timing?.partnerTurn >= 0 || expiresFirst) && <p className={expiresFirst ? 'dv-terrain-followup-risk' : undefined}>
+          <b>Projected order</b> · {expiresFirst
+            ? `${current.name} acts again before ${partner.name} can complete the fusion.`
+            : `${partner.name} can complete the fusion before ${current.name} acts again.`}
+        </p>}
         <small>The partner must act before the primer’s next turn. An interruption breaks the queue. A change in the shared area can lead to reduced effects on release.</small>
       </>}
       <p role="status">{preview.ok ? '' : status}</p>
@@ -167,7 +176,7 @@ function FusionChoice({ battle, current, recipeId, partners, disabled, onAct }) 
   );
 }
 
-export default function QueuedFusion({ battle, current, disabled, onAct }) {
+export default function QueuedFusion({ battle, current, timeline, disabled, onAct }) {
   const [chosenRecipe, setChosenRecipe] = useState('');
   if (!current || current.side !== 'ally') return null;
 
@@ -184,7 +193,7 @@ export default function QueuedFusion({ battle, current, disabled, onAct }) {
           {recipes.map(([id, recipe]) => <option value={id} key={id}>{recipe.label}</option>)}
         </select>
       </label>}
-      <FusionChoice key={`${current.id}:${recipeId}`} battle={battle} current={current} recipeId={recipeId}
+      <FusionChoice key={`${current.id}:${recipeId}`} battle={battle} current={current} timeline={timeline} recipeId={recipeId}
         partners={possiblePartners(battle, current, QUEUED_FUSION_RECIPES[recipeId])} disabled={disabled} onAct={onAct} />
     </section>
   );

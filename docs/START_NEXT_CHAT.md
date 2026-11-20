@@ -1,3 +1,13 @@
+# Dawn Village — continue after v196
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/bandit-suppression-combination-v196.md and the v196 release in Game Planning. Paired fusions now preview the partner's projected turn before priming. Now/Next and Full Order show the first completion opportunity and the primer's deadline. The C-rank Bandit Suppression replay covers Shrapnel Cyclone and one Drill award across a checkpoint reload and report filing.
+
+Next, exercise a late partner and an enemy interruption in the campaign. Check the notice when the queue ends, the release of held resources, and the absence of Drill credit from the cancelled combination. Check portrait and landscape on physical iPhone and Android hardware when available.
+
+## Historical v195 handoff
+
 # Dawn Village — continue after v195
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
