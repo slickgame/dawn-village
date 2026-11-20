@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { generateSquad } from '../src/generator.js';
+import { recordStudentTechniqueUse } from '../src/techniqueLearning.js';
 import assert from 'node:assert/strict';
 import {freshCreator,finalizeCreator,creationTechnique} from '../src/joninCreation.js';
 import {createCombat,advanceEnemies,getCurrentActor} from '../src/combatTimeline.js';
@@ -45,6 +47,24 @@ test('rare battlefield breakthrough is reachable and grants no components or Dri
 test('three distinct field reports earn a mentor referral; two days teach, not mastery',()=>{let r=runFixture();const key=comboTeamKey('player-jonin','wind');for(let i=0;i<3;i++){let n=i;while(true){const candidate=applyFirestormBattleLearning(r,report('mentor-'+i+'-'+n++));if(!candidate.comboKnowledge[key]?.learned){r=candidate;break;}}}assert.equal(r.firestormMentorOffers[key].accepted,true);r=trainFirestormMentorDay(r,4);assert.equal(r.comboKnowledge[key],undefined);const again=trainFirestormMentorDay(r,4);assert.equal(again,r);r=trainFirestormMentorDay(r,5);assert.equal(r.comboKnowledge[key].route,'advanced-mentor');assert.equal(r.comboKnowledge[key].drill,0);});
 test('mentor never grants without referral, components or chemistry',()=>{let r=runFixture();assert.deepEqual(trainFirestormMentorDay(r,1).comboKnowledge,{});r.firestormMentorOffers={[comboTeamKey('player-jonin','wind')]:{teacherId:'advanced-elemental-team-mentor',accepted:true,progress:1}};r.squad=[];assert.deepEqual(trainFirestormMentorDay(r,1).comboKnowledge,{});});
 test('successful earned combo improves per-pair mastery once per report',()=>{const r=runFixture(),key=comboTeamKey('player-jonin','wind');r.comboKnowledge={[key]:{learned:true,drill:20}};const rep=report('success');rep.firestormLearning.overlaps=[];rep.firestormLearning.successes=[{fireId:'wind',windId:'player-jonin'},{fireId:'wind',windId:'player-jonin'}];const next=applyFirestormBattleLearning(r,rep);assert.equal(next.comboKnowledge[key].drill,22);});
+test('a fresh qualified Fire Genin learns Fire Wall through recorded Ember Shot uses', () => {
+ const student=generateSquad('firstlight-river-000049').find(member=>member.hidden.affinity==='Fire'&&member.visible.techniques.includes('Ember Shot'));
+ assert.ok(student);
+ assert.ok(!student.visible.techniques.includes('Fire Wall'));
+ const useEmberShot=(member,count)=>{
+  for(let use=1;use<=count;use++)member=recordStudentTechniqueUse(member,'Ember Shot',{day:use,roll:()=>.99}).student;
+  return member;
+ };
+ const almost=useEmberShot(student,15);
+ assert.equal(almost.development.techniqueProgress['Fire Wall'],75);
+ assert.ok(!almost.visible.techniques.includes('Fire Wall'));
+ const learned=useEmberShot(JSON.parse(JSON.stringify(almost)),1);
+ assert.ok(learned.visible.techniques.includes('Fire Wall'));
+ assert.equal(learned.development.techniqueSources['Fire Wall'].at(-1).sourceName,'Ember Shot');
+ const otherNature={...student,hidden:{...student.hidden,affinity:'Wind'}};
+ const lowerAptitude={...student,hidden:{...student.hidden,disciplineAptitudes:{...student.hidden.disciplineAptitudes,Ninjutsu:34}}};
+ for(const member of [otherNature,lowerAptitude])assert.equal(useEmberShot(member,16).development.techniqueProgress['Fire Wall'],undefined);
+});
 test('completed telemetry carries real overlap evidence and growth persists it once',()=>{const f=fixture();placeFireWall(f.a,{committedFireBoundary:'Front-Mid'});recordFirestormOverlap(f.s,f.b,f.enemy,'Mid','Front');const run=runFixture(),tele=createCombatTelemetry(run,f.s);f.s.winner='ally';const rep=finalizeCombatTelemetry(tele,f.s);assert.equal(rep.firestormLearning.overlaps.length,1);const result=applyCombatGrowth(run,rep);assert.equal(result.applied,true);assert.equal(result.run.firestormFieldPractice[comboTeamKey('player-jonin','wind')],1);assert.equal(applyCombatGrowth(result.run,rep).applied,false);});
 test('oil amplifies fusion once and is consumed atomically across reload',()=>{const f=prepared();const oil=f.s.combatants.find(a=>a.id===f.a.id);placeOil(oil,{committedOil:{side:'enemy',band:'Mid'}});const done=actFirestorm(f.s,'wind','firestorm-complete');assert.equal(done.combatants.find(a=>a.id===f.a.id).summonEncounterFlags.oilSlick,null);assert.ok(done.firestormEffectReceipts['CJ-001:1']);});
 test('miss does not ignite oil',()=>{const f=prepared();placeOil(f.s.combatants[0],{committedOil:{side:'enemy',band:'Mid'}});f.s.firestormReservations[0].randomTape[1]=.99;const done=actFirestorm(f.s,'wind','firestorm-complete');assert.ok(done.combatants[0].summonEncounterFlags.oilSlick);});

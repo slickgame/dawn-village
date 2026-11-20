@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { comboPairKey, comboTeamKey } from '../src/firestormReservation.js';
-import { pairPracticeChoices, resolvePairPractice } from '../src/pairPractice.js';
+import { COMBINATION_GUIDE, pairPracticeChoices, resolvePairPractice } from '../src/pairPractice.js';
 import { followupKnowledgeKey } from '../src/terrainFollowups.js';
 
 const joninId = 'player-jonin';
@@ -28,6 +28,15 @@ function campaign() {
     }
   };
 }
+
+test('the guide shows all five mastery gates before a new squad can practice', () => {
+  const fresh = { day: 1, jonin: { name: 'Mika' }, squad: [], missions: { activeMission: null } };
+  assert.deepEqual(pairPracticeChoices(fresh), []);
+  assert.deepEqual(COMBINATION_GUIDE.map(({ id, chemistry, drill }) => [id, chemistry, drill]), [
+    ['CJ-001', 35, 20], ['CJ-002', 25, 15], ['CJ-003', 30, 20], ['CJ-004', 30, 20], ['CJ-005', 35, 25],
+  ]);
+  assert.equal(resolvePairPractice(fresh, 'firestorm').run, fresh);
+});
 
 test('one-day practice covers the four terrain and queued recipes and keeps earned progress', () => {
   const run = campaign();

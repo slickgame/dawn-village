@@ -3,7 +3,6 @@ import { getGeninPortrait, getGeninBattleAsset } from './geninAssets.js';
 import { getJoninPortrait, getJoninExactRearAsset } from './joninAssets.js';
 import { getDiscoveryRows } from './trainingDiscovery.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
-import { pairPracticeChoices } from './pairPractice.js';
 import './overlook-hub.css';
 
 const PREFERENCES_KEY = 'dawn-village-overlook-panel-v1';
@@ -54,8 +53,7 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
   const discoveries = squad.reduce((sum, student) => sum + getDiscoveryRows(student).length, 0);
   const activeMission = run.missions?.activeMission;
   const directive = activeMission ? activeMission.title || 'Continue your assignment' : 'Choose an assignment from the Mission Board';
-  const canPractice = !activeMission && !resumeBattle && typeof onNavigate.pairPractice === 'function' &&
-    pairPracticeChoices(run).length > 0;
+  const canPractice = !activeMission && !resumeBattle && typeof onNavigate.pairPractice === 'function';
   const links = canPractice ? NAVIGATION : NAVIGATION.filter(([id]) => id !== 'pairPractice');
   function changePreferences(patch) {
     setPreferences(current => ({ ...current, ...patch }));

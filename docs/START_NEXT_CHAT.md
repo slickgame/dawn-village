@@ -1,3 +1,13 @@
+# Dawn Village — continue after v204
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/fresh-combination-progression-v204.md and the v204 release in Game Planning. Pair Practice now opens at the hub on day one and lists all five recipes and their requirements. A Fire Genin can earn Fire Wall through repeated Ember Shot combat use at Ninjutsu 35, giving a Wind Jōnin who starts with Vacuum Pull a path to Firestorm. The fresh-campaign pass settled a successful D-rank cast for every recipe with compatible generated recruits and controlled combat replay.
+
+Next, sample ordinary squad assignments and compare how often each recipe has an accessible partner and how many campaign days it takes to teach one. Start with the Firestorm route, including the time to its earned mentor referral, and check how often the three Water recipes are blocked by the initial roster. Physical iPhone and Android checks are pending.
+
+## Historical v203 handoff
+
 # Dawn Village — continue after v203
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

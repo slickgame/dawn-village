@@ -377,6 +377,7 @@ function ruleEligibleForStudent(student, rule) {
 }
 
 const STUDENT_USAGE_EVOLUTIONS = {
+  'Ember Shot': ['Fire Wall'],
   'Water Jet': ['Water Bullet'],
   'Water Bullet': ['Slick Ground', 'Water Wall'],
   'Kunai Throw': ['Kunai Fan'],

@@ -1,11 +1,30 @@
 import { SQUAD_ACTIVITIES } from './trainingDiscovery.js';
 import { loadCombatCheckpoint } from './combatCheckpoint.js';
 import { firestormMentorAvailable, trainFirestormMentorDay } from './firestormLearning.js';
-import { comboTeamKey } from './firestormReservation.js';
+import { FIRESTORM_RECIPE, comboTeamKey } from './firestormReservation.js';
 import { firestormTrainingPairs, trainFirestormDay } from './firestormTraining.js';
 import { campaignDowntimeReason, campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
 import { queuedFusionDrillReason, trainQueuedFusionDay } from './queuedFusionLearning.js';
 import { terrainFollowupDrillReason, trainTerrainFollowupDay } from './terrainFollowupLearning.js';
+import { QUEUED_FUSION_RECIPES } from './queuedFusionRecipes.js';
+import { FOLLOWUP_RECIPES } from './terrainFollowups.js';
+
+export const COMBINATION_GUIDE = [
+  [FIRESTORM_RECIPE, 'Fire Wall + Vacuum Pull',
+    'A Fire Genin can develop Fire Wall through Ember Shot practice. A Wind Jōnin can select Vacuum Pull at creation. Pair drills can discover the recipe. Field practice can earn a mentor referral.'],
+  [FOLLOWUP_RECIPES['CJ-002'], 'Slick Ground + Chain Arc',
+    'Water Bullet practice develops Slick Ground. Land ordinary Chain Arc through a teammate’s live Slick Ground in mission combat to discover the recipe.'],
+  [QUEUED_FUSION_RECIPES['CJ-003'], 'Kunai Fan + Cutting Gale',
+    'An equipped Kunai Throw builds toward Kunai Fan when familiarity is high enough. Pair drills build the shared recipe.'],
+  [FOLLOWUP_RECIPES['CJ-004'], 'Slick Ground + Ground Shift',
+    'Water Bullet practice develops Slick Ground. Earn Chemistry and at least three qualifying drills or field reports to discover the recipe.'],
+  [QUEUED_FUSION_RECIPES['CJ-005'], 'Flame Arc + Water Wall',
+    'Water Bullet practice develops Water Wall. A Fire Jōnin can select Flame Arc at creation. Pair drills build the shared recipe.'],
+].map(([recipe, components, path]) => ({
+  id: recipe.id, label: recipe.label, components, path,
+  chemistry: recipe.minimumChemistry ?? recipe.chemistry,
+  drill: recipe.minimumDrill ?? recipe.drill,
+}));
 
 const sessions = [
   {
