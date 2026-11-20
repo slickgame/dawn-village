@@ -50,10 +50,11 @@ function resourceFromActor(actor) {
 function makeInitialResources(run) {
   const battle = createCombat(run);
   const allies = battle.combatants.filter(actor => actor.side === 'ally');
+  const inventory = { ...(battle.inventory || {}) };
   const summons = missionSummonResources(run);
   return {
     allies: Object.fromEntries(allies.map(actor => [actor.id, resourceFromActor(actor)])),
-    inventory: { ...(battle.inventory || {}) }, encountersCompleted: 0,
+    inventory, departureInventory: { ...inventory }, encountersCompleted: 0,
     initializedDay: run.day || 1, lastCombatReportId: null,
     ...(summons ? { summons } : {})
   };
@@ -315,6 +316,18 @@ function missionRecord(record, outcome, dangerous, utilityCount) {
   };
 }
 
+function fileReturnedInventory(run, resources) {
+  const village = createCombatItemInventory(run);
+  const returned = resources?.inventory;
+  const departure = resources?.departureInventory;
+  if (!departure) return { ...village, ...returned };
+  // Apply field changes to the current stock so village rewards claimed during the route stay credited.
+  for (const [id, count] of Object.entries(returned || {})) {
+    village[id] = Math.max(0, (village[id] || 0) + count - (departure[id] || 0));
+  }
+  return village;
+}
+
 function finalizeMissionBase(runInput) {
   const mission = runInput?.missions?.activeMission;
   if (!mission) return { run: runInput, ok: false, reason: 'No active mission.' };
@@ -365,7 +378,7 @@ function finalizeMissionBase(runInput) {
     ...runInput,
     day: Number(runInput.day || 1) + report.elapsedDays,
     ryo: Number(runInput.ryo || 0) + report.reward.total,
-    fieldInventory: {...runInput.fieldInventory,items:Object.fromEntries(Object.entries(createCombatItemInventory(runInput)).map(([id,n])=>[id,n+Number(report.recoveredItems?.[id]||0)]))},
+    fieldInventory: { ...runInput.fieldInventory, items: fileReturnedInventory(runInput, mission.resources) },
     reputation: Number(runInput.reputation || 0) + report.reputationChange,
     teamwork: Number(runInput.teamwork || 0) + teamworkGain,
     jonin: joninUnavailable ? runInput.jonin

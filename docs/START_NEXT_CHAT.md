@@ -1,3 +1,13 @@
+# Dawn Village — continue after v195
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/c-rank-mission-carryover-v195.md and the v195 release in Game Planning. The Mission Board shows generated C-rank contracts through All and C Rank. Generic mission filing reconciles shared item changes with the village inventory. The Tsukino Market rescue replay exercises the two-contact route, combat checkpoint recovery, and a single filed reward.
+
+Next, check portrait and landscape on a physical iPhone and Android phone with the browser toolbar visible. Then try C-rank Bandit Suppression with a pair that knows a combination and review the contact warning, combo timing, and debrief under veteran opposition.
+
+## Historical v194 handoff
+
 # Dawn Village — continue after v194
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
