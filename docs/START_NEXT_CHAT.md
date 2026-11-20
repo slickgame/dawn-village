@@ -1,3 +1,13 @@
+# Dawn Village — continue after v202
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/thunder-current-balance-v202.md and the v202 release in Game Planning. Synchronized Thunder Current now uses standard Lightning damage at Power 26, with a positive Coordination bonus for trained pairs. Its four-link retention, Slow I, and Delay stay in the coordinated route. Ordinary Chain Arc remains the fallback. Wet ally splash uses its own budget and requires an actual link in the live wet band.
+
+Next, give Firestorm Vortex the same live combat review. Compare the synchronized vortex, reduced Fire Wall and Vacuum Pull, and an interrupted handoff through campaign reload and filing. Check Pull and Burn tiers, ally exposure and re-entry, paid Chakra, and Drill. Physical iPhone and Android testing is still pending.
+
+## Historical v201 handoff
+
 # Dawn Village — continue after v201
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

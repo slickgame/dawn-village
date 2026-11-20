@@ -68,6 +68,41 @@ test('enhanced Thunder uses real redirect reactions, critical damage, and hit in
   assert.ok(Math.abs(200-criticalGuard.hp-(200-guard.hp)*1.5)<=1);
 });
 
+test('Thunder Current scales enemy hits with Chakra while sharing the ordinary Lightning defenses', () => {
+  const run = (chakra, barrier = 0) => {
+    const f = fixture();
+    f.caster.stats.Chakra = chakra;
+    f.caster.affinity = 'Lightning';
+    f.caster.affinityKnown = true;
+    f.water.formationBand = 'Mid';
+    if (barrier) f.target.conditions.barrier = { remaining: 2, integrity: barrier };
+    const result = settled(committed(f, () => .1));
+    return { damage: 200 - get(result.state, f.target.id).hp, risk: result.receipt.risk };
+  };
+  const lower = run(40), higher = run(90);
+  assert.ok(higher.damage > lower.damage);
+  assert.deepEqual(higher.risk, lower.risk, 'Chakra scaling changes enemy hits, not conductive splash');
+  assert.equal(run(90, 999).damage, 0);
+});
+
+test('a newly qualified Thunder pair has full Lightning output and keeps its fourth link', () => {
+  const run = synchronized => {
+    const f = fixture();
+    const extra = unit('extra', 'enemy', 'Back');
+    f.state.combatants.push(extra);
+    f.request.targetIds = [f.target.id, f.guard.id, f.last.id, extra.id];
+    let draw = 0;
+    const result = settled(committed(f, () => draw++ === 0 && !synchronized ? .99 : .1));
+    assert.equal(result.receipt.status, synchronized ? 'succeeded' : 'failed');
+    return f.request.targetIds.map(id => 200 - get(result.state, id).hp);
+  };
+  const synchronized = run(true), ordinary = run(false);
+  assert.ok(synchronized[0] > ordinary[0]);
+  assert.ok(synchronized[1] > ordinary[1]);
+  assert.ok(synchronized[3] > 0);
+  assert.equal(ordinary[3], 0);
+});
+
 test('a paid Water field still supports a follow-up while its owner is casting or action locked',()=>{
   const f=fixture();
   f.water.casting={remaining:20};

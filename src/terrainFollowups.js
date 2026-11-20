@@ -11,7 +11,7 @@ import {remainingBandTargets} from './bandTargets.js';
 import {windPath,moveThroughWindPath,windPullChance} from './windMovement.js';
 import {formationMovementBlocked} from './formation.js';
 export const FOLLOWUP_RECIPES=Object.freeze({
- 'CJ-002':Object.freeze({id:'CJ-002',label:'Thunder Current',component:'chain-arc',chemistry:25,drill:15,difficulty:34,accuracy:80,power:26,runtimeReady:true}),
+ 'CJ-002':Object.freeze({id:'CJ-002',label:'Thunder Current',component:'chain-arc',chemistry:25,drill:15,difficulty:34,accuracy:80,power:26,retention:Object.freeze([1,.85,.7,.55]),runtimeReady:true}),
  'CJ-004':Object.freeze({id:'CJ-004',label:'Mudslide Shift',component:'ground-shift',chemistry:30,drill:20,difficulty:37,accuracy:80,power:10,runtimeReady:true})
 });
 const bands=['Front','Mid','Back'],find=(s,id)=>s.combatants?.find(a=>a.id===id),band=a=>a.formationBand||'Front';
@@ -76,9 +76,9 @@ export function commitTerrainFollowup(s,request,{random=Math.random}={}){
 }
 function thunderEffects(s,r,roll,onChainLink){
  const rows=[];
- const {label,power,accuracy}=FOLLOWUP_RECIPES[r.recipeId];
+ const {label,power,accuracy,retention}=FOLLOWUP_RECIPES[r.recipeId];
  const resolved=resolvePrepaidChainArc(s,r.actorId,r.component,r.targetIds,roll,{
-  label,power,accuracy,budget:r.math.budget,execution:r.math.execution,retention:[1,.85,.7,.55],record:row=>rows.push(row)
+  label,power,accuracy,coordination:r.math.coordination,execution:r.math.execution,retention,record:row=>rows.push(row)
  },onChainLink);
  Object.assign(s,resolved);
  return rows;

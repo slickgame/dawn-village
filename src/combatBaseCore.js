@@ -373,6 +373,11 @@ function attackValue(actor, action) {
   return action.basePower>0?chakraOutput(actor,action,value)*(isShurikenFan(action)?.6:1)*(action.damageScale??restrained[action.id]??1)*damageFactor(actor,action)*bracedMultiplier(actor,action):0;
 }
 
+export function thunderCurrentOutput(actor, action, coordination = 1) {
+  // A synchronized cast uses the normal Lightning output. Coordination can add to it.
+  return attackValue(actor, action) * Math.max(1, coordination);
+}
+
 function shockwaveKnockbackChance(actor,target,action){
   if(target.controlImmune)return 0;
   const pressure=.55*effectiveValue(actor.stats?.Chakra)+.45*effectiveValue(illusionStat(actor,'Control'));
@@ -1693,7 +1698,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
         action.basePower > 0 && !action.bypassGuard && !action.tags?.includes('Bypass Guard') &&
         !action.environmental && !action.damageOverTime && !action.counterattack;
       let guardReducedDamage = false;
-      const output = enhancedChain ? enhancedChain.budget * damageFactor(attackActor,action) : attackValue(attackActor,action);
+      const output = enhancedChain
+        ? thunderCurrentOutput(attackActor, action, enhancedChain.coordination)
+        : attackValue(attackActor, action);
       let damage = output * deflectionMultiplier * (scales[targetId]??1) / hitCount(action) * (0.88 + Math.random() * 0.24) * (taijutsuSetup?.damage||1);
       if (attackActor.weakened > 0) {
         damage *= 0.7;

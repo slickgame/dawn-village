@@ -86,6 +86,7 @@ function FollowupOptions({ battle, current, recipe, fields, disabled, castProjec
           </select>
         </label>}
         <p>{thunder ? `Choose up to four enemies in chain order. Include a target in ${field.band}.` : `Choose grounded enemies in ${field.band} to shift toward ${direction?.to}.`}</p>
+        {thunder && <small>Synchronized damaging hits can apply Slow I and up to 15 Delay. Ordinary Chain Arc can reach up to three targets.</small>}
         <div className="dv-terrain-followup-targets" role="group" aria-label={thunder ? 'Ordered Thunder Current targets' : 'Mudslide Shift targets'}>
           {candidates.map(target => {
             const index = targetIds.indexOf(target.id);

@@ -1,4 +1,4 @@
-import { getActionPreview, getAvailableActions } from './combatBaseCore.js';
+import { getActionPreview, getAvailableActions, thunderCurrentOutput } from './combatBaseCore.js';
 import { hasCondition } from './combatConditions.js';
 import { knownMineOnPath } from './cinderMines.js';
 import { resolveElementalPacket } from './elementalPacket.js';
@@ -7,10 +7,9 @@ import { FORMATION_BANDS, formationBandOf, formationMode, formationMovementBlock
 import { castProjectionForAction } from './handSignTimeline.js';
 import { sealE, sealingAnchorReady } from './sealing.js';
 import { sensoryVisibleTo } from './sensory.js';
-import { previewTerrainFollowup } from './terrainFollowups.js';
+import { FOLLOWUP_RECIPES, previewTerrainFollowup } from './terrainFollowups.js';
 import { windPath, windPullChance } from './windMovement.js';
 
-const THUNDER_RETENTION = [1, .85, .7, .55];
 const BAND_DIRECTIONS = ['Front', 'Back'];
 const bandIndex = actor => FORMATION_BANDS.indexOf(formationBandOf(actor));
 const grounded = actor => !actor.airborne && actor.grounded !== false;
@@ -89,7 +88,9 @@ function thunderUtility(state, actor, field, opponents, alternative) {
   const preview = previewTerrainFollowup(state, request);
   if (!preview.ok || !usableCast(state, actor, preview.component, field)) return null;
 
-  const action = {...preview.component, basePower:26};
+  const { power, retention } = FOLLOWUP_RECIPES['CJ-002'];
+  const action = {...preview.component, basePower:power};
+  const enemyOutput = thunderCurrentOutput(actor, action, preview.math.coordination);
   const friendlyAction = {...action, area:true, tags:['Ninjutsu', 'Lightning Release', 'AoE']};
   const alliedDraft = packetDraft(state);
   let alliedLoss = 0;
@@ -102,7 +103,7 @@ function thunderUtility(state, actor, field, opponents, alternative) {
 
   const insideIds = new Set(inside.map(target => target.id));
   const ranked = opponents.map(target => {
-    const hit = previewPacket(packetDraft(state), target, action, preview.math.budget);
+    const hit = previewPacket(packetDraft(state), target, action, enemyOutput);
     return {target, value:damageValue(target, hit.damage) * (target.cloneDecoy ? .5 : 1)};
   }).sort((a, b) => b.value - a.value || String(a.target.id).localeCompare(String(b.target.id)));
   // Keep at most four candidates per band, which is the maximum committed chain length.
@@ -112,8 +113,8 @@ function thunderUtility(state, actor, field, opponents, alternative) {
   const ordinary = new Map(opponents.map(target => [
     target.id, ordinaryAttackValue(state, actor, preview.component, target)
   ]));
-  const effects = new Map(candidates.map(target => [target.id, THUNDER_RETENTION.map(retention =>
-    previewPacket(packetDraft(state), target, action, preview.math.budget * retention))]));
+  const effects = new Map(candidates.map(target => [target.id, retention.map(scale =>
+    previewPacket(packetDraft(state), target, action, enemyOutput * scale))]));
 
   const probability = preview.math.chance / 100;
   const delay = castProjectionForAction(state, actor, preview.component)?.delaySteps || 0;
