@@ -24,6 +24,17 @@ const descriptions = {
   },
 };
 
+export function QueuedFusionEndNotice({ outcome, onDismiss }) {
+  return <section className="dv-queued-fusion-outcome" aria-label="Paired fusion outcome">
+    <div role="status" aria-atomic="true">
+      <strong>{outcome.title}</strong>
+      <p>{outcome.detail}</p>
+      <small>{outcome.resources}</small>
+    </div>
+    <button type="button" onClick={onDismiss} aria-label="Dismiss combo outcome">Dismiss</button>
+  </section>;
+}
+
 export function SteamZoneChips({ battle }) {
   return activeSteamZones(battle).map(zone => (
     <details key={zone.id} className="dv-queued-fusion-steam">

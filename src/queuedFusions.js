@@ -5,6 +5,7 @@ import { hasCondition, startCooldown } from './combatConditions.js';
 import { projectileCostForAction, spendProjectileSupply } from './fieldInventory.js';
 import { FORMATION_BANDS, formationBandOf, formationPlanForAction } from './formation.js';
 import { applyQueuedFusion } from './queuedFusionEffects.js';
+import { describeQueuedFusionEnd } from './queuedFusionOutcome.js';
 import { QUEUED_FUSION_RECIPES } from './queuedFusionRecipes.js';
 import { sealE, sealingActionCost } from './sealing.js';
 import { lockedTechnique } from './sealingCapstones.js';
@@ -165,11 +166,14 @@ function applySettlement(state, record, { status, reason, margin, targetIds, rel
   const outcome = { status, reason, margin };
   const effects = releasedRoles.length ? applyQueuedFusion(state, resolved, outcome, roll) : {};
   record.status = status;
-  state.queuedFusionReceipts = { ...state.queuedFusionReceipts, [record.id]: {
+  const receipt = {
     id: record.id, recipeId: record.recipeId, status, reason, margin, releasedRoles, effects
-  }};
+  };
+  state.queuedFusionReceipts = { ...state.queuedFusionReceipts, [record.id]: receipt };
+  const ended = describeQueuedFusionEnd(record, receipt);
   const label = QUEUED_FUSION_RECIPES[record.recipeId].label;
-  state.log = [...(state.log || []), `${label} ${status === 'succeeded' ? 'resolves' : status === 'failed' ? 'releases reduced effects' : 'ends before release'}.`].slice(-18);
+  const line = ended ? `${ended.title}. ${ended.detail}` : `${label} ${status === 'succeeded' ? 'resolves' : 'releases reduced effects'}.`;
+  state.log = [...(state.log || []), line].slice(-18);
 }
 
 export function actQueuedFusion(state, actorId, command, choice, { allowEnemy = false, random = Math.random } = {}) {

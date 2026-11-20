@@ -1,3 +1,13 @@
+# Dawn Village — continue after v197
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/queued-fusion-outcomes-v197.md and the v197 release in Game Planning. The combat dock and Battle Log explain why a paired fusion expired or was interrupted. The dock shows the spent setup Chakra and the unspent release resources. The saved battle keeps the outcome and a player's dismissal.
+
+Next, guard campaign combat settlement against a stale completion report for an encounter that has already closed. The v196 engine audit reproduced duplicate ordinary combat growth and a second encounter count under a different report ID. Check routine and authored encounter entry points, then exercise a combination that releases reduced effects. Physical iPhone and Android checks are still pending.
+
+## Historical v196 handoff
+
 # Dawn Village — continue after v196
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
