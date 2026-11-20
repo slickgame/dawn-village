@@ -1,3 +1,13 @@
+# Dawn Village — continue after v194
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/mobile-combat-landscape-v194.md and the v194 release in Game Planning. Landscape phones keep explicit confirmation, Now and Next, and a compact battlefield. Re-tapping a selected Shuriken Fan or band target keeps the chosen group. The crowded-combat replay follows a Shrapnel Cyclone from priming through checkpoint reload and release.
+
+Next, check the layout on physical iPhone and Android hardware with a cutout or browser toolbar visible. Then use a C-rank route to review how larger formations and queued combinations read across multiple encounters.
+
+## Historical v193 handoff
+
 # Dawn Village — continue after v193
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

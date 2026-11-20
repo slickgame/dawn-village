@@ -89,7 +89,9 @@ import {
   recordCombatResolution
 } from './combatGrowth.js';
 
-const phoneBattle = () => window.matchMedia('(max-width: 500px)').matches;
+const phoneBattle = () => window.matchMedia(
+  '(max-width: 500px), (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) and (pointer: coarse)'
+).matches;
 
 function Crest({ size = 30 }) {
   return (
@@ -772,8 +774,26 @@ export default function CombatSandbox({
       return;
     }
     if(activeCommand?.chakraShockwave){if(bandTargetEligible(current,activeCommand,target))setPreviewTargetId(targetId);return;}
-    if(isBandAttack(activeCommand)){if(bandTargetEligible(current,activeCommand,target)&&validBandTargets(battle,current,activeCommand,[targetId])){setBattle(s=>chooseBandTargets(s,current.id,activeCommand,[targetId]));setPreviewTargetId(targetId);}return;}
-    if(isShurikenFan(activeCommand)){const ids=fanChoices(battle,current);setBattle(s=>chooseFanTargets(s,current.id,[targetId,...ids.filter(id=>id!==targetId).slice(1)]));setPreviewTargetId(targetId);return;}
+    if (isBandAttack(activeCommand)) {
+      const selected = bandChoices(battle, current, activeCommand);
+      if (selected.includes(targetId) && validBandTargets(battle, current, activeCommand, selected)) return;
+      if (validBandTargets(battle, current, activeCommand, [targetId])) {
+        setBattle(state => chooseBandTargets(state, current.id, activeCommand, [targetId]));
+        setPreviewTargetId(targetId);
+      }
+      return;
+    }
+    if (isShurikenFan(activeCommand)) {
+      const selected = fanChoices(battle, current);
+      if (selected.includes(targetId) && validFanTargets(battle, current, selected)) return;
+      const withSecond = [targetId, selected[1]];
+      const targets = validFanTargets(battle, current, withSecond) ? withSecond : [targetId];
+      if (validFanTargets(battle, current, targets)) {
+        setBattle(state => chooseFanTargets(state, current.id, targets));
+        setPreviewTargetId(targetId);
+      }
+      return;
+    }
     const mobile = phoneBattle();
     if (mobile && activeCommand?.targetType === 'self') return;
     const canCommit = activeCommand && !activeCommand.disabled && targetIsValid(targetId, activeCommand.targetType, activeCommand.id);
