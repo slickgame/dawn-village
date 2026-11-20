@@ -42,9 +42,10 @@ import CombatDetailsModal from './CombatDetailsModal.jsx';
 import BodyFlickerControls from './BodyFlickerControls.jsx';
 import { bodyFlickerDestinations, isBandMovementAction } from './bodyFlicker.js';
 import TerrainFollowupQueue from './TerrainFollowupQueue.jsx';
-import QueuedFusion, { QueuedFusionEndNotice, SteamZoneChips } from './QueuedFusion.jsx';
+import QueuedFusion, { CombinationEndNotice, SteamZoneChips } from './QueuedFusion.jsx';
 import { markCombinationTurns } from './combinationTimeline.js';
 import { latestQueuedFusionEnd } from './queuedFusionOutcome.js';
+import { latestTerrainFollowupEnd } from './terrainFollowupOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
@@ -917,6 +918,7 @@ export default function CombatSandbox({
   const stageMessage = presentationMessage(animation.stage, battle.winner, current);
   const canFocusBattlefield = !animation.busy && !battle.winner && current?.side === 'ally';
   const endedFusion = canFocusBattlefield ? latestQueuedFusionEnd(battle) : null;
+  const endedTerrain = canFocusBattlefield && !endedFusion ? latestTerrainFollowupEnd(battle) : null;
   const focusedTarget = targetById(previewTargetId);
   const commandTargetValid = activeCommand && previewTargetId
     ? targetIsValid(previewTargetId, activeCommand.targetType, activeCommand.id)
@@ -1215,10 +1217,13 @@ export default function CombatSandbox({
               </CombatDetailsModal>}
             </section></div>
             <div className="dv10-command-confirm">
-              {endedFusion && <QueuedFusionEndNotice outcome={endedFusion} onDismiss={() => setBattle(state => ({
+              {endedFusion && <CombinationEndNotice outcome={endedFusion} onDismiss={() => setBattle(state => ({
                 ...state, dismissedQueuedFusionOutcomeId: endedFusion.id,
               }))}/>}
-              {(!endedFusion || activeCommand) && <>
+              {endedTerrain && <CombinationEndNotice outcome={endedTerrain} label="Terrain combo outcome" dismissLabel="Dismiss terrain outcome" onDismiss={() => setBattle(state => ({
+                ...state, dismissedTerrainFollowupOutcomeId: endedTerrain.id,
+              }))}/>}
+              {((!endedFusion && !endedTerrain) || activeCommand) && <>
                 <span className="m193-dock-target">{selfCommand ? <>
                   <span className="m193-desktop-target-label">Target: </span><span className="m193-mobile-target-label">Self: </span>{current.name}
                 </> : dockTarget}

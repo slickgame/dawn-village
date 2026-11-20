@@ -15,7 +15,20 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
   let order = state.order;
   let wraps = 0;
 
-  if(state.gauge){let sim=structuredClone(state);while(futureActors.length<limit+6){const actor=sim.combatants.find(a=>a.id===sim.order[sim.turnIndex]);if(!actor)break;futureActors.push(actor);const ended=endConditionTurn(actor,actor);ended.actor.hp=actor.hp;sim=advanceGauge(sim,{...sim,combatants:sim.combatants.map(a=>a.id===actor.id?ended.actor:a)},actor.id);}}else{
+  if (state.gauge) {
+    let simulation = structuredClone(state);
+    while (futureActors.length < limit + 6) {
+      const actor = simulation.combatants.find(member => member.id === simulation.order[simulation.turnIndex]);
+      if (!actor) break;
+      const clock = Math.max(simulation.gauge.clock || 0, simulation.gauge.readyAt[actor.id] || 0);
+      futureActors.push({ actor, clock });
+      const ended = endConditionTurn(actor, actor);
+      ended.actor.hp = actor.hp;
+      simulation = advanceGauge(simulation, {
+        ...simulation, combatants: simulation.combatants.map(member => member.id === actor.id ? ended.actor : member)
+      }, actor.id);
+    }
+  } else {
   while (futureActors.length < limit + 6 && wraps < 4) {
     if (cursor >= order.length) {
       order = rebuildTimelineOrder(state.combatants);
@@ -24,7 +37,7 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
     }
     const actor = living.get(order[cursor]);
     cursor += 1;
-    if (actor) futureActors.push(actor);
+    if (actor) futureActors.push({ actor });
   }
   }
 
@@ -45,13 +58,14 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
     entries.push({type: 'cast', actor: cast.actor, label: cast.label, existing: true});
   }
   let futureStep = 0;
-  for (const actor of futureActors) {
+  for (const { actor, clock } of futureActors) {
     if (entries.length >= limit) break;
     entries.push({
       type: 'actor',
       actor,
       casting: !!actor.casting,
-      label: actor.casting?.label || null
+      label: actor.casting?.label || null,
+      clock,
     });
 
     // Existing casts count the current action; proposed casts exclude their own preparation.
@@ -63,7 +77,7 @@ export function projectedTimeline(state, proposed = null, limit = 12) {
 
     if (proposedExecutionAfter != null && futureStep === proposedExecutionAfter) {
       const proposedActor = living.get(proposedActorId);
-      if (proposedActor) entries.push({ type: 'cast', actor: proposedActor, label: proposedLabel, proposed: true });
+      if (proposedActor) entries.push({ type: 'cast', actor: proposedActor, label: proposedLabel, proposed: true, clock });
     }
 
     futureStep += 1;

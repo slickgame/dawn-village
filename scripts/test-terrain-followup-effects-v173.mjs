@@ -84,9 +84,43 @@ test('a broken chain that no longer reaches the wet band cannot splash allies',(
   get(c.state,'last').formationBand='Back';
   const r=settled(c);
   assert.equal(r.receipt.status,'failed');
+  assert.equal(r.receipt.reason,'wet-lane-lost');
   assert.ok(get(r.state,'target').hp<200);
   assert.equal(get(r.state,'water').hp,200);
   assert.deepEqual(r.receipt.risk,[]);
+});
+
+test('only a chain that attempts the wet fourth link can conduct through it', () => {
+  for (const synchronized of [true, false]) {
+    const f = fixture();
+    f.water.formationBand = 'Mid';
+    f.guard.formationBand = f.target.formationBand = 'Front';
+    f.last.formationBand = 'Mid';
+    const third = unit('third', 'enemy', 'Front');
+    f.state.combatants.push(third);
+    f.request.targetIds = [f.target.id, f.guard.id, third.id, f.last.id];
+    let draw = 0;
+    const r = settled(committed(f, () => draw++ === 0 && !synchronized ? .99 : .1));
+    assert.ok(get(r.state, third.id).hp < 200);
+    assert.equal(r.receipt.status, synchronized ? 'succeeded' : 'failed');
+    assert.equal(get(r.state, f.last.id).hp < 200, synchronized);
+    assert.equal(get(r.state, f.water.id).hp < 200, synchronized);
+    if (!synchronized) assert.equal(r.receipt.fallback, 'ordinary-chain-arc');
+  }
+});
+
+test('a miss can conduct in its own wet band but does not reach a later wet link', () => {
+  for (const missesInside of [false, true]) {
+    const f = fixture();
+    f.water.formationBand = 'Mid';
+    f.target.formationBand = missesInside ? 'Mid' : 'Front';
+    f.last.formationBand = 'Mid';
+    let draw = 0;
+    const r = settled(committed(f, () => draw++ === 0 ? .1 : .99));
+    assert.equal(r.receipt.targets[0].outcome, 'miss');
+    assert.equal(r.receipt.targets.length, 1);
+    assert.equal(get(r.state, f.water.id).hp < 200, missesInside);
+  }
 });
 
 test('Mudslide exposes actual friendly movement, honors boundaries, and preserves other wet fields',()=>{

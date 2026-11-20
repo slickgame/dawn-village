@@ -74,12 +74,12 @@ export function commitTerrainFollowup(s,request,{random=Math.random}={}){
  next.terrainFollowups=[...(next.terrainFollowups||[]),record];
  return {ok:true,state:next,id,mainActionSpent:true,requiresTimelineAdapter:true};
 }
-function thunderEffects(s,r,roll){
+function thunderEffects(s,r,roll,onChainLink){
  const rows=[];
  const {label,power,accuracy}=FOLLOWUP_RECIPES[r.recipeId];
  const resolved=resolvePrepaidChainArc(s,r.actorId,r.component,r.targetIds,roll,{
   label,power,accuracy,budget:r.math.budget,execution:r.math.execution,retention:[1,.85,.7,.55],record:row=>rows.push(row)
- });
+ },onChainLink);
  Object.assign(s,resolved);
  return rows;
 }
@@ -106,8 +106,11 @@ function conductiveRisk(s,r,roll){
  s.log=[...(s.log||[]),...logs].slice(-18);
  return rows;
 }
+export function mudslideMovementBlocked(target){
+ return target.forcedMovementImmune||target.forcedFormationMovementBlocked||target.anchored||hasCondition(target,'anchored')||formationMovementBlocked(target,{forced:true});
+}
 function mudslideMovement(s,target,direction,steps,logs,roll){
- if(target.forcedMovementImmune||target.forcedFormationMovementBlocked||target.anchored||hasCondition(target,'anchored')||formationMovementBlocked(target,{forced:true}))return 0;
+ if(mudslideMovementBlocked(target))return 0;
  let moved=0;
  for(let i=0;i<steps&&target.hp>0;i++){
   const to=bands[bands.indexOf(band(target))+direction];
@@ -165,11 +168,11 @@ export function ordinaryMudslideFallback(s,r,roll){
  s.log=[...(s.log||[]),...logs].slice(-18);
  return {ok:true,outcome:'ordinary-ground-shift'};
 }
-export function ordinaryThunderFallback(s,r,roll){
+export function ordinaryThunderFallback(s,r,roll,onChainLink){
  if(r.recipeId!=='CJ-002'||r.component?.id!=='chain-arc'||typeof roll!=='function')return {ok:false};
  const a=find(s,r.actorId);
  if(!ready(a)||!a.actions?.some(m=>m.id==='chain-arc')||lockedTechnique(a,r.component))return {ok:true,outcome:'fizzled',executed:false};
- const resolved=resolvePrepaidChainArc(s,a.id,r.component,r.targetIds,roll);
+ const resolved=resolvePrepaidChainArc(s,a.id,r.component,r.targetIds,roll,null,onChainLink);
  const executed=resolved.combatants!==s.combatants;
  Object.assign(s,resolved);
  return {ok:true,outcome:executed?'ordinary-chain-arc':'fizzled',executed};
@@ -202,27 +205,36 @@ export function settleTerrainFollowup(s,id,{ordinaryFallback,interrupted=false,r
    return validTarget(a,target)&&band(target)===r.fieldBand&&(r.recipeId==='CJ-002'||grounded(target));
   });
   const ground=r.recipeId!=='CJ-004'||next.environment?.groundAvailable!==false&&a&&grounded(a);
-  const eligible=ready(a)&&water?.hp>0&&hasSlickGround(water)&&a.side===water.side&&a.actions?.some(m=>m.id===r.component.id)&&!lockedTechnique(a,r.component)&&sameField(field,water)&&field.band===r.fieldBand&&intersects&&ground;
-  const success=!!eligible&&r.tape[0]*100<r.math.chance;
-  let targets=[],risk=[],conductive=intersects;
-  if(success&&r.recipeId==='CJ-002')targets=thunderEffects(next,r,roll);
+  const sourceMatches=sameField(field,water)&&field.band===r.fieldBand;
+  const componentReady=ready(a)&&a.actions?.some(m=>m.id===r.component.id)&&!lockedTechnique(a,r.component)&&ground;
+  const waterReady=water?.hp>0&&hasSlickGround(water)&&a?.side===water.side;
+  let reason=null;
+  if(!sourceMatches)reason='source-lost';
+  else if(!componentReady||!waterReady)reason='setup-unavailable';
+  else if(!intersects)reason='wet-lane-lost';
+  else if(r.tape[0]*100>=r.math.chance)reason='synchronization';
+  const success=reason===null;
+  let targets=[],risk=[],fallback=null,conductive=false;
+  const traceChainLink=target=>{if(band(target)===r.fieldBand)conductive=true;};
+  if(success&&r.recipeId==='CJ-002')targets=thunderEffects(next,r,roll,traceChainLink);
   else if(success)({targets,risk}=mudEffects(next,r,roll));
   else{
    ordinaryFallback??=r.recipeId==='CJ-004'?ordinaryMudslideFallback:ordinaryThunderFallback;
    if(typeof ordinaryFallback!=='function')return invalid(s,'Ordinary component fallback adapter required; retain pending paid transaction.');
    const before=next.combatants.map(t=>[t.id,t.chakra,JSON.stringify(t.cooldowns)]);
-   const result=ordinaryFallback(next,structuredClone(r),roll);
+   const result=ordinaryFallback(next,structuredClone(r),roll,traceChainLink);
    if(result?.ok!==true||result?.then)throw Error('Fallback did not synchronously complete.');
    // The built-in Chain Arc resolver may spend defensive reaction resources.
    // Injected adapters retain the strict transaction guard.
    if(ordinaryFallback!==ordinaryThunderFallback&&JSON.stringify(before)!==JSON.stringify(next.combatants.map(t=>[t.id,t.chakra,JSON.stringify(t.cooldowns)])))throw Error('Fallback changed already-paid resources.');
-   conductive=conductive&&result.executed!==false;
+   fallback=result.outcome||null;
+   if(r.recipeId==='CJ-002'&&ordinaryFallback!==ordinaryThunderFallback)conductive=intersects&&result.executed!==false;
   }
-  if(r.recipeId==='CJ-002'&&conductive)risk=conductiveRisk(next,r,roll);
+  if(r.recipeId==='CJ-002'&&conductive&&sourceMatches)risk=conductiveRisk(next,r,roll);
   if(next.combatants.some(t=>!Number.isFinite(t.hp)||t.hp<0))throw Error('Invalid effect HP.');
   if(protectedRecords!==JSON.stringify([next.terrainFollowups,next.terrainFollowupReceipts,next.comboKnowledge,next.pairChemistry,next.comboActionReceipts]))throw Error('Effect adapter changed protected transaction records.');
   r.status=success?'succeeded':'failed';
-  const receipt={id,status:r.status,targets,risk,draws:index};
+  const receipt={id,status:r.status,targets,risk,draws:index,...(success?{}:{reason,fallback})};
   next.terrainFollowupReceipts={...next.terrainFollowupReceipts,[id]:receipt};
   return {ok:true,state:next,receipt,requiresTimelineAdapter:true};
  }catch(error){return invalid(s,error.message);}

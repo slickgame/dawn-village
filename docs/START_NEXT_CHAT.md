@@ -1,3 +1,13 @@
+# Dawn Village — continue after v201
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/terrain-followup-outcomes-v201.md and the v201 release in Game Planning. Thunder Current and Mudslide Shift now warn when the selected Slick Ground is projected to expire before release. Their saved outcomes explain which ordinary move resolved and why. Thunder can conduct through a wet band only if its actual chain reaches it. The Mudslide preview recognizes physical and sealing anchors.
+
+Next, reconcile Thunder Current’s successful damage scaling with ordinary Chain Arc. Compare both on the same one-to-four-target lineups with the same effect rolls. Preserve the ordinary fallback and evaluate the enhanced cast’s fourth link, Slow, Delay, and ally risk alongside direct damage. Physical phone checks are still pending.
+
+## Historical v200 handoff
+
 # Dawn Village — continue after v200
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

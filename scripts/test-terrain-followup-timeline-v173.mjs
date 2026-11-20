@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCombat, getCurrentActor, playerAct, playerCancelTerrainFollowup, playerTerrainFollowup, advanceEnemies } from '../src/combat.js';
+import { createCombat, getCastProjection, getCurrentActor, playerAct, playerCancelTerrainFollowup, playerTerrainFollowup, advanceEnemies } from '../src/combat.js';
 import { applyCastInterruptions } from '../src/combatTimelineCore.js';
 import { followupKnowledgeKey, followupPairKey } from '../src/terrainFollowups.js';
+import { latestTerrainFollowupEnd } from '../src/terrainFollowupOutcome.js';
 import { creationTechnique, finalizeCreator, freshCreator } from '../src/joninCreation.js';
 
 const get = (state, id) => state.combatants.find(actor => actor.id === id);
@@ -123,18 +124,38 @@ test('damage interruption receives the normal cast refund and settles without da
   assert.equal(get(withRoll(0.1, () => playerAct(interrupted, 'guard')), 'e1').hp, 1000);
 });
 
-test('if the wet field expires during hand signs, ordinary Chain Arc still resolves once', () => {
-  const { battle, request, cost } = fixture();
-  const queued = withRoll(0.1, () => playerTerrainFollowup(battle, request));
-  const id = get(queued, 'caster').casting.terrainFollowupId;
-  const reloaded = JSON.parse(JSON.stringify(queued));
-  get(reloaded, 'water').elementalFields[0].expiresAt = 0.019;
-  const done = withRoll(0.1, () => finishCast(reloaded, id));
-  assert.equal(done.terrainFollowupReceipts[id].status, 'failed');
-  assert.ok(get(done, 'e1').hp < 1000);
-  assert.equal(get(done, 'e1').conditions.slow, undefined);
-  assert.equal(get(done, 'caster').chakra, 100 - cost);
-});
+for (const [recipe, component, label, fallback, move] of [
+  ['CJ-002', 'chain-arc', 'Thunder Current', 'ordinary-chain-arc', 'Chain Arc'],
+  ['CJ-004', 'ground-shift', 'Mudslide Shift', 'ordinary-ground-shift', 'Ground Shift'],
+]) {
+  test(`${label} records its ordinary move and spending when Slick Ground expires during hand signs`, () => {
+    const { battle, request, cost } = fixture(recipe);
+    const projection = getCastProjection(battle, 'caster', component);
+    const release = projection.entries.find(entry => entry.type === 'cast' && entry.proposed);
+    assert.ok(release.clock > battle.gauge.clock);
+    get(battle, 'water').elementalFields[0].expiresAt = release.clock;
+    const queued = withRoll(0.1, () => playerTerrainFollowup(battle, request));
+    const id = get(queued, 'caster').casting.terrainFollowupId;
+    const reloaded = JSON.parse(JSON.stringify(queued));
+    const done = withRoll(0.1, () => finishCast(reloaded, id));
+    const receipt = done.terrainFollowupReceipts[id];
+    assert.equal(receipt.status, 'failed');
+    assert.equal(receipt.reason, 'source-lost');
+    assert.equal(receipt.fallback, fallback);
+    assert.deepEqual(receipt.risk, []);
+    assert.ok(get(done, 'e1').hp < 1000);
+    assert.equal(get(done, 'e1').conditions.slow, undefined);
+    assert.equal(get(done, 'caster').chakra, 100 - cost);
+    assert.equal(get(done, 'water').chakra, 100);
+    const saved = JSON.parse(JSON.stringify(done));
+    const notice = latestTerrainFollowupEnd(saved);
+    assert.match(notice.title, new RegExp(`released ${move}$`));
+    assert.match(notice.detail, /Slick Ground was gone/);
+    assert.match(notice.resources, new RegExp(`^${cost} Chakra spent`));
+    assert.ok(saved.log.some(line => line.includes(notice.title)));
+    assert.equal(latestTerrainFollowupEnd({ ...saved, dismissedTerrainFollowupOutcomeId: id }), null);
+  });
+}
 
 test('enemy AI uses the paid cast timeline with an earned safe recipe', () => {
   const { battle, request, cost } = fixture();

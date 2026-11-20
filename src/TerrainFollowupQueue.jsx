@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { adjacentChainLink } from './bandTargets.js';
 import { wallRows } from './bandWalls.js';
-import { FORMATION_BANDS, formationBandOf, formationMovementBlocked } from './formation.js';
+import { FORMATION_BANDS, formationBandOf } from './formation.js';
+import { sealingAnchorReady } from './sealing.js';
 import { sensoryVisibleTo } from './sensory.js';
-import { FOLLOWUP_RECIPES, followupKnowledgeKey, followupPairKey, liveTerrainFollowupFields, previewTerrainFollowup } from './terrainFollowups.js';
+import { FOLLOWUP_RECIPES, followupKnowledgeKey, followupPairKey, liveTerrainFollowupFields, mudslideMovementBlocked, previewTerrainFollowup } from './terrainFollowups.js';
 import { windPath } from './windMovement.js';
 import './terrain-followup-queue.css';
 
@@ -22,7 +23,7 @@ function MudslidePreview({ battle, allies, targets, from, to, farther }) {
       {!allies.length && <small>No grounded allies in this band.</small>}
       <ul>
         {allies.map(ally => {
-          const blocked = ally.anchored || ally.forcedMovementImmune || formationMovementBlocked(ally, { forced: true });
+          const blocked = mudslideMovementBlocked(ally) || sealingAnchorReady(ally);
           const canMove = to && !blocked && windPath(battle, ally, to);
           return <li key={ally.id}>{ally.name} · {canMove ? `toward ${to}${coverage(ally.side, to)}` : 'held in place'}</li>;
         })}
@@ -51,6 +52,8 @@ function FollowupOptions({ battle, current, recipe, fields, disabled, castProjec
     : [];
   const request = { recipeId: recipe.id, actorId: current.id, fieldId: field.id, targetIds, direction: thunder ? null : direction?.id };
   const preview = previewTerrainFollowup(battle, request);
+  const projectedRelease = castProjection?.entries?.find(entry => entry.type === 'cast' && entry.proposed);
+  const fieldExpiresFirst = projectedRelease?.clock >= field.expiresAt;
   const nameOf = id => battle.combatants.find(actor => actor.id === id)?.name || id;
   const finalLink = candidates.find(target => target.id === targetIds.at(-1));
   const exposedAllies = battle.combatants.filter(target =>
@@ -98,16 +101,17 @@ function FollowupOptions({ battle, current, recipe, fields, disabled, castProjec
           {candidates.length === 0 && <small>No visible eligible enemies.</small>}
         </div>
         {thunder ? <p className={exposedAllies.length ? 'dv-terrain-followup-risk' : ''}>
-          Conductive risk in {field.band}{exposedAllies.length ? ` · ${exposedAllies.map(ally => ally.name).join(', ')} may take damage on success or failure.` : ' · No grounded allies currently exposed.'}
+          Conductive risk in {field.band}{exposedAllies.length ? ` · ${exposedAllies.map(ally => ally.name).join(', ')} may take damage if the chain reaches the live wet band.` : ' · No grounded allies currently exposed.'}
         </p> : <>
           <MudslidePreview battle={battle} allies={exposedAllies} targets={candidates.filter(target => targetIds.includes(target.id))}
             from={field.band} to={direction?.to} farther={direction?.farther}/>
-          <small>Anchors and blocked paths can prevent movement. Failed synchronization uses Ground Shift across the enemy band.</small>
+          <small>Anchors and blocked paths can prevent movement. Ordinary Ground Shift affects all grounded enemies in the band and leaves allies in place.</small>
         </>}
         <p role="status">{preview.ok
           ? `${preview.cost} Chakra · ${Math.round(preview.math.chance)}% synchronization · ${castProjection?.handSigns ?? preview.component.handSigns ?? 0} signs`
           : targetIds.length ? preview.reason : 'Select targets to preview cost and synchronization.'}</p>
         {preview.ok && castProjection?.interruptionRisk && <small>Enemies can act before the cast resolves.</small>}
+        {preview.ok && fieldExpiresFirst && <p className="dv-terrain-followup-risk">Slick Ground is projected to expire before the signs finish. Expect {thunder ? 'Chain Arc without conductive splash' : 'ordinary Ground Shift'}.</p>}
         <button type="button" className="primary" disabled={!preview.ok} onClick={() => onCast(request, preview, castProjection)}>
           Cast {recipe.label}
         </button>

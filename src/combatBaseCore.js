@@ -1028,14 +1028,14 @@ export function resolveSingleAction(state, actorId, actionId, targetId) { return
 
 // Synchronous prepaid Chain Arc adapter. Randomness (including nested reactions)
 // comes from the settlement tape; always restore the ambient generator.
-export function resolvePrepaidChainArc(state, actorId, component, targetIds, random, enhancedChain = null) {
+export function resolvePrepaidChainArc(state, actorId, component, targetIds, random, enhancedChain = null, onChainLink = null) {
   const actor=state.combatants.find(a=>a.id===actorId);
   if(component?.id!=='chain-arc'||typeof random!=='function')throw Error('Invalid prepaid Chain Arc');
   if(!actor||lockedTechnique(actor,component)||!canUse(actor,{...component,cost:0,reservedExecution:true}))return state;
   const action = enhancedChain
     ? {...component, label:enhancedChain.label, basePower:enhancedChain.power, accuracyBase:enhancedChain.accuracy, maxTargets:4, committedTargetIds:targetIds.slice(0,4)}
     : {...component, committedTargetIds:targetIds.slice(0,3)};
-  return resolvePrepaidDamage(state, actorId, action, targetIds[0], random, enhancedChain);
+  return resolvePrepaidDamage(state, actorId, action, targetIds[0], random, enhancedChain, onChainLink);
 }
 
 // Only these three queued components accept this prepaid fallback path.
@@ -1061,17 +1061,17 @@ export function resolveReducedFusionAttack(state, actorId, component, band, targ
   return resolvePrepaidDamage(state, actorId, action, targetIds[0], random);
 }
 
-function resolvePrepaidDamage(state, actorId, action, targetId, random, enhancedChain = null) {
+function resolvePrepaidDamage(state, actorId, action, targetId, random, enhancedChain = null, onChainLink = null) {
   const previous=Math.random;
   try {
     Math.random=random;
     const draft = {...state,log:state.log||[]};
-    const resolved=resolveAction(draft,actorId,action.id,targetId,false,null,action,enhancedChain);
+    const resolved=resolveAction(draft,actorId,action.id,targetId,false,null,action,enhancedChain,onChainLink);
     return resolved === draft ? state : {...resolved,turnIndex:state.turnIndex};
   } finally { Math.random=previous; }
 }
 
-function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null, prepaidAction = null, enhancedChain = null) {
+function resolveAction(state, actorId, requestedActionId, preferredTargetId, impulse = false, reactionAction = null, prepaidAction = null, enhancedChain = null, onChainLink = null) {
   state=reconcileWaterPrisons(state);
   let actor = state.combatants.find(c => c.id === actorId);
   if (!actor || actor.hp <= 0) return state;
@@ -1626,6 +1626,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     if(action.projectileCopies&&!originalProjectile)pendingCoating=null;
     cleanPuppetEffects(nextCombatants);
     if(nextTarget.hp<=0||nextActor.hp<=0)break;
+    if(strike===0)onChainLink?.(nextTarget);
     const threshold=Math.min(99,chance-strike*taijutsuAccuracyLoss+(sequenceRoot.chainSequence?action.accuracyBase-sequenceRoot.accuracyBase:0)+(adaptiveGuard&&strike>0?10:0)+(action.crossfire&&strike===1&&crossfireRead?10:0));
     const guaranteedAreaHit=action.tagBlastPacket||action.chakraShockwave;
     const roll=diversion.diverted||guaranteedAreaHit?null:Math.random()*100;

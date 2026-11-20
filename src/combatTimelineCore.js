@@ -541,9 +541,10 @@ function resolveTerrainCast(state, actor, executionClock, checkInterruptions = t
     const caster = settled.state.combatants.find(member => member.id === actor.id);
     recordCompletedMissionCast(settled.state, caster, cast);
   }
+  const outcome = describeTerrainFollowupEnd(record, settled.receipt);
   const message = settled.receipt.status === 'succeeded'
     ? `${actor.name} completes ${cast.label}.`
-    : `${actor.name}'s ${cast.label} loses synchronization.`;
+    : outcome ? `${actor.name} · ${outcome.title}. ${outcome.detail}` : `${actor.name}'s ${cast.label} loses synchronization.`;
   const resolved = settled.alreadyApplied ? settled.state : {
     ...settled.state,
     log: [...(settled.state.log || []), message].slice(-18),
@@ -1281,6 +1282,7 @@ import {runFirestormAI} from './firestormAI.js';
 import {activeElementalTerrain,exposeElementalTerrain,terrainChoice,staticFieldBand,staticFieldPlan,staticFieldReason} from './elementalTerrain.js';
 import {lightningConductive} from './canonicalLightning.js';
 import {FOLLOWUP_RECIPES,commitTerrainFollowup,settleTerrainFollowup,terrainFollowupClock} from './terrainFollowups.js';
+import {describeTerrainFollowupEnd} from './terrainFollowupOutcome.js';
 import {chooseTerrainFollowup} from './terrainFollowupAI.js';
 import {activeQueuedFusion,actQueuedFusion,abandonQueuedFusion,reconcileQueuedFusions} from './queuedFusions.js';
 import {chooseQueuedFusionIntent} from './queuedFusionAI.js';
