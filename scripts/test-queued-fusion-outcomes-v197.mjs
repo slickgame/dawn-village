@@ -33,6 +33,6 @@ test('checkpoint restores the latest allied settlement, then honors its dismissa
   assert.equal(latestQueuedFusionEnd(battle).id, cyclone.id);
   assert.equal(latestQueuedFusionEnd({ ...battle, dismissedQueuedFusionOutcomeId: cyclone.id }), null);
   assert.equal(latestQueuedFusionEnd({ ...battle, queuedFusionReceipts: {
-    ...battle.queuedFusionReceipts, [laterPrime.id]: { id: laterPrime.id, status: 'failed', reason: 'overlap-lost' },
+    ...battle.queuedFusionReceipts, [laterPrime.id]: { id: laterPrime.id, status: 'succeeded', reason: 'synchronization' },
   } }), null);
 });

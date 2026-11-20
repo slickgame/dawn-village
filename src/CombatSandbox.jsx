@@ -608,8 +608,7 @@ export default function CombatSandbox({
     const summary = onCombatComplete?.(report) || null;
     setGrowthSummary(summary);
     setWritebackDone(true);
-    onCheckpointClear?.();
-  }, [battle?.winner, telemetry, writebackDone, onCombatComplete, onCheckpointClear]);
+  }, [battle?.winner, telemetry, writebackDone, onCombatComplete]);
 
   useEffect(() => {
     setPreviewTargetId(null);

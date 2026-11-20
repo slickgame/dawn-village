@@ -10,6 +10,21 @@ function encounterSpec(run) {
   return null;
 }
 
+export function matchesActiveMissionCombat(run, encounter) {
+  const missionId = run?.missions?.activeMission?.id;
+  const spec = encounterSpec(run);
+  return Boolean(missionId && spec?.id && encounter &&
+    encounter.missionId === missionId && encounter.id === spec.id &&
+    encounter.kind === (spec.kind || (spec.dangerous ? 'dangerous' : 'routine')));
+}
+
+export function canApplyCombatReport(run, report) {
+  if (!run || !report?.id || !report.completed) return false;
+  const { missionId, missionEncounterId, missionEncounterKind } = report;
+  if (!missionId && !missionEncounterId && !missionEncounterKind) return true;
+  return matchesActiveMissionCombat(run, { missionId, id: missionEncounterId, kind: missionEncounterKind });
+}
+
 export function combatCheckpointIdentity(run) {
   if (!run) return null;
   const seed = run.seed || 'unseeded';
@@ -44,6 +59,8 @@ export function loadCombatCheckpoint(run) {
 export function saveCombatCheckpoint(run, snapshot) {
   const identity = combatCheckpointIdentity(run);
   if (!identity || !snapshot?.battle || snapshot.battle.winner) return false;
+  const encounter = snapshot.battle.missionEncounter;
+  if (encounter && !matchesActiveMissionCombat(run, encounter)) return false;
   try {
     localStorage.setItem(COMBAT_CHECKPOINT_KEY, JSON.stringify({
       version: CHECKPOINT_VERSION,

@@ -172,7 +172,7 @@ function applySettlement(state, record, { status, reason, margin, targetIds, rel
   state.queuedFusionReceipts = { ...state.queuedFusionReceipts, [record.id]: receipt };
   const ended = describeQueuedFusionEnd(record, receipt);
   const label = QUEUED_FUSION_RECIPES[record.recipeId].label;
-  const line = ended ? `${ended.title}. ${ended.detail}` : `${label} ${status === 'succeeded' ? 'resolves' : 'releases reduced effects'}.`;
+  const line = ended ? `${ended.title}. ${ended.detail}` : `${label} resolves.`;
   state.log = [...(state.log || []), line].slice(-18);
 }
 

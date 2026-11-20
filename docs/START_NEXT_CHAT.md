@@ -1,3 +1,13 @@
+# Dawn Village — continue after v198
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/combat-settlement-and-reduced-release-v198.md and the v198 release in Game Planning. Campaign combat accepts a completion report only while its matching encounter is active in the saved campaign. The dock and Battle Log explain reduced releases and report actual costs from the saved combo record.
+
+Next, balance Shrapnel Cyclone’s reduced release against the synchronized result. The same-state C-rank comparison dealt 19 HP per enemy when synchronized and 56 per enemy when both reduced components fired. Compare one, two, and three targets and account for Defense Down and ally exposure alongside damage. Physical phone checks are still pending.
+
+## Historical v197 handoff
+
 # Dawn Village — continue after v197
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

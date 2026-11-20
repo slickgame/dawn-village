@@ -84,7 +84,7 @@ function PendingFusion({ battle, current, record, disabled, onAct }) {
       <legend>{recipe.label} · Primed</legend>
       <p>{names.join(' → ')} · {record.band} band</p>
       <QueuedFusionStats record={record} pending />
-      {completion?.collapsed && <p className="dv-terrain-followup-risk">The shared area has changed. Completing now releases the legal fallback.</p>}
+      {completion?.collapsed && <p className="dv-terrain-followup-risk">The shared area has changed. Completing now attempts the available fallback.</p>}
       {!completion?.ok && completion?.reason && <p role="status">{completion.reason}</p>}
       {!partnerTurn && <p>Only the paired teammate can complete the fusion.</p>}
       <div className="dv-queued-fusion-actions">

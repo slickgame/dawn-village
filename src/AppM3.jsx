@@ -29,6 +29,7 @@ import { applyMissionRelationshipReport, ensureRelationshipState } from './relat
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import {
+  canApplyCombatReport,
   clearCombatCheckpoint,
   combatCheckpointStatus,
   loadCombatCheckpoint,
@@ -233,7 +234,7 @@ export default function AppM3() {
   };
 
   const checkpointCombat = useCallback(snapshot => {
-    const baseRun = combatRun || loadSavedRun();
+    const baseRun = snapshot?.battle?.missionEncounter ? loadSavedRun() : combatRun || loadSavedRun();
     if (!baseRun || !snapshot?.battle || snapshot.battle.winner) return;
     const saved = saveCombatCheckpoint(baseRun, snapshot);
     if (saved) {
@@ -253,8 +254,9 @@ export default function AppM3() {
   }, [combatRun]);
 
   const recordCombatResult = report => {
-    const baseRun = loadSavedRun() || combatRun;
-    if (!baseRun || !report) return null;
+    const missionReport = report?.missionEncounterId || report?.missionId || report?.missionEncounterKind;
+    const baseRun = loadSavedRun() || (missionReport ? null : combatRun);
+    if (!canApplyCombatReport(baseRun, report)) return null;
     const result = applyCombatGrowth(baseRun, report, { day: baseRun.day });
     const withDevelopmentTelemetry = result.applied ? applyDevelopmentTelemetry(result.run, report) : result.run;
     const withCombatRelationships = report.missionEncounterId
