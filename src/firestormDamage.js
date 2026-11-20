@@ -50,7 +50,7 @@ function damagePhase(draft,settlement,roll,packetAction){
   for(const field of exposedOil)spentOil.add(field.id);
   const damage=packet.damage;
   results.push({id,outcome:'hit',damage,hitChance,wasWet:wet,survived:t.hp>0});
-  logs.push(`${t.name||id} takes ${damage} Firestorm HP damage.`);
+  logs.push(`${t.name||id} takes ${damage} HP from ${action.label}.`);
  }
  consumeOil(draft.combatants,spentOil);
  draft.log=[...(draft.log||[]),...logs].slice(-40);
@@ -67,7 +67,7 @@ export function resolveReducedVacuum(draft,reservation,actor,roll){
  const r={...reservation,id,status:'succeeded',primerId:actor.id,partnerId:actor.id,math:{averageExecution:.5*E(actor.stats?.Control)+.2*E(actor.stats?.Perception)+.3*E(actor.disciplines?.Ninjutsu),unmitigatedBudget:budget}};
  const p={kind:'fusion',resultId:'COM-001',fullComponents:false,unmitigatedBudget:budget,targetIds:r.targetIds.slice(0,2),boundary:r.boundary,targetBand:r.targetBand};
  const temp={...draft,firestormReservations:[r]};
- const result=damagePhase(temp,{id,status:'succeeded',payload:p},roll,{...action,id:'vacuum-pull',element:'Wind',basePower:8,tags:['Ninjutsu','Wind Release','Ranged','AoE']});
+ const result=damagePhase(temp,{id,status:'succeeded',payload:p},roll,{...action,id:'vacuum-pull',label:'reduced Vacuum Pull',element:'Wind',basePower:8,tags:['Ninjutsu','Wind Release','Ranged','AoE']});
  draft.log=temp.log;draft.firestormDamageReceipts=temp.firestormDamageReceipts;
  return result;
 }

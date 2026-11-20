@@ -1,3 +1,13 @@
+# Dawn Village — continue after v203
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/firestorm-outcomes-v203.md and the v203 release in Game Planning. Reduced Vacuum Pull takes up to two of the committed enemies still eligible at release. The reduced Fire Wall now lasts through one subsequent Fire turn in either prime order. The battlefield shows the active Firestorm zone, and the outcome explains interruption, released components, and paid or unspent Chakra across reload.
+
+Next, run a fresh-campaign progression pass for the five combination techniques. Check which components can be earned normally, where Chemistry and Drill grow, and what the player sees on the first successful cast. Prioritize any gap that requires a prepared save to get past. Physical iPhone and Android testing is still pending.
+
+## Historical v202 handoff
+
 # Dawn Village — continue after v202
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

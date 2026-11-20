@@ -34,7 +34,11 @@ export function applyFirestormSettlement(state,id,{fusion,reduced,randomTape}={}
   if(protectedState!==JSON.stringify([draft.firestormReservations,draft.firestormSettlements,draft.firestormEffectReceipts,draft.comboActionReceipts,draft.comboKnowledge,draft.pairChemistry]))throw new Error('Effect adapter changed transaction records.');
   if(resources!==JSON.stringify(draft.combatants.map(a=>[a.id,a.chakra,a.cooldowns])))throw new Error('Effect adapter repaid or altered participant resources.');
   if(draft.combatants.some(a=>!finite(a.hp)||a.hp<0))throw new Error('Invalid resulting HP.');
-  draft.firestormEffectReceipts={...draft.firestormEffectReceipts,[id]:{fingerprint,randomUsed:used,status:settlement.status}};
+  const releasedComponents=result.releasedComponents;
+  if(releasedComponents!==undefined&&(!Array.isArray(releasedComponents)||p.kind!=='reduced-components'||
+   new Set(releasedComponents).size!==releasedComponents.length||releasedComponents.some(component=>!p.components.some(row=>row.componentId===component))))throw new Error('Invalid released components.');
+  draft.firestormEffectReceipts={...draft.firestormEffectReceipts,[id]:{fingerprint,randomUsed:used,status:settlement.status,
+   ...(releasedComponents!==undefined?{releasedComponents:[...releasedComponents]}:{})}};
   return {ok:true,state:draft,alreadyApplied:false,randomUsed:used};
  }catch(error){return failure(state,error instanceof Error?error.message:'Effect adapter failed.');}
 }

@@ -5,11 +5,13 @@ import {createCombat,playerAct,playerUseItem,playerCallSummon,playerShiftFormati
 import {comboPairKey,comboTeamKey,primeFirestorm,completeFirestorm} from '../src/firestormReservation.js';
 import {actFirestorm,updateFirestorms} from '../src/firestormCombat.js';
 import {settleFirestorms} from '../src/firestormEffects.js';
+import {latestFirestormEnd} from '../src/firestormOutcome.js';
 import {applyTierBurn,activeFirestormZones,exposeFirestormZone} from '../src/firestormZone.js';
 import {burnTick,applyCondition,endConditionTurn} from '../src/combatConditions.js';
 import {trainFirestormDay} from '../src/firestormTraining.js';
 import {resolveTrainingDay,SQUAD_ACTIVITIES} from '../src/trainingDiscovery.js';
 import {applyToolEntry} from '../src/toolFields.js';
+import {activeFireWalls} from '../src/fireWall.js';
 import {playerAct as productionAct} from '../src/combat.js';
 const fixed=(fn,value=.1)=>{const old=Math.random;Math.random=()=>value;try{return fn();}finally{Math.random=old;}};
 function fixture(){
@@ -33,6 +35,69 @@ test('BurnII ticks7 for2 turns and normal reapplication does not downgrade it',(
 test('legacy untiered Burn keeps legacy tick, Wet and puppet immunity respected',()=>{const a={hp:100,maxHp:100,conditions:{burn:{remaining:2}}};assert.equal(burnTick(a),2);for(const patch of [{kind:'puppet'},{burnImmune:true},{conditions:{wet:{remaining:2}}}]){const t={hp:100,conditions:{},...patch};assert.equal(applyTierBurn(t,2),false);}});
 test('zone burns first allied exposure only, persists reload and expires by owner turn',()=>{const f=prepared(),done=actFirestorm(f.s,'wind','firestorm-complete');const ally=done.combatants.find(a=>a.id===f.a.id);ally.formationBand='Mid';applyToolEntry(done,ally,'Front','Mid',[],()=>.9);assert.equal(ally.conditions.burn.tier,1);delete ally.conditions.burn;exposeFirestormZone(done,ally);assert.equal(ally.conditions.burn,undefined);const saved=JSON.parse(JSON.stringify(done));saved.combatants.find(a=>a.id==='wind').conditionTurn=2;assert.equal(activeFirestormZones(saved).length,0);});
 test('failed synchronization resolves reduced components without vortex/BurnII',()=>{const f=prepared();f.s.firestormReservations[0].randomTape[0]=.99;const done=actFirestorm(f.s,'wind','firestorm-complete');assert.equal(done.firestormSettlements[0].status,'failed');assert.equal(done.firestormZones,undefined);assert.ok(done.combatants.find(a=>a.id===f.a.id).fireWalls[0].power>0);const t=done.combatants.find(a=>a.id===f.enemy.id);assert.ok(t.hp<1000&&t.hp>980);assert.notEqual(t.conditions.burn?.tier,2);});
+
+test('reduced Vacuum Pull uses the first two still-committed targets after a departure', () => {
+ const {s,a,b}=fixture();
+ const enemies=s.combatants.filter(member=>member.side==='enemy').slice(0,3);
+ assert.equal(enemies.length,3);
+ for(const enemy of enemies)enemy.formationBand='Mid';
+ a.firestormChoice.targetIds=enemies.map(enemy=>enemy.id);
+ let roll=0;
+ const primed=actFirestorm(s,a.id,'firestorm-prime',{random:()=>roll++===0?.99:.1});
+ const restored=JSON.parse(JSON.stringify(primed));
+ restored.turnIndex=1;
+ restored.combatants.find(member=>member.id===enemies[0].id).formationBand='Front';
+ const done=actFirestorm(restored,b.id,'firestorm-complete');
+ const [settlement]=done.firestormSettlements;
+ assert.equal(settlement.status,'failed');
+ assert.deepEqual(settlement.payload.targetIds,enemies.slice(1).map(enemy=>enemy.id));
+ assert.equal(done.combatants.find(member=>member.id===enemies[0].id).hp,1000);
+ for(const enemy of enemies.slice(1)){
+  const target=done.combatants.find(member=>member.id===enemy.id);
+  assert.ok(target.hp<1000);
+ }
+ assert.deepEqual(done.firestormEffectReceipts[settlement.id].releasedComponents,['fire-wall','vacuum-pull']);
+ assert.ok(done.log.some(line=>line.includes('HP from reduced Vacuum Pull')));
+ const saved=JSON.parse(JSON.stringify(done));
+ assert.match(latestFirestormEnd(saved).detail,/Fire Wall and Vacuum Pull released/);
+ assert.equal(settleFirestorms(saved),saved);
+ assert.equal(latestFirestormEnd({...saved,dismissedFirestormOutcomeId:settlement.id}),null);
+});
+
+test('interrupted Firestorm persists the reduced primer effect and unspent partner Chakra', () => {
+ const {s,a,b}=prepared();
+ const damaged=structuredClone(s);
+ damaged.combatants.find(member=>member.id===a.id).hp-=100;
+ const resolved=JSON.parse(JSON.stringify(updateFirestorms(s,damaged)));
+ const [settlement]=resolved.firestormSettlements;
+ assert.equal(settlement.reason,'interrupted');
+ assert.equal(settlement.paidPartner,0);
+ assert.deepEqual(resolved.firestormEffectReceipts[settlement.id].releasedComponents,['fire-wall']);
+ assert.equal(resolved.combatants.find(member=>member.id===b.id).chakra,1000);
+ const notice=latestFirestormEnd(resolved);
+ assert.equal(notice.title,'Firestorm Vortex interrupted');
+ assert.match(notice.detail,/Fire Wall released at reduced strength/);
+ assert.equal(notice.resources,`${settlement.paidPrimer} primer Chakra spent · ${s.firestormReservations[0].partnerCost} partner Chakra unspent`);
+});
+
+test('a reduced Fire Wall lasts through one subsequent Fire turn in either prime order', () => {
+ for(const windPrimes of [false,true]){
+  const {s,a,b}=fixture();
+  if(windPrimes){
+   b.firestormChoice={...a.firestormChoice,partnerId:a.id,component:'vacuum-pull'};
+   [s.order[0],s.order[1]]=[b.id,a.id];
+   [s.gauge.readyAt[b.id],s.gauge.readyAt[a.id]]=[0,.001];
+  }
+  const primed=fixed(()=>playerAct(s,'firestorm-prime'),.99);
+  const resolved=fixed(()=>playerAct(primed,'firestorm-complete'),.99);
+  const fire=resolved.combatants.find(member=>member.id===a.id);
+  assert.equal(resolved.firestormSettlements[0].status,'failed');
+  const [wall]=activeFireWalls(resolved);
+  assert.equal(wall.until,fire.conditionTurn+1);
+  fire.conditionTurn++;
+  assert.deepEqual(activeFireWalls(resolved),[]);
+ }
+});
 test('cancel releases partner hold, retains primer cost and does not apply partner',()=>{const f=prepared(),done=actFirestorm(f.s,'wind','firestorm-cancel');assert.equal(done.combatants.find(a=>a.id==='wind').chakra,1000);assert.equal(done.combatants.find(a=>a.id===f.enemy.id).hp,1000);assert.ok(done.combatants.find(a=>a.id===f.a.id).fireWalls.length);});
 test('damage interruption consumes stored random decision and safely cancels',()=>{const f=prepared(),after=structuredClone(f.s);after.combatants.find(a=>a.id===f.a.id).hp-=100;const done=updateFirestorms(f.s,after);assert.equal(done.firestormReservations[0].status,'cancelled');assert.ok(done.firestormEffectReceipts['CJ-001:1']);});
 test('primer next action expiry, KO and component loss settle without free moves',()=>{for(const change of [s=>s.turnIndex=0,s=>s.combatants.find(a=>a.id==='wind').hp=0,s=>s.combatants.find(a=>a.id==='wind').actions=[]]){const f=prepared();change(f.s);assert.equal(updateFirestorms(f.s,f.s).firestormReservations[0].status,'cancelled');}});

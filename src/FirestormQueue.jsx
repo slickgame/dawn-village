@@ -3,13 +3,27 @@ import {firestormQueuePreview,primedFirestorms} from './firestormCombat.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {activeFirestormZones} from './firestormZone.js';
 import {fireEnvironmentRead} from './fireEnvironment.js';
-export default function FirestormQueue({battle,current,disabled,onChange,onAct}){
+import {combinationTurnWindow} from './combinationTimeline.js';
+
+export function FirestormZoneChips({battle}){
+ return activeFirestormZones(battle).map(zone=><details key={zone.id} className="dv-queued-fusion-steam">
+  <summary>Firestorm zone · {zone.band}</summary>
+  <small>First exposure can apply Burn I to either side, including on entry. The zone expires after the completing ninja’s next turn.</small>
+ </details>);
+}
+
+export default function FirestormQueue({battle,current,timeline=[],disabled,onChange,onAct}){
  const active=primedFirestorms(battle),mine=active.find(r=>r.primerId===current.id||r.partnerId===current.id);
  const moves=current.actions?.filter(m=>['fire-wall','vacuum-pull'].includes(m.id))||[];
  if(!moves.length&&!mine&&!active.length)return null;
  const choice=current.firestormChoice||{},preview=firestormQueuePreview(battle,current),request=preview.request;
  const update=patch=>onChange({...choice,...patch});
  const partners=battle.combatants.filter(a=>a.id!==current.id&&a.side===current.side&&a.hp>0&&a.actions?.some(m=>m.id===(request.primerComponent==='fire-wall'?'vacuum-pull':'fire-wall')));
+ const currentTurn=timeline.findIndex(entry=>entry.type==='actor'&&entry.actor.id===current.id);
+ const timing=preview.ok&&currentTurn>=0?combinationTurnWindow(timeline,current.id,request.partnerId,currentTurn+1):null;
+ const expiresFirst=timing?.expiryTurn>=0&&timing.partnerTurn<0;
+ const partner=partners.find(actor=>actor.id===request.partnerId);
+ const exposedAllies=battle.combatants.filter(actor=>actor.hp>0&&actor.side===current.side&&(actor.formationBand||'Front')===request.targetBand);
  return <section aria-label="Firestorm Vortex queue" className="panel">
   <h3>Firestorm Vortex · paired technique</h3>
   <p>{fireEnvironmentRead(battle)}</p>
@@ -21,9 +35,12 @@ export default function FirestormQueue({battle,current,disabled,onChange,onAct})
    <label>Vortex band <select disabled={disabled} value={request.targetBand} onChange={e=>update({targetBand:e.target.value,targetIds:[]})}>{request.boundary.split('-').map(b=><option key={b}>{b}</option>)}</select></label>
    <div>{battle.combatants.filter(a=>a.side!==current.side&&a.hp>0&&(a.formationBand||'Front')===request.targetBand&&sensoryVisibleTo(current,a)).map(a=><label key={a.id}><input type="checkbox" disabled={disabled||!request.targetIds.includes(a.id)&&request.targetIds.length>=3} checked={request.targetIds.includes(a.id)} onChange={()=>update({targetIds:request.targetIds.includes(a.id)?request.targetIds.filter(id=>id!==a.id):[...request.targetIds,a.id]})}/>{a.name}</label>)}</div>
    <p>{preview.ok?`${preview.primerCost} + ${preview.partnerCost} Chakra · Chemistry ${preview.chemistry} / Drill ${preview.drill} · ${Math.round(preview.math.successChance)}% synchronization; separate target checks.`:preview.reason}</p>
-   <p>Interruption can break the prime. Fire zone can burn allies in its band. Both main actions and component cooldowns are spent; no full component double damage. Learn through paid Firestorm Pair Drills.</p>
+   {preview.ok&&exposedAllies.length>0&&<p className="dv-terrain-followup-risk">Fire zone exposure in {request.targetBand} · {exposedAllies.map(actor=>actor.name).join(', ')} may receive Burn I.</p>}
+   {(timing?.partnerTurn>=0||expiresFirst)&&<p className={expiresFirst?'dv-terrain-followup-risk':undefined}>
+    Projected handoff · {expiresFirst?`${current.name} acts again before ${partner?.name} can complete the vortex.`:`${partner?.name} can complete the vortex before ${current.name} acts again.`}
+   </p>}
+   <p>Interruption can break the prime. Synchronized damaging hits can apply Burn II. The primer commits one action and Chakra, and the partner pays on release.</p>
    <button disabled={disabled||!preview.ok} onClick={()=>onAct('firestorm-prime')}>Prime Firestorm</button>
   </>}
-  {activeFirestormZones(battle).map(z=><p key={z.id}>Fire zone: {z.band} · Burn I on first exposure · expires at partner’s next completed turn.</p>)}
  </section>;
 }

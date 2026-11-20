@@ -46,6 +46,7 @@ import QueuedFusion, { CombinationEndNotice, SteamZoneChips } from './QueuedFusi
 import { markCombinationTurns } from './combinationTimeline.js';
 import { latestQueuedFusionEnd } from './queuedFusionOutcome.js';
 import { latestTerrainFollowupEnd } from './terrainFollowupOutcome.js';
+import { latestFirestormEnd } from './firestormOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
@@ -919,6 +920,7 @@ export default function CombatSandbox({
   const canFocusBattlefield = !animation.busy && !battle.winner && current?.side === 'ally';
   const endedFusion = canFocusBattlefield ? latestQueuedFusionEnd(battle) : null;
   const endedTerrain = canFocusBattlefield && !endedFusion ? latestTerrainFollowupEnd(battle) : null;
+  const endedFirestorm = canFocusBattlefield && !endedFusion && !endedTerrain ? latestFirestormEnd(battle) : null;
   const focusedTarget = targetById(previewTargetId);
   const commandTargetValid = activeCommand && previewTargetId
     ? targetIsValid(previewTargetId, activeCommand.targetType, activeCommand.id)
@@ -1011,6 +1013,7 @@ export default function CombatSandbox({
           <section className="m3-battlefield" ref={stageRef} aria-busy={animation.busy}>
             <div className="dv10-combat-tools">{wallRows(battle).map(w=><span key={`${w.side}:${w.band}`} title="One shared band pool; moving into/out of the band changes protection">{w.side} {w.band} · {wallName(w)} {Math.round(w.integrity)}</span>)}
               <SteamZoneChips battle={battle}/>
+              <FirestormZoneChips battle={battle}/>
               {activeStaticFields(battle).map(field=><span key={field.id} title="Both sides exposed on entry or turn start">Static Field · {field.band}</span>)}
               <div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button>
               {canFocusBattlefield && <button type="button" className="m193-mobile-shortcut" onClick={() => commandNavRef.current?.scrollIntoView({block:'start', behavior:'instant'})}>Moves</button>}
@@ -1101,7 +1104,7 @@ export default function CombatSandbox({
               {menu==='Fight'&&['cinder-mine','cinder-inspect'].includes(selectedAction?.effect)&&<label>{selectedAction.effect==='cinder-mine'?'Enemy mine band':'Allied inspection band'} <select disabled={animation.busy||!!current.casting} value={cinderBand(current)} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,cinderBandChoice:value}:a)}));}}>{['Front','Mid','Back'].map(b=><option key={b}>{b}</option>)}</select></label>}
               {menu==='Fight'&&selectedAction?.effect==='cinder-disarm'&&<label>Detected mine <select disabled={animation.busy||!!current.casting} value={selectedCinderMine(battle,current)?.id||''} onChange={e=>{const value=e.target.value;setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,cinderMineChoice:value}:a)}));}}><option value="">Choose detected mine</option>{visibleCinderMines(battle,current).filter(m=>m.ownerSide!==current.side&&m.band===(current.formationBand||'Front')).map(m=><option key={m.id} value={m.id}>{m.band} · Cinder Mine</option>)}</select></label>}
               {current?.side==='ally'&&visibleCinderMines(battle,current).length>0&&<p className="muted">Known mines: {visibleCinderMines(battle,current).map(m=>`${m.ownerId===current.id?'Owned':'Detected'} · ${m.side} ${m.band} · one charge`).join(' / ')}</p>}
-              {menu==='Fight'&&<FirestormQueue battle={battle} current={current} disabled={animation.busy||!!current.casting||!!battle.winner} onChange={choice=>setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,firestormChoice:choice}:a)}))} onAct={executeAction}/>}
+              {menu==='Fight'&&<FirestormQueue battle={battle} current={current} timeline={timelineEntries} disabled={animation.busy||!!current.casting||!!battle.winner} onChange={choice=>setBattle(s=>({...s,combatants:s.combatants.map(a=>a.id===current.id?{...a,firestormChoice:choice}:a)}))} onAct={executeAction}/>}
               {menu==='Fight'&&<TerrainFollowupQueue battle={battle} current={current} disabled={animation.busy||!!battle.winner}
                 getProjection={componentId=>getCastProjection(battle,current.id,componentId)} onCast={castTerrainFollowup} onCancel={cancelTerrainFollowup}/>}
               {menu==='Fight'&&<QueuedFusion battle={battle} current={current} timeline={timelineEntries} disabled={animation.busy||!!current.casting||!!battle.winner} onAct={actQueuedFusion}/>}
@@ -1223,7 +1226,10 @@ export default function CombatSandbox({
               {endedTerrain && <CombinationEndNotice outcome={endedTerrain} label="Terrain combo outcome" dismissLabel="Dismiss terrain outcome" onDismiss={() => setBattle(state => ({
                 ...state, dismissedTerrainFollowupOutcomeId: endedTerrain.id,
               }))}/>}
-              {((!endedFusion && !endedTerrain) || activeCommand) && <>
+              {endedFirestorm && <CombinationEndNotice outcome={endedFirestorm} label="Firestorm Vortex outcome" dismissLabel="Dismiss Firestorm outcome" onDismiss={() => setBattle(state => ({
+                ...state, dismissedFirestormOutcomeId: endedFirestorm.id,
+              }))}/>}
+              {((!endedFusion && !endedTerrain && !endedFirestorm) || activeCommand) && <>
                 <span className="m193-dock-target">{selfCommand ? <>
                   <span className="m193-desktop-target-label">Target: </span><span className="m193-mobile-target-label">Self: </span>{current.name}
                 </> : dockTarget}
@@ -1252,4 +1258,4 @@ export default function CombatSandbox({
   );
 }
 
-import FirestormQueue from './FirestormQueue.jsx';
+import FirestormQueue, { FirestormZoneChips } from './FirestormQueue.jsx';

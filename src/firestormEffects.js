@@ -6,6 +6,7 @@ import {sealingAnchorReady,consumeSealingAnchor} from './sealing.js';
 import {hasCondition} from './combatConditions.js';
 import {placeFireWall} from './fireWall.js';
 import {lockedTechnique} from './sealingCapstones.js';
+import {describeFirestormEnd} from './firestormOutcome.js';
 const actor=(s,id)=>s.combatants.find(a=>a.id===id);
 function pull(s,caster,target,roll,base=60,center=null){
  if(roll()*100>=windPullChance(caster,target,base))return false;
@@ -31,18 +32,26 @@ export function firestormFusionEffects(s,settlement,roll){
 }
 export function firestormReducedEffects(s,settlement,roll){
  const r=s.firestormReservations.find(r=>r.id===settlement.id);
+ const releasedComponents=[];
  for(const c of settlement.payload.components){const a=actor(s,c.actorId);
   const move=a?.actions?.find(m=>m.id===c.componentId);
-  if(!a||a.hp<=0||a.casting||a.actionLocked||['sleep','freeze','paralysis'].some(k=>hasCondition(a,k))||!move||lockedTechnique(a,move))continue;
+  if(!a||a.hp<=0||a.incapacitated||a.casting||a.actionLocked||['sleep','freeze','stun','paralysis'].some(k=>hasCondition(a,k))||!move||lockedTechnique(a,move))continue;
   if(c.componentId==='fire-wall'){
-   const logs=[];placeFireWall(a,{id:'fire-wall',element:'Fire',committedFireBoundary:r.boundary},logs);
-   a.fireWalls=a.fireWalls.map(w=>({...w,power:w.power*.6,until:Number(a.conditionTurn||0)+2}));s.log=[...(s.log||[]),...logs.map(l=>l.replace('two subsequent own turns','one subsequent own turn at60% exposure'))].slice(-40);
+   if(!placeFireWall(a,{id:'fire-wall',element:'Fire',committedFireBoundary:r.boundary}))continue;
+   const [wall]=a.fireWalls;
+   wall.power*=c.scale;
+   // Only a paying partner still has the current action to finish.
+   const completingTurn=settlement.status==='failed'&&c.actorId===r.partnerId;
+   wall.until=Number(a.conditionTurn||0)+(completingTurn?2:1);
+   s.log=[...(s.log||[]),`${a.name} places a reduced Fire Wall at ${r.boundary}.`].slice(-40);
   }else{
-   const result=resolveReducedVacuum(s,r,a,roll);
+   const result=resolveReducedVacuum(s,{...r,targetIds:settlement.payload.targetIds},a,roll);
    for(const hit of result.targets){const t=actor(s,hit.id);if(hit.outcome==='hit'&&t?.hp>0)pull(s,a,t,roll,36);}
+   if(result.targets.every(hit=>hit.outcome==='ineligible'))continue;
   }
+  releasedComponents.push(c.componentId);
  }
- return {ok:true};
+ return {ok:true,releasedComponents};
 }
 export function settleFirestorms(state){
  let next=state;
@@ -51,7 +60,11 @@ export function settleFirestorms(state){
   const r=next.firestormReservations.find(r=>r.id===settlement.id);
   if(!r?.randomTape)throw new Error('Missing committed Firestorm random tape.');
   const result=applyFirestormSettlement(next,settlement.id,{fusion:firestormFusionEffects,reduced:firestormReducedEffects,randomTape:r.randomTape.slice(1)});
-  if(!result.ok)throw new Error(result.reason);next=result.state;
+  if(!result.ok)throw new Error(result.reason);
+  next=result.state;
+  const outcome=describeFirestormEnd(r,settlement,next.firestormEffectReceipts[settlement.id]);
+  const message=outcome?`${outcome.title}. ${outcome.detail}`:`Firestorm Vortex forms in ${r.targetBand}.`;
+  next.log=[...(next.log||[]),message].slice(-40);
  }
  return next;
 }
