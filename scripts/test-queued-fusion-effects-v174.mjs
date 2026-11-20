@@ -99,6 +99,71 @@ test('Shrapnel failure runs both reduced ordinary moves from prepaid slots', () 
   assert.equal(state.turnIndex, 0);
 });
 
+const reduced = { status: 'failed', reason: 'synchronization', margin: -3 };
+
+test('Shrapnel reduced components share the ceiling for one to three targets and ally exposure', () => {
+  for (const count of [1, 2, 3]) {
+    for (const exposure of [0, 1, 2]) {
+      const d = fixture();
+      d.third.formationBand = 'Mid';
+      d.ally.formationBand = exposure ? 'Mid' : 'Back';
+      if (exposure === 2) d.state.combatants.push(unit('another-ally', 'ally', 'Mid'));
+      d.record.targetIds = [d.enemy.id, d.second.id, d.third.id].slice(0, count);
+      const fullState = structuredClone(d.state);
+      const full = applyQueuedFusion(fullState, d.record, succeeds, succeedsOnAim);
+      const fallback = applyQueuedFusion(d.state, d.record, reduced, succeedsOnAim);
+      assert.deepEqual(fallback.fallback.map(move => move.componentId), ['kunai-fan', 'cutting-gale']);
+      assert.equal(full.allies.length, exposure);
+      assert.deepEqual(fallback.allies, []);
+      assert.equal(get(d.state, d.ally.id).hp, 200);
+      for (const hit of full.targets) {
+        const fallbackDamage = fallback.targets.filter(row => row.id === hit.id).reduce((sum, row) => sum + row.damage, 0);
+        assert.ok(fallbackDamage > 0 && fallbackDamage < hit.damage, `${count} targets, ${exposure} exposed allies`);
+        assert.ok(fallbackDamage <= hit.damage * .65 + 1, 'allow at most one HP of packet rounding');
+        assert.equal(enemyrider(get(fullState, hit.id)).remaining, 1);
+        assert.equal(enemyrider(get(d.state, hit.id)), undefined);
+      }
+    }
+  }
+});
+
+test('Shrapnel reduced release keeps the committed share after a target leaves and a component drops out', () => {
+  const baseline = fixture();
+  baseline.record.math.budget = 24;
+  const standard = applyQueuedFusion(baseline.state, baseline.record, reduced, succeedsOnAim);
+  const variant = fixture();
+  variant.record.math.budget = 24;
+  variant.record.committedTargetIds = [...variant.record.targetIds];
+  variant.record.targetIds = [variant.enemy.id];
+  variant.second.formationBand = 'Back';
+  variant.primer.actions = [];
+  const result = applyQueuedFusion(variant.state, variant.record, reduced, succeedsOnAim);
+  assert.deepEqual(result.fallback.map(move => move.componentId), ['cutting-gale']);
+  assert.deepEqual(result.targets, standard.fallback[1].targets.filter(hit => hit.id === variant.enemy.id));
+  assert.equal(get(variant.state, variant.second.id).hp, 200);
+});
+
+test('Shrapnel reduced packets still hit walls and respect Substitution', () => {
+  const d = fixture();
+  d.record.targetIds = [d.enemy.id];
+  d.state.bandWalls['enemy:Mid'] = { integrity: 100, element: 'Earth', band: 'Mid', side: 'enemy', expiresAt: 100 };
+  applyQueuedFusion(d.state, d.record, reduced, succeedsOnAim);
+  assert.equal(get(d.state, d.enemy.id).hp, 200);
+  const remaining = d.state.bandWalls['enemy:Mid'].integrity;
+  assert.ok(remaining < 100 && remaining > 80, 'the smaller prepaid packets apply to the wall');
+
+  const baseline = fixture();
+  baseline.record.targetIds = [baseline.enemy.id];
+  const clean = applyQueuedFusion(baseline.state, baseline.record, reduced, succeedsOnAim);
+  const escape = fixture();
+  escape.record.targetIds = [escape.enemy.id];
+  escape.enemy.substitutionPrepared = { mode: 'next' };
+  const result = applyQueuedFusion(escape.state, escape.record, reduced, succeedsOnAim);
+  assert.deepEqual(result.fallback[0].targets, []);
+  assert.deepEqual(result.fallback[1].targets, clean.fallback[1].targets);
+  assert.equal(get(escape.state, escape.enemy.id).substitutionPrepared, null);
+});
+
 test('Full steam scalds enemy occupants, applies first Burn, and uses turn-safe exposure receipts', () => {
   const d = fixture('CJ-005');
   const expanded = applyQueuedFusion(d.state,d.record,succeeds,succeedsOnAim);

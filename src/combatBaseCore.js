@@ -1039,9 +1039,10 @@ export function resolvePrepaidChainArc(state, actorId, component, targetIds, ran
 }
 
 // Only these three queued components accept this prepaid fallback path.
-export function resolveReducedFusionAttack(state, actorId, component, band, targetIds, scale, random) {
+export function resolveReducedFusionAttack(state, actorId, component, band, targetIds, scale, random, packetBudgetLimit = null) {
   if (!['kunai-fan', 'cutting-gale', 'flame-arc'].includes(component?.id) ||
-    !Number.isFinite(scale) || scale <= 0 || scale >= 1 || typeof random !== 'function') {
+    !Number.isFinite(scale) || scale <= 0 || scale >= 1 || typeof random !== 'function' ||
+    (packetBudgetLimit !== null && (!Number.isFinite(packetBudgetLimit) || packetBudgetLimit < 0))) {
     throw Error('Invalid reduced fusion component.');
   }
   const actor = state.combatants.find(member => member.id === actorId);
@@ -1052,6 +1053,7 @@ export function resolveReducedFusionAttack(state, actorId, component, band, targ
     reservedExecution: true,
     projectilePaid: true,
     damageScale: scale * Number(component.damageScale ?? 1),
+    packetBudgetLimit,
     committedTargetIds: targetIds.slice(0, component.maxTargets || 3),
     committedBand: band,
     committedBands: [band],
@@ -1703,7 +1705,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       let relation = action.element?elementRelation(action.element,nextTarget.elementBarrier?.element):null;
       let precriticalDamage=damage*tactical.damageMultiplier,escape;
       if(migrated){
-        const budget=componentPacketBudget(state,attackActor,nextTarget,action,damage*tactical.damageMultiplier*critical,{linked:linkedBonus,commanded:commandedBonus});
+        const rolledBudget=componentPacketBudget(state,attackActor,nextTarget,action,damage*tactical.damageMultiplier*critical,{linked:linkedBonus,commanded:commandedBonus});
+        const budget = Math.min(rolledBudget, action.packetBudgetLimit ?? Infinity);
         const packet=resolveElementalPacket({...state,combatants:nextCombatants,bandWalls:nextWalls},nextTarget,action,budget,logs,{applyHP:false,critical:critical>1,mitigation:puppetPhysicalReduction(nextTarget,action),damageTaken:componentPersonalFactor(nextTarget,action,relation,opening)*(routing.markedGuard||1),measureGuard});
         damage=packet.damage;escape={escaped:!!packet.substituted};
         guardReducedDamage=packet.guardReducedDamage===true;

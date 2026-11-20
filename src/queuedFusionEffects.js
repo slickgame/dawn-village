@@ -46,12 +46,16 @@ function randomSample(roll) {
   return sample;
 }
 
-function resolveShrapnel(state, record, primer, partner, roll) {
+function shrapnelLane(state, record, primer, partner) {
   const committed = record.committedTargetIds || record.targetIds;
   const affectedAllies = state.combatants.filter(actor => actor.hp > 0 && actor.side === primer.side &&
     actor.id !== primer.id && actor.id !== partner.id && formationBandOf(actor) === record.band);
   const outgoing = (offensiveOutput(primer, record.components.primer) + offensiveOutput(partner, record.components.partner)) / 2;
-  const share = record.math.budget * outgoing / (committed.length + affectedAllies.length * ALLY_SHRAPNEL_WEIGHT);
+  const share = record.math.budget * outgoing / Math.max(1, committed.length + affectedAllies.length * ALLY_SHRAPNEL_WEIGHT);
+  return { affectedAllies, share };
+}
+
+function resolveShrapnel(state, record, primer, partner, { affectedAllies, share }, roll) {
   const execution = record.math.averageExecution ?? (sealE(primer.stats?.Perception) + sealE(partner.stats?.Perception)) / 2;
   const logs = [];
   const strike = (target, weight, friendly) => {
@@ -81,7 +85,7 @@ function resolveShrapnel(state, record, primer, partner, roll) {
   return { targets, allies };
 }
 
-function releaseReduced(state, fighter, component, record, roll) {
+function releaseReduced(state, fighter, component, record, roll, packetBudgetLimit) {
   if (fighter?.hp <= 0 || !fighter?.actions?.some(action => action.id === component.id) || lockedTechnique(fighter, component)) return null;
   if (component.id === 'water-wall') {
     state.bandWalls ||= {};
@@ -94,7 +98,7 @@ function releaseReduced(state, fighter, component, record, roll) {
   }
   const hp = new Map(state.combatants.map(actor => [actor.id, actor.hp]));
   const next = resolveReducedFusionAttack(state, fighter.id, component, record.band,
-    record.targetIds, REDUCED_RELEASE, () => randomSample(roll));
+    record.targetIds, REDUCED_RELEASE, () => randomSample(roll), packetBudgetLimit);
   if (next === state) return null;
   Object.assign(state, next);
   const targets = next.combatants.flatMap(actor => (hp.get(actor.id) || 0) > actor.hp
@@ -102,7 +106,7 @@ function releaseReduced(state, fighter, component, record, roll) {
   return { componentId: component.id, targets };
 }
 
-function reducedComponents(state, record, roll, dominantOnly = false) {
+function reducedComponents(state, record, roll, { dominantOnly = false, packetBudgetLimit = null } = {}) {
   const choices = record.releasedRoles.map(role => ({
     fighterId: role === 'primer' ? record.primerId : record.partnerId,
     component: record.components[role],
@@ -118,7 +122,7 @@ function reducedComponents(state, record, roll, dominantOnly = false) {
   }
   const fallback = [];
   for (const { fighterId, component } of choices) {
-    const settled = releaseReduced(state, actorById(state, fighterId), component, record, roll);
+    const settled = releaseReduced(state, actorById(state, fighterId), component, record, roll, packetBudgetLimit);
     if (settled) fallback.push(settled);
     if (settled && dominantOnly) break;
   }
@@ -133,14 +137,18 @@ export function applyQueuedFusion(state, record, outcome, roll) {
 
   const primer = actorById(state, record.primerId), partner = actorById(state, record.partnerId);
   if (!primer || !partner || primer.side !== partner.side) throw Error('Invalid queued fusion participants.');
-  if (outcome.status === 'succeeded') {
-    return record.recipeId === 'CJ-003' ? resolveShrapnel(state, record, primer, partner, roll) :
-      createSteam(state, record, partner, false);
+  if (!['succeeded', 'failed'].includes(outcome.status)) return { targets: [], allies: [] };
+  if (record.recipeId === 'CJ-003') {
+    const lane = shrapnelLane(state, record, primer, partner);
+    if (outcome.status === 'succeeded') return resolveShrapnel(state, record, primer, partner, lane, roll);
+
+    // Split the reduced share before either component acts. Misses and lost targets waste their shares.
+    const packetBudgetLimit = lane.share * REDUCED_RELEASE / record.releasedRoles.length;
+    return reducedComponents(state, record, roll, { packetBudgetLimit });
   }
-  if (outcome.status !== 'failed') return { targets: [], allies: [] };
-  if (record.recipeId === 'CJ-003') return reducedComponents(state, record, roll);
+  if (outcome.status === 'succeeded') return createSteam(state, record, partner, false);
   if (record.releasedRoles.length === 2 && outcome.reason !== 'overlap-lost' && outcome.margin > PARTIAL_STEAM_MARGIN) {
     return createSteam(state, record, partner, true);
   }
-  return reducedComponents(state, record, roll, true);
+  return reducedComponents(state, record, roll, { dominantOnly: true });
 }

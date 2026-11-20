@@ -1,3 +1,13 @@
+# Dawn Village — continue after v199
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/shrapnel-cyclone-balance-v199.md and the v199 release in Game Planning. Shrapnel Cyclone’s fallback shares a ceiling of 65% of each committed target’s damage budget before defenses. The two components retain their own attacks and defenses. In the three-target C-rank replay with two exposed allies, synchronized hits dealt 19 HP each and reduced hits dealt 12 HP each.
+
+Next, give Scalding Veil the same controlled comparison. Check full steam, partial steam, and reduced Fire when the water source expires. Verify visibility, exposure, costs, and Drill through a campaign checkpoint. Physical phone checks are still pending.
+
+## Historical v198 handoff
+
 # Dawn Village — continue after v198
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

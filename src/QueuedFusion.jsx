@@ -16,7 +16,7 @@ import './queued-fusion.css';
 const descriptions = {
   'CJ-003': {
     geometry: 'Shared attack lane',
-    effect: 'Kunai Fan and Cutting Gale share one damage budget. Hits lower Defense for one turn.',
+    effect: 'Kunai Fan and Cutting Gale share one damage budget. Synchronized hits lower enemy Defense for one turn. Unsynchronized release is limited to 65% of each enemy’s share.',
   },
   'CJ-005': {
     geometry: 'Steam zone',
