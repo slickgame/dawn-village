@@ -1,3 +1,13 @@
+# Dawn Village — continue after v207
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/title-settings-v207.md and the v207 release in Game Planning. The visual review kept the original title layout and chose Settings concept C. Settings now has explicit On and Off switches and an illustrated menu preview that can move the highlight and demonstrate both saved preferences.
+
+Next, capture the live Load Game dialog with a campaign saved and show three design concepts for review. Then review the New Game confirmation before moving into character creation. Keep the screenshot and concept comparison for each screen.
+
+## Historical v206 handoff
+
 # Dawn Village — continue after v206
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

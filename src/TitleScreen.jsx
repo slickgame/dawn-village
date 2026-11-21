@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './title-screen.css';
+import './title-settings.css';
 
 const ART = `${import.meta.env.BASE_URL}images/title/`;
 const PREFERENCES_KEY = 'dawn-village-title-preferences-v1';
@@ -11,7 +12,7 @@ function readPreferences() {
   } catch { return { largeText: false, reduceMotion: false }; }
 }
 
-function TitleDialog({ title, onClose, children }) {
+function TitleDialog({ title, description, className = '', onClose, children }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -19,14 +20,65 @@ function TitleDialog({ title, onClose, children }) {
     dialog.showModal();
     return () => { dialog.close(); previous?.focus?.(); };
   }, []);
-  return <dialog ref={ref} className="dv-title-dialog" aria-labelledby="dv-title-dialog-heading"
+  return <dialog ref={ref} className={`dv-title-dialog ${className}`} aria-labelledby="dv-title-dialog-heading"
+    aria-describedby={description ? 'dv-title-dialog-description' : undefined}
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dv-title-dialog-top">
-      <h2 id="dv-title-dialog-heading">{title}</h2>
+      <div>
+        <h2 id="dv-title-dialog-heading">{title}</h2>
+        {description && <p id="dv-title-dialog-description">{description}</p>}
+      </div>
       <button type="button" onClick={onClose} aria-label="Close dialog" autoFocus>×</button>
     </div>
     {children}
   </dialog>;
+}
+
+function TitleSetting({ id, title, description, enabled, onChange }) {
+  return <label className="dv-settings-option">
+    <span><b id={`${id}-label`}>{title}</b><small id={`${id}-help`}>{description}</small></span>
+    <span className="dv-settings-switch">
+      <input type="checkbox" role="switch" checked={enabled} onChange={event => onChange(event.target.checked)}
+        aria-labelledby={`${id}-label`} aria-describedby={`${id}-help`} />
+      <span aria-hidden="true">{enabled ? 'On' : 'Off'}</span>
+    </span>
+  </label>;
+}
+
+function TitleSettings({ preferences, error, onChange, onClose }) {
+  const [secondPreviewRow, setSecondPreviewRow] = useState(false);
+  const { largeText, reduceMotion } = preferences;
+
+  return <TitleDialog title="Settings" description="Title-screen appearance" className="dv-title-settings" onClose={onClose}>
+    <div className="dv-settings-grid">
+      <div className="dv-settings-options">
+        <TitleSetting id="dv-settings-large" title="Larger menu text" description="Increase the size of the title menu labels."
+          enabled={largeText} onChange={value => onChange('largeText', value)} />
+        <TitleSetting id="dv-settings-motion" title="Reduce menu motion" description="Switch the highlight without sliding or fading."
+          enabled={reduceMotion} onChange={value => onChange('reduceMotion', value)} />
+      </div>
+      <section className="dv-settings-preview" aria-labelledby="dv-settings-preview-heading">
+        <div className="dv-settings-preview-heading">
+          <h3 id="dv-settings-preview-heading">Menu preview</h3>
+          <button type="button" className="dv-settings-move" onClick={() => setSecondPreviewRow(second => !second)}>Move highlight</button>
+        </div>
+        <div className="dv-settings-preview-scene" aria-hidden="true" style={{ backgroundImage: `url("${ART}gate-background.webp")` }}>
+          <div className={`dv-settings-demo-menu${largeText ? ' is-large' : ''}`}>
+            <div className={`dv-settings-demo-highlight${secondPreviewRow ? ' is-second' : ''}${reduceMotion ? ' is-still' : ''}`}
+              style={{ backgroundImage: `url("${ART}selection-brush.webp")` }} />
+            <div>New Game</div><div>Settings</div>
+          </div>
+        </div>
+        <p className="dv-settings-preview-status" aria-live="polite">
+          {largeText ? 'Larger text' : 'Standard text'} · {reduceMotion ? 'Reduced motion' : <>
+            <span className="dv-settings-motion-on">Motion on</span><span className="dv-settings-system-motion">System motion reduced</span>
+          </>}
+        </p>
+      </section>
+    </div>
+    {error && <p className="dv-settings-error" role="status">{error}</p>}
+    <div className="dv-settings-actions"><button type="button" onClick={onClose}>Done</button></div>
+  </TitleDialog>;
 }
 
 export default function TitleScreen({ onNew, onContinue, savedRun }) {
@@ -108,14 +160,7 @@ export default function TitleScreen({ onNew, onContinue, savedRun }) {
       </div>
     </TitleDialog>}
 
-    {dialog === 'settings' && <TitleDialog title="Settings" onClose={() => setDialog(null)}>
-      <p className="dv-title-dialog-muted">Title-screen appearance</p>
-      <label className="dv-title-setting"><span>Larger menu text</span><input type="checkbox"
-        checked={preferences.largeText} onChange={event => changePreference('largeText', event.target.checked)} /></label>
-      <label className="dv-title-setting"><span>Reduce menu motion</span><input type="checkbox"
-        checked={preferences.reduceMotion} onChange={event => changePreference('reduceMotion', event.target.checked)} /></label>
-      {preferenceError && <p role="status">{preferenceError}</p>}
-      <div className="dv-title-dialog-actions"><button type="button" onClick={() => setDialog(null)}>Done</button></div>
-    </TitleDialog>}
+    {dialog === 'settings' && <TitleSettings preferences={preferences} error={preferenceError}
+      onChange={changePreference} onClose={() => setDialog(null)} />}
   </main>;
 }
