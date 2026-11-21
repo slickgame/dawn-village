@@ -1,5 +1,8 @@
 import { rngFromSeed } from './generator.js';
-import { REED_CROSSING_ARCHETYPE, fieldUtilityTagsForTechnique, reedFootbridgeCleared } from './missionGeneration.js';
+import {
+  FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, fieldUtilityTagsForTechnique,
+  reedFootbridgeCleared
+} from './missionGeneration.js';
 import { campaignFighterUnavailable, deploymentReadinessReason } from './hospitalCare.js';
 
 const SPECIALTY_UTILITY = {
@@ -40,6 +43,48 @@ const REED_CROSSING_SCENARIOS = {
     baseline: { label: 'Bring the chart to Tomoe', detail: 'Complete the route and prepare the report for filing.', time: 0, intel: 0, readiness: 0 }, utility: []
   }
 };
+
+function ferryScenario(mission, node) {
+  const surveyed = mission.reedChartStatus === 'surveyed';
+  if (node.type === 'departure') return {
+    id: 'ferry-departure', title: 'Mina opens the crossing',
+    text: 'The first market passengers arrive with baskets, empty carts, and a long wait behind them.',
+    speaker: 'Mina Sazanami', dialogue: 'I can steer the ferry by the creak of its ropes. Today I need you to get everyone to the mooring.',
+    baseline: { label: 'Walk with Mina', detail: 'Lead the passengers out through Dawn South Gate.', time: 0, intel: 0, readiness: 0 },
+    utility: []
+  };
+  if (node.id === 'ferry-approach') return {
+    id: 'ferry-approach', title: surveyed ? 'Along the charted waterline' : 'Above the flooded path',
+    text: surveyed
+      ? 'Tomoe’s verified marks lead through the reeds to the lower landing. Brown water hides the old mooring stones.'
+      : 'Tomoe’s detour leads along the dry ridge toward Mina’s spare dock. From the overlook the squad can see where the river turns.',
+    baseline: {
+      label: surveyed ? 'Follow the waterline markers' : 'Keep to the high-bank trail',
+      detail: surveyed
+        ? 'Reach the lower landing using the verified chart. Keep your Chakra for combat.'
+        : 'Take the longer dry approach to the high-bank landing and preserve Chakra.',
+      time: surveyed ? 1 : 2, intel: 0, readiness: 0
+    },
+    utility: [{
+      tag: 'current-reading', label: 'Read the current',
+      detail: 'Locate a sheltered mooring and spot the rope thieves early. Unlock Prepared Opening and a sheltered passenger handoff.',
+      time: 0, intel: 4, readiness: 2
+    }]
+  };
+  if (node.type === 'objective') return {
+    id: 'ferry-landing-objective', title: 'Bring the passengers aboard',
+    text: 'The squad returns to the waiting families. Mina lowers the gangplank and signals that the ferry is ready.',
+    speaker: 'Mina Sazanami', dialogue: 'One at a time, with room for the baskets. Once everyone is settled, we shove off.',
+    baseline: { label: 'Finish the escort', detail: 'Leave the crossing in Mina’s hands and return to Dawn.', time: 0, intel: 0, readiness: 0 },
+    utility: []
+  };
+  return {
+    id: 'ferry-return', title: 'Record the first crossing',
+    text: 'The first ferry leaves with every passenger on board. The squad brings Mina’s account back to Tomoe.',
+    baseline: { label: 'Return to Tomoe', detail: 'Complete the escort and prepare the village report.', time: 1, intel: 0, readiness: 0 },
+    utility: []
+  };
+}
 
 const EVENT_SCENARIOS = [
   {
@@ -177,6 +222,12 @@ function techniqueSources(run) {
       for (const tag of fieldUtilityTagsForTechnique(label)) sources.push({ tag, actorId: student.id, actorName: student.name, source: label, kind: 'technique' });
     }
   }
+  const mission = run?.missions?.activeMission;
+  const reader = mission?.archetype === FERRY_ESCORT_ARCHETYPE ? mission.assignedCurrentReader : null;
+  if (reader) {
+    const member = reader.actorId === 'player-jonin' ? run.jonin : (run.squad || []).find(student => student.id === reader.actorId);
+    if (member && !campaignFighterUnavailable(member)) sources.push({ ...reader, tag: 'current-reading', source: 'Current Reading', kind: 'technique' });
+  }
   return sources;
 }
 
@@ -192,6 +243,7 @@ export function fieldUtilitySourcesForRun(run) {
 
 function scenarioForNode(mission, node, index) {
   if (mission.archetype === REED_CROSSING_ARCHETYPE) return REED_CROSSING_SCENARIOS[node.id];
+  if (mission.archetype === FERRY_ESCORT_ARCHETYPE) return ferryScenario(mission, node);
   if (node.type === 'departure') return {
     id: 'departure', title: 'Depart Dawn Village', text: 'The squad clears the village gate and begins the assignment.',
     baseline: { label: 'Begin mission', detail: 'Move onto the assigned route.', time: 0, intel: 0, readiness: 0 }, utility: []
@@ -321,6 +373,10 @@ export function resolveFieldChoice(runInput, choiceId) {
   if (mission.archetype === REED_CROSSING_ARCHETYPE && node.type === 'objective' &&
       (!reedFootbridgeCleared(mission) || !mission.objectiveState?.resolved)) {
     return { run: runInput, ok: false, reason: 'Clear the footbridge and choose the route to put on Tomoe’s chart.' };
+  }
+  if (mission.archetype === FERRY_ESCORT_ARCHETYPE && node.type === 'objective' &&
+      (!ferryLandingCleared(mission) || !mission.objectiveState?.resolved)) {
+    return { run: runInput, ok: false, reason: 'Secure the landing and select how to board the passengers.' };
   }
   const choice = fieldChoicesForCurrentNode(runInput).find(item => item.id === choiceId);
   if (!choice) return { run: runInput, ok: false, reason: 'Unknown field choice.' };

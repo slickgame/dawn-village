@@ -9,7 +9,7 @@ const PREFERENCES_KEY = 'dawn-village-overlook-panel-v1';
 const NAVIGATION = [
   ['missions', 'Mission Board'], ['squad', 'Squad Records'],
   ['equipment', 'Equipment'], ['relationships', 'Relationships'], ['bingo', 'Bingo Book'], ['travel', 'Travel'],
-  ['hospital', 'Hospital'], ['pairPractice', 'Pair Practice']
+  ['hospital', 'Hospital'], ['pairPractice', 'Pair Practice'], ['mapRoom', 'Map Room']
 ];
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 function readPreferences() {
@@ -55,8 +55,10 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
   const reedMap = run.missions?.reedCrossingMap;
   const verifiedReedMap = reedMap?.status === 'surveyed';
   const directive = activeMission ? activeMission.title || 'Continue your assignment' : 'Choose an assignment from the Mission Board';
-  const canPractice = !activeMission && !resumeBattle && typeof onNavigate.pairPractice === 'function';
-  const links = canPractice ? NAVIGATION : NAVIGATION.filter(([id]) => id !== 'pairPractice');
+  const downtime = !activeMission && !resumeBattle;
+  const canPractice = downtime && typeof onNavigate.pairPractice === 'function';
+  const canVisitMapRoom = downtime && typeof onNavigate.mapRoom === 'function';
+  const links = NAVIGATION.filter(([id]) => id === 'pairPractice' ? canPractice : id === 'mapRoom' ? canVisitMapRoom : true);
   function changePreferences(patch) {
     setPreferences(current => ({ ...current, ...patch }));
   }
@@ -147,6 +149,7 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
           <p>{verifiedReedMap
             ? 'Tomoe marked the safe waterline approach. Ferry families can use the crossing again.'
             : 'Tomoe marked the dry high bank. The old waterline path still needs a survey.'}</p>
+          {canVisitMapRoom && <button type="button" onClick={onNavigate.mapRoom}>Visit Map Room</button>}
         </details>}
       </aside>
       <section className="dv-overlook-scene" aria-label="Squad on the terrace">
@@ -159,7 +162,7 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
         {pages > 1 && <div className="dv-overlook-scene-pages"><button type="button" aria-label="Previous terrace group" disabled={page === 0} onClick={() => setScenePage(page - 1)}>‹</button><span aria-live="polite">Group {page + 1} of {pages}</span><button type="button" aria-label="Next terrace group" disabled={page === pages - 1} onClick={() => setScenePage(page + 1)}>›</button></div>}
       </section>
     </div>
-    <footer className="dv-overlook-navigation"><span>COMMAND MENU</span><nav aria-label="Village navigation">
+    <footer className="dv-overlook-navigation"><span>COMMAND MENU</span><nav aria-label="Village navigation" style={{ '--village-links': links.length }}>
       {links.map(([id, label]) => <button type="button" key={id} disabled={id === 'squad' ? !onSquad : !onNavigate[id]} onClick={() => navigate(id)}>{label}</button>)}
     </nav></footer>
   </main>;

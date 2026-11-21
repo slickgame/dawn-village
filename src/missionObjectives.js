@@ -1,6 +1,6 @@
 import { rngFromSeed } from './generator.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
-import { REED_CROSSING_ARCHETYPE, reedFootbridgeCleared } from './missionGeneration.js';
+import { FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, reedFootbridgeCleared } from './missionGeneration.js';
 
 const OBJECTIVE_META = {
   escort: { title: 'Protect the Client', primary: 'Client condition', secondary: 'Safe arrival' },
@@ -8,6 +8,7 @@ const OBJECTIVE_META = {
   investigation: { title: 'Build the Case', primary: 'Evidence', secondary: 'Confidence' },
   patrol: { title: 'Clear the Patrol Zone', primary: 'Coverage', secondary: 'Anomalies checked' },
   [REED_CROSSING_ARCHETYPE]: { title: 'Mark the Crossing', primary: 'Posted route', secondary: 'Footbridge' },
+  [FERRY_ESCORT_ARCHETYPE]: { title: 'Board the First Ferry', primary: 'Passenger handoff', secondary: 'Landing' },
   delivery: { title: 'Complete the Handoff', primary: 'Cargo integrity', secondary: 'Recipient verified' },
   suppression: { title: 'Secure the Position', primary: 'Area control', secondary: 'Escape routes covered' }
 };
@@ -43,6 +44,7 @@ function baseState(mission) {
   if (archetype === 'delivery') return { ...common, cargoIntegrity: 100, recipientVerified: false };
   if (archetype === 'suppression') return { ...common, areaControl: 0, escapeRoutesCovered: 0 };
   if (archetype === REED_CROSSING_ARCHETYPE) return { ...common, mapStatus: null };
+  if (archetype === FERRY_ESCORT_ARCHETYPE) return { ...common, passengerHandoff: null };
   return { ...common, coverage: 0, coverageTarget: 4, anomaliesChecked: 0 };
 }
 
@@ -98,6 +100,18 @@ export function objectiveChoicesForRun(run) {
         time: 1, risk: 'Low', requirement: 'Intel 4+', available: intel >= 4,
         unavailableReason: 'Requires Intel 4+ from surveying the flood markers.', relationshipType: 'shared-responsibility',
         relationshipNote: 'The Genin cross-check one another’s route markings before the chart goes up in Dawn.'
+      })
+    ];
+  }
+
+  if (state.archetype === FERRY_ESCORT_ARCHETYPE) {
+    if (!ferryLandingCleared(mission)) return [];
+    const usedCurrentReading = mission.fieldState.nodes.some(item => item.outcome?.requirement === 'current-reading');
+    return [
+      choice('ferry-single-file', 'Board in single file', 'Keep the squad on the dock while Mina brings each passenger across the gangplank.', { risk: 'Low' }),
+      choice('ferry-sheltered', 'Board at the sheltered mooring', 'Use the eddy you found to steady the deck and load the ferry’s passengers and their baskets together. Earn an objective bonus.', {
+        risk: 'Low', requirement: 'Current Reading used', available: usedCurrentReading,
+        unavailableReason: 'Use Current Reading on the ferry approach to find the sheltered mooring.'
       })
     ];
   }
@@ -187,6 +201,13 @@ function resolveByArchetype(run, choiceRow) {
     narrative = charted
       ? 'The squad marks safe footing, ford limits, and the cleared footbridge on a chart Tomoe can post for future crossings.'
       : 'The footbridge is clear. The squad flags a dry high-bank detour for families while the damaged river path stays closed.';
+  } else if (state.archetype === FERRY_ESCORT_ARCHETYPE) {
+    const sheltered = choiceRow.id === 'm41b-objective-ferry-sheltered';
+    quality = sheltered ? 92 : 76;
+    details = { passengerHandoff: sheltered ? 'Sheltered mooring' : 'Single-file boarding' };
+    narrative = sheltered
+      ? 'In the sheltered current, Mina holds the ferry steady and the passengers board with their baskets and cargo.'
+      : 'The squad guides the passengers over the gangplank in single file. Everyone boards safely.';
   } else if (state.archetype === 'escort') {
     if (choiceRow.id.endsWith('tight')) quality = 82 + readiness * 2 + Math.floor(intel / 2) + variance;
     else if (choiceRow.id.endsWith('screen')) quality = 67 + readiness * 5 + intel * 2 + variance;
@@ -313,6 +334,11 @@ export function objectiveSummary(mission) {
     ...base,
     primaryValue: state.mapStatus === 'surveyed' ? 'Permanent chart' : state.mapStatus === 'detour' ? 'High-bank detour' : 'Pending',
     secondaryValue: reedFootbridgeCleared(mission) ? 'Cleared' : 'Unsecured'
+  };
+  if (state.archetype === FERRY_ESCORT_ARCHETYPE) return {
+    ...base,
+    primaryValue: state.passengerHandoff || 'Pending',
+    secondaryValue: ferryLandingCleared(mission) ? 'Cleared' : 'Unsecured'
   };
   return { ...base, primaryValue: `${state.coverage}/${state.coverageTarget}`, secondaryValue: `${state.anomaliesChecked}` };
 }

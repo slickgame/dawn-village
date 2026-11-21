@@ -53,6 +53,7 @@
 .dv-overlook-map summary:focus-visible { outline:3px solid #ffe2a1; outline-offset:2px; }
 .dv-overlook-map img { display:block; width:100%; aspect-ratio:3/1; object-fit:cover; object-position:50% 53%; border:1px solid #bda06a88; }
 .dv-overlook-map p { margin-top:8px; font:13px/1.45 system-ui,sans-serif; }
+.dv-overlook-map button { margin-top:10px; }
 .dv-overlook-map .dv-overlook-map-status { color:#eacb8c; }
 .dv-overlook .dv-overlook-resume { position:static; min-width:0; width:100%; z-index:auto; color:#172333; background:#e5c486; border:1px solid #ffdc98; border-radius:3px; text-align:left; }
 .dv-overlook .dv-overlook-resume:hover { background:#f4d798; }
@@ -63,7 +64,7 @@
 .dv-overlook-scene-pages button { min-width:44px; font-size:24px; padding:0; }
 .dv-overlook-navigation { position:relative; z-index:3; background:#0c2133f7; border-top:1px solid var(--hub-gold); }
 .dv-overlook-navigation > span { display:block; padding:4px 20px 0; font:10px/1.5 system-ui,sans-serif; letter-spacing:.15em; color:#cbbb9b; }
-.dv-overlook-navigation nav { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); padding:5px 10px 10px; }
+.dv-overlook-navigation nav { display:grid; grid-template-columns:repeat(var(--village-links,8),minmax(0,1fr)); padding:5px 10px 10px; }
 .dv-overlook-navigation button { min-height:56px; border:0; border-right:1px solid #bda06a88; border-radius:0; font-size:clamp(16px,1.4vw,23px); background:transparent; }
 .dv-overlook-navigation button:last-child { border-right:0; }
 .dv-overlook-navigation button:hover,.dv-overlook-navigation button:focus-visible { color:#201e17; background:#dec083 url('/images/title/selection-brush.webp') center / 100% 390% no-repeat; }
@@ -98,7 +99,8 @@
  .dv-overlook-panel-footer { padding-right:12px; }
  .dv-overlook-navigation nav { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
  .dv-overlook-navigation button { font-size:16px; min-height:52px; border:1px solid #bda06a55; }
- .dv-overlook-navigation button:last-child { border:1px solid #bda06a55; grid-column:span 2; }
+ .dv-overlook-navigation button:last-child { border:1px solid #bda06a55; }
+  .dv-overlook-navigation button:nth-child(8):last-child { grid-column:span 2; }
 }
 @media(max-width:380px) { .dv-overlook-brand { font-size:16px; letter-spacing:.04em; } .dv-overlook-header { padding:10px; } .dv-overlook-header dl { gap:7px; } .dv-overlook-header h1 { font-size:16px; } .dv-overlook-scene { height:240px; } }
 @media(min-width:801px) and (max-height:650px) { .dv-overlook { min-height:540px; } .dv-overlook-panel-head { padding:6px 10px; } .dv-overlook-directive { padding:10px; } }
@@ -107,5 +109,5 @@
 .dv-overlook-characters img { transform:translateY(12%) scale(1.12); transform-origin:bottom center; }
 @media(max-width:380px) {
  .dv-overlook-navigation nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
- .dv-overlook-navigation button:last-child { grid-column:auto; }
+ .dv-overlook-navigation button:nth-child(8):last-child { grid-column:auto; }
 }

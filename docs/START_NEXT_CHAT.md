@@ -1,3 +1,13 @@
+# Dawn Village — continue after v206
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/mission-route-map-v206.md and the v206 release in Game Planning. Field missions now have an illustrated map, connected approach choices, a read-only route preview, and a history of committed stops. The Map Room lets Tomoe teach and prepare Current Reading. Ferry at First Light uses the previous Reed Crossing result to set its route and encounter. Mina Sazanami is the ferry keeper.
+
+Next, extend the map to one authored multi-stage assignment and let a fork lead to different waypoints. Use a river closure or a missing supply boat as a play event, then let the squad decide between pursuing it and protecting the ferry traffic. Preserve chart and field-training payoffs in the second location.
+
+## Historical v205 handoff
+
 # Dawn Village — continue after v205
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

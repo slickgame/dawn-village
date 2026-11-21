@@ -13,6 +13,7 @@ import { applyCatCombatResult } from './catEscalation.js';
 import MissionBoard from './MissionBoard.jsx';
 import SquadBonds from './SquadBonds.jsx';
 import HospitalCare from './HospitalCare.jsx';
+import MapRoom from './MapRoom.jsx';
 import { ensureHospitalCareState } from './hospitalCare.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
@@ -27,7 +28,7 @@ import { ensureMissionObjectiveState } from './missionObjectives.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
-import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
+import { acknowledgeMissionReport, updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import {
   canApplyCombatReport,
   clearCombatCheckpoint,
@@ -129,9 +130,11 @@ export default function AppM3() {
   const [developmentRun, setDevelopmentRun] = useState(null);
   const [missionOpen, setMissionOpen] = useState(false);
   const [missionRun, setMissionRun] = useState(null);
+  const [missionBriefingId, setMissionBriefingId] = useState(null);
   const [bondsOpen, setBondsOpen] = useState(false);
   const [bondsRun, setBondsRun] = useState(null);
   const [hospitalRun, setHospitalRun] = useState(null);
+  const [mapRoomRun, setMapRoomRun] = useState(null);
   const [devOpen, setDevOpen] = useState(false);
 
   const handleHubScreenChange = useCallback(screen => {
@@ -167,7 +170,11 @@ export default function AppM3() {
   const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentOpen(true); };
   const openBingoBook = () => { setBingoRun(loadSavedRun()); setBingoOpen(true); };
   const openDevelopment = (studentId = null) => { setDevelopmentStudentId(typeof studentId === 'string' ? studentId : null); setDevelopmentRun(loadSavedRun()); setDevelopmentOpen(true); };
-  const openMissionBoard = () => { setMissionRun(loadSavedRun()); setMissionOpen(true); };
+  const openMissionBoard = () => {
+    setMissionBriefingId(null);
+    setMissionRun(loadSavedRun());
+    setMissionOpen(true);
+  };
   const openBonds = () => { setBondsRun(loadSavedRun()); setBondsOpen(true); };
 
   const syncRunCopies = updated => {
@@ -179,6 +186,7 @@ export default function AppM3() {
     setMissionRun(current => current ? updated : current);
     setBondsRun(current => current ? updated : current);
     setHospitalRun(current => current ? updated : current);
+    setMapRoomRun(current => current ? updated : current);
   };
 
   const refreshResumeFor = run => setResumeStatus(run ? combatCheckpointStatus(run) : null);
@@ -197,6 +205,18 @@ export default function AppM3() {
     syncRunCopies(hydrated);
     refreshResumeFor(hydrated);
     setM2Revision(value => value + 1);
+  };
+
+  const openMapBriefing = missionId => {
+    const latest = loadSavedRun();
+    if (!latest || latest.missions?.activeMission || combatCheckpointStatus(latest)) return;
+    const report = latest.lastMissionReport;
+    const next = report?.finalized && !report.acknowledged ? acknowledgeMissionReport(latest) : latest;
+    if (next !== latest) persistRun(next);
+    setMapRoomRun(null);
+    setMissionBriefingId(missionId);
+    setMissionRun(next);
+    setMissionOpen(true);
   };
 
   const openMissionCombat = nextRun => {
@@ -220,6 +240,7 @@ export default function AppM3() {
     if (!missionCombatOpen) return;
     setMissionCombatOpen(false);
     if (latest) {
+      setMissionBriefingId(null);
       setMissionRun(latest);
       setMissionOpen(true);
     }
@@ -301,7 +322,7 @@ export default function AppM3() {
       <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
         onCombat={openCombat} onDevelopment={openDevelopment}
         resumeBattle={resumeStatus ? { round: resumeStatus.round, label: resumeLabel, onResume: resumeBattle } : null}
-        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, pairPractice: () => setPairPracticeRun(loadSavedRun()), travel: () => setTravelRun(loadSavedRun()), hospital: () => setHospitalRun(loadSavedRun()) }}/>
+        onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, pairPractice: () => setPairPracticeRun(loadSavedRun()), travel: () => setTravelRun(loadSavedRun()), hospital: () => setHospitalRun(loadSavedRun()), mapRoom: () => setMapRoomRun(loadSavedRun()) }}/>
 
 
 
@@ -312,7 +333,8 @@ export default function AppM3() {
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} initialStudentId={developmentStudentId} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
-      {missionOpen && missionRun && <MissionBoard run={missionRun} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
+      {mapRoomRun && <MapRoom run={mapRoomRun} battlePending={!!resumeStatus} onChange={updateMissionState} onBriefing={openMapBriefing} onClose={() => setMapRoomRun(null)} />}
+      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
       {combatOpen && <CombatSandbox
         run={combatRun}
         initialCheckpoint={combatCheckpoint}

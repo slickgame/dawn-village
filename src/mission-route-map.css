@@ -1,0 +1,253 @@
+.dv14-field.dv14-atlas-field {
+  --atlas-ink: #102538;
+  --atlas-panel: #132c3f;
+  --atlas-line: #8f8058;
+  --atlas-paper: #eedbb1;
+  --atlas-muted: #bbced3;
+  --atlas-gold: #f1cd82;
+  --atlas-green: #b7d2a3;
+  gap: 12px;
+}
+
+.dv14-atlas-field .dv14-field-layout { align-items: stretch; }
+.dv14-atlas-field .dv14-field-main { gap: 13px; scrollbar-gutter: stable; }
+.dv14-atlas-field .dv14-field-heading { padding-inline: 3px; }
+.dv14-atlas-field .dv14-node { padding-top: 0; }
+.dv14-atlas-field .dv14-node > p { color: var(--atlas-muted); }
+.dv14-atlas-field .dv14-outcome { margin-top: 0; }
+
+.dv-route-overview {
+  position: relative;
+  display: grid;
+  align-content: end;
+  flex-shrink: 0;
+  min-height: clamp(180px, 28vh, 310px);
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #bda16a;
+  background: var(--atlas-ink);
+}
+
+.dv-route-landscape {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background-position: center 55%;
+  background-size: cover;
+}
+
+.dv-route-overview::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 25%, #09172455 56%, #081a2b 95%);
+}
+
+.dv-route-atlas { padding: 16px 17px 13px; }
+.dv-route-map-heading { display: flex; gap: 7px; align-items: center; margin-bottom: 10px; }
+.dv-route-map-heading .dv14-icon { width: 19px; height: 19px; margin: 0; }
+.dv14-root .dv-route-map-heading h2 { margin: 0; font-size: 19px; text-shadow: 0 1px 3px #000; }
+.dv-route-waypoints {
+  display: grid;
+  grid-template-columns: repeat(var(--waypoints), minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dv-route-waypoint {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 7px 6px 0;
+}
+
+.dv-route-waypoint::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 9px;
+  width: 100%;
+  border-top: 1px dashed #d0c6a1aa;
+}
+.dv-route-waypoint:last-child::before { display: none; }
+.dv-route-waypoint.is-reached::before { border-top: 2px solid var(--atlas-green); }
+.dv-route-pin {
+  display: grid;
+  place-items: center;
+  flex: 0 0 21px;
+  height: 21px;
+  border: 2px solid #c2ba9f;
+  border-radius: 50%;
+  background: #152739;
+  color: var(--atlas-green);
+  font: 700 12px/1 system-ui, sans-serif;
+}
+.dv-route-waypoint.is-current .dv-route-pin { background: var(--atlas-gold); border-color: #fff5d2; box-shadow: 0 0 0 3px #efca7959; }
+.dv-route-waypoint.is-reached .dv-route-pin { border-color: var(--atlas-green); }
+.dv-route-waypoint > div { min-width: 0; padding: 6px 8px; background: #0d2334f5; border: 1px solid #8e80546e; }
+.dv-route-waypoint.is-current > div { border-color: var(--atlas-gold); }
+.dv-route-waypoint small, .dv-route-terminal small { display: block; color: var(--atlas-muted); font: 11px/1.2 system-ui, sans-serif; }
+.dv-route-waypoint.is-current small { color: var(--atlas-gold); }
+.dv-route-waypoint b { display: block; padding-top: 3px; overflow-wrap: anywhere; color: #fff0cd; font: 700 14px/1.18 Georgia, serif; }
+
+.dv-route-decision {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  margin-top: 10px;
+  border: 1px solid var(--atlas-line);
+  background: var(--atlas-ink);
+}
+
+.dv-route-fork {
+  display: grid;
+  grid-template-columns: minmax(70px, .68fr) minmax(0, 2.9fr) minmax(72px, .72fr);
+  align-items: stretch;
+  padding: 15px 10px;
+  background: radial-gradient(circle at 1px 1px, #97b0bd22 1px, transparent 1px) 0 0 / 15px 15px, linear-gradient(110deg, #132a3c, #122d40 62%, #0e2435);
+}
+
+.dv-route-terminal {
+  position: relative;
+  display: grid;
+  align-self: stretch;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  color: #f1e1be;
+  text-align: center;
+}
+.dv-route-terminal::after { content: ''; position: absolute; top: 50%; width: 50%; border-top: 1px solid #bca5788f; }
+.dv-route-terminal.is-origin::after { right: 0; }
+.dv-route-terminal.is-next::after { left: 0; }
+.dv-route-terminal span {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 6px);
+  left: calc(50% - 6px);
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--atlas-gold);
+  background: #254359;
+  transform: rotate(45deg);
+}
+.dv-route-terminal.is-origin span { background: var(--atlas-gold); }
+.dv-route-terminal small, .dv-route-terminal b { transform: translateY(28px); }
+.dv-route-terminal b { padding: 0 3px; overflow-wrap: anywhere; font: 700 13px/1.2 Georgia, serif; }
+.dv-route-lanes { position: relative; display: grid; gap: 6px; margin: 0; padding: 0 17px; list-style: none; }
+.dv-route-lanes::before, .dv-route-lanes::after {
+  position: absolute;
+  content: '';
+  top: 23px;
+  bottom: 23px;
+  border-left: 1px solid #bca5788f;
+}
+.dv-route-lanes::before { left: 0; }
+.dv-route-lanes::after { right: 0; }
+.dv-route-lane { position: relative; display: flex; min-width: 0; }
+.dv-route-lane::before, .dv-route-lane::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 17px;
+  border-top: 1px solid #bca5788f;
+}
+.dv-route-lane::before { left: -17px; }
+.dv-route-lane::after { right: -17px; }
+.dv-route-lane.is-locked::before, .dv-route-lane.is-locked::after { border-top-style: dashed; }
+.dv-route-lane.is-selected::before, .dv-route-lane.is-selected::after { border-top: 2px solid var(--atlas-gold); }
+.dv14-root button.dv-route-branch {
+  display: grid;
+  width: 100%;
+  min-height: 47px;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  color: #f1e5ce;
+  text-align: left;
+  background: #1b3448;
+  border-color: #7d8372;
+  box-shadow: none;
+}
+.dv14-root button.dv-route-branch:hover { background: #29465a; }
+.dv14-root button.dv-route-branch[aria-pressed=true] { background: #f0d79e; color: #183444; border-color: #ffe6a7; }
+.dv-route-branch-dot { width: 9px; height: 9px; border: 1px solid currentColor; border-radius: 50%; }
+.dv-route-lane.is-selected .dv-route-branch-dot { background: currentColor; }
+.dv-route-lane.is-locked button:not([aria-pressed=true]) { color: #b9c6ca; background: #142a3b; border-style: dashed; }
+.dv-route-branch small { white-space: nowrap; font: 11px/1.2 system-ui, sans-serif; }
+.dv-route-branch b { overflow-wrap: anywhere; font: 700 15px/1.2 Georgia, serif; }
+
+.dv-route-commit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px;
+  border-left: 1px solid var(--atlas-line);
+  background: #142e41;
+}
+.dv14-root .dv-route-choice-read h3 { margin: 0; font-size: 20px; }
+.dv14-root .dv-route-choice-read p { margin: 5px 0 8px; font-size: 13px; line-height: 1.4; }
+.dv-route-caster { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; color: #e2e8e3; font: 12px/1.35 system-ui, sans-serif; }
+.dv-route-caster span { color: var(--atlas-muted); }
+.dv14-root .dv-route-costs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(80px, 100%), 1fr)); gap: 5px; margin: 7px 0 0; }
+.dv-route-costs > div { padding: 6px 7px; min-width: 0; border: 1px solid #70909969; background: #0f2637; font: 12px/1.3 system-ui, sans-serif; }
+.dv-route-costs dd { padding-top: 1px; overflow-wrap: anywhere; }
+.dv-route-blocked { color: #ffcfb9; }
+.dv14-root button.dv-route-take {
+  min-height: 45px;
+  margin-top: auto;
+  color: #102538;
+  background: linear-gradient(105deg, #f7dfa9, #d4aa55);
+  border: 1px solid #f9e4b3;
+  font-weight: 700;
+}
+.dv14-root button.dv-route-take:hover:enabled { background: #ffe4a6; }
+.dv-route-direct, .dv-route-stop-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0 3px; }
+.dv14-root .dv-route-direct p, .dv14-root .dv-route-stop-action p { flex: 1 1 220px; margin: 0; color: var(--atlas-muted); font-size: 13px; }
+.dv-route-history { margin-top: 12px; border-top: 1px solid #929b9077; }
+.dv-route-history ol { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.dv-route-history li { display: grid; gap: 3px; padding: 8px 12px; border-left: 2px solid var(--atlas-green); background: #142c3c; }
+.dv-route-history li small, .dv-route-history li span { color: var(--atlas-muted); }
+.dv14-root .dv-route-history li p { margin: 0; font-size: 13px; }
+
+@media (max-width: 1180px) {
+  .dv-route-decision { grid-template-columns: 1fr; }
+  .dv-route-commit { border-left: 0; border-top: 1px solid var(--atlas-line); }
+  .dv-route-fork { grid-template-columns: minmax(60px, .7fr) minmax(0, 3.1fr) minmax(64px, .7fr); }
+}
+
+@media (max-width: 760px) {
+  .dv14-content:has(> .dv14-atlas-field) { overflow: auto; }
+  .dv14-field.dv14-atlas-field { height: auto; min-height: 100%; }
+  .dv14-atlas-field .dv14-field-main, .dv14-atlas-field .dv14-field-side { overflow: visible; scrollbar-gutter: auto; }
+  .dv14-atlas-field .dv14-field-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; }
+  .dv14-atlas-field .dv14-field-heading > div { grid-column: 1; grid-row: 1; margin-right: 0; }
+  .dv14-atlas-field .dv14-field-heading > button { grid-column: 2; grid-row: 1; }
+  .dv14-atlas-field .dv14-field-heading > details { grid-column: 1 / -1; grid-row: 2; margin-left: 0; }
+  .dv14-atlas-field .dv14-journal { left: 0; right: auto; }
+  .dv-route-overview { min-height: 192px; }
+  .dv-route-atlas { padding: 46px 10px 8px; }
+  .dv-route-waypoints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dv-route-waypoint:nth-child(even)::before { display: none; }
+  .dv-route-waypoint { padding: 3px 4px 3px 0; gap: 5px; }
+  .dv-route-waypoint > div { padding: 4px 5px; }
+  .dv-route-waypoint b { font-size: 12px; }
+  .dv-route-fork { grid-template-columns: 1fr; gap: 8px; padding: 10px; }
+  .dv-route-terminal { grid-template-rows: auto; grid-template-columns: 12px auto minmax(0, 1fr); justify-items: start; align-items: center; text-align: left; gap: 6px; }
+  .dv-route-terminal::after { display: none; }
+  .dv-route-terminal small, .dv-route-terminal b { transform: none; }
+  .dv-route-terminal span { position: static; width: 9px; height: 9px; margin-left: 2px; }
+  .dv-route-lanes { padding: 0 0 0 15px; }
+  .dv-route-lanes::after, .dv-route-lane::after { display: none; }
+  .dv-route-lane::before { width: 15px; left: -15px; }
+  .dv14-root button.dv-route-branch { min-height: 48px; }
+}

@@ -212,6 +212,23 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
       initialLog: ['Two poachers block the footbridge with a toll rope. The squad moves to reopen the crossing.']
     };
   }
+  if (active.reason === 'ferry-landing') {
+    const surveyed = mission.reedChartStatus === 'surveyed';
+    const scout = enemyTemplate(rng, rank, 'Scout', 0);
+    const partner = enemyTemplate(rng, rank, surveyed ? 'Trickster' : 'Bruiser', 1);
+    if (preparation === 'prepared-ambush' && !openingDelays.some(delay => delay.actorId === scout.id)) {
+      openingDelays.push({ actorId: scout.id, points: 8, text: 'Advance warning delays the rope thief’s first move.' });
+    }
+    return {
+      id: active.id, missionId: mission.id, kind: 'routine',
+      title: 'Rope Thieves at the Landing', subtitle: `${mission.destination} · two rope thieves`,
+      trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
+      enemyCount: 2, enemies: [{ ...scout, name: 'Rope Thief' }, { ...partner, name: surveyed ? 'Slipway Trickster' : 'Ridge Strongarm' }],
+      environment: { waterBands: surveyed ? ['Mid'] : [] },
+      ...(openingDelays.length ? { openingDelays } : {}),
+      initialLog: ['Mina keeps the passengers behind the squad while two thieves hold the mooring ropes.']
+    };
+  }
   const objectiveFight = active.mandatory || active.reason === 'mission-objective';
   const leaderFight = rank === 'C' && objectiveFight && mission?.archetype === 'suppression';
   const roles = encounterRoles(rank, rng, leaderFight);
@@ -249,6 +266,9 @@ export function beginRoutineEncounter(runInput, preparation = 'standard') {
   }
   if (active.reason === 'reed-footbridge' && preparation === 'prepared-ambush' && !active.detectedEarly) {
     return { run: ensured, ok: false, reason: 'Survey the flood markers to prepare this opening.' };
+  }
+  if (active.reason === 'ferry-landing' && preparation === 'prepared-ambush' && !active.detectedEarly) {
+    return { run: ensured, ok: false, reason: 'Detect the rope thieves to prepare this opening.' };
   }
   const spec = buildRoutineEncounterSpec(mission, active, preparation);
   const nextActive = { ...active, status: 'combat', preparation, spec };

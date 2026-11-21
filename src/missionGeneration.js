@@ -1,8 +1,10 @@
 import { rngFromSeed } from './generator.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
+import { currentReadingAssignment } from './currentReading.js';
 
 export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
 export const REED_CROSSING_ARCHETYPE = 'reed-survey';
+export const FERRY_ESCORT_ARCHETYPE = 'ferry-escort';
 
 export const MISSION_ARCHETYPES = {
   escort: {
@@ -236,13 +238,17 @@ export function fieldUtilityProfileForRun(run) {
     .flatMap(student => student?.visible?.techniques || []);
   const techniqueTags = unique([...joninKnown, ...squadKnown].flatMap(fieldUtilityTagsForTechnique));
   const specialtyTags = SPECIALTY_UTILITY[jonin?.specialty] || [];
-  const tags = unique([...techniqueTags, ...specialtyTags]);
+  const currentReading = currentReadingAssignment(run);
+  const tags = unique([...techniqueTags, ...specialtyTags, ...(currentReading ? ['current-reading'] : [])]);
   return {
     tags,
     sensory: tags.includes('sensing') || tags.includes('ambush-warning'),
     sources: {
       joninSpecialty: jonin?.specialty || null,
-      taggedTechniques: unique([...joninKnown, ...squadKnown].filter(label => fieldUtilityTagsForTechnique(label).length))
+      taggedTechniques: unique([
+        ...[...joninKnown, ...squadKnown].filter(label => fieldUtilityTagsForTechnique(label).length),
+        ...(currentReading ? ['Current Reading'] : [])
+      ])
     }
   };
 }
@@ -360,6 +366,52 @@ export function reedFootbridgeCleared(mission) {
     contact.id === `${mission.id}:footbridge` && contact.result === 'victory');
 }
 
+export function ferryEscort(run) {
+  const chart = run?.missions?.reedCrossingMap;
+  if (!['surveyed', 'detour'].includes(chart?.status) || run.missions.ferryEscortRecord) return null;
+  const surveyed = chart.status === 'surveyed';
+  const day = run.day || 1;
+  const id = `ferry-at-first-light-${run.seed || 'dawn'}-${day}`;
+  const approach = surveyed ? 'Surveyed Waterline' : 'High-Bank Detour';
+  const landing = surveyed ? 'Lower Ferry Landing' : 'High-Bank Landing';
+  const terrain = surveyed ? 'Riverland' : 'Rocky Hills';
+  return {
+    id, generatedDay: day, rank: 'D', archetype: FERRY_ESCORT_ARCHETYPE, archetypeLabel: 'Ferry Escort',
+    title: 'Ferry at First Light', client: 'Mina Sazanami, ferry keeper', destination: landing,
+    objective: 'Escort the first market passengers to Mina and help her reopen the ferry.',
+    terrain, distanceDays: 1, reward: 450, reedChartStatus: chart.status,
+    civilianRisk: 'Adult market passengers are waiting on the bank', expectedOpposition: 'Two rope thieves', publicRisk: 'Low',
+    briefingConfidence: 'Confirmed',
+    briefingNotes: [
+      surveyed
+        ? 'The verified chart opens a shorter shoreline approach, but part of the landing is flooded.'
+        : 'Tomoe’s temporary detour climbs to a dry landing and takes longer. The lower waterline remains closed.',
+      'An assigned Current Reading user can check the river from the approach, pick a sheltered mooring, and spot the thieves.'
+    ],
+    requestedUtility: ['current-reading'],
+    route: {
+      routeId: surveyed ? 'ferry-waterline' : 'ferry-high-bank', routeName: approach, terrain,
+      hazards: surveyed ? ['Flooded shore at the landing', 'Obscured mooring posts'] : ['Steep footpath', 'Dry exposed landing'],
+      nodes: [
+        { id: 'departure', type: 'departure', label: 'Dawn South Gate', status: 'known' },
+        { id: 'ferry-approach', type: 'event', label: approach, status: 'unresolved' },
+        { id: 'objective', type: 'objective', label: landing, status: 'known' },
+        { id: 'return', type: 'return', label: 'Dawn Map Room', status: 'known' }
+      ]
+    },
+    status: 'available', hidden: { generationSeed: id, escalation: { active: false } },
+    routineEncounters: {
+      plan: [{ id: `${id}:landing`, nodeIndex: 2, mandatory: true, reason: 'ferry-landing', seed: surveyed ? 20601 : 20602 }],
+      history: [], resolvedIds: [], active: null
+    }
+  };
+}
+
+export function ferryLandingCleared(mission) {
+  return (mission?.routineEncounters?.history || []).some(contact =>
+    contact.id === `${mission.id}:landing` && contact.result === 'victory');
+}
+
 export function ensureMissionState(runInput) {
   if (!runInput) return runInput;
   const existing = runInput.missions || {};
@@ -376,7 +428,8 @@ export function ensureMissionState(runInput) {
       board,
       activeMission: existing.activeMission || null,
       history: [...(existing.history || [])],
-      ...(existing.reedCrossingMap ? { reedCrossingMap: existing.reedCrossingMap } : {})
+      ...(existing.reedCrossingMap ? { reedCrossingMap: existing.reedCrossingMap } : {}),
+      ...(existing.ferryEscortRecord ? { ferryEscortRecord: existing.ferryEscortRecord } : {})
     }
   };
 }
@@ -398,16 +451,15 @@ export function refreshMissionBoard(runInput) {
 
 export function acceptMission(runInput, missionId) {
   const run = ensureMissionState(runInput);
-  const patrol = lanternRoadPatrol(run);
-  const survey = reedCrossingSurvey(run);
   const mission = run.missions.board.find(item => item.id === missionId) ||
-    [patrol, survey].find(offer => offer && offer.id === missionId);
+    [lanternRoadPatrol(run), reedCrossingSurvey(run), ferryEscort(run)].find(offer => offer && offer.id === missionId);
   if (!mission) return { run, ok: false, reason: 'Mission is no longer available.' };
   if (run.missions.activeMission) return { run, ok: false, reason: 'A mission is already active.' };
   const accepted = {
     ...mission,
     status: 'accepted',
     acceptedDay: run.day || 1,
+    ...(mission.archetype === FERRY_ESCORT_ARCHETYPE ? { assignedCurrentReader: currentReadingAssignment(run) } : {}),
     fieldUtilityAtAcceptance: fieldUtilityProfileForRun(run)
   };
   return {
