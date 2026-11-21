@@ -1,3 +1,13 @@
+# Dawn Village — continue after v205
+
+Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
+
+Read docs/reed-crossing-survey-v205.md and the v205 release in Game Planning. Core gameplay is the current priority. Reed Crossing Survey is a playable D-rank Tomoe mission with original location art, a field-jutsu approach, a prepared combat opening, and a permanent village record determined by the report.
+
+Next, build Tomoe’s Map Room as a visitable village location. Let the filed Reed Crossing chart affect a ferry-side follow-up, introduce a named ferry keeper, and give the squad a practical Water or scouting technique it can train and then use on a second assignment. Check each new feature as part of the playable route.
+
+## Historical v204 handoff
+
 # Dawn Village — continue after v204
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

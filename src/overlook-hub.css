@@ -48,6 +48,12 @@
 .dv-overlook-directive { border:1px solid var(--hub-gold); padding:16px 20px; background:#0c2133f5; }
 .dv-overlook-directive h2 { text-transform:uppercase; font-size:16px; font-weight:400; padding-bottom:9px; margin-bottom:9px; border-bottom:1px solid var(--hub-gold); }
 .dv-overlook-directive p { font-size:20px; overflow-wrap:anywhere; }
+.dv-overlook-map { padding:12px 16px; border:1px solid var(--hub-gold); background:#0c2133f5; }
+.dv-overlook-map summary { min-height:44px; padding:9px 0; cursor:pointer; }
+.dv-overlook-map summary:focus-visible { outline:3px solid #ffe2a1; outline-offset:2px; }
+.dv-overlook-map img { display:block; width:100%; aspect-ratio:3/1; object-fit:cover; object-position:50% 53%; border:1px solid #bda06a88; }
+.dv-overlook-map p { margin-top:8px; font:13px/1.45 system-ui,sans-serif; }
+.dv-overlook-map .dv-overlook-map-status { color:#eacb8c; }
 .dv-overlook .dv-overlook-resume { position:static; min-width:0; width:100%; z-index:auto; color:#172333; background:#e5c486; border:1px solid #ffdc98; border-radius:3px; text-align:left; }
 .dv-overlook .dv-overlook-resume:hover { background:#f4d798; }
 .dv-overlook-scene { position:absolute; inset:25% 2% 0 calc(min(var(--squad-width),44%) + 18px); display:flex; flex-direction:column; justify-content:flex-end; }

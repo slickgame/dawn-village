@@ -3,6 +3,7 @@ import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import {FieldFinds} from './MissionRewards.jsx';
 import React, { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {MissionIcon} from './missionPresentation.jsx';
+import { REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
 import {
   acknowledgeMissionReport,
   buildMissionReport,
@@ -140,7 +141,7 @@ function fieldEvidenceRead(run, report, entry, finalized) {
   return { shown, percent: Math.round((shown / 3) * 100), confirmed: after >= 3 };
 }
 
-function MobileReceipt({ report, squad, routine, error, onClose, onFile }) {
+function MobileReceipt({ report, squad, routine, mapNote, error, onClose, onFile }) {
   const { finalized, postedRank, outcome, reward, reputationChange, completedDay, objectiveResult } = report;
   const receiptRef = useRef(null);
   useLayoutEffect(() => {
@@ -162,6 +163,7 @@ function MobileReceipt({ report, squad, routine, error, onClose, onFile }) {
         <span><b>{routine.victories}</b> contact{routine.victories === 1 ? '' : 's'} cleared</span>
         <span><b>Day {completedDay}</b> return to Dawn</span>
       </p>
+      {mapNote && <p>{mapNote}</p>}
       <MissionAttributeGains report={report} mobileReceipt squad={squad}/>
       {error && <p role="alert">{error}</p>}
       {!finalized && <div className="dv193-file-actions">
@@ -180,6 +182,9 @@ export default function MissionReport({ run, onChange, onClose }) {
   const finalized = !!report.finalized;
   const routine = report.routineContacts || { victories: 0, avoided: 0, defeats: 0, totalResolved: 0 };
   const objective = report.objectiveResult || null;
+  const mapNote = objective?.archetype === REED_CROSSING_ARCHETYPE && report.outcome === 'Success'
+    ? finalized ? 'Tomoe’s chart is now available in the village hub.' : 'File the report to add Tomoe’s chart to the village hub.'
+    : null;
   const hooks = report.relationshipHooks || [];
 
   const finalize = () => {
@@ -205,8 +210,8 @@ export default function MissionReport({ run, onChange, onClose }) {
 
   return <section className="dv14-report">
     <header><div><h1>{report.title}</h1>{!mobile && <p>{report.postedRank}-Rank · {report.outcome} · Day {report.completedDay}</p>}</div>{!mobile && <strong>{finalized?'Report saved':'Ready to file'}</strong>}</header>
-    {mobile && <MobileReceipt report={report} squad={run.squad} routine={routine} error={error} onClose={onClose} onFile={finalize}/>}
-    <div className="dv14-result-banner"><h2>{objective?.result||report.outcome}</h2><p>{objective?.narrative||report.objective}</p></div>
+    {mobile && <MobileReceipt report={report} squad={run.squad} routine={routine} mapNote={mapNote} error={error} onClose={onClose} onFile={finalize}/>}
+    <div className="dv14-result-banner"><h2>{objective?.result||report.outcome}</h2><p>{objective?.narrative||report.objective}</p>{!mobile && mapNote && <p>{mapNote}</p>}</div>
     <div className="dv14-report-panels">
       <section><h2><MissionIcon kind="coin"/>Contract Pay</h2><dl><div><dt>Base compensation</dt><dd>{report.reward.base.toLocaleString()} ryō</dd></div>{report.reward.objectiveAdjustment!==0&&<div><dt>Objective adjustment</dt><dd>{report.reward.objectiveAdjustment>0?'+':''}{report.reward.objectiveAdjustment.toLocaleString()} ryō</dd></div>}{report.reward.dangerBonus>0&&<div><dt>Danger compensation</dt><dd>+{report.reward.dangerBonus.toLocaleString()} ryō</dd></div>}<div className="dv14-total"><dt>Squad wallet credit</dt><dd>{report.reward.total.toLocaleString()} ryō</dd></div></dl><p className="dv14-muted">{finalized?'Recorded in your funds.':'Applied when the report is filed.'}</p></section>
       <section><h2><MissionIcon kind="people"/>Character Progress</h2><p>Squad teamwork {teamworkChange(report)>0?`+${teamworkChange(report)}`:'unchanged'}</p>{report.contributions.length?<ul>{report.contributions.filter((entry,i,all)=>all.findIndex(x=>x.actorId===entry.actorId&&x.capability===entry.capability)===i).map((entry,i)=>{const evidence=fieldEvidenceRead(run,report,entry,finalized);return <li key={i}><b>{entry.actorName}</b> · {String(entry.capability||entry.source).replaceAll('-',' ')}{evidence&&<span> — {evidence.confirmed?'Confirmed':`${evidence.shown}/3 evidence`}</span>}</li>})}</ul>:<p>No specialized field applications recorded.</p>}<p className="dv14-muted">Combat proficiency is recorded after each encounter.</p>{!mobile && <MissionAttributeGains report={report}/>}</section>

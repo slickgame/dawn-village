@@ -5,6 +5,7 @@ import {settleMissionRewards} from './missionRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
 import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatFixes.js';
+import { REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
 import { combineMedicalEvidence } from './campaignInjuries.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { mergeMissionAttributeEvidence } from './missionAttributeEvidence.js';
@@ -366,10 +367,13 @@ function finalizeMissionBase(runInput) {
   const joninUnavailable = campaignFighterUnavailable(runInput.jonin) && !conditionMap.has('player-jonin');
   const finalizedReport = { ...report, finalized: true };
   const previousTotals = runInput.missionTotals || {};
+  const mapStatus = mission.archetype === REED_CROSSING_ARCHETYPE && report.outcome === 'Success'
+    ? mission.objectiveState?.mapStatus : null;
   const missions = {
     ...runInput.missions,
     activeMission: null,
-    history: [...(runInput.missions?.history || []), finalizedReport].slice(-MAX_MISSION_HISTORY)
+    history: [...(runInput.missions?.history || []), finalizedReport].slice(-MAX_MISSION_HISTORY),
+    ...(mapStatus ? { reedCrossingMap: { status: mapStatus, filedDay: report.completedDay } } : {})
   };
   const teamworkGain = report.outcome === 'Success'
     ? (report.dangerous ? 2 : 1) + (report.objectiveResult?.result === 'Excellent' ? 1 : 0)

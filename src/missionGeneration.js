@@ -2,6 +2,7 @@ import { rngFromSeed } from './generator.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 
 export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
+export const REED_CROSSING_ARCHETYPE = 'reed-survey';
 
 export const MISSION_ARCHETYPES = {
   escort: {
@@ -319,6 +320,46 @@ export function lanternRoadPatrol(run) {
   };
 }
 
+export function reedCrossingSurvey(run) {
+  if (!run || run.missions?.reedCrossingMap) return null;
+  const day = run.day || 1;
+  const id = `reed-crossing-survey-${run.seed || 'dawn'}-${day}`;
+  const terrain = 'Riverland';
+  return {
+    id, generatedDay: day, rank: 'D', archetype: REED_CROSSING_ARCHETYPE, archetypeLabel: 'Route Survey',
+    title: 'Reed Crossing Survey', client: 'Tomoe, village cartographer', destination: 'Reed Crossing',
+    objective: 'Clear the footbridge and bring Tomoe a safe route for the ferry families.',
+    terrain, distanceDays: 1, reward: 400,
+    civilianRisk: 'Ferry families are waiting for a marked path', expectedOpposition: 'Two toll poachers', publicRisk: 'Low',
+    briefingConfidence: 'Confirmed',
+    briefingNotes: [
+      'The high bank is passable without spending Chakra. Surveying the flood marks can reveal the poachers before contact.',
+      'Tomoe can post a temporary detour, or publish a permanent chart if the squad surveys the crossing.'
+    ],
+    requestedUtility: ['scouting', 'sensing', 'tracking'],
+    route: {
+      routeId: 'reed-crossing', routeName: 'Reed Crossing', terrain,
+      hazards: ['Flood-damaged route posts', 'Standing water under the footbridge'],
+      nodes: [
+        { id: 'departure', type: 'departure', label: 'Dawn South Gate', status: 'known' },
+        { id: 'flood-markers', type: 'event', label: 'Flood Markers', status: 'unresolved' },
+        { id: 'objective', type: 'objective', label: 'Reed Footbridge', status: 'known' },
+        { id: 'return', type: 'return', label: 'Dawn Map Room', status: 'known' }
+      ]
+    },
+    status: 'available', hidden: { generationSeed: id, escalation: { active: false } },
+    routineEncounters: {
+      plan: [{ id: `${id}:footbridge`, nodeIndex: 2, mandatory: true, reason: 'reed-footbridge', seed: 20501 }],
+      history: [], resolvedIds: [], active: null
+    }
+  };
+}
+
+export function reedFootbridgeCleared(mission) {
+  return (mission?.routineEncounters?.history || []).some(contact =>
+    contact.id === `${mission.id}:footbridge` && contact.result === 'victory');
+}
+
 export function ensureMissionState(runInput) {
   if (!runInput) return runInput;
   const existing = runInput.missions || {};
@@ -334,7 +375,8 @@ export function ensureMissionState(runInput) {
       generatedDay: runInput.day || 1,
       board,
       activeMission: existing.activeMission || null,
-      history: [...(existing.history || [])]
+      history: [...(existing.history || [])],
+      ...(existing.reedCrossingMap ? { reedCrossingMap: existing.reedCrossingMap } : {})
     }
   };
 }
@@ -357,7 +399,9 @@ export function refreshMissionBoard(runInput) {
 export function acceptMission(runInput, missionId) {
   const run = ensureMissionState(runInput);
   const patrol = lanternRoadPatrol(run);
-  const mission = run.missions.board.find(item => item.id === missionId) || (missionId===patrol.id ? patrol : null);
+  const survey = reedCrossingSurvey(run);
+  const mission = run.missions.board.find(item => item.id === missionId) ||
+    [patrol, survey].find(offer => offer && offer.id === missionId);
   if (!mission) return { run, ok: false, reason: 'Mission is no longer available.' };
   if (run.missions.activeMission) return { run, ok: false, reason: 'A mission is already active.' };
   const accepted = {

@@ -1,5 +1,5 @@
 import { rngFromSeed } from './generator.js';
-import { fieldUtilityTagsForTechnique } from './missionGeneration.js';
+import { REED_CROSSING_ARCHETYPE, fieldUtilityTagsForTechnique, reedFootbridgeCleared } from './missionGeneration.js';
 import { campaignFighterUnavailable, deploymentReadinessReason } from './hospitalCare.js';
 
 const SPECIALTY_UTILITY = {
@@ -9,6 +9,36 @@ const SPECIALTY_UTILITY = {
   'Sealing Arts': ['sealing', 'containment', 'trap-disarm'],
   Summoning: ['scouting', 'tracking', 'transport'],
   Generalist: ['adaptability']
+};
+
+const REED_CROSSING_SCENARIOS = {
+  departure: {
+    id: 'reed-departure', title: 'The cartographer’s instructions',
+    text: 'The flood carried off the river road’s route posts. Tomoe unrolls last year’s chart at the south gate.',
+    speaker: 'Tomoe', dialogue: 'Three families come across here on market mornings. Before they can use it again, I need a path someone with a full basket can follow.',
+    baseline: { label: 'Take the old chart', detail: 'Head down to the flood markers.', time: 0, intel: 0, readiness: 0 }, utility: []
+  },
+  'flood-markers': {
+    id: 'reed-flood-markers', title: 'Two ways to the footbridge',
+    text: 'The high bank is dry but curves out of sight of the bridge. Along the waterline, broken posts mark the old path.',
+    baseline: { label: 'Follow the high bank', detail: 'Reach the bridge by the longer dry path and preserve Chakra for the fight.', time: 2, intel: 0, readiness: 0 },
+    utility: [
+      { tag: 'scouting', label: 'Scout the flood markers', detail: 'Find safe footing for the permanent chart and spot the toll poachers in time for a prepared opening.', time: 1, intel: 4, readiness: 2 },
+      { tag: 'sensing', label: 'Sweep the river bend', detail: 'Locate the concealed poachers and survey the ford from cover before they spot the squad.', time: 1, intel: 4, readiness: 2 },
+      { tag: 'tracking', label: 'Read the flood line', detail: 'Follow marks left along firm ground and locate the poachers’ lookout.', time: 1, intel: 4, readiness: 2 }
+    ]
+  },
+  objective: {
+    id: 'reed-crossing-chart', title: 'Mark the crossing',
+    text: 'The footbridge is clear. Transfer the new route notes to Tomoe’s chart before heading back.',
+    baseline: { label: 'Pack the chart', detail: 'Secure the route record and turn for Dawn.', time: 0, intel: 0, readiness: 0 }, utility: []
+  },
+  return: {
+    id: 'reed-return', title: 'Return to the Map Room',
+    text: 'The squad carries the route record back to Dawn so the ferry families can see the new way through.',
+    speaker: 'Tomoe', dialogue: 'Leave the finished chart on my table. I’ll copy the route before the families set out again.',
+    baseline: { label: 'Bring the chart to Tomoe', detail: 'Complete the route and prepare the report for filing.', time: 0, intel: 0, readiness: 0 }, utility: []
+  }
 };
 
 const EVENT_SCENARIOS = [
@@ -161,6 +191,7 @@ export function fieldUtilitySourcesForRun(run) {
 }
 
 function scenarioForNode(mission, node, index) {
+  if (mission.archetype === REED_CROSSING_ARCHETYPE) return REED_CROSSING_SCENARIOS[node.id];
   if (node.type === 'departure') return {
     id: 'departure', title: 'Depart Dawn Village', text: 'The squad clears the village gate and begins the assignment.',
     baseline: { label: 'Begin mission', detail: 'Move onto the assigned route.', time: 0, intel: 0, readiness: 0 }, utility: []
@@ -287,6 +318,10 @@ export function resolveFieldChoice(runInput, choiceId) {
   const node = currentFieldNode(runInput);
   if (!mission || !state || !node) return { run: runInput, ok: false, reason: 'No active field node.' };
   if (node.resolved) return { run: runInput, ok: false, reason: 'This field node is already resolved.' };
+  if (mission.archetype === REED_CROSSING_ARCHETYPE && node.type === 'objective' &&
+      (!reedFootbridgeCleared(mission) || !mission.objectiveState?.resolved)) {
+    return { run: runInput, ok: false, reason: 'Clear the footbridge and choose the route to put on Tomoe’s chart.' };
+  }
   const choice = fieldChoicesForCurrentNode(runInput).find(item => item.id === choiceId);
   if (!choice) return { run: runInput, ok: false, reason: 'Unknown field choice.' };
   if (!choice.available) return { run: runInput, ok: false, reason: `The squad lacks documented ${choice.requirement} capability.` };

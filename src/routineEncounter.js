@@ -190,16 +190,32 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
   if (!mission || !active) return null;
   const rank = mission.rank === 'C' ? 'C' : 'D';
   const rng = rngFromSeed(`${active.seed || active.id}|m41a|routine-combat`);
-  const objectiveFight = active.mandatory || active.reason === 'mission-objective';
-  const leaderFight = rank === 'C' && objectiveFight && mission?.archetype === 'suppression';
-  const roles = encounterRoles(rank, rng, leaderFight);
-  const enemies = roles.map((role, index) => enemyTemplate(rng, rank, role, index, leaderFight || (rank === 'C' && index === roles.length - 1)));
   const approach = active.fieldTechnique;
   const openingDelays = approach?.delayPoints>0
     ? [{actorId:approach.delayTargetId,points:approach.delayPoints,text:'Looping Corridor slows the lookout’s arrival.'}]
     : approach?.exposure
       ? [{actorId:approach.casterId,points:5,text:'The lookout reacts to the caster’s exposed Chakra signature.'}]
       : [];
+  if (active.reason === 'reed-footbridge') {
+    const scout = enemyTemplate(rng, rank, 'Scout', 0);
+    const bruiser = enemyTemplate(rng, rank, 'Bruiser', 1);
+    if (preparation === 'prepared-ambush' && !openingDelays.some(delay => delay.actorId === scout.id)) {
+      openingDelays.push({ actorId: scout.id, points: 8, text: 'Reconnaissance delays the lookout’s first move.' });
+    }
+    return {
+      id: active.id, missionId: mission.id, kind: 'routine',
+      title: 'Toll at the Footbridge', subtitle: 'Reed Crossing · two toll poachers',
+      trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
+      enemyCount: 2, enemies: [{ ...scout, name: 'Reed Lookout' }, { ...bruiser, name: 'Toll Enforcer' }],
+      environment: { waterBands: ['Mid'] },
+      ...(openingDelays.length ? { openingDelays } : {}),
+      initialLog: ['Two poachers block the footbridge with a toll rope. The squad moves to reopen the crossing.']
+    };
+  }
+  const objectiveFight = active.mandatory || active.reason === 'mission-objective';
+  const leaderFight = rank === 'C' && objectiveFight && mission?.archetype === 'suppression';
+  const roles = encounterRoles(rank, rng, leaderFight);
+  const enemies = roles.map((role, index) => enemyTemplate(rng, rank, role, index, leaderFight || (rank === 'C' && index === roles.length - 1)));
   return {
     id: active.id,
     missionId: mission.id,
@@ -230,6 +246,9 @@ export function beginRoutineEncounter(runInput, preparation = 'standard') {
   const active = state?.active;
   if (!mission || !active || active.status !== 'revealed') {
     return { run: ensured, ok: false, reason: 'No routine encounter is waiting.' };
+  }
+  if (active.reason === 'reed-footbridge' && preparation === 'prepared-ambush' && !active.detectedEarly) {
+    return { run: ensured, ok: false, reason: 'Survey the flood markers to prepare this opening.' };
   }
   const spec = buildRoutineEncounterSpec(mission, active, preparation);
   const nextActive = { ...active, status: 'combat', preparation, spec };

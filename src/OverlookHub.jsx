@@ -52,6 +52,8 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
   const shown = members.slice(page * 4, page * 4 + 4).filter(member => !campaignFighterUnavailable(member));
   const discoveries = squad.reduce((sum, student) => sum + getDiscoveryRows(student).length, 0);
   const activeMission = run.missions?.activeMission;
+  const reedMap = run.missions?.reedCrossingMap;
+  const verifiedReedMap = reedMap?.status === 'surveyed';
   const directive = activeMission ? activeMission.title || 'Continue your assignment' : 'Choose an assignment from the Mission Board';
   const canPractice = !activeMission && !resumeBattle && typeof onNavigate.pairPractice === 'function';
   const links = canPractice ? NAVIGATION : NAVIGATION.filter(([id]) => id !== 'pairPractice');
@@ -138,6 +140,14 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
       <aside className="dv-overlook-directives" aria-label="Current directive">
         <div className="dv-overlook-directive"><h2>Current Directive</h2><p>{directive}</p></div>
         {resumeBattle && <button className="m4-resume-battle dv-overlook-resume" type="button" onClick={resumeBattle.onResume}><span>Autosave available · Round {resumeBattle.round}</span><b>Resume {resumeBattle.label}</b></button>}
+        {reedMap && !activeMission && !resumeBattle && <details className="dv-overlook-map">
+          <summary>Tomoe’s Reed Crossing chart</summary>
+          <img src={`${import.meta.env.BASE_URL}images/reed-crossing-survey-v205.webp`} alt="Reed Crossing footbridge at dawn" loading="lazy" />
+          <p className="dv-overlook-map-status">{verifiedReedMap ? 'Verified route' : 'Temporary detour'} · Day {reedMap.filedDay}</p>
+          <p>{verifiedReedMap
+            ? 'Tomoe marked the safe waterline approach. Ferry families can use the crossing again.'
+            : 'Tomoe marked the dry high bank. The old waterline path still needs a survey.'}</p>
+        </details>}
       </aside>
       <section className="dv-overlook-scene" aria-label="Squad on the terrace">
         <div className="dv-overlook-characters">

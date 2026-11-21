@@ -11,6 +11,7 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
   const active = mission?.routineEncounters?.active;
   const [message, setMessage] = useState('');
   if (!mission || !active) return null;
+  const reedFootbridge = active.reason === 'reed-footbridge';
 
   if (active.status === 'combat') {
     return (
@@ -19,8 +20,8 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
         <h1>{active.spec?.title || 'Routine Hostile Contact'}</h1>
         <p>{active.spec?.subtitle || 'Opposition appears consistent with the posted mission threat.'}</p>
         <div className="m41a-contact-callout">
-          <b>Genin development opportunity</b>
-          <span>This is not a hidden mission escalation. The player Jonin remains much stronger than a fresh Genin, but routine opposition is where the students should increasingly contribute under supervision.</span>
+          <b>{reedFootbridge ? 'Flooded ground' : 'Genin development opportunity'}</b>
+          <span>{reedFootbridge ? 'Standing water fills the Mid band. Fire deals no damage to targets there.' : 'This is not a hidden mission escalation. The player Jonin remains much stronger than a fresh Genin, but routine opposition is where the students should increasingly contribute under supervision.'}</span>
         </div>
         <div className="m41a-actions"><button type="button" onClick={() => onOpenCombat?.(run)}>Enter Combat</button></div>
       </section>
@@ -31,8 +32,8 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
     return (
       <section className="m41a-contact aftermath victory">
         <p className="m41a-eyebrow">Hostiles Cleared</p>
-        <h1>The squad wins the expected engagement.</h1>
-        <p>HP, Chakra, items, and projectile stock used in the fight remain spent for the rest of the mission.</p>
+        <h1>{reedFootbridge ? 'The footbridge is open.' : 'The squad wins the expected engagement.'}</h1>
+        <p>{reedFootbridge ? 'The squad drops the toll rope and checks the route notes for Tomoe.' : 'HP, Chakra, items, and projectile stock used in the fight remain spent for the rest of the mission.'}</p>
         <div className="m41a-actions"><button type="button" onClick={() => onChange?.(continueAfterRoutineEncounter(run))}>Continue Mission</button></div>
       </section>
     );
@@ -59,9 +60,12 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
   return (
     <section className="m41a-contact reveal">
       <div className="m41a-contact-mark">⚔</div>
-      <p className="m41a-eyebrow">Routine Hostile Contact</p>
-      <h1>Opposition ahead matches the mission’s expected threat.</h1>
-      <p>{active.detectedEarly
+      <p className="m41a-eyebrow">{reedFootbridge ? 'Reed Footbridge' : 'Routine Hostile Contact'}</p>
+      <h1>{reedFootbridge ? 'A toll rope blocks the footbridge.' : 'Opposition ahead matches the mission’s expected threat.'}</h1>
+      <p>{reedFootbridge ? active.detectedEarly
+        ? 'The squad spots a lookout behind the flood marker. The poachers are still watching the high bank, giving the squad time to prepare.'
+        : 'As the squad rounds the high bank, the poachers pull their rope across the footbridge and step into the path.'
+        : active.detectedEarly
         ? 'The squad’s field work catches the hostile group before they can force the engagement. You have time to choose the opening formation or take a slower route around them.'
         : 'Armed opposition moves into the squad’s path. Their ability looks consistent with what Dawn warned you could encounter on this assignment.'}</p>
 
@@ -72,16 +76,16 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
         <div><span>Objective fight</span><b>{active.mandatory ? 'Required' : 'No'}</b></div>
       </div>
 
-      <div className="m41a-contact-callout">
+      {!reedFootbridge && <div className="m41a-contact-callout">
         <b>Routine fights are different from dangerous escalations.</b>
         <span>The Jonin can dominate weaker threats if necessary, but these engagements are intended to give the Genin meaningful field combat experience without pretending they are already Jonin-level fighters.</span>
-      </div>
+      </div>}
 
       {message && <p className="m41a-message">{message}</p>}
       <div className="m41a-prep-grid">
         <button type="button" onClick={() => start('standard')}><b>Standard Squad Formation</b><span>Let the Genin engage normally while the Jonin supervises and intervenes as needed.</span></button>
         <button type="button" onClick={() => start('jonin-overwatch')}><b>Jonin Overwatch</b><span>The Jonin begins guarded and ready to absorb pressure if the students get in trouble.</span></button>
-        <button type="button" disabled={!active.detectedEarly} onClick={() => start('prepared-ambush')}><b>Prepared Opening</b><span>{active.detectedEarly ? 'Use the advance warning to begin with the squad braced for the first exchange.' : 'Requires advance warning from field Intel or Readiness.'}</span></button>
+        <button type="button" disabled={!active.detectedEarly} onClick={() => start('prepared-ambush')}><b>Prepared Opening</b><span>{active.detectedEarly ? reedFootbridge ? 'Begin with the squad guarded and delay the Reed Lookout’s first move.' : 'Use the advance warning to begin with the squad braced for the first exchange.' : 'Requires advance warning from field Intel or Readiness.'}</span></button>
         <button type="button" disabled={!active.detectedEarly || active.mandatory} onClick={avoid}><b>Avoid Contact</b><span>{active.mandatory ? 'This opposition is tied directly to the mission objective.' : active.detectedEarly ? 'Take a slower route around the hostile group and preserve combat resources.' : 'The contact was not detected early enough to bypass safely.'}</span></button>
       </div>
     </section>

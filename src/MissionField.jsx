@@ -12,6 +12,12 @@ import { checkForDangerousEncounter } from './missionEncounter.js';
 import { checkForRoutineEncounter, routineEncounterSummary } from './routineEncounter.js';
 import { missionResourceRows } from './missionPersistence.js';
 import { objectiveSummary } from './missionObjectives.js';
+import './reed-survey.css';
+
+const mapStatusLabel = {
+  surveyed: 'Verified crossing map',
+  detour: 'Temporary detour marked'
+};
 
 function RouteStrip({ mission }) {
   const current = mission.fieldState?.currentNodeIndex || 0;
@@ -92,6 +98,7 @@ function ObjectiveTracker({ mission }) {
 
 export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   const mission = run?.missions?.activeMission;
+  const reedSurvey = mission?.archetype === 'reed-survey';
   const node = useMemo(() => currentFieldNode(run), [run]);
   const choices = useMemo(() => fieldChoicesForCurrentNode(run), [run]);
   const [lastOutcome, setLastOutcome] = useState(run?.missions?.activeMission?.fieldState?.lastConsequence||null);
@@ -101,7 +108,8 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   const availableChoices=orderedChoices.filter(choice=>choice.available);
   const routeTechnique=availableChoices.find(choice=>choice.id.startsWith('route-technique:'));
   const firstChoices=availableChoices.slice(0,3);
-  const shownChoices=showAll?orderedChoices:routeTechnique&&!firstChoices.includes(routeTechnique)
+  const showAllChartOptions = reedSurvey && node?.type === 'objective';
+  const shownChoices=showAll || showAllChartOptions ? orderedChoices : routeTechnique&&!firstChoices.includes(routeTechnique)
     ? [...firstChoices.slice(0,2),routeTechnique] : firstChoices;
 
   if (!mission?.fieldState) return null;
@@ -143,14 +151,32 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
     return <MissionReport run={run} onChange={onChange} onClose={onClose}/>;
   }
 
-  return <section className="dv14-field">
+  const mapStatus = reedSurvey && mapStatusLabel[mission.objectiveState?.mapStatus];
+  const showOutcome = lastOutcome && (lastOutcome.source || lastOutcome.warning ||
+    lastOutcome.label === 'Roadside pouch recovered' || node?.type === 'return');
+  const scenario = node?.scenario;
+
+  return <section className={`dv14-field${reedSurvey ? ' dv14-reed-survey' : ''}`}>
     <header className="dv14-field-heading"><div><h1>{mission.title}</h1><p>{mission.rank}-Rank · {mission.route.terrain}</p></div><details><summary>Mission Journal</summary><div className="dv14-journal"><h3>Field Log</h3>{state.log.slice().reverse().map((entry,i)=><p key={i}>{entry}</p>)}</div></details><button onClick={onClose}>Pause</button></header>
     <RouteStrip mission={mission}/>
     <div className="dv14-field-layout"><div className="dv14-field-main">
-      <div className="dv14-field-scene" style={{backgroundImage:`url("${missionScene(mission)}")`}} role="img" aria-label={mission.route.terrain}/>
-      {lastOutcome&&(lastOutcome.source||lastOutcome.warning||lastOutcome.label==='Roadside pouch recovered'||node?.type==='return')&&<div className="dv14-outcome" role="status"><b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>{lastOutcome.warning&&<strong>{lastOutcome.warning}</strong>}{lastOutcome.fieldChakraCost>0&&<small>Chakra spent: {lastOutcome.fieldChakraCost}</small>}</div>}
+      <div className="dv14-field-scene" style={{backgroundImage:`url("${missionScene(mission)}")`}} role="img" aria-label={reedSurvey ? 'The lantern-lit footbridge at Reed Crossing' : mission.route.terrain}/>
+      {showOutcome && <div className="dv14-outcome" role="status">
+        <b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>
+        {lastOutcome.warning && <strong>{lastOutcome.warning}</strong>}
+        {lastOutcome.fieldChakraCost > 0 && <small>Chakra spent: {lastOutcome.fieldChakraCost}</small>}
+      </div>}
       {error&&<p role="alert">{error}</p>}
-      {node&&<article className="dv14-node"><h2>{node.type==='objective'?mission.objectiveState?.title||node.scenario.title:node.scenario.title}</h2><p>{node.type==='objective'?mission.objective:node.scenario.text}</p><div className="dv14-choices">{shownChoices.map(choice=><ChoiceCard key={choice.id} choice={choice} mission={mission} onChoose={choose}/>)}</div>{orderedChoices.length>3&&<button className="dv17-more" onClick={()=>setShowAll(!showAll)}>{showAll?'Show main approaches':`Other approaches (${orderedChoices.length-shownChoices.length})`}</button>}</article>}
-    </div><div className="dv14-field-side"><SquadCondition run={run}/><section className="dv14-objective"><h2>Mission Objective</h2><p>{mission.objective}</p><div className="dv14-chips">{state.applications?.concealedCargo&&<span>Courier disguise active</span>}{state.applications?.earthSteps&&<span>Earth steps prepared</span>}{state.applications?.guideLine&&<span>Safe footing marked</span>}{state.discoveries?.recipient&&<span>Recipient details recorded</span>}{state.discoveries?.route&&<span>Approach scouted</span>}{state.cache?.status==='spotted'&&<span>Unsearched roadside pouch</span>}</div><details><summary>Route details</summary><p>Intel {state.intel} · Readiness {state.readiness} · Route time {state.timeSpent}</p></details><button onClick={onClose}>Pause & Return to Hub</button><small>Mission progress stays saved.</small></section></div></div>
+      {node && <article className="dv14-node">
+        <h2>{node.type === 'objective' ? mission.objectiveState?.title || scenario.title : scenario.title}</h2>
+        <p>{node.type === 'objective' && !reedSurvey ? mission.objective : scenario.text}</p>
+        {scenario.speaker && scenario.dialogue && <figure className="dv14-field-dialogue">
+          <figcaption>{scenario.speaker}</figcaption>
+          <blockquote>{scenario.dialogue}</blockquote>
+        </figure>}
+        <div className="dv14-choices">{shownChoices.map(choice => <ChoiceCard key={choice.id} choice={choice} mission={mission} onChoose={choose}/>)}</div>
+        {!showAllChartOptions && orderedChoices.length > 3 && <button className="dv17-more" onClick={() => setShowAll(!showAll)}>{showAll ? 'Show main approaches' : `Other approaches (${orderedChoices.length - shownChoices.length})`}</button>}
+      </article>}
+    </div><div className="dv14-field-side"><SquadCondition run={run}/><section className="dv14-objective"><h2>Mission Objective</h2><p>{mission.objective}</p>{mapStatus && <p className="dv14-survey-map-status"><b>{mapStatus}</b><span>Ready to file at the Map Room</span></p>}<div className="dv14-chips">{state.applications?.concealedCargo&&<span>Courier disguise active</span>}{state.applications?.earthSteps&&<span>Earth steps prepared</span>}{state.applications?.guideLine&&<span>Safe footing marked</span>}{state.discoveries?.recipient&&<span>Recipient details recorded</span>}{state.discoveries?.route&&<span>Approach scouted</span>}{state.cache?.status==='spotted'&&<span>Unsearched roadside pouch</span>}</div><details><summary>Route details</summary><p>Intel {state.intel} · Readiness {state.readiness} · Route time {state.timeSpent}</p></details><button onClick={onClose}>Pause & Return to Hub</button><small>Mission progress stays saved.</small></section></div></div>
   </section>;
 }

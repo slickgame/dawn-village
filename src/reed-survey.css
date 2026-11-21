@@ -1,0 +1,52 @@
+.dv14-field.dv14-reed-survey .dv14-field-scene {
+  background-color: #183349;
+  background-position: center 58%;
+}
+
+.dv14-field-dialogue {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin: 10px 0 12px;
+  padding: 9px 12px;
+  border-left: 2px solid #d8b56c;
+  background: #142e42;
+}
+
+.dv14-field-dialogue figcaption,
+.dv14-survey-map-status b {
+  color: #f0cf87;
+  font-weight: 700;
+}
+
+.dv14-field-dialogue blockquote {
+  margin: 0;
+  color: #deebef;
+  font-size: 0.96rem;
+  line-height: 1.4;
+}
+
+.dv14-objective .dv14-survey-map-status {
+  display: grid;
+  gap: 3px;
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid #987842;
+  border-radius: 5px;
+}
+
+.dv14-survey-map-status span {
+  color: #c6d7de;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 520px) {
+  .dv14-root .dv14-reed-survey .dv17-choice-art {
+    display: none;
+  }
+
+  .dv14-field-dialogue {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
