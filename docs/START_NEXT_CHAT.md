@@ -1,4 +1,4 @@
-# Dawn Village — continue after v215
+# Dawn Village — continue after v216
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -8,7 +8,9 @@ Read [New Game Campaign Register](new-game-campaign-register-v210.md), [Load Gam
 
 v211 implements the chosen Brass Registration version of [Identity & Attributes](identity-attributes-brass-v211.md), v212 preserves the Campaign Register hover artwork, and v213 delivers the [Two-Page Training Dossier and Specialty artwork](jonin-training-dossier-v213.md). v214 builds the accepted [Stacked Training Paths](stacked-training-paths-v214.md) and corrects the Taijutsu hand art. v215 [refines the Ninjutsu and Genjutsu art and binds the two creator tabs to the page](discipline-art-and-tab-polish-v215.md).
 
-Next, capture the current Chakra Nature screen and show three concepts directly in chat. Use the creator framework and existing starting affinity requirements. Capture the live before and after once the selected direction is built.
+v216 builds the selected [Affinity Field Guide](chakra-nature-affinity-field-guide-v216.md). Chakra Nature now uses the village overlook, five illustrated affinity cards, and five distinct illustrated descriptions. Selecting a nature updates the available technique examples and rechecks the creator's equipment requirements.
+
+Next, capture Starting Techniques and show three visual directions directly in chat. Keep the creator's live catalogue filters, technique previews and costs, build summary, selection limits, and prerequisite feedback. Capture the live before and after once the selected direction is built.
 
 ## Historical v207 handoff
 

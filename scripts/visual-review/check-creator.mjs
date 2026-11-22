@@ -13,7 +13,14 @@ try{
  await page.getByRole('button',{name:'Vitality',exact:true}).click();await page.getByRole('tooltip').waitFor();await page.keyboard.press('Escape');assert.equal(await page.getByRole('tooltip').count(),0);
  await page.getByRole('button',{name:'Continue to disciplines',exact:true}).click();await page.getByRole('tab',{name:'Specialty',exact:true}).click();await page.getByRole('button',{name:'Ninja Tools',exact:true}).click();await page.getByRole('button',{name:'War Fan Requires Wind affinity',exact:false}).click();await capture('02-tools');
  await page.getByRole('button',{name:'Summoning',exact:true}).click();await page.getByRole('button',{name:'Dog',exact:true}).click();await capture('02-summoning');
- await page.getByRole('button',{name:'Ninja Tools',exact:true}).click();await page.getByRole('button',{name:'Continue to chakra nature',exact:true}).click();await page.getByRole('button',{name:/Fire Pressure/}).click();assert.equal(await page.getByRole('button',{name:'Continue →',exact:true}).isDisabled(),true);await page.getByRole('button',{name:/Wind Cutting/}).click();await capture('03-nature');await page.getByRole('button',{name:'Continue →',exact:true}).click();
+ await page.getByRole('button',{name:'Ninja Tools',exact:true}).click();
+ await page.getByRole('button',{name:'Continue to chakra nature',exact:true}).click();
+ const continueToTechniques=page.getByRole('button',{name:'Continue to techniques',exact:true});
+ await page.getByRole('button',{name:'Fire',exact:true}).click();
+ assert.equal(await continueToTechniques.isDisabled(),true);
+ await page.getByRole('button',{name:'Wind',exact:true}).click();
+ await capture('03-nature');
+ await continueToTechniques.click();
  for(const label of ['Wind Cutter','Gale Step','Sweeping Kick'])await page.getByRole('button',{name:'Add '+label,exact:true}).click();
  await page.getByRole('region',{name:'Starting technique catalogue',exact:true}).getByRole('button',{name:/^Wind Cutter D Rank/}).click();await page.getByRole('dialog').waitFor();assert.ok((await page.getByRole('dialog').innerText()).includes('Damage'));await capture('04-technique-details');await page.keyboard.press('Escape');await capture('04-techniques');
  await page.getByRole('button',{name:'Continue →',exact:true}).click();const list=page.getByRole('region',{name:'Selected starting techniques',exact:true});assert.ok(await list.evaluate(e=>e.scrollHeight>e.clientHeight),'More than two techniques scroll');await list.focus();await page.keyboard.press('End');await page.waitForFunction(()=>document.querySelector('.jc-selected-list').scrollTop>0);assert.ok(await list.evaluate(e=>e.scrollTop>0),'Keyboard scrolling works');await capture('05-review');

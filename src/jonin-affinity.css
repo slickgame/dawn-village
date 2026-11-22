@@ -1,0 +1,347 @@
+.jan-creator .jci-brand h1 {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 1.05;
+  text-transform: none;
+}
+
+.jan-layout {
+  display: flex;
+  justify-content: flex-end;
+  padding: clamp(8px, .78vw, 14px) clamp(9px, .82vw, 16px) 12px;
+}
+
+.jan-guide {
+  --jan-cut: 11px;
+  --jan-shape: polygon(var(--jan-cut) 0, calc(100% - var(--jan-cut)) 0, 100% var(--jan-cut),
+    100% calc(100% - var(--jan-cut)), calc(100% - var(--jan-cut)) 100%,
+    var(--jan-cut) 100%, 0 calc(100% - var(--jan-cut)), 0 var(--jan-cut));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, max(640px, 61.5vw));
+  min-height: calc(100dvh - var(--jci-header-height) - 28px);
+  padding: clamp(28px, 4.5vh, 53px) clamp(29px, 2.73vw, 54px) clamp(30px, 4.65vh, 54px) clamp(44px, 4.22vw, 83px);
+  color: var(--jci-cream);
+}
+
+.jan-guide::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('/images/creator/affinity/field-guide-frame.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 8px 12px #02070abb);
+  content: '';
+}
+
+.jan-creator .jan-heading {
+  display: grid;
+  place-items: center;
+  min-height: clamp(60px, 8.45vh, 88px);
+  margin: 0 .6%;
+  padding: 8px 16px;
+  background: url('/images/creator/disciplines/role-bar.webp') center / 100% 100% no-repeat;
+  color: #ffedcb;
+  font: italic 700 clamp(27px, 3.02vw, 54px)/1.06 var(--jci-engraved);
+  text-align: center;
+  text-shadow: 0 2px 3px #060909b0;
+}
+
+.jan-affinities {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(6px, .64vw, 13px);
+  margin-top: clamp(12px, 2.15vh, 24px);
+}
+
+.jan-creator .jan-card {
+  --jan-card-label: clamp(31px, 5.4vh, 55px);
+  --jan-card-frame: url('/images/creator/disciplines/card-idle.webp');
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  min-width: 0;
+  min-height: clamp(190px, 31.47vh, 321px);
+  border: 0;
+  border-radius: 0;
+  padding: 3px;
+  background: none;
+  color: #ffebc4;
+}
+
+.jan-card::before,
+.jan-card::after {
+  position: absolute;
+  pointer-events: none;
+  content: '';
+}
+
+.jan-card::before {
+  z-index: -2;
+  inset: 2px;
+  clip-path: var(--jan-shape);
+  background: #0c1c29;
+}
+
+.jan-card::after {
+  inset: -1px;
+  border: 11px solid transparent;
+  border-image: var(--jan-card-frame) 34 / 13px stretch;
+}
+
+.jan-creator .jan-card:hover:not(:disabled) {
+  background: none;
+  filter: brightness(1.12);
+}
+
+.jan-creator .jan-card[aria-pressed='true'] {
+  --jan-card-frame: url('/images/creator/disciplines/card-selected.webp');
+}
+
+.jan-card[aria-pressed='true']::after {
+  inset: -5px;
+  border-image-slice: 42;
+  border-image-width: 17px;
+}
+
+.jan-card img {
+  position: absolute;
+  z-index: -1;
+  inset: 3px 3px auto;
+  width: calc(100% - 6px);
+  height: calc(100% - var(--jan-card-label) + 1px);
+  clip-path: var(--jan-shape);
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.jan-card-name {
+  display: grid;
+  place-items: center;
+  min-height: var(--jan-card-label);
+  border-top: 1px solid #cfaa69;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--jan-cut)),
+    calc(100% - var(--jan-cut)) 100%, var(--jan-cut) 100%, 0 calc(100% - var(--jan-cut)));
+  background: linear-gradient(180deg, #112632e8, #071621 77%);
+  font: italic 700 clamp(15px, 1.94vw, 34px)/1.05 var(--jci-engraved);
+  text-shadow: 0 2px #02080b;
+}
+
+.jan-card-check {
+  position: absolute;
+  z-index: 1;
+  inset: clamp(5px, .58vw, 12px) clamp(5px, .58vw, 12px) auto auto;
+  display: grid;
+  place-items: center;
+  width: clamp(23px, 2.6vw, 46px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffe8a5, #fac463);
+  color: #291a09;
+  font: bold clamp(15px, 1.85vw, 32px)/1 system-ui, sans-serif;
+  box-shadow: 0 2px 4px #0012177a;
+}
+
+.jan-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  min-height: clamp(190px, 26.05vh, 268px);
+  margin-top: clamp(13px, 2.4vh, 26px);
+  padding: clamp(13px, 2.25vh, 25px) clamp(13px, 1.73vw, 32px);
+  background: url('/images/creator/dossier-detail.webp') center / 100% 100% no-repeat;
+}
+
+.jan-flavor {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding-right: clamp(13px, 1.48vw, 26px);
+}
+
+.jan-detail-art {
+  position: absolute;
+  z-index: -1;
+  top: -10px;
+  left: -8px;
+  width: calc(100% + 4px);
+  height: calc(100% + 26px);
+  object-fit: cover;
+  object-position: right center;
+  mask-image: linear-gradient(90deg, transparent 4%, #0002 37%, #0007 67%, #000 94%, transparent);
+  pointer-events: none;
+}
+
+.jan-creator .jan-flavor h3,
+.jan-creator .jan-examples h3 {
+  margin: 0;
+  color: #ffebc4;
+  font: italic 700 clamp(21px, 1.81vw, 34px)/1.12 var(--jci-engraved);
+}
+
+.jan-creator .jan-flavor h3 {
+  width: fit-content;
+  min-width: min(100%, 8.3em);
+  border-bottom: 1px solid;
+  border-image: var(--jci-divider) 1;
+  padding-bottom: clamp(7px, 1.1vh, 13px);
+  font-size: clamp(29px, 2.57vw, 45px);
+  text-shadow: 0 2px 4px #091118;
+}
+
+.jan-flavor p {
+  min-height: 2.34em;
+  margin: clamp(7px, 1.28vh, 14px) 0 clamp(10px, 2.77vh, 28px);
+  font: italic clamp(16px, 1.66vw, 29px)/1.18 var(--jci-serifs);
+  text-shadow: 0 2px 5px #001018;
+}
+
+.jan-flavor > small {
+  display: block;
+  width: fit-content;
+  border-top: 1px solid;
+  border-image: var(--jci-divider) 1;
+  padding-top: clamp(7px, 1.53vh, 17px);
+  font: italic clamp(14px, 1.3vw, 22px)/1.15 var(--jci-serifs);
+  text-shadow: 0 2px 4px #001018;
+}
+
+.jan-examples {
+  min-width: 0;
+  border-left: 1px solid #deb972;
+  padding-left: clamp(11px, 1.34vw, 24px);
+}
+
+.jan-creator .jan-examples h3 {
+  font-family: var(--jci-serifs);
+  font-size: clamp(19px, 1.86vw, 33px);
+  letter-spacing: -.015em;
+}
+
+.jan-example-list {
+  display: grid;
+  gap: clamp(6px, 1.25vh, 14px);
+  margin: clamp(7px, 2.07vh, 22px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jan-example-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: clamp(41px, 6.21vh, 64px);
+  padding: 5px clamp(9px, 1.18vw, 21px) 5px clamp(12px, 1.44vw, 26px);
+  background: url('/images/creator/dossier-card-default.webp') center / 100% 100% no-repeat;
+  font: italic 700 clamp(18px, 1.69vw, 32px)/1.12 var(--jci-engraved);
+}
+
+.jan-example-list small {
+  flex: 0 0 auto;
+  min-width: 4.75em;
+  padding: .24em .42em;
+  background: url('/images/creator/dossier-card-default.webp') center / 100% 100% no-repeat;
+  color: #ffe9bf;
+  font: normal clamp(13px, 1.24vw, 22px)/1.05 var(--jci-serifs);
+  text-align: center;
+}
+
+.jan-errors {
+  margin-top: 10px;
+  border-left: 3px solid #f0b587;
+  padding: 8px 12px;
+  background: #362321;
+  color: #ffddc1;
+  font: 14px/1.3 system-ui, sans-serif;
+}
+
+.jan-errors p { margin: 0; }
+
+.jan-creator .jan-actions {
+  grid-template-columns: minmax(0, .677fr) minmax(0, 1fr);
+  gap: clamp(8px, 1.55vw, 28px);
+  padding: clamp(12px, 2.28vh, 27px) 0 0;
+}
+
+.jan-creator .jan-actions button {
+  font-weight: bold;
+}
+
+.jan-creator .jan-actions .jci-continue {
+  letter-spacing: -.02em;
+}
+
+@media (min-width: 1041px) {
+  .jan-creator .jci-steps button[aria-current='step'] { flex-basis: clamp(168px, 13.15vw, 235px); }
+}
+
+@media (max-width: 760px) {
+  .jan-layout {
+    justify-content: center;
+    padding: clamp(115px, 32vw, 172px) 5px 13px;
+  }
+
+  .jan-guide {
+    --jan-cut: 7px;
+    min-height: 0;
+    max-width: 560px;
+    padding: 21px 5.25% 24px 8%;
+  }
+
+  .jan-creator .jan-heading {
+    min-height: 52px;
+    margin-inline: 0;
+    padding-inline: 12px;
+    font-size: clamp(19px, 5.1vw, 30px);
+  }
+
+  .jan-affinities {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.18fr);
+    gap: 4px;
+  }
+
+  .jan-creator .jan-card {
+    --jan-card-label: 25px;
+    min-height: clamp(95px, 28vw, 155px);
+    padding: 2px;
+  }
+
+  .jan-card::after { border-image-width: 8px; }
+  .jan-card[aria-pressed='true']::after { inset: -3px; border-image-width: 11px; }
+  .jan-card-name { font-size: clamp(10.5px, 3.25vw, 17px); letter-spacing: -.025em; }
+  .jan-card-check { width: 20px; font-size: 13px; }
+
+  .jan-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .jan-flavor { min-height: 109px; }
+  .jan-creator .jan-flavor h3 { min-width: 0; }
+  .jan-flavor p { min-height: 0; margin-bottom: 10px; }
+  .jan-detail-art {
+    height: calc(100% + 12px);
+    mask-image: linear-gradient(90deg, transparent 4%, #0004 48%, #0009 78%, #000d 94%, transparent);
+  }
+
+  .jan-flavor p,
+  .jan-flavor > small { text-shadow: 0 2px 3px #02070f, 1px 0 4px #02070f, 0 0 7px #02070f; }
+
+  .jan-examples {
+    border-top: 1px solid #bb945bb5;
+    border-left: 0;
+    padding: 11px 0 0;
+  }
+
+  .jan-creator .jan-examples h3 { font-size: clamp(18px, 5.25vw, 26px); }
+
+  .jan-example-list { margin-top: 8px; }
+  .jan-creator .jan-actions button { padding-inline: 4px; font-size: 14px; }
+  .jan-creator .jan-actions .jci-continue { font-size: 14px; }
+}
