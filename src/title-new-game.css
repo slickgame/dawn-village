@@ -59,8 +59,11 @@
   border: 0;
   border-radius: 0;
   color: var(--dvr-cream);
-  background: var(--dvr-back) center / 100% 100% no-repeat;
   cursor: pointer;
+}
+.dv-title-dialog.dvr-dialog button,
+.dv-title-dialog.dvr-dialog button:hover {
+  background: var(--dvr-back) center / 100% 100% no-repeat;
 }
 .dv-title-dialog.dvr-dialog button:focus-visible { outline: 2px solid #fff0c9; outline-offset: -5px; }
 .dv-title-dialog.dvr-dialog button:hover:not([aria-disabled='true']) { filter: brightness(1.13); }

@@ -87,7 +87,20 @@ try {
   await page.getByText('COMMAND MENU',{exact:true}).waitFor();await checkPreserved();
   await page.reload();await page.getByRole('button',{name:'New Game',exact:true}).click();
   const beforeNew=await raw();
-  await capture('new-game-confirmation');await page.getByRole('dialog').getByRole('button',{name:'Back',exact:true}).click();
+  const register = page.getByRole('dialog', {name: 'Begin a new game?'});
+  const creatorButton = register.getByRole('button', {name: 'Open character creator', exact: true});
+  const creatorPlatePaint = () => creatorButton.evaluate(button => {
+    const {backgroundImage, backgroundColor, backgroundSize, backgroundPosition, backgroundRepeat} = getComputedStyle(button);
+    return {backgroundImage, backgroundColor, backgroundSize, backgroundPosition, backgroundRepeat};
+  });
+  await capture('new-game-confirmation');
+  const restingPlate = await creatorPlatePaint();
+  assert.match(restingPlate.backgroundImage, /\/images\/title\/dossier\/plate\.webp/);
+  assert.equal(restingPlate.backgroundSize, '100% 100%');
+  await creatorButton.hover();
+  assert.deepEqual(await creatorPlatePaint(), restingPlate, 'Hover retains the fitted brass artwork');
+  await capture('new-game-creator-hover');
+  await register.getByRole('button',{name:'Back',exact:true}).click();
   assert.deepEqual(await raw(),beforeNew);
   await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Open character creator'}).click();
   await page.getByRole('heading',{name:'Identity & Attributes',exact:true}).waitFor();assert.deepEqual(await raw(),beforeNew);
@@ -118,7 +131,7 @@ try {
   await page.getByRole('button',{name:/Resume Combat in Progress/}).waitFor();
   await checkPreserved();
   assert.deepEqual(errors,[]);assert.deepEqual(failedResources,[]);
-  fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,checks:['five responsive layouts','original art loads','disabled no-save actions','hover and arrow/Home/End navigation','native modal focus and Escape','persistent appearance controls','current campaign preview','Continue and Load Game reach real hub','pending combat resume remains available','legacy payload and checkpoint preserved','cancel and return from creation preserve save','completed assignment writes a separate campaign','legacy combat resumes after selecting its campaign'],errors,failedResources},null,2)+'\n');
+  fs.writeFileSync(path.join(dir,'checks.json'),JSON.stringify({passed:true,checks:['five responsive layouts','original art loads','disabled no-save actions','hover and arrow/Home/End navigation','native modal focus and Escape','persistent appearance controls','current campaign preview','Continue and Load Game reach real hub','pending combat resume remains available','legacy payload and checkpoint preserved','Campaign Register hover retains fitted brass artwork','cancel and return from creation preserve save','completed assignment writes a separate campaign','legacy combat resumes after selecting its campaign'],errors,failedResources},null,2)+'\n');
   console.log('Title screen, real campaign navigation, responsive layouts and save preservation passed.');
 } catch(error) {
   await page?.screenshot({path:path.join(dir,'failure.png'),fullPage:true}).catch(()=>{});
