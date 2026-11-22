@@ -39,7 +39,8 @@ export default function LoadCampaignDialog({ Dialog, campaigns, continueCampaign
   const run = campaign?.run;
   const leader = run?.jonin?.name || 'Jōnin';
 
-  return <Dialog title={<DossierHeading />} description="Saved on this device" className="dvl-dialog" onClose={onClose}>
+  return <Dialog title={<DossierHeading />} description="Saved on this device"
+    className={`dvl-dialog${campaigns.length > 1 ? ' dvl-multiple' : ''}`} onClose={onClose}>
     <DawnMark />
     <div className="dvl-content">
       {campaigns.length > 1 && <div className="dvl-saves" role="group" aria-label="Saved campaigns">

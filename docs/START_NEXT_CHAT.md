@@ -1,10 +1,10 @@
-# Dawn Village — continue after v208
+# Dawn Village — continue after v209
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
 Start each update by reading the current [Game Planning hub](https://docs.google.com/document/d/1Ae2cvxbVsSFM8xLyD_-ey00IRmZ9ZQAcBQDX01ujrJk/edit) and the planning documents relevant to that update. For visual reviews, show three inline concepts before a direction is chosen. Show the live before and in-game after screenshots inline in the chat.
 
-Read [Load Game and local campaign files](load-game-dossier-v208.md) and the v208 release in Game Planning. Load Game uses the approved Shinobi Dossier treatment with an archive strip for multiple campaigns. New Game creates a separate local campaign and Continue returns to the most recently played campaign. Legacy campaigns and combat checkpoints remain readable on the existing playtest origin.
+Read [Load Game and local campaign files](load-game-dossier-v208.md) and the latest release in Game Planning. The v209 fidelity pass brings the live Shinobi Dossier closer to the approved concept. Load Game uses an archive strip for multiple campaigns. New Game creates a separate local campaign and Continue returns to the most recently played campaign. Legacy campaigns and combat checkpoints remain readable on the existing playtest origin.
 
 Next, capture the live New Game confirmation with multiple campaigns present and show three visual options. The confirmation should explain that finishing assignment creation adds a campaign. Review the character creator after the confirmation.
 
