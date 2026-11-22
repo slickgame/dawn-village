@@ -386,33 +386,158 @@
 .jd-checkbox small { display: block; color: #cedae4; font-size: 12px; }
 
 .jd-discipline-page {
-  border: 1px solid #a77d47;
-  border-radius: 4px;
-  padding: clamp(14px, 3vw, 28px);
   margin: 0 1.5%;
-  background: #0a1a2b95;
+  padding-top: clamp(3px, 1vh, 10px);
 }
-.jd-discipline-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 2vw, 25px); }
-.jd-discipline-grid fieldset { min-width: 0; margin: 0; border: 1px solid #805f43; padding: clamp(8px, 1vw, 14px); }
-.jd-discipline-grid legend { padding: 0 7px; color: #ffdfa7; font: bold clamp(17px, 1.51vw, 28px)/1.2 var(--jci-serifs); }
-.jd-discipline-grid p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; margin: 0 0 9px; color: #f4d797; }
-.jd-discipline-grid p span { color: #d8dee0; }
-.jd-creator .jd-discipline-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 9px;
-  justify-content: space-between;
+.jd-discipline-track + .jd-discipline-track { margin-top: clamp(13px, 2.65vh, 28px); }
+.jd-discipline-role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 8px;
-  margin-bottom: 6px;
+  gap: clamp(5px, 1.1vw, 18px);
+  min-height: clamp(44px, 6.25vh, 66px);
+  padding: 4px clamp(13px, 1.4vw, 24px);
+  background: url('/images/creator/disciplines/role-bar.webp') center / 100% 114% no-repeat;
 }
-.jd-creator .jd-discipline-choice:last-child { margin-bottom: 0; }
-.jd-discipline-choice span { font-size: clamp(15px, 1.3vw, 22px); }
-.jd-discipline-choice small { color: #c5d4dc; }
-.jd-creator .jd-discipline-choice[aria-pressed='true'] { border-color: #f8d38b; box-shadow: inset 0 0 0 1px #f8d38b66; }
-.jd-discipline-note { margin: 16px 0 0; color: #d5e0e6; }
+.jd-creator .jd-discipline-role h2 {
+  margin: 0;
+  color: #fff0d6;
+  font: italic 700 clamp(19px, 2.12vw, 38px)/1.02 var(--jci-engraved);
+  text-transform: capitalize;
+}
+.jd-discipline-role strong {
+  color: #ffcf79;
+  font: italic 700 clamp(25px, 2.45vw, 43px)/1 var(--jci-engraved);
+}
+.jd-discipline-proficiency-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.jd-discipline-rank {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-left: 1px solid #d0a461;
+  margin-left: clamp(4px, 2vw, 34px);
+  padding-left: clamp(8px, 1.5vw, 26px);
+}
+.jd-discipline-rank span {
+  display: grid;
+  place-items: center;
+  width: min(100%, 228px);
+  min-height: clamp(25px, 3.9vh, 42px);
+  padding: 2px 9px;
+  background: url('/images/creator/dossier-card-default.webp') center / 100% 100% no-repeat;
+  color: #ffdfa7;
+  font-size: clamp(13px, 1.55vw, 27px);
+  white-space: nowrap;
+}
+.jd-discipline-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(8px, .9vw, 16px);
+  margin-top: clamp(9px, 1.65vh, 17px);
+}
+.jd-creator .jd-discipline-choice {
+  --jd-discipline-frame: url('/images/creator/disciplines/card-idle.webp');
+  --jd-card-cut: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px), 0 11px);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: clamp(135px, 22.8vh, 225px);
+  border: 0;
+  border-radius: 0;
+  padding: 9px 7px clamp(10px, 1.25vh, 14px);
+  color: #ffe9c3;
+  background: transparent;
+  text-align: center;
+}
+.jd-discipline-choice::before,
+.jd-discipline-choice::after {
+  position: absolute;
+  pointer-events: none;
+  content: '';
+}
+.jd-discipline-choice::before {
+  z-index: -3;
+  inset: 2px;
+  clip-path: var(--jd-card-cut);
+  background: #091824;
+}
+.jd-discipline-choice::after {
+  z-index: -1;
+  inset: -1px -1px -3px;
+  background: var(--jd-discipline-frame) center / 100% 100% no-repeat;
+}
+.jd-creator .jd-discipline-choice:hover:not(:disabled) {
+  background: transparent;
+  filter: brightness(1.14);
+}
+.jd-creator .jd-discipline-choice[aria-pressed='true'] {
+  --jd-discipline-frame: url('/images/creator/disciplines/card-selected.webp');
+}
+.jd-discipline-choice[aria-pressed='true']::after { inset: -4.5% -1.45% -6%; }
+.jd-creator .jd-discipline-choice:focus-visible {
+  outline: 2px solid #fdf0c4;
+  outline-offset: 3px;
+}
+.jd-discipline-art {
+  position: absolute;
+  z-index: -2;
+  top: 3px;
+  left: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 40px);
+  clip-path: var(--jd-card-cut);
+  object-fit: cover;
+  mask-image: linear-gradient(#000 70%, transparent 100%);
+  pointer-events: none;
+}
+.jd-discipline-choice[data-discipline='Taijutsu'] .jd-discipline-art { height: calc(100% - 50px); }
+.jd-discipline-choice[data-matches-primary] .jd-discipline-art { filter: saturate(.45) brightness(.7); }
+.jd-creator .jd-discipline-choice[data-matches-primary] { color: #d8cbbc; }
+.jd-discipline-name { font: italic 700 clamp(19px, 1.78vw, 31px)/1.08 var(--jci-engraved); }
+.jd-discipline-choice small { font: italic clamp(13px, 1.35vw, 23px)/1.12 var(--jci-serifs); }
+.jd-discipline-check {
+  position: absolute;
+  top: clamp(6px, .55vw, 10px);
+  right: clamp(6px, .62vw, 11px);
+  display: grid;
+  place-items: center;
+  width: clamp(22px, 2.4vw, 40px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffd77e;
+  color: #2b170b;
+  font: 700 clamp(16px, 1.68vw, 30px)/1 system-ui, sans-serif;
+}
+.jd-discipline-note {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(4px, .65vw, 11px);
+  margin: clamp(8px, 1.3vh, 14px) 3px 0;
+  color: #ffebd0;
+  font: italic clamp(14px, 1.28vw, 23px)/1.2 var(--jci-serifs);
+}
+.jd-discipline-note::before,
+.jd-discipline-note::after {
+  flex: 1;
+  height: 1px;
+  background: var(--jci-divider);
+  content: '';
+}
+.jd-discipline-note .jd-tooltip { top: auto; bottom: 115%; }
 
 .jd-errors { margin: 9px 0; border-left: 3px solid #e9ac83; padding: 8px; background: #382524; color: #ffdcbe; }
 .jd-errors p { margin: 0; }
@@ -426,6 +551,11 @@
 }
 .jd-creator .jd-actions button { min-height: clamp(48px, 6.85vh, 73px); }
 .jd-creator .jd-actions .jci-continue { min-height: clamp(52px, 7.2vh, 76px); }
+.jd-book:has(.jd-discipline-page) .jd-actions button:first-child { font-weight: 700; }
+.jd-creator .jd-book:has(.jd-discipline-page) .jd-actions .jci-continue,
+.jd-creator .jd-book:has(.jd-discipline-page) .jd-actions .jci-continue:hover:not(:disabled) {
+  min-height: clamp(52px, 7.25vh, 76px);
+}
 .jd-next-mark {
   display: inline-block;
   width: .34em;
@@ -460,8 +590,19 @@
   .jd-creator .jd-info button, .jd-creator .jd-info button:hover:not(:disabled) { width: 38px; min-height: 39px; }
   .jd-info { position: static; }
   .jd-tooltip { width: min(240px, 72vw); }
-  .jd-discipline-grid { grid-template-columns: minmax(0, 1fr); }
-  .jd-discipline-page { margin: 0; padding: 10px; }
+  .jd-discipline-page { margin: 0; padding-top: 2px; }
+  .jd-discipline-role { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: 8px; }
+  .jd-creator .jd-discipline-role h2 { font-size: clamp(15px, 4.1vw, 22px); }
+  .jd-discipline-role strong { font-size: clamp(19px, 5.55vw, 26px); }
+  .jd-discipline-rank { margin-left: 1px; padding-left: 4px; }
+  .jd-discipline-rank span { padding-inline: 5px; font-size: clamp(10px, 3vw, 15px); }
+  .jd-discipline-row { column-gap: 5px; }
+  .jd-creator .jd-discipline-choice { --jd-card-cut: var(--jd-cut); min-height: clamp(110px, 34vw, 162px); padding: 5px 4px 8px; }
+  .jd-discipline-art, .jd-discipline-choice[data-discipline='Taijutsu'] .jd-discipline-art { height: calc(100% - 26px); }
+  .jd-discipline-name { font-size: clamp(13px, 4vw, 21px); }
+  .jd-discipline-choice small { font-size: clamp(10px, 2.85vw, 14px); }
+  .jd-discipline-note { justify-content: flex-start; }
+  .jd-discipline-note::before, .jd-discipline-note::after { display: none; }
   .jd-creator .jd-actions { grid-template-columns: minmax(0, .68fr) minmax(0, 1fr); padding-inline: 0; }
   .jd-creator .jd-actions button { padding: 7px; font-size: 15px; }
   .jd-creator .jd-actions .jci-continue { font-size: 14px; }

@@ -97,24 +97,41 @@ function DisciplineSummary({jonin}) {
 }
 
 function Disciplines({jonin, onChange}) {
+  const groupId = useId();
   const scores = startingDisciplines(jonin);
   return (
     <section className="jd-discipline-page">
-      <div className="jd-discipline-grid">
-        {ROLES.map(role => (
-          <fieldset key={role.id}>
-            <legend>{role.name} discipline</legend>
-            <p>Proficiency {scores[jonin[role.id]]} <span>Up to {role.rank}-rank</span></p>
-            {DISCIPLINES.map(discipline => (
-              <button key={discipline} type="button" className="jd-discipline-choice"
-                aria-pressed={jonin[role.id] === discipline} onClick={() => onChange(role.id, discipline)}>
-                <span>{discipline}</span><small>{DISCIPLINE_DESCRIPTIONS[discipline]}</small>
-              </button>
-            ))}
-          </fieldset>
-        ))}
+      <span id={`${groupId}-duplicate`} hidden>Already selected as your primary discipline. Choose two different disciplines to continue.</span>
+      {ROLES.map(role => (
+        <div className="jd-discipline-track" key={role.id} role="group" aria-labelledby={`${groupId}-${role.id}`}>
+          <header className="jd-discipline-role">
+            <h2 id={`${groupId}-${role.id}`}>{role.name} discipline</h2>
+            <strong><span className="jd-discipline-proficiency-label">Proficiency </span>{scores[jonin[role.id]]}</strong>
+            <div className="jd-discipline-rank"><span>Up to {role.rank}-rank</span></div>
+          </header>
+          <div className="jd-discipline-row">
+            {DISCIPLINES.map(discipline => {
+              const selected = jonin[role.id] === discipline;
+              const matchesPrimary = role.id === 'secondary' && !selected && jonin.primary === discipline;
+              return (
+                <button key={discipline} type="button" className="jd-discipline-choice"
+                  aria-pressed={selected} data-discipline={discipline} data-matches-primary={matchesPrimary || undefined}
+                  aria-describedby={matchesPrimary ? `${groupId}-duplicate` : undefined}
+                  onClick={() => onChange(role.id, discipline)}>
+                  <img className="jd-discipline-art" src={`${ART}/disciplines/${artSlug(discipline)}.webp`} alt="" width="650" height="351" />
+                  {selected && <span className="jd-discipline-check" aria-hidden="true">✓</span>}
+                  <span className="jd-discipline-name">{discipline}</span>
+                  <small>{DISCIPLINE_DESCRIPTIONS[discipline]}</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <div className="jd-discipline-note">
+        <Info label="rank access">Choose two different disciplines to continue. Primary can reach A-rank and secondary can reach B-rank when technique requirements are met.</Info>
+        <span>Rank access depends on technique requirements.</span>
       </div>
-      <p className="jd-discipline-note">Pick two different disciplines. Starting Techniques applies each technique’s requirements.</p>
     </section>
   );
 }
