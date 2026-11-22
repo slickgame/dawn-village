@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import CampaignRegisterDialog from './CampaignRegisterDialog.jsx';
 import LoadCampaignDialog from './LoadCampaignDialog.jsx';
 import './title-screen.css';
 import './title-settings.css';
@@ -91,6 +92,8 @@ export default function TitleScreen({ onNew, onContinue, onLoadCampaign, savedCa
   const [preferenceError, setPreferenceError] = useState('');
   const buttons = useRef([]);
   useEffect(() => { setSelected(initialOption); }, [initialOption]);
+  const registerOpen = dialog === 'new';
+  const highlighted = registerOpen ? 1 : selected;
 
   const changePreference = (key, value) => {
     const next = { ...preferences, [key]: value };
@@ -115,7 +118,7 @@ export default function TitleScreen({ onNew, onContinue, onLoadCampaign, savedCa
     buttons.current[index]?.focus();
   };
 
-  return <main className={`dv-title${preferences.largeText ? ' dv-title-large' : ''}${preferences.reduceMotion ? ' dv-title-still' : ''}`}>
+  return <main className={`dv-title${preferences.largeText ? ' dv-title-large' : ''}${preferences.reduceMotion ? ' dv-title-still' : ''}${registerOpen ? ' dv-title-register-open' : ''}`}>
     <img className="dv-title-scene" src={`${ART}gate-background.webp`} alt="" fetchPriority="high" />
     <div className="dv-title-shade" aria-hidden="true" />
     <div className="dv-title-content">
@@ -125,12 +128,12 @@ export default function TitleScreen({ onNew, onContinue, onLoadCampaign, savedCa
           const focused = buttons.current.indexOf(document.activeElement);
           setSelected(focused >= 0 ? focused : initialOption);
         }}>
-        <div className="dv-title-selection" style={{ '--selected': selected }} aria-hidden="true">
+        <div className="dv-title-selection" style={{ '--selected': highlighted }} aria-hidden="true">
           <img src={`${ART}selection-brush.webp`} alt="" />
         </div>
         {choices.map((choice, index) => <button key={choice.label} type="button"
           ref={element => { buttons.current[index] = element; }} disabled={choice.disabled}
-          className={`dv-title-option${index === selected ? ' is-selected' : ''}`}
+          className={`dv-title-option${index === highlighted ? ' is-selected' : ''}`}
           onPointerEnter={() => { if (!choice.disabled) setSelected(index); }}
           onFocus={() => setSelected(index)} onClick={choice.action}>
           {choice.label}
@@ -140,14 +143,8 @@ export default function TitleScreen({ onNew, onContinue, onLoadCampaign, savedCa
       {!hasSave && <p className="dv-title-save-hint">Your story begins with a new game.</p>}
     </div>
 
-    {dialog === 'new' && <TitleDialog title="Begin a new game?" onClose={() => setDialog(null)}>
-      <p>Finishing character creation will add a separate campaign to Load Game. Your saved campaigns will still be available.</p>
-      {loadError && <p role="alert">{loadError}</p>}
-      <div className="dv-title-dialog-actions">
-        <button type="button" onClick={() => setDialog(null)}>Back</button>
-        <button type="button" className="dv-title-dialog-primary" onClick={onNew}>Create new assignment</button>
-      </div>
-    </TitleDialog>}
+    {registerOpen && <CampaignRegisterDialog Dialog={TitleDialog} campaigns={savedCampaigns}
+      error={loadError} onClose={() => setDialog(null)} onCreate={onNew} />}
 
     {dialog === 'load' && <LoadCampaignDialog Dialog={TitleDialog} campaigns={savedCampaigns}
       continueCampaignId={continueCampaignId} onLoad={onLoadCampaign} error={loadError} onClose={() => setDialog(null)} />}

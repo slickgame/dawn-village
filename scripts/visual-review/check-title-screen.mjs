@@ -89,12 +89,12 @@ try {
   const beforeNew=await raw();
   await capture('new-game-confirmation');await page.getByRole('dialog').getByRole('button',{name:'Back',exact:true}).click();
   assert.deepEqual(await raw(),beforeNew);
-  await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Create new assignment'}).click();
+  await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Open character creator'}).click();
   await page.getByRole('heading',{name:'Identity & Attributes',exact:true}).waitFor();assert.deepEqual(await raw(),beforeNew);
   await page.getByRole('button',{name:'← Title',exact:true}).click();assert.deepEqual(await raw(),beforeNew);
   assert.deepEqual(await campaignSlots(),[],'Leaving the creator adds no campaign');
   assert.equal(await page.getByRole('button',{name:'Continue',exact:true}).isEnabled(),true);
-  await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Create new assignment'}).click();
+  await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Open character creator'}).click();
   await page.getByLabel('Jōnin name').fill('New Sensei');
   await page.getByRole('button',{name:'05 Final Review'}).click();
   await page.getByRole('button',{name:'Confirm & Begin',exact:true}).click();
