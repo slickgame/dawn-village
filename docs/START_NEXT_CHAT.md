@@ -6,7 +6,7 @@ Start each update by reading the current [Game Planning hub](https://docs.google
 
 Read [New Game Campaign Register](new-game-campaign-register-v210.md), [Load Game and local campaign files](load-game-dossier-v208.md), and the latest release in Game Planning. The approved Campaign Register shows existing saves on the title confirmation, three per page. Confirming Begin Assignment at the end of character creation creates a separate local campaign. Continue returns to the most recently played campaign. Legacy campaigns and combat checkpoints remain readable on the existing playtest origin.
 
-Next, capture the live Identity & Attributes screen in the Jōnin creator. Show three inline visual options grounded in the approved village-overlook identity concept and the locked creation rules. Continue through the rest of the creator after this review.
+The live Identity & Attributes screen and three inline options are ready for selection. Read the [Identity & Attributes visual review](identity-attributes-visual-review.md). Once the player chooses a direction, build it against the approved village-overlook composition, verify in-game desktop and phone captures, and review Disciplines & Specialty next.
 
 ## Historical v207 handoff
 
