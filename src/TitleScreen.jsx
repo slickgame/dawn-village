@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import LoadCampaignDialog from './LoadCampaignDialog.jsx';
 import './title-screen.css';
 import './title-settings.css';
 
@@ -81,9 +82,9 @@ function TitleSettings({ preferences, error, onChange, onClose }) {
   </TitleDialog>;
 }
 
-export default function TitleScreen({ onNew, onContinue, savedRun }) {
-  const hasSave = !!savedRun;
-  const initialOption = hasSave ? 0 : 1;
+export default function TitleScreen({ onNew, onContinue, onLoadCampaign, savedCampaigns = [], continueCampaignId, loadError }) {
+  const hasSave = savedCampaigns.length > 0;
+  const initialOption = continueCampaignId ? 0 : 1;
   const [selected, setSelected] = useState(initialOption);
   const [dialog, setDialog] = useState(null);
   const [preferences, setPreferences] = useState(readPreferences);
@@ -98,7 +99,7 @@ export default function TitleScreen({ onNew, onContinue, savedRun }) {
     catch { setPreferenceError('Your setting is active, but could not be saved for next time.'); }
   };
   const choices = [
-    { label: 'Continue', disabled: !hasSave, action: onContinue },
+    { label: 'Continue', disabled: !continueCampaignId, action: onContinue },
     { label: 'New Game', action: () => hasSave ? setDialog('new') : onNew() },
     { label: 'Load Game', disabled: !hasSave, action: () => setDialog('load') },
     { label: 'Settings', action: () => setDialog('settings') }
@@ -135,30 +136,21 @@ export default function TitleScreen({ onNew, onContinue, savedRun }) {
           {choice.label}
         </button>)}
       </nav>
+      {loadError && !dialog && <p className="dv-title-save-hint" role="alert">{loadError}</p>}
       {!hasSave && <p className="dv-title-save-hint">Your story begins with a new game.</p>}
     </div>
 
     {dialog === 'new' && <TitleDialog title="Begin a new game?" onClose={() => setDialog(null)}>
-      <p>Your current campaign will be replaced when you finish creating your new assignment.</p>
-      <p>You can return from character creation to keep playing your current squad.</p>
+      <p>Finishing character creation will add a separate campaign to Load Game. Your saved campaigns will still be available.</p>
+      {loadError && <p role="alert">{loadError}</p>}
       <div className="dv-title-dialog-actions">
-        <button type="button" onClick={() => setDialog(null)}>Keep current game</button>
+        <button type="button" onClick={() => setDialog(null)}>Back</button>
         <button type="button" className="dv-title-dialog-primary" onClick={onNew}>Create new assignment</button>
       </div>
     </TitleDialog>}
 
-    {dialog === 'load' && <TitleDialog title="Load Game" onClose={() => setDialog(null)}>
-      <p className="dv-title-dialog-muted">Current campaign · Saved on this device</p>
-      <div className="dv-title-save-card">
-        <h3>{savedRun?.squadNumber ? `Squad ${savedRun.squadNumber}` : 'Your squad'}</h3>
-        <p>Day {savedRun?.day || 1}{savedRun?.jonin?.name ? ` · ${savedRun.jonin.name}` : ''}</p>
-        <p>{savedRun?.squad?.map(member => member.name).join(' · ') || 'Assignment in progress'}</p>
-      </div>
-      <div className="dv-title-dialog-actions">
-        <button type="button" onClick={() => setDialog(null)}>Back</button>
-        <button type="button" className="dv-title-dialog-primary" onClick={onContinue}>Resume campaign</button>
-      </div>
-    </TitleDialog>}
+    {dialog === 'load' && <LoadCampaignDialog Dialog={TitleDialog} campaigns={savedCampaigns}
+      continueCampaignId={continueCampaignId} onLoad={onLoadCampaign} error={loadError} onClose={() => setDialog(null)} />}
 
     {dialog === 'settings' && <TitleSettings preferences={preferences} error={preferenceError}
       onChange={changePreference} onClose={() => setDialog(null)} />}

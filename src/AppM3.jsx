@@ -1,6 +1,6 @@
 import {applyHerbCombatResult} from './herbMission.js';
 import {applySupplyCombatResult} from './supplyMission.js';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import AppM2 from './AppM2.jsx';
 import CombatSandbox from './MissionAwareCombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
@@ -29,6 +29,7 @@ import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { acknowledgeMissionReport, updateMissionResourcesFromCombatReport } from './missionPersistence.js';
+import { readCampaign, saveCampaign } from './campaignSaves.js';
 import {
   canApplyCombatReport,
   clearCombatCheckpoint,
@@ -54,8 +55,7 @@ import './m4-1a.css';
 import './m4-1b.css';
 import './m4-2a.css';
 import './m4-final-cleanup.css';
-
-const SAVE_KEY = 'dawn-village-m1-save';
+import './campaign-saves.css';
 
 function hydrateM3Run(run) {
   if (!run) return null;
@@ -81,43 +81,17 @@ function hydrateM3Run(run) {
   return ensureHospitalCareState(withRelationships);
 }
 
-function loadSavedRun() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    try {
-      if (raw && !localStorage.getItem('dawn-village-pre-integration-v6-save')) localStorage.setItem('dawn-village-pre-integration-v6-save', raw);
-    } catch { /* A full storage quota must not prevent loading an existing save. */ }
-    const save = JSON.parse(raw);
-    return save?.run ? hydrateM3Run(save.run) : null;
-  } catch {
-    return null;
-  }
-}
-
-function persistRun(run) {
-  try {
-    const save = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
-    // Any M3/M4 player-facing flow happens after an assignment exists. Persist the
-    // underlying M2 screen as the squad hub so closing mission and village screens does
-    // not strand the player back on the title screen.
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, screen: 'squad', run }));
-  } catch {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ screen: 'squad', run }));
-  }
-}
-
-function initialResumeStatus() {
-  const run = loadSavedRun();
-  return run ? combatCheckpointStatus(run) : null;
-}
-
 export default function AppM3() {
+  const activeCampaignId = useRef(null);
+  const pendingSave = useRef(null);
   const [m2Revision, setM2Revision] = useState(0);
   const [hubScreen, setHubScreen] = useState('title');
   const [combatOpen, setCombatOpen] = useState(false);
+  const [combatCampaignId, setCombatCampaignId] = useState(null);
   const [combatRun, setCombatRun] = useState(null);
   const [combatCheckpoint, setCombatCheckpoint] = useState(null);
-  const [resumeStatus, setResumeStatus] = useState(initialResumeStatus);
+  const [resumeStatus, setResumeStatus] = useState(null);
+  const [hasPendingSave, setHasPendingSave] = useState(false);
   const [missionCombatOpen, setMissionCombatOpen] = useState(false);
   const [travelRun, setTravelRun] = useState(null);
   const [equipmentOpen, setEquipmentOpen] = useState(false);
@@ -136,17 +110,82 @@ export default function AppM3() {
   const [hospitalRun, setHospitalRun] = useState(null);
   const [mapRoomRun, setMapRoomRun] = useState(null);
   const [devOpen, setDevOpen] = useState(false);
+  const renderedCampaignId = activeCampaignId.current;
+
+  const resolveCampaign = useCallback((id = activeCampaignId.current) => {
+    const stored = readCampaign(id);
+    const pending = pendingSave.current;
+    return pending?.id === id ? { ...stored, ...pending.data, id } : stored;
+  }, []);
+
+  const loadSavedRun = useCallback(id => {
+    try { return hydrateM3Run(resolveCampaign(id)?.run); } catch { return null; }
+  }, [resolveCampaign]);
+
+  const persistRun = useCallback((run, checkpointToClear = null) => {
+    const id = activeCampaignId.current;
+    if (!id) return false;
+    const pending = pendingSave.current;
+    const checkpoint = checkpointToClear || (pending?.id === id ? pending.checkpointToClear : null);
+    // All M3/M4 campaign menus belong to the squad already accepted in M2.
+    const data = { screen: 'squad', run };
+    if (!saveCampaign(id, data)) {
+      pendingSave.current = { id, data, checkpointToClear: checkpoint };
+      setHasPendingSave(true);
+      return false;
+    }
+    if (checkpoint) clearCombatCheckpoint(checkpoint, id);
+    pendingSave.current = null;
+    setHasPendingSave(false);
+    return true;
+  }, []);
+
+  const retryPendingSave = useCallback(() => {
+    const pending = pendingSave.current;
+    return !pending || persistRun(pending.data.run);
+  }, [persistRun]);
+
+  const canChangeCampaign = useCallback(id => (
+    id === activeCampaignId.current || retryPendingSave()
+  ), [retryPendingSave]);
+
+  const handleCampaignChange = useCallback(id => {
+    if (id === activeCampaignId.current) return;
+    activeCampaignId.current = id;
+    setCombatOpen(false);
+    setCombatRun(null);
+    setCombatCampaignId(null);
+    setCombatCheckpoint(null);
+    setMissionCombatOpen(false);
+    setMissionOpen(false);
+    setMissionRun(null);
+    setMissionBriefingId(null);
+    setEquipmentOpen(false);
+    setEquipmentRun(null);
+    setBingoOpen(false);
+    setBingoRun(null);
+    setDevelopmentOpen(false);
+    setDevelopmentRun(null);
+    setBondsOpen(false);
+    setBondsRun(null);
+    setPairPracticeRun(null);
+    setTravelRun(null);
+    setHospitalRun(null);
+    setMapRoomRun(null);
+  }, []);
 
   const handleHubScreenChange = useCallback(screen => {
     setHubScreen(screen);
-    // A newly completed assignment has a different checkpoint identity. Refresh
-    // when entering its hub so a previous campaign's Resume button cannot linger.
-    if (screen === 'squad') setResumeStatus(initialResumeStatus());
-  }, []);
+    const id = activeCampaignId.current;
+    if (screen === 'squad' && id) setResumeStatus(combatCheckpointStatus(loadSavedRun(id), id));
+    else setResumeStatus(null);
+  }, [loadSavedRun]);
 
   const openCombat = () => {
+    const id = activeCampaignId.current;
     const savedRun = loadSavedRun();
-    const checkpoint = savedRun ? loadCombatCheckpoint(savedRun) : null;
+    const checkpoint = id && savedRun ? loadCombatCheckpoint(savedRun, id) : null;
+    setCombatCampaignId(id);
     setCombatRun(savedRun);
     setCombatCheckpoint(checkpoint);
     setMissionCombatOpen(!!checkpoint?.battle?.missionEncounter);
@@ -154,12 +193,14 @@ export default function AppM3() {
   };
 
   const resumeBattle = () => {
+    const id = activeCampaignId.current;
     const savedRun = loadSavedRun();
-    const checkpoint = savedRun ? loadCombatCheckpoint(savedRun) : null;
+    const checkpoint = id && savedRun ? loadCombatCheckpoint(savedRun, id) : null;
     if (!savedRun || !checkpoint) {
       setResumeStatus(null);
       return;
     }
+    setCombatCampaignId(id);
     setCombatRun(savedRun);
     setCombatCheckpoint(checkpoint);
     setMissionCombatOpen(!!checkpoint.battle?.missionEncounter);
@@ -189,9 +230,13 @@ export default function AppM3() {
     setMapRoomRun(current => current ? updated : current);
   };
 
-  const refreshResumeFor = run => setResumeStatus(run ? combatCheckpointStatus(run) : null);
+  const refreshResumeFor = run => {
+    const id = activeCampaignId.current;
+    setResumeStatus(run && id ? combatCheckpointStatus(run, id) : null);
+  };
 
   const updateEquipment = nextRun => {
+    if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) return;
     const hydrated = hydrateM3Run(nextRun);
     persistRun(hydrated);
     syncRunCopies(hydrated);
@@ -200,6 +245,7 @@ export default function AppM3() {
   };
 
   const updateMissionState = nextRun => {
+    if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) return;
     const hydrated = hydrateM3Run(nextRun);
     persistRun(hydrated);
     syncRunCopies(hydrated);
@@ -208,8 +254,9 @@ export default function AppM3() {
   };
 
   const openMapBriefing = missionId => {
+    if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) return;
     const latest = loadSavedRun();
-    if (!latest || latest.missions?.activeMission || combatCheckpointStatus(latest)) return;
+    if (!latest || latest.missions?.activeMission || combatCheckpointStatus(latest, activeCampaignId.current)) return;
     const report = latest.lastMissionReport;
     const next = report?.finalized && !report.acknowledged ? acknowledgeMissionReport(latest) : latest;
     if (next !== latest) persistRun(next);
@@ -220,12 +267,15 @@ export default function AppM3() {
   };
 
   const openMissionCombat = nextRun => {
+    if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) return;
     const hydrated = hydrateM3Run(nextRun);
     persistRun(hydrated);
     syncRunCopies(hydrated);
-    const checkpoint = loadCombatCheckpoint(hydrated);
+    const id = activeCampaignId.current;
+    const checkpoint = id ? loadCombatCheckpoint(hydrated, id) : null;
+    setCombatCampaignId(id);
     setCombatCheckpoint(checkpoint);
-    setResumeStatus(checkpoint ? combatCheckpointStatus(hydrated) : null);
+    setResumeStatus(checkpoint ? combatCheckpointStatus(hydrated, id) : null);
     setMissionOpen(false);
     setMissionCombatOpen(true);
     setCombatRun(hydrated);
@@ -234,6 +284,7 @@ export default function AppM3() {
 
   const closeCombat = () => {
     setCombatOpen(false);
+    setCombatCampaignId(null);
     setCombatCheckpoint(null);
     const latest = loadSavedRun() || combatRun;
     refreshResumeFor(latest);
@@ -247,6 +298,7 @@ export default function AppM3() {
   };
 
   const recordAnalysis = snapshot => {
+    if (!combatCampaignId || activeCampaignId.current !== combatCampaignId) return;
     const baseRun = loadSavedRun() || combatRun;
     if (!baseRun || !snapshot) return;
     const updated = hydrateM3Run(recordBingoBookAnalysis(baseRun, snapshot));
@@ -255,9 +307,10 @@ export default function AppM3() {
   };
 
   const checkpointCombat = useCallback(snapshot => {
-    const baseRun = snapshot?.battle?.missionEncounter ? loadSavedRun() : combatRun || loadSavedRun();
+    if (!combatCampaignId || activeCampaignId.current !== combatCampaignId) return;
+    const baseRun = snapshot?.battle?.missionEncounter ? loadSavedRun(combatCampaignId) : combatRun || loadSavedRun(combatCampaignId);
     if (!baseRun || !snapshot?.battle || snapshot.battle.winner) return;
-    const saved = saveCombatCheckpoint(baseRun, snapshot);
+    const saved = saveCombatCheckpoint(baseRun, snapshot, combatCampaignId);
     if (saved) {
       setResumeStatus({
         round: Number(snapshot.battle.round || 1),
@@ -265,16 +318,18 @@ export default function AppM3() {
         savedAt: new Date().toISOString()
       });
     }
-  }, [combatRun]);
+  }, [combatCampaignId, combatRun, loadSavedRun]);
 
   const clearCurrentCombatCheckpoint = useCallback(() => {
-    const baseRun = combatRun || loadSavedRun();
-    clearCombatCheckpoint(baseRun || null);
+    if (!combatCampaignId || activeCampaignId.current !== combatCampaignId) return;
+    const baseRun = combatRun || loadSavedRun(combatCampaignId);
+    if (!pendingSave.current?.checkpointToClear) clearCombatCheckpoint(baseRun || null, combatCampaignId);
     setCombatCheckpoint(null);
     setResumeStatus(null);
-  }, [combatRun]);
+  }, [combatCampaignId, combatRun, loadSavedRun]);
 
   const recordCombatResult = report => {
+    if (!combatCampaignId || activeCampaignId.current !== combatCampaignId) return null;
     const missionReport = report?.missionEncounterId || report?.missionId || report?.missionEncounterKind;
     const baseRun = loadSavedRun() || (missionReport ? null : combatRun);
     if (!canApplyCombatReport(baseRun, report)) return null;
@@ -306,9 +361,8 @@ export default function AppM3() {
     }
 
     const updated = hydrateM3Run(withMissionResult);
-    persistRun(updated);
+    persistRun(updated, baseRun);
     syncRunCopies(updated);
-    clearCombatCheckpoint(baseRun);
     setCombatCheckpoint(null);
     setResumeStatus(null);
     if (result.applied) setM2Revision(value => value + 1);
@@ -320,6 +374,8 @@ export default function AppM3() {
   return (
     <>
       <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
+        initialCampaign={resolveCampaign()} onCampaignChange={handleCampaignChange} canChangeCampaign={canChangeCampaign}
+        resolveCampaign={resolveCampaign}
         onCombat={openCombat} onDevelopment={openDevelopment}
         resumeBattle={resumeStatus ? { round: resumeStatus.round, label: resumeLabel, onResume: resumeBattle } : null}
         onNavigate={{ missions: openMissionBoard, bingo: openBingoBook, relationships: openBonds, equipment: openEquipment, pairPractice: () => setPairPracticeRun(loadSavedRun()), travel: () => setTravelRun(loadSavedRun()), hospital: () => setHospitalRun(loadSavedRun()), mapRoom: () => setMapRoomRun(loadSavedRun()) }}/>
@@ -344,7 +400,10 @@ export default function AppM3() {
         onCombatComplete={recordCombatResult}
         onClose={closeCombat}
       />}
+      {hasPendingSave && <aside className="dv-campaign-save-warning" role="alert">
+        <span>This campaign has unsaved progress. Free up browser storage and retry saving.</span>
+        <button type="button" onClick={retryPendingSave}>Retry save</button>
+      </aside>}
     </>
   );
 }
-

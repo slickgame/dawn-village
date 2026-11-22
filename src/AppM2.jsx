@@ -8,8 +8,8 @@ import { ensurePrototypeVisuals, getGeninAsset, getPrototypeVisualLabel } from '
 import './m2.css';
 import { HomeHub } from './OverlookHub.jsx';
 import { ensureIntegratedRun } from './trainingIntegration.js';
+import { createCampaign, listCampaigns, markCampaignPlayed, readCampaign, saveCampaign } from './campaignSaves.js';
 
-const SAVE_KEY = 'dawn-village-m1-save';
 const MILESTONE = 'M2';
 
 function Crest({ size = 36, dark = false }) {
@@ -26,8 +26,6 @@ function Crest({ size = 36, dark = false }) {
   );
 }
 
-function saveGame(data) { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }
-function loadGame() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
 function hydrateRun(run) { return run ? ensurePrototypeVisuals(ensureIntegratedRun(run)) : null; }
 
 function getFirstImpression(student) {
@@ -57,7 +55,7 @@ function StudentAvatar({ student, large=false, fullBody=false }) {
   return <div className={`student-avatar ${large ? 'large' : ''}`} style={{'--h': hue}}><div className="avatar-hair"></div><div className="avatar-face"></div><div className="avatar-band"><Crest size={large?26:20}/></div><div className="avatar-body"></div></div>;
 }
 
-function Reveal({ run, onAccept }) {
+function Reveal({ run, onAccept, saveError }) {
   const [revealed, setRevealed] = useState(0);
   const current = run.squad[revealed];
   const done = revealed === 2;
@@ -70,6 +68,7 @@ function Reveal({ run, onAccept }) {
         <StudentAvatar student={current} large fullBody/><p className="eyebrow">Academy Graduate · Student {revealed+1} of 3</p><h2>{current.name}</h2><p className="student-meta">Age {current.age} · {current.gender} · Genin</p>
         <p className="academy-quote">“{current.academyRecord}”</p><div className="first-impression"><b>First impression</b><span>{getFirstImpression(current)}</span></div>
         <div className="mini-facts"><span><b>Background</b>{current.background}</span><span><b>Affinity</b>{current.visible.affinity}</span><span><b>Best Academy Read</b>{getBestAcademyRead(current)}</span></div>
+        {saveError && <p role="alert">{saveError}</p>}
         <button className="primary big" onClick={() => done ? onAccept() : setRevealed(revealed+1)}>{done ? 'Accept Assignment' : 'Meet Next Student'}</button>
       </section><p className="no-reroll">There is no reroll option. This squad is now part of this run.</p>
     </main>
@@ -122,7 +121,7 @@ function SquadScreen({ run, onTitle, onTrain }) {
   );
 }
 
-function TrainingResults({ run, report, onContinue }) {
+function TrainingResults({ run, report, onContinue, saveError }) {
   return (
     <main className="shell results-page">
       <header className="assignment-header"><Crest size={48}/><div><p className="eyebrow">Training Report · Day {report.completedDay}</p><h1>Five Days Later</h1></div></header>
@@ -131,35 +130,100 @@ function TrainingResults({ run, report, onContinue }) {
         {report.results.map(result => { const student = run.squad.find(s=>s.id===result.studentId); return <article className="result-card" key={result.studentId}><StudentAvatar student={student}/><div><p className="eyebrow">{result.activity}</p><h2>{student.name}</h2><p>{result.narrative}</p>{result.techniqueProgress && <div className={`technique-progress-result ${result.techniqueProgress.learned ? 'learned' : ''}`}><span>{result.techniqueProgress.label}</span><b>{result.techniqueProgress.learned ? 'Learned' : `${result.techniqueProgress.progress}% · +${result.techniqueProgress.gained}`}</b></div>}<p className="fatigue-result">Fatigue: {result.fatigue} / 100</p>{result.discoveries.length>0 && <div className="new-discoveries">{result.discoveries.map((d,i)=><div key={i}><span>{d.label}</span><b>{d.status}: {d.read}</b></div>)}</div>}</div></article>; })}
       </section>
       <section className="squad-result"><p className="eyebrow">{report.squadActivity}</p><h3>Squad Development</h3><p>{report.squadNote}</p><p>Current teamwork: <b>{run.teamwork}</b></p></section>
+      {saveError && <p role="alert">{saveError}</p>}
       <button className="primary big result-continue" onClick={onContinue}>Return to Squad</button>
     </main>
   );
 }
 
-export default function App({ initialScreen = 'title', onCombat, onDevelopment, onNavigate, onScreenChange, resumeBattle }) {
-  const existing = loadGame();
+export default function App({
+  initialScreen = 'title', initialCampaign, onCombat, onDevelopment, onNavigate, onScreenChange, resumeBattle,
+  onCampaignChange, canChangeCampaign, resolveCampaign = readCampaign,
+}) {
+  const [existing] = useState(() => initialCampaign ?? (initialScreen === 'title' ? null : listCampaigns()[0]));
   const [screen, setScreen] = useState(initialScreen);
-  const [run, setRun] = useState(existing?.run ? hydrateRun(existing.run) : null);
+  const [campaignId, setCampaignId] = useState(existing?.id ?? null);
+  const [run, setRun] = useState(() => hydrateRun(existing?.run));
   const [trainingReport, setTrainingReport] = useState(existing?.report || null);
+  const [savedCampaigns, setSavedCampaigns] = useState(listCampaigns);
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
   useEffect(() => { onScreenChange?.(screen); }, [screen, onScreenChange]);
+  useEffect(() => {
+    if (screen !== 'title') return;
+    const refresh = () => { setSavedCampaigns(listCampaigns()); };
+    refresh();
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [screen]);
 
-  const startNew = () => { setRun(null); setTrainingReport(null); setScreen('creator'); };
+  const activateCampaign = id => {
+    setCampaignId(id);
+    onCampaignChange?.(id);
+  };
+  const allowCampaignChange = id => {
+    if (canChangeCampaign?.(id) !== false) return true;
+    setLoadError('The active campaign has unsaved progress. Free up browser storage and retry saving before switching campaigns.');
+    return false;
+  };
+  const startNew = () => {
+    if (!allowCampaignChange(null)) return false;
+    activateCampaign(null);
+    setRun(null);
+    setTrainingReport(null);
+    setLoadError('');
+    setSaveError('');
+    setScreen('creator');
+    return true;
+  };
   const completeCreator = jonin => {
     const seed = makeSeed();
     const newRun = hydrateRun({ version: MILESTONE, seed, squadNumber: Math.floor(Math.random()*90)+10, jonin, ...(jonin.startingReserveEquipment?.length ? {armoryStock: Object.fromEntries(jonin.startingReserveEquipment.map(id=>[id,1]))} : {}), squad: generateSquad(seed), createdAt: new Date().toISOString() });
-    setRun(newRun); setScreen('reveal'); saveGame({screen:'reveal', run:newRun});
+    const id = createCampaign({ screen: 'reveal', run: newRun });
+    if (!id) {
+      setSaveError('Browser storage is unavailable for this campaign. Free up space and try Begin Assignment again.');
+      return false;
+    }
+    activateCampaign(id);
+    setSaveError('');
+    setRun(newRun);
+    setScreen('reveal');
+    return true;
   };
-  const accept = () => { setScreen('squad'); saveGame({screen:'squad', run}); };
-  const continueRun = () => {
-    const saved = loadGame(); if (!saved?.run) return;
-    const upgraded = hydrateRun(saved.run); setRun(upgraded); setTrainingReport(saved.report || null);
+  const enterSquad = () => {
+    if (!saveCampaign(campaignId, { screen: 'squad', run, report: null })) {
+      setSaveError('Browser storage is unavailable for this campaign. Free up space and try again.');
+      return;
+    }
+    setSaveError('');
+    setTrainingReport(null);
+    setScreen('squad');
+  };
+  const loadRun = id => {
+    const saved = resolveCampaign(id);
+    let upgraded;
+    try { upgraded = hydrateRun(saved?.run); } catch { /* A malformed campaign stays on the title screen. */ }
+    if (!upgraded || (saved.screen === 'reveal' && upgraded.squad.length < 3)) {
+      setLoadError('This save could not be opened. Choose another campaign.');
+      setSavedCampaigns(listCampaigns());
+      return false;
+    }
+    if (!allowCampaignChange(id)) return false;
+    markCampaignPlayed(id);
+    activateCampaign(id);
+    setLoadError('');
+    setSaveError('');
+    setRun(upgraded);
+    setTrainingReport(saved.report || null);
     setScreen(saved.screen === 'training-results' && saved.report ? 'training-results' : saved.screen === 'reveal' ? 'reveal' : 'squad');
+    return true;
   };
-  const finishResults = () => { setTrainingReport(null); setScreen('squad'); saveGame({screen:'squad', run}); };
 
-  if (screen === 'creator') return <JoninCreator onComplete={completeCreator} onBack={()=>setScreen('title')}/>;
-  if (screen === 'reveal' && run) return <Reveal run={run} onAccept={accept}/>;
-  if (screen === 'training-results' && run && trainingReport) return <TrainingResults run={run} report={trainingReport} onContinue={finishResults}/>;
+  if (screen === 'creator') return <JoninCreator onComplete={completeCreator} onBack={()=>setScreen('title')} creationError={saveError}/>;
+  if (screen === 'reveal' && run) return <Reveal run={run} onAccept={enterSquad} saveError={saveError}/>;
+  if (screen === 'training-results' && run && trainingReport) return <TrainingResults run={run} report={trainingReport} onContinue={enterSquad} saveError={saveError}/>;
   if (screen === 'squad' && run) return <HomeHub run={run} onTitle={()=>setScreen('title')} onSquad={onDevelopment} onBattlePreview={onCombat} onNavigate={onNavigate} resumeBattle={resumeBattle}/>;
-  return <TitleScreen onNew={startNew} onContinue={continueRun} savedRun={existing?.run || loadGame()?.run}/>;
+  const continueCampaignId = savedCampaigns[0]?.id;
+  return <TitleScreen onNew={startNew} onContinue={() => loadRun(listCampaigns()[0]?.id)}
+    onLoadCampaign={loadRun} savedCampaigns={savedCampaigns} continueCampaignId={continueCampaignId} loadError={loadError}/>;
 }

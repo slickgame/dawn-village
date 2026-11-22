@@ -64,7 +64,7 @@ function TechniqueDetails({technique:t,jonin,onClose}){
   <button className="jc-primary" onClick={onClose}>Close details</button>
  </Dialog>;
 }
-export default function JoninCreator({onComplete,onBack}){
+export default function JoninCreator({onComplete,onBack,creationError}){
  const [jonin,setJonin]=useState(readDraft),[step,setStep]=useState(0),[detail,setDetail]=useState(null),[confirm,setConfirm]=useState(false),[attributeInfo,setAttributeInfo]=useState(null),[filter,setFilter]=useState('All Eligible'),[branch,setBranch]=useState('All branches'),[search,setSearch]=useState('');
  const heading=useRef(null),completing=useRef(false);
  useEffect(()=>{try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify(jonin));}catch{}},[jonin]);
@@ -78,7 +78,14 @@ export default function JoninCreator({onComplete,onBack}){
  const pendingRows=CREATOR_CATALOGUE.filter(t=>t.unavailableReason&&matches(t)&&accessChannel(jonin,t)&&(!t.contract||t.contract===jonin.contractSpecies));
  const showTechnique=t=>setDetail(typeof t==='string'?creationTechnique(t)||techniqueById(t):t);
  const selectedRows=<>{jonin.selectedTechniqueIds.map(id=>{const t=creationTechnique(id);return <div className="jc-selected-row" key={id}><button className="jc-tech-name" onClick={()=>t&&showTechnique(t)}>{t?.label||id}<small>{t?.rank} Rank · {t?.tp} TP · {handSignCountForAction(t)} hand signs</small>{techniqueReason(jonin,t,{ignoreBudget:true})&&<small className="jc-invalid">{techniqueReason(jonin,t,{ignoreBudget:true})}</small>}</button><button aria-label={`Remove ${t?.label||id}`} onClick={()=>toggleTechnique(id)}>×</button></div>;})}{!jonin.selectedTechniqueIds.length&&<p className="jc-muted">No purchased techniques. Your fundamentals remain available.</p>}</>;
- function finish(){if(completing.current||creatorErrors(jonin).length)return;completing.current=true;try{onComplete(finalizeCreator(jonin));sessionStorage.removeItem(DRAFT_KEY);}catch(e){completing.current=false;throw e;}}
+ function finish(){
+  if(completing.current||creatorErrors(jonin).length)return;
+  completing.current=true;
+  try{
+   if(onComplete(finalizeCreator(jonin))===false){completing.current=false;return;}
+  }catch(error){completing.current=false;throw error;}
+  try{sessionStorage.removeItem(DRAFT_KEY);}catch{/* The assignment has already been saved. */}
+ }
  return <main className="jc-scene">
   <div className="jc-scenery" style={{'--jc-background':`url(${import.meta.env.BASE_URL}images/creator/village-daylight.webp)`}} aria-hidden="true"/><header className="jc-top"><button onClick={onBack}>← Title</button><div><span className="jc-eyebrow">DAWN VILLAGE</span><p>Jōnin Registration</p></div><span className="jc-step-counter">STEP {step+1} / 5</span></header>
   <nav className="jc-steps" aria-label="Creator steps">{STEPS.map((title,i)=><button key={title} aria-current={step===i?'step':undefined} className={step===i?'is-current':''} onClick={()=>setStep(i)}><b>{String(i+1).padStart(2,'0')}</b><span>{title}</span></button>)}</nav>
@@ -106,7 +113,6 @@ export default function JoninCreator({onComplete,onBack}){
   </section></div>
   {detail&&<TechniqueDetails technique={detail} jonin={jonin} onClose={()=>setDetail(null)}/>}
   {attributeInfo&&<Dialog title={attributeInfo} onClose={()=>setAttributeInfo(null)}><p>{EXPLANATIONS[attributeInfo]}</p><p>Current: {jonin.attributes[attributeInfo]} · Creation cap: 90.</p><button onClick={()=>setAttributeInfo(null)}>Close explanation</button></Dialog>}
-  {confirm&&<Dialog title="Begin your assignment?" onClose={()=>setConfirm(false)}><p>{jonin.name.trim()} will lead a newly assigned squad. Your attributes, training, affinity and starting techniques will be saved.</p>{tp>0&&<p>{tp} unspent Technique Points will expire.</p>}<p>This begins a new campaign and replaces the current campaign save.</p><div className="jc-inline"><button onClick={()=>setConfirm(false)}>Keep reviewing</button><button className="jc-primary" onClick={finish}>Begin Assignment</button></div></Dialog>}
+   {confirm&&<Dialog title="Begin your assignment?" onClose={()=>setConfirm(false)}><p>{jonin.name.trim()} will lead a newly assigned squad. Your attributes, training, affinity and starting techniques will be saved.</p>{tp>0&&<p>{tp} unspent Technique Points will expire.</p>}<p>This begins a new campaign in a separate local save.</p>{creationError&&<p className="jc-invalid" role="alert">{creationError}</p>}<div className="jc-inline"><button onClick={()=>setConfirm(false)}>Keep reviewing</button><button className="jc-primary" onClick={finish}>Begin Assignment</button></div></Dialog>}
  </main>;
 }
-
