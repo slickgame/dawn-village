@@ -321,7 +321,8 @@ try {
 
   await exactButton('New Game').tap();
   await page.getByRole('textbox', { name: 'Jōnin name' }).fill('Mika');
-  for (let step = 0; step < 4; step++) await exactButton('Continue →').tap();
+  await exactButton('Continue to disciplines').tap();
+  for (let step = 1; step < 4; step++) await exactButton('Continue →').tap();
   await exactButton('Confirm & Begin').tap();
   await exactButton('Begin Assignment').tap();
   for (let member = 0; member < 2; member++) await exactButton('Meet Next Student').tap();

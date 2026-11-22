@@ -51,7 +51,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'Load Game',exact:true}).isDisabled(),true);
   await page.getByRole('button',{name:'New Game',exact:true}).click();
   await page.getByRole('heading',{name:'Identity & Attributes',exact:true}).waitFor();
-  await page.getByRole('button',{name:'← Title',exact:true}).click();
+  await page.getByRole('button',{name:'Back to title',exact:true}).click();
   assert.deepEqual(await raw(),[null,null]);
   await page.evaluate(({saveKey,checkpointKey,saved,checkpoint})=>{localStorage.setItem(saveKey,saved);localStorage.setItem(checkpointKey,checkpoint);},{saveKey,checkpointKey,saved,checkpoint});
   await page.reload();
@@ -91,7 +91,7 @@ try {
   assert.deepEqual(await raw(),beforeNew);
   await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Open character creator'}).click();
   await page.getByRole('heading',{name:'Identity & Attributes',exact:true}).waitFor();assert.deepEqual(await raw(),beforeNew);
-  await page.getByRole('button',{name:'← Title',exact:true}).click();assert.deepEqual(await raw(),beforeNew);
+  await page.getByRole('button',{name:'Back to title',exact:true}).click();assert.deepEqual(await raw(),beforeNew);
   assert.deepEqual(await campaignSlots(),[],'Leaving the creator adds no campaign');
   assert.equal(await page.getByRole('button',{name:'Continue',exact:true}).isEnabled(),true);
   await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Open character creator'}).click();

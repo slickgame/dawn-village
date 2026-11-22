@@ -1,4 +1,4 @@
-# Dawn Village — continue after v210
+# Dawn Village — continue after v211
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -6,7 +6,7 @@ Start each update by reading the current [Game Planning hub](https://docs.google
 
 Read [New Game Campaign Register](new-game-campaign-register-v210.md), [Load Game and local campaign files](load-game-dossier-v208.md), and the latest release in Game Planning. The approved Campaign Register shows existing saves on the title confirmation, three per page. Confirming Begin Assignment at the end of character creation creates a separate local campaign. Continue returns to the most recently played campaign. Legacy campaigns and combat checkpoints remain readable on the existing playtest origin.
 
-The live Identity & Attributes screen and three inline options are ready for selection. Read the [Identity & Attributes visual review](identity-attributes-visual-review.md). Once the player chooses a direction, build it against the approved village-overlook composition, verify in-game desktop and phone captures, and review Disciplines & Specialty next.
+v211 implements the chosen Brass Registration version of [Identity & Attributes](identity-attributes-brass-v211.md). The creator shows the standing Jōnin and village overlook alongside a live brass-framed form. Begin the next review with Disciplines & Specialty. Capture the current screen and show three inline concepts before selecting its visual direction. Use the same live before/after comparison for the resulting build.
 
 ## Historical v207 handoff
 

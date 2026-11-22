@@ -10,10 +10,10 @@ import {CONDITIONS, statusId} from './combatConditions.js';
 import {CREATION_RULES as RULES, CONTRACTS, WEAPONS, SPECIALTY_PATHS, CREATOR_CATALOGUE, freshCreator, attributeCost, attributeSpent, techniqueSpent, includedIds, creationTechnique, accessChannel, techniqueReason, creatorErrors, finalizeCreator, startingLoadout, startingEquipment} from './joninCreation.js';
 import './jonin-creator.css';
 import {startingDisciplines} from './startingDisciplines.js';
+import JoninIdentity from './JoninIdentity.jsx';
 
 const STEPS=['Identity & Attributes','Disciplines & Specialty','Chakra Nature','Starting Techniques','Final Review'];
 const DRAFT_KEY='dawn-village-creator-v1';
-const EXPLANATIONS={Vitality:'Builds your maximum health and physical staying power.',Strength:'Supports physical damage and force.',Agility:'Supports initiative, evasion and physical precision.',Chakra:'Builds your maximum chakra reserve.',Control:'Supports precise chakra use and technique execution.',Perception:'Supports awareness and reading an opponent.',Resolve:'Supports mental resilience and resisting illusions.'};
 const NATURES={Fire:['火','Pressure and burning attacks.'],Water:['水','Flowing defense and adaptable attacks.'],Wind:['風','Cutting attacks and battlefield movement.'],Earth:['土','Steady defense and solid attacks.'],Lightning:['雷','Fast strikes and disruptive attacks.']};
 const SPECIALTY_NOTES={Puppetry:'Puppetry70. Includes one Field Training Puppet (50 Integrity), Deployment and Strike. No free ammunition or repair kits. Commands replace your action; upkeep2 Chakra per owner turn.',
  'Ninja Tools':'Choose one or two Priority Weapons. Other weapon families remain broadly familiar. The first close weapon and first thrown weapon are equipped; an additional weapon starts in the armory.',
@@ -65,7 +65,7 @@ function TechniqueDetails({technique:t,jonin,onClose}){
  </Dialog>;
 }
 export default function JoninCreator({onComplete,onBack,creationError}){
- const [jonin,setJonin]=useState(readDraft),[step,setStep]=useState(0),[detail,setDetail]=useState(null),[confirm,setConfirm]=useState(false),[attributeInfo,setAttributeInfo]=useState(null),[filter,setFilter]=useState('All Eligible'),[branch,setBranch]=useState('All branches'),[search,setSearch]=useState('');
+ const [jonin,setJonin]=useState(readDraft),[step,setStep]=useState(0),[detail,setDetail]=useState(null),[confirm,setConfirm]=useState(false),[filter,setFilter]=useState('All Eligible'),[branch,setBranch]=useState('All branches'),[search,setSearch]=useState('');
  const heading=useRef(null),completing=useRef(false);
  useEffect(()=>{try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify(jonin));}catch{}},[jonin]);
  useEffect(()=>{heading.current?.focus();},[step]);
@@ -86,13 +86,24 @@ export default function JoninCreator({onComplete,onBack,creationError}){
   }catch(error){completing.current=false;throw error;}
   try{sessionStorage.removeItem(DRAFT_KEY);}catch{/* The assignment has already been saved. */}
  }
+
+ if(step===0) return <JoninIdentity heading={heading} jonin={jonin} steps={STEPS} remaining={remaining}
+  errors={errors.filter(error=>error.step===0)} onBack={onBack} onStep={setStep}
+  onName={name=>change('name',name)}
+  onAdjust={(attribute,delta)=>setJonin(current=>{
+   const value=current.attributes[attribute],next=value+delta;
+   if(next<RULES.baseline||next>RULES.cap||
+      (delta>0&&attributeSpent(current)+attributeCost(next)-attributeCost(value)>RULES.budget))return current;
+   return {...current,attributes:{...current.attributes,[attribute]:next}};
+  })}
+  onReset={()=>change('attributes',freshCreator().attributes)}/>;
+
  return <main className="jc-scene">
   <div className="jc-scenery" style={{'--jc-background':`url(${import.meta.env.BASE_URL}images/creator/village-daylight.webp)`}} aria-hidden="true"/><header className="jc-top"><button onClick={onBack}>← Title</button><div><span className="jc-eyebrow">DAWN VILLAGE</span><p>Jōnin Registration</p></div><span className="jc-step-counter">STEP {step+1} / 5</span></header>
   <nav className="jc-steps" aria-label="Creator steps">{STEPS.map((title,i)=><button key={title} aria-current={step===i?'step':undefined} className={step===i?'is-current':''} onClick={()=>setStep(i)}><b>{String(i+1).padStart(2,'0')}</b><span>{title}</span></button>)}</nav>
   <div className="jc-layout"><aside className="jc-character"><img src={getJoninReference()} alt="Your village Jōnin in field uniform"/><div className="jc-character-caption"><span>YOUR STORY STARTS HERE</span><h2>{jonin.name.trim()||'A new beginning'}</h2><p>{jonin.primary} · {jonin.affinity} affinity</p></div></aside>
-  <section className="jc-panel" aria-label={STEPS[step]}><div className="jc-panel-heading"><p className="jc-eyebrow">VILLAGE PERSONNEL RECORD · {String(step+1).padStart(2,'0')}</p><h1 ref={heading} tabIndex={-1}>{STEPS[step]}</h1><p>{['Define the shinobi who will guide a new squad.','Choose your training. Your leadership grows through play.','Choose the nature that comes most naturally to you.','Build a repertoire from currently playable techniques.','Review your record before meeting your squad.'][step]}</p></div>
+  <section className="jc-panel" aria-label={STEPS[step]}><div className="jc-panel-heading"><p className="jc-eyebrow">VILLAGE PERSONNEL RECORD · {String(step+1).padStart(2,'0')}</p><h1 ref={heading} tabIndex={-1}>{STEPS[step]}</h1><p>{[null,'Choose your training. Your leadership grows through play.','Choose the nature that comes most naturally to you.','Build a repertoire from currently playable techniques.','Review your record before meeting your squad.'][step]}</p></div>
   <div className="jc-panel-body">
-  {step===0&&<><label className="jc-name">Jōnin name<input value={jonin.name} maxLength={32} placeholder="Enter your name" onChange={e=>change('name',e.target.value)}/></label><div className="jc-section-title"><h2>Attributes</h2><strong data-testid="attribute-budget">{remaining} points remaining</strong></div><p className="jc-muted">60 base · 90 creation cap · Values above 80 cost 2 points each.</p><div className="jc-attributes">{ATTRIBUTES.map(key=>{const value=jonin.attributes[key];return <div className="jc-attribute" key={key}><button className="jc-help" title={EXPLANATIONS[key]} onClick={()=>setAttributeInfo(key)}>{key} <span aria-hidden="true">i</span></button><button aria-label={`Decrease ${key}`} disabled={value<=60} onClick={()=>change('attributes',{...jonin.attributes,[key]:value-1})}>−</button><div className="jc-meter" role="meter" aria-label={key} aria-valuemin={60} aria-valuemax={90} aria-valuenow={value}><i style={{width:`${value/100*100}%`}}/></div><b>{value}</b><button aria-label={`Increase ${key}`} disabled={value>=90||attributeCost(value+1)-attributeCost(value)>remaining} onClick={()=>change('attributes',{...jonin.attributes,[key]:value+1})}>+</button><small>/ 100</small></div>;})}</div><button className="jc-text-button" onClick={()=>change('attributes',freshCreator().attributes)}>Reset to balanced attributes</button></>}
   {step===1&&<><div className="jc-two-col">{['primary','secondary'].map(key=><section key={key}><h2>{key==='primary'?'Primary discipline':'Secondary discipline'}</h2><div className="jc-choices vertical">{DISCIPLINES.map(d=><Choice key={d} selected={jonin[key]===d} onClick={()=>change(key,d)}>{d}<small>{d==='Ninjutsu'?'Chakra techniques':d==='Taijutsu'?'Physical combat':'Illusion techniques'}</small></Choice>)}</div></section>)}</div><p className="jc-muted">Starting proficiency: {jonin.primary} {startingDisciplines(jonin)[jonin.primary]} · {jonin.secondary} {startingDisciplines(jonin)[jonin.secondary]}. B-rank discipline techniques require Primary or Secondary training. A-rank discipline techniques require Primary training. Specialty techniques have their own requirements.</p><h2>Specialty</h2><div className="jc-choices specialty">{SPECIALTIES.map(s=><Choice key={s} selected={jonin.specialty===s} onClick={()=>change('specialty',s)}>{s}</Choice>)}</div><section className="jc-inset"><h3>{jonin.specialty}</h3><p>{SPECIALTY_NOTES[jonin.specialty]}</p><div className="jc-tags">{SPECIALTY_PATHS[jonin.specialty]?.map(p=><span key={p}>{p}</span>)}</div></section>
    {jonin.specialty==='Ninja Tools'&&<><h3>Priority Weapons <small>· choose 1–2</small></h3><div className="jc-choices weapons">{Object.keys(WEAPONS).map(w=><Choice key={w} selected={jonin.priorityWeapons.includes(w)} disabled={!jonin.priorityWeapons.includes(w)&&jonin.priorityWeapons.length>=2} onClick={()=>change('priorityWeapons',jonin.priorityWeapons.includes(w)?jonin.priorityWeapons.filter(x=>x!==w):[...jonin.priorityWeapons,w])}>{w}{w==='War Fan'&&<small>Requires Wind affinity</small>}</Choice>)}</div></>}
    {jonin.specialty==='Ninja Tools'&&jonin.priorityWeapons.includes('Senbon')&&<label className="jc-inset">
@@ -112,7 +123,6 @@ export default function JoninCreator({onComplete,onBack,creationError}){
   </div><footer className="jc-footer"><span>STEP {step+1} OF 5</span><div>{step>0&&<button onClick={()=>setStep(step-1)}>Back</button>}{step<4?<button className="jc-primary" disabled={errors.some(e=>e.step===step)} onClick={()=>setStep(step+1)}>Continue →</button>:<button className="jc-primary" disabled={errors.length>0} onClick={()=>setConfirm(true)}>Confirm & Begin</button>}</div></footer>
   </section></div>
   {detail&&<TechniqueDetails technique={detail} jonin={jonin} onClose={()=>setDetail(null)}/>}
-  {attributeInfo&&<Dialog title={attributeInfo} onClose={()=>setAttributeInfo(null)}><p>{EXPLANATIONS[attributeInfo]}</p><p>Current: {jonin.attributes[attributeInfo]} · Creation cap: 90.</p><button onClick={()=>setAttributeInfo(null)}>Close explanation</button></Dialog>}
    {confirm&&<Dialog title="Begin your assignment?" onClose={()=>setConfirm(false)}><p>{jonin.name.trim()} will lead a newly assigned squad. Your attributes, training, affinity and starting techniques will be saved.</p>{tp>0&&<p>{tp} unspent Technique Points will expire.</p>}<p>This begins a new campaign in a separate local save.</p>{creationError&&<p className="jc-invalid" role="alert">{creationError}</p>}<div className="jc-inline"><button onClick={()=>setConfirm(false)}>Keep reviewing</button><button className="jc-primary" onClick={finish}>Begin Assignment</button></div></Dialog>}
  </main>;
 }
