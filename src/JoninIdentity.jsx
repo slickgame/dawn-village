@@ -15,6 +15,26 @@ const EXPLANATIONS = {
   Resolve: 'Improves genjutsu effectiveness and resistance to illusions.',
 };
 
+export function JoninCreatorHeader({steps, activeStep, onStep, heading, title = 'Create your Jōnin'}) {
+  return (
+    <header className="jci-header">
+      <div className="jci-brand">
+        <span className="jci-brand-mark"><Crest /></span>
+        {heading ? <h1 ref={heading} tabIndex={-1}>{title}</h1> : <span>{title}</span>}
+      </div>
+      <nav className="jci-steps" aria-label="Creator steps">
+        {steps.map((step, index) => (
+          <button key={step} type="button" aria-current={index === activeStep ? 'step' : undefined}
+            aria-label={`${String(index + 1).padStart(2, '0')} ${step}`} onClick={() => onStep(index)}>
+            <b aria-hidden="true">{index + 1}</b>
+            <span>{SHORT_STEPS[index]}</span>
+          </button>
+        ))}
+      </nav>
+    </header>
+  );
+}
+
 export default function JoninIdentity({heading, jonin, steps, remaining, errors, onBack, onStep, onName, onAdjust, onReset}) {
   const [help, setHelp] = useState(null);
 
@@ -46,21 +66,7 @@ export default function JoninIdentity({heading, jonin, steps, remaining, errors,
         if (help?.source === 'press' && !event.target.closest('.jci-attribute-name')) setHelp(null);
       }}>
       <div className="jci-overlook" aria-hidden="true" />
-      <header className="jci-header">
-        <div className="jci-brand">
-          <span className="jci-brand-mark"><Crest /></span>
-          <span>Create your Jōnin</span>
-        </div>
-        <nav className="jci-steps" aria-label="Creator steps">
-          {steps.map((title, index) => (
-            <button key={title} type="button" aria-current={index === 0 ? 'step' : undefined}
-              aria-label={`${String(index + 1).padStart(2, '0')} ${title}`} onClick={() => onStep(index)}>
-              <b aria-hidden="true">{index + 1}</b>
-              <span>{SHORT_STEPS[index]}</span>
-            </button>
-          ))}
-        </nav>
-      </header>
+      <JoninCreatorHeader steps={steps} activeStep={0} onStep={onStep} />
 
       <div className="jci-layout">
         <section className="jci-panel" aria-labelledby="jc-identity-heading">
