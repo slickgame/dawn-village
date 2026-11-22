@@ -3,6 +3,7 @@ import {AFFINITIES} from './gameData.js';
 import {CREATOR_CATALOGUE, techniqueReason} from './joninCreation.js';
 import {NATURE_PACKAGES} from './techniques.js';
 import {JoninCreatorHeader} from './JoninIdentity.jsx';
+import {TechniquePreviewButton} from './TechniquePreview.jsx';
 import './jonin-affinity.css';
 
 const DESCRIPTIONS = {
@@ -14,7 +15,7 @@ const DESCRIPTIONS = {
 };
 const ART = `${import.meta.env.BASE_URL}images/creator/affinity`;
 
-function AffinityDetails({jonin}) {
+function AffinityDetails({jonin, onTechnique}) {
   const {affinity} = jonin;
   const description = DESCRIPTIONS[affinity];
   const examples = (NATURE_PACKAGES[affinity] ?? [])
@@ -34,7 +35,13 @@ function AffinityDetails({jonin}) {
         {examples.length > 0 ? (
           <ul className="jan-example-list">
             {examples.map(technique => (
-              <li key={technique.id}><span>{technique.label}</span><small>{technique.rank} rank</small></li>
+              <li key={technique.id}>
+                <TechniquePreviewButton className="jan-example-button" technique={technique} onInspect={onTechnique}>
+                  <span className="jan-example-name">{technique.label}</span>
+                  <small>{technique.rank} rank</small>
+                  <span className="jan-example-info" aria-hidden="true">i</span>
+                </TechniquePreviewButton>
+              </li>
             ))}
           </ul>
         ) : <p>{description ? 'There are no eligible starting technique examples.' : 'Choose an affinity to see examples.'}</p>}
@@ -43,7 +50,7 @@ function AffinityDetails({jonin}) {
   );
 }
 
-export default function JoninAffinity({heading, jonin, steps, errors, onStep, onBack, onAffinity}) {
+export default function JoninAffinity({heading, jonin, steps, errors, onStep, onBack, onAffinity, onTechnique}) {
   return (
     <main className="jc-scene jc-identity jan-creator">
       <div className="jci-overlook" aria-hidden="true" />
@@ -65,7 +72,7 @@ export default function JoninAffinity({heading, jonin, steps, errors, onStep, on
             })}
           </div>
 
-          <AffinityDetails jonin={jonin} />
+          <AffinityDetails jonin={jonin} onTechnique={onTechnique} />
           {errors.length > 0 && <div className="jan-errors" role="status">
             {errors.map(error => <p key={error.message}>{error.message}</p>)}
           </div>}
