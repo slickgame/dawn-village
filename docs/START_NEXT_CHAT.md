@@ -1,4 +1,4 @@
-# Dawn Village — continue after v214
+# Dawn Village — continue after v215
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -6,7 +6,9 @@ Start each update by reading the current [Game Planning hub](https://docs.google
 
 Read [New Game Campaign Register](new-game-campaign-register-v210.md), [Load Game and local campaign files](load-game-dossier-v208.md), and the latest release in Game Planning. The approved Campaign Register shows existing saves on the title confirmation, three per page. Confirming Begin Assignment at the end of character creation creates a separate local campaign. Continue returns to the most recently played campaign. Legacy campaigns and combat checkpoints remain readable on the existing playtest origin.
 
-v211 implements the chosen Brass Registration version of [Identity & Attributes](identity-attributes-brass-v211.md), v212 preserves the Campaign Register hover artwork, and v213 delivers the [Two-Page Training Dossier and Specialty artwork](jonin-training-dossier-v213.md). v214 builds the accepted [Stacked Training Paths](stacked-training-paths-v214.md) and corrects the Taijutsu hand art. Next, capture the current Chakra Nature screen and show three inline direction concepts using the creator framework and existing affinity requirements. Capture the live before and after once the player’s selected direction is built.
+v211 implements the chosen Brass Registration version of [Identity & Attributes](identity-attributes-brass-v211.md), v212 preserves the Campaign Register hover artwork, and v213 delivers the [Two-Page Training Dossier and Specialty artwork](jonin-training-dossier-v213.md). v214 builds the accepted [Stacked Training Paths](stacked-training-paths-v214.md) and corrects the Taijutsu hand art. v215 [refines the Ninjutsu and Genjutsu art and binds the two creator tabs to the page](discipline-art-and-tab-polish-v215.md).
+
+Next, capture the current Chakra Nature screen and show three concepts directly in chat. Use the creator framework and existing starting affinity requirements. Capture the live before and after once the selected direction is built.
 
 ## Historical v207 handoff
 
