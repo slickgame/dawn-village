@@ -51,7 +51,7 @@ function Tooltip({id, anchor, technique, jonin, onEnter, onLeave}) {
       const rect = anchor.getBoundingClientRect();
       const viewportWidth = document.documentElement.clientWidth;
       const viewportHeight = document.documentElement.clientHeight;
-      const listBounds = anchor.closest('.jc-catalogue, .jc-selected-list')?.getBoundingClientRect();
+      const listBounds = anchor.closest('.jc-catalogue')?.getBoundingClientRect();
       const topEdge = Math.max(0, listBounds?.top ?? 0);
       const bottomEdge = Math.min(viewportHeight, listBounds?.bottom ?? viewportHeight);
       if (!anchor.isConnected || rect.bottom <= topEdge || rect.top >= bottomEdge) {

@@ -322,9 +322,12 @@ try {
   await exactButton('New Game').tap();
   await page.getByRole('textbox', { name: 'Jōnin name' }).fill('Mika');
   await exactButton('Continue to disciplines').tap();
-  for (let step = 1; step < 4; step++) await exactButton('Continue →').tap();
-  await exactButton('Confirm & Begin').tap();
+  await exactButton('Continue to specialty').tap();
+  await exactButton('Continue to chakra nature').tap();
+  await exactButton('Continue to techniques').tap();
+  await exactButton('Continue to final review').tap();
   await exactButton('Begin Assignment').tap();
+  await page.getByRole('dialog').getByRole('button', {name: 'Begin Assignment', exact: true}).tap();
   for (let member = 0; member < 2; member++) await exactButton('Meet Next Student').tap();
   await exactButton('Accept Assignment').tap();
   const created = await readRun();

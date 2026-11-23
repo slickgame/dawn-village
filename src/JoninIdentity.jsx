@@ -15,11 +15,13 @@ const EXPLANATIONS = {
   Resolve: 'Improves genjutsu effectiveness and resistance to illusions.',
 };
 
-export function JoninCreatorHeader({steps, activeStep, onStep, heading, title = 'Create your Jōnin'}) {
+export function JoninCreatorHeader({steps, activeStep, onStep, onBack, heading, title = 'Create your Jōnin'}) {
   return (
     <header className="jci-header">
       <div className="jci-brand">
-        <span className="jci-brand-mark"><Crest /></span>
+        {onBack
+          ? <button type="button" className="jci-brand-mark" aria-label="Back to title" onClick={onBack}><Crest /></button>
+          : <span className="jci-brand-mark"><Crest /></span>}
         {heading ? <h1 ref={heading} tabIndex={-1}>{title}</h1> : <span>{title}</span>}
       </div>
       <nav className="jci-steps" aria-label="Creator steps">

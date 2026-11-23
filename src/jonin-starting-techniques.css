@@ -121,6 +121,15 @@
 .jst-foundations[open] .jst-view-foundations { display: none; }
 .jst-foundations[open] .jst-hide-foundations { display: inline; }
 
+.jst-foundations-help {
+  margin: 0;
+  padding: 8px 12px 2px;
+  border-inline: 1px solid var(--jst-rule);
+  background: #0b1c29;
+  color: var(--jst-muted);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
 .jst-foundations ul {
   display: flex;
   flex-wrap: wrap;

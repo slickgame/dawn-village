@@ -110,8 +110,8 @@ try {
   await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Open character creator'}).click();
   await page.getByLabel('Jōnin name').fill('New Sensei');
   await page.getByRole('button',{name:'05 Final Review'}).click();
-  await page.getByRole('button',{name:'Confirm & Begin',exact:true}).click();
   await page.getByRole('button',{name:'Begin Assignment',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Begin Assignment',exact:true}).click();
   await page.getByRole('heading',{name:'Squad Assignment Approved',exact:true}).waitFor();
   const slots=await campaignSlots();
   assert.equal(slots.length,1);

@@ -135,6 +135,7 @@ export default function JoninStartingTechniques({jonin, heading, steps, onStep, 
               <strong>Included foundations</strong><span>{foundations.length} techniques · 0 TP</span>
               <span className="jst-foundations-label"><span className="jst-view-foundations">View foundations</span><span className="jst-hide-foundations">Hide foundations</span> <i className="jst-down" aria-hidden="true" /></span>
             </summary>
+            <p className="jst-foundations-help">These techniques are already part of your build. They cost 0 TP and use none of your seven picks.</p>
             <ul>
               {foundations.map(id => {
                 const technique = creationTechnique(id) || techniqueById(id);
