@@ -1,4 +1,4 @@
-# Dawn Village — continue after v223
+# Dawn Village — continue after v224
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -23,6 +23,8 @@ v221 completes [dedicated Starting Technique artwork](creator-technique-art-v221
 v222 audits the [Day 1 handoff](day-one-handoff-v222.md) and restores Medical Arts readiness in Rescue briefings and field stabilization. The Lantern Road Patrol playthrough confirms a new Jōnin can use a selected Gale Step at Pine Marker, before the first encounter.
 
 v223 implements the approved [Genin introductions](genin-introductions-v223.md) before the Day 1 terrace. The screen uses concept B’s side-by-side composition with the Mission Office backdrop from concept A. The three reveals lead to Accept Assignment and the Day 1 terrace.
+
+v224 builds the approved [Academy Scroll](academy-scroll-v224.md) for all three introductions. It retains the revised name and arrow, the Mission Office scene, individual recruit artwork, sequential reveal, and the Day 1 transition.
 
 Next, review the first-assignment prompt on the Day 1 terrace, then the Mission Board. Use the planning references, show three visual concepts inline before choosing, and place the current and in-game after screenshots inline.
 

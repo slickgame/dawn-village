@@ -12,6 +12,10 @@ import { ensureIntegratedRun } from './trainingIntegration.js';
 import { createCampaign, listCampaigns, markCampaignPlayed, readCampaign, saveCampaign } from './campaignSaves.js';
 
 const MILESTONE = 'M2';
+const INTRO_ART = `${import.meta.env.BASE_URL}images/`;
+const INTRO_ICONS = `${INTRO_ART}creator/assignment-brief/`;
+const INTRO_AFFINITIES = new Set(['fire', 'water', 'wind', 'earth', 'lightning']);
+const INTRO_DISCIPLINES = new Set(['ninjutsu', 'taijutsu', 'genjutsu']);
 
 function Crest({ size = 36, dark = false }) {
   const stroke = dark ? '#21182e' : '#f3edf7';
@@ -61,7 +65,22 @@ function Reveal({ run, onAccept, saveError }) {
   const nameRef = useRef(null);
   const current = run.squad[revealed];
   const done = revealed === 2;
-  const background = `url("${import.meta.env.BASE_URL}images/missions/mission_office_v14.png")`;
+  const affinity = current.visible.affinity;
+  const element = affinity?.toLowerCase();
+  const academyRead = getBestAcademyRead(current);
+  const discipline = academyRead.toLowerCase();
+  const facts = [
+    { label: 'Background', value: current.background, icon: 'disciplines', art: 'title/gate-background.webp' },
+    {
+      label: 'Affinity', value: affinity,
+      icon: INTRO_AFFINITIES.has(element) ? element : 'disciplines',
+      art: INTRO_AFFINITIES.has(element) ? `creator/affinity/${element}-detail.webp` : 'title/dossier/cloth.webp',
+    },
+    {
+      label: 'Best Academy Read', value: academyRead, icon: 'equipment',
+      art: INTRO_DISCIPLINES.has(discipline) ? `creator/disciplines/${discipline}.webp` : 'title/dossier/cloth.webp',
+    },
+  ];
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -69,56 +88,61 @@ function Reveal({ run, onAccept, saveError }) {
   }, [revealed]);
 
   return (
-    <main className="genin-intro" style={{ '--genin-intro-background': background }}>
-      <div className="genin-intro-shell">
-        <header className="genin-intro-header">
-          <div className="genin-intro-heading">
-            <span className="genin-intro-crest"><Crest size={42}/></span>
-            <div>
-              <p className="genin-intro-label">Dawn Command Headquarters</p>
-              <h1>Squad Assignment Approved</h1>
-            </div>
-          </div>
-          <div className="genin-intro-steps">
-            <p>Student {revealed + 1} of 3</p>
-            <ol aria-label="Genin introductions">
-              {run.squad.slice(0, 3).map((student, index) => (
-                <li key={student.id} aria-current={index === revealed ? 'step' : undefined}>
-                  <span aria-hidden="true">{index < revealed ? '✓' : index + 1}</span>
-                  <span className="genin-intro-sr-only">Student {index + 1}{index < revealed ? ', met' : ''}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </header>
-        <div className="genin-intro-stage">
-          <div className="genin-intro-art">
-            <StudentAvatar key={current.id} student={current} large fullBody/>
-          </div>
-          <section className="genin-intro-details" aria-labelledby="genin-intro-name">
+    <main className="genin-intro">
+      <header className="genin-intro-header">
+        <div className="genin-intro-heading">
+          <span className="genin-intro-crest"><Crest size={48}/></span>
+          <p>Dawn Command Headquarters</p>
+        </div>
+        <div className="genin-intro-steps">
+          <p>Student {revealed + 1} of 3</p>
+          <ol aria-label="Genin introductions">
+            {run.squad.slice(0, 3).map((student, index) => (
+              <li key={student.id} aria-current={index === revealed ? 'step' : undefined}>
+                <span aria-hidden="true">{index < revealed ? '✓' : index + 1}</span>
+                <span className="genin-intro-sr-only">Student {index + 1}{index < revealed ? ', met' : ''}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </header>
+      <div className="genin-intro-stage">
+        <div className="genin-intro-art">
+          <StudentAvatar key={current.id} student={current} large fullBody/>
+        </div>
+        <section className="genin-intro-dossier" aria-labelledby="genin-intro-title">
+          <h1 id="genin-intro-title">Squad Assignment Approved</h1>
+          <div className="genin-intro-identity">
             <p className="genin-intro-label">Academy Graduate</p>
             <h2 id="genin-intro-name" ref={nameRef} tabIndex={-1}>{current.name}</h2>
             <p className="genin-intro-meta">Age {current.age} · {current.gender} · Genin</p>
+          </div>
+          <div className="genin-intro-notes">
             <div className="genin-intro-record">
-              <p className="genin-intro-label">Academy Record</p>
+              <h3><img src={`${INTRO_ICONS}foundations.webp`} alt=""/>Academy Record</h3>
               <blockquote>“{current.academyRecord}”</blockquote>
             </div>
             <div className="genin-intro-impression">
-              <p className="genin-intro-label">First Impression</p>
+              <h3><img src={`${INTRO_ICONS}identity.webp`} alt=""/>First Impression</h3>
               <p>{getFirstImpression(current)}</p>
             </div>
-            <dl className="genin-intro-facts">
-              <div><dt>Background</dt><dd>{current.background}</dd></div>
-              <div><dt>Affinity</dt><dd>{current.visible.affinity}</dd></div>
-              <div><dt>Best Academy Read</dt><dd>{getBestAcademyRead(current)}</dd></div>
-            </dl>
-            {saveError && <p className="genin-intro-error" role="alert">{saveError}</p>}
+          </div>
+          <dl className="genin-intro-facts" aria-label="Student details">
+            {facts.map(({ label, value, icon, art }) => (
+              <div key={label} style={{ '--intro-fact-art': `url("${INTRO_ART}${art}")` }}>
+                <dt><img src={`${INTRO_ICONS}${icon}.webp`} alt=""/>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <footer className="genin-intro-footer">
+            <p className="genin-intro-note">Your squad is assigned for this campaign.</p>
             <button className="genin-intro-next" type="button" onClick={() => done ? onAccept() : setRevealed(revealed + 1)}>
-              {done ? 'Accept Assignment' : 'Meet Next Student'}<span aria-hidden="true">→</span>
+              {done ? 'Accept Assignment' : 'Meet Next Student'}<span className="genin-intro-arrow" aria-hidden="true"/>
             </button>
-          </section>
-        </div>
-        <p className="genin-intro-note">Your squad is assigned for this campaign.</p>
+            {saveError && <p className="genin-intro-error" role="alert">{saveError}</p>}
+          </footer>
+        </section>
       </div>
     </main>
   );
