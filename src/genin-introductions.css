@@ -329,6 +329,7 @@
   .genin-intro-stage { width: min(100%, 570px); display: flex; flex-direction: column; padding: 0 8px 22px; }
   .genin-intro-art { position: relative; inset: auto; width: 100%; height: clamp(174px, 24svh, 235px); margin-top: 6px; }
   .genin-intro-dossier { width: 100%; min-height: 0; padding: 59px 33px 45px; grid-template-rows: auto; }
+  .genin-intro-dossier:has(.genin-intro-error) { padding-bottom: 64px; }
   .genin-intro-dossier h1 { font-size: clamp(23px, 5.8vw, 34px); }
   .genin-intro-identity { padding: 7px 11px 10px; }
   .genin-intro-identity h2 { font-size: clamp(29px, 8.7vw, 42px); line-height: 1; transform: translateY(3px); }
