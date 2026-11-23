@@ -1,18 +1,9 @@
 import { rngFromSeed } from './generator.js';
 import {
   FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, fieldUtilityTagsForTechnique,
-  reedFootbridgeCleared
+  fieldUtilityTagsForSpecialty, reedFootbridgeCleared
 } from './missionGeneration.js';
 import { campaignFighterUnavailable, deploymentReadinessReason } from './hospitalCare.js';
-
-const SPECIALTY_UTILITY = {
-  'Sensory Arts': ['sensing', 'tracking', 'ambush-warning', 'routefinding'],
-  Medical: ['medical', 'stabilization'],
-  'Ninja Tools': ['traps', 'breaching', 'climbing'],
-  'Sealing Arts': ['sealing', 'containment', 'trap-disarm'],
-  Summoning: ['scouting', 'tracking', 'transport'],
-  Generalist: ['adaptability']
-};
 
 const REED_CROSSING_SCENARIOS = {
   departure: {
@@ -214,7 +205,7 @@ function techniqueSources(run) {
   for (const label of jonin?.knownTechniques || []) {
     for (const tag of fieldUtilityTagsForTechnique(label)) sources.push({ tag, actorId: 'player-jonin', actorName: 'Player Jonin', source: label, kind: 'technique' });
   }
-  for (const tag of SPECIALTY_UTILITY[jonin?.specialty] || []) {
+  for (const tag of fieldUtilityTagsForSpecialty(jonin?.specialty)) {
     sources.push({ tag, actorId: 'player-jonin', actorName: 'Player Jonin', source: jonin.specialty, kind: 'specialty' });
   }
   for (const student of (run?.squad || []).filter(member => !campaignFighterUnavailable(member))) {

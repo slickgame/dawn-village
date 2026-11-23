@@ -1,4 +1,4 @@
-# Dawn Village — continue after v221
+# Dawn Village — continue after v222
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -20,7 +20,9 @@ v220 implements the selected [Assignment Brief](assignment-brief-v220.md) for Fi
 
 v221 completes [dedicated Starting Technique artwork](creator-technique-art-v221.md) for all 338 techniques in the current creator scope. The catalogue and Final Review both use the same technique-ID registry for these pairs.
 
-Next, follow Begin Assignment through the three Genin introductions into the Day 1 hub and first Mission Board deployment. Review where the new Jōnin's chosen techniques are first surfaced and usable. For any screen whose visual direction changes, capture the current in-game screen and show three concepts inline before choosing.
+v222 audits the [Day 1 handoff](day-one-handoff-v222.md) and restores Medical Arts readiness in Rescue briefings and field stabilization. The Lantern Road Patrol playthrough confirms a new Jōnin can use a selected Gale Step at Pine Marker, before the first encounter.
+
+Next, improve the first-deployment cues at the terrace and Mission Board. Capture the current screens and show three visual concepts inline before choosing a new presentation. Keep the confirmed campaign and route behaviors.
 
 ## Historical v207 handoff
 

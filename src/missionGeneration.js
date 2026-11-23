@@ -144,7 +144,7 @@ const FIELD_UTILITY_BY_TECHNIQUE = {
 
 const SPECIALTY_UTILITY = {
   'Sensory Arts': ['sensing', 'tracking', 'ambush-warning', 'routefinding'],
-  'Medical': ['medical', 'stabilization'],
+  'Medical Arts': ['medical', 'stabilization'],
   'Ninja Tools': ['traps', 'breaching', 'climbing'],
   'Sealing Arts': ['sealing', 'containment', 'trap-disarm'],
   'Summoning': ['scouting', 'tracking', 'transport'],
@@ -231,13 +231,22 @@ export function fieldUtilityTagsForTechnique(label) {
   return [...(FIELD_UTILITY_BY_TECHNIQUE[label] || [])];
 }
 
+export function fieldUtilitySpecialtyName(specialty) {
+  return specialty === 'Medical' ? 'Medical Arts' : specialty;
+}
+
+export function fieldUtilityTagsForSpecialty(specialty) {
+  const name = fieldUtilitySpecialtyName(specialty);
+  return Object.hasOwn(SPECIALTY_UTILITY, name) ? [...SPECIALTY_UTILITY[name]] : [];
+}
+
 export function fieldUtilityProfileForRun(run) {
   const jonin = campaignFighterUnavailable(run?.jonin) ? null : run?.jonin;
   const joninKnown = jonin?.knownTechniques || [];
   const squadKnown = (run?.squad || []).filter(student => !campaignFighterUnavailable(student))
     .flatMap(student => student?.visible?.techniques || []);
   const techniqueTags = unique([...joninKnown, ...squadKnown].flatMap(fieldUtilityTagsForTechnique));
-  const specialtyTags = SPECIALTY_UTILITY[jonin?.specialty] || [];
+  const specialtyTags = fieldUtilityTagsForSpecialty(jonin?.specialty);
   const currentReading = currentReadingAssignment(run);
   const tags = unique([...techniqueTags, ...specialtyTags, ...(currentReading ? ['current-reading'] : [])]);
   return {

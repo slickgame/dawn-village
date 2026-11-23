@@ -1,6 +1,7 @@
 import * as base from './fieldMission.js';
 import { techniqueByLabel } from './techniques.js';
 import { CURRENT_READING_COST } from './currentReading.js';
+import { fieldUtilitySpecialtyName } from './missionGeneration.js';
 
 export const currentFieldNode = base.currentFieldNode;
 export const fieldUtilitySourcesForRun = base.fieldUtilitySourcesForRun;
@@ -8,7 +9,7 @@ export const startMissionField = base.startMissionField;
 
 const SPECIALTY_FIELD_COST = {
   'Sensory Arts': 4,
-  Medical: 3,
+  'Medical Arts': 3,
   'Ninja Tools': 0,
   'Sealing Arts': 4,
   Summoning: 5,
@@ -18,7 +19,7 @@ const SPECIALTY_FIELD_COST = {
 function fieldCostForSource(source) {
   if (!source) return 0;
   if (source.tag === 'current-reading') return CURRENT_READING_COST;
-  if (source.kind === 'specialty') return Number(SPECIALTY_FIELD_COST[source.source] || 0);
+  if (source.kind === 'specialty') return Number(SPECIALTY_FIELD_COST[fieldUtilitySpecialtyName(source.source)] || 0);
   const technique = techniqueByLabel(source.source);
   if (!technique) return 3;
   return Math.max(2, Math.round(Number(technique.cost || 4) * 0.55));
