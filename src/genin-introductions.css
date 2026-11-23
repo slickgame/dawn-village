@@ -1,0 +1,163 @@
+.genin-intro {
+  --intro-cream: #fff2db;
+  --intro-gold: #e0c28a;
+  --intro-muted: #d1dbde;
+  --intro-serif: Georgia, 'Times New Roman', serif;
+  --intro-sans: system-ui, sans-serif;
+  min-height: 100svh;
+  color: var(--intro-cream);
+  background:
+    linear-gradient(90deg, #081520 0%, #0a1b27f5 23%, #0b1b28e0 38%, #0d24366b 57%, #0a1c2523 81%),
+    linear-gradient(0deg, #05121bcf, transparent 43%, transparent 79%, #06141c92),
+    var(--genin-intro-background) center 68% / cover no-repeat #0b1b28;
+  font: 16px/1.46 var(--intro-sans);
+}
+
+.genin-intro-shell {
+  width: min(1260px, calc(100% - 108px));
+  margin-inline: auto;
+  padding-block: clamp(24px, 6vh, 58px) 24px;
+}
+
+.genin-intro-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 24px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #d4bd8380;
+}
+
+.genin-intro-heading { display: flex; align-items: center; gap: 17px; }
+.genin-intro-crest { flex: none; color: var(--intro-gold); }
+.genin-intro-crest svg { display: block; }
+.genin-intro-crest g { stroke: currentColor; }
+.genin-intro :is(h1, h2, p, ol, dl, blockquote) { margin: 0; }
+.genin-intro :is(h1, h2) { color: var(--intro-cream); font: 400 1em/1.04 var(--intro-serif); overflow-wrap: anywhere; }
+.genin-intro-header h1 { margin-top: 5px; font-size: clamp(32px, 3.5vw, 52px); }
+
+.genin-intro-label {
+  color: var(--intro-gold);
+  font: 650 11px/1.35 var(--intro-sans);
+  text-transform: uppercase;
+  letter-spacing: .17em;
+}
+
+.genin-intro-steps { flex: none; text-align: right; }
+.genin-intro-steps p { margin-bottom: 6px; color: var(--intro-cream); font-size: 12px; text-shadow: 0 1px 5px #06121f; }
+.genin-intro-steps ol { display: flex; gap: 8px; padding: 0; list-style: none; }
+.genin-intro-steps li {
+  display: grid;
+  min-width: 34px;
+  min-height: 34px;
+  place-items: center;
+  border: 1px solid #bd9e6c86;
+  color: var(--intro-muted);
+  background: #142b3df5;
+  font: 16px var(--intro-serif);
+}
+.genin-intro-steps [aria-current] { border-color: #f0d398; color: #102431; background: #ddba74; }
+.genin-intro-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.genin-intro-stage {
+  display: grid;
+  grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr);
+  min-height: clamp(486px, 72vh, 648px);
+}
+
+.genin-intro-details { grid-area: 1 / 1; align-self: center; min-width: 0; padding: 10px 26px 14px 2px; }
+.genin-intro-details h2 {
+  margin: 7px 0 4px;
+  font-size: clamp(46px, 6.5vw, 93px);
+  text-shadow: 0 3px 17px #030c12;
+}
+.genin-intro-details h2:focus-visible { outline: 2px solid var(--intro-gold); outline-offset: 4px; }
+.genin-intro-meta { color: var(--intro-muted); font-size: 15px; }
+.genin-intro-record { margin-top: 21px; padding-block: 13px; border-block: 1px solid #d7b98870; }
+.genin-intro-record .genin-intro-label, .genin-intro-impression .genin-intro-label { margin-bottom: 6px; }
+.genin-intro-record blockquote { color: #f0e8dd; font: 18px/1.44 var(--intro-serif); }
+.genin-intro-impression { margin-top: 18px; color: #dfe6e8; }
+
+.genin-intro .genin-intro-facts { display: grid; grid-template-columns: 1.23fr .7fr 1.25fr; gap: 0; margin-top: 19px; }
+.genin-intro-facts div { min-width: 0; border-left: 1px solid #c2a46d66; padding: 1px 12px 1px 14px; }
+.genin-intro-facts div:first-child { border-left: 0; padding-left: 0; }
+.genin-intro-facts dt { color: var(--intro-gold); font-size: 11px; font-weight: 650; }
+.genin-intro-facts dd { margin: 4px 0 0; font: 18px/1.2 var(--intro-serif); overflow-wrap: anywhere; }
+
+.genin-intro-art { position: relative; grid-area: 1 / 2; display: grid; place-items: end center; min-width: 0; }
+.genin-intro-art .student-avatar.large {
+  position: absolute;
+  bottom: 4%;
+  left: 47%;
+  margin: 0;
+  transform: translateX(-50%);
+}
+.genin-intro-art .student-avatar.has-art.large.fullbody { width: min(95%, 600px); height: 96%; }
+.genin-intro-art .student-avatar img { filter: drop-shadow(10px 15px 10px #050e177a); }
+
+.genin-intro .genin-intro-error { margin-top: 15px; color: #ffcab5; }
+.genin-intro .genin-intro-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 245px;
+  min-height: 48px;
+  margin-top: 23px;
+  padding: 10px 15px;
+  border: 1px solid #f0d39a;
+  border-radius: 3px;
+  background: linear-gradient(170deg, #fbe6ac, #d9b16b);
+  color: #142533;
+  box-shadow: inset 0 0 0 1px #fff0bf8c;
+  font: 700 18px/1.2 var(--intro-serif);
+  cursor: pointer;
+}
+.genin-intro .genin-intro-next:hover { background: #ffe3a0; color: #142533; }
+.genin-intro-next span { font: 21px/1 var(--intro-sans); }
+.genin-intro .genin-intro-next:focus-visible { outline: 3px solid var(--intro-gold); outline-offset: 4px; }
+.genin-intro .genin-intro-note { margin-top: 12px; color: var(--intro-muted); font-size: 12px; }
+
+@media (max-height: 800px) {
+  .genin-intro-shell { padding-top: 26px; }
+  .genin-intro-header { margin-bottom: 17px; padding-bottom: 13px; }
+  .genin-intro-record { margin-top: 15px; }
+}
+
+@media (max-width: 950px) {
+  .genin-intro-shell { width: calc(100% - 48px); }
+}
+
+@media (max-width: 760px) {
+  .genin-intro {
+    background:
+      linear-gradient(180deg, #091b29a6, #0b1b2863 190px, #0b1b28 490px),
+      var(--genin-intro-background) center top / auto 490px no-repeat #0b1b28;
+  }
+  .genin-intro-shell { width: calc(100% - 32px); padding-block: 19px 24px; }
+  .genin-intro-header { gap: 8px; align-items: flex-start; margin-bottom: 0; }
+  .genin-intro-heading { gap: 8px; }
+  .genin-intro-crest svg { width: 26px; }
+  .genin-intro-header h1 { font-size: clamp(22px, 5vw, 34px); }
+  .genin-intro-header .genin-intro-label { font-size: 9px; letter-spacing: .1em; }
+  .genin-intro-steps ol { gap: 3px; }
+  .genin-intro-steps li { min-width: 22px; min-height: 22px; font-size: 12px; }
+  .genin-intro-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .genin-intro-art { grid-area: 1 / 1; height: clamp(205px, 29vh, 285px); }
+  .genin-intro-art .student-avatar.large { left: 50%; }
+  .genin-intro-details {
+    grid-area: 2 / 1;
+    border: 1px solid #ac8f6191;
+    background: #0e2333ef;
+    padding: 15px;
+  }
+  .genin-intro-details h2 { font-size: clamp(35px, 9vw, 54px); }
+  .genin-intro-record { margin-top: 13px; padding-block: 9px; }
+  .genin-intro-record blockquote { font-size: 16px; }
+  .genin-intro-impression { margin-top: 12px; font-size: 14px; }
+  .genin-intro .genin-intro-facts { margin-top: 13px; }
+  .genin-intro-facts div { padding-inline: 8px; }
+  .genin-intro-facts dd { font-size: 16px; }
+  .genin-intro .genin-intro-next { width: 100%; min-width: 0; margin-top: 16px; }
+}

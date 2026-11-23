@@ -1,11 +1,12 @@
 import JoninCreator from './JoninCreator.jsx';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import TitleScreen from './TitleScreen.jsx';
 import { generateSquad, makeSeed } from './generator.js';
 import { getDiscoveryRows } from './training.js';
 import { getTechniqueProgressRows } from './techniqueLearning.js';
 import { ensurePrototypeVisuals, getGeninAsset, getPrototypeVisualLabel } from './geninAssets.js';
 import './m2.css';
+import './genin-introductions.css';
 import { HomeHub } from './OverlookHub.jsx';
 import { ensureIntegratedRun } from './trainingIntegration.js';
 import { createCampaign, listCampaigns, markCampaignPlayed, readCampaign, saveCampaign } from './campaignSaves.js';
@@ -57,20 +58,68 @@ function StudentAvatar({ student, large=false, fullBody=false }) {
 
 function Reveal({ run, onAccept, saveError }) {
   const [revealed, setRevealed] = useState(0);
+  const nameRef = useRef(null);
   const current = run.squad[revealed];
   const done = revealed === 2;
+  const background = `url("${import.meta.env.BASE_URL}images/missions/mission_office_v14.png")`;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    nameRef.current?.focus({ preventScroll: true });
+  }, [revealed]);
+
   return (
-    <main className="shell reveal-page">
-      <header className="assignment-header"><Crest size={48}/><div><p className="eyebrow">Dawn Command Headquarters</p><h1>Squad Assignment Approved</h1></div></header>
-      <div className="commander-line">“Your students are waiting outside. Learn who they are before deciding what they should become.”</div>
-      <div className="reveal-progress">{run.squad.map((s,i)=><span key={s.id} className={i<=revealed?'lit':''}>{i+1}</span>)}</div>
-      <section className="reveal-card" key={current.id}>
-        <StudentAvatar student={current} large fullBody/><p className="eyebrow">Academy Graduate · Student {revealed+1} of 3</p><h2>{current.name}</h2><p className="student-meta">Age {current.age} · {current.gender} · Genin</p>
-        <p className="academy-quote">“{current.academyRecord}”</p><div className="first-impression"><b>First impression</b><span>{getFirstImpression(current)}</span></div>
-        <div className="mini-facts"><span><b>Background</b>{current.background}</span><span><b>Affinity</b>{current.visible.affinity}</span><span><b>Best Academy Read</b>{getBestAcademyRead(current)}</span></div>
-        {saveError && <p role="alert">{saveError}</p>}
-        <button className="primary big" onClick={() => done ? onAccept() : setRevealed(revealed+1)}>{done ? 'Accept Assignment' : 'Meet Next Student'}</button>
-      </section><p className="no-reroll">There is no reroll option. This squad is now part of this run.</p>
+    <main className="genin-intro" style={{ '--genin-intro-background': background }}>
+      <div className="genin-intro-shell">
+        <header className="genin-intro-header">
+          <div className="genin-intro-heading">
+            <span className="genin-intro-crest"><Crest size={42}/></span>
+            <div>
+              <p className="genin-intro-label">Dawn Command Headquarters</p>
+              <h1>Squad Assignment Approved</h1>
+            </div>
+          </div>
+          <div className="genin-intro-steps">
+            <p>Student {revealed + 1} of 3</p>
+            <ol aria-label="Genin introductions">
+              {run.squad.slice(0, 3).map((student, index) => (
+                <li key={student.id} aria-current={index === revealed ? 'step' : undefined}>
+                  <span aria-hidden="true">{index < revealed ? '✓' : index + 1}</span>
+                  <span className="genin-intro-sr-only">Student {index + 1}{index < revealed ? ', met' : ''}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </header>
+        <div className="genin-intro-stage">
+          <div className="genin-intro-art">
+            <StudentAvatar key={current.id} student={current} large fullBody/>
+          </div>
+          <section className="genin-intro-details" aria-labelledby="genin-intro-name">
+            <p className="genin-intro-label">Academy Graduate</p>
+            <h2 id="genin-intro-name" ref={nameRef} tabIndex={-1}>{current.name}</h2>
+            <p className="genin-intro-meta">Age {current.age} · {current.gender} · Genin</p>
+            <div className="genin-intro-record">
+              <p className="genin-intro-label">Academy Record</p>
+              <blockquote>“{current.academyRecord}”</blockquote>
+            </div>
+            <div className="genin-intro-impression">
+              <p className="genin-intro-label">First Impression</p>
+              <p>{getFirstImpression(current)}</p>
+            </div>
+            <dl className="genin-intro-facts">
+              <div><dt>Background</dt><dd>{current.background}</dd></div>
+              <div><dt>Affinity</dt><dd>{current.visible.affinity}</dd></div>
+              <div><dt>Best Academy Read</dt><dd>{getBestAcademyRead(current)}</dd></div>
+            </dl>
+            {saveError && <p className="genin-intro-error" role="alert">{saveError}</p>}
+            <button className="genin-intro-next" type="button" onClick={() => done ? onAccept() : setRevealed(revealed + 1)}>
+              {done ? 'Accept Assignment' : 'Meet Next Student'}<span aria-hidden="true">→</span>
+            </button>
+          </section>
+        </div>
+        <p className="genin-intro-note">Your squad is assigned for this campaign.</p>
+      </div>
     </main>
   );
 }
