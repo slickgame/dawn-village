@@ -1,4 +1,4 @@
-# Dawn Village — continue after v220
+# Dawn Village — continue after v221
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -18,7 +18,9 @@ v219 completes dedicated artwork for all 14 [included foundations](creator-found
 
 v220 implements the selected [Assignment Brief](assignment-brief-v220.md) for Final Review. It shows the actual build, a seven-card illustrated repertoire, and the equipment and point disclosures. Techniques granted by the build are explained in their own expandable section. Forty new paid techniques have their own artwork. Dedicated coverage is 78 of 338, with 260 paid pairs outstanding.
 
-Next, follow Begin Assignment through the three Genin introductions into the Day 1 hub and first Mission Board deployment. Review where the new Jōnin's chosen techniques are first surfaced and usable. For any screen whose visual direction changes, capture the current in-game screen and show three concepts inline before choosing. Continue dedicated technique artwork in parallel.
+v221 completes [dedicated Starting Technique artwork](creator-technique-art-v221.md) for all 338 techniques in the current creator scope. The catalogue and Final Review both use the same technique-ID registry for these pairs.
+
+Next, follow Begin Assignment through the three Genin introductions into the Day 1 hub and first Mission Board deployment. Review where the new Jōnin's chosen techniques are first surfaced and usable. For any screen whose visual direction changes, capture the current in-game screen and show three concepts inline before choosing.
 
 ## Historical v207 handoff
 
