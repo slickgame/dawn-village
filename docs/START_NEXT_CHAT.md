@@ -1,4 +1,4 @@
-# Dawn Village — continue after v225
+# Dawn Village — continue after v226
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -31,6 +31,10 @@ v224 builds the approved [Academy Scroll](academy-scroll-v224.md) for all three 
 The approved Command Console uses four commands: Mission Board, Squad, Village, and Travel. Mission Board provides access to Bingo Book. Squad groups records, Relationships, and Equipment, with Pair Practice for eligible pairs. Village groups Hospital and Tomoe’s Map Room. Injured or hospitalized roster members offer Visit Hospital. See the [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit).
 
 Select Day in the terrace header to open the approved parchment calendar with its navy date panel. The calendar reads the saved campaign day, authored scheduled events, and recorded or planned hospital discharges. A date shows one event and a +N count when other events share the day. Select the visible event for its details or +N for the additional event details. Calendar browsing and dismissal leave the save and campaign day untouched. Production exam dates and acceptance cutoffs still need design and pacing tests. The review images use a fixture with sample dates. See [Persistent Village & World Roster Simulation](https://docs.google.com/document/d/14J4gVz5dfHuXgiSnxo1TN4UO6HDu8XhBPtqdjTS9lOM/edit).
+
+## v226 — Day 1 terrace polish
+
+The bottom row uses four individual beveled plates, with Mission Board in gold and circular icon seals for Squad, Village, and Travel. On the Day 1 desktop terrace, the four squad sprites sit 8 pixels lower as a group with their original crop. The mobile footer uses a two-by-two grid of the same plates.
 
 Next, review the Mission Board’s mission duration, expected return day or range, and known exam conflicts before acceptance. Include Review Equipment in the briefing. For each visual review, show three inline concepts, the live before screen, and the in-game after screen.
 
