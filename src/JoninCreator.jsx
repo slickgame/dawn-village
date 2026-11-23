@@ -2,16 +2,17 @@ import {newPuppet,puppetActor} from './puppetry.js';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ATTRIBUTES} from './gameData.js';
 import {getJoninReference} from './joninAssets.js';
-import {techniqueById} from './techniques.js';
+import {NATURE_PACKAGES, techniqueById} from './techniques.js';
 import {createCombat, getActionPreview} from './combatTimeline.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
 import {castProfileForAction, handSignCountForAction} from './handSignTimeline.js';
 import {CONDITIONS, statusId} from './combatConditions.js';
-import {CREATION_RULES as RULES, SPECIALTY_PATHS, CREATOR_CATALOGUE, freshCreator, attributeCost, attributeSpent, techniqueSpent, includedIds, creationTechnique, accessChannel, techniqueReason, creatorErrors, finalizeCreator, startingLoadout, startingEquipment} from './joninCreation.js';
+import {CREATION_RULES as RULES, CREATOR_CATALOGUE, freshCreator, attributeCost, attributeSpent, techniqueSpent, includedIds, creationTechnique, accessChannel, techniqueReason, creatorErrors, finalizeCreator, startingLoadout, startingEquipment} from './joninCreation.js';
 import './jonin-creator.css';
 import JoninIdentity from './JoninIdentity.jsx';
 import JoninDossier from './JoninDossier.jsx';
 import JoninAffinity from './JoninAffinity.jsx';
+import JoninStartingTechniques from './JoninStartingTechniques.jsx';
 import {TechniquePreviewButton, TechniquePreviewProvider} from './TechniquePreview.jsx';
 
 const STEPS=['Identity & Attributes','Disciplines & Specialty','Chakra Nature','Starting Techniques','Final Review'];
@@ -60,9 +61,18 @@ export default function JoninCreator({onComplete,onBack,creationError}){
  useEffect(()=>{heading.current?.focus();},[step]);
  const change=(key,value)=>{if(key==='specialty')setBranch('All branches');setJonin(j=>({...j,[key]:value}));};
  const errors=creatorErrors(jonin), remaining=RULES.budget-attributeSpent(jonin),tp=RULES.techniqueBudget-techniqueSpent(jonin);
- const toggleTechnique=id=>change('selectedTechniqueIds',jonin.selectedTechniqueIds.includes(id)?jonin.selectedTechniqueIds.filter(x=>x!==id):[...jonin.selectedTechniqueIds,id]);
+ const toggleTechnique=id=>setJonin(current=>{
+  const selected=current.selectedTechniqueIds.includes(id);
+  if(!selected&&techniqueReason(current,creationTechnique(id)))return current;
+  return {...current,selectedTechniqueIds:selected?current.selectedTechniqueIds.filter(value=>value!==id):[...current.selectedTechniqueIds,id]};
+ });
  const matches=t=>[t.label,t.sourceName].filter(Boolean).some(name=>name.toLowerCase().includes(search.toLowerCase()))&&(filter!=='Specialty'||branch==='All branches'||t.branch===branch);
  const techniqueRows=CREATOR_CATALOGUE.filter(t=>!includedIds(jonin).includes(t.id)&&!t.unavailableReason&&matches(t)&&(filter==='All Eligible'?!techniqueReason(jonin,t,{ignoreBudget:true}):filter==='Selected'?jonin.selectedTechniqueIds.includes(t.id):accessChannel(jonin,t)===filter));
+ if(step===3&&filter==='All Eligible'&&!search.trim()){
+  const featured=[...(NATURE_PACKAGES[jonin.affinity]??[]),'Chakra Burst','Restorative Palm'];
+  const priority=new Map(featured.map((label,index)=>[label,index]));
+  techniqueRows.sort((a,b)=>(priority.get(a.label)??featured.length)-(priority.get(b.label)??featured.length));
+ }
  const extraFilters=['Mobility','Background','Aptitude'].filter(channel=>CREATOR_CATALOGUE.some(t=>accessChannel(jonin,t)===channel));
  const pendingRows=CREATOR_CATALOGUE.filter(t=>t.unavailableReason&&matches(t)&&accessChannel(jonin,t)&&(!t.contract||t.contract===jonin.contractSpecies));
  const showTechnique=t=>setDetail(typeof t==='string'?creationTechnique(t)||techniqueById(t):t);
@@ -96,13 +106,22 @@ export default function JoninCreator({onComplete,onBack,creationError}){
   {details}
  </TechniquePreviewProvider>;
 
+ if(step===3) return <TechniquePreviewProvider jonin={jonin} key={step}>
+  <JoninStartingTechniques jonin={jonin} heading={heading} steps={STEPS} onStep={setStep}
+    tp={tp} errors={errors.filter(error=>error.step===3)} filter={filter}
+    onFilter={next=>{setFilter(next);setBranch('All branches');}}
+    branch={branch} onBranch={setBranch} search={search} onSearch={setSearch}
+    techniqueRows={techniqueRows} extraFilters={extraFilters} pendingRows={pendingRows}
+    onToggle={toggleTechnique} onInspect={showTechnique} />
+  {details}
+ </TechniquePreviewProvider>;
+
  return <TechniquePreviewProvider jonin={jonin} key={step}><main className="jc-scene">
   <div className="jc-scenery" style={{'--jc-background':`url(${import.meta.env.BASE_URL}images/creator/village-daylight.webp)`}} aria-hidden="true"/><header className="jc-top"><button onClick={onBack}>← Title</button><div><span className="jc-eyebrow">DAWN VILLAGE</span><p>Jōnin Registration</p></div><span className="jc-step-counter">STEP {step+1} / 5</span></header>
   <nav className="jc-steps" aria-label="Creator steps">{STEPS.map((title,i)=><button key={title} aria-current={step===i?'step':undefined} className={step===i?'is-current':''} onClick={()=>setStep(i)}><b>{String(i+1).padStart(2,'0')}</b><span>{title}</span></button>)}</nav>
   <div className="jc-layout"><aside className="jc-character"><img src={getJoninReference()} alt="Your village Jōnin in field uniform"/><div className="jc-character-caption"><span>YOUR STORY STARTS HERE</span><h2>{jonin.name.trim()||'A new beginning'}</h2><p>{jonin.primary} · {jonin.affinity} affinity</p></div></aside>
   <section className="jc-panel" aria-label={STEPS[step]}><div className="jc-panel-heading"><p className="jc-eyebrow">VILLAGE PERSONNEL RECORD · {String(step+1).padStart(2,'0')}</p><h1 ref={heading} tabIndex={-1}>{STEPS[step]}</h1><p>{step===3?'Build a repertoire from currently playable techniques.':'Review your record before meeting your squad.'}</p></div>
   <div className="jc-panel-body">
-  {step===3&&<><div className="jc-budget" aria-live="polite"><strong>{tp} / 14 TP remaining</strong><span>{jonin.selectedTechniqueIds.length} / 7 purchased</span></div><details className="jc-foundations"><summary>Included foundations · {includedIds(jonin).length} techniques · 0 TP</summary><div className="jc-tags">{includedIds(jonin).map(id=>{const t=creationTechnique(id)||techniqueById(id);return <TechniquePreviewButton key={id} technique={t} onInspect={showTechnique}>{t?.sourceName||t?.label}</TechniquePreviewButton>;})}</div></details><label className="jc-search">Find a technique<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name"/></label><div className="jc-filter" aria-label="Technique filters">{['All Eligible','Primary','Secondary','Nature','Specialty',...extraFilters,...(jonin.specialty==='Generalist'?['Flex']:[]),'Selected'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setBranch('All branches');}}>{f}</button>)}</div>{filter==='Specialty'&&<label className="jc-search">Browse branch<select value={branch} onChange={e=>setBranch(e.target.value)}>{['All branches',...(SPECIALTY_PATHS[jonin.specialty]||[])].map(b=><option key={b}>{b}</option>)}</select></label>}<div className="jc-catalogue" tabIndex={0} role="region" aria-label="Starting technique catalogue">{techniqueRows.map(t=>{const reason=techniqueReason(jonin,t),selected=jonin.selectedTechniqueIds.includes(t.id);return <article key={t.id} className={'jc-technique'+(selected?' is-selected':'')}><div><TechniquePreviewButton className="jc-tech-name" technique={t} onInspect={showTechnique}>{t.label}<small>{t.rank} Rank · {t.tp} TP · {t.cost} chakra · {handSignCountForAction(t)} hand signs</small></TechniquePreviewButton><p>{reason||t.description}</p></div><button className={selected?'':'jc-add'} aria-label={`${selected?'Remove':'Add'} ${t.label}`} disabled={!selected&&!!reason} onClick={()=>toggleTechnique(t.id)}>{selected?'Remove':'+ Add'}</button></article>;})}{!techniqueRows.length&&<p>No techniques match this filter.</p>}</div><h3>Purchased techniques</h3><div className="jc-selected-list" tabIndex={0} role="region" aria-label="Purchased techniques" onKeyDown={scrollRegion}>{selectedRows}</div><details className="jc-foundations"><summary>Later / restricted / pending implementation · {pendingRows.length}</summary>{pendingRows.map(t=><article className="jc-technique" key={t.id}><div><TechniquePreviewButton className="jc-tech-name" technique={t} onInspect={showTechnique}>{t.label}<small>{t.rank} Rank · {t.later?'Later acquisition':`${t.tp} TP when implemented`} · {t.cost} Chakra · {t.handSigns} hand signs</small></TechniquePreviewButton><p>{t.unavailableReason}</p></div><button disabled>Unavailable</button></article>)}</details><p className="jc-muted">Select a name for damage, effects and requirements. Medical healing scales with Control and Medical Arts proficiency. Combat self-healing restores 80% of the normal amount. Unspent TP expires when you begin.</p></>}
   {step===4&&<><section className="jc-review-identity"><div><span className="jc-eyebrow">JŌNIN OF DAWN VILLAGE</span><h2>{jonin.name.trim()||'Name required'}</h2><p>{jonin.primary} / {jonin.secondary} · {jonin.specialty}</p></div><button onClick={()=>setStep(0)}>Edit identity</button></section><div className="jc-two-col"><section className="jc-inset"><div className="jc-section-title"><h3>Attributes</h3><button onClick={()=>setStep(0)}>Edit</button></div>{ATTRIBUTES.map(k=><div className="jc-review-stat" key={k}><span>{k}</span><div className="jc-meter"><i style={{width:`${jonin.attributes[k]/100*100}%`}}/></div><b>{jonin.attributes[k]}</b><small>/ 100</small></div>)}</section><section className="jc-inset"><h3>Training & Nature</h3><p><strong>{jonin.primary}</strong> primary<br/><strong>{jonin.secondary}</strong> secondary</p><p>{jonin.specialty}{jonin.specialty==='Ninja Tools'?' · '+jonin.priorityWeapons.join(' / '):jonin.specialty==='Summoning'?' · '+jonin.contractSpecies+' contract':''}</p>{jonin.specialty==='Ninja Tools'&&jonin.priorityWeapons.includes('Senbon')&&jonin.anatomyTraining===true&&<p>Senbon anatomy training</p>}{jonin.specialty!=='Medical Arts'&&jonin.medicalBackground==='hospital'&&<p>Hospital First Aid</p>}<p className="jc-review-affinity">{jonin.affinity} affinity</p><div className="jc-inline"><button onClick={()=>setStep(1)}>Edit training</button><button onClick={()=>setStep(2)}>Edit nature</button></div></section></div><section className="jc-review-techniques"><div className="jc-section-title"><h3>Starting Techniques <span>({jonin.selectedTechniqueIds.length})</span></h3><button onClick={()=>setStep(3)}>Edit techniques</button></div><div className="jc-selected-list" role="region" aria-label="Selected starting techniques" tabIndex={0} onKeyDown={scrollRegion}>{selectedRows}</div>{jonin.selectedTechniqueIds.length>2&&<p className="jc-overflow-cue">↕ Scroll to review all {jonin.selectedTechniqueIds.length} techniques</p>}<p className="jc-muted">Included foundations · 0 TP · {includedIds(jonin).length}: {includedIds(jonin).map(id=>creationTechnique(id)?.sourceName||techniqueById(id)?.label).join(', ')}.</p></section><div className="jc-budget"><strong>{techniqueSpent(jonin)} / 14 TP spent</strong><span>{tp?`${tp} unspent TP will expire`:'Technique budget complete'}</span></div><section className="jc-inset"><h3>Starting equipment</h3><p>Equipped: {startingEquipment(jonin).filter(e=>Object.values(startingLoadout(jonin)).includes(e.id)).map(e=>e.name||e.label).join(', ')}</p><p>Reserve: {startingEquipment(jonin).filter(e=>!Object.values(startingLoadout(jonin)).includes(e.id)).map(e=>e.name||e.label).join(', ')||'None'}</p></section>{jonin.specialty==='Summoning'&&<section className="jc-inset"><h3>{jonin.contractSpecies} contract · free setup</h3><p>Learned calls: {jonin.selectedTechniqueIds.map(creationTechnique).filter(t=>t?.summonId).map(t=>t.label.replace('Summon: ','')).join(', ')||'None purchased'}</p><p>One active summon at a time. Calls begin undeployed.</p></section>}<p className="jc-muted">Your decisions in play define your combat and mentoring style.</p></>}
   {errors.filter(e=>step===4||e.step===step).length>0&&<div className="jc-errors" role="status">{errors.filter(e=>step===4||e.step===step).map((e,i)=><button key={i} onClick={()=>setStep(e.step)}>{e.message}</button>)}</div>}
   </div><footer className="jc-footer"><span>STEP {step+1} OF 5</span><div>{step>0&&<button onClick={()=>setStep(step-1)}>Back</button>}{step<4?<button className="jc-primary" disabled={errors.some(e=>e.step===step)} onClick={()=>setStep(step+1)}>Continue →</button>:<button className="jc-primary" disabled={errors.length>0} onClick={()=>setConfirm(true)}>Confirm & Begin</button>}</div></footer>

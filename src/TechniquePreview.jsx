@@ -58,7 +58,7 @@ function Tooltip({id, anchor, technique, jonin, onEnter, onLeave}) {
       const width = element.offsetWidth;
       const contentHeight = card.current.scrollHeight;
       const centerX = rect.left + rect.width / 2;
-      const centerY = (Math.max(rect.top, topEdge) + Math.min(rect.bottom, bottomEdge)) / 2;
+      let centerY = (Math.max(rect.top, topEdge) + Math.min(rect.bottom, bottomEdge)) / 2;
       let side = 'left';
       let maxHeight = viewportHeight - margin * 2;
       let left = rect.left - width - gap;
@@ -73,6 +73,11 @@ function Tooltip({id, anchor, technique, jonin, onEnter, onLeave}) {
         maxHeight = side === 'above' ? roomAbove : roomBelow;
         left = clamp(centerX - width / 2, margin, viewportWidth - width - margin);
         top = side === 'above' ? rect.top - gap - Math.min(contentHeight, maxHeight) : rect.bottom + gap;
+      }
+      const illustratedCard = side === 'left' && viewportWidth > 760 && anchor.closest('.jst-card');
+      if (illustratedCard) {
+        const bounds = illustratedCard.getBoundingClientRect();
+        centerY = Math.min(centerY + bounds.height * .18, bottomEdge, viewportHeight - margin);
       }
       const height = Math.min(contentHeight, maxHeight);
       top ??= clamp(centerY - height * .4, margin, viewportHeight - height - margin);

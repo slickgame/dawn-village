@@ -1,4 +1,4 @@
-# Dawn Village — continue after v217
+# Dawn Village — continue after v218
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -12,7 +12,9 @@ v216 builds the selected [Affinity Field Guide](chakra-nature-affinity-field-gui
 
 v217 adds the chosen [illustrated technique preview](creator-technique-preview-v217.md). It opens beside the inspected Chakra Nature example and uses the same quick details as the Starting Techniques catalogue. Click or tap a technique name to open the full details.
 
-Next, capture the Starting Techniques screen and show three layout concepts directly in chat. Include the approved preview treatment, catalogue filters, technique costs, current repertoire, selection limits, and prerequisite feedback. Capture the live before and after once the selected direction is built.
+v218 brings the approved [illustrated Starting Techniques](creator-illustrated-techniques-v218.md) layout to the creator. The cards use a catalogue-driven visual lookup. Search, filters, the 14 TP budget, seven technique slots, and the shared preview stay connected to the current build.
+
+Next, continue dedicated technique artwork in batches and review the final three creator screens together. Bring the current Final Review capture and the approved Final Review concept into the comparison, including the full selected list, equipment, and foundations.
 
 ## Historical v207 handoff
 
