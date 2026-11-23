@@ -2,20 +2,42 @@ const assetRoot = `${import.meta.env.BASE_URL}images/creator/`;
 
 // List a technique here once both of its custom assets are available.
 const illustratedTechniques = new Set([
+  'ally-release',
+  'analyze',
+  'basic-chakra-sense',
+  'body-flicker',
+  'burst-step',
   'chakra-burst',
+  'chakra-guard',
+  'chakra-thread',
   'cinder-veil',
+  'clone-technique',
+  'covering-retreat',
   'driving-strike',
   'earthen-guard',
   'ember-shot',
+  'emergency-stabilization',
+  'false-sound',
   'flash-step',
   'flowing-guard',
   'gale-step',
+  'genjutsu-release',
   'guard-break',
   'healing-palm',
+  'kunai-throw',
+  'low-feint',
+  'minor-veil',
+  'puppet-deployment',
+  'puppet-strike',
   'restorative-palm',
+  'senbon-throw',
+  'shuriken-toss',
   'spark-needle',
   'stone-spear',
+  'straight-punch',
+  'substitution',
   'sweeping-kick',
+  'transformation',
   'water-bullet',
   'wind-cutter',
 ]);
@@ -46,7 +68,7 @@ const specialtyArt = new Map([
 export function techniqueCardArt(technique) {
   if (illustratedTechniques.has(technique.id)) {
     const path = `${assetRoot}techniques/${technique.id}`;
-    return {background: `${path}-card.webp`, icon: `${path}-icon.webp`};
+    return {background: `${path}-card.webp`, icon: `${path}-icon.webp`, dedicated: true};
   }
 
   const affinity = affinities.get(technique.element);

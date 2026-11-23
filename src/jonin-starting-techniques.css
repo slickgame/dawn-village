@@ -134,10 +134,16 @@
 }
 
 .jst-creator .jst-foundations li button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding: 6px 10px;
   color: #ffe6b8;
   font-size: 15px;
+  text-align: left;
 }
+
+.jst-foundations li button img { display: block; flex: none; object-fit: contain; }
 
 .jst-down {
   display: inline-block;

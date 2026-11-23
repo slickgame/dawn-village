@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import {AFFINITIES} from './gameData.js';
 import {handSignCountForAction} from './handSignTimeline.js';
 import {creationTechnique, includedIds, techniqueReason} from './joninCreation.js';
+import {techniqueCardArt} from './techniqueCardArt.js';
 import './technique-preview.css';
 
 const PreviewContext = createContext(null);
@@ -25,6 +26,9 @@ function Tooltip({id, anchor, technique, jonin, onEnter, onLeave}) {
   const card = useRef(null);
   const signs = handSignCountForAction(technique);
   const included = includedIds(jonin).includes(technique.id);
+  const art = techniqueCardArt(technique);
+  const flourish = included && art.dedicated ? art.background : AFFINITIES.includes(technique.element)
+    ? `${CREATOR_ART}/affinity/${technique.element.toLowerCase()}-detail.webp` : null;
   const blocked = included ? '' : techniqueReason(jonin, technique);
   const prerequisite = technique.prerequisiteText?.replace(/\s*\((?:PLN-)?[A-Z]+-\d+\)/g, '')
     .replace(/^Requires\s+/i, '').replace(/;\s*/g, ' · ');
@@ -110,7 +114,7 @@ function Tooltip({id, anchor, technique, jonin, onEnter, onLeave}) {
     <div ref={shell} className="jtp-tooltip" id={id} role="tooltip" onPointerEnter={onEnter} onPointerLeave={onLeave}>
       <div className="jtp-card" ref={card}>
         <img className="jtp-frame" src={`${CREATOR_ART}/technique-preview/tooltip-frame.webp`} alt="" aria-hidden="true" />
-        {AFFINITIES.includes(technique.element) && <img className="jtp-flourish" src={`${CREATOR_ART}/affinity/${technique.element.toLowerCase()}-detail.webp`} alt="" aria-hidden="true" />}
+        {flourish && <img className="jtp-flourish" src={flourish} alt="" aria-hidden="true" />}
         <div className="jtp-content">
           <div className="jtp-title"><strong>{technique.label}</strong>{technique.rank && <span>{technique.rank} rank</span>}</div>
           <p className="jtp-meta">{[technique.element, technique.category].filter(Boolean).join(' ')}{target && ` · ${target}`}</p>

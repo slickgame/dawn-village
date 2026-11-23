@@ -1,4 +1,4 @@
-# Dawn Village — continue after v218
+# Dawn Village — continue after v219
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -14,7 +14,9 @@ v217 adds the chosen [illustrated technique preview](creator-technique-preview-v
 
 v218 brings the approved [illustrated Starting Techniques](creator-illustrated-techniques-v218.md) layout to the creator. The cards use a catalogue-driven visual lookup. Search, filters, the 14 TP budget, seven technique slots, and the shared preview stay connected to the current build.
 
-Next, continue dedicated technique artwork in batches and review the final three creator screens together. Bring the current Final Review capture and the approved Final Review concept into the comparison, including the full selected list, equipment, and foundations.
+v219 completes dedicated artwork for all 14 [included foundations](creator-foundation-art-v219.md) and adds nine paid techniques. The existing read-only Final Review now has a documented seven-pick screenshot fixture. There are 300 included or purchasable catalogue entries left to illustrate; all 300 are paid entries.
+
+Next, choose a Final Review design from the three inline concepts and compare the implemented screen against the selected concept using Ren's seven-technique, 6-TP-unspent fixture. Keep equipment, edit paths, included foundations, the unspent TP warning, and Begin Assignment reachable at desktop and phone sizes. Continue catalogue artwork in dedicated batches.
 
 ## Historical v207 handoff
 

@@ -138,7 +138,14 @@ export default function JoninStartingTechniques({jonin, heading, steps, onStep, 
             <ul>
               {foundations.map(id => {
                 const technique = creationTechnique(id) || techniqueById(id);
-                return <li key={id}><TechniquePreviewButton technique={technique} onInspect={onInspect}>{technique?.sourceName || technique?.label || id}</TechniquePreviewButton></li>;
+                return (
+                  <li key={id}>
+                    <TechniquePreviewButton technique={technique} onInspect={onInspect}>
+                      {technique && <img src={techniqueCardArt(technique).icon} alt="" width="28" height="28" />}
+                      <span>{technique?.sourceName || technique?.label || id}</span>
+                    </TechniquePreviewButton>
+                  </li>
+                );
               })}
             </ul>
           </details>
