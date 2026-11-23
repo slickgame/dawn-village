@@ -1,4 +1,4 @@
-# Dawn Village — continue after v224
+# Dawn Village — continue after v225
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -26,11 +26,13 @@ v223 implements the approved [Genin introductions](genin-introductions-v223.md) 
 
 v224 builds the approved [Academy Scroll](academy-scroll-v224.md) for all three introductions. It retains the revised name and arrow, the Mission Office scene, individual recruit artwork, sequential reveal, and the Day 1 transition.
 
-## Next visual pass — Day 1 terrace
+## v225 — Day 1 terrace and campaign calendar
 
-Use the selected Command Console as the starting point. Show three inline concepts with Mission Board, Squad, Village, and Travel as separate bottom commands. Mission Board contains the Bingo Book view. Squad contains roster records, Relationships, and Equipment. Village contains the Hospital and Tomoe’s Map Room. Travel covers known destinations outside Dawn. The header’s existing Day indicator opens a read-only calendar. Show the live before and in-game after screenshots inline during implementation. See the [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit).
+The approved Command Console uses four commands: Mission Board, Squad, Village, and Travel. Mission Board provides access to Bingo Book. Squad groups records, Relationships, and Equipment, with Pair Practice for eligible pairs. Village groups Hospital and Tomoe’s Map Room. Injured or hospitalized roster members offer Visit Hospital. See the [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit).
 
-The subsequent Mission Board review shows mission duration, expected return day or range, and known exam schedule conflicts before acceptance. Include Review Equipment in the briefing and Visit Hospital on injured or hospitalized roster cards. The calendar reads the existing campaign day and shows known nominations, exam dates, and discharges. Treat dates in concepts as examples. Set actual exam dates, same-day cutoff rules, and forecast tolerance during implementation. See [Persistent Village & World Roster Simulation](https://docs.google.com/document/d/14J4gVz5dfHuXgiSnxo1TN4UO6HDu8XhBPtqdjTS9lOM/edit).
+Select Day in the terrace header to open the approved parchment calendar with its navy date panel. The calendar reads the saved campaign day, authored scheduled events, and recorded or planned hospital discharges. A date shows one event and a +N count when other events share the day. Select the visible event for its details or +N for the additional event details. Calendar browsing and dismissal leave the save and campaign day untouched. Production exam dates and acceptance cutoffs still need design and pacing tests. The review images use a fixture with sample dates. See [Persistent Village & World Roster Simulation](https://docs.google.com/document/d/14J4gVz5dfHuXgiSnxo1TN4UO6HDu8XhBPtqdjTS9lOM/edit).
+
+Next, review the Mission Board’s mission duration, expected return day or range, and known exam conflicts before acceptance. Include Review Equipment in the briefing. For each visual review, show three inline concepts, the live before screen, and the in-game after screen.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 

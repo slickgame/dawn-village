@@ -3,13 +3,16 @@ import { getGeninPortrait, getGeninBattleAsset } from './geninAssets.js';
 import { getJoninPortrait, getJoninExactRearAsset } from './joninAssets.js';
 import { getDiscoveryRows } from './trainingDiscovery.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
+import { pairPracticeChoices } from './pairPractice.js';
+import { CalendarIcon, CampaignCalendar } from './CampaignCalendar.jsx';
 import './overlook-hub.css';
 
 const PREFERENCES_KEY = 'dawn-village-overlook-panel-v1';
 const NAVIGATION = [
-  ['missions', 'Mission Board'], ['squad', 'Squad Records'],
-  ['equipment', 'Equipment'], ['relationships', 'Relationships'], ['bingo', 'Bingo Book'], ['travel', 'Travel'],
-  ['hospital', 'Hospital'], ['pairPractice', 'Pair Practice'], ['mapRoom', 'Map Room']
+  { id: 'missions', label: 'Mission Board', detail: 'Browse contracts' },
+  { id: 'squad', label: 'Squad', detail: 'Records & equipment', icon: 'M8.2 10.4a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4Zm8.8-1a3 3 0 1 0 0-6m-15 17v-4.5c0-4 12-4 12 0v4.5m3-6.8c3 0 5 1.2 5 3.4v3.4' },
+  { id: 'village', label: 'Village', detail: 'Local services', icon: 'M2.4 13 7 8.4l4.7 4.6m-7.8-1.5v8h6.4v-8m.9-2.7 5-5 5.5 5.4m-9-1.5v11.8h6.5V7.7M6.8 16.8v2.7m9.3-4.8v4.8m1.5-9.3h-2.8' },
+  { id: 'travel', label: 'Travel', detail: 'Outside Dawn', icon: 'M12 2v3m0 14v3M2 12h3m14 0h3m-1.5 0a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0ZM8 16l2.1-5.9L16 8l-2.1 5.9Z' }
 ];
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 function readPreferences() {
@@ -36,12 +39,41 @@ function memberCondition(run, member, leader) {
   return leader ? 'Jonin leader' : `Fatigue ${Math.round(member.development?.fatigue ?? 0)}`;
 }
 
+function Icon({ path, className }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>;
+}
+
+function CommandDirectory({ title, choices, onClose }) {
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (title && !dialog.open) dialog.showModal();
+  }, [title]);
+
+  return <dialog ref={dialogRef} className="dv-command-directory" id="dv-command-directory"
+    aria-labelledby="dv-command-directory-title" onClose={onClose}>
+    <header>
+      <h2 id="dv-command-directory-title">{title}</h2>
+      <button type="button" aria-label={`Close ${title} menu`} onClick={() => dialogRef.current.close()}>×</button>
+    </header>
+    <ul>{choices.map(({ label, onSelect }) => <li key={label}>
+      <button type="button" disabled={!onSelect} onClick={() => { dialogRef.current.close(); onSelect(); }}>
+        {label}<Icon path="m9 6 6 6-6 6" />
+      </button>
+    </li>)}</ul>
+  </dialog>;
+}
+
 export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }) {
   const [preferences, setPreferences] = useState(readPreferences);
   const [collapsed, setCollapsed] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const [preferenceError, setPreferenceError] = useState('');
   const [scenePage, setScenePage] = useState(0);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [directory, setDirectory] = useState(null);
   const panelRef = useRef(null);
   const drag = useRef(null);
   const squad = run.squad || [];
@@ -56,9 +88,18 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
   const verifiedReedMap = reedMap?.status === 'surveyed';
   const directive = activeMission ? activeMission.title || 'Continue your assignment' : 'Choose an assignment from the Mission Board';
   const downtime = !activeMission && !resumeBattle;
-  const canPractice = downtime && typeof onNavigate.pairPractice === 'function';
   const canVisitMapRoom = downtime && typeof onNavigate.mapRoom === 'function';
-  const links = NAVIGATION.filter(([id]) => id === 'pairPractice' ? canPractice : id === 'mapRoom' ? canVisitMapRoom : true);
+  const day = run.day ?? 1;
+  const choices = directory === 'squad' ? [
+    { label: 'Squad Records', onSelect: onSquad && (() => onSquad()) },
+    { label: 'Relationships', onSelect: onNavigate.relationships },
+    { label: 'Equipment', onSelect: onNavigate.equipment },
+    ...(downtime && onNavigate.pairPractice && pairPracticeChoices(run).length
+      ? [{ label: 'Pair Practice', onSelect: onNavigate.pairPractice }] : [])
+  ] : directory === 'village' ? [
+    { label: 'Hospital', onSelect: onNavigate.hospital },
+    ...(canVisitMapRoom ? [{ label: 'Map Room', onSelect: onNavigate.mapRoom }] : [])
+  ] : [];
   function changePreferences(patch) {
     setPreferences(current => ({ ...current, ...patch }));
   }
@@ -78,15 +119,22 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
     changePreferences({ width: clamp(drag.current.width + event.clientX - drag.current.x, 280, 520), height: clamp(drag.current.height + event.clientY - drag.current.y, 260, 900) });
   }
   function endResize() { drag.current = null; }
-  function navigate(id) {
-    if (id === 'squad') onSquad?.();
-    else onNavigate[id]?.();
-  }
   return <main className="dv-overlook" style={{ '--squad-width': `${preferences.width}px`, '--squad-height': `${preferences.height}px` }}>
     <img className="dv-overlook-background" src={`${import.meta.env.BASE_URL}images/hub/village-overlook.webp`} alt="" fetchPriority="high" />
     <header className="dv-overlook-header">
-      <div className="dv-overlook-brand">Village in the Dawn</div><h1>Squad {run.squadNumber}</h1>
-      <dl><div><dt>Day</dt><dd>{run.day}</dd></div><div><dt>Teamwork</dt><dd>{run.teamwork ?? 0}</dd></div></dl>
+      <div className="dv-overlook-brand">
+        <svg className="dv-overlook-crest" viewBox="0 0 64 48" fill="none" stroke="currentColor" strokeWidth="5"
+          strokeLinecap="round" aria-hidden="true"><path d="M10 34h44M32 22V10M21 24l-6-9M43 24l6-9" /></svg>
+        Village in the Dawn
+      </div>
+      <h1>Squad {run.squadNumber}</h1>
+      <dl><div><dt className="dv-overlook-sr-only">Campaign date</dt><dd>
+        <button className="dv-overlook-day" type="button" aria-label={`Open calendar, Day ${day}`}
+          aria-haspopup="dialog" aria-controls="dv-campaign-calendar" aria-expanded={calendarOpen}
+          onClick={event => { event.currentTarget.focus(); setCalendarOpen(true); }}>
+          <CalendarIcon /> Day {day}
+        </button>
+      </dd></div><div><dt>Teamwork</dt><dd>{run.teamwork ?? 0}</dd></div></dl>
       <button type="button" onClick={onTitle}>Title</button>
     </header>
     <div className="dv-overlook-stage">
@@ -117,6 +165,8 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
                   <div>{isLeader ? <h3>{name}</h3> : <button type="button" className="dv-overlook-name" onClick={() => onSquad?.(member.id)} aria-label={`Open ${name}'s Genin record`}>{name}</button>}
                     <p>{memberCondition(run, member, isLeader)}</p>
                     <span className="dv-overlook-affinity">{affinity || 'Untested'} affinity</span>
+                    {onNavigate.hospital && (member.hospitalStay || member.hospitalized || member.injuries?.length > 0) &&
+                      <button type="button" className="dv-overlook-hospital" onClick={onNavigate.hospital}>Visit Hospital</button>}
                   </div>
                 </div>
                 {preferences.details && <div className="dv-overlook-member-details">
@@ -136,7 +186,7 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
               const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key];
               if (!delta) return;
               event.preventDefault(); changePreferences({ width: clamp(preferences.width + delta[0], 280, 520), height: clamp(preferences.height + delta[1], 260, 900) });
-            }}>↘</button>
+            }}><Icon path="M5 5l14 14m-7 0h7v-7M5 12V5h7" /></button>
         </div>
       </aside>
       <aside className="dv-overlook-directives" aria-label="Current directive">
@@ -162,8 +212,23 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
         {pages > 1 && <div className="dv-overlook-scene-pages"><button type="button" aria-label="Previous terrace group" disabled={page === 0} onClick={() => setScenePage(page - 1)}>‹</button><span aria-live="polite">Group {page + 1} of {pages}</span><button type="button" aria-label="Next terrace group" disabled={page === pages - 1} onClick={() => setScenePage(page + 1)}>›</button></div>}
       </section>
     </div>
-    <footer className="dv-overlook-navigation"><span>COMMAND MENU</span><nav aria-label="Village navigation" style={{ '--village-links': links.length }}>
-      {links.map(([id, label]) => <button type="button" key={id} disabled={id === 'squad' ? !onSquad : !onNavigate[id]} onClick={() => navigate(id)}>{label}</button>)}
+    <footer className="dv-overlook-navigation"><nav aria-label="Village navigation">
+      {NAVIGATION.map(({ id, label, detail, icon }) => {
+        const grouped = id === 'squad' || id === 'village';
+        const enabled = id === 'squad' ? onSquad || onNavigate.relationships || onNavigate.equipment
+          : id === 'village' ? onNavigate.hospital || canVisitMapRoom : onNavigate[id];
+        return <button type="button" key={id} className={id === 'missions' ? 'dv-command-primary' : undefined}
+          aria-label={label} disabled={!enabled} aria-haspopup={grouped ? 'dialog' : undefined}
+          aria-expanded={grouped ? directory === id : undefined} aria-controls={grouped ? 'dv-command-directory' : undefined}
+          onClick={grouped ? event => { event.currentTarget.focus(); setDirectory(id); } : onNavigate[id]}>
+          {icon ? <span className="dv-command-seal"><Icon path={icon} /></span> :
+            <span className="dv-command-medallion" aria-hidden="true" />}
+          <span className="dv-command-copy"><strong>{label}</strong><small>{detail}</small></span>
+          <Icon className="dv-command-chevron" path="m9 6 6 6-6 6" />
+        </button>;
+      })}
     </nav></footer>
+    <CommandDirectory title={directory && (directory === 'squad' ? 'Squad' : 'Village')} choices={choices} onClose={() => setDirectory(null)} />
+    <CampaignCalendar run={run} open={calendarOpen} onClose={() => setCalendarOpen(false)} />
   </main>;
 }

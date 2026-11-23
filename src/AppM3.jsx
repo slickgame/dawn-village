@@ -1,6 +1,6 @@
 import {applyHerbCombatResult} from './herbMission.js';
 import {applySupplyCombatResult} from './supplyMission.js';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AppM2 from './AppM2.jsx';
 import CombatSandbox from './MissionAwareCombatSandbox.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
@@ -56,6 +56,21 @@ import './m4-1b.css';
 import './m4-2a.css';
 import './m4-final-cleanup.css';
 import './campaign-saves.css';
+
+function BingoBookDialog({ run, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog.open) dialog.showModal();
+  }, []);
+
+  return (
+    <dialog ref={ref} aria-label="Bingo Book" onClose={onClose}
+      style={{ inset: 0, margin: 0, border: 0, padding: 0, width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', background: 'transparent' }}>
+      <BingoBook run={run} onClose={() => ref.current.close()} />
+    </dialog>
+  );
+}
 
 function hydrateM3Run(run) {
   if (!run) return null;
@@ -384,13 +399,13 @@ export default function AppM3() {
 
       {travelRun && <TravelMenu run={travelRun} battlePending={!!resumeStatus} onClose={() => setTravelRun(null)} />}
       {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
-      {bingoOpen && bingoRun && <BingoBook run={bingoRun} onClose={() => setBingoOpen(false)} />}
+      {bingoOpen && bingoRun && <BingoBookDialog run={bingoRun} onClose={() => setBingoOpen(false)} />}
       {pairPracticeRun && <IntegratedTraining run={pairPracticeRun} onChange={updateMissionState} onClose={() => setPairPracticeRun(null)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} initialStudentId={developmentStudentId} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
       {mapRoomRun && <MapRoom run={mapRoomRun} battlePending={!!resumeStatus} onChange={updateMissionState} onBriefing={openMapBriefing} onClose={() => setMapRoomRun(null)} />}
-      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenCombat={openMissionCombat} onClose={() => setMissionOpen(false)} />}
+      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onClose={() => setMissionOpen(false)} />}
       {combatOpen && <CombatSandbox
         run={combatRun}
         initialCheckpoint={combatCheckpoint}
