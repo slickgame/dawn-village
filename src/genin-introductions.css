@@ -34,7 +34,7 @@
 .genin-intro-crest svg { display: block; }
 .genin-intro-crest g { stroke: currentColor; }
 .genin-intro :is(h1, h2, p, ol, dl, blockquote) { margin: 0; }
-.genin-intro :is(h1, h2) { color: var(--intro-cream); font: 400 1em/1.04 var(--intro-serif); overflow-wrap: anywhere; }
+.genin-intro :is(h1, h2) { color: var(--intro-cream); font: 400 1em/1.04 var(--intro-serif); letter-spacing: normal; overflow-wrap: anywhere; }
 .genin-intro-header h1 { margin-top: 5px; font-size: clamp(32px, 3.5vw, 52px); }
 
 .genin-intro-label {
@@ -94,7 +94,15 @@
   transform: translateX(-50%);
 }
 .genin-intro-art .student-avatar.has-art.large.fullbody { width: min(95%, 600px); height: 96%; }
-.genin-intro-art .student-avatar img { filter: drop-shadow(10px 15px 10px #050e177a); }
+.genin-intro-art .student-avatar.has-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(10px 15px 10px #050e177a);
+}
 
 .genin-intro .genin-intro-error { margin-top: 15px; color: #ffcab5; }
 .genin-intro .genin-intro-next {
