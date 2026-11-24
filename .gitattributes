@@ -105,3 +105,6 @@ docs/visual-review-v90/*.jpg -filter -diff -merge -text
 
 # Small equipment card artwork is stored as optimized WebP.
 public/images/equipment/*.webp -filter -diff -merge -text
+
+# Small Review & Deploy interface textures use optimized WebP.
+public/images/review-deploy/*.webp -filter -diff -merge -text

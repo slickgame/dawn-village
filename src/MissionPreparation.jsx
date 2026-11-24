@@ -3,13 +3,15 @@ import FieldPortrait from './FieldPortrait.jsx';
 import MissionPacking from './MissionPacking.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import PreparationDialogs from './PreparationDialogs.jsx';
+import ReviewDeployment from './ReviewDeployment.jsx';
 import { createCombat } from './combatFixes.js';
 import { describeLoadout } from './equipment.js';
+import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
 import {
   missionDeploymentDraft, missionDeploymentReadiness, missionDeploymentRoster, missionDeploymentRules,
   setMissionDeploymentLeader, setMissionDeploymentSlot,
 } from './missionDeployment.js';
-import { allPackedTotals, beginPacking, packSize, validatePacking } from './missionPacking.js';
+import { allPackedTotals, beginPacking, PACK_SLOTS, packSize, validatePacking } from './missionPacking.js';
 import { Crest, missionScene } from './missionPresentation.jsx';
 import { missionEstimateLabel, missionSchedule } from './missionSchedule.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
@@ -97,18 +99,28 @@ function ReadinessLine({ title, status, children }) {
   );
 }
 
-function DeploymentLoadout({ member, leaderLabel }) {
-  const { weapon, readySupplies } = describeLoadout(member.member.equipmentLoadout);
+function deploymentMember(shinobi, packing, leaderLabel) {
+  const { id, name, rank, status, hp, maxHp, chakra, maxChakra } = shinobi;
+  const { weapon, readySupplies } = describeLoadout(shinobi.member.equipmentLoadout);
   const tools = Object.entries(readySupplies)
     .map(([tool, count]) => `${count} ${tool}`)
     .join(', ');
-  return (
-    <li>
-      <strong>{member.name}</strong>{leaderLabel && ` · ${leaderLabel}`}
-      {' · '}{weapon === 'None' ? 'Unarmed' : weapon}
-      {' · '}{tools || 'No tools ready'}
-    </li>
-  );
+  const readyPack = packing?.packs?.[id];
+  const sealedPack = packing?.sealedPacks?.[id];
+  const supplies = [[readyPack, false], [sealedPack, true]].flatMap(([items, sealed]) =>
+    Object.entries(items ?? {})
+      .filter(([itemId, count]) => count > 0 && FIELD_ITEM_LIBRARY[itemId])
+      .map(([itemId, count]) => ({ id: itemId, label: FIELD_ITEM_LIBRARY[itemId].label, count, sealed })));
+
+  return {
+    id, name, rank, status, hp, maxHp, chakra, maxChakra, supplies,
+    role: leaderLabel,
+    weapon: weapon === 'None' ? 'Unarmed' : weapon,
+    tools,
+    packCount: packSize(readyPack),
+    sealedCount: packSize(sealedPack),
+    capacity: id === 'player-jonin' ? PACK_SLOTS.jonin : PACK_SLOTS.genin,
+  };
 }
 
 export default function MissionPreparation({ run, canPack, onChange, onBoard, onReviewEquipment, onDeploy, onRelease, error }) {
@@ -137,6 +149,10 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
   const status = !readiness.sizeMet && selected.length < rules.min
     ? `Choose at least ${rules.min} shinobi.`
     : readiness.reason || packing?.reason || 'Squad selection meets this contract’s requirements.';
+  const reviewWarnings = [
+    readiness.independent && (mission.rank === 'C' ? 'Unsupervised C-rank deployment.' : 'Independent Genin deployment.'),
+    readiness.injured && 'Injured shinobi are fit to deploy.',
+  ].filter(Boolean);
 
   function changeStage(next) {
     if (next > 0 && !readiness.ok) return;
@@ -162,7 +178,7 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
   }
 
   return (
-    <div className="mission-prep" ref={root}>
+    <div className="mission-prep" data-review-deployment={visibleStage === 2 ? '' : undefined} ref={root}>
       <main className="dispatch">
         <header className="utility-bar">
           <div className="brand"><Crest /><em>Village in the Dawn</em><span className="bar-rule" /><span>Day {schedule.departureDay}</span></div>
@@ -235,29 +251,22 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
               </ul>
             </aside>
           </div>
-        ) : (
+        ) : visibleStage === 1 ? (
           <section className="preparation-stage panel" aria-labelledby="preparation-step">
             <h2 id="preparation-step">{steps[visibleStage]}</h2>
-            {visibleStage === 1 ? (
-              <>
-                {onReviewEquipment && <button type="button" className="quiet" aria-haspopup="dialog"
-                  onClick={() => onReviewEquipment(packingCarrier?.id ?? leader?.id ?? selected[0]?.id)}>Review Equipment</button>}
-                {canPack ? <MissionPacking run={run} onChange={onChange} selectedCarrierId={packingCarrier?.id ?? ''}
-                  onSelectCarrier={setPackingCarrierId} />
-                  : <p>This contract uses your equipped loadouts and standard mission supplies.</p>}
-              </>
-            ) : (
-              <>
-                <p>Confirm your field cell and supplies before departing.</p>
-                <ul aria-label="Field cell loadouts">{selected.map(member => <DeploymentLoadout key={member.id}
-                  member={member} leaderLabel={member.id === leaderId ? leaderLabel : undefined} />)}</ul>
-                <dl>
-                  <div><dt>Expected return</dt><dd>{returnDate}</dd></div>
-                  {canPack && <div><dt>Consumables packed</dt><dd>{packSize(allPackedTotals(mission.packing))}</dd></div>}
-                </dl>
-              </>
-            )}
+            {onReviewEquipment && <button type="button" className="quiet" aria-haspopup="dialog"
+              onClick={() => onReviewEquipment(packingCarrier?.id ?? leader?.id ?? selected[0]?.id)}>Review Equipment</button>}
+            {canPack ? <MissionPacking run={run} onChange={onChange} selectedCarrierId={packingCarrier?.id ?? ''}
+              onSelectCarrier={setPackingCarrierId} />
+              : <p>This contract uses your equipped loadouts and standard mission supplies.</p>}
           </section>
+        ) : (
+          <ReviewDeployment run={run} canPack={canPack} ready={formReady} caution={reviewWarnings.length > 0}
+            members={selected.map(member => deploymentMember(member, mission.packing, member.id === leaderId ? leaderLabel : ''))}
+            packCount={packSize(allPackedTotals(mission.packing))}
+            departureDay={schedule.departureDay} returnDate={returnDate}
+            readinessNote={formReady ? reviewWarnings.join(' ') || 'All selected shinobi fit for duty' : status}
+            onEditSquad={() => changeStage(0)} onEditSupplies={() => changeStage(1)} />
         )}
         {(notice || error) && <p className="preparation-error" role="alert">{notice || error}</p>}
         <footer className={`dispatch-footer${formReady ? '' : ' not-ready'}`}>
