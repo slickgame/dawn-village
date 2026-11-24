@@ -1,4 +1,4 @@
-# Dawn Village — continue after v226
+# Dawn Village — continue after v227
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -35,6 +35,10 @@ Select Day in the terrace header to open the approved parchment calendar with it
 ## v226 — Day 1 terrace polish
 
 The bottom row uses four individual beveled plates, with Mission Board in gold and circular icon seals for Squad, Village, and Travel. On the Day 1 desktop terrace, the four squad sprites sit 8 pixels lower as a group with their original crop. The mobile footer uses a two-by-two grid of the same plates.
+
+## v227 — Terrace lineup and command icons
+
+The Day 1 lineup sits lower at the foreground edge. The Jōnin rear-view artwork is scaled up 12.5% and the Genin artwork is scaled down about 11% compared with v226. Positions adapt to desktop and mobile. The four command plates use dedicated transparent illustrations in `public/images/hub/commands`: a wax-sealed scroll, three shinobi, a village gate, and a compass. The art brief called for coordinated antique brass and enamel props with distinct silhouettes sized for the terrace navigation.
 
 Next, review the Mission Board’s mission duration, expected return day or range, and known exam conflicts before acceptance. Include Review Equipment in the briefing. For each visual review, show three inline concepts, the live before screen, and the in-game after screen.
 

@@ -10,9 +10,9 @@ import './overlook-hub.css';
 const PREFERENCES_KEY = 'dawn-village-overlook-panel-v1';
 const NAVIGATION = [
   { id: 'missions', label: 'Mission Board', detail: 'Browse contracts' },
-  { id: 'squad', label: 'Squad', detail: 'Records & equipment', icon: 'M8.2 10.4a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4Zm8.8-1a3 3 0 1 0 0-6m-15 17v-4.5c0-4 12-4 12 0v4.5m3-6.8c3 0 5 1.2 5 3.4v3.4' },
-  { id: 'village', label: 'Village', detail: 'Local services', icon: 'M2.4 13 7 8.4l4.7 4.6m-7.8-1.5v8h6.4v-8m.9-2.7 5-5 5.5 5.4m-9-1.5v11.8h6.5V7.7M6.8 16.8v2.7m9.3-4.8v4.8m1.5-9.3h-2.8' },
-  { id: 'travel', label: 'Travel', detail: 'Outside Dawn', icon: 'M12 2v3m0 14v3M2 12h3m14 0h3m-1.5 0a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0ZM8 16l2.1-5.9L16 8l-2.1 5.9Z' }
+  { id: 'squad', label: 'Squad', detail: 'Records & equipment' },
+  { id: 'village', label: 'Village', detail: 'Local services' },
+  { id: 'travel', label: 'Travel', detail: 'Outside Dawn' }
 ];
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 function readPreferences() {
@@ -205,15 +205,17 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
       <section className="dv-overlook-scene" aria-label="Squad on the terrace">
         <div className="dv-overlook-characters">
           {shown.map(member => {
-            const src = member.id === 'player-jonin' ? getJoninExactRearAsset('idle') : getGeninBattleAsset(member, 'rear', 'idle');
-            return src ? <img key={member.id} src={src} alt={`${member.name}, rear view`} onError={event => { event.currentTarget.style.visibility = 'hidden'; }} /> : null;
+            const isJonin = member.id === 'player-jonin';
+            const src = isJonin ? getJoninExactRearAsset('idle') : getGeninBattleAsset(member, 'rear', 'idle');
+            return src ? <img key={member.id} data-terrace-role={isJonin ? 'jonin' : 'genin'} src={src}
+              alt={`${member.name}, rear view`} onError={event => { event.currentTarget.style.visibility = 'hidden'; }} /> : null;
           })}
         </div>
         {pages > 1 && <div className="dv-overlook-scene-pages"><button type="button" aria-label="Previous terrace group" disabled={page === 0} onClick={() => setScenePage(page - 1)}>‹</button><span aria-live="polite">Group {page + 1} of {pages}</span><button type="button" aria-label="Next terrace group" disabled={page === pages - 1} onClick={() => setScenePage(page + 1)}>›</button></div>}
       </section>
     </div>
     <footer className="dv-overlook-navigation"><nav aria-label="Village navigation">
-      {NAVIGATION.map(({ id, label, detail, icon }) => {
+      {NAVIGATION.map(({ id, label, detail }) => {
         const grouped = id === 'squad' || id === 'village';
         const enabled = id === 'squad' ? onSquad || onNavigate.relationships || onNavigate.equipment
           : id === 'village' ? onNavigate.hospital || canVisitMapRoom : onNavigate[id];
@@ -221,8 +223,9 @@ export function HomeHub({ run, onTitle, onSquad, onNavigate = {}, resumeBattle }
           aria-label={label} disabled={!enabled} aria-haspopup={grouped ? 'dialog' : undefined}
           aria-expanded={grouped ? directory === id : undefined} aria-controls={grouped ? 'dv-command-directory' : undefined}
           onClick={grouped ? event => { event.currentTarget.focus(); setDirectory(id); } : onNavigate[id]}>
-          {icon ? <span className="dv-command-seal"><Icon path={icon} /></span> :
-            <span className="dv-command-medallion" aria-hidden="true" />}
+          <span className="dv-command-seal" aria-hidden="true">
+            <img className="dv-command-icon" src={`${import.meta.env.BASE_URL}images/hub/commands/${id}.webp`} alt="" width="128" height="128" />
+          </span>
           <span className="dv-command-copy"><strong>{label}</strong><small>{detail}</small></span>
           <Icon className="dv-command-chevron" path="m9 6 6 6-6 6" />
         </button>;
