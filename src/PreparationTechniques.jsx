@@ -97,7 +97,7 @@ export default function PreparationTechniques({ techniques = [] }) {
       {entries.length > 0 ? (
         <div className="prep-techniques__browser">
           {active ? (
-            <fieldset className="prep-techniques__list" ref={list} aria-label="Select a technique">
+            <div className="prep-techniques__list" ref={list} role="group" aria-label="Select a technique">
               {visible.map(entry => (
                 <label className="prep-techniques__choice" key={entry.key}>
                   <input type="radio" name={id} checked={entry.key === active.key} aria-label={entry.name}
@@ -114,7 +114,7 @@ export default function PreparationTechniques({ techniques = [] }) {
                   )}
                 </label>
               ))}
-            </fieldset>
+            </div>
           ) : <p className="prep-techniques__empty">No techniques match these filters.</p>}
           {active && <div aria-live="polite"><TechniqueDetails entry={active} headingId={headingId} /></div>}
         </div>
