@@ -1,0 +1,223 @@
+.shinobi-details {
+  --profile-display: var(--display, Palatino, Georgia, serif);
+  --profile-copy: var(--copy, system-ui, sans-serif);
+  --profile-gold: #efcb8c;
+  --profile-brass: #b89162;
+  width: min(975px, calc(100% - 30px));
+  height: min(600px, calc(100dvh - 30px));
+  max-height: none;
+  margin: auto;
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid #dfb777;
+  border-radius: 9px;
+  color: #f5e4c2;
+  background: linear-gradient(143deg, #293c4682, #0c1925d9 62%), var(--cloth) center / 395px #132532;
+  box-shadow: 0 24px 65px #020911af, inset 0 0 0 2px #0a1523, inset 0 0 0 4px #987145, inset 0 0 0 5px #251910;
+  font: 15px/1.45 var(--profile-copy);
+}
+.shinobi-details[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.shinobi-details::backdrop { background: #040d17b8; backdrop-filter: blur(2px); }
+.shinobi-details :is(button, [role="tabpanel"]):focus-visible { outline: 2px solid #ffde9d; outline-offset: 2px; }
+
+.shinobi-details__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 10px 22px;
+}
+.shinobi-details__caption { color: #ffe5b4; font: 700 27px/1.15 var(--profile-display); }
+.shinobi-details__seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 33px;
+  height: 33px;
+  padding-bottom: 2px;
+  color: #ffe5b1;
+  font: bold italic 19px/1 var(--profile-display);
+  background: var(--control-disc) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #050b11);
+}
+.shinobi-details__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 0 2px;
+  border: 1px solid #a3855e;
+  border-radius: 4px;
+  color: #f6d398;
+  background: linear-gradient(155deg, #2a3740, #0b1825);
+  box-shadow: inset 0 0 0 2px #152534, 0 2px 5px #060d17;
+  font: 700 23px/1 var(--profile-display);
+}
+.shinobi-details__close:hover { color: #fff0c3; border-color: #ecd3a5; }
+
+.shinobi-details__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  min-height: 66px;
+  padding: 14px 22px 10px;
+  border-block: 1px solid #a180525e;
+  background: linear-gradient(#1e303b88, #0a1822aa);
+}
+.shinobi-details__tabs button {
+  position: relative;
+  min-height: 41px;
+  padding: 6px 4px 7px;
+  border: 1px solid #9a7652ad;
+  border-radius: 4px;
+  background: linear-gradient(160deg, #2d3d47, #152633 45%, #0d1a24);
+  box-shadow: inset 0 0 0 2px #111f24, inset 0 0 0 3px #83765732, 0 3px 6px #040b13a3;
+  color: #efd4a6;
+  font: 700 clamp(15px, 2.3vw, 19px)/1 var(--profile-display);
+}
+.shinobi-details__tabs button:hover { border-color: #dfb981; }
+.shinobi-details__tabs button[aria-selected="true"] {
+  color: #2f2317;
+  border-color: #f0c786;
+  background: linear-gradient(114deg, #b7864e, #f2d294 26%, #eec588 59%, #bf8c51);
+  box-shadow: inset 0 0 0 2px #6a43284f, inset 0 1px 0 2px #f7dcaf, 0 3px 8px #040b13b6;
+  text-shadow: 0 1px 0 #ffe7b75e;
+}
+.shinobi-details__tabs button[aria-selected="true"]::after {
+  position: absolute;
+  content: "";
+  inset: auto 50% -15px auto;
+  width: 7px;
+  height: 7px;
+  background: #f0c582;
+  transform: translateX(50%) rotate(45deg);
+  box-shadow: 0 0 0 2px #17242b;
+}
+.shinobi-details__body { min-height: 0; display: grid; }
+.shinobi-details__panel { padding: 19px 22px 20px; overflow: auto; scrollbar-color: #9a7652 #132532; }
+.shinobi-details__panel[hidden] { display: none; }
+.shinobi-details__panel:focus-visible { outline-offset: -4px; }
+.shinobi-details__panel-title { display: flex; align-items: baseline; gap: 14px; margin: 0 0 15px; }
+.shinobi-details__panel-title h2 { margin: 0; font: bold 29px/1.1 var(--profile-display); }
+.shinobi-details__panel-title p, .shinobi-details__empty { margin: 0; color: #c7cecb; font-size: 13px; }
+
+.shinobi-details__profile {
+  display: grid;
+  grid-template-columns: 39% minmax(0, 1fr);
+  gap: 20px;
+}
+.shinobi-details__portrait-frame {
+  position: relative;
+  min-width: 0;
+  min-height: 406px;
+  border: 1px solid #ba9565;
+  outline: 1px solid #775636;
+  outline-offset: -6px;
+  border-radius: 3px;
+  background:
+    radial-gradient(ellipse at 45% 35%, #54748275, #142733cd 62%, #0b1825),
+    var(--cloth) center / 350px #152631;
+  overflow: hidden;
+}
+.shinobi-details__portrait-frame .field-portrait {
+  position: absolute;
+  inset: 9px 10px 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.shinobi-details__portrait-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 7px 8px #06101aa6);
+}
+.shinobi-details__folio {
+  min-width: 0;
+  padding: 23px 24px;
+  border: 1px solid #b99060;
+  border-radius: 3px;
+  color: #30221a;
+  background:
+    radial-gradient(ellipse at 51% 30%, #fff2d9ab 0%, #f5dfb269 65%, #9b652f55 135%),
+    url('/images/genin-introductions/academy-parchment.webp') 50% 48% / max(225%, 1140px) auto #efd2a1;
+  box-shadow: inset 0 0 0 4px #935b3236, 0 5px 10px #050e17a8;
+}
+.shinobi-details__folio h2 {
+  margin: 0;
+  font: 700 clamp(29px, 5vw, 45px)/1.02 var(--profile-display);
+  letter-spacing: -.022em;
+  overflow-wrap: anywhere;
+}
+.shinobi-details__identity { margin: 8px 0 17px; color: #635035; font: 700 14px/1.3 var(--profile-copy); }
+.shinobi-details__facts, .shinobi-details__vitals { display: grid; gap: 12px; margin: 0 0 14px; }
+.shinobi-details__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 11px 0; border-block: 1px solid #a2754568; }
+.shinobi-details__folio dt {
+  margin-bottom: 4px;
+  color: #785332;
+  font: 750 10px/1.2 var(--profile-copy);
+  letter-spacing: .105em;
+  text-transform: uppercase;
+}
+.shinobi-details__folio dd { margin: 0; font: bold 18px/1.15 var(--profile-display); overflow-wrap: anywhere; }
+.shinobi-details__vitals { grid-template-columns: 1fr 1fr; }
+.shinobi-details__vital { padding: 10px 12px; border: 1px solid #b18555; border-radius: 3px; background: #b1844620; }
+.shinobi-details__vital meter { display: block; width: 100%; height: 9px; margin-top: 8px; }
+.shinobi-details__vital meter::-webkit-meter-bar { border: 0; background: #c69e674e; }
+.shinobi-details__vital meter::-webkit-meter-optimum-value { background: #648554; }
+.shinobi-details__vital--chakra meter::-webkit-meter-optimum-value { background: #47798a; }
+.shinobi-details__academy-record { padding-top: 13px; border-top: 1px solid #9a6b3f5c; }
+.shinobi-details__academy-record h3 { margin: 0 0 7px; color: #74452c; font: bold italic 21px/1.15 var(--profile-display); }
+.shinobi-details__academy-record p { margin: 0; max-width: 43ch; font: 17px/1.37 var(--profile-display); }
+
+.shinobi-details__attributes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0;
+}
+.shinobi-details__attributes > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 9px;
+  padding: 12px 14px;
+  min-height: 74px;
+  border: 1px solid #96734f99;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #253945c7, #101f2bd8);
+}
+.shinobi-details__attributes > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.shinobi-details__attributes dt { font: 700 22px/1 var(--profile-display); }
+.shinobi-details__attributes dd { margin: 0; }
+.shinobi-details__attributes dd:not(.shinobi-details__attribute-guide) {
+  padding: 3px 8px;
+  border: 1px solid #9a7f5780;
+  border-radius: 3px;
+  background: #0d1e28bc;
+  color: #ffdfa6;
+  font-size: 12px;
+  font-weight: 700;
+}
+.shinobi-details__attribute-guide { grid-column: 1 / -1; color: #c4cfcd; font-size: 13px; }
+
+@media (max-width: 650px) {
+  .shinobi-details { width: calc(100% - 16px); height: min(790px, calc(100dvh - 16px)); }
+  .shinobi-details__header { min-height: 53px; padding: 7px 9px; gap: 8px; }
+  .shinobi-details__caption { font-size: 20px; }
+  .shinobi-details__seal { width: 27px; height: 27px; }
+  .shinobi-details__tabs { padding: 9px 7px; min-height: 0; gap: 5px; }
+  .shinobi-details__tabs button[aria-selected="true"]::after { bottom: -13px; }
+  .shinobi-details__panel { padding: 13px 8px; }
+  .shinobi-details__profile { grid-template-columns: 1fr; gap: 11px; }
+  .shinobi-details__portrait-frame { min-height: 216px; }
+  .shinobi-details__folio { padding: 15px 13px; }
+  .shinobi-details__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shinobi-details__attributes { grid-template-columns: 1fr; }
+}

@@ -1,5 +1,6 @@
 import React, {useId, useLayoutEffect, useRef} from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
+import PreparationProfile from './PreparationProfile.jsx';
 import './PreparationDialogs.css';
 
 function PreparationDialog({open, onDismiss, children, ...props}) {
@@ -65,68 +66,6 @@ function RosterRow({run, character, slots, slotIndex, replacing, onAssign, onSho
   );
 }
 
-function Fact({label, value}) {
-  if (value == null || value === '') return null;
-  return <div className="shinobi-details__fact"><dt>{label}</dt><dd>{value}</dd></div>;
-}
-
-function Vital({label, value, max, theme}) {
-  if (value == null) return null;
-  const hasMax = Number.isFinite(max) && max > 0;
-  return (
-    <div className={`shinobi-details__vital shinobi-details__vital--${theme}`}>
-      <dt>{label}</dt>
-      <dd>
-        {hasMax ? `${value} / ${max}` : value}
-        {hasMax && Number.isFinite(value) && <meter className="shinobi-details__meter" aria-label={label} min={0} max={max} value={value}/>}
-      </dd>
-    </div>
-  );
-}
-
-function CharacterInformation({run, character, selected, fieldLeaderId, fieldLeaderLabel}) {
-  const {id, name, rank, eligible, reason, status, affinity, hp, maxHp, chakra, maxChakra} = character;
-  const isLeader = fieldLeaderId === id || character.isLeader;
-  const assignment = isLeader ? fieldLeaderLabel : selected ? 'Squad member' : null;
-  const attributes = Object.entries(character.attributes || {}).filter(([, value]) =>
-    typeof value === 'string' || typeof value === 'number');
-  const techniques = character.knownTechniques || character.techniques || [];
-  const known = [...new Set(techniques.map(technique =>
-    typeof technique === 'string' ? technique : technique?.label || technique?.name).filter(Boolean))];
-  return (
-    <div className="shinobi-details__profile">
-      <div className="shinobi-details__portrait-frame" role="img" aria-label={`Portrait of ${name}`}>
-        <FieldPortrait run={run} actorId={id} name={name}/>
-      </div>
-      <div className="shinobi-details__summary">
-        <h2 className="shinobi-details__name">{name}</h2>
-        <dl className="shinobi-details__facts">
-          <Fact label="Rank" value={rank}/>
-          <Fact label="Availability" value={eligible ? status || 'Fit for duty' : reason || status || 'Unavailable'}/>
-          <Fact label="Chakra nature" value={affinity}/>
-          <Fact label="Assignment" value={assignment}/>
-        </dl>
-        <dl className="shinobi-details__condition">
-          <Vital label="HP" value={hp} max={maxHp} theme="hp"/>
-          <Vital label="Chakra" value={chakra} max={maxChakra} theme="chakra"/>
-        </dl>
-        {attributes.length > 0 && <>
-          <h3 className="shinobi-details__section-title">Attributes</h3>
-          <dl className="shinobi-details__attributes">
-            {attributes.map(([label, value]) => <Fact key={label} label={label} value={value}/>)}
-          </dl>
-        </>}
-        {known.length > 0 && <>
-          <h3 className="shinobi-details__section-title">Known techniques</h3>
-          <ul className="shinobi-details__techniques">
-            {known.map(technique => <li key={technique}>{technique}</li>)}
-          </ul>
-        </>}
-      </div>
-    </div>
-  );
-}
-
 export default function PreparationDialogs({run, roster, slots, pickerIndex, detailsId, fieldLeaderId, fieldLeaderLabel = 'Field leader',
   onClosePicker, onCloseDetails, onShowDetails, onAssign}) {
   const titleId = useId();
@@ -168,10 +107,11 @@ export default function PreparationDialogs({run, roster, slots, pickerIndex, det
     <PreparationDialog className="shinobi-details" open={Boolean(details)} onDismiss={onCloseDetails}
       aria-label={details ? `Character information for ${details.name}` : 'Character information'}>
       <header className="shinobi-details__header">
+        <span className="shinobi-details__seal" aria-hidden="true">i</span>
         <span className="shinobi-details__caption">Character information</span>
         <button type="button" className="shinobi-details__close" aria-label="Close character information" onClick={onCloseDetails}>×</button>
       </header>
-      {details && <CharacterInformation run={run} character={details} selected={slots.includes(details.id)}
+      {details && <PreparationProfile key={details.id} run={run} character={details} selected={slots.includes(details.id)}
         fieldLeaderId={fieldLeaderId} fieldLeaderLabel={fieldLeaderLabel}/>}
     </PreparationDialog>
   </>;

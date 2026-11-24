@@ -1,4 +1,4 @@
-# Dawn Village — continue after v233
+# Dawn Village — continue after v234
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -63,6 +63,10 @@ The approved [physical Mission Board](physical-mission-board-v232.md) uses carve
 ## v233 — Mission Preparation squad selection
 
 [Mission Preparation](mission-preparation-v233.md) opens new assignments with empty, contract-sized slots. The brass plus opens the eligible roster, Change replaces or removes an assigned shinobi, and the brass information button opens a profile backed by the current campaign. Readiness covers team size, leadership, and duty condition. The expected return remains in the header, and Equipment & Supplies is step 2.
+
+## v234 — Tabbed Mission Preparation profile
+
+The approved [character information folio](mission-preparation-profile-v234.md) combines concept A’s parchment Profile, B’s horizontal gold tabs, and C’s illustrated technique browser. Open the brass information button on a squad card or picker row, then choose Profile, Attributes, or Techniques. The popup shows campaign-visible information and returns focus to the control that opened it.
 
 Next, show three inline desktop concepts for Equipment & Supplies. Use the current packing and loadout controls, selected carriers, and their real capacities. Review & Deploy follows that pass.
 
