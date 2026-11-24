@@ -2,8 +2,7 @@
 
 .prep-techniques__heading {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 15px;
   padding-bottom: 9px;
@@ -11,13 +10,13 @@
 }
 
 .prep-techniques__heading h2 {
-  margin: 0;
+  margin: 0 auto 0 0;
   color: #ffe7bd;
   font: 700 clamp(24px, 3vw, 34px) / 1.08 var(--profile-display);
   text-shadow: 0 2px 3px #07121f;
 }
 
-.prep-techniques__heading span {
+.prep-techniques__count {
   color: #d8c2a1;
   font: 600 12px / 1.15 var(--profile-copy);
   white-space: nowrap;
@@ -31,15 +30,22 @@
 }
 
 .prep-techniques__list {
+  --technique-row-height: 74px;
+  --technique-row-gap: 8px;
+  --technique-list-padding: 3px;
   box-sizing: border-box;
   min-width: 0;
-  max-height: 358px;
+  block-size: calc(4 * var(--technique-row-height) + 3 * var(--technique-row-gap) + 2 * var(--technique-list-padding));
   overflow: auto;
+  overscroll-behavior: contain;
   display: grid;
-  gap: 8px;
-  padding: 3px;
-  margin: -3px;
+  align-content: start;
+  gap: var(--technique-row-gap);
+  padding: var(--technique-list-padding);
+  margin: calc(-1 * var(--technique-list-padding));
   border: 0;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   scrollbar-color: #b18b58 #0d1b28;
 }
 
@@ -50,7 +56,7 @@
   grid-template-columns: 54px minmax(0, 1fr) 26px;
   gap: 10px;
   align-items: center;
-  min-height: 74px;
+  min-height: var(--technique-row-height);
   padding: 8px;
   border: 1px solid #80664a;
   border-radius: 4px;
@@ -206,8 +212,13 @@
 
 @media (max-width: 710px) {
   .prep-techniques__browser { grid-template-columns: minmax(0, 1fr); }
-  .prep-techniques__list { max-height: 246px; }
-  .prep-techniques__choice { grid-template-columns: 42px minmax(0, 1fr) 24px; min-height: 56px; padding: 6px 8px; }
+  .prep-techniques__list { --technique-row-height: 56px; }
+  .prep-techniques__choice { grid-template-columns: 42px minmax(0, 1fr) 24px; padding: 6px 8px; }
   .prep-techniques__icon { width: 42px; height: 42px; }
   .prep-techniques__description { max-height: none; overflow: visible; }
+}
+
+@media (max-width: 510px) {
+  .prep-techniques__heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .prep-techniques__heading .technique-tools { grid-column: 1 / -1; justify-self: end; }
 }

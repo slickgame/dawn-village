@@ -1,4 +1,4 @@
-# Dawn Village — continue after v234
+# Dawn Village — continue after v235
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -67,6 +67,10 @@ The approved [physical Mission Board](physical-mission-board-v232.md) uses carve
 ## v234 — Tabbed Mission Preparation profile
 
 The approved [character information folio](mission-preparation-profile-v234.md) combines concept A’s parchment Profile, B’s horizontal gold tabs, and C’s illustrated technique browser. Open the brass information button on a squad card or picker row, then choose Profile, Attributes, or Techniques. The popup shows campaign-visible information and returns focus to the control that opened it.
+
+## v235 — Technique filters, sorting, and list scrolling
+
+[Technique browsing](mission-preparation-technique-tools-v235.md) places Filter and Sort by beside the known-technique count. The desktop list has room for up to four visible rows, with further techniques available by scrolling the left column independently. The popup and detail pane stay in place while the list scrolls. Filtering and sorting only affect the current view of the known repertoire.
 
 Next, show three inline desktop concepts for Equipment & Supplies. Use the current packing and loadout controls, selected carriers, and their real capacities. Review & Deploy follows that pass.
 
