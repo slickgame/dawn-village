@@ -7,6 +7,7 @@ import {rngFromSeed} from './generator.js';
 import {addPractice,FIELD_TIERS} from './fieldChecks.js';
 import {reconcileCarriedSupplies} from './carriedSupplies.js';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
+import {combatGearStats} from './combatGearStats.js';
 
 // Brief field calibration, not final balance. Reuses existing permanent progress.
 export const FUNDAMENTALS={
@@ -92,7 +93,9 @@ export function resolveFundamental(input,c){
   const ninja=student(run,x.id);x.after=attributeGain(ninja,'Control',gain,{missionRank:run.missions.activeMission.rank}).after;ninja.hidden.attributes.Control=x.after;
   if(c.exercise==='crossing'&&gain===2){ninja.development.successfulCrossings=Number(ninja.development.successfulCrossings||0)+1;if(ninja.development.successfulCrossings>=5&&!ninja.development.attributeMilestones?.includes('steady-footing')){const next=grantAttributeMilestone(ninja,'Control','steady-footing',2);run.squad=run.squad.map(n=>n.id===ninja.id?next:n);p.milestone={name:'Steady footing',text:`${ninja.name} completes five steady crossings. Control ceiling +2 (${attributeCeiling(next,'Control')}).`};}}
   if(ninja.visible.attributes.Control!=='Unknown')ninja.visible.attributes.Control=x.after>=68?'Excellent':x.after>=58?'Good':x.after>=48?'Average':x.after>=38?'Below Average':'Poor';
-  state.actors.find(a=>a.id===x.id).stats.Control=x.after;
+  const actor=state.actors.find(a=>a.id===x.id);
+  if(actor.baseStats)actor.baseStats.Control=x.after;
+  actor.stats.Control=combatGearStats({Control:x.after},ninja.equipmentLoadout).Control;
   text=c.exercise==='coached'?`${p.costs[1].name} spots the uneven chakra flow. ${x.name} adjusts it and holds a steadier step.`:c.exercise==='crossing'&&gain===.5?`${x.name} slips into the shallows, resets at the bank, and manages a steadier first step. Only their feet get wet.`:`${x.name} steadies the chakra through their feet and holds the next step without rushing.`;
  }
  if(c.mode==='aid'){

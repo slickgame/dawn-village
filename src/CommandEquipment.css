@@ -1,0 +1,1398 @@
+/* Command Scroll equipment editor. Styles are scoped to the equipment overlay. */
+.command-equipment-screen {
+  color-scheme: dark;
+  --display: Georgia, "Times New Roman", serif;
+  --copy: system-ui, sans-serif;
+  --cream: #ffdf9d;
+  --gold: #c79a54;
+  --muted: #afc0c7;
+  --cloth: url("/images/title/dossier/cloth.webp");
+  --parchment: url("/images/genin-introductions/academy-parchment.webp");
+  --line: #ba914c76;
+}
+.command-equipment-screen * { box-sizing: border-box; }
+.command-equipment-screen {
+  margin: 0;
+  place-items: center;
+  padding: 28px;
+  font: 14px var(--copy);
+  color: var(--cream);
+  background: #0a141e;
+}
+.command-equipment-screen button { font: inherit; color: inherit; cursor: pointer; }
+.command-equipment-screen button:disabled { cursor: default; opacity: .48; }
+.command-equipment-screen button:focus-visible { outline: 2px solid #ffe7a6; outline-offset: 3px; }
+.command-equipment-screen [hidden] { display: none !important; }
+.command-equipment-screen h1, .command-equipment-screen h2, .command-equipment-screen h3, .command-equipment-screen p, .command-equipment-screen figure { margin: 0; }
+.command-equipment-screen h1, .command-equipment-screen h2, .command-equipment-screen h3 { font-family: var(--display); }
+.command-equipment-screen .prep-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+.command-equipment-screen .equip-dialog {
+  position: relative;
+  width: min(1120px, 100%);
+  padding: 2px;
+  isolation: isolate;
+  border: 1px solid #dcb574;
+  border-radius: 10px;
+  background:
+    linear-gradient(119deg,#102b3b6b 1%,#07142084 64%),
+    var(--cloth) center / 390px auto,
+    #101f2b;
+  box-shadow: 0 0 0 2px #371f13, 0 0 0 3px #a479428c, 0 20px 75px #000d;
+}
+.command-equipment-screen .equip-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid #ac854869;
+  border-radius: 5px;
+}
+.command-equipment-screen .equip-header, .command-equipment-screen .equip-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 29px;
+}
+.command-equipment-screen .equip-header {
+  border-bottom: 1px solid #a37b45c7;
+  background: linear-gradient(95deg,#24394788,#10222e59 52%,#091824a6);
+}
+.command-equipment-screen .equip-person { display: flex; gap: 16px; align-items: center; }
+.command-equipment-screen .equip-person img {
+  width: 66px;
+  height: 66px;
+  object-fit: cover;
+  object-position: 50% 15%;
+  background: radial-gradient(ellipse at 50% 30%, #395465, #122333 72%);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.command-equipment-screen .eyebrow, .command-equipment-screen .slot-kind, .command-equipment-screen .kit-readout small, .command-equipment-screen .seal-extra small, .command-equipment-screen .item-detail > small {
+  display: block;
+  color: #e4bd7f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.command-equipment-screen .equip-person h1 {
+  margin: 2px 0;
+  font-size: clamp(25px,3vw,38px);
+  letter-spacing: -.025em;
+  line-height: 1.05;
+  color: #ffe7b6;
+  text-shadow: 0 2px 4px #000b;
+}
+.command-equipment-screen .equip-person p, .command-equipment-screen .subtext { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.command-equipment-screen .close {
+  width: 36px; height: 36px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: linear-gradient(135deg,#223340,#0d202d);
+  font-size: 21px;
+}
+.command-equipment-screen .equip-workspace {
+  display: grid;
+  grid-template-columns: .9fr 1.23fr 1fr;
+  gap: 14px;
+  padding: 23px 25px;
+  align-items: stretch;
+}
+.command-equipment-screen .equip-workspace > section {
+  min-width: 0;
+  padding: 16px;
+  background: linear-gradient(156deg,#1c3444b8,#0a1b28df 74%);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px #08152080;
+}
+.command-equipment-screen .equip-workspace h2 { font-size: 26px; line-height: 1.13; margin: 0 0 5px; }
+.command-equipment-screen .subtext { margin-bottom: 15px; }
+.command-equipment-screen .paper-doll { display: none; }
+.command-equipment-screen .slot-grid, .command-equipment-screen .armory-list, .command-equipment-screen .kit-list { display: grid; gap: 7px; }
+.command-equipment-screen .gear-slot, .command-equipment-screen .owned-item, .command-equipment-screen .kit-type {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 1px solid #a5834e74;
+  border-radius: 4px;
+  background: linear-gradient(110deg,#203645,#112431);
+  padding: 7px 9px;
+}
+.command-equipment-screen .owned-item[aria-pressed="true"], .command-equipment-screen .kit-type[aria-pressed="true"] {
+  background: linear-gradient(110deg,#50442e,#213744 83%);
+  border-color: #d9ad68;
+  box-shadow: inset 0 0 0 1px #bb945b36;
+}
+.command-equipment-screen .gear-slot:not(:disabled):hover, .command-equipment-screen .owned-item:not(:disabled):hover, .command-equipment-screen .kit-type:not(:disabled):hover, .command-equipment-screen button:not(:disabled):hover.step-button { border-color: #f4ca83; }
+.command-equipment-screen .slot-icon, .command-equipment-screen .owned-item img, .command-equipment-screen .kit-type img, .command-equipment-screen .kit-icon {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #9c79444f;
+  border-radius: 4px;
+  background: radial-gradient(#344c59,#10232f 78%);
+  color: #d9b875;
+  font: 19px var(--display);
+}
+.command-equipment-screen .slot-icon img, .command-equipment-screen .kit-icon img { width: 100%; height: 100%; object-fit: contain; }
+.command-equipment-screen .slot-copy, .command-equipment-screen .owned-item > .owned-copy, .command-equipment-screen .kit-type > .kit-copy { min-width: 0; flex: 1; }
+.command-equipment-screen .slot-name, .command-equipment-screen .owned-item strong, .command-equipment-screen .kit-type strong { display: block; color: #ffe5b7; font: bold 16px/1.22 var(--display); }
+.command-equipment-screen .owned-item small, .command-equipment-screen .kit-type small { display: block; color: #c8d2d5; font: 11px/1.3 var(--copy); }
+.command-equipment-screen .item-tag {
+  padding: 2px 6px;
+  color: #ebcb8e;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font: 10px var(--copy);
+  white-space: nowrap;
+}
+.command-equipment-screen .armory-list { max-height: 200px; overflow: auto; padding: 1px; }
+.command-equipment-screen .item-detail, .command-equipment-screen .kit-config {
+  margin-top: 13px;
+  padding: 12px;
+  border: 1px solid #b28a4b70;
+  border-radius: 4px;
+  background: linear-gradient(125deg,#142b36,#0d1d29);
+}
+.command-equipment-screen .item-detail h3 { font-size: 22px; margin: 4px 0; }
+.command-equipment-screen .equip-action, .command-equipment-screen .done {
+  padding: 7px 14px;
+  border: 1px solid #efc784;
+  border-radius: 3px;
+  background: linear-gradient(116deg,#ba8651,#f1d294 40%,#be8d54);
+  color: #332012;
+  box-shadow: inset 0 0 0 2px #4d301e55, 0 2px 5px #0006;
+  font: bold 15px/1.1 var(--display);
+}
+.command-equipment-screen .kit-config {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.command-equipment-screen .kit-readout strong { display: block; font: bold 20px var(--display); color: #ffe3a8; }
+.command-equipment-screen .kit-readout p, .command-equipment-screen .kit-note { color: #b6c8ce; font-size: 11px; line-height: 1.45; }
+.command-equipment-screen .stepper { display: flex; align-items: center; gap: 5px; }
+.command-equipment-screen .stepper output { min-width: 18px; text-align: center; font-weight: 650; }
+.command-equipment-screen .step-button {
+  width: 29px; height: 29px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: linear-gradient(140deg,#28414d,#102530);
+  font-size: 16px;
+}
+.command-equipment-screen .seal-extra {
+  margin-top: 12px;
+  border-top: 1px solid #a8834963;
+  padding-top: 12px;
+}
+.command-equipment-screen .seal-extra strong { display: block; color: #efd297; font: bold 15px var(--display); margin: 3px 0; }
+.command-equipment-screen .seal-extra p { color: #b6c8ce; font-size: 11px; line-height: 1.4; }
+.command-equipment-screen .seal-control { margin-top: 8px; display: flex; gap: 6px; }
+.command-equipment-screen .seal-control select, .command-equipment-screen .seal-control button {
+  min-width: 0;
+  padding: 4px 6px;
+  color: #ffe1ae;
+  font-size: 11px;
+  background: #142a37;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.command-equipment-screen .equip-footer {
+  border-top: 1px solid #a37b45ab;
+  background: linear-gradient(90deg,#132b3a7f,#0714208a);
+  padding-block: 15px;
+}
+.command-equipment-screen .status-copy { color: #ccd8c6; font-size: 12px; line-height: 1.4; }
+.command-equipment-screen .status-copy::before { content: '◆'; color: #bdcd9f; font-size: 8px; margin-right: 8px; }
+.command-equipment-screen .done { padding: 10px 28px; font-size: 16px; }
+.command-equipment-screen .swap-dialog {
+  max-width: min(450px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid #d9ad68;
+  border-radius: 6px;
+  background: linear-gradient(120deg,#101f2be8,#0a1724df), var(--cloth);
+  color: var(--cream);
+  box-shadow: 0 12px 35px #000a;
+}
+.command-equipment-screen .swap-dialog::backdrop { background: #05111cc7; }
+.command-equipment-screen .swap-dialog h2 { margin-bottom: 10px; }
+.command-equipment-screen .swap-dialog p { color: #c8d2d5; margin-bottom: 18px; }
+.command-equipment-screen .swap-dialog .swap-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.command-equipment-screen .swap-dialog .secondary {
+  background: #132836;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+@media (max-width: 950px) {
+  .command-equipment-screen { padding: 15px; }
+  .command-equipment-screen .equip-workspace { gap: 10px; padding: 15px; }
+  .command-equipment-screen .equip-workspace > section { padding: 12px; }
+}
+@media (max-width: 700px) {
+  .command-equipment-screen { padding: 8px; }
+  .command-equipment-screen .equip-dialog .equip-workspace { display: flex; flex-direction: column; }
+  .command-equipment-screen .equip-header, .command-equipment-screen .equip-footer { padding-inline: 14px; }
+  .command-equipment-screen .slot-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.command-equipment-screen .seal-icon {
+  float: right;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  margin-inline-start: 6px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] {
+  --b-brass: #a77636;
+  --b-ink: #302317;
+  --b-rule: #9f773f;
+  --b-paper: #f1dfb0;
+  max-width: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-header {
+  border-bottom: 1px solid #9e723d;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-person img {
+  background: #17232b;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-person h1 {
+  line-height: 1.02;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-header .close {
+  border-color: #ae8147;
+  box-shadow: inset 0 0 0 2px #a97f4e25;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-workspace {
+  align-items: stretch;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots {
+  grid-area: doll;
+  position: relative;
+  overflow: hidden;
+  color: var(--b-ink);
+  border-radius: 2px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots::before {
+  content: '';
+  position: absolute;
+  border: 1px solid #7b572466;
+  pointer-events: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots h2 {
+  position: relative;
+  z-index: 2;
+  line-height: 1;
+  font-style: italic;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots .subtext {
+  position: relative;
+  z-index: 2;
+  margin: 6px 0 0;
+  color: #564126;
+  border-bottom: 1px solid #8f653668;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .paper-doll {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border: 1px solid #79572963;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .paper-doll img {
+  position: absolute;
+  width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .slot-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-content: space-between;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+  position: relative;
+  display: grid;
+  justify-content: start;
+  align-content: center;
+  align-items: center;
+  row-gap: 4px;
+  border-radius: 3px;
+  text-align: left;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:not([aria-pressed='true']):hover {
+  background: #fae7bd;
+  border-color: #78491f;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  height: 1px;
+  box-shadow: 0 1px #fff6d6b5;
+  content: '';
+  pointer-events: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:nth-child(odd)::after { left: 100%; }
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:nth-child(even)::after { right: 100%; }
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-copy {
+  display: contents;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon {
+  grid-area: icon;
+  align-self: center;
+  justify-self: center;
+  border-radius: 50%;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-kind {
+  grid-area: kind;
+  align-self: end;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-name {
+  grid-area: item;
+  align-self: start;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .owned-item {
+  min-height: 42px;
+  padding-block: 6px;
+  border-color: #a87b3e7d;
+  border-radius: 2px;
+  background: linear-gradient(120deg, #213946, #132630);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .owned-item[aria-pressed='true'] {
+  border-color: #dcaa5c;
+  background: linear-gradient(120deg, #3b3f39, #203139);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .item-detail {
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid #a078496f;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-action {
+  width: 100%;
+  min-height: 35px;
+  margin: auto 0 0;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits {
+  grid-area: kits;
+  display: grid;
+  width: 100%;
+  align-content: start;
+  border-color: #a47b44;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #a47b4224;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits h2 {
+  grid-column: 1;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits > .subtext {
+  grid-column: 1;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-list {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type {
+  border-radius: 2px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-config {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  margin: 0;
+  border-color: #a47b4269;
+  background: linear-gradient(130deg, #152c36, #0f222d);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-config .kit-note {
+  grid-column: 1 / -1;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra {
+  grid-column: 1 / -1;
+  margin-top: 3px;
+  padding-top: 8px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer {
+  border-top: 1px solid #a57941;
+}
+@media (max-width: 850px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] {
+    width: calc(100vw - 28px);
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'doll' 'armory' 'kits';
+  }
+}
+@media (max-width: 520px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-header,
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer {
+    padding-inline: 13px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-workspace {
+    padding-inline: 8px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots {
+    padding-inline: 10px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 32%));
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+    grid-template-areas: 'kind' 'item';
+    grid-template-columns: 1fr;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon {
+    display: none;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .kit-config {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 8px;
+  }
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-header {
+  padding-block: 10px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'doll' 'kits';
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots h2 {
+  font-size: 34px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots .subtext {
+  padding-bottom: 11px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .paper-doll img {
+  inset: auto 0 12px;
+  height: calc(100% - 16px);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .slot-grid {
+  grid-template-rows: repeat(3, auto);
+  align-content: center;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+  grid-template-columns: 42px minmax(0, 1fr) 12px;
+  padding: 10px 14px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .slot-chevron {
+  grid-area: arrow;
+  color: #8c6330;
+  font: 24px/1 var(--display);
+  align-self: center;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:is(:hover, [aria-expanded='true']) {
+  color: #ffe8ba;
+  border-color: #6d4926;
+  box-shadow: inset 0 0 0 2px #b48a4a, 0 3px 8px #5b3d218a;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:is(:hover, [aria-expanded='true']) :is(.slot-kind, .slot-icon), .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:is(:hover, [aria-expanded='true']) .slot-chevron {
+  color: #efd094;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:focus-visible {
+  outline: 2px solid #765020;
+  outline-offset: 3px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot::after {
+  width: 28px;
+  color: #926633;
+  background: linear-gradient(90deg, currentColor 3px, #9f79366e);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:nth-child(even)::after {
+  transform: scaleX(-1);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon {
+  width: 41px;
+  height: 41px;
+  font-size: 21px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-kind {
+  font-size: 10.5px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-name {
+  font-size: 19px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits {
+  grid-template-columns: minmax(0, 1fr) minmax(170px, .38fr) minmax(187px, .38fr);
+  grid-template-areas: 'kit-title kit-title kit-title' 'kit-types kit-count kit-reserve';
+  align-items: stretch;
+  gap: 6px 10px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits h2 {
+  grid-area: kit-title;
+  margin: 0;
+  font-size: 20px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits > .subtext {
+  grid-area: kit-title;
+  justify-self: end;
+  align-self: center;
+  margin: 0;
+  font-size: 11px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-list {
+  grid-area: kit-types;
+  margin: 0;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type {
+  min-height: 48px;
+  gap: 6px;
+  padding: 4px 6px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-icon {
+  width: 27px;
+  height: 27px;
+  flex-basis: 27px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type strong {
+  font-size: 14px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type small {
+  font-size: 10px;
+  line-height: 1.2;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type .item-tag {
+  display: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-config {
+  grid-area: kit-count;
+  align-self: stretch;
+  padding: 4px 8px;
+  gap: 4px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-readout strong {
+  font-size: 17px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-readout :is(small, p) {
+  white-space: nowrap;
+  font-size: 9px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .stepper {
+  gap: 3px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .stepper output {
+  min-width: 14px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .step-button {
+  width: 26px;
+  height: 26px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra {
+  grid-area: kit-reserve;
+  min-width: 0;
+  padding: 0 1px 0 9px;
+  margin: 0;
+  align-self: center;
+  border: 0;
+  border-left: 1px solid #9c77474d;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra small {
+  font-size: 9px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra strong {
+  margin: 1px 0;
+  font-size: 14px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra p {
+  font-size: 10px;
+  line-height: 1.25;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra .seal-icon {
+  width: 23px;
+  height: 23px;
+  margin-top: 2px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .seal-control {
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer {
+  padding-block: 8px;
+}
+.command-equipment-screen .armory-dialog {
+  max-width: none;
+  max-height: calc(100dvh - 34px);
+  overflow: auto;
+  padding: 0;
+  color: #ffdf9d;
+  border: 1px solid #d0a35c;
+}
+.command-equipment-screen .armory-dialog::backdrop {
+  background: #050e18aa;
+}
+.command-equipment-screen .armory-dialog :is(h2, h3, p) {
+  margin: 0;
+}
+.command-equipment-screen .armory-dialog .armory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 18px;
+  padding: 17px 20px 15px;
+}
+.command-equipment-screen .armory-dialog .armory-header h2 {
+  margin-block: 3px 6px;
+  color: #ffe6b1;
+  font: bold 31px/1.06 var(--display);
+}
+.command-equipment-screen .armory-dialog .armory-header p {
+  color: #c3cdd0;
+  font: 13px/1.4 var(--copy);
+}
+.command-equipment-screen .armory-dialog .armory-body {
+  display: grid;
+  gap: 14px;
+}
+.command-equipment-screen .armory-dialog .armory-list {
+  align-content: start;
+  gap: 6px;
+  max-height: min(360px, 47dvh);
+  padding: 1px;
+}
+.command-equipment-screen .armory-dialog .owned-item {
+  min-height: 52px;
+  gap: 9px;
+  padding: 7px;
+}
+.command-equipment-screen .armory-dialog .item-detail {
+  margin: 0;
+  flex-direction: column;
+  color: #312418;
+}
+.command-equipment-screen .armory-dialog .item-detail > small {
+  color: #6e481e;
+}
+.command-equipment-screen .armory-dialog .item-detail h3 {
+  margin: 5px 0 7px;
+  font-size: 22px;
+}
+.command-equipment-screen .armory-dialog .armory-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 17px;
+  border-top: 1px solid #b0854b68;
+  background: #0a1822a1;
+}
+.command-equipment-screen .armory-dialog .armory-footer .armory-cancel {
+  padding: 5px 14px;
+  color: #ffe6b6;
+}
+.command-equipment-screen .armory-dialog .armory-footer .equip-action {
+  min-width: 120px;
+  min-height: 34px;
+}
+@media (max-width: 900px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] {
+    width: min(850px, calc(100vw - 30px));
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots {
+    padding-inline: 18px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 28%));
+    margin-inline: 1px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+    grid-template-columns: 32px minmax(0, 1fr) 9px;
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-name {
+    font-size: 17px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot::after {
+    width: 12px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits {
+    grid-template-columns: minmax(0, 1fr) minmax(171px, .40fr);
+    grid-template-areas: 'kit-title kit-title' 'kit-types kit-count' 'kit-reserve kit-reserve';
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    border-left: 0;
+    border-top: 1px solid #9c77474d;
+    padding: 4px 0 0;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .seal-extra .seal-icon,
+  .command-equipment-screen .equip-dialog[data-concept='b'] .seal-control {
+    margin: 0;
+  }
+}
+@media (max-width: 560px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-person h1 {
+    font-size: clamp(24px, 7vw, 34px);
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots {
+    min-height: 365px;
+    padding: 16px 10px 13px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots h2 {
+    font-size: 28px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots .subtext {
+    padding-bottom: 8px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .paper-doll {
+    inset: 78px 18% 11px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 30%));
+    gap: 10px 0;
+    justify-content: space-between;
+    min-height: 253px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+    grid-template-columns: minmax(0, 1fr) 7px;
+    min-height: 65px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon {
+    display: none;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot::after {
+    width: 6px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'kit-title' 'kit-types' 'kit-count' 'kit-reserve';
+    padding-inline: 8px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits > .subtext {
+    display: none;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .kit-type {
+    align-items: flex-start;
+    min-height: 56px;
+    gap: 4px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .kit-icon {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .kit-type strong {
+    font-size: 12px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .kit-type small {
+    font-size: 9px;
+  }
+
+  .command-equipment-screen .equip-dialog[data-concept='b'] .kit-readout :is(small, p) {
+    font-size: 10px;
+  }
+
+  .command-equipment-screen .armory-dialog .armory-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .command-equipment-screen .armory-dialog .armory-list {
+    max-height: 36dvh;
+  }
+
+  .command-equipment-screen .armory-dialog .item-detail {
+    min-height: 135px;
+  }
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-header {
+  background-color: #10212f;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-person img {
+  border-color: #ddae6d;
+  box-shadow: 0 0 0 2px #0e1823, 0 0 0 3px #a67e4e80;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots h2 {
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+  grid-template-areas: 'icon kind arrow' 'icon item arrow' 'icon stat arrow';
+  grid-template-rows: auto auto auto;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon {
+  border-color: #916830aa;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon img {
+  filter: drop-shadow(0 1px 2px #2720139c);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .slot-stat {
+  display: block;
+  grid-area: stat;
+  color: #654b2a;
+  font: 650 11px/1.2 var(--copy);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:is(:hover, :focus-visible, [aria-expanded='true']) .slot-stat {
+  color: #f1ca87;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer .done {
+  min-width: 130px;
+  border-radius: 4px;
+  background: linear-gradient(105deg,#9f602b,#f2ce83 27%,#dfaa5c 69%,#af722f);
+  box-shadow: inset 0 0 0 2px #5c341a, inset 0 0 0 3px #ebbd7ccb, 0 3px 6px #0008;
+}
+.command-equipment-screen .armory-dialog {
+  width: min(826px, calc(100vw - 32px));
+}
+.command-equipment-screen .armory-dialog .armory-body {
+  grid-template-columns: minmax(0, .84fr) minmax(0, 1.18fr);
+  padding: 17px;
+}
+.command-equipment-screen .armory-dialog .armory-list .owned-item {
+  padding: 9px;
+}
+.command-equipment-screen .armory-dialog .item-detail {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.command-equipment-screen .item-stat-card {
+  --stat-ink: #302418;
+  --stat-muted: #665032;
+  --stat-divider: #9a723f66;
+  --stat-good: #235530;
+  --stat-bad: #8d3828;
+  overflow: hidden;
+  color: var(--stat-ink);
+  border: 1px solid #ae8247;
+  border-radius: 4px;
+  background: linear-gradient(135deg,#f7e6bc8c,#e9c98f84),
+    var(--parchment) center / 138% 160% no-repeat, #f3e1b9;
+  padding: 14px 16px;
+  box-shadow: inset 0 0 0 2px #fff0c891, inset 0 0 0 3px #9e743e48;
+}
+.command-equipment-screen .item-stat-card h3, .command-equipment-screen .armory-dialog .item-stat-card h3 {
+  margin: 3px 0 3px;
+  color: var(--stat-ink);
+  font: 700 26px/1.05 var(--display);
+}
+.command-equipment-screen .item-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.command-equipment-screen .item-card-heading .item-art {
+  width: 47px;
+  height: 47px;
+  flex: 0 0 47px;
+  object-fit: contain;
+  padding: 4px;
+  border: 1px solid #9d774c;
+  border-radius: 4px;
+  background: radial-gradient(#344b55,#111f2a);
+  box-shadow: 0 0 0 2px #fff0c285;
+}
+.command-equipment-screen .item-grade, .command-equipment-screen .item-stat-card h4 {
+  margin: 0;
+  color: var(--stat-muted);
+  font: 750 10px/1.2 var(--copy);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.command-equipment-screen .item-copy, .command-equipment-screen .item-comparison p {
+  color: var(--stat-muted);
+  font: 13px/1.36 var(--copy);
+}
+.command-equipment-screen .item-main-stat {
+  margin: 12px 0 0;
+  padding: 6px 9px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--stat-divider);
+  border-radius: 3px;
+  background: linear-gradient(90deg,#89642621,#edcb8a21);
+}
+.command-equipment-screen .stat-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.command-equipment-screen .stat-value strong {
+  color: var(--stat-ink);
+  font: 700 31px/.95 var(--display);
+}
+.command-equipment-screen .stat-value span {
+  color: var(--stat-ink);
+  font: 700 15px/1.3 var(--display);
+}
+.command-equipment-screen .stat-caption {
+  color: var(--stat-muted);
+  font: 11px/1.3 var(--copy);
+  text-align: right;
+}
+.command-equipment-screen .item-substats, .command-equipment-screen .item-comparison {
+  margin-top: 11px;
+}
+.command-equipment-screen .item-stat-card dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 1px 14px;
+  margin: 5px 0 0;
+}
+.command-equipment-screen .item-stat-card dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--stat-divider);
+  font-size: 12px;
+}
+.command-equipment-screen .item-stat-card dd {
+  margin: 0;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.command-equipment-screen .item-stat-card dd.positive { color: var(--stat-good); }
+.command-equipment-screen .item-stat-card dd.negative { color: var(--stat-bad); }
+.command-equipment-screen .item-stat-card .item-rule {
+  margin: 11px 0 0;
+  color: var(--stat-ink);
+  font: 12px/1.35 var(--copy);
+}
+.command-equipment-screen .item-rule strong {
+  margin-right: 5px;
+  color: var(--stat-muted);
+}
+.command-equipment-screen .gear-tooltip {
+  position: fixed;
+  width: min(330px,calc(100vw - 24px));
+  color: #ffe1a6;
+  border: 2px solid #be9253;
+  border-radius: 6px;
+  background: #171f24;
+  box-shadow: 0 0 0 2px #322010cc, 0 10px 22px #20150b88;
+}
+.command-equipment-screen .gear-tooltip .item-stat-card {
+  padding: 13px;
+}
+.command-equipment-screen .gear-tooltip .item-stat-card h3 {
+  font-size: 23px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots {
+  border-color: #b18a49;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: linear-gradient(130deg,#273f4b,#0d1e2a);
+  box-shadow: inset 0 0 0 2px #c69a57, 0 4px 12px #52361676;
+}
+@media (max-width: 630px) {
+  .command-equipment-screen .armory-dialog .armory-body { grid-template-columns: minmax(0, 1fr); }
+  .command-equipment-screen .armory-dialog .armory-list { max-height: 185px; }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot { min-height: 75px; }
+}
+.command-equipment-screen {
+  --gilt: linear-gradient(145deg,#ffdf9b 1%,#a36d36 23%,#69421d 48%,#f1bd75 68%,#98622d 98%);
+  --cut-panel: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  --cut-small: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  --dark-plaque: url("/images/title/dossier/back.webp");
+  --gold-plaque: url("/images/title/dossier/plate.webp");
+}
+/* The gear illustration occupies the far edge so values and item names sit on cloth. */
+.command-equipment-screen :is(.gear-slot, .owned-item, .item-card-heading) .slot-illustration {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  width: 46%;
+  pointer-events: none;
+  background: var(--item-painting) right center / auto 132% no-repeat;
+  opacity: .78;
+  mask-image: linear-gradient(90deg,transparent,#000 40%);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+  color: #ffe8be;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  clip-path: var(--cut-panel);
+  box-shadow: none;
+  column-gap: 9px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:hover,
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot[aria-expanded='true'] {
+  background: linear-gradient(146deg,#ffe3a8,#b37b3d 28%,#fecc77 72%,#a57037);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  clip-path: var(--cut-panel);
+  background: linear-gradient(108deg,#14222e,#081521ad),var(--cloth) center / 360px auto;
+  box-shadow: inset 0 0 0 1px #151013, inset 0 0 0 3px #b68a4e43;
+  z-index: -1;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot::after { display: none; }
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-illustration { z-index: -1; }
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-kind {
+  color: #eac281;
+  font: 700 10px/1.1 var(--copy);
+  letter-spacing: .13em;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-name {
+  color: #fff0d1;
+  font: italic 700 22px/1.02 var(--display);
+  letter-spacing: -.016em;
+  text-shadow: 0 2px 2px #090d16;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-stat {
+  color: #efce91;
+  font-size: 12px;
+  text-shadow: 0 1px 1px #050b0d;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon {
+  background: radial-gradient(ellipse at 39% 36%,#34434a,#09151f 76%);
+  color: #efca83;
+  border: 1px solid #af7f44;
+  box-shadow: inset 0 0 0 2px #191d1b, 0 2px 4px #020a11a6;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-icon img {
+  object-fit: cover;
+  border-radius: inherit;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-chevron {
+  color: #ffeece;
+  font-size: 25px;
+  text-shadow: 0 1px 3px #14100b;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:focus-visible::before {
+  box-shadow: inset 0 0 0 2px #fff3b9;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits,
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type,
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-config,
+.command-equipment-screen .equip-dialog[data-concept='b'] .step-button {
+  border-color: #bb9054a8;
+  box-shadow: inset 0 0 0 2px #d3a36520;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type[aria-pressed='true'] {
+  border-color: #f6c67e;
+  background: linear-gradient(105deg,#634826aa,#293e48ab 85%),var(--cloth) center / 240px auto;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer .done, .command-equipment-screen .armory-dialog .equip-action {
+  background: var(--gold-plaque) center / 100% 100% no-repeat;
+  color: #301a08;
+  border: 0;
+  border-radius: 0;
+  min-height: 40px;
+  padding: 8px 24px;
+  font: italic 700 17px var(--display);
+  box-shadow: none;
+  filter: drop-shadow(0 3px 3px #0009);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer .done:hover, .command-equipment-screen .armory-dialog .equip-action:hover {
+  filter: brightness(1.15) drop-shadow(0 3px 3px #0009);
+}
+.command-equipment-screen .armory-dialog .armory-footer .armory-cancel {
+  background: var(--dark-plaque) center / 100% 100% no-repeat;
+  border: 0;
+  border-radius: 0;
+  min-height: 38px;
+  padding-inline: 22px;
+  font: 700 15px var(--display);
+}
+.command-equipment-screen .armory-dialog .armory-footer .armory-cancel:hover {
+  filter: brightness(1.2);
+}
+.command-equipment-screen .armory-dialog {
+  border-color: #ddaa64;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px #080f16, 0 0 0 4px #896435, inset 0 0 0 2px #593829,
+    0 20px 82px #01070cdf;
+  background: linear-gradient(135deg,#0c1925b8,#0c1925eb 72%),var(--cloth) 50% 40% / 580px auto;
+}
+.command-equipment-screen .armory-dialog .armory-header {
+  background: linear-gradient(90deg,#162a3df0,#112131b5),var(--cloth) center / 550px auto;
+  border-bottom: 2px solid #a17643;
+}
+.command-equipment-screen .armory-dialog .armory-header h2 {
+  font-style: italic;
+  text-shadow: 0 2px #21120c,0 3px 9px #0009;
+}
+.command-equipment-screen .armory-dialog .armory-header .close,
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-header .close {
+  background: var(--dark-plaque) center / 100% 100%;
+  border: 0;
+  color: #ffe6b6;
+  font-family: var(--display);
+}
+.command-equipment-screen .armory-dialog .armory-list .owned-item {
+  position: relative;
+  isolation: isolate;
+  min-height: 61px;
+  color: #fff0d0;
+  background: linear-gradient(100deg,#172c3b,#10202b);
+  border: 1px solid #c48e5295;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #c9a77a1c;
+}
+.command-equipment-screen .armory-dialog .owned-item .slot-illustration { z-index: -1; opacity: .42; }
+.command-equipment-screen .armory-dialog .owned-item[aria-pressed='true'] { border-color: #ffca79; }
+.command-equipment-screen .armory-dialog .owned-item .slot-icon { border-color: #b98e50; }
+.command-equipment-screen .armory-dialog .owned-item .item-tag,
+.command-equipment-screen .equip-dialog[data-concept='b'] .kit-type .item-tag {
+  color: #ffe5a8;
+  border-color: #b98e50;
+  background: #0b1723db;
+}
+.command-equipment-screen .armory-dialog .item-stat-card, .command-equipment-screen .gear-tooltip .item-stat-card {
+  border-color: #ba915b;
+  border-radius: 5px;
+}
+.command-equipment-screen .item-card-heading {
+  position: relative;
+  z-index: 0;
+}
+.command-equipment-screen .item-card-heading .slot-illustration {
+  opacity: .32;
+  background-position: center;
+  mask-image: radial-gradient(ellipse at center,#000 26%,transparent 72%);
+  z-index: -1;
+}
+@media (max-width: 850px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-name { font-size: 17px; }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-stat { font-size: 10px; }
+}
+@media (max-width: 560px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+    grid-template-areas: 'kind arrow' 'item arrow' 'stat arrow';
+  }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-kind { font-size: 9px; }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-name { font-size: 15px; }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot .slot-illustration { opacity: .42; }
+}
+.command-equipment-screen .prep-scene {
+  background: radial-gradient(ellipse at 50% 44%,#07152312,#070f1bd9),linear-gradient(0deg,#0409129e,#0f182432),url("/images/missions/mission_office_v14.png") center / cover;
+  filter: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] {
+  width: min(1224px, calc(100vw - 42px));
+  padding: 73px 97px 77px 90px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b']::before {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  background: url("/images/genin-introductions/academy-scroll-frame.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 17px 14px #02070ccf);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-header {
+  padding: 4px 13px 6px;
+  min-height: 67px;
+  margin-inline: 0;
+  border: 1px solid #ce9957;
+  background: linear-gradient(93deg,#111f31,#0b182cbb 80% 98%),var(--cloth) center 32% / 465px auto;
+  box-shadow: inset 0 0 0 2px #090f16, inset 0 0 0 3px #ac7d4948;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-person h1 {
+  color: #fff0ca;
+  font-style: italic;
+  font-size: clamp(25px, 3vw, 44px);
+  letter-spacing: -.024em;
+  text-shadow: 0 3px 2px #0d0c0e,0 3px 7px #000a;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-person img { width: 46px; height: 46px; }
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-person .eyebrow { color: #f4c480; }
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-person p { color: #ead0a6; }
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-workspace {
+  gap: 9px;
+  padding: 9px 0 0;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots {
+  min-height: 410px;
+  border: 1px solid #ba874b;
+  padding: 13px 22px 8px;
+  isolation: isolate;
+  background: radial-gradient(ellipse at center 68%,#4954686b,#081421ed 61%),
+    var(--cloth) 52% 41% / 590px auto;
+  box-shadow: inset 0 0 0 2px #0c141e, inset 0 0 0 3px #ad813761;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots::before {
+  inset: 6px;
+  border-color: #dda25e4f;
+  box-shadow: none;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots h2 {
+  color: #ffdaa0;
+  font: italic 700 30px/1.05 var(--display);
+  text-shadow: 0 2px 1px #050e17;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots > p {
+  color: #e7cca6;
+  border-color: #d8a36747;
+  font: 14px/1.3 var(--display);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .slot-grid {
+  min-height: 316px;
+  margin: 8px 0 0;
+  grid-template-columns: repeat(2,minmax(0,28%));
+  gap: 10px 0;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot {
+  min-height: 87px;
+  background: var(--gilt);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot:is(:hover, [aria-expanded='true']) {
+  background: linear-gradient(145deg,#ffecc1,#e8bd76 20%,#b68040 45%,#fdd18a);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .paper-doll {
+  inset: 69px 27% 6px;
+  border-radius: 49% 49% 2px 2px / 38% 38% 2px 2px;
+  border-color: #c3956c41;
+  box-shadow: 0 0 0 3px #c3956c14, inset 0 0 38px #070b12b0;
+  background: radial-gradient(ellipse at 50% 43%,#53627893,#34445738 62%,#111b2562 77%);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .paper-doll img {
+  filter: drop-shadow(8px 7px 9px #000b);
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-kits {
+  padding: 8px 12px;
+  background: linear-gradient(130deg,#17281ee0,#0b192bea),var(--cloth) 10% 55% / 420px auto;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer {
+  padding: 8px 0 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  min-height: 48px;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-footer .status-copy { color: #efd5b0; font-family: var(--display); font-size: 14px; }
+.command-equipment-screen .armory-dialog .item-stat-card, .command-equipment-screen .gear-tooltip .item-stat-card {
+  background: linear-gradient(110deg,#ffecc47a,#e5b97742),var(--parchment) center / 147% 198%;
+}
+@media (max-width: 1000px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] { padding: 76px 6vw 67px 5.6vw; }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .gear-slot { min-height: 84px; }
+}
+@media (max-width: 650px) {
+  .command-equipment-screen .equip-dialog[data-concept='b'] { width: calc(100vw - 14px); padding: 12px 8px; }
+  .command-equipment-screen .equip-dialog[data-concept='b']::before {
+    background: linear-gradient(135deg,#152637ff,#0a1522eb),var(--cloth) center / 420px auto;
+    border: 1px solid #c3905c;
+    border-radius: 6px;
+    filter: none;
+  }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .slot-grid { grid-template-columns: repeat(2,minmax(0,32%)); }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .paper-doll { inset-inline: 17%; }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots { padding-inline: 9px; }
+  .command-equipment-screen .equip-dialog[data-concept='b'] .equip-header { min-height: 62px; }
+}
+.command-equipment-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: safe center;
+  overflow: auto;
+  box-sizing: border-box;
+  min-height: 0;
+}
+.command-equipment-screen .equip-dialog {
+  flex-shrink: 0;
+}
+.command-equipment-screen .equip-character-select {
+  display: grid;
+  gap: 4px;
+  margin-inline-start: auto;
+  color: #f3cf8d;
+  font-size: 11px;
+}
+.command-equipment-screen .equip-character-select select {
+  min-width: 120px;
+  max-width: 190px;
+  padding: 6px 8px;
+  color: #ffebbd;
+  background: #101f2e;
+  border: 1px solid #a57442;
+  border-radius: 3px;
+  font: 14px var(--display);
+}
+.command-equipment-screen .armory-footer [role="alert"] {
+  margin-right: auto;
+  color: #ffc8b0;
+}
+.command-equipment-screen .gear-tooltip {
+  z-index: 35;
+}
+.command-equipment-screen .equip-dialog[data-concept='b'] .equip-slots .subtext {
+  color: #e7cca6;
+}
+@media (max-width: 560px) {
+  .command-equipment-screen .equip-header { gap: 8px; flex-wrap: wrap; }
+  .command-equipment-screen .equip-character-select { order: 3; margin-inline-start: 0; }
+  .command-equipment-screen .equip-character-select select { max-width: 180px; }
+}

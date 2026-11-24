@@ -103,6 +103,8 @@ import {clonePlan,clonePlanLabel,applyClonePlan,prepareSubstitution,substitution
 import {medicalHealing,attackAccuracyBonus,calledOpeningApplies,dustMarkApplies,breakQuietPreparations,CONDITIONS,supportTargetValid,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
 import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining,coordinationOpeningApplies,meterSpeed} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
+import { combatGearStats } from './combatGearStats.js';
+import { readyToolSupplies } from './equipment.js';
 import {
   buildEnemyCombatProfile,
   buildGeninCombatProfile,
@@ -162,7 +164,8 @@ function maxTool(student) {
 }
 
 function makeAllyFromStudent(student) {
-  const stats = { ...(student.hidden?.attributes || {}) };
+  const baseStats = { ...(student.hidden?.attributes || {}) };
+  const stats = combatGearStats(baseStats, student.equipmentLoadout);
   const training = trainingCombatBonuses(student);
   const disciplines = Object.fromEntries(Object.entries(student.hidden?.disciplineAptitudes || {}).map(([key, value]) => [key, Math.min(100, value + (training.disciplines[key] || 0))]));
   const maxHp = Math.round(70 + (stats.Vitality || 48) * 1.7);
@@ -176,12 +179,13 @@ function makeAllyFromStudent(student) {
     name: student.name,
     role: 'Genin',
     sourceStudent: student,
+    baseStats,
     stats,
     disciplines,
     tool: Math.min(100, maxTool(student) + training.weapons),
     training,
     equipment: combatProfile.equipment,
-    supplies: defaultProjectileSupplies(combatProfile.equipment),
+    supplies: readyToolSupplies(student.equipmentLoadout),
     actions: combatProfile.actions,
     affinity: student?.hidden?.affinity || null,
     affinityKnown: !!visibleAffinity && visibleAffinity !== 'Untested',
@@ -198,9 +202,10 @@ function makeAllyFromStudent(student) {
 }
 
 function makeJonin(jonin) {
-  const stats = Object.fromEntries([
+  const baseStats = Object.fromEntries([
     'Vitality', 'Strength', 'Agility', 'Chakra', 'Control', 'Perception', 'Resolve'
   ].map(key => [key, priorityStat(jonin, key)]));
+  const stats = combatGearStats(baseStats, jonin?.equipmentLoadout);
   const disciplines = startingDisciplines(jonin);
   const maxHp = Math.round(80 + stats.Vitality * 1.8);
   const maxChakra = Math.round(35 + stats.Chakra * 1.2);
@@ -208,8 +213,8 @@ function makeJonin(jonin) {
   return {
     id: 'player-jonin', side: 'ally', kind: 'jonin', name: jonin?.name?.trim() || 'Jonin (You)', role: `${jonin?.primary || 'Ninja'} Sensei`,
     ...(jonin?.puppetEquipment?{puppetState:{...jonin.puppetEquipment,deployed:false,controlLost:false},puppetryProficiency:jonin.puppetryProficiency||0}:{}),
-    sensoryProficiency:jonin?.sensoryProficiency||0,jonin, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
-    equipment: combatProfile.equipment, supplies: defaultProjectileSupplies(combatProfile.equipment), actions: combatProfile.actions,
+    sensoryProficiency:jonin?.sensoryProficiency||0,jonin, baseStats, stats, disciplines, tool: jonin?.specialty === 'Ninja Tools' ? 92 : 72,
+    equipment: combatProfile.equipment, supplies: readyToolSupplies(jonin?.equipmentLoadout), actions: combatProfile.actions,
     affinity: jonin?.affinity || null, affinityKnown: true,
     coreTrait: null, hp: campaignStartingHp(jonin, maxHp), maxHp, chakra: maxChakra, maxChakra,
     guarding: false, weakened: 0, weakenedLabel: null, pose: 'idle'

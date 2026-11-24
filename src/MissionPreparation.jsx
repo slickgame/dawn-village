@@ -4,6 +4,7 @@ import MissionPacking from './MissionPacking.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import PreparationDialogs from './PreparationDialogs.jsx';
 import { createCombat } from './combatFixes.js';
+import { describeLoadout } from './equipment.js';
 import {
   missionDeploymentDraft, missionDeploymentReadiness, missionDeploymentRoster, missionDeploymentRules,
   setMissionDeploymentLeader, setMissionDeploymentSlot,
@@ -96,6 +97,20 @@ function ReadinessLine({ title, status, children }) {
   );
 }
 
+function DeploymentLoadout({ member, leaderLabel }) {
+  const { weapon, readySupplies } = describeLoadout(member.member.equipmentLoadout);
+  const tools = Object.entries(readySupplies)
+    .map(([tool, count]) => `${count} ${tool}`)
+    .join(', ');
+  return (
+    <li>
+      <strong>{member.name}</strong>{leaderLabel && ` · ${leaderLabel}`}
+      {' · '}{weapon === 'None' ? 'Unarmed' : weapon}
+      {' · '}{tools || 'No tools ready'}
+    </li>
+  );
+}
+
 export default function MissionPreparation({ run, canPack, onChange, onBoard, onReviewEquipment, onDeploy, onRelease, error }) {
   const mission = run.missions.activeMission;
   const rules = missionDeploymentRules(mission);
@@ -112,6 +127,8 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
   const [pickerIndex, setPickerIndex] = useState(null);
   const [detailsId, setDetailsId] = useState(null);
   const [notice, setNotice] = useState('');
+  const [packingCarrierId, setPackingCarrierId] = useState('');
+  const packingCarrier = selected.find(member => member.id === packingCarrierId);
   const root = useRef(null);
   const visibleStage = readiness.ok ? stage : 0;
   const packing = canPack && readiness.ok && mission.packing ? validatePacking(run) : null;
@@ -223,14 +240,17 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
             <h2 id="preparation-step">{steps[visibleStage]}</h2>
             {visibleStage === 1 ? (
               <>
-                {onReviewEquipment && <button type="button" className="quiet" aria-haspopup="dialog" onClick={onReviewEquipment}>Review Equipment</button>}
-                {canPack ? <MissionPacking run={run} onChange={onChange} />
+                {onReviewEquipment && <button type="button" className="quiet" aria-haspopup="dialog"
+                  onClick={() => onReviewEquipment(packingCarrier?.id ?? leader?.id ?? selected[0]?.id)}>Review Equipment</button>}
+                {canPack ? <MissionPacking run={run} onChange={onChange} selectedCarrierId={packingCarrier?.id ?? ''}
+                  onSelectCarrier={setPackingCarrierId} />
                   : <p>This contract uses your equipped loadouts and standard mission supplies.</p>}
               </>
             ) : (
               <>
                 <p>Confirm your field cell and supplies before departing.</p>
-                <ul>{selected.map(member => <li key={member.id}>{member.name}{member.id === leaderId && ` · ${leaderLabel}`}</li>)}</ul>
+                <ul aria-label="Field cell loadouts">{selected.map(member => <DeploymentLoadout key={member.id}
+                  member={member} leaderLabel={member.id === leaderId ? leaderLabel : undefined} />)}</ul>
                 <dl>
                   <div><dt>Expected return</dt><dd>{returnDate}</dd></div>
                   {canPack && <div><dt>Consumables packed</dt><dd>{packSize(allPackedTotals(mission.packing))}</dd></div>}

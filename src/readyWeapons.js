@@ -1,5 +1,6 @@
 import {equipmentById,equipmentCapabilities} from './equipment.js';
 import {buildJoninCombatProfile,buildGeninCombatProfile} from './techniques.js';
+import {combatGearStats} from './combatGearStats.js';
 const priorities=a=>a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[];
 export const priorityItem=(a,id)=>!!equipmentById(id)?.capabilities.some(c=>priorities(a).includes(c));
 const loadout=a=>a.weaponState?.loadout||a.jonin?.equipmentLoadout||a.sourceStudent?.equipmentLoadout||{};
@@ -24,7 +25,11 @@ export function restoreWeaponState(a,saved){
  const source=a.jonin?{...a.jonin,equipmentLoadout:state.loadout}:{...a.sourceStudent,equipmentLoadout:state.loadout};
  const profile=a.jonin?buildJoninCombatProfile(source):buildGeninCombatProfile(source);
  const activeCaps=active.capabilities,equipment=equipmentCapabilities(state.loadout).filter(c=>!(state.arsenalEquipped?['Sword','Staff','Kunai','Shuriken','Senbon','Chain & Sickle','War Fan','Chakra Blades']:priorities(a)).includes(c)||activeCaps.includes(c));
- return {...base,equipment,actions:profile.actions.map(action=>a.actions?.find(old=>old.id===action.id)||action)};
+ const held = equipmentById(state.loadout?.weapon);
+ const activeLoadout = held?.capabilities.some(capability => equipment.includes(capability))
+  ? state.loadout : {...state.loadout, weapon:null};
+ const stats = a.baseStats ? combatGearStats(a.baseStats, activeLoadout) : a.stats;
+ return {...base,stats,equipment,actions:profile.actions.map(action=>a.actions?.find(old=>old.id===action.id)||action)};
 }
 export function swapReadyWeapon(state,id){
  const a=state?.combatants?.find(x=>x.id===state.order?.[state.turnIndex]);if(!a||a.side!=='ally'||state.winner)return null;id=id||a.quickSwapChoice||readyWeaponChoices(a)[0]?.id;if(quickSwapReason(a,id))return null;

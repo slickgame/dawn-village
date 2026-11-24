@@ -24,6 +24,9 @@ import { applyDevelopmentTelemetry, ensureDevelopmentTelemetryState } from './de
 import { ensureMissionState } from './missionGeneration.js';
 import { applyMissionEncounterCombatResult } from './missionEncounter.js';
 import { applyRoutineEncounterCombatResult, ensureRoutineEncounterState } from './routineEncounter.js';
+import { missionDeploymentDraft, missionDeploymentRoster } from './missionDeployment.js';
+import { readyPackingOptions, readyPackingReason } from './readyWeapons.js';
+import { scrollPackingOptions, scrollPackingReason } from './arsenalScrolls.js';
 import { ensureMissionObjectiveState } from './missionObjectives.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
@@ -76,7 +79,7 @@ function BingoBookDialog({ run, onClose }) {
   );
 }
 
-function BriefingEquipmentDialog({ run, onChange, onClose }) {
+function BriefingEquipmentDialog({ run, onChange, onClose, initialCharacterId, readOnly }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -84,10 +87,34 @@ function BriefingEquipmentDialog({ run, onChange, onClose }) {
   }, []);
 
   return (
-    <dialog ref={ref} aria-label="Review Equipment" onClose={onClose} style={fullScreenDialogStyle}>
-      <EquipmentManager run={run} onChange={onChange} onClose={() => ref.current.close()} />
+    <dialog ref={ref} aria-label="Review Equipment" style={fullScreenDialogStyle}
+      onClose={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <EquipmentManager run={run} initialCharacterId={initialCharacterId} readOnly={readOnly} onChange={onChange}
+        onClose={() => ref.current.close()} />
     </dialog>
   );
+}
+
+function reconcilePackedEquipment(before, run) {
+  const mission = run.missions?.activeMission;
+  if (mission?.status !== 'accepted' || !mission.packing || before.missions?.activeMission?.id !== mission.id) return run;
+
+  const packing = mission.packing;
+  const edited = { ...packing };
+  if (Array.isArray(packing.scrollWeapons) && !scrollPackingReason(before) && scrollPackingReason(run)) {
+    const available = new Set(scrollPackingOptions(run).map(weapon => weapon.id));
+    edited.scrollWeapons = packing.scrollWeapons.filter(id => available.has(id));
+  }
+  if (Array.isArray(packing.readyWeapons) && !readyPackingReason(before) && readyPackingReason(run)) {
+    const choices = readyPackingOptions(run);
+    const required = choices.filter(weapon => weapon.equipped).map(weapon => weapon.id);
+    const allowed = new Set(choices.map(weapon => weapon.id));
+    const retained = packing.readyWeapons.filter(id => allowed.has(id) && !edited.scrollWeapons?.includes(id));
+    edited.readyWeapons = [...new Set([...required, ...retained])].slice(0, 2);
+  }
+
+  if (edited.scrollWeapons === packing.scrollWeapons && edited.readyWeapons === packing.readyWeapons) return run;
+  return { ...run, missions: { ...run.missions, activeMission: { ...mission, packing: edited } } };
 }
 
 function hydrateM3Run(run) {
@@ -129,6 +156,7 @@ export default function AppM3() {
   const [travelRun, setTravelRun] = useState(null);
   const [equipmentSource, setEquipmentSource] = useState(null);
   const [equipmentRun, setEquipmentRun] = useState(null);
+  const [equipmentCharacterId, setEquipmentCharacterId] = useState(null);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [bingoRun, setBingoRun] = useState(null);
   const [pairPracticeRun, setPairPracticeRun] = useState(null);
@@ -144,6 +172,7 @@ export default function AppM3() {
   const [mapRoomRun, setMapRoomRun] = useState(null);
   const [devOpen, setDevOpen] = useState(false);
   const renderedCampaignId = activeCampaignId.current;
+  const equipmentReadOnly = combatOpen || !!resumeStatus || equipmentRun?.missions?.activeMission?.status === 'deployed';
 
   const resolveCampaign = useCallback((id = activeCampaignId.current) => {
     const stored = readCampaign(id);
@@ -195,6 +224,7 @@ export default function AppM3() {
     setMissionBriefingId(null);
     setEquipmentSource(null);
     setEquipmentRun(null);
+    setEquipmentCharacterId(null);
     setBingoOpen(false);
     setBingoRun(null);
     setDevelopmentOpen(false);
@@ -241,9 +271,27 @@ export default function AppM3() {
     setCombatOpen(true);
   };
 
-  const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentSource('squad'); };
-  const openBriefingEquipment = () => { setEquipmentRun(missionRun); setEquipmentSource('briefing'); };
-  const closeEquipment = () => setEquipmentSource(null);
+  const openEquipment = () => {
+    setEquipmentCharacterId(null);
+    setEquipmentRun(loadSavedRun());
+    setEquipmentSource('squad');
+  };
+  const openBriefingEquipment = characterId => {
+    const roster = missionDeploymentRoster(missionRun).filter(member => member.available);
+    const availableIds = new Set(roster.map(member => member.id));
+    const draft = missionRun?.missions?.activeMission?.status === 'accepted'
+      ? missionDeploymentDraft(missionRun)
+      : null;
+    const candidates = [characterId, draft?.leaderId, ...(draft?.slots || []), 'player-jonin'];
+    setEquipmentCharacterId(candidates.find(id => availableIds.has(id)) ?? roster[0]?.id ?? null);
+    setEquipmentRun(missionRun);
+    setEquipmentSource('briefing');
+  };
+  const closeEquipment = () => {
+    setEquipmentCharacterId(null);
+    setEquipmentSource(null);
+    setEquipmentRun(null);
+  };
   const openBingoBook = () => { setBingoRun(loadSavedRun()); setBingoOpen(true); };
   const openDevelopment = (studentId = null) => { setDevelopmentStudentId(typeof studentId === 'string' ? studentId : null); setDevelopmentRun(loadSavedRun()); setDevelopmentOpen(true); };
   const openMissionBoard = () => {
@@ -271,8 +319,9 @@ export default function AppM3() {
   };
 
   const updateEquipment = nextRun => {
-    if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) return;
-    const hydrated = hydrateM3Run(nextRun);
+    if (!equipmentRun || !renderedCampaignId || renderedCampaignId !== activeCampaignId.current
+      || equipmentReadOnly || combatCheckpointStatus(equipmentRun, renderedCampaignId)) return;
+    const hydrated = reconcilePackedEquipment(equipmentRun, hydrateM3Run(nextRun));
     persistRun(hydrated);
     syncRunCopies(hydrated);
     refreshResumeFor(hydrated);
@@ -418,7 +467,8 @@ export default function AppM3() {
 
 
       {travelRun && <TravelMenu run={travelRun} battlePending={!!resumeStatus} onClose={() => setTravelRun(null)} />}
-      {equipmentSource === 'squad' && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={closeEquipment} />}
+      {equipmentSource === 'squad' && equipmentRun && <EquipmentManager run={equipmentRun}
+        readOnly={equipmentReadOnly} onChange={updateEquipment} onClose={closeEquipment} />}
       {bingoOpen && bingoRun && <BingoBookDialog run={bingoRun} onClose={() => setBingoOpen(false)} />}
       {pairPracticeRun && <IntegratedTraining run={pairPracticeRun} onChange={updateMissionState} onClose={() => setPairPracticeRun(null)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} initialStudentId={developmentStudentId} onClose={() => setDevelopmentOpen(false)} />}
@@ -426,7 +476,9 @@ export default function AppM3() {
       {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
       {mapRoomRun && <MapRoom run={mapRoomRun} battlePending={!!resumeStatus} onChange={updateMissionState} onBriefing={openMapBriefing} onClose={() => setMapRoomRun(null)} />}
       {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onReviewEquipment={openBriefingEquipment} onClose={() => setMissionOpen(false)} />}
-      {equipmentSource === 'briefing' && equipmentRun && <BriefingEquipmentDialog run={equipmentRun} onChange={updateEquipment} onClose={closeEquipment} />}
+      {equipmentSource === 'briefing' && equipmentRun && <BriefingEquipmentDialog run={equipmentRun}
+        initialCharacterId={equipmentCharacterId} readOnly={equipmentReadOnly}
+        onChange={updateEquipment} onClose={closeEquipment} />}
       {combatOpen && <CombatSandbox
         run={combatRun}
         initialCheckpoint={combatCheckpoint}
