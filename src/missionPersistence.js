@@ -196,7 +196,7 @@ function routeContributions(mission) {
   }));
 }
 
-function elapsedDays(mission) {
+export function elapsedDays(mission) {
   const base = Math.max(1, Number(mission?.distanceDays || 1));
   const fieldTime = Math.max(0, Number(mission?.fieldState?.timeSpent || 0));
   const progress = Math.max(1, Number(mission?.fieldState?.currentNodeIndex || 0) + 1);

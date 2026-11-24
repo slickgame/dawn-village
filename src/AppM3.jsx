@@ -57,6 +57,11 @@ import './m4-2a.css';
 import './m4-final-cleanup.css';
 import './campaign-saves.css';
 
+const fullScreenDialogStyle = {
+  inset: 0, margin: 0, border: 0, padding: 0, width: '100%', height: '100%',
+  maxWidth: 'none', maxHeight: 'none', background: 'transparent',
+};
+
 function BingoBookDialog({ run, onClose }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -65,9 +70,22 @@ function BingoBookDialog({ run, onClose }) {
   }, []);
 
   return (
-    <dialog ref={ref} aria-label="Bingo Book" onClose={onClose}
-      style={{ inset: 0, margin: 0, border: 0, padding: 0, width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', background: 'transparent' }}>
+    <dialog ref={ref} aria-label="Bingo Book" onClose={onClose} style={fullScreenDialogStyle}>
       <BingoBook run={run} onClose={() => ref.current.close()} />
+    </dialog>
+  );
+}
+
+function BriefingEquipmentDialog({ run, onChange, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog.open) dialog.showModal();
+  }, []);
+
+  return (
+    <dialog ref={ref} aria-label="Review Equipment" onClose={onClose} style={fullScreenDialogStyle}>
+      <EquipmentManager run={run} onChange={onChange} onClose={() => ref.current.close()} />
     </dialog>
   );
 }
@@ -109,7 +127,7 @@ export default function AppM3() {
   const [hasPendingSave, setHasPendingSave] = useState(false);
   const [missionCombatOpen, setMissionCombatOpen] = useState(false);
   const [travelRun, setTravelRun] = useState(null);
-  const [equipmentOpen, setEquipmentOpen] = useState(false);
+  const [equipmentSource, setEquipmentSource] = useState(null);
   const [equipmentRun, setEquipmentRun] = useState(null);
   const [bingoOpen, setBingoOpen] = useState(false);
   const [bingoRun, setBingoRun] = useState(null);
@@ -175,7 +193,7 @@ export default function AppM3() {
     setMissionOpen(false);
     setMissionRun(null);
     setMissionBriefingId(null);
-    setEquipmentOpen(false);
+    setEquipmentSource(null);
     setEquipmentRun(null);
     setBingoOpen(false);
     setBingoRun(null);
@@ -223,7 +241,9 @@ export default function AppM3() {
     setCombatOpen(true);
   };
 
-  const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentOpen(true); };
+  const openEquipment = () => { setEquipmentRun(loadSavedRun()); setEquipmentSource('squad'); };
+  const openBriefingEquipment = () => { setEquipmentRun(missionRun); setEquipmentSource('briefing'); };
+  const closeEquipment = () => setEquipmentSource(null);
   const openBingoBook = () => { setBingoRun(loadSavedRun()); setBingoOpen(true); };
   const openDevelopment = (studentId = null) => { setDevelopmentStudentId(typeof studentId === 'string' ? studentId : null); setDevelopmentRun(loadSavedRun()); setDevelopmentOpen(true); };
   const openMissionBoard = () => {
@@ -398,14 +418,15 @@ export default function AppM3() {
 
 
       {travelRun && <TravelMenu run={travelRun} battlePending={!!resumeStatus} onClose={() => setTravelRun(null)} />}
-      {equipmentOpen && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={() => setEquipmentOpen(false)} />}
+      {equipmentSource === 'squad' && equipmentRun && <EquipmentManager run={equipmentRun} onChange={updateEquipment} onClose={closeEquipment} />}
       {bingoOpen && bingoRun && <BingoBookDialog run={bingoRun} onClose={() => setBingoOpen(false)} />}
       {pairPracticeRun && <IntegratedTraining run={pairPracticeRun} onChange={updateMissionState} onClose={() => setPairPracticeRun(null)} />}
       {developmentOpen && developmentRun && <NinjaDevelopment run={developmentRun} initialStudentId={developmentStudentId} onClose={() => setDevelopmentOpen(false)} />}
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
       {mapRoomRun && <MapRoom run={mapRoomRun} battlePending={!!resumeStatus} onChange={updateMissionState} onBriefing={openMapBriefing} onClose={() => setMapRoomRun(null)} />}
-      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onClose={() => setMissionOpen(false)} />}
+      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onReviewEquipment={openBriefingEquipment} onClose={() => setMissionOpen(false)} />}
+      {equipmentSource === 'briefing' && equipmentRun && <BriefingEquipmentDialog run={equipmentRun} onChange={updateEquipment} onClose={closeEquipment} />}
       {combatOpen && <CombatSandbox
         run={combatRun}
         initialCheckpoint={combatCheckpoint}

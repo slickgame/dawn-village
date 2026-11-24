@@ -124,6 +124,36 @@
 .dv-campaign-calendar .event-details p { margin-top: 4px; }
 .dv-campaign-calendar .event-details > p { margin: 2px 0 4px; }
 .dv-campaign-calendar .event-foot { justify-content: flex-end; padding-inline: 22px; }
+.mb-calendar .calendar-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0; }
+.mb-calendar .paper { padding: 7px 6px 8px; }
+.mb-calendar .period { margin-bottom: 5px; }
+.mb-calendar .period h3 { font-size: 19px; white-space: nowrap; }
+.mb-calendar .period .icon-button { width: 27px; height: 27px; }
+.mb-calendar th { height: 20px; padding: 0; text-align: center; }
+.mb-calendar td { height: 42px; padding: 2px; }
+.mb-calendar .date-head { flex-wrap: wrap; margin: 0; gap: 0; }
+.mb-calendar .day-number { min-width: 17px; height: 20px; font-size: 15px; }
+.mb-calendar .today-label { font-size: 7px; padding: 2px; }
+.mb-calendar .event-chip { min-height: 18px; padding: 2px; font-size: 11px; }
+.mb-calendar .event-chip span { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.mb-calendar .overflow-chip { min-height: 18px; min-width: 22px; padding: 1px 3px; }
+.mb-calendar td.mission-away, .mb-calendar .projection-key .mission-away { background: #25515a29; }
+.mb-calendar td.mission-window, .mb-calendar .projection-key .mission-window { background: #a4662845; }
+.mb-calendar .projection-marker { border: 1px solid #8c5529; border-radius: 2px; padding: 2px 3px; background: #ead09d; color: #442512; font: 750 8px/1.1 system-ui,sans-serif; }
+.mb-calendar .projection-marker.mission-departure { border-color: #295560; background: #31525b; color: #fff4d9; }
+.mb-calendar .projection-marker:hover { filter: brightness(1.12); }
+.mb-calendar .projection-key { display: flex; flex-wrap: wrap; gap: 4px; font: 650 10px/1.25 system-ui,sans-serif; }
+.mb-calendar .projection-key span { padding: 3px 5px; border: 1px solid #8f674680; border-radius: 2px; }
+.mb-calendar .day-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; padding: 8px 10px; }
+.mb-calendar .day-panel h3 { margin-top: 0; font-size: 17px; }
+.mb-calendar .day-summary { margin-top: 0; font-size: 11px; }
+.mb-calendar .day-panel .side-overflow { margin: 0 0 0 auto; min-height: 27px; }
+.mb-calendar .other-dates { margin: 4px 0 0; padding-top: 6px; font-size: 10px; }
+.mb-calendar .related-dates { max-height: 110px; }
+.mb-calendar .related-date { min-height: 29px; font-size: 12px; }
+@media (max-width: 1219px) {
+  .mb-calendar .day-panel :is(.day-summary, .other-dates, .related-dates) { display: none; }
+}
 @media (max-width: 800px) {
   .dv-campaign-calendar .calendar { max-width: calc(100vw - 20px); max-height: calc(100svh - 25px); }
   .dv-campaign-calendar .calendar-body { grid-template-columns: 1fr; padding: 12px; gap: 13px; }
@@ -145,4 +175,8 @@
   .dv-campaign-calendar .event-chip { font-size: 11px; }
   .dv-campaign-calendar .event-chip span { display: block; white-space: nowrap; text-overflow: ellipsis; }
   .dv-campaign-calendar .overflow-chip { margin-right: 1px; }
+  .mb-calendar .period { flex-wrap: wrap; }
+  .mb-calendar .period-controls { margin-left: auto; }
+  .mb-calendar .projection-key { order: 3; }
+  .mb-calendar .projection-marker { padding-inline: 2px; }
 }

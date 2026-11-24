@@ -258,7 +258,7 @@ function scenarioForNode(mission, node, index) {
   return EVENT_SCENARIOS[Math.floor(rng() * EVENT_SCENARIOS.length)];
 }
 
-function materializeFieldNodes(mission) {
+export function materializeFieldNodes(mission) {
   return mission.route.nodes.map((node, index) => ({
     ...node,
     index,

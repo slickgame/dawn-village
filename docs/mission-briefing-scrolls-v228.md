@@ -1,0 +1,12 @@
+# v228 — Mission briefing scrolls
+
+The selected Dispatch Dossier uses the full-width mission scene, two independently expandable scrolls, the Decision Ledger’s beveled buttons, and an engraved circular rank medallion. Generated scroll and medallion artwork is in `public/images/mission-briefing`. Each contract uses its own existing route scene and rank.
+
+The briefing shows its departure assumption, estimated duration, expected return day or range, and known deadline or exam conflicts above acceptance. The expanded schedule reuses the campaign calendar grid, event details, and overflow controls and overlays the mission’s projected days. Travel and field time determine the route estimate. Extra delays can extend the mission. A conflict within the expected return window is advisory, including a same-day overlap. Dates come from the campaign save. The review uses sample events, and no production Chūnin schedule or nomination cutoff is configured by this change.
+
+Review Equipment opens the existing loadout manager and returns to the same contract. Both scrolls retain their state. The board, acceptance, and deployment paths continue to use the existing mission state and save behavior.
+
+Next, review the Mission Board contract list. Show three desktop concepts that help players compare duration, danger, and pay before opening a contract. Show the live before screen and the implemented screen inline.
+
+- [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit)
+- [Persistent Village & World Roster Simulation](https://docs.google.com/document/d/14J4gVz5dfHuXgiSnxo1TN4UO6HDu8XhBPtqdjTS9lOM/edit)

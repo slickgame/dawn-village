@@ -1,4 +1,4 @@
-# Dawn Village — continue after v227
+# Dawn Village — continue after v228
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -40,7 +40,11 @@ The bottom row uses four individual beveled plates, with Mission Board in gold a
 
 The Day 1 lineup sits lower at the foreground edge. The Jōnin rear-view artwork is scaled up 12.5% and the Genin artwork is scaled down about 11% compared with v226. Positions adapt to desktop and mobile. The four command plates use dedicated transparent illustrations in `public/images/hub/commands`: a wax-sealed scroll, three shinobi, a village gate, and a compass. The art brief called for coordinated antique brass and enamel props with distinct silhouettes sized for the terrace navigation.
 
-Next, review the Mission Board’s mission duration, expected return day or range, and known exam conflicts before acceptance. Include Review Equipment in the briefing. For each visual review, show three inline concepts, the live before screen, and the in-game after screen.
+## v228 — Mission briefing scrolls
+
+The approved [Dispatch Dossier briefing](mission-briefing-scrolls-v228.md) uses independent mission details and schedule scrolls, a calendar with projected field days, the Decision Ledger buttons, and an engraved rank medallion. The expected duration, return date, and known schedule conflicts stay visible while both scrolls are closed. Review Equipment returns to the same briefing with both scrolls in their prior state.
+
+Next, review the Mission Board contract list. Compare duration, danger, and pay across contracts before opening the briefing. Show three inline desktop concepts before choosing and the live before and in-game after screenshots during the visual review.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 
