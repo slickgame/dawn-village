@@ -6,7 +6,6 @@
   --mb-gold-button: url('/images/title/dossier/plate.webp');
   --mb-office: url('/images/missions/mission_office_v14.png');
   --mb-roll: url('/images/mission-briefing/scroll-roll.webp');
-  --mb-medallion: url('/images/mission-briefing/rank-medallion-v229.webp');
   --mb-serif: 'P052', 'Palatino Linotype', Palatino, Georgia, serif;
   --mb-sans: system-ui, sans-serif;
   --mb-cream: #f9e9c7;
@@ -163,41 +162,6 @@
   font: 650 14px/1.35 var(--mb-sans);
 }
 .mb-hero-content h1:focus { outline: none; }
-
-.mb-rank {
-  --mb-rank-size: clamp(80px, 10.4vw, 144px);
-  position: relative;
-  isolation: isolate;
-  flex: none;
-  align-self: center;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: calc(var(--mb-rank-size) * .024);
-  padding-top: calc(var(--mb-rank-size) * .045);
-  width: var(--mb-rank-size);
-  height: var(--mb-rank-size);
-  color: #ffe1a0;
-  text-shadow: 0 -1px #fff7cdaa, 0 2px 0 #8e502c, 0 4px 5px #1e0808df;
-}
-.mb-rank::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: var(--mb-medallion) center / contain no-repeat;
-  filter: saturate(1.06) contrast(1.04) drop-shadow(0 6px 8px #000c);
-  pointer-events: none;
-}
-.mb-rank > span {
-  font: 700 calc(var(--mb-rank-size) * .37)/.88 var(--mb-serif);
-}
-.mb-rank > small {
-  font: 750 clamp(7px, calc(var(--mb-rank-size) * .07), 10px)/1.06 var(--mb-sans);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 2px #240909;
-}
 
 .mb-scrolls {
   display: grid;
@@ -496,7 +460,6 @@
     padding-block: 16px;
   }
   .mb-dossier:has(.mb-scroll[open]) .mb-hero h1 { font-size: clamp(32px, 4.3vw, 61px); }
-  .mb-dossier:has(.mb-scroll[open]) .mb-rank { --mb-rank-size: 110px; }
   .mb-dossier:has(.mb-scroll[open]) .mb-scrolls { padding-block: 11px 11px; }
   .mb-details[open] :is(.mb-objective, .mb-intel) h2 { font-size: 23px; }
   .mb-details[open] .mb-facts {
@@ -570,7 +533,6 @@
   .mb-hero { min-height: 188px; padding: 18px; gap: 13px; }
   .mb-hero-content h1 { font-size: clamp(26px, 7.8vw, 44px); }
   .mb-hero-content p { font-size: 12px; }
-  .mb-rank { --mb-rank-size: clamp(59px, 14vw, 82px); }
   .mb-scrolls { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 13px 12px; }
   .mb-scroll { --mb-roller-height: 60px; --mb-paper-inset: 9px; }
   .mb-scroll-body { overscroll-behavior-y: auto; }

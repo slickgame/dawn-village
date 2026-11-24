@@ -12,6 +12,12 @@ The open scrolls use the illustrated brass rollers from the closed state. Both h
 
 The rank medallion uses a new navy-inlaid sunburst and oxblood enamel face. The rank letter and label are live text sized to fit the face at desktop and mobile sizes.
 
+## v230 mission stamps and scroll motion
+
+The hero's parchment docket carries an ink impression for each supported mission rank, D, C, B, A, and S. The letter remains legible on every stamp and is available to assistive technology. The displayed rank comes from the contract.
+
+When a scroll opens, the lower roller travels down and reveals the parchment at its normal scale. Both scrolls retain their own reading positions and inputs. Reduced-motion settings make the disclosure immediate.
+
 Next, review the Mission Board contract list. Show three desktop concepts that help players compare duration, danger, and pay before opening a contract. Show the live before screen and the implemented screen inline.
 
 - [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit)

@@ -1,0 +1,91 @@
+.mb-rank-stamp {
+  --stamp-paper-size: clamp(77px, 9.4vw, 135px);
+  --stamp-ink: #43392d;
+  --stamp-angle: -8deg;
+  --stamp-frame: 3% 2% 5% 3%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  flex: none;
+  align-self: center;
+  inline-size: var(--stamp-paper-size);
+  aspect-ratio: 1.04;
+  background:
+    radial-gradient(ellipse at 40% 40%, #fff7df45 24%, #d7a47143 100%),
+    url('/images/genin-introductions/academy-parchment.webp') center / 190% 180% #f2d4a0;
+  clip-path: polygon(1% 0, 98% 1%, 100% 10%, 99% 98%, 6% 100%, 0 96%);
+}
+
+.mb-rank-stamp::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #86543053;
+  pointer-events: none;
+}
+
+.mb-rank-stamp[data-rank='D'] { --stamp-ink: #304c62; --stamp-angle: -8deg; }
+.mb-rank-stamp[data-rank='C'] { --stamp-ink: #31543d; --stamp-angle: -6deg; }
+.mb-rank-stamp[data-rank='B'] { --stamp-ink: #61416d; --stamp-angle: -9deg; }
+.mb-rank-stamp[data-rank='A'] { --stamp-ink: #a23829; --stamp-angle: -7deg; }
+.mb-rank-stamp[data-rank='S'] {
+  --stamp-ink: #38232f;
+  --stamp-angle: -10deg;
+  --stamp-frame: 11% 5% 9% 6%;
+}
+
+.mb-rank-stamp-ink {
+  position: relative;
+  display: grid;
+  inline-size: 73%;
+  aspect-ratio: 1;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--stamp-paper-size) * .032);
+  color: var(--stamp-ink);
+  border: max(2px, calc(var(--stamp-paper-size) * .032)) solid currentColor;
+  border-radius: var(--stamp-frame);
+  transform: rotate(var(--stamp-angle));
+  mix-blend-mode: multiply;
+  mask-image:
+    radial-gradient(ellipse 1.3px .85px at 26% 57%, #0006, #000),
+    radial-gradient(ellipse .85px .75px at 67% 31%, #0007, #000),
+    radial-gradient(ellipse 1.6px .65px at 36% 70%, #0009, #000);
+  mask-size: 8px 11px, 13px 17px, 19px 12px;
+  mask-position: 0 0, 3px 4px, 7px 1px;
+  mask-composite: intersect;
+}
+
+.mb-rank-stamp-ink::before {
+  content: '';
+  position: absolute;
+  inset: max(2px, calc(var(--stamp-paper-size) * .028));
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  opacity: .85;
+}
+
+.mb-rank-stamp-letter {
+  font: 900 calc(var(--stamp-paper-size) * .39)/.8 'P052', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+.mb-rank-stamp-label {
+  width: 67%;
+  border-top: 1px solid currentColor;
+  padding-top: calc(var(--stamp-paper-size) * .027);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font: 800 clamp(7px, calc(var(--stamp-paper-size) * .078), 11px)/1 system-ui, sans-serif;
+}
+
+@media (max-width: 760px) {
+  .mb-rank-stamp { --stamp-paper-size: clamp(61px, 15.5vw, 83px); }
+  .mb-rank-stamp::before { inset: 3px; }
+}
+
+@media (forced-colors: active) {
+  .mb-rank-stamp { border: 1px solid CanvasText; background: Canvas; }
+  .mb-rank-stamp-ink { color: CanvasText; mix-blend-mode: normal; mask-image: none; }
+}

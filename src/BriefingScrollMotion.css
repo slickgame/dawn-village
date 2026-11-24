@@ -1,0 +1,84 @@
+@property --mb-unrolled-length {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mb-scroll {
+    --mb-unroll-time: 300ms;
+    --mb-unroll-ease: cubic-bezier(.24, .62, .31, 1);
+    --mb-unroll-top: calc(var(--mb-roller-height) * .34);
+    --mb-unroll-full: calc(var(--mb-scroll-window-height) + var(--mb-unroll-top) + var(--mb-roller-height) * .31 + 2px);
+  }
+
+  .mb-scroll > .mb-scroll-toggle::after {
+    transition: transform var(--mb-unroll-time) var(--mb-unroll-ease);
+  }
+
+  /* Grow the paper under the fixed top roller. The bottom roller is attached to
+     the paper edge, while the window inside keeps its full layout and scroll metrics. */
+  .mb-scroll-paper {
+    block-size: var(--mb-unroll-full);
+    padding-block: 0;
+  }
+
+  .mb-scroll-body {
+    position: absolute;
+    inset: var(--mb-unroll-top) 0 auto;
+  }
+
+  @supports selector(details::details-content) and (transition-behavior: allow-discrete) and (interactivity: inert) {
+    .mb-scroll::details-content {
+      transition: --mb-unrolled-length var(--mb-unroll-time) var(--mb-unroll-ease),
+        content-visibility var(--mb-unroll-time) allow-discrete;
+    }
+
+    .mb-scroll[open]::details-content { --mb-unrolled-length: var(--mb-unroll-full); }
+
+    .mb-scroll-paper { block-size: var(--mb-unrolled-length); }
+
+    .mb-scroll-body {
+      clip-path: inset(0 0 max(0px, calc(var(--mb-scroll-window-height) + var(--mb-unroll-top) - var(--mb-unrolled-length))));
+    }
+
+    .mb-scroll:not([open]) .mb-scroll-body { interactivity: inert; }
+  }
+
+  @supports not (selector(details::details-content) and (transition-behavior: allow-discrete) and (interactivity: inert)) {
+    .mb-scroll[open] .mb-scroll-paper {
+      animation: mb-unroll-paper var(--mb-unroll-time) var(--mb-unroll-ease);
+    }
+
+    .mb-scroll[open] .mb-scroll-body {
+      animation: mb-reveal-ink var(--mb-unroll-time) var(--mb-unroll-ease);
+    }
+  }
+}
+
+@keyframes mb-unroll-paper {
+  from { block-size: 2px; }
+  to { block-size: var(--mb-unroll-full); }
+}
+
+@keyframes mb-reveal-ink {
+  from { clip-path: inset(0 0 calc(var(--mb-scroll-window-height) + var(--mb-unroll-top) - 2px)); }
+  to { clip-path: inset(0 0 0); }
+}
+
+@media (min-width: 980px) and (prefers-reduced-motion: no-preference) {
+  .mb-dossier {
+    --mb-fit-transition: 300ms cubic-bezier(.24, .62, .31, 1);
+    transition: margin-block var(--mb-fit-transition);
+  }
+
+  .mb-hero {
+    transition: min-height var(--mb-fit-transition), padding-block var(--mb-fit-transition);
+  }
+
+  .mb-hero h1 { transition: font-size var(--mb-fit-transition); }
+  .mb-scrolls { transition: padding-block var(--mb-fit-transition); }
+  .mb-commit { transition: padding-top var(--mb-fit-transition); }
+  .mb-estimate > div { transition: padding-block var(--mb-fit-transition); }
+  .mb-actions { transition: min-height var(--mb-fit-transition), padding-block var(--mb-fit-transition); }
+}

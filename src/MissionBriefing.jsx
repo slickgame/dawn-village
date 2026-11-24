@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarIcon, CampaignCalendar, MissionScheduleCalendar } from './CampaignCalendar.jsx';
+import MissionRankStamp from './MissionRankStamp.jsx';
 import { Crest, missionScene } from './missionPresentation.jsx';
 import { missionSchedule } from './missionSchedule.js';
 import './MissionBriefing.css';
+import './BriefingScrollMotion.css';
 
 function estimateLabel(first, last, unit) {
   if (first == null) return 'Unavailable';
@@ -137,9 +139,7 @@ export default function MissionBriefing({ run, mission, payout, travel, utility,
             <h1 ref={title} tabIndex={-1}>{mission.title}</h1>
             <p>{[mission.destination, mission.terrain].filter(Boolean).join(' · ')}</p>
           </div>
-          <span className="mb-rank" role="img" aria-label={`${mission.rank} rank`}>
-            <span aria-hidden="true">{mission.rank}</span><small aria-hidden="true">Rank</small>
-          </span>
+          <MissionRankStamp rank={mission.rank} />
         </header>
 
         <div className="mb-scrolls">

@@ -1,4 +1,4 @@
-# Dawn Village — continue after v229
+# Dawn Village — continue after v230
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -47,6 +47,10 @@ The approved [Dispatch Dossier briefing](mission-briefing-scrolls-v228.md) uses 
 ## v229 — Refined mission scrolls and rank medallion
 
 Both open briefing scrolls have equal-sized independently scrollable reading areas. They share the closed scroll's illustrated rollers and support wheel, keyboard, touch, and mouse drag. The new engraved medallion keeps its rank letter and label within the enamel face.
+
+## v230 — Mission ink stamps and scroll motion
+
+Briefings use parchment ink stamps for D, C, B, A, and S. The lower roller reveals the parchment as a scroll opens, with immediate disclosure for reduced-motion players. Both scrolls keep their own reading positions and inputs.
 
 Next, review the Mission Board contract list. Compare duration, danger, and pay across contracts before opening the briefing. Show three inline desktop concepts before choosing and the live before and in-game after screenshots during the visual review.
 
