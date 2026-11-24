@@ -1,4 +1,4 @@
-# Dawn Village — continue after v230
+# Dawn Village — continue after v231
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -51,6 +51,10 @@ Both open briefing scrolls have equal-sized independently scrollable reading are
 ## v230 — Mission ink stamps and scroll motion
 
 Briefings use parchment ink stamps for D, C, B, A, and S. The lower roller reveals the parchment as a scroll opens, with immediate disclosure for reduced-motion players. Both scrolls keep their own reading positions and inputs.
+
+## v231 — Wax rank seals
+
+The Mission Briefing displays stand-alone D, C, B, A, and S wax seals with transparent edges and live rank lettering over the mission scene.
 
 Next, review the Mission Board contract list. Compare duration, danger, and pay across contracts before opening the briefing. Show three inline desktop concepts before choosing and the live before and in-game after screenshots during the visual review.
 

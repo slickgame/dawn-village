@@ -18,6 +18,10 @@ The hero's parchment docket carries an ink impression for each supported mission
 
 When a scroll opens, the lower roller travels down and reveals the parchment at its normal scale. Both scrolls retain their own reading positions and inputs. Reduced-motion settings make the disclosure immediate.
 
+## v231 wax rank seals
+
+The briefing uses a standalone wax seal for each rank. The seal artwork has transparent edges and appears directly over the mission scene. The shared wax impression is tinted by rank, and the live lettering and accessible name use the posted contract's rank.
+
 Next, review the Mission Board contract list. Show three desktop concepts that help players compare duration, danger, and pay before opening a contract. Show the live before screen and the implemented screen inline.
 
 - [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit)
