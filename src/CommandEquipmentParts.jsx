@@ -79,7 +79,7 @@ export function GearStatCard({ item, current }) {
   );
 }
 
-export function LayerDialog({ className, id, labelledBy, onDismiss, children }) {
+export function LayerDialog({ className, id, labelledBy, motif, onDismiss, children }) {
   const dialogRef = useRef(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -88,7 +88,7 @@ export function LayerDialog({ className, id, labelledBy, onDismiss, children }) 
   }, []);
 
   return (
-    <dialog ref={dialogRef} id={id} className={className} aria-labelledby={labelledBy}
+    <dialog ref={dialogRef} id={id} className={className} data-motif={motif} aria-labelledby={labelledBy}
       onCancel={event => { event.preventDefault(); onDismiss(); }}>
       {children}
     </dialog>

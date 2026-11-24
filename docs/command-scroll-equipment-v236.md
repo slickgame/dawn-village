@@ -8,7 +8,7 @@ Ready kits occupy a separate strip. A shinobi can equip multiple owned copies of
 
 The existing Storage Seal interaction covers mission consumables. A second projectile kit in a sealed reserve requires mission and combat retrieval support. Equipment inspection remains available during an active deployment, with gear changes locked.
 
-The Weapon Armory’s decorative treatment is the next visual review. The approved Command Scroll is the equipment overview.
+The Weapon Armory opens a brass-bound chest. Its lower tray shows two weapons side by side and scrolls through additional weapons while the comparison stays in place. Sort by armory order, name or base power. Filter by weapon type and availability.
 
 - [Dawn Village Planning Hub](https://docs.google.com/document/d/1Ae2cvxbVsSFM8xLyD_-ey00IRmZ9ZQAcBQDX01ujrJk/edit)
 - [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit)

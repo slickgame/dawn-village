@@ -109,7 +109,12 @@ for (const [id,label,key,cap] of [
  ['chain-sickle','Chain & Sickle','Chain & Sickle','Chain & Sickle'],
  ['war-fan','War Fan','War Fan','War Fan'],
  ['chakra-blades','Chakra Blades','Chakra Blades','Chakra Blades']
-]) EQUIPMENT_LIBRARY[id]={id,label,slot:'weapon',capabilities:[cap],familiarityKey:key,basicTechnique:label+' Strike',supplyRule:null,description:'Ordinary weapon handling. Advanced chakra techniques require separate training.',artRequired:false};
+]) EQUIPMENT_LIBRARY[id] = {
+  id, label, slot: 'weapon', capabilities: [cap], familiarityKey: key,
+  basicTechnique: label + ' Strike', supplyRule: null, art: `tile-${id}.webp`,
+  description: 'Ordinary weapon handling. Advanced chakra techniques require separate training.',
+  artRequired: false
+};
 
 for (const [id, label, slot, art, main, attributeModifiers, description] of WEARABLE_GEAR) {
   EQUIPMENT_LIBRARY[id] = {

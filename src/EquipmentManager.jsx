@@ -17,6 +17,7 @@ import { getJoninPortrait, getJoninReference } from './joninAssets.js';
 import { missionDeploymentRoster } from './missionDeployment.js';
 import { storageProfile } from './sealing.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
+import WeaponArmoryChest from './WeaponArmoryChest.jsx';
 import './CommandEquipment.css';
 
 const JONIN_ID = 'player-jonin';
@@ -170,6 +171,11 @@ export default function EquipmentManager({ run: rawRun, onChange, onClose, initi
     setNotice({ text });
   }
 
+  function selectArmoryItem(id) {
+    setNotice(null);
+    setArmory(currentArmory => ({ ...currentArmory, selectedId: id }));
+  }
+
   function changeKits(id, count) {
     if (editingLocked) return;
     const result = setToolKitStack(run, entry.id, id, count);
@@ -294,7 +300,8 @@ export default function EquipmentManager({ run: rawRun, onChange, onClose, initi
         <GearStatCard item={inspection.item} />
       </div>}
 
-      {armory && <LayerDialog className="armory-dialog" id={armoryId} labelledBy={armoryTitleId} onDismiss={dismissArmory}>
+      {armory && <LayerDialog className="armory-dialog" id={armoryId} labelledBy={armoryTitleId}
+        motif={armory.slot === 'weapon' ? 'chest' : undefined} onDismiss={dismissArmory}>
         <header className="armory-header">
           <div>
             <small className="eyebrow">{entry.name}’s Loadout</small>
@@ -304,17 +311,20 @@ export default function EquipmentManager({ run: rawRun, onChange, onClose, initi
           <button type="button" className="close" aria-label="Close armory" onClick={dismissArmory}>×</button>
         </header>
         <div className="armory-body">
-          <div className="armory-list" aria-label="Owned gear">
+          {armory.slot === 'weapon' ? (
+            <WeaponArmoryChest weapons={options} selectedId={armory.selectedId}
+              equippedId={current?.id} onSelect={selectArmoryItem} />
+          ) : <div className="armory-list" aria-label="Owned gear">
             {options.map(item => <button key={item.id} type="button" className="owned-item" data-gear={item.id}
               style={gearIllustration(item.art)} aria-pressed={item.id === armory.selectedId}
-              onClick={() => { setNotice(null); setArmory({ ...armory, selectedId: item.id }); }}>
+              onClick={() => selectArmoryItem(item.id)}>
               <span className="slot-illustration" aria-hidden="true" />
               <GearIcon art={item.art} />
               <span className="owned-copy"><strong>{item.label}</strong><small>{gearPrimaryLabel(item) ?? (item.available > 0 ? `${item.available} spare` : '')}</small></span>
               <span className="item-tag">{item.id === current?.id ? 'Equipped' : item.available > 0 ? 'Available' : 'No spare'}</span>
             </button>)}
             {options.length === 0 && <p>No gear for this slot is in the armory.</p>}
-          </div>
+          </div>}
           <div className="item-detail">{selected && <GearStatCard item={selected} current={current} />}</div>
         </div>
         <footer className="armory-footer">
