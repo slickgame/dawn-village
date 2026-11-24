@@ -67,7 +67,7 @@ function ContractDetail({ entry, onBriefing }) {
 
 export default function PhysicalMissionBoard({
   day, rank, onRankChange, entries, selected, onSelect, onBriefing,
-  onClose, onRewards, onBingo, page, pageCount, onPageChange,
+  onClose, onRewards, onBingo, onResume, onRelease, page, pageCount, onPageChange,
 }) {
   return (
     <div className="pmb-root">
@@ -76,6 +76,8 @@ export default function PhysicalMissionBoard({
           <Crest /><strong>Village in the Dawn</strong><span className="pmb-day">Day {day}</span>
         </div>
         <nav aria-label="Mission Board tools" className="pmb-top-tools">
+          {onResume && <button type="button" className="pmb-nav-button" onClick={onResume}>Resume Preparation</button>}
+          {onRelease && <button type="button" className="pmb-nav-button" onClick={onRelease}>Release Assignment</button>}
           <button type="button" className="pmb-nav-button" onClick={onRewards}>Quests &amp; Rewards</button>
           {onBingo && <button type="button" className="pmb-nav-button" aria-haspopup="dialog" onClick={onBingo}>Bingo Book</button>}
           <button type="button" className="pmb-nav-button" onClick={onClose}>Back to Hub</button>

@@ -1,5 +1,4 @@
 import FieldLootPacking from './FieldLootPacking.jsx';
-import MissionPacking from './MissionPacking.jsx';
 import HerbMission,{HerbReport} from './HerbMission.jsx';
 import {HERB_TYPE,herbContract,acceptHerb,deployHerb} from './herbMission.js';
 import MissionRewards from './MissionRewards.jsx';
@@ -13,12 +12,14 @@ import {catRelocationContract} from './catEscalation.js';
 import React,{useMemo,useState} from 'react';
 import MissionField from './MissionField.jsx';
 import MissionBriefing from './MissionBriefing.jsx';
+import MissionPreparation from './MissionPreparation.jsx';
 import PhysicalMissionBoard from './PhysicalMissionBoard.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {missionEstimateLabel,missionSchedule} from './missionSchedule.js';
 import MissionReport from './MissionReport.jsx';
 import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,reedCrossingSurvey,releaseAcceptedMission} from './missionGeneration.js';
 import {startMissionField} from './fieldMission.js';
+import {beginMissionDeployment} from './missionDeployment.js';
 import {initializeMissionResources} from './missionPersistence.js';
 import {splitSpecialistPay} from './missionRewards.js';
 import {ensureRoutineEncounterState} from './routineEncounter.js';
@@ -62,10 +63,13 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   const [rank, setRank] = useState('All');
   const [requestedPage, setPage] = useState(null);
   const [briefing, setBriefing] = useState(initialBriefing && !!initialMissionId);
+  const [browsePosted, setBrowsePosted] = useState(false);
   const [error, setError] = useState('');
   if (!run) return null;
 
   const active = run.missions.activeMission;
+  const preparing = active?.status === 'accepted';
+  const showPosted = !active || preparing && browsePosted;
   const report = !active && run.lastMissionReport && !run.lastMissionReport.acknowledged;
   const relay = relayContract(run);
   const cat = catContract(run);
@@ -87,6 +91,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     </nav>
   );
   const accept = id => {
+    if (active) { setError('Finish or release your accepted assignment before taking another.'); return; }
     if (!board.some(offer => offer.id === id)) { setError('This contract is no longer posted.'); return; }
     const result = id === herb?.id ? acceptHerb(run)
       : id === supply?.id ? acceptSupply(run)
@@ -96,9 +101,16 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     if (!result.ok) { setError(result.reason); return; }
     setBriefing(false);
     setError('');
-    onChange(result.run);
+    setBrowsePosted(false);
+    onChange(beginMissionDeployment(result.run));
   };
-  if (!active && !report && !rewardsOpen && briefing && selected) {
+  const release = () => {
+    setBriefing(false);
+    setBrowsePosted(false);
+    setError('');
+    onChange(releaseAcceptedMission(run));
+  };
+  if (showPosted && !report && !rewardsOpen && briefing && selected) {
     return (
       <MissionBriefing key={selected.id} run={run} mission={selected} payout={postedPayout(selected)}
         travel={missionTravel(selected)} utility={fieldUtilityProfileForRun(run)} error={error}
@@ -106,7 +118,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
         onReviewEquipment={onReviewEquipment} onOpenBingoBook={onOpenBingoBook} />
     );
   }
-  if (!active && !report && !rewardsOpen) {
+  if (showPosted && !report && !rewardsOpen) {
     const entries = pageMissions.map(mission => contractNotice(run, mission));
     return (
       <PhysicalMissionBoard
@@ -129,6 +141,8 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
         }}
         onClose={onClose}
         onRewards={() => setRewardsOpen(true)}
+        onResume={preparing ? () => { setBrowsePosted(false); setError(''); } : undefined}
+        onRelease={preparing ? release : undefined}
         onBingo={onOpenBingoBook}
         page={page}
         pageCount={pageCount}
@@ -139,4 +153,52 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
       />
     );
   }
-  const deploy=()=>{const r=active?.engine===HERB_TYPE?deployHerb(run,{branching:true}):active?.engine===SUPPLY_TYPE?deploySupply(run):active?.engine===CAT_TYPE?deployCat(run,{branching:true}):active?.engine===RELAY_TYPE?deployRelay(run):startMissionField(run);if(!r.ok){setError(r.reason);return;}onChange([CAT_TYPE,RELAY_TYPE,SUPPLY_TYPE,HERB_TYPE].includes(active?.engine)?r.run:ensureRoutineEncounterState(initializeMissionResources(r.run)));};return <div className="dv14-root"><main className="dv14-shell"><header className="dv14-header"><Crest/><div><h1>{(report||active?.herb?.stage==='return'||active?.supply?.stage==='return'||active?.relay?.stage==='return'||active?.fieldState?.routeComplete||['defeat','withdrawn'].includes(active?.encounterState?.status))?'Mission Debrief':active?'Field Mission':'Mission Board'}</h1><span>Dawn Village · Day {run.day}</span></div><button onClick={()=>setRewardsOpen(!rewardsOpen)}>Quests & Rewards</button><button onClick={onClose}>Back to Hub</button></header>{missionTools}<div className="dv14-content">{rewardsOpen?<MissionRewards run={run} onChange={onChange} onBack={()=>setRewardsOpen(false)}/>:(active?.herb?.pendingFinds?.length||active?.cat?.pendingFinds?.length)?<FieldLootPacking key={(active.herb||active.cat).pendingFinds[0].id} run={run} onChange={onChange} onClose={onClose}/>:report&&run.lastMissionReport.engine===HERB_TYPE?<HerbReport run={run} onChange={onChange} onClose={onClose}/>:active?.herb?<HerbMission run={run} onChange={onChange} onClose={onClose} onOpenCombat={onOpenCombat}/>:report&&run.lastMissionReport.engine===SUPPLY_TYPE?<SupplyReport run={run} onChange={onChange} onClose={onClose}/>:active?.supply?<SupplyMission run={run} onChange={onChange} onClose={onClose} onOpenCombat={onOpenCombat}/>:report&&run.lastMissionReport.engine===CAT_TYPE?<CatReport run={run} onChange={onChange} onClose={onClose}/>:active?.cat?<CatMission run={run} onChange={onChange} onClose={onClose} onOpenCombat={onOpenCombat}/>:report&&run.lastMissionReport.engine===RELAY_TYPE?<RelayReport run={run} onChange={onChange} onClose={onClose}/>:active?.relay?<RelayMission run={run} onChange={onChange} onClose={onClose}/>:report?<MissionReport run={run} onChange={onChange} onClose={onClose}/>:active?.fieldState?<MissionField run={run} onChange={onChange} onClose={onClose} onOpenCombat={onOpenCombat}/>:active&&[CAT_TYPE,HERB_TYPE].includes(active.engine)?<MissionPacking run={run} onChange={onChange} onDeploy={deploy} onRelease={()=>onChange(releaseAcceptedMission(run))} onClose={onClose} error={error}/>:active?<section className="dv14-briefing"><header><span className="dv14-rank">{active.rank}</span><div><h1>{active.title}</h1><p>Assignment accepted · {active.destination}</p></div></header><img className="dv14-preparation-scene" src={missionScene(active)} alt="Mission route"/><h2>Prepare to depart</h2><p>{active.objective}</p><p>Review squad and supplies in the hub before deploying. This assignment stays saved.</p><p>{active.route.hazards.join(' · ')}</p>{error&&<p role="alert">{error}</p>}<footer><button onClick={()=>onChange(releaseAcceptedMission(run))}>Release Assignment</button><button onClick={onClose}>Review Squad & Supplies</button><button className="dv14-primary" onClick={deploy}>Deploy Squad</button></footer></section>:null}</div></main></div>;}
+  const deploy = () => {
+    const result = active?.engine === HERB_TYPE ? deployHerb(run, { branching: true })
+      : active?.engine === SUPPLY_TYPE ? deploySupply(run)
+      : active?.engine === CAT_TYPE ? deployCat(run, { branching: true })
+      : active?.engine === RELAY_TYPE ? deployRelay(run) : startMissionField(run);
+    if (!result.ok) { setError(result.reason); return; }
+    onChange([CAT_TYPE, RELAY_TYPE, SUPPLY_TYPE, HERB_TYPE].includes(active?.engine) ? result.run
+      : ensureRoutineEncounterState(initializeMissionResources(result.run)));
+  };
+  if (preparing && !rewardsOpen) {
+    return <MissionPreparation key={active.id} run={run} canPack={[CAT_TYPE, HERB_TYPE].includes(active.engine)}
+      onChange={onChange} onDeploy={deploy} onRelease={release} error={error} onReviewEquipment={onReviewEquipment}
+      onBoard={() => { setBrowsePosted(true); setBriefing(false); setError(''); }} />;
+  }
+
+  const isDebrief = report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
+    || active?.relay?.stage === 'return' || active?.fieldState?.routeComplete
+    || ['defeat', 'withdrawn'].includes(active?.encounterState?.status);
+  const fieldProps = { run, onChange, onClose, onOpenCombat };
+  let content = null;
+  if (rewardsOpen) content = <MissionRewards run={run} onChange={onChange} onBack={() => setRewardsOpen(false)} />;
+  else if (active?.herb?.pendingFinds?.length || active?.cat?.pendingFinds?.length) {
+    content = <FieldLootPacking key={(active.herb || active.cat).pendingFinds[0].id} {...fieldProps} />;
+  } else if (report && run.lastMissionReport.engine === HERB_TYPE) content = <HerbReport {...fieldProps} />;
+  else if (active?.herb) content = <HerbMission {...fieldProps} />;
+  else if (report && run.lastMissionReport.engine === SUPPLY_TYPE) content = <SupplyReport {...fieldProps} />;
+  else if (active?.supply) content = <SupplyMission {...fieldProps} />;
+  else if (report && run.lastMissionReport.engine === CAT_TYPE) content = <CatReport {...fieldProps} />;
+  else if (active?.cat) content = <CatMission {...fieldProps} />;
+  else if (report && run.lastMissionReport.engine === RELAY_TYPE) content = <RelayReport {...fieldProps} />;
+  else if (active?.relay) content = <RelayMission {...fieldProps} />;
+  else if (report) content = <MissionReport {...fieldProps} />;
+  else if (active?.fieldState) content = <MissionField {...fieldProps} />;
+
+  return (
+    <div className="dv14-root">
+      <main className="dv14-shell">
+        <header className="dv14-header">
+          <Crest />
+          <div><h1>{isDebrief ? 'Mission Debrief' : active ? 'Field Mission' : 'Mission Board'}</h1><span>Dawn Village · Day {run.day}</span></div>
+          <button onClick={() => setRewardsOpen(!rewardsOpen)}>Quests &amp; Rewards</button>
+          <button onClick={onClose}>Back to Hub</button>
+        </header>
+        {missionTools}
+        <div className="dv14-content">{content}</div>
+      </main>
+    </div>
+  );
+}

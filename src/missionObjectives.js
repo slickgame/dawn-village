@@ -1,5 +1,6 @@
 import { rngFromSeed } from './generator.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
+import { missionIncludesShinobi } from './missionDeployment.js';
 import { FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, reedFootbridgeCleared } from './missionGeneration.js';
 
 const OBJECTIVE_META = {
@@ -154,7 +155,7 @@ export function objectiveChoicesForRun(run) {
 }
 
 function pairForHook(run, seedSuffix) {
-  const squad = (run?.squad || []).filter(student => !campaignFighterUnavailable(student));
+  const squad = (run?.squad || []).filter(student => missionIncludesShinobi(run, student.id) && !campaignFighterUnavailable(student));
   if (squad.length < 2) return null;
   const rng = rngFromSeed(`${run?.missions?.activeMission?.id || 'mission'}|relationship|${seedSuffix}`);
   const firstIndex = Math.floor(rng() * squad.length);

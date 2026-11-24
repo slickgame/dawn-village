@@ -1,4 +1,4 @@
-# Dawn Village — continue after v232
+# Dawn Village — continue after v233
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -60,7 +60,11 @@ The Mission Briefing displays stand-alone D, C, B, A, and S wax seals with trans
 
 The approved [physical Mission Board](physical-mission-board-v232.md) uses carved walnut, pinned notices and a larger selected sheet. Up to three contracts are visible at once, with rank filters and page controls. The board compares estimated duration, danger, and squad pay before opening the existing briefing. Expected return and calendar conflicts are shown on the selected sheet.
 
-Next, review Mission Preparation from contract acceptance through deployment. Cover squad readiness, equipment, supplies, and legal team selection. Show three inline desktop concepts before choosing and the live before and in-game after screenshots during the visual review.
+## v233 — Mission Preparation squad selection
+
+[Mission Preparation](mission-preparation-v233.md) opens new assignments with empty, contract-sized slots. The brass plus opens the eligible roster, Change replaces or removes an assigned shinobi, and the brass information button opens a profile backed by the current campaign. Readiness covers team size, leadership, and duty condition. The expected return remains in the header, and Equipment & Supplies is step 2.
+
+Next, show three inline desktop concepts for Equipment & Supplies. Use the current packing and loadout controls, selected carriers, and their real capacities. Review & Deploy follows that pass.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 

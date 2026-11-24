@@ -1,6 +1,7 @@
 import {mergeMissionAttributeEvidence} from './missionAttributeEvidence.js';
 import {prepareChakraReserve} from './chakraReserve.js';
 import {deploymentSupplies, returnedSupplies} from './missionPacking.js';
+import { missionFieldAllies } from './missionDeployment.js';
 import {createMissionRoute} from './missionRoute.js';
 import {repeatContractId,grantFieldDrop,settleMissionRewards,splitSpecialistPay} from './missionRewards.js';
 import {newCatSearch,actCatSearch} from './catSearch.js';
@@ -19,7 +20,7 @@ export function catContract(run){
 export function acceptCat(run,relocation=false){const m=relocation?catRelocationContract(run):catContract(run);return !m||run.missions?.activeMission?{ok:false,run,reason:'A mission is active or this recovery is complete.'}:{ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,status:'accepted',acceptedDay:run.day||1}}}};}
 export function deployCat(run,{branching=false}={}){
  const m=run.missions?.activeMission;if(m?.engine!==CAT_TYPE)return {ok:false,run,reason:'No cat recovery accepted.'};if(m.cat)return {ok:true,run};
- const b=createCombat(run),actors=b.combatants.filter(a=>a.side==='ally').map(a=>({id:a.id,name:a.name,hp:a.hp,maxHp:a.maxHp,chakra:a.chakra,maxChakra:a.maxChakra,stats:a.stats,supplies:{...a.supplies},techniques:a.actions.map(x=>x.label),fieldSkills:a.id==='player-jonin'?run.jonin?.fieldSkills||{}:skillProfile(run.squad.find(s=>s.id===a.id),run.seed)}));
+ const b=createCombat(run),actors=missionFieldAllies(run,b.combatants).map(a=>({id:a.id,name:a.name,hp:a.hp,maxHp:a.maxHp,chakra:a.chakra,maxChakra:a.maxChakra,stats:a.stats,supplies:{...a.supplies},techniques:a.actions.map(x=>x.label),fieldSkills:a.id==='player-jonin'?run.jonin?.fieldSkills||{}:skillProfile(run.squad.find(s=>s.id===a.id),run.seed)}));
  if(!actors.some(a=>a.id!=='player-jonin'&&a.hp>0))return {ok:false,run,reason:'Select an available student first.'};
  const packed=deploymentSupplies(run,actors,b.inventory);if(!packed.ok)return {...packed,run};for(const a of actors){a.chakra-=Number(packed.sealingCosts?.[a.id]||0);Object.assign(a,prepareChakraReserve(a,Number(packed.chakraReserves?.[a.id]||0),m.id));}
  return {ok:true,run:{...run,missions:{...run.missions,activeMission:{...m,status:'deployed',cat:{searchPlan:newCatSearch(m.id),mutation:m.variant==='relocation'||catMutationFor(m.id),stage:branching?'route':'search',...(branching?{routeMap:createMissionRoute(m.id,'cat',{treasure:!!packed.departurePacks,fundamentals:!!packed.departurePacks})}:{}),step:0,minutes:0,actors,inventory:packed.inventory,...(packed.villageReserve?{villageReserve:packed.villageReserve,departurePacks:packed.departurePacks,carriedPacks:structuredClone(packed.departurePacks),sealedPacks:structuredClone(packed.sealedPacks||{}),readyWeapons:packed.readyWeapons,scrollWeapons:packed.scrollWeapons,storageAccessVersion:packed.storageAccessVersion,storageProfiles:packed.storageProfiles,sealingCosts:packed.sealingCosts||{}}:{}),log:[],gains:{},used:[],recovered:false,damaged:false}}}}};

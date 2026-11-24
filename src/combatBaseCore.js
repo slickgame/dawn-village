@@ -89,6 +89,7 @@ import { isSummonSupport, supportPlan, supportSummary, purifiable } from './summ
 import {medicalExtractionPlan,painSuppressionDamage} from './medicalSupport.js';
 import {clinicalTreatmentPlan} from './canonicalMedicalSupport.js';
 import { campaignFighterUnavailable, campaignStartingHp } from './hospitalCare.js';
+import { missionFieldAllies } from './missionDeployment.js';
 import {startingDisciplines} from './startingDisciplines.js';
 import { routeSummonPacket, absorbSummonBarrier, riposteAction, spendReaction } from './summonGuard.js';
 import {joninAttribute} from './joninAttributes.js';
@@ -254,9 +255,10 @@ export function createCombat(run) {
   const leaderAvailable = !campaignFighterUnavailable(run.jonin);
   const students = run.squad.filter(member => !campaignFighterUnavailable(member) &&
     (leaderAvailable || Number(member.age) >= 18));
-  const combatants = [
-    ...(leaderAvailable ? [makeJonin(run.jonin)] : []), ...students.map(makeAllyFromStudent), ...ENEMY_TEMPLATES.map(makeEnemy)
-  ];
+  const allies = [...(leaderAvailable ? [makeJonin(run.jonin)] : []), ...students.map(makeAllyFromStudent)];
+  const mission = run.missions?.activeMission;
+  const deployed = mission && mission.status !== 'accepted';
+  const combatants = [...(deployed ? missionFieldAllies(run, allies) : allies), ...ENEMY_TEMPLATES.map(makeEnemy)];
   const order = rebuildOrder(combatants);
   const authoredEnvironment=run?.missions?.activeMission?.environment;
   return normalizeTurn({

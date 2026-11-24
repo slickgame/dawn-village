@@ -1,4 +1,5 @@
 import { rngFromSeed } from './generator.js';
+import { missionFieldLeaderName, missionIncludesShinobi } from './missionDeployment.js';
 
 const ELITE_NAMES = ['Ashen Reed', 'Glass Jackal', 'Hollow Crane', 'Black Current', 'Iron Cicada', 'Pale Viper'];
 const SUPPORT_NAMES = ['Contract Scout', 'Hired Enforcer', 'Rogue Shinobi'];
@@ -56,6 +57,7 @@ export function buildDangerousEncounterSpec(mission, preparation = 'none') {
   const enemyCount = rank === 'C' ? 2 : 3;
   const roles = rank === 'C' ? ['Scout', 'Trickster'] : ['Scout', 'Bruiser', 'Trickster'];
   const enemies = roles.map((role, index) => enemyTemplate(rng, rank, role, index, index === roles.length - 1));
+  const hasJonin = !mission.deployment?.slots || mission.deployment.slots.includes('player-jonin');
   return {
     id: `danger-${mission.id}`,
     missionId: mission.id,
@@ -65,8 +67,10 @@ export function buildDangerousEncounterSpec(mission, preparation = 'none') {
     enemyCount,
     enemies,
     preparation,
-    powerGap: 'jonin-lead',
-    initialLog: [`The mission changes in an instant. Trained hostile shinobi move to intercept the squad. The Jonin must take control of the fight.`],
+    ...(hasJonin && { powerGap: 'jonin-lead' }),
+    initialLog: [hasJonin
+      ? 'The mission changes in an instant. Trained hostile shinobi move to intercept the squad. The Jonin must take control of the fight.'
+      : 'Trained hostile shinobi move to intercept the squad. The field cell must hold without the Jōnin.'],
     dangerous: true
   };
 }
@@ -100,6 +104,9 @@ export function checkForDangerousEncounter(runInput) {
 export function beginDangerousEncounter(runInput, preparation = 'jonin-lead') {
   const mission = runInput?.missions?.activeMission;
   if (!mission?.encounterState || mission.encounterState.status !== 'revealed') return { run: runInput, ok: false, reason: 'No dangerous encounter is waiting.' };
+  if (preparation === 'jonin-lead' && !missionIncludesShinobi(runInput, 'player-jonin')) {
+    return { run: runInput, ok: false, reason: 'The Jōnin is not part of this field cell.' };
+  }
   const spec = buildDangerousEncounterSpec(mission, preparation);
   const nextMission = {
     ...mission,
@@ -120,11 +127,12 @@ export function attemptDangerousWithdrawal(runInput) {
   const success = roll < chance;
 
   if (success) {
+    const leader = mission.deployment?.leaderId ? missionFieldLeaderName(runInput) : 'The Jōnin';
     const nextMission = {
       ...mission,
       status: 'retreated',
       encounterState: { ...state, status: 'withdrawn', retreatAttempted: true, retreatChance: Math.round(chance), result: 'withdrawn' },
-      fieldState: { ...field, log: [...(field.log || []), 'The Jonin orders an immediate withdrawal before the elite hostile can fully close the distance.'].slice(-24) }
+      fieldState: { ...field, log: [...(field.log || []), `${leader} orders an immediate withdrawal before the hostile shinobi can close the distance.`].slice(-24) }
     };
     return { ok: true, success: true, chance: Math.round(chance), run: { ...runInput, missions: { ...runInput.missions, activeMission: nextMission } } };
   }

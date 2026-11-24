@@ -8,6 +8,7 @@ import { createCombat } from './combatFixes.js';
 import { FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
 import { combineMedicalEvidence } from './campaignInjuries.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
+import { missionIncludesShinobi } from './missionDeployment.js';
 import { mergeMissionAttributeEvidence } from './missionAttributeEvidence.js';
 import {
   ensureMissionObjectiveState,
@@ -29,7 +30,7 @@ function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
 function copySupplies(value) { return Object.fromEntries(Object.entries(value || {}).map(([key, amount]) => [key, Number(amount || 0)])); }
 
 function missionSummonResources(run, existing = null) {
-  const ids = knownSummonIds(run);
+  const ids = missionIncludesShinobi(run, 'player-jonin') ? knownSummonIds(run) : [];
   if (!ids.length && !existing) return null;
   return normalizeSummonMissionState(existing || createSummonMissionState(ids), ids);
 }
@@ -339,7 +340,7 @@ function finalizeMissionBase(runInput) {
   const conditionMap = new Map(report.resources.map(row => [row.id, row]));
   const squad = (runInput.squad || []).map(student => {
     const condition = conditionMap.get(student.id);
-    if (!condition && campaignFighterUnavailable(student)) return student;
+    if (!missionIncludesShinobi(runInput, student.id) || (!condition && campaignFighterUnavailable(student))) return student;
     const fatigueGain = 5 + report.elapsedDays + (report.dangerous ? 4 : 0) + (condition?.hpPercent <= 0 ? 8 : condition?.hpPercent < 40 ? 4 : 0);
     const relationshipSeeds = report.relationshipHooks.filter(hook => hook.fromId === student.id || hook.towardId === student.id);
     let next = {
@@ -364,7 +365,8 @@ function finalizeMissionBase(runInput) {
   });
 
   const joninUtility = report.contributions.filter(entry => entry.actorId === 'player-jonin').length;
-  const joninUnavailable = campaignFighterUnavailable(runInput.jonin) && !conditionMap.has('player-jonin');
+  const joninUnavailable = !missionIncludesShinobi(runInput, 'player-jonin') ||
+    (campaignFighterUnavailable(runInput.jonin) && !conditionMap.has('player-jonin'));
   const finalizedReport = { ...report, finalized: true };
   const previousTotals = runInput.missionTotals || {};
   const mapStatus = mission.archetype === REED_CROSSING_ARCHETYPE && report.outcome === 'Success'

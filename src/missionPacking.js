@@ -4,15 +4,15 @@ import {knowsChakraReserve} from './chakraReserve.js';
 import {storageProfile} from './sealing.js';
 import {createCombat} from './combatFixes.js';
 import {createCombatItemInventory, FIELD_ITEM_LIBRARY} from './fieldInventory.js';
-import { deploymentReadinessReason } from './hospitalCare.js';
+import { missionDepartureReason, missionFieldAllies, missionIncludesShinobi } from './missionDeployment.js';
 
 // Provisional preparation balance: each consumable unit occupies one slot.
 // Weapon ammunition and equipped gear retain their existing separate systems.
 import {PACK_SLOTS} from './carriedSupplies.js';
 export {PACK_SLOTS};
 export const packSize = items => Object.values(items || {}).reduce((n, value) => n + value, 0);
-export const packingActors = run => createCombat(run).combatants
-  .filter(a => a.side === 'ally' && a.hp > 0)
+export const packingActors = run => missionFieldAllies(run, createCombat(run).combatants)
+  .filter(a => a.hp > 0)
   .map(a => {const capacity=a.id==='player-jonin'?PACK_SLOTS.jonin:PACK_SLOTS.genin;return {id:a.id,name:a.name,hp:a.hp,chakra:a.chakra,maxChakra:a.maxChakra,canReserve:knowsChakraReserve(a),capacity,...storageProfile(a,capacity)};});
 export function packedTotals(packs = {}) {
   const totals = {};
@@ -26,7 +26,7 @@ export function beginPacking(run) {
   return {...run, missions: {...run.missions, activeMission: {...run.missions.activeMission, packing: {version: 1, packs: {}}}}};
 }
 export function validatePacking(run, actors = packingActors(run)) {
-  const readiness = deploymentReadinessReason(run);
+  const readiness = missionDepartureReason(run);
   if (readiness) return { ok: false, reason: readiness };
   const packing = run.missions?.activeMission?.packing;
   if(scrollPackingReason(run))return {ok:false,reason:scrollPackingReason(run)};
@@ -82,7 +82,7 @@ export function clearPacking(run) {
   return canPrepare(run) ? {...run, missions: {...run.missions, activeMission: {...run.missions.activeMission, packing: {version: 1, packs: {}}}}} : run;
 }
 export function deploymentSupplies(run, actors, legacyInventory) {
-  const readiness = deploymentReadinessReason(run);
+  const readiness = missionDepartureReason(run);
   if (readiness) return { ok: false, reason: readiness };
   // In-flight and historical direct-deploy saves keep their original inventory behavior.
   if (!run.missions.activeMission.packing) return {ok: true, inventory: {...legacyInventory}};
@@ -95,7 +95,7 @@ export function deploymentSupplies(run, actors, legacyInventory) {
   const sealingCosts=Object.fromEntries(profiles.filter(a=>packSize(sealedPacks[a.id])>0).map(a=>[a.id,a.sealingCost]));
   const chakraReserves={...run.missions.activeMission.packing.chakraReserves};
   villageReserve['reserve-seal']=Number(villageReserve['reserve-seal']||0)-Object.values(chakraReserves).filter(n=>n>0).length;
-  return {ok:true,inventory,villageReserve,chakraReserves,scrollWeapons:[...(run.missions.activeMission.packing.scrollWeapons||[])],readyWeapons:run.missions.activeMission.packing.readyWeapons??readyPackingOptions(run).filter(w=>w.equipped).map(w=>w.id),storageAccessVersion:2,storageProfiles:Object.fromEntries(profiles.map(a=>[a.id,{quickRetrieval:a.quickRetrieval}])),departurePacks:structuredClone(run.missions.activeMission.packing.packs),sealedPacks,sealingCosts};
+  return {ok:true,inventory,villageReserve,chakraReserves,scrollWeapons:[...(run.missions.activeMission.packing.scrollWeapons||[])],readyWeapons:missionIncludesShinobi(run,'player-jonin')?(run.missions.activeMission.packing.readyWeapons??readyPackingOptions(run).filter(w=>w.equipped).map(w=>w.id)):[],storageAccessVersion:2,storageProfiles:Object.fromEntries(profiles.map(a=>[a.id,{quickRetrieval:a.quickRetrieval}])),departurePacks:structuredClone(run.missions.activeMission.packing.packs),sealedPacks,sealingCosts};
 }
 export function returnedSupplies(field, remaining) {
   const items = {...remaining};

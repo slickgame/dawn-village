@@ -3,7 +3,8 @@ import {
   FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, fieldUtilityTagsForTechnique,
   fieldUtilityTagsForSpecialty, reedFootbridgeCleared
 } from './missionGeneration.js';
-import { campaignFighterUnavailable, deploymentReadinessReason } from './hospitalCare.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
+import { missionDepartureReason, missionIncludesShinobi } from './missionDeployment.js';
 
 const REED_CROSSING_SCENARIOS = {
   departure: {
@@ -201,21 +202,21 @@ function unique(list) {
 
 function techniqueSources(run) {
   const sources = [];
-  const jonin = campaignFighterUnavailable(run?.jonin) ? null : run?.jonin;
+  const jonin = !missionIncludesShinobi(run, 'player-jonin') || campaignFighterUnavailable(run?.jonin) ? null : run?.jonin;
   for (const label of jonin?.knownTechniques || []) {
     for (const tag of fieldUtilityTagsForTechnique(label)) sources.push({ tag, actorId: 'player-jonin', actorName: 'Player Jonin', source: label, kind: 'technique' });
   }
   for (const tag of fieldUtilityTagsForSpecialty(jonin?.specialty)) {
     sources.push({ tag, actorId: 'player-jonin', actorName: 'Player Jonin', source: jonin.specialty, kind: 'specialty' });
   }
-  for (const student of (run?.squad || []).filter(member => !campaignFighterUnavailable(member))) {
+  for (const student of (run?.squad || []).filter(member => missionIncludesShinobi(run, member.id) && !campaignFighterUnavailable(member))) {
     for (const label of student?.visible?.techniques || []) {
       for (const tag of fieldUtilityTagsForTechnique(label)) sources.push({ tag, actorId: student.id, actorName: student.name, source: label, kind: 'technique' });
     }
   }
   const mission = run?.missions?.activeMission;
   const reader = mission?.archetype === FERRY_ESCORT_ARCHETYPE ? mission.assignedCurrentReader : null;
-  if (reader) {
+  if (reader && missionIncludesShinobi(run, reader.actorId)) {
     const member = reader.actorId === 'player-jonin' ? run.jonin : (run.squad || []).find(student => student.id === reader.actorId);
     if (member && !campaignFighterUnavailable(member)) sources.push({ ...reader, tag: 'current-reading', source: 'Current Reading', kind: 'technique' });
   }
@@ -272,7 +273,7 @@ export function startMissionField(runInput) {
   const active = runInput?.missions?.activeMission;
   if (!active) return { run: runInput, ok: false, reason: 'No accepted mission.' };
   if (active.fieldState) return { run: runInput, ok: true, mission: active };
-  const readiness = deploymentReadinessReason(runInput);
+  const readiness = missionDepartureReason(runInput);
   if (readiness) return { run: runInput, ok: false, reason: readiness };
   const mission = {
     ...active,
