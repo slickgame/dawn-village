@@ -6,6 +6,12 @@ The briefing shows its departure assumption, estimated duration, expected return
 
 Review Equipment opens the existing loadout manager and returns to the same contract. Both scrolls retain their state. The board, acceptance, and deployment paths continue to use the existing mission state and save behavior.
 
+## v229 polish
+
+The open scrolls use the illustrated brass rollers from the closed state. Both have the same viewport size and scroll independently with the wheel, keyboard, touch, or by dragging the paper with a mouse. Dragging from a calendar control scrolls the paper without opening the event. A click still opens event details. The loadout review preserves each open scroll's position.
+
+The rank medallion uses a new navy-inlaid sunburst and oxblood enamel face. The rank letter and label are live text sized to fit the face at desktop and mobile sizes.
+
 Next, review the Mission Board contract list. Show three desktop concepts that help players compare duration, danger, and pay before opening a contract. Show the live before screen and the implemented screen inline.
 
 - [Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit)

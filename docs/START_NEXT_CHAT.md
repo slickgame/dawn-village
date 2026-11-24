@@ -1,4 +1,4 @@
-# Dawn Village — continue after v228
+# Dawn Village — continue after v229
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -43,6 +43,10 @@ The Day 1 lineup sits lower at the foreground edge. The Jōnin rear-view artwork
 ## v228 — Mission briefing scrolls
 
 The approved [Dispatch Dossier briefing](mission-briefing-scrolls-v228.md) uses independent mission details and schedule scrolls, a calendar with projected field days, the Decision Ledger buttons, and an engraved rank medallion. The expected duration, return date, and known schedule conflicts stay visible while both scrolls are closed. Review Equipment returns to the same briefing with both scrolls in their prior state.
+
+## v229 — Refined mission scrolls and rank medallion
+
+Both open briefing scrolls have equal-sized independently scrollable reading areas. They share the closed scroll's illustrated rollers and support wheel, keyboard, touch, and mouse drag. The new engraved medallion keeps its rank letter and label within the enamel face.
 
 Next, review the Mission Board contract list. Compare duration, danger, and pay across contracts before opening the briefing. Show three inline desktop concepts before choosing and the live before and in-game after screenshots during the visual review.
 

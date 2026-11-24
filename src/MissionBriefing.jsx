@@ -10,6 +10,64 @@ function estimateLabel(first, last, unit) {
   return unit === 'date' ? `Day ${value}` : `${value} ${first === 1 && value === 1 ? 'day' : 'days'}`;
 }
 
+function BriefingScroll({ kind, label, children }) {
+  const gesture = useRef(null);
+  const suppressClick = useRef(false);
+
+  function startDrag(event) {
+    const panel = event.currentTarget;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    suppressClick.current = false;
+    if (event.target.closest('dialog') || panel.scrollHeight <= panel.clientHeight) return;
+    gesture.current = { id: event.pointerId, y: event.clientY, top: panel.scrollTop };
+  }
+
+  function moveDrag(event) {
+    const drag = gesture.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    const panel = event.currentTarget;
+    const offset = event.clientY - drag.y;
+    if (!panel.hasPointerCapture(drag.id)) {
+      if (Math.abs(offset) < 5) return;
+      panel.setPointerCapture(drag.id);
+      panel.dataset.dragging = 'true';
+      suppressClick.current = true;
+    }
+    event.preventDefault();
+    panel.scrollTop = drag.top - offset;
+  }
+
+  function endDrag(event) {
+    if (gesture.current?.id !== event.pointerId) return;
+    gesture.current = null;
+    delete event.currentTarget.dataset.dragging;
+  }
+
+  function handleReleaseClick(event) {
+    if (!suppressClick.current || event.detail === 0) return;
+    suppressClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  return (
+    <details className={`mb-scroll mb-${kind}`}>
+      <summary className="mb-scroll-toggle"><span>{label}</span></summary>
+      <div className="mb-scroll-paper">
+        <div className="mb-scroll-body" role="region" aria-label={label} tabIndex={0}
+          onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
+          onPointerCancel={endDrag} onLostPointerCapture={endDrag}
+          onPointerLeave={event => {
+            if (!event.currentTarget.hasPointerCapture(event.pointerId)) endDrag(event);
+          }}
+          onClickCapture={handleReleaseClick}>
+          {children}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function BriefingDetails({ mission, payout, travel, utility }) {
   const dangers = mission.route?.hazards ?? [];
   const notes = mission.briefingNotes ?? [];
@@ -85,14 +143,12 @@ export default function MissionBriefing({ run, mission, payout, travel, utility,
         </header>
 
         <div className="mb-scrolls">
-          <details className="mb-scroll mb-details">
-            <summary className="mb-scroll-toggle"><span>Mission Details</span></summary>
-            <div className="mb-scroll-paper"><BriefingDetails mission={mission} payout={payout} travel={travel} utility={utility} /></div>
-          </details>
-          <details className="mb-scroll mb-schedule">
-            <summary className="mb-scroll-toggle"><span>Mission Schedule</span></summary>
-            <div className="mb-scroll-paper"><MissionScheduleCalendar run={run} schedule={schedule} /></div>
-          </details>
+          <BriefingScroll kind="details" label="Mission Details">
+            <BriefingDetails mission={mission} payout={payout} travel={travel} utility={utility} />
+          </BriefingScroll>
+          <BriefingScroll kind="schedule" label="Mission Schedule">
+            <MissionScheduleCalendar run={run} schedule={schedule} />
+          </BriefingScroll>
         </div>
 
         <footer className="mb-commit">
