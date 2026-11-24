@@ -2,15 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CalendarIcon, CampaignCalendar, MissionScheduleCalendar } from './CampaignCalendar.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import { Crest, missionScene } from './missionPresentation.jsx';
-import { missionSchedule } from './missionSchedule.js';
+import { missionEstimateLabel, missionSchedule } from './missionSchedule.js';
 import './MissionBriefing.css';
 import './BriefingScrollMotion.css';
-
-function estimateLabel(first, last, unit) {
-  if (first == null) return 'Unavailable';
-  const value = last != null && last !== first ? `${first}–${last}` : first;
-  return unit === 'date' ? `Day ${value}` : `${value} ${first === 1 && value === 1 ? 'day' : 'days'}`;
-}
 
 function BriefingScroll({ kind, label, children }) {
   const gesture = useRef(null);
@@ -154,8 +148,8 @@ export default function MissionBriefing({ run, mission, payout, travel, utility,
         <footer className="mb-commit">
           <dl className="mb-estimate">
             <div><dt>Departure</dt><dd>Day {schedule.departureDay}</dd></div>
-            <div><dt>Estimated duration</dt><dd>{estimateLabel(schedule.earliestDuration, schedule.latestDuration)}</dd></div>
-            <div><dt>Expected return</dt><dd>{estimateLabel(schedule.earliestReturnDay, schedule.latestReturnDay, 'date')}</dd></div>
+            <div><dt>Estimated duration</dt><dd>{missionEstimateLabel(schedule.earliestDuration, schedule.latestDuration)}</dd></div>
+            <div><dt>Expected return</dt><dd>{missionEstimateLabel(schedule.earliestReturnDay, schedule.latestReturnDay, 'date')}</dd></div>
           </dl>
           {schedule.conflicts.length > 0 && (
             <div className="mb-conflict">

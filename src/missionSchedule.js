@@ -12,6 +12,12 @@ import { currentReadingAssignment } from './currentReading.js';
 
 const ONE_DAY_MISSIONS = new Set([CAT_TYPE, HERB_TYPE, SUPPLY_TYPE]);
 
+export function missionEstimateLabel(first, last, unit) {
+  if (first == null) return 'Unavailable';
+  const value = last != null && last !== first ? `${first}–${last}` : first;
+  return unit === 'date' ? `Day ${value}` : `${value} ${value === 1 ? 'day' : 'days'}`;
+}
+
 function projectedFieldDays(run, mission) {
   if (!mission.route?.nodes?.length || !Number.isSafeInteger(mission.distanceDays) || mission.distanceDays < 0) return null;
   const nodes = materializeFieldNodes(mission);

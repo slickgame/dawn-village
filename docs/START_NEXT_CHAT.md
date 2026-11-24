@@ -1,4 +1,4 @@
-# Dawn Village — continue after v231
+# Dawn Village — continue after v232
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -56,7 +56,11 @@ Briefings use parchment ink stamps for D, C, B, A, and S. The lower roller revea
 
 The Mission Briefing displays stand-alone D, C, B, A, and S wax seals with transparent edges and live rank lettering over the mission scene.
 
-Next, review the Mission Board contract list. Compare duration, danger, and pay across contracts before opening the briefing. Show three inline desktop concepts before choosing and the live before and in-game after screenshots during the visual review.
+## v232 — Physical Mission Board
+
+The approved [physical Mission Board](physical-mission-board-v232.md) uses carved walnut, pinned notices and a larger selected sheet. Up to three contracts are visible at once, with rank filters and page controls. The board compares estimated duration, danger, and squad pay before opening the existing briefing. Expected return and calendar conflicts are shown on the selected sheet.
+
+Next, review Mission Preparation from contract acceptance through deployment. Cover squad readiness, equipment, supplies, and legal team selection. Show three inline desktop concepts before choosing and the live before and in-game after screenshots during the visual review.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 
