@@ -25,6 +25,7 @@ import {CANONICAL_WATER} from './canonicalWater.js';
 import {CANONICAL_LIGHTNING} from './canonicalLightning.js';
 import {CANONICAL_GENERAL_NINJUTSU} from './canonicalGeneralNinjutsu.js';
 import {STARTER_STUDIES} from './starterCurriculum.js';
+import {THROWING_TOOLS, combatFamiliarityForThrowingTool, projectJoninThrowingCombatFamiliarity} from './throwingFamiliarity.js';
 import {
   basicEquipmentTechniqueLabels,
   equipmentCapabilities,
@@ -413,7 +414,7 @@ function uniqueActions(actions) {
 }
 
 function maxGeneratedToolFamiliarity(student) {
-  return Math.max(35, ...Object.values(student?.hidden?.toolFamiliarity || {}));
+  return Math.min(100, Math.max(35, ...Object.values(student?.hidden?.toolFamiliarity || {})));
 }
 
 function joninWeaponFamiliarities(jonin) {
@@ -430,13 +431,14 @@ function joninWeaponFamiliarities(jonin) {
     for (const k of ['Kunai','Shuriken','Senbon','Blade','Staff','Chain & Sickle','War Fan','Chakra Blades']) values[k] = toolSpecialist ? 82 : 70;
     for (const w of jonin.priorityWeapons || []) values[w === 'Sword' ? 'Blade' : w] = 92;
   }
+  for (const tool of THROWING_TOOLS) values[tool] = projectJoninThrowingCombatFamiliarity(jonin, tool, values[tool]);
   return values;
 }
 
 function applyWeaponFamiliarity(actions, familiarities, legacyToolScore) {
   return actions.map(item => {
     if (!item || item.formula !== 'weapon' || !item.weaponSkill) return item;
-    const familiarity = familiarities?.[item.weaponSkill] ?? legacyToolScore ?? 50;
+    const familiarity = combatFamiliarityForThrowingTool(item.weaponSkill, familiarities?.[item.weaponSkill] ?? legacyToolScore ?? 50);
     const legacy = legacyToolScore ?? 50;
     const delta = familiarity - legacy;
     if(item.canonicalProjectile||item.chakraBlade)return {...item,weaponFamiliarity:familiarity};

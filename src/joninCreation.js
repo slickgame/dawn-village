@@ -13,6 +13,7 @@ import {CHAKRA_GUARD} from './chakraDefense.js';
 import {LIGHTNING_PREREQUISITES} from './lightningPrerequisites.js';
 import {TOXIN_CARRIERS} from './toxinState.js';
 import {startingMedicalScore} from './medicalMath.js';
+import {ensureJoninThrowingFamiliarity} from './throwingFamiliarity.js';
 import {ATTRIBUTES, DISCIPLINES, SPECIALTIES, AFFINITIES} from './gameData.js';
 import {techniqueById} from './techniques.js';
 import {basicEquipmentTechniqueLabels,equipmentById} from './equipment.js';
@@ -222,7 +223,7 @@ export function finalizeCreator(j){
  const loadout=startingLoadout(j);
  const reserve=startingEquipmentIds(j).filter(id=>!Object.values(loadout).includes(id));
  const ids=[...new Set([...includedIds(j),...j.selectedTechniqueIds])];
- return {creationVersion:1,name:j.name.trim(),attributes:{...j.attributes},primary:j.primary,secondary:j.secondary,specialty:j.specialty,affinity:j.affinity,
+ return ensureJoninThrowingFamiliarity({creationVersion:1,name:j.name.trim(),attributes:{...j.attributes},primary:j.primary,secondary:j.secondary,specialty:j.specialty,affinity:j.affinity,
   ...(j.specialty==='Sensory Arts'?{sensoryProficiency:70}:{}),
   ...(j.specialty==='Puppetry'?{puppetryProficiency:70,puppetEquipment:newPuppet()}:{}),
   medicalProficiency:startingMedicalScore(j),priorityWeapons:selectedWeapons(j),summonContract:j.specialty==='Summoning'?{species:j.contractSpecies,established:true,sage:false}:null,
@@ -231,5 +232,5 @@ export function finalizeCreator(j){
   specialtyFoundations:j.specialty==='Sealing Arts'?['Basic Fuinjutsu literacy']:j.specialty==='Sensory Arts'?['Basic Chakra Sense','Analyze']:[],
   ...(j.specialty==='Ninja Tools'&&selectedWeapons(j).includes('Senbon')&&j.anatomyTraining===true?{anatomyTraining:true}:{}),
   purchasedTechniqueIds:[...j.selectedTechniqueIds],fundamentalTechniqueIds:includedIds(j),knownTechniques:ids.filter(id=>!EQUIPMENT_FOUNDATIONS.includes(id)&&!creationTechnique(id)?.summonId).map(id=>techniqueById(id)?.label).filter(Boolean),
-  equipmentLoadout:loadout,startingReserveEquipment:reserve,creationPointsSpent:techniqueSpent(j)};
+  equipmentLoadout:loadout,startingReserveEquipment:reserve,creationPointsSpent:techniqueSpent(j)});
 }

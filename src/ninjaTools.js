@@ -13,6 +13,7 @@ import {SHURIKEN_CATALOGUE} from './shurikenTechniques.js';
 import {sealE as E} from './sealing.js';
 import {compatibleProjectile} from './canonicalWeaponArts.js';
 import {wireTripLineBoundary} from './toolFields.js';
+import {combatFamiliarityForThrowingTool, projectJoninThrowingCombatFamiliarity} from './throwingFamiliarity.js';
 const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Shared Fieldcraft',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'attack',formula:'weapon'};
 export const TOOL_CATALOGUE=[
  {...base,id:'weapon-feint',sourceId:'PLN-TOOL-001',label:'Weapon Feint',rank:'D',tp:1,cooldown:1,basePower:6,accuracyBase:92,tags:['Weapon Arts','Contact'],canonicalWeapon:true,description:'Equipped contact weapon: landed hit opens the target to the next allied weapon attack, +10 Accuracy. Attempt consumes it, hit or miss; refreshes, expires after2 target turns.'},
@@ -35,7 +36,19 @@ export const TOOL_ACTIONS=Object.fromEntries(TOOL_CATALOGUE.map(a=>[a.label,a]))
 TOOL_ACTIONS['Ready Sword']=READY_SWORD;
 const contactWeapons=['Sword','Staff','Kunai','Chain & Sickle','War Fan','Chakra Blades'];
 export const feintWeapon=a=>contactWeapons.find(w=>a?.equipment?.includes(w));
-export function weaponScore(a){const w=feintWeapon(a),key=w==='Sword'?'Blade':w;return Number(a?.weaponFamiliarities?.[key]??a?.sourceStudent?.hidden?.toolFamiliarity?.[key]??a?.jonin?.toolFamiliarity?.[key]??(a?.jonin?.priorityWeapons?.includes(w)?92:a?.jonin?.creationVersion===1?(a.jonin.specialty==='Ninja Tools'?82:70):a?.tool??50));}
+export function weaponScore(actor) {
+  const weapon = feintWeapon(actor);
+  const skill = weapon === 'Sword' ? 'Blade' : weapon;
+  const explicit = actor?.weaponFamiliarities?.[skill];
+  const jonin = actor?.jonin;
+  const fallback = jonin?.priorityWeapons?.includes(weapon) ? 92
+    : jonin?.creationVersion === 1 ? jonin.specialty === 'Ninja Tools' ? 82 : 70
+      : actor?.tool ?? 50;
+  const base = Number(explicit ?? actor?.sourceStudent?.hidden?.toolFamiliarity?.[skill] ?? jonin?.toolFamiliarity?.[skill] ?? fallback);
+  return explicit == null && jonin
+    ? projectJoninThrowingCombatFamiliarity(jonin, skill, base)
+    : combatFamiliarityForThrowingTool(skill, base);
+}
 export const feintPower=a=>6*(1+E(a?.stats?.Strength)/100)*(1+.004*E(weaponScore(a)));
 // Working execution/awareness bridge. Authored base and magnitude are unchanged.
 export const feintAccuracy=(a,t)=>92+.15*((E(a.stats?.Agility)+E(a.stats?.Perception))/2-E(t.stats?.Agility));
@@ -43,6 +56,13 @@ export const flashChance=(a,t)=>t?.flashImmune?0:Math.max(10,Math.min(95,70+.25*
 export const weaponOpeningApplies=(a,t,move)=>move?.basePower>0&&move.formula==='weapon'&&t?.conditions?.['weapon-opening']?.remaining>0&&t.conditions['weapon-opening'].callerSide===a.side&&t.side!==a.side;
 export const readyOwnedCount=(s,a,id)=>Math.min(Number(s?.inventory?.[id]||0),Number(s?.carriedPacks?.[a?.id]?.[id]||0)+Number(s?.storageAccess?.containers?.[a?.id]?.retrieved?.[id]||0));
 export const readyFlashCount=(s,a)=>readyOwnedCount(s,a,'flash-bomb');
+function earnedTargetPracticeAction(actor, move) {
+  if (!['kunai-fan', 'ricochet-shuriken'].includes(move?.id)) return false;
+  const known = actor?.jonin?.knownTechniques ?? actor?.sourceStudent?.visible?.techniques;
+  const sources = actor?.jonin?.techniqueSources ?? actor?.sourceStudent?.development?.techniqueSources;
+  const records = sources?.[move.label];
+  return Boolean(known?.includes(move.label) && Array.isArray(records) && records.some(record => record?.note === 'Target Practice'));
+}
 export function toolsReason(s,a,move){
  if(move?.projectileChoices&&!compatibleProjectile(a,move))return 'Requires an equipped Kunai or Shuriken.';
  if(move?.effect==='wire-snare-field'&&s&&!wireTripLineBoundary(s,a,move))return 'Choose an open enemy formation boundary.';
@@ -61,10 +81,9 @@ export function toolsReason(s,a,move){
  if(!validSenbonChoices(a,move))return 'Choose the required distinct Senbon disruptions before attacking.';
  if(move?.requiresNinjutsu&&!([a?.jonin?.primary,a?.jonin?.secondary].includes('Ninjutsu')||a?.sourceStudent&&Number(a.disciplines?.Ninjutsu)>=35))return 'Requires Ninjutsu access/fundamentals.';
  if(move?.ricochet&&s&&!s.combatants.some(t=>t.hp>0&&ricochetPath(s,a,t)))return 'No valid hard-surface ricochet path.';
- // Students earn Kunai Fan through familiarity and recorded equipped throws.
- // Jōnin still need to select Kunai as a Priority Weapon at creation.
+ // The starter catalogue, combat discovery and Target Practice are independent paths.
  const earnedStudentFan=move?.id==='kunai-fan'&&a?.sourceStudent?.visible?.techniques?.includes('Kunai Fan')&&Number(a.sourceStudent.hidden?.toolFamiliarity?.Kunai||0)>=55;
- if(move?.requiredPriority&&!earnedStudentFan&&!(a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[]).includes(move.requiredPriority))return `Requires ${move.requiredPriority} as a Priority Weapon.`;
+ if(move?.requiredPriority&&!earnedStudentFan&&!earnedTargetPracticeAction(a,move)&&!(a?.jonin?.priorityWeapons||a?.sourceStudent?.priorityWeapons||[]).includes(move.requiredPriority))return `Requires ${move.requiredPriority} as a Priority Weapon.`;
  if(trapMove(move)&&s){for(const [id,n]of Object.entries(trapSupplies(a,move)))if(readyOwnedCount(s,a,id)<n)return `Requires your own packed, ready ${n} ${id}.`;if(move.effect==='tool-trapline'&&(s.formationBlockedBoundaries||[]).some(b=>b.blocked!==false&&(!b.side||b.side!==a.side)&&['Front','Mid','Back'].includes(b.from)&&['Front','Mid','Back'].includes(b.to)&&b.from!==b.to))return 'Both enemy formation boundaries must be legal.';}
  if(move?.id==='weapon-feint'&&!feintWeapon(a))return 'Requires a compatible equipped contact weapon.';
  if(move?.ownedMaterial&&s&&readyOwnedCount(s,a,move.material)<(move.materialCount||1))return `Requires your own packed, ready ${move.materialCount||1} ${move.material}.`;

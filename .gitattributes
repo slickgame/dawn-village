@@ -128,3 +128,6 @@ public/images/sparring/*.webp -filter -diff -merge -text
 
 # Field Instruction uses dedicated transparent WebP poses.
 public/images/squad-instruction/field-signs/*.webp -filter -diff -merge -text
+
+# Target Practice UI uses optimized web-ready images.
+public/images/target-practice/*.webp -filter -diff -merge -text

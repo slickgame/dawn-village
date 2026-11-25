@@ -10,6 +10,7 @@ import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {PairedFieldOutcome} from './PairedFieldPractice.jsx';
 import SparringBout from './SparringBout.jsx';
 import SquadInstruction from './SquadInstruction.jsx';
+import TargetPractice,{TargetPracticeOutcome} from './TargetPractice.jsx';
 import React,{useRef,useState} from 'react';
 import {ROUTE_EVENTS,routeStatus,enterRouteNode,resolveRouteNode,dismissRouteOutcome,withdrawRoute} from './missionRoute.js';
 import {fieldLearners} from './fieldPractice.js';
@@ -90,6 +91,17 @@ export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missi
     onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}
     onPause={onClose} onWithdraw={withdraw} onBingo={onOpenBingoBook} error={error}/>;
  }
+ if(outcome&&(outcome.mode==='throwing'||outcomeNode?.event==='throwing')){
+  const practiceOutcome=outcome.mode==='throwing'?outcome:{...outcome,skipped:true};
+  return <TargetPracticeOutcome run={run} node={outcomeNode} outcome={practiceOutcome}
+    onContinue={continueRoute} onPause={onClose} onWithdraw={withdraw}
+    onBingo={onOpenBingoBook} error={error}/>;
+ }
+ if(active?.event==='throwing'){
+  return <TargetPractice key={active.id} run={run} node={active}
+    onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}
+    onPause={onClose} onWithdraw={withdraw} onBingo={onOpenBingoBook} error={error}/>;
+ }
  const guidedScene=isHerb?'silverleaf-overlook':'dawn-overlook';
  return <section
    className={`dv33 ${choosingRoute?'dv33-route-screen':''}`}
@@ -99,7 +111,7 @@ export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missi
  >
  {!choosingRoute&&<header><div><small>D-RANK · {isHerb?'MEDICINAL HERB GATHERING':'MISSING CAT RECOVERY'}</small><h1>{outcome?'Field outcome':ROUTE_EVENTS[active.event].title}</h1></div><span>Stage {active?.stage||r.visited.length} / 12</span><button onClick={onClose}>Pause</button><button onClick={withdraw}>Withdraw</button></header>}
  {outcome?.kind==='fundamental'?<FundamentalOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.kind==='treasure'?<TreasureOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.kind==='loot'?<FieldSuppliesOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.label==='Hand-sign speed'?<HandSignOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.kind==='paired'?<PairedFieldOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?<div className="dv33-event"><h2>{outcome.name||'The squad moves on'}</h2><p>{outcome.text}</p>{outcome.label&&<div className="dv33-outcome"><p className="gain">{outcome.label}: {outcome.before} → {outcome.after}</p><p className="cost">Chakra {outcome.chakraBefore} → {outcome.chakraBefore-outcome.chakra} · Fatigue {outcome.fatigueBefore} → {outcome.fatigueBefore+outcome.fatigue}</p>{outcome.learning&&<p>Learning progress is saved. This does not grant mastery.{outcome.research?' This technique is not yet combat-ready.':''}</p>}</div>}{outcome.rows?.map(t=><p key={t}>{t}</p>)}{outcome.drop&&outcome.drop.rarity!=='None'&&<div className="dv33-outcome"><span aria-hidden="true">▣</span><b>{outcome.drop.label}</b><span>{outcome.drop.rarity} · Kept in carried supplies</span></div>}<button className="dv33-primary" onClick={()=>{reset();apply(dismissRouteOutcome(run));}}>Continue mission</button></div>:
- ['throwing','control','aid'].includes(active?.event)?<FundamentalPractice key={active.id} run={run} mode={active.event} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:['chest','key'].includes(active?.event)?<FieldTreasure key={active.id} run={run} node={active} onConfirm={resolve}/>:['supplies','herbSupplies'].includes(active?.event)?<FieldSupplies run={run} herb={active.event==='herbSupplies'} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:active?.event==='hands'?<HandSignPractice key={active.id} run={run} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:active?<div className="dv33-event"><div className="dv33-scene" style={{backgroundImage:`url(${EVENT_ART[active.event]})`}}/><p>{ROUTE_EVENTS[active.event].description}</p>{active.adapted&&<p>No eligible practice is available for the deployed squad. This stop offers a rest instead.</p>}
+ ['control','aid'].includes(active?.event)?<FundamentalPractice key={active.id} run={run} mode={active.event} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:['chest','key'].includes(active?.event)?<FieldTreasure key={active.id} run={run} node={active} onConfirm={resolve}/>:['supplies','herbSupplies'].includes(active?.event)?<FieldSupplies run={run} herb={active.event==='herbSupplies'} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:active?.event==='hands'?<HandSignPractice key={active.id} run={run} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:active?<div className="dv33-event"><div className="dv33-scene" style={{backgroundImage:`url(${EVENT_ART[active.event]})`}}/><p>{ROUTE_EVENTS[active.event].description}</p>{active.adapted&&<p>No eligible practice is available for the deployed squad. This stop offers a rest instead.</p>}
  {active.event==='relationship'&&<><h2>{r.moment.fromName} &amp; {r.moment.towardName}</h2><p>{r.moment.text}</p><div className="dv33-choices">{RELATIONSHIP_CHOICES.map(c=><button key={c.id} onClick={()=>resolve({mode:c.id})}><h3>{c.title}</h3><p>{c.detail}</p></button>)}</div></>}
  {active.event==='herbSurvey'&&<>
    <h2>Check the patch before the harvest</h2>

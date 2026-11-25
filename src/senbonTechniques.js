@@ -1,3 +1,5 @@
+import {projectJoninThrowingCombatFamiliarity} from './throwingFamiliarity.js';
+
 // Source: Ninja Tools Simple Pool, PLN-TOOL-020/021. Scaling coefficients are working bridges.
 const base={category:'Weapon Arts',type:'Ninja Tools',branch:'Senbon',cost:0,handSigns:0,combatUsable:true,toolsSpecialty:true,targetType:'enemy',pose:'ranged',formula:'weapon',weaponSkill:'Senbon',requiredPriority:'Senbon',requiredEquipment:['Senbon'],canonicalProjectile:true,tags:['Ninja Tools','Senbon','Ranged']};
 export const SENBON_CATALOGUE=[
@@ -18,7 +20,8 @@ export function commitSenbon(a,m){return m?.senbonDisruption?{...m,committedSenb
 export function senbonDisruptionChance(a,m,target){
  if(!m.finesseDisruption||!target)return m.senbonDisruption==='nerve'?60:75;
  if(target.controlImmune)return 0;
- const execution=(E(a.stats?.Perception)+E(a.weaponFamiliarities?.Senbon??a?.tool))/2;
+ const familiarity=a.weaponFamiliarities?.Senbon??projectJoninThrowingCombatFamiliarity(a.jonin,'Senbon',a.tool??0);
+ const execution=(E(a.stats?.Perception)+E(familiarity))/2;
  const resistance=(E(target.stats?.Resolve)+E(target.stats?.Agility))/2;
  return Math.round(Math.max(15,Math.min(90,60+.25*(execution-resistance))));
 }
