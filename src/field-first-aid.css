@@ -611,6 +611,7 @@
   .first-aid[data-phase='setup'] :is(.first-aid-care, .first-aid-forecast) { padding-block-end: 12px; }
   .dv14-root .first-aid-panel h2 { font-size: 25px; }
   .first-aid-recorded-care { min-height: 73px; }
+  .first-aid-metric--field-medicine .first-aid-metric-reading strong { font-size: clamp(16px, 4.6vw, 21px); white-space: nowrap; }
 
   .dv14-root .first-aid .first-aid-actions { flex-wrap: wrap; gap: 8px; }
   .dv14-root .first-aid .first-aid-action { min-width: 0; min-height: 39px; padding-inline: 12px; gap: 7px; font-size: 18px; }

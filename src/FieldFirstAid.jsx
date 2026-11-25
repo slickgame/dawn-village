@@ -184,9 +184,12 @@ function Forecast({data, exercise, result = false, unavailable}) {
   const skill = data.changes?.find(change => change.label === 'Field Medicine');
   const tier = skill?.beforeText?.split(' ').slice(0, -1).join(' ');
   const afterTier = skill?.afterText?.split(' ').slice(0, -1).join(' ');
-  const skillReading = text => (tier === afterTier ? text?.split(' ').at(-1) : text)?.replace('/', ' / ');
+  const skillReading = text => text?.split(' ').at(-1)?.replace('/', ' / ');
   let note = 'No kit used.';
   if (exercise === 'bandage') note = `${tier ? `${firstName(lead.name)} practices Field Medicine at the ${tier} tier. ` : ''}No chakra cost.`;
+  if (exercise === 'bandage' && tier && afterTier && tier !== afterTier) {
+    note = `Field Medicine ${tier} → ${afterTier}. No chakra cost.`;
+  }
   if (exercise === 'learn' && tutor) {
     note = `${firstName(tutor.name)} · Chakra ${number(tutor.chakraBefore)} → ${number(tutor.chakraBefore - tutor.chakra)} · Fatigue ${tutor.fatigueBefore} → ${tutor.fatigueBefore + tutor.fatigue}. ${data.learned ? 'Healing Palm becomes available in combat.' : 'No HP restored.'}`;
   }
@@ -203,7 +206,7 @@ function Forecast({data, exercise, result = false, unavailable}) {
             before={lead.chakraBefore} after={lead.chakraBefore - lead.chakra}/>}
           {lead?.fatigue > 0 && <Metric kind="fatigue" label={`${firstName(lead.name)}’s fatigue`}
             before={lead.fatigueBefore} after={lead.fatigueBefore + lead.fatigue}/>}
-          {skill && <Metric kind="progress" label={skill.label} before={skill.before} after={skill.after}
+          {skill && <Metric kind="field-medicine" label={skill.label} before={skill.before} after={skill.after}
             beforeText={skillReading(skill.beforeText)} afterText={skillReading(skill.afterText)}/>}
         </div>
         <p className="first-aid-forecast-note">{result && <><b aria-hidden="true">✓</b> Care and costs recorded. </>}{note}</p>
