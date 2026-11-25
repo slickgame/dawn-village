@@ -1,4 +1,4 @@
-import React,{useLayoutEffect,useRef,useState} from 'react';
+import React,{useId,useLayoutEffect,useRef,useState} from 'react';
 import {ROUTE_EVENTS,routeStatus} from './missionRoute.js';
 
 export function RouteIcon({event}){
@@ -55,15 +55,22 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
   const [selected, setSelected] = useState(null);
   const [lines, setLines] = useState([]);
   const [visible, setVisible] = useState([]);
+  const previewArrow = useId();
   const current = Math.min(12, route.visited.length + 1);
   const inspected = route.nodes.find(node => node.id === selected);
   const reachable = route.nodes.filter(node => routeStatus(route, node) === 'Reachable');
   const inspectedEvent = inspected && ROUTE_EVENTS[inspected.event];
   const inspectedStatus = inspected && routeStatus(route, inspected);
   const canEnter = inspectedStatus === 'Reachable';
-  const onward = canEnter
-    ? [...new Set(inspected.next.map(id => waypointLabel(route.nodes.find(node => node.id === id).event)))]
-    : [];
+  const onwardIds = new Set(canEnter ? inspected.next : []);
+  const onward = [...new Set(route.nodes.filter(node => onwardIds.has(node.id)).map(node => waypointLabel(node.event)))];
+  const lastVisited = route.visited.at(-1);
+  const connections = lines.map(({ from, to, ...coordinates }) => {
+    const completed = route.visited.includes(from) && route.visited.includes(to);
+    const preview = from === selected && onwardIds.has(to);
+    const state = completed ? 'done' : preview ? 'preview' : from === lastVisited ? 'available' : '';
+    return { from, to, coordinates, state };
+  }).sort((a, b) => Number(a.state === 'preview') - Number(b.state === 'preview'));
   const isCatTraining = !isHerb && (!inspected || CAT_TRAINING.has(inspected.event));
   const scene = isHerb ? SILVERLEAF_SCENE : isCatTraining ? TRAINING_YARD : art(inspected.event);
   const sceneFallback = isHerb ? art('herbSurvey') : '/images/missions/cat_market_v18.png';
@@ -145,23 +152,28 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
         <div ref={scroll} onScroll={visibleRows} className="dv33-map-scroll">
           <div ref={map} className="dv33-map">
             <svg className="dv33-connections" aria-hidden="true">
-              {lines.map(({ from, to, ...coordinates }) => {
-                const done = route.visited.includes(from) && route.visited.includes(to);
-                const available = from === route.visited.at(-1);
-                const preview = from === selected && canEnter;
-                const state = done ? 'done' : available ? 'available' : preview ? 'preview' : '';
-                return (
+              <defs>
+                <marker id={previewArrow} viewBox="0 0 12 12" markerWidth="12" markerHeight="12"
+                  refX="10.5" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+                  <path className="dv33-preview-arrow" d="M1 1 L11 6 L1 11 Z" />
+                </marker>
+              </defs>
+              {connections.map(({ from, to, coordinates, state }) => (
                   <g key={`${from}-${to}`}>
-                    <line {...coordinates} className={state} />
-                    {state && (
-                      <>
-                        <circle className={`dv33-route-arrowcap ${state}`} cx={coordinates.x1} cy={coordinates.y1} r="4.5" />
+                    {state === 'preview' && <line {...coordinates} className="dv33-route-line-halo" />}
+                    <line
+                      {...coordinates}
+                      className={state}
+                      data-from={from}
+                      data-to={to}
+                      markerEnd={state === 'preview' ? `url(#${previewArrow})` : undefined}
+                    />
+                    {state && <circle className={`dv33-route-arrowcap ${state}`} cx={coordinates.x1} cy={coordinates.y1} r="4.5" />}
+                    {state && state !== 'preview' && (
                         <circle className={`dv33-route-arrowcap ${state}`} cx={coordinates.x2} cy={coordinates.y2} r="4.5" />
-                      </>
                     )}
                   </g>
-                );
-              })}
+              ))}
             </svg>
             {Array.from({ length: 12 }, (_, index) => 12 - index).map(stage => (
               <div
@@ -175,6 +187,7 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
                 <div className="dv33-stage-nodes">
                   {route.nodes.filter(node => node.stage === stage).map(node => {
                     const status = routeStatus(route, node);
+                    const isOnward = onwardIds.has(node.id);
                     return (
                       <button
                         key={node.id}
@@ -186,14 +199,16 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
                           status === 'You are here' && 'current-node',
                         ].filter(Boolean).join(' ')}
                         data-status={status}
+                        data-onward={isOnward ? 'true' : undefined}
                         aria-pressed={selected === node.id}
                         onClick={() => setSelected(node.id)}
                       >
                         <span className="dv33-node-circle" ref={element => { nodes.current[node.id] = element; }}>
                           <WaypointIcon event={node.event} />
+                          {isOnward && <span className="dv33-onward-tag" aria-hidden="true">Next</span>}
                         </span>
                         <b>{waypointLabel(node.event)}</b>
-                        <small>{status === 'Completed' ? '✓ Completed' : status}</small>
+                        <small>{status === 'Completed' ? '✓ Completed' : status}{isOnward && ' · Possible after the selected stop'}</small>
                       </button>
                     );
                   })}
@@ -225,7 +240,7 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
           <>
             <p className="dv33-detail-status">{inspectedStatus} · Stage {inspected.stage}</p>
             <button className="dv33-primary" disabled={!canEnter} onClick={() => onEnter(inspected.id)}>View activity</button>
-            {canEnter && <small className="dv33-onward">Next: {onward.join(' · ') || 'Final encounter'}</small>}
+            {canEnter && <small className="dv33-onward"><strong>Next:</strong> {onward.join(' · ') || 'Final encounter'}</small>}
           </>
         )}
         <details className="dv33-notebook">

@@ -23,6 +23,8 @@
   --guided-paper: #fff4dd;
   --guided-gold: #e5c16d;
   --guided-bright: #ffecac;
+  --guided-next: #9de6ff;
+  --guided-next-bg: #072638;
   --guided-ink: #031625;
   --guided-panel: #061c2e;
   --guided-frame: url('/images/route-guided/frame.webp');
@@ -403,6 +405,33 @@
     box-shadow: 0 0 10px #f3b642ad;
   }
 
+  .dv33-node[data-onward='true'] .dv33-node-circle {
+    position: relative;
+    border-color: var(--guided-next);
+    box-shadow: inset 0 0 0 3px #6797aa, inset 0 0 0 5px #142e3e, 0 0 0 2px #061c2b, 0 0 10px #78dfff6e;
+    filter: none;
+  }
+
+  .dv33-node[data-onward='true'] > b {
+    border-color: #8ed8ed;
+    background: var(--guided-next-bg);
+  }
+
+  .dv33-onward-tag {
+    position: absolute;
+    z-index: 1;
+    top: -2px;
+    right: -3px;
+    padding: 2px 4px;
+    border: 1px solid var(--guided-next);
+    border-radius: 3px;
+    background: var(--guided-next-bg);
+    color: #e6f8ff;
+    font: 700 clamp(8px, .7vw, 11px)/1 system-ui, sans-serif;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+  }
+
   .dv33-stage-nodes > .dv33-node:only-child > b {
     width: max-content;
     max-width: min(280px, 61vw);
@@ -426,8 +455,9 @@
 
   .dv33-map line {
     stroke: #f5d58a;
-    stroke-opacity: .55;
+    stroke-opacity: .68;
     stroke-width: 2.5;
+    filter: drop-shadow(0 1px 1px #071725);
   }
 
   .dv33-map line.done,
@@ -444,8 +474,18 @@
   }
 
   .dv33-map line.preview {
-    stroke-width: 4.5;
-    stroke-dasharray: 8 5;
+    stroke: var(--guided-next);
+    stroke-width: 4;
+    stroke-dasharray: 10 6;
+    filter: none;
+  }
+
+  .dv33-map line.dv33-route-line-halo {
+    stroke: #041928;
+    stroke-opacity: .93;
+    stroke-width: 8;
+    stroke-linecap: round;
+    filter: none;
   }
 
   .dv33-route-arrowcap {
@@ -461,8 +501,12 @@
     filter: drop-shadow(0 0 3px #ffd57d);
   }
 
-  .dv33-connections marker path {
-    fill: #fff0b5;
+  .dv33-route-arrowcap.preview,
+  .dv33-preview-arrow {
+    fill: var(--guided-next);
+    stroke: #041928;
+    stroke-width: 1.5;
+    filter: none;
   }
 
   aside.dv33-route-details {
@@ -547,7 +591,11 @@
   .dv33-route-details > .dv33-onward {
     margin: 0 clamp(5px,1.24vw,20px);
     font: 400 clamp(10px, .82vw, 14px)/1.14 Georgia, serif;
-    color: #e0c68d;
+    color: #d2ebf4;
+  }
+
+  .dv33-onward > strong {
+    color: var(--guided-next);
   }
 
   .dv33-route-details > .dv33-primary {
@@ -692,7 +740,7 @@
   }
 
   .dv33-legend i.blue {
-    border-color: #f3d683;
+    border-color: var(--guided-next);
     border-style: dashed;
   }
 
