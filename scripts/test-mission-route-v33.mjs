@@ -8,6 +8,7 @@ import {createMissionRoute,routeStatus,enterRouteNode,resolveRouteNode,dismissRo
 import {previewFieldPractice,resolveFieldPractice,fieldLearners} from '../src/fieldPractice.js';
 import {actCatSearch,CAT_LOCATIONS} from '../src/catSearch.js';
 import {beginCatContainment} from '../src/catEscalation.js';
+import {resolveCheck} from '../src/fieldChecks.js';
 const fresh=(seed='route33')=>deployCat(acceptCat(ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)}))).run,{branching:true}).run;
 const state=r=>r.missions.activeMission.cat;
 function enter(r,event){const s=state(r),n=s.routeMap.nodes.find(n=>routeStatus(s.routeMap,n)==='Reachable'&&(!event||n.event===event));assert.ok(n);const x=enterRouteNode(r,n.id);assert.ok(x.ok);return x.run;}
@@ -132,6 +133,65 @@ test('herb route enforces twelve stages, midpoint survey and an ordinary verifie
  r=dismissRouteOutcome(resolveRouteNode(r,{mode:'leave'},'6:0').run).run;r=herbFinal(JSON.parse(JSON.stringify(r)));
  assert.equal(hs(r).stage,'harvest');if(!hs(r).identified)r=herbAct(r,'chart');r=herbAct(r,'pluck');
  assert.equal(herbReport(r).routeMap.visited.length,12);const filed=fileHerb(r);assert.ok(filed.ok);assert.equal(filed.run.lastMissionReport.leaves,4);assert.equal(fileHerb(filed.run).ok,false);
+});
+test('the herb survey report records the investigators and carries verified findings into the harvest',()=>{
+ let run=herbMid(herbRun());
+ const choices=[
+  {mode:'leaves',skill:'Field Medicine',actor:hs(run).actors[1]},
+  {mode:'soil',skill:'Survival',actor:hs(run).actors[0]},
+  {mode:'tracks',skill:'Reconnaissance',actor:hs(run).actors[2]},
+ ];
+ for(const {actor} of choices)actor.stats={...actor.stats,Control:95,Perception:95,Resolve:95,Agility:95};
+ run.missions.activeMission.id=Array.from({length:40},(_,index)=>`survey-success-${index}`).find(id=>
+  choices.every(({mode,skill,actor})=>resolveCheck(id,mode,actor,skill,{difficulty:24,partial:false}).progress>=2));
+ assert.ok(run.missions.activeMission.id);
+ const before=JSON.stringify(run);
+ for(const {mode,skill,actor} of choices){
+  const check={mode,actorId:actor.id},result=resolveRouteNode(run,check,'6:0');
+  assert.ok(result.ok,result.reason);
+  if(mode==='leaves')assert.equal(JSON.stringify(run),before);
+  run=JSON.parse(JSON.stringify(result.run));
+  const entry=hs(run).routeMap.surveyChecks[mode];
+  assert.deepEqual(entry,{actorId:actor.id,name:actor.name,text:hs(run).routeMap.investigation,verified:true});
+  assert.ok(entry.text.startsWith(actor.name));
+  assert.equal(hs(run).gains[actor.id][skill],10);
+  assert.equal(resolveRouteNode(run,check,'6:0').ok,false);
+ }
+ const filedSurvey=resolveRouteNode(run,{mode:'leave'},'6:0');
+ assert.ok(filedSurvey.ok,filedSurvey.reason);
+ const restored=JSON.parse(JSON.stringify(filedSurvey.run));
+ const state=hs(restored);
+ assert.equal(state.routeMap.outcome.kind,'herbSurvey');
+ assert.deepEqual(state.routeMap.outcome.surveyChecks,state.routeMap.surveyChecks);
+ assert.deepEqual(state.clues,['leaves','soil','tracks']);
+ assert.equal(state.minutes,0);
+ assert.equal(state.leaves,0);
+ assert.equal(state.cover,true);
+ assert.equal(resolveRouteNode(restored,{mode:'leave'},'6:0').ok,false);
+ const harvested=herbAct(herbFinal(dismissRouteOutcome(restored).run),'pluck');
+ const {run:finished}=fileHerb(harvested);
+ assert.equal(finished.lastMissionReport.leaves,4);
+ assert.ok(Object.values(finished.worldLeads).some(lead=>lead.type==='Reusable herb node'));
+});
+test('an unverified survey check stays distinct from a finding and the clinic chart is available at harvest',()=>{
+ const run=herbMid(herbRun()),actor=hs(run).actors[1];
+ actor.stats={...actor.stats,Control:0,Perception:0};
+ run.missions.activeMission.id=Array.from({length:40},(_,index)=>`survey-failure-${index}`).find(id=>
+  resolveCheck(id,'leaves',actor,'Field Medicine',{difficulty:24,partial:false}).progress===0);
+ assert.ok(run.missions.activeMission.id);
+ const check=resolveRouteNode(run,{mode:'leaves',actorId:actor.id},'6:0');
+ assert.ok(check.ok,check.reason);
+ const failed=hs(check.run);
+ assert.equal(failed.routeMap.surveyChecks.leaves.verified,false);
+ assert.deepEqual(failed.clues,[]);
+ assert.equal(failed.gains[actor.id]['Field Medicine'],10);
+ assert.ok(!failed.identified);
+ const report=resolveRouteNode(check.run,{mode:'leave'},'6:0');
+ assert.ok(report.ok);
+ assert.equal(hs(report.run).routeMap.outcome.surveyChecks.leaves.verified,false);
+ const harvest=herbFinal(dismissRouteOutcome(report.run).run);
+ assert.equal(hs(harvest).identified,false);
+ assert.ok(hs(herbAct(harvest,'chart')).identified);
 });
 test('herb Nao threat stays at finale; sharing preserves quantities and story memory',()=>{
  let r=herbMid(herbRun('C'));
