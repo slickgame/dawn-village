@@ -1,5 +1,5 @@
 import {isTechniqueLesson,previewTechniqueLesson,resolveTechniqueLesson} from './fieldTechniqueLessons.js';
-import {attributeGain,attributeCeiling,grantAttributeMilestone} from './attributeGrowth.js';
+import {attributeAssessment,attributeGain,attributeCeiling,grantAttributeMilestone} from './attributeGrowth.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
 import {fieldLearners} from './fieldPractice.js';
 import {routeFieldState,routeFieldKey} from './routeFieldState.js';
@@ -8,24 +8,65 @@ import {addPractice,FIELD_TIERS} from './fieldChecks.js';
 import {reconcileCarriedSupplies} from './carriedSupplies.js';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
 import {combatGearStats} from './combatGearStats.js';
+import {joninAttribute} from './joninAttributes.js';
 import {TARGET_PRACTICE_EXERCISES,previewTargetPractice,resolveTargetPractice,targetPracticeChoices} from './targetPractice.js';
 
 // Brief field calibration, not final balance. Reuses existing permanent progress.
 export const FUNDAMENTALS={
  throwing:{title:'Target Practice',intro:'A weathered target stands beside the stream.',options:TARGET_PRACTICE_EXERCISES},
  control:{title:'One More Step',intro:'A shallow stretch of water offers a chance to steady chakra through the feet. Practice stays close to the bank.',options:{
-  edge:{title:'Practice at the edge',detail:'One student · up to +1 Control · −3 chakra · +2 fatigue.',roles:['Learner'],gain:1,fatigue:2,chakra:3},
-  crossing:{title:'Try a short crossing',detail:'One student · up to +0.5–2 Control · −5 chakra · +4 fatigue. A slip means wet feet, no HP loss.',roles:['Learner'],gain:2,fatigue:4,chakra:5},
+  edge:{title:'Practice at the edge',detail:'One shinobi · up to +1 Control · −3 chakra · +2 fatigue.',roles:['Learner'],gain:1,fatigue:2,chakra:3},
+  crossing:{title:'Try a short crossing',detail:'One shinobi · up to +0.5–2 Control · −5 chakra · +4 fatigue. A slip means wet feet, no HP loss.',roles:['Learner'],gain:2,fatigue:4,chakra:5},
   coached:{title:'Ask for coaching',detail:'Learner: up to +1.5 Control, −3 chakra, +2 fatigue. Qualified coach: −2 chakra, +1 fatigue.',roles:['Learner','Coach'],gain:1.5,fatigue:2,chakra:3}}},
  aid:{title:'A Small Wound, a Steady Hand',intro:'The squad pauses to review field care. Treat a minor wound, or study a medical technique with a qualified teacher.',options:{
   medical:{title:'Practice Healing Palm',detail:'Known Healing Palm and medical foundations · −10 chakra · +3 fatigue. Restore up to 20 HP and practice the technique.',roles:['Healer','Patient']},
   learn:{title:'Learn Healing Palm',detail:'Learner: 45 Control and 50 Medical Arts aptitude. Qualified teacher knows Healing Palm at 70 proficiency. +25 learning; −4 chakra and +3 fatigue each. No healing during instruction.',roles:['Learner','Teacher']},
   bandage:{title:'Clean and dress the wound',detail:'One helper and one conscious teammate · one First Aid Kit · +2 helper fatigue. Restores up to 38 HP and practices ordinary field medicine.',roles:['Helper','Patient'],gain:2,fatigue:2,chakra:0}}}
 };
-const dev=(r,id)=>id==='player-jonin'?r.jonin:r.squad.find(s=>s.id===id)?.development;
+const JONIN_ID='player-jonin';
+export const CONTROL_CROSSING_SLIP_CHANCE=.35;
+const CONTROL_CROSSING_SLIP_GAIN=.5;
+const dev=(r,id)=>id===JONIN_ID?r.jonin:r.squad.find(s=>s.id===id)?.development;
 const student=(r,id)=>r.squad.find(s=>s.id===id);
 const skillValue=s=>Math.max(0,FIELD_TIERS.indexOf(s?.tier||'Untrained'))*100+Number(s?.progress||0);
 export function fundamentalMembers(r){return fieldLearners(r);}
+
+export function controlTrainingScore(run,id){
+ return id===JONIN_ID?joninAttribute(run.jonin,'Control'):Number(student(run,id)?.hidden?.attributes?.Control||0);
+}
+
+function controlTrainingProfile(run,actor){
+ if(actor.id!==JONIN_ID)return student(run,actor.id);
+ return {
+  rank:'Jōnin',development:run.jonin,
+  hidden:{attributes:{Control:controlTrainingScore(run,actor.id)}},
+  equipmentLoadout:run.jonin.equipmentLoadout,
+ };
+}
+
+function resolveControlPractice(run,actor,exercise,slipped,change){
+ const profile=controlTrainingProfile(run,actor),progress=profile.development;
+ const amount=slipped?CONTROL_CROSSING_SLIP_GAIN:FUNDAMENTALS.control.options[exercise].gain;
+ change.after=attributeGain(profile,'Control',amount,{missionRank:run.missions.activeMission.rank}).after;
+
+ if(actor.id===JONIN_ID)run.jonin.attributes={...run.jonin.attributes,Control:change.after};
+ else{
+  profile.hidden.attributes={...profile.hidden.attributes,Control:change.after};
+  if(profile.visible.attributes.Control!=='Unknown')profile.visible.attributes.Control=attributeAssessment(change.after);
+ }
+ if(actor.baseStats)actor.baseStats={...actor.baseStats,Control:change.after};
+ actor.stats={...actor.stats,Control:combatGearStats({Control:change.after},profile.equipmentLoadout).Control};
+
+ if(exercise!=='crossing'||slipped)return null;
+ progress.successfulCrossings=Number(progress.successfulCrossings||0)+1;
+ if(progress.successfulCrossings<5||progress.attributeMilestones?.includes('steady-footing'))return null;
+ const milestone=grantAttributeMilestone(profile,'Control','steady-footing',2);
+ const ceiling=attributeCeiling(milestone,'Control');
+ progress.attributeMilestones=milestone.development.attributeMilestones;
+ progress.attributeCapBonuses=milestone.development.attributeCapBonuses;
+ return {name:'Steady footing',text:`${actor.name} completes five steady crossings. Control ceiling +2 (${ceiling}).`};
+}
+
 export function previewFundamental(input,c){
  if(c.mode==='throwing')return previewTargetPractice(input,c);
  if(isTechniqueLesson(c))return previewTechniqueLesson(input,c);
@@ -37,11 +78,13 @@ export function previewFundamental(input,c){
  if(costs.some(x=>x.chakraBefore<x.chakra||x.fatigueBefore+x.fatigue>100))return fail('Participants need enough chakra and room for the fatigue cost.');
  let changes=[],supply=null,healing=null;
  if(c.mode==='control'){
-  const ninja=student(r,a.id);if(!ninja)return fail('Choose a student to develop Control. A qualified Jōnin may coach.');
-  const before=Number(ninja.hidden.attributes.Control);
-  if(before>=attributeCeiling(ninja,'Control'))return fail(`This student has reached their ${ninja.rank} Control ceiling (${attributeCeiling(ninja,'Control')}).`);
+  const ninja=controlTrainingProfile(r,a);
+  const rank={missionRank:r.missions.activeMission.rank};
+  const {before,after,ceiling,multiplier}=attributeGain(ninja,'Control',spec.gain,rank);
+  if(before>=ceiling)return fail(`${a.name} has reached their ${ninja.rank} Control ceiling (${ceiling}).`);
   if(c.exercise==='coached'&&(Number(b.stats?.Control||0)<70||Number(b.stats?.Control||0)<=before))return fail('The coach needs at least 70 Control and more Control than the learner.');
-  changes=[{id:a.id,name:a.name,label:'Chakra control',before,after:attributeGain(ninja,'Control',spec.gain,{missionRank:r.missions.activeMission.rank}).after,afterMin:attributeGain(ninja,'Control',c.exercise==='crossing'?.5:spec.gain,{missionRank:r.missions.activeMission.rank}).after,ceiling:attributeCeiling(ninja,'Control'),multiplier:attributeGain(ninja,'Control',spec.gain,{missionRank:r.missions.activeMission.rank}).multiplier}];
+  const afterMin=c.exercise==='crossing'?attributeGain(ninja,'Control',CONTROL_CROSSING_SLIP_GAIN,rank).after:after;
+  changes=[{id:a.id,name:a.name,label:'Chakra control',before,after,afterMin,ceiling,multiplier}];
  }
  if(c.mode==='aid'){
   if(!(s.inventory?.['first-aid-kit']>0))return fail('Pack a First Aid Kit before departure or find one along the route.');
@@ -71,14 +114,12 @@ export function resolveFundamental(input,c){
  const seed=run.missions.activeMission.id+':'+state.routeMap.active+':fundamentals:'+c.exercise;
  let text;
  if(c.mode==='control'){
-  const x=p.changes[0],gain=c.exercise==='crossing'?(rngFromSeed(seed+':'+x.id)()<.35?.5:2):FUNDAMENTALS.control.options[c.exercise].gain;
-  const ninja=student(run,x.id);x.after=attributeGain(ninja,'Control',gain,{missionRank:run.missions.activeMission.rank}).after;ninja.hidden.attributes.Control=x.after;
-  if(c.exercise==='crossing'&&gain===2){ninja.development.successfulCrossings=Number(ninja.development.successfulCrossings||0)+1;if(ninja.development.successfulCrossings>=5&&!ninja.development.attributeMilestones?.includes('steady-footing')){const next=grantAttributeMilestone(ninja,'Control','steady-footing',2);run.squad=run.squad.map(n=>n.id===ninja.id?next:n);p.milestone={name:'Steady footing',text:`${ninja.name} completes five steady crossings. Control ceiling +2 (${attributeCeiling(next,'Control')}).`};}}
-  if(ninja.visible.attributes.Control!=='Unknown')ninja.visible.attributes.Control=x.after>=68?'Excellent':x.after>=58?'Good':x.after>=48?'Average':x.after>=38?'Below Average':'Poor';
+  const x=p.changes[0];
   const actor=state.actors.find(a=>a.id===x.id);
-  if(actor.baseStats)actor.baseStats.Control=x.after;
-  actor.stats.Control=combatGearStats({Control:x.after},ninja.equipmentLoadout).Control;
-  text=c.exercise==='coached'?`${p.costs[1].name} spots the uneven chakra flow. ${x.name} adjusts it and holds a steadier step.`:c.exercise==='crossing'&&gain===.5?`${x.name} slips into the shallows, resets at the bank, and manages a steadier first step. Only their feet get wet.`:`${x.name} steadies the chakra through their feet and holds the next step without rushing.`;
+  if(c.exercise==='crossing')p.slipped=rngFromSeed(`${seed}:${x.id}`)()<CONTROL_CROSSING_SLIP_CHANCE;
+  const milestone=resolveControlPractice(run,actor,c.exercise,p.slipped,x);
+  if(milestone)p.milestone=milestone;
+  text=c.exercise==='coached'?`${p.costs[1].name} spots the uneven chakra flow. ${x.name} adjusts it and holds a steadier step.`:p.slipped?`${x.name} slips into the shallows, resets at the bank, and manages a steadier first step. Only their feet get wet.`:`${x.name} steadies the chakra through their feet and holds the next step without rushing.`;
  }
  if(c.mode==='aid'){
   const helper=state.actors.find(a=>a.id===c.actorId),patient=state.actors.find(a=>a.id===c.partnerId);
