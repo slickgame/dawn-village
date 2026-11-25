@@ -13,6 +13,7 @@ const art = '/images/squad-instruction';
 const joninId = 'player-jonin';
 const joninPortrait = new URL('../Jonin/Player_Jonin_Game_Ready_Assets/portraits/jonin_portrait_neutral.png', import.meta.url).href;
 const lessonSeal = `${art}/lesson-seal.webp`;
+const instructionMark = '❖';
 const initialSelection = {actorId:'', partnerId:'', technique:''};
 const roleTitles = {actorId:'mentor', partnerId:'learner'};
 
@@ -200,13 +201,15 @@ export default function SquadInstruction({run, onConfirm, onSkip, onContinue, on
   const conditions = [requirements, technique?.element && `${technique.element} affinity`,
     technique?.category === 'Medical' && 'Medical foundations', technique?.weaponSkill && 'Compatible equipment and tool familiarity'].filter(Boolean).join(' · ');
   const status = isResult ? outcome.text : preview?.ok ? <>Requirements met <i>·</i> {conditions}</> : preview?.reason || (!options.length ? 'No eligible lesson for the deployed squad.' : 'Choose a mentor, learner, and technique.');
-  const title = skipped ? 'Lesson Skipped' : isResult ? change?.learned ? 'Technique Learned' : 'Lesson Complete' : 'Under the Same Banner';
+  const title = skipped ? 'Lesson Skipped' : isResult ? change?.learned ? 'Technique Learned' : 'Lesson Complete' : 'Field Instruction';
   return <section className="squad-instruction game" data-phase={skipped ? 'skipped' : isResult ? 'result' : 'preview'} data-location={locationKey}>
     <header className="masthead">
-      <div className="game-name"><span aria-hidden="true" className="village-mark">❖</span> Squad Instruction</div>
+      <div className="game-name"><span aria-hidden="true" className="village-mark">{instructionMark}</span> Squad Instruction</div>
       <div className="location">{location} <b aria-hidden="true">◆</b> Stage {stage} of 12</div>
       {(onPause || onWithdraw || onBingo) && <details ref={menu} className="instruction-menu">
-        <summary className="pause" aria-label="Mission controls">Ⅱ</summary>
+        <summary className="pause" aria-label="Mission controls" title="Mission controls">
+          <span aria-hidden="true" className="village-mark">{instructionMark}</span>
+        </summary>
         <div className="instruction-menu-actions">
           {onPause && <button type="button" onClick={() => useMenuAction(onPause)}>Pause</button>}
           {onWithdraw && <button type="button" onClick={() => useMenuAction(onWithdraw)}>Withdraw</button>}

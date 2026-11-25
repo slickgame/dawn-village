@@ -37,6 +37,8 @@
   --instruction-green: #b3e3cc;
   --instruction-sky: #b0e0e8;
   --instruction-trim: url('/images/squad-instruction/frame-trim.webp');
+  --instruction-lacquer: url('/images/squad-instruction/ledger-lacquer.webp');
+  --instruction-brass: linear-gradient(145deg, #e9c28a, #8a613b 36%, #50392d 64%, #c19862);
   --instruction-serif: 'Instruction Serif', Georgia, serif;
   --instruction-brush: 'Instruction Brush', Georgia, serif;
   --instruction-edge: clamp(19px, 2.3vw, 38px);
@@ -142,12 +144,22 @@
   height: 34px;
   padding: 0;
   list-style: none;
-  border: 1px solid #8b673b;
+  border: 1px solid transparent;
   border-radius: 0;
-  background: #111a21;
-  color: #f0c989;
+  background: linear-gradient(145deg, #27303b, #101924 76%) padding-box, var(--instruction-brass) border-box;
+  color: #c99255;
   font: 15px/1 system-ui, sans-serif;
-  box-shadow: inset 0 0 0 3px #0a131a;
+  box-shadow: inset 0 0 0 2px #0a131a, inset 0 0 0 3px #b88a4f35, 0 3px 8px #0006;
+}
+
+.squad-instruction .pause .village-mark {
+  margin: 0;
+}
+
+.squad-instruction .pause:hover,
+.squad-instruction .instruction-menu[open] .pause {
+  color: #fac782;
+  filter: brightness(1.2);
 }
 
 .squad-instruction .pause::-webkit-details-marker {
@@ -163,9 +175,10 @@
   width: max-content;
   min-width: 154px;
   padding: 5px;
-  border: 1px solid #ae8c56;
-  background: #132231;
-  box-shadow: 0 5px 16px #0009;
+  border: 1px solid transparent;
+  background: linear-gradient(145deg, #152634ee, #101c27ed) padding-box,
+    var(--instruction-lacquer) center / 320px padding-box, var(--instruction-brass) border-box;
+  box-shadow: inset 0 0 0 2px #0b111a, inset 0 0 0 3px #b18a4c47, 0 7px 18px #000b;
 }
 
 .squad-instruction .instruction-menu-actions button {
@@ -198,10 +211,10 @@
 }
 
 .squad-instruction .title-band h1 {
-  font: 400 clamp(36px, 4.35vw, 73px)/1.03 var(--instruction-brush);
+  font: 400 clamp(36px, 4.5vw, 76px)/1.03 var(--instruction-brush);
   letter-spacing: -1.5px;
   color: #fff1cd;
-  text-shadow: 0 2px 0 #8b5527, 0 7px 18px #0c0508aa;
+  text-shadow: 0 1px 0 #f6c57c, 0 3px 0 #895627, 0 8px 18px #0a070bed;
   margin: 0;
   padding: 2px 0 4px;
   text-align: center;
@@ -214,7 +227,7 @@
   align-items: center;
   position: relative;
   justify-content: flex-end;
-  background: linear-gradient(90deg, transparent, #bf87544d);
+  background: linear-gradient(90deg, transparent, #bf87543d 58%, #d6ac6c94);
   clip-path: polygon(0 44%, 95% 0, 100% 50%, 95% 100%, 0 56%);
 }
 
@@ -223,7 +236,7 @@
   height: 1px;
   position: absolute;
   inset: 5px 2px auto 0;
-  background: linear-gradient(90deg, transparent, #b88b53);
+  background: linear-gradient(90deg, transparent 13%, #7d593b 58%, #f0c389);
 }
 
 .squad-instruction .flourish i {
@@ -357,6 +370,9 @@
 }
 
 .squad-instruction .role {
+  --role-tint: #56302d;
+  --role-bright: #d68c72;
+  --role-weave: url('/images/squad-instruction/mentor-weave.webp');
   align-self: end;
   z-index: 3;
   position: relative;
@@ -366,26 +382,52 @@
   margin: 0 18px 15px;
   padding: 14px 17px 12px;
   min-height: 89px;
-  background: linear-gradient(110deg, #0b1522ee, #091520c4);
-  border: 1px solid #bc935778;
-  box-shadow: inset 0 0 0 3px #122027;
+  background: linear-gradient(108deg, var(--role-tint), transparent 54%) padding-box,
+    linear-gradient(150deg, #14202c9e, #0b1425a8 75%) padding-box,
+    var(--instruction-lacquer) center / 340px padding-box,
+    var(--instruction-brass) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 2px #131620, inset 0 0 0 3px #cba66f45, 0 5px 16px #080a12aa;
 }
 
 .squad-instruction .role.learner {
-  background: linear-gradient(250deg, #0b1522ee, #091520c4);
+  --role-tint: #254641;
+  --role-bright: #91c4af;
+  --role-weave: url('/images/squad-instruction/learner-weave.webp');
+}
+
+.squad-instruction .role::before,
+.squad-instruction .role::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  background: var(--instruction-trim) center / contain no-repeat;
+  opacity: .75;
+}
+
+.squad-instruction .role::before {
+  left: 4px;
+}
+
+.squad-instruction .role::after {
+  right: 4px;
+  transform: rotate(90deg);
 }
 
 .squad-instruction .role h2 {
   margin: 2px 0 0;
   font: 700 43px/.93 var(--instruction-serif);
-  text-shadow: 0 2px 2px #000c;
+  text-shadow: 0 1px 0 #68492f, 0 3px 5px #000d;
   color: #fae3b8;
   overflow-wrap: anywhere;
 }
 
 .squad-instruction .role p {
   margin: 8px 0 0;
-  color: #ced0c1;
+  color: #e1dac8;
   font-size: 13px;
   font-weight: 550;
 }
@@ -397,34 +439,52 @@
 
 .squad-instruction .ribbon {
   position: absolute;
-  left: 16px;
+  isolation: isolate;
+  left: 15px;
   top: -21px;
-  background: linear-gradient(135deg, #8d3c2c, #4d2224);
-  border: 1px solid #bd825b;
+  min-width: 132px;
+  background: linear-gradient(100deg, #0e111558, transparent 55%, #050b1179),
+    var(--role-weave) center / 100% auto, var(--role-tint);
+  border: 1px solid var(--role-bright);
   border-right: none;
-  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 91% 50%, 100% 100%, 0 100%, 4% 82%, 4% 18%);
   text-transform: uppercase;
-  font: 750 11px/27px system-ui, sans-serif;
+  font: 750 11px/29px system-ui, sans-serif;
   letter-spacing: 2.7px;
-  padding: 0 28px 0 13px;
-  color: #ffe4b6;
-  box-shadow: 0 5px 9px #0007;
+  padding: 0 26px 0 15px;
+  color: #fff0d0;
+  text-shadow: 0 1px 3px #000e;
+  box-shadow: inset 0 0 0 2px #130e1963;
 }
 
-.squad-instruction .learner .ribbon {
-  background: linear-gradient(132deg, #595758, #253740);
-  border-color: #ad9266;
+.squad-instruction .ribbon::before,
+.squad-instruction .ribbon::after {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  pointer-events: none;
+  inset: 2px 3px 2px 7px;
+  border-block: 1px solid #f0cba73a;
+}
+
+.squad-instruction .ribbon::after {
+  inset: 0 0 0 auto;
+  width: 22px;
+  border: 0;
+  background: linear-gradient(145deg, transparent 27%, #f4cf8b68 49%, #110e194e 51%, transparent 74%);
+  clip-path: polygon(16% 0, 100% 0, 50% 50%, 100% 100%, 16% 100%, 68% 50%);
 }
 
 .squad-instruction button.change {
   margin: 12px 4px 0 8px;
-  background: #19232a96;
-  border: 1px solid #8e714a;
+  background: linear-gradient(136deg, #2f3542, #15232e 67%) padding-box, var(--instruction-brass) border-box;
+  border: 1px solid transparent;
   border-radius: 0;
   color: #f2d9a8;
   font: 700 18px/1 var(--instruction-serif);
   padding: 10px 12px;
   white-space: nowrap;
+  box-shadow: inset 0 0 0 2px #121b260c, 0 2px 8px #0006;
 }
 
 .squad-instruction .change span {
@@ -442,12 +502,21 @@
 
 .squad-instruction .forecast-card {
   position: relative;
-  background: repeating-linear-gradient(135deg, #99aba805 0 1px, transparent 1px 7px),
-    linear-gradient(135deg, #182531ed, #0c1823);
-  border: 1px solid #8f704d;
-  box-shadow: inset 0 0 0 3px #0e1824, inset 0 0 0 4px #aa84562f;
+  --forecast-tint: #1f2d38;
+  background: radial-gradient(ellipse at 12% 0%, var(--forecast-tint), #13222f85 60%, #101b289e) padding-box,
+    var(--instruction-lacquer) center / 420px padding-box, var(--instruction-brass) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 3px #0e1824, inset 0 0 0 4px #c89a5a45, 0 6px 14px #05081060;
   padding: 15px 22px 13px;
   min-width: 0;
+}
+
+.squad-instruction .forecast > .costs:first-child {
+  --forecast-tint: #483039e5;
+}
+
+.squad-instruction .forecast > .costs:last-child {
+  --forecast-tint: #25413fe5;
 }
 
 .squad-instruction .forecast-card::before,
@@ -455,20 +524,20 @@
   position: absolute;
   pointer-events: none;
   content: '';
-  width: 18px;
-  height: 18px;
+  width: 23px;
+  height: 23px;
   background: var(--instruction-trim) center / contain no-repeat;
-  opacity: .92;
+  opacity: .95;
 }
 
 .squad-instruction .forecast-card::before {
-  left: 5px;
-  top: 5px;
+  left: 3px;
+  top: 3px;
 }
 
 .squad-instruction .forecast-card::after {
-  right: 5px;
-  bottom: 5px;
+  right: 3px;
+  bottom: 3px;
   transform: rotate(180deg);
   opacity: .65;
 }
@@ -489,7 +558,7 @@
 
 .squad-instruction .small-heading {
   margin: 3px 0 8px;
-  color: #c8ae82;
+  color: #dfc59b;
   text-transform: uppercase;
   font: 700 10px/1.25 system-ui, sans-serif;
   letter-spacing: 1.9px;
@@ -501,8 +570,10 @@
   align-items: center;
   gap: 11px;
   min-height: 45px;
-  border-top: 1px solid #92784a48;
-  color: #e8dcc4;
+  border-top: 1px solid #bb915c60;
+  box-shadow: inset 0 1px #090e1880;
+  background: linear-gradient(90deg, #0c172065, transparent 74%);
+  color: #f0e1c8;
 }
 
 .squad-instruction .metric > span {
@@ -533,6 +604,7 @@
   font-size: 12px;
   font-weight: 700;
   border: 1px solid currentColor;
+  box-shadow: inset 0 0 0 2px #11152295, 0 2px 4px #0006;
 }
 
 .squad-instruction .chakra {
@@ -547,10 +619,12 @@
 
 .squad-instruction .lesson {
   text-align: center;
-  border-color: #c69d64;
   padding: 14px 27px 12px;
-  background: radial-gradient(ellipse at 50% 3%, #315a55a6, transparent 62%),
-    linear-gradient(150deg, #1b302f, #12222b 66%);
+  background: radial-gradient(ellipse at 50% 0%, #41645ac9, transparent 71%) padding-box,
+    linear-gradient(150deg, #20373a8e, #12222b90 66%) padding-box,
+    var(--instruction-lacquer) center / 430px padding-box,
+    var(--instruction-brass) border-box;
+  box-shadow: inset 0 0 0 3px #111e2a, inset 0 0 0 4px #d4af745b, 0 6px 16px #05081060;
 }
 
 .squad-instruction .seal {
@@ -560,7 +634,7 @@
   width: 83px;
   height: 83px;
   object-fit: contain;
-  filter: drop-shadow(0 3px 6px #000b);
+  filter: drop-shadow(0 3px 5px #000c) drop-shadow(0 0 11px #84c4c72d);
   transform: translateX(-50%);
   z-index: 3;
 }
@@ -578,13 +652,18 @@
 }
 
 .squad-instruction .lesson select {
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 0;
-  background: transparent;
+  background: linear-gradient(0deg, #101e2a60, transparent 75%);
   text-align: center;
   padding: 0 6px;
   max-width: 100%;
   color-scheme: dark;
+}
+
+.squad-instruction .lesson select:hover {
+  border-color: #caa66e66;
+  color: #fff1d0;
 }
 
 .squad-instruction .lesson select option {
@@ -595,7 +674,7 @@
 
 .squad-instruction .rank {
   font: 650 11px/1 system-ui, sans-serif;
-  color: #b2c6c2;
+  color: #cedbd4;
   margin: 1px 0 10px;
 }
 
@@ -606,7 +685,7 @@
   align-items: center;
   text-align: left;
   padding-top: 5px;
-  border-top: 1px solid #ceab7255;
+  border-top: 1px solid #ceab727e;
 }
 
 .squad-instruction .progress-row > span {
@@ -625,6 +704,7 @@
   height: 5px;
   border: 1px solid #a5834d75;
   background: #071718;
+  box-shadow: 0 1px 3px #0009, 0 0 9px #91c5ab22;
   margin: 7px 0 5px;
 }
 
@@ -649,7 +729,7 @@
   margin: 0;
   text-align: left;
   font-size: 12px;
-  color: #b6c9c3;
+  color: #d1ddd3;
 }
 
 .squad-instruction.game > footer {
@@ -666,8 +746,11 @@
 }
 
 .squad-instruction .status {
+  border-left: 1px solid #c4a16b71;
+  background: linear-gradient(90deg, #a37b4929, transparent 92%);
+  padding: 4px 0 4px 8px;
   font-size: 13px;
-  color: #d0d0bd;
+  color: #e7deca;
   overflow-wrap: anywhere;
 }
 
@@ -691,9 +774,11 @@
 }
 
 .squad-instruction button.secondary {
-  border: 1px solid #a27f51;
-  background: #111a24;
+  border: 1px solid transparent;
+  background: linear-gradient(146deg, #263645d9, #111a24df 70%) padding-box,
+    var(--instruction-lacquer) center / 290px padding-box, var(--instruction-brass) border-box;
   color: #f3d8a5;
+  box-shadow: inset 0 0 0 2px #101824, inset 0 0 0 3px #e3b67635, 0 3px 8px #0008;
 }
 
 .squad-instruction .secondary span {
@@ -705,8 +790,9 @@
   min-width: 231px;
   text-align: left;
   border: 1px solid #edc787;
-  background: repeating-linear-gradient(133deg, #64512609 0 1px, transparent 1px 8px),
-    linear-gradient(120deg, #b98d51, #f0ce8a 50%, #b38a4d);
+  background: repeating-linear-gradient(133deg, #64512612 0 1px, transparent 1px 7px),
+    linear-gradient(175deg, #f8e2a759, transparent 50%, #7e582a36),
+    linear-gradient(120deg, #b98d51, #f4d794 50%, #b58a4b);
   color: #211708;
   box-shadow: inset 0 0 0 3px #8e673e, inset 0 0 0 4px #fff0b0b5, 0 3px 8px #03070abd;
   clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px),
@@ -736,7 +822,9 @@
   margin: 7px 0 14px;
   padding: 10px 13px;
   border: 1px solid #b66e55;
-  background: #522a2c;
+  background: linear-gradient(130deg, #683334df, #48242adf),
+    var(--instruction-lacquer) center / 320px;
+  box-shadow: inset 0 0 0 3px #a75f5533;
   color: #ffe0cf;
 }
 
@@ -748,11 +836,11 @@
   margin: auto;
   padding: 22px;
   color: #f4e3bd;
-  border: 1px solid #c6a878;
+  border: 1px solid transparent;
   border-radius: 0;
-  background: var(--instruction-trim) 5px 5px / 28px no-repeat,
-    repeating-linear-gradient(132deg, #a8a19009 0 1px, transparent 1px 5px),
-    linear-gradient(140deg, #1b2934, #101c27 75%);
+  background: var(--instruction-trim) 5px 5px / 28px no-repeat padding-box,
+    linear-gradient(140deg, #233642a1, #101c27a8 75%) padding-box,
+    var(--instruction-lacquer) center / 420px padding-box, var(--instruction-brass) border-box;
   box-shadow: inset 0 0 0 4px #0a131c, inset 0 0 0 5px #805e4080, 0 18px 90px #000a;
   scrollbar-color: #aa8758 #14212a;
   color-scheme: dark;
@@ -768,6 +856,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  border-bottom: 1px solid #c69c676b;
+  margin-bottom: 10px;
 }
 
 .squad-instruction .picker-head :is(h2, h3) {
@@ -782,7 +872,7 @@
   color: #f4d59b;
   border: 1px solid #96754d;
   border-radius: 0;
-  background: #0d1923;
+  background: linear-gradient(145deg, #26333e, #0d1923);
   font-size: 18px;
   line-height: 1;
 }
@@ -801,7 +891,7 @@
   padding: 9px 12px;
   font: inherit;
   color: #fff0c9;
-  background: #0d1b26;
+  background: linear-gradient(150deg, #122131, #0a141e);
   border: 1px solid #9f8055;
   border-radius: 0;
 }
@@ -822,16 +912,23 @@
   gap: 12px;
   padding: 7px 10px;
   color: #f9e1b4;
-  border: 1px solid #a98453;
+  border: 1px solid transparent;
   border-radius: 0;
-  background: linear-gradient(112deg, #233947, #152632 75%);
+  background: linear-gradient(112deg, #29414ecf, #142533e0 75%) padding-box,
+    var(--instruction-lacquer) center / 320px padding-box, var(--instruction-brass) border-box;
+  box-shadow: inset 0 0 0 2px #0d1821c2, 0 2px 6px #0005;
   text-align: left;
 }
 
-.squad-instruction .picker-entry:enabled:hover,
-.squad-instruction .picker-entry[aria-pressed='true'] {
-  background: linear-gradient(112deg, #335c53, #1e373d);
+.squad-instruction .picker-roster > button.picker-entry:enabled:hover,
+.squad-instruction .picker-roster > button.picker-entry[aria-pressed='true'] {
+  background: linear-gradient(112deg, #375f54e3, #1d3439d0) padding-box,
+    var(--instruction-lacquer) center / 320px padding-box, var(--instruction-brass) border-box;
   color: #fff0cf;
+}
+
+.squad-instruction .picker-roster > button.picker-entry[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px #102326, inset 4px 0 #a6cdaf, 0 2px 6px #0005;
 }
 
 .squad-instruction .picker-entry img,
@@ -1023,10 +1120,19 @@
   .squad-instruction .ribbon {
     left: 4px;
     top: -20px;
+    min-width: 105px;
     padding-inline: 10px 15px;
     font-size: 9px;
     line-height: 23px;
     letter-spacing: 1.5px;
+  }
+
+  .squad-instruction .role::before,
+  .squad-instruction .role::after,
+  .squad-instruction .forecast-card::before,
+  .squad-instruction .forecast-card::after {
+    width: 14px;
+    height: 14px;
   }
 
   .squad-instruction button.change {
