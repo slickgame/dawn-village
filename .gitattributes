@@ -134,3 +134,6 @@ public/images/target-practice/*.webp -filter -diff -merge -text
 
 # Chakra Control uses optimized illustrations, trim, and painted UI controls.
 public/images/chakra-control/*.webp -filter -diff -merge -text
+
+# Field First Aid uses optimized illustrations and painted action buttons.
+public/images/field-first-aid/*.webp -filter -diff -merge -text

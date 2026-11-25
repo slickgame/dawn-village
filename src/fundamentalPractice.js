@@ -18,7 +18,7 @@ export const FUNDAMENTALS={
   edge:{title:'Practice at the edge',detail:'One shinobi · up to +1 Control · −3 chakra · +2 fatigue.',roles:['Learner'],gain:1,fatigue:2,chakra:3},
   crossing:{title:'Try a short crossing',detail:'One shinobi · up to +0.5–2 Control · −5 chakra · +4 fatigue. A slip means wet feet, no HP loss.',roles:['Learner'],gain:2,fatigue:4,chakra:5},
   coached:{title:'Ask for coaching',detail:'Learner: up to +1.5 Control, −3 chakra, +2 fatigue. Qualified coach: −2 chakra, +1 fatigue.',roles:['Learner','Coach'],gain:1.5,fatigue:2,chakra:3}}},
- aid:{title:'A Small Wound, a Steady Hand',intro:'The squad pauses to review field care. Treat a minor wound, or study a medical technique with a qualified teacher.',options:{
+ aid:{title:'Field First Aid',intro:'Treat a squadmate before returning to the trail, or study a medical technique with a qualified teacher.',options:{
   medical:{title:'Practice Healing Palm',detail:'Known Healing Palm and medical foundations · −10 chakra · +3 fatigue. Restore up to 20 HP and practice the technique.',roles:['Healer','Patient']},
   learn:{title:'Learn Healing Palm',detail:'Learner: 45 Control and 50 Medical Arts aptitude. Qualified teacher knows Healing Palm at 70 proficiency. +25 learning; −4 chakra and +3 fatigue each. No healing during instruction.',roles:['Learner','Teacher']},
   bandage:{title:'Clean and dress the wound',detail:'One helper and one conscious teammate · one First Aid Kit · +2 helper fatigue. Restores up to 38 HP and practices ordinary field medicine.',roles:['Helper','Patient'],gain:2,fatigue:2,chakra:0}}}

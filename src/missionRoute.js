@@ -64,7 +64,8 @@ export function resolveRouteNode(run,choice,expectedNode){
  if(['chest','key'].includes(node.event)){const result=resolveTreasure(run,choice,node);return result.ok?finish(result.run,result.outcome):result;}
  if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event)){
   const recovery=node.event==='rest'?{kind:'recovery',skipped:true}:{};
-  return finish(structuredClone(run),{...recovery,text:'The squad continues without practicing or gathering supplies.'});
+  const text=node.event==='aid'?'The squad moves on without applying first aid.':'The squad continues without practicing or gathering supplies.';
+  return finish(structuredClone(run),{...recovery,text});
  }
  if(node.event==='relationship'){const result=resolveFieldMoment(run,choice);return result.ok?finish(result.run,result.outcome):result;}
  if(FUNDAMENTALS[node.event]){if(choice.mode!==node.event)return bad(run,'Choose an exercise offered here.');const result=resolveFundamental(run,choice);return result.ok?finish(result.run,result.outcome):result;}
