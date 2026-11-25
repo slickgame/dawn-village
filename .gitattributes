@@ -108,3 +108,7 @@ public/images/equipment/*.webp -filter -diff -merge -text
 
 # Small Review & Deploy interface textures use optimized WebP.
 public/images/review-deploy/*.webp -filter -diff -merge -text
+
+# Optimized Silverleaf route artwork is part of the web build.
+public/images/route-silverleaf/*.webp -filter -diff -merge -text
+public/images/route-silverleaf/icons/*.webp -filter -diff -merge -text

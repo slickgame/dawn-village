@@ -6,15 +6,232 @@ export function RouteIcon({event}){
  return <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">{type==='throwing'?<><circle cx="29" cy="34" r="23" fill="#d7b771"/><circle cx="29" cy="34" r="14"/><circle cx="29" cy="34" r="5" fill="#10263a"/><path d="m29 34 24-24m-9-1h11v11"/></>:type==='aid'?<><path fill="#efd8a4" d="M8 18h48v36H8z"/><path d="M22 18V9h20v9"/><path fill="#10263a" d="M28 25h8v7h7v8h-7v7h-8v-7h-7v-8h7z"/></>:type==='key'?<><circle cx="20" cy="20" r="12" fill="#d9b56c"/><path d="m29 29 25 25m-13-13 8-8m0 16 8-8"/></>:type==='loot'?<><path fill="#b98a39" d="M10 26h44v27H10z"/><path fill="#e8bb63" d="M10 26l6-14h33l5 14z"/><path d="M9 32h46M20 13v13m24-13v13"/><path fill="#10263a" d="M27 29h10v12H27z"/></>:type==='talk'?<><path fill="#f5dfac" d="M5 13h35v25H21l-10 9v-9H5z"/><path d="M43 26h15v23h-7l-8 8v-8H30v-6M14 25h1m8 0h1m8 0h1"/></>:type==='rest'?<><path fill="#f5dfac" d="M12 29h32v8c0 13-32 13-32 0z"/><path d="M44 29h8c9 0 5 14-9 13M8 51h40M26 23c-10-9 13-10 4-20"/></>:type==='flag'?<><path d="M17 57V8l32 3-8 12 8 12-32-3"/><path fill="#deb66b" d="M20 11l24 2-7 10 7 9-24-3z"/></>:type==='search'?<><circle cx="27" cy="26" r="16"/><path d="m39 39 16 16M19 25l6 6 12-13"/></>:type==='element'?<><path fill="#78bde1" d="M32 5C29 19 12 28 12 41a20 20 0 0 0 40 0C52 28 35 19 32 5Z"/><path d="M21 40c0 6 4 10 10 10"/></>:type==='spar'?<><path fill="#efd8a4" d="m10 8 32 31-7 7L5 15zm44 0L23 39l7 7 29-31Z"/><path d="m27 39 13 13M24 45l-9 12m24-18L25 52m17-7 9 12"/></>:type==='teach'?<><path fill="#d7b771" d="M6 14q15-5 26 4 12-9 26-4v36q-15-5-26 4-11-9-26-4z"/><path d="M32 18v36M13 25l11 3m-11 7 11 3m16-10 10-3m-10 13 10-3"/></>:<><path fill="#ead4a8" d="m30 7-2 22-9 10-7 5 8 13 12-13V7zm4 0 2 22 9 10 7 5-8 13-12-13V7"/><path d="m28 30-7 12m15-12 7 12"/></>}</svg>;
 }
 const art=event=>['herbSurvey','herbFinale'].includes(event)?'/images/missions/herb_clearing_v28.png':['hands','spar','teach','throwing'].includes(event)?'/images/backgrounds/training_courtyard_v10.png':['element','control'].includes(event)?'/images/backgrounds/battlefield_riverland_v7.png':'/images/missions/cat_market_v18.png';
-export default function RouteMap({route:r,isHerb,clues,onEnter}){
- const scroll=useRef(null),map=useRef(null),nodes=useRef({}),rows=useRef({});
- const [selected,setSelected]=useState(null),[lines,setLines]=useState([]),[visible,setVisible]=useState([]);
- const current=Math.min(12,r.visited.length+1),inspected=r.nodes.find(n=>n.id===selected),reachable=r.nodes.filter(n=>routeStatus(r,n)==='Reachable');
- function view(stage,behavior='smooth'){const row=rows.current[stage];if(row&&scroll.current)scroll.current.scrollTo({top:row.offsetTop-(scroll.current.clientHeight-row.offsetHeight)/2,behavior});}
- function visibleRows(){if(!scroll.current)return;const top=scroll.current.scrollTop,bottom=top+scroll.current.clientHeight;setVisible(Object.entries(rows.current).filter(([,row])=>row.offsetTop<bottom&&row.offsetTop+row.offsetHeight>top).map(([stage])=>Number(stage)));}
- useLayoutEffect(()=>{
-  const measure=()=>{const box=map.current.getBoundingClientRect();setLines(r.nodes.flatMap(n=>n.next.map(id=>{const a=nodes.current[n.id]?.getBoundingClientRect(),b=nodes.current[id]?.getBoundingClientRect();return a&&b?{from:n.id,to:id,x1:a.x+a.width/2-box.x,y1:a.y-box.y-4,x2:b.x+b.width/2-box.x,y2:b.bottom-box.y+6}:null})).filter(Boolean));visibleRows();};
-  const observer=new ResizeObserver(measure);observer.observe(map.current);measure();view(current,'instant');visibleRows();return()=>observer.disconnect();
- },[r.nodes,r.visited.length]);
- return <div className="dv33-map-layout"><div className="dv33-map-column"><nav className="dv33-overview" aria-label="Stage overview"><span>STAGES</span>{Array.from({length:12},(_,i)=><button key={i} className={visible.includes(i+1)?'in-view':''} aria-label={`View stage ${i+1}`} aria-current={current===i+1?'step':undefined} onClick={()=>view(i+1)}>{i+1}</button>)}<button className="dv33-locate" onClick={()=>view(current)}>My route ↑</button></nav><div ref={scroll} onScroll={visibleRows} className="dv33-map-scroll"><div ref={map} className="dv33-map"><svg className="dv33-connections" aria-hidden="true"><defs>{[['available','#ffcf6e'],['preview','#80cfff']].map(([id,color])=><marker key={id} id={'route-arrow-'+id} markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill={color}/></marker>)}</defs>{lines.map(l=>{const done=r.visited.includes(l.from)&&r.visited.includes(l.to),available=l.from===r.visited.at(-1),preview=l.from===selected&&reachable.some(n=>n.id===selected),state=done?'done':available?'available':preview?'preview':'';return <line key={l.from+l.to} {...{x1:l.x1,y1:l.y1,x2:l.x2,y2:l.y2}} className={state} markerEnd={['available','preview'].includes(state)?`url(#route-arrow-${state})`:undefined}/>;})}</svg>{Array.from({length:12},(_,i)=>12-i).map(stage=><div className={'dv33-stage '+(stage===current?'current-stage':'')} key={stage} ref={el=>{if(el)rows.current[stage]=el;}}><div className="dv33-stage-label">Stage {stage}{stage===current&&<small>Choose your next stop</small>}</div><div className="dv33-stage-nodes">{r.nodes.filter(n=>n.stage===stage).map(n=>{const status=routeStatus(r,n);return <button key={n.id} style={{gridColumn:[6,12].includes(stage)?2:n.lane+1}} className={`dv33-node ${status==='Reachable'?'reachable':''} ${r.visited.includes(n.id)?'visited':''} ${status==='You are here'?'current-node':''}`} aria-pressed={selected===n.id} onClick={()=>setSelected(n.id)}><span className="dv33-node-circle" ref={el=>{if(el)nodes.current[n.id]=el;}}><RouteIcon event={n.event}/></span><b>{ROUTE_EVENTS[n.event].category}</b><small>{status==='Completed'?'✓ Completed':status}</small></button>;})}</div></div>)}</div></div></div><aside className="dv33-route-details"><div className="dv33-mission-title"><small>D-RANK · {r.visited.length}/12 RESOLVED</small><h2>{isHerb?'Gather the Silverleaf':'Find the Stray Cat'}</h2></div><img className="dv33-detail-art" onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/images/ui/route_village_h.svg';}} src={art(inspected?.event||(isHerb?'herbSurvey':'hands'))} alt=""/><h3>{inspected?ROUTE_EVENTS[inspected.event].title:'Choose your next stop'}</h3><p>{inspected?ROUTE_EVENTS[inspected.event].description:`${reachable.length} reachable choices at stage ${current}. Select a node to see its activity and onward paths.`}</p>{inspected&&<><p className="dv33-detail-status">{routeStatus(r,inspected)} · Stage {inspected.stage}</p><button className="dv33-primary" disabled={routeStatus(r,inspected)!=='Reachable'} onClick={()=>onEnter(inspected.id)}>View activity →</button>{routeStatus(r,inspected)==='Reachable'&&<small className="dv33-onward">Next: {[...new Set(inspected.next.map(id=>ROUTE_EVENTS[r.nodes.find(n=>n.id===id).event].category))].join(' · ')||'Final encounter'}</small>}</>}<details className="dv33-notebook"><summary>{isHerb?'Field notes':'Clues & capture supplies'} · {clues.length}</summary>{clues.length?clues.map((c,i)=><p key={i}>{c.narrative||c.text}</p>):<p>Your midpoint investigation will be recorded here.</p>}</details><div className="dv33-legend"><h4>Route legend</h4><span><i className="gold"/>Reachable now</span><span><i className="green"/>Completed path</span><span><i className="blue"/>Possible next choices</span><span><i/>Future / unavailable</span><small>Crossing lines are not junctions.</small></div></aside></div>;
+
+const SILVERLEAF_SCENE = '/images/route-silverleaf/stream.webp';
+const SILVERLEAF_ICONS = {
+  aid: 'first-aid',
+  chest: 'loot',
+  control: 'chakra',
+  element: 'nature',
+  hands: 'hands',
+  herbFinale: 'harvest',
+  herbSupplies: 'supplies',
+  herbSurvey: 'survey',
+  key: 'key',
+  relationship: 'squad',
+  rest: 'recovery',
+  spar: 'spar',
+  supplies: 'supplies',
+  teach: 'instruction',
+  throwing: 'throwing',
+};
+
+function WaypointIcon({ event, isHerb }) {
+  const [missingIcon, setMissingIcon] = useState(null);
+  const icon = isHerb && SILVERLEAF_ICONS[event];
+  if (!icon || icon === missingIcon) return <RouteIcon event={event} />;
+  return (
+    <img
+      className="dv33-waypoint-art"
+      src={`/images/route-silverleaf/icons/${icon}.webp`}
+      alt=""
+      draggable={false}
+      onError={() => setMissingIcon(icon)}
+    />
+  );
+}
+
+export default function RouteMap({ route, isHerb, clues, onEnter }) {
+  const scroll = useRef(null);
+  const map = useRef(null);
+  const nodes = useRef({});
+  const rows = useRef({});
+  const [selected, setSelected] = useState(null);
+  const [lines, setLines] = useState([]);
+  const [visible, setVisible] = useState([]);
+  const current = Math.min(12, route.visited.length + 1);
+  const inspected = route.nodes.find(node => node.id === selected);
+  const reachable = route.nodes.filter(node => routeStatus(route, node) === 'Reachable');
+  const inspectedEvent = inspected && ROUTE_EVENTS[inspected.event];
+  const inspectedStatus = inspected && routeStatus(route, inspected);
+  const canEnter = inspectedStatus === 'Reachable';
+  const onward = canEnter
+    ? [...new Set(inspected.next.map(id => ROUTE_EVENTS[route.nodes.find(node => node.id === id).event].category))]
+    : [];
+  const scene = isHerb ? SILVERLEAF_SCENE : art(inspected?.event || 'hands');
+  const sceneFallback = isHerb ? art('herbSurvey') : '/images/ui/route_village_h.svg';
+
+  function view(stage, behavior = 'smooth') {
+    const row = rows.current[stage];
+    const viewport = scroll.current;
+    if (!row || !viewport) return;
+    viewport.scrollTo({ top: row.offsetTop - (viewport.clientHeight - row.offsetHeight) / 2, behavior });
+  }
+
+  function visibleRows() {
+    const viewport = scroll.current;
+    if (!viewport) return;
+    const top = viewport.scrollTop;
+    const bottom = top + viewport.clientHeight;
+    setVisible(Object.entries(rows.current).filter(([, row]) =>
+      row.offsetTop < bottom && row.offsetTop + row.offsetHeight > top
+    ).map(([stage]) => Number(stage)));
+  }
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const box = map.current.getBoundingClientRect();
+      setLines(route.nodes.flatMap(node => node.next.map(id => {
+        const target = nodes.current[id];
+        const from = nodes.current[node.id]?.getBoundingClientRect();
+        const to = target?.getBoundingClientRect();
+        if (!from || !to) return null;
+        const targetFoot = isHerb ? target.parentElement.getBoundingClientRect().bottom + 5 : to.bottom + 6;
+        return {
+          from: node.id,
+          to: id,
+          x1: from.x + from.width / 2 - box.x,
+          y1: from.y - box.y - 4,
+          x2: to.x + to.width / 2 - box.x,
+          y2: targetFoot - box.y,
+        };
+      })).filter(Boolean));
+      visibleRows();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(map.current);
+    measure();
+    view(current, 'instant');
+    visibleRows();
+    return () => observer.disconnect();
+  }, [route.nodes, current, isHerb]);
+
+  return (
+    <div className="dv33-map-layout">
+      <div className="dv33-map-column">
+        <nav className="dv33-overview" aria-label="Stage overview">
+          <span>STAGES</span>
+          {Array.from({ length: 12 }, (_, index) => index + 1).map(stage => (
+            <button
+              key={stage}
+              className={visible.includes(stage) ? 'in-view' : ''}
+              aria-label={`View stage ${stage}`}
+              aria-current={current === stage ? 'step' : undefined}
+              onClick={() => view(stage)}
+            >{stage}</button>
+          ))}
+          <button className="dv33-locate" onClick={() => view(current)}>My route ↑</button>
+        </nav>
+        <div ref={scroll} onScroll={visibleRows} className="dv33-map-scroll">
+          <div ref={map} className="dv33-map">
+            <svg className="dv33-connections" aria-hidden="true">
+              <defs>
+                {[['available', '#ffcf6e'], ['preview', '#80cfff']].map(([id, color]) => (
+                  <marker key={id} id={`route-arrow-${id}`} markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                    <path d="M0 0L7 3.5L0 7Z" fill={color} />
+                  </marker>
+                ))}
+              </defs>
+              {lines.map(({ from, to, ...coordinates }) => {
+                const done = route.visited.includes(from) && route.visited.includes(to);
+                const available = from === route.visited.at(-1);
+                const preview = from === selected && canEnter;
+                const state = done ? 'done' : available ? 'available' : preview ? 'preview' : '';
+                return (
+                  <line
+                    key={`${from}-${to}`}
+                    {...coordinates}
+                    className={state}
+                    markerEnd={available || preview ? `url(#route-arrow-${state})` : undefined}
+                  />
+                );
+              })}
+            </svg>
+            {Array.from({ length: 12 }, (_, index) => 12 - index).map(stage => (
+              <div
+                className={`dv33-stage ${stage === current ? 'current-stage' : ''}`}
+                key={stage}
+                ref={element => { rows.current[stage] = element; }}
+              >
+                <div className="dv33-stage-label">
+                  Stage {stage}{stage === current && <small>Choose your next stop</small>}
+                </div>
+                <div className="dv33-stage-nodes">
+                  {route.nodes.filter(node => node.stage === stage).map(node => {
+                    const status = routeStatus(route, node);
+                    return (
+                      <button
+                        key={node.id}
+                        style={{ gridColumn: [6, 12].includes(stage) ? 2 : node.lane + 1 }}
+                        className={[
+                          'dv33-node',
+                          status === 'Reachable' && 'reachable',
+                          route.visited.includes(node.id) && 'visited',
+                          status === 'You are here' && 'current-node',
+                        ].filter(Boolean).join(' ')}
+                        data-status={status}
+                        aria-pressed={selected === node.id}
+                        onClick={() => setSelected(node.id)}
+                      >
+                        <span className="dv33-node-circle" ref={element => { nodes.current[node.id] = element; }}>
+                          <WaypointIcon event={node.event} isHerb={isHerb} />
+                        </span>
+                        <b>{ROUTE_EVENTS[node.event].category}</b>
+                        <small>{status === 'Completed' ? '✓ Completed' : status}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <aside className="dv33-route-details">
+        <div className="dv33-mission-title">
+          <small>{isHerb ? 'SILVERLEAF STREAM' : 'D-RANK'} · {route.visited.length}/12 RESOLVED</small>
+          <h2>{isHerb ? 'Gather the Silverleaf' : 'Find the Stray Cat'}</h2>
+        </div>
+        <img
+          className="dv33-detail-art"
+          src={scene}
+          alt=""
+          onError={event => {
+            const image = event.currentTarget;
+            if (!image.src.endsWith(sceneFallback)) image.src = sceneFallback;
+          }}
+        />
+        <h3>
+          {isHerb && inspected && (
+            <span className="dv33-inspector-waypoint">
+              <WaypointIcon event={inspected.event} isHerb />
+            </span>
+          )}
+          {inspectedEvent?.title || 'Choose your next stop'}
+        </h3>
+        <p>{inspectedEvent?.description || `${reachable.length} reachable choices at stage ${current}. Select a node to see its activity and onward paths.`}</p>
+        {inspected && (
+          <>
+            <p className="dv33-detail-status">{inspectedStatus} · Stage {inspected.stage}</p>
+            <button className="dv33-primary" disabled={!canEnter} onClick={() => onEnter(inspected.id)}>View activity →</button>
+            {canEnter && <small className="dv33-onward">Next: {onward.join(' · ') || 'Final encounter'}</small>}
+          </>
+        )}
+        <details className="dv33-notebook">
+          <summary>{isHerb ? 'Field notes' : 'Clues & capture supplies'} · {clues.length}</summary>
+          {clues.length
+            ? clues.map((clue, index) => <p key={index}>{clue.narrative || clue.text}</p>)
+            : <p>Your midpoint investigation will be recorded here.</p>}
+        </details>
+        <div className="dv33-legend">
+          <h4>Route legend</h4>
+          <span><i className="gold" />Reachable now</span>
+          <span><i className="green" />Completed path</span>
+          <span><i className="blue" />Possible next choices</span>
+          <span><i />Future / unavailable</span>
+          <small>Crossing lines are not junctions.</small>
+        </div>
+      </aside>
+    </div>
+  );
 }

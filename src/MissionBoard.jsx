@@ -86,7 +86,8 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   const pageMissions = filtered.slice(page * CONTRACTS_PER_PAGE, (page + 1) * CONTRACTS_PER_PAGE);
   const selected = pageMissions.find(mission => mission.id === selectedId) ?? pageMissions[0];
   const missionTools = onOpenBingoBook && (
-    <nav aria-label="Mission tools" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+    <nav className="silverleaf-route-tools" aria-label="Mission tools" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      {active?.herb && <div className="silverleaf-route-brand" hidden><Crest /><strong>Village in the Dawn</strong><span>Day {run.day}</span></div>}
       <button type="button" aria-haspopup="dialog" onClick={onOpenBingoBook}>Bingo Book</button>
     </nav>
   );

@@ -1,0 +1,907 @@
+/* Inkbound Scroll for the Silverleaf Stream mission route. */
+@font-face {
+  font-family: 'Trade Winds';
+  src: url('/fonts/route-ink/trade-winds.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/route-ink/cormorant-garamond-roman.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/route-ink/cormorant-garamond-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] {
+  --route-brush: 'Trade Winds', Georgia, serif;
+  --route-display: 'Cormorant Garamond', Georgia, serif;
+  --atlas-gold: #dfba77;
+  --atlas-cream: #ffedc7;
+  --scroll-cream: #fff0c6;
+  --scroll-cloth: url('/images/review-deploy/panel.webp');
+  --scroll-roller: url('/images/mission-briefing/scroll-roll.webp');
+  --scroll-seal: url('/images/mission-briefing/rank-wax-v231.webp');
+  --scroll-plaque: url('/images/review-deploy/control.webp');
+  --scroll-serif: var(--route-display, Georgia, serif);
+  --scroll-brush: var(--route-brush, Georgia, serif);
+  --scroll-paper-art: url('/images/route-silverleaf/chart.webp');
+
+  gap: 13px;
+  padding: 0 16px 12px;
+  border: 1px solid #ab7e45;
+  color: var(--atlas-cream);
+  background: linear-gradient(122deg,#0b1823af,#070e16e8),var(--scroll-cloth) center / 440px;
+  box-shadow: inset 0 0 0 2px #101b22, inset 0 0 0 3px #69513c, 0 15px 45px #03080eb8;
+}
+
+.dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) {
+  background-size: cover;
+  background-image: linear-gradient(180deg, #08121a63, #071019c9), url('/images/route-silverleaf/stream.webp');
+  background-position: center 58%;
+}
+
+.dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-tools {
+  align-items: center;
+  padding-inline: 1px;
+}
+
+.dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+  padding: 6px 14px 6px 10px;
+  min-height: 41px;
+  border: 1px solid #79623d;
+  border-radius: 3px;
+  background: linear-gradient(95deg,#102536e6,#0c1724ee);
+  box-shadow: inset 0 0 0 2px #050c14a0,0 4px 16px #04090e61;
+  color: #efd49a;
+}
+
+.dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-brand svg {
+  width: 22px;
+  height: 22px;
+  color: #edbf6e;
+}
+
+.dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-brand strong {
+  font: italic 700 20px Georgia, serif;
+  white-space: nowrap;
+}
+
+.dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-brand span {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid #b28c4c6a;
+  color: #e0cda9;
+  font: 500 12px/1.4 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-tools > button {
+  min-height: 37px;
+  padding-inline: 15px;
+  border: 1px solid #96784c;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #203344ed, #0b1826);
+  box-shadow: inset 0 0 0 2px #0a121b, 0 4px 16px #04090e61;
+  font: 700 15px Georgia, serif;
+  color: #f2d7a1;
+}
+
+@media (max-width: 520px) {
+  .dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-brand {
+    gap: 7px;
+    padding-inline: 7px;
+  }
+
+  .dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-brand strong { font-size: 14px; }
+  .dv14-root:has(.dv33-route-screen[data-route-art='silverleaf']) .silverleaf-route-brand span { padding-inline-start: 7px; }
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header {
+  margin: 0 -12px;
+  gap: 11px;
+  color: var(--atlas-cream);
+  position: relative;
+  min-height: 86px;
+  margin-inline: -15px;
+  padding: 9px 24px 10px 84px;
+  border-bottom: 2px solid #ab7940;
+  background:
+    linear-gradient(109deg,#392016f0 0%,#27201df0 29%,#0a1723e0 67%),
+    var(--scroll-cloth) center 24% / 490px;
+  box-shadow: inset 0 -4px 0 #4e3426;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header div > small {
+  font: 700 10px/1.35 system-ui, sans-serif;
+  color: #f1bf75;
+  font-size: 11px;
+  letter-spacing: .19em;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header h1 {
+  margin: 4px 0 0;
+  position: relative;
+  z-index: 0;
+  margin-top: 0;
+  width: fit-content;
+  color: var(--scroll-cream);
+  font: 800 clamp(35px,4.3vw,61px)/1.04 var(--scroll-brush);
+  text-shadow: 0 3px 0 #291810,0 5px 8px #0f0806;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header > span {
+  border-inline: 1px solid #a47a4b71;
+  white-space: nowrap;
+  padding: 5px 16px;
+  color: #f4d8a1;
+  font: 700 17px/1.2 var(--scroll-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header > button {
+  min-height: 37px;
+  padding: 7px 15px;
+  border-radius: 3px;
+  border-color: #8c6b40;
+  color: #f4deb6;
+  background: linear-gradient(145deg, #203040, #0c1825);
+  box-shadow: inset 0 0 0 2px #0918249e;
+  font: 700 13px/1.15 Georgia, serif;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header > button:hover {
+  background: #263747;
+  border-color: var(--atlas-gold);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map-layout {
+  grid-template-columns: minmax(0,1fr) clamp(310px,29vw,414px);
+  gap: 15px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map-column {
+  position: relative;
+  padding-bottom: 7px;
+  border: none;
+  border-radius: 6px 6px 0 0;
+  background: radial-gradient(ellipse at 50% 55%, #53351b 0%,#1b1410 75%);
+  box-shadow: inset 0 0 0 1px #b38854,0 4px 10px #02060dbf;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview {
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 9px 10px;
+  border-block: 0;
+  border-bottom: 1px solid #926b42;
+  min-height: 46px;
+  gap: 7px;
+  padding-block: 7px;
+  border: 1px solid #835a39;
+  border-radius: 6px 6px 0 0;
+  background:
+    repeating-linear-gradient(125deg,#c7975114 0 1px,transparent 1px 8px),
+    linear-gradient(96deg,#2f1712,#4c261a 48%,#311b17);
+  box-shadow: inset 0 0 0 2px #2a1712;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview > span {
+  color: #ffdc98;
+  font: 800 13px/1.1 var(--scroll-serif);
+  letter-spacing: .18em;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview button {
+  padding: 0;
+  border-color: #8e6b4a;
+  min-width: 29px;
+  min-height: 28px;
+  border: 1px solid #997348;
+  border-radius: 1px 1px 5px 5px;
+  color: #e1c99d;
+  background: linear-gradient(160deg,#4e3827,#281b15);
+  box-shadow: inset 0 0 0 2px #150b0759;
+  font: 800 15px/1 var(--scroll-serif);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview button.in-view {
+  color: #4e291c;
+  border-color: #d0a66f;
+  background: linear-gradient(130deg,#f6e2ae,#d6ac70);
+  box-shadow: inset 0 0 0 2px #f3d69b;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview button[aria-current='step'] {
+  color: #ffe9bb;
+  border-color: #edb69a;
+  background: linear-gradient(150deg,#ae4028,#6f211c);
+  box-shadow: inset 0 0 0 2px #cb6848,0 2px 3px #210f0a;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview .dv33-locate {
+  min-width: max-content;
+  margin-left: 7px;
+  padding-inline: 10px;
+  color: #f7dcad;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview button:hover {
+  border-color: #f6dc9c;
+  color: #2f2119;
+  background: #f3d59d;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map-scroll {
+  position: relative;
+  scrollbar-width: thin;
+  margin: 24px 13px 15px;
+  scrollbar-color: #89573a #e3bf82;
+  border-inline: 4px solid #7a5129;
+  background:
+    linear-gradient(90deg,#b7814445,transparent 5% 94%,#ad793747),
+    var(--scroll-paper-art) center / cover no-repeat,
+    #efdbad;
+  box-shadow: 0 0 0 1px #c29a5c,inset 0 0 24px #93663070;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map {
+  isolation: isolate;
+  background: transparent;
+  min-width: 485px;
+  padding: 4px 6px 9px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map::before,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map::before {
+  background: url('/images/missions/herb_clearing_v28.png') center 100% / 100% 590px repeat-y;
+  filter: grayscale(1) sepia(1) contrast(.7);
+  mix-blend-mode: multiply;
+  opacity: .025;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map::after {
+  inset: 6px 11px;
+  border-inline: 1px solid #8c502b7d;
+  background: repeating-linear-gradient(90deg,transparent 0 47px,#956b473b 48px,transparent 49px 96px);
+  box-shadow: none;
+  opacity: .26;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-stage {
+  padding: 14px 4px 10px;
+  height: 126px;
+  padding-top: 11px;
+  padding-bottom: 8px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-stage::before {
+  border: 0;
+  background: none;
+  inset: 3px 10px 1px;
+  border-bottom: 1px dashed #8b58368f;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-stage.current-stage::before {
+  inset: 5px 9px 5px;
+  border: solid #a65338;
+  border-width: 1px 1px 1px 4px;
+  box-shadow: inset 0 0 0 2px #f2bc6a73,0 0 10px #6c23132a;
+  background: linear-gradient(90deg,#f9e3b3e8,#ffedc680 47%,#f6d89e7a);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-stage > .dv33-stage-label {
+  flex: 0 0 16%;
+  min-width: 96px;
+  padding: 8px 10px 8px 17px;
+  text-shadow: 0 1px 0 #fff2cf;
+  flex-basis: 16%;
+  padding-left: 20px;
+  color: #5a3422;
+  font: italic 800 21px/1.03 var(--scroll-serif) !important;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-stage.current-stage > .dv33-stage-label {
+  font-size: 21px !important;
+  color: #782719;
+  font: 800 28px/1.05 var(--scroll-brush) !important;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-stage-label small {
+  font: 700 10px/1.35 system-ui, sans-serif;
+  margin: 5px 0 0;
+  color: #5b3426;
+  font-size: 10.5px;
+  letter-spacing: -.01em;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-stage > .dv33-stage-nodes {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 0 20px 0 0;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] button.dv33-node {
+  gap: 2px;
+  width: auto;
+  min-width: 110px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node-circle {
+  border: 1px solid #815839;
+  color: #68402a;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border-color: #95633c;
+  background:
+    radial-gradient(circle at 38% 32%,#f9eac5,#d8b27b 70%,#aa7347 97%);
+  box-shadow: inset 0 0 0 1px #ffe1a6,inset 0 0 0 3px #88552c97,0 2px 4px #452b2864;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node-circle svg {
+  width: 28px;
+  height: 28px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node:not(.reachable):not(.visited) .dv33-node-circle svg {
+  filter: grayscale(.9) sepia(.3);
+  opacity: .87;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node b {
+  min-width: 102px;
+  margin-top: 0;
+  padding: 3px 7px;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px #5e3a2426;
+  font: 700 13px/1.18 Georgia, serif;
+  border-color: #9a66385c;
+  color: #4a2c1d;
+  background: #fae7bf;
+  font-family: var(--scroll-serif);
+  font-size: 15px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node:not(.reachable):not(.visited) > b {
+  color: #442c1d;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node small {
+  padding: 1px 5px;
+  border-radius: 1px;
+  font: 700 9px/1.16 system-ui, sans-serif;
+  color: #63402a;
+  background: #f0debb;
+  font-size: 10px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.reachable .dv33-node-circle,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.current-node .dv33-node-circle {
+  border: 2px solid #ffe3a0;
+  color: #ffdfa0;
+  background: radial-gradient(circle at 38% 25%, #4d5c5d, #1a2e3a 48%, #0d1a25);
+  box-shadow: inset 0 0 0 2px #785937, 0 0 0 1px #955b35, 0 2px 5px #48301981;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.reachable b,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.current-node b {
+  border-color: #9a66385c;
+  color: #fff0cb;
+  background: #162b36;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.visited .dv33-node-circle {
+  border-color: #365b47;
+  color: #284937;
+  box-shadow: inset 0 0 0 2px #e7e7af, 0 2px 3px #4264405a;
+  background: #bbc59c;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node[aria-pressed='true'] .dv33-node-circle,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node:hover .dv33-node-circle {
+  outline: 2px solid #a4442e;
+  outline-offset: 3px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node[aria-pressed='true'] b {
+  border-color: #8a2f23;
+  color: #fff0cd;
+  background: linear-gradient(110deg, #842f23, #663020);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map line {
+  stroke: #775437;
+  stroke-width: 1.5;
+  stroke-opacity: .67;
+  filter: none;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map line.available {
+  stroke: #9b571f;
+  stroke-width: 3;
+  stroke-opacity: 1;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map line.done {
+  stroke: #446b4e;
+  stroke-width: 3;
+  stroke-opacity: 1;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map line.preview {
+  stroke-opacity: 1;
+  stroke: #225f62;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-connections marker[id$='available'] path {
+  fill: #9b571f;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-connections marker[id$='preview'] path {
+  fill: #255e70;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] aside.dv33-route-details {
+  margin: 0;
+  border: 1px solid #b99561;
+  scrollbar-width: thin;
+  scrollbar-color: #c09250 #182533;
+  padding: 14px 17px 11px;
+  border-color: #bd9158;
+  border-radius: 4px 4px 2px 2px;
+  background:
+    linear-gradient(150deg,#181d25a1,#0b1721c9 56%),
+    var(--scroll-cloth) center top / 420px;
+  box-shadow: inset 0 0 0 2px #17191b,inset 0 0 0 3px #916b43,0 5px 12px #03070ba6;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-mission-title {
+  padding-bottom: 10px;
+  border-color: #ae865376;
+  position: relative;
+  margin: 0 0 11px;
+  padding: 9px 12px 9px;
+  border: 1px solid #99713f;
+  border-left: 4px solid #9e422b;
+  background:
+    repeating-linear-gradient(120deg,transparent 0 7px,#c97e3917 7px 8px),
+    linear-gradient(110deg,#49291c,#262322 65%,#1a1e24);
+  box-shadow: inset 0 0 0 2px #100b0978;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-mission-title small {
+  font: 700 10px/1.2 system-ui, sans-serif;
+  letter-spacing: .15em;
+  color: #f8ce90;
+  font-size: 10.5px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-mission-title h2 {
+  margin: 5px 0 0;
+  margin-top: 4px;
+  color: #ffe9b7;
+  font: 800 clamp(23px,2.5vw,36px)/1 var(--scroll-brush);
+  text-shadow: 1px 2px #100d10;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-detail-art {
+  display: block;
+  border-color: #c29a62;
+  background: url('/images/missions/herb_clearing_v28.png') center 60% / cover;
+  height: clamp(111px,16.5vh,158px);
+  border: 2px solid #d1a16a;
+  box-shadow: 0 0 0 1px #2a1a0c,0 3px 8px #080b0e;
+  object-position: 50% 63%;
+  filter: saturate(.98);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-route-details h3 {
+  margin: 10px 0 0;
+  padding: 8px 11px 4px;
+  border: solid #c79559;
+  border-width: 1px 1px 0;
+  border-left: 3px solid #a64b2d;
+  color: #522819;
+  background: linear-gradient(110deg,#ffe8b7,#eacf97);
+  font: italic 800 clamp(20px,2.05vw,29px)/1.1 var(--scroll-serif);
+  text-shadow: 0 1px 0 #f7e7c3;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-route-details p {
+  margin: 5px 0 10px;
+  color: #eeebde;
+  font: 400 13px/1.42 system-ui, sans-serif;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-route-details p.dv33-detail-status {
+  width: fit-content;
+  margin: 0 0 7px;
+  border: 1px solid #ab7b4296;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-color: #a67a47bd;
+  color: #ffdb9d;
+  background: #73432866;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-route-details .dv33-primary {
+  margin: 2px 0 8px;
+  padding: 6px 14px;
+  min-height: 46px;
+  padding-inline: 12px;
+  border: 1px solid #efbf71;
+  border-radius: 9px;
+  color: #29150b;
+  background:
+    linear-gradient(180deg,#ffdb8b21,#71390917 64%,#ab65274d 65%),
+    linear-gradient(112deg,#b87528e6,#f2c26ef0 31%,#f7d18ff0 53%,#b57b3bf0 94%),
+    url('/images/review-deploy/warm.webp') center / 250px;
+  box-shadow: inset 0 0 0 2px #7b4a22,inset 0 0 0 3px #fae3ab,0 3px 5px #04090d;
+  font: 800 20px/1 var(--scroll-serif);
+  letter-spacing: .02em;
+  text-shadow: 0 1px 0 #ffe0a5b8;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-route-details .dv33-primary:hover:not(:disabled) {
+  background: linear-gradient(108deg, #dcaa67, #ffefbb 43%, #e6bb7b);
+  color: #28150a;
+  filter: brightness(1.14);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-onward {
+  color: #d0e0e2;
+  font: 400 11px/1.35 system-ui, sans-serif;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-notebook {
+  margin: 10px 0 8px;
+  padding-block: 7px;
+  border-color: #b68d5c84;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-notebook summary,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-legend h4 {
+  color: #f3d3a0;
+  font: 700 15px/1.24 Georgia, serif;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-legend {
+  color: #e4e0d4;
+  font: 400 11px/1.2 system-ui, sans-serif;
+  gap: 5px 9px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-legend > small {
+  color: #bbc1b8;
+  font-size: 10px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] footer.dv33-squad {
+  min-height: 75px;
+  padding: 8px 11px;
+  padding-block: 8px;
+  border-color: #936b43;
+  background:
+    linear-gradient(100deg,#341e15e3,#111c24e0 48%,#0d1825f0),
+    var(--scroll-cloth) center / 360px;
+  box-shadow: inset 0 0 0 2px #16191b,0 2px 5px #020509b8;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-member > b {
+  margin-bottom: 2px;
+  color: #f4dcaf;
+  font-weight: 700;
+  font: 800 17px/1.12 var(--scroll-serif);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-member {
+  min-width: 165px;
+}
+
+@media (max-width: 1000px) {
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-overview {
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 5px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-overview button {
+    min-width: 24px;
+  }
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header::before {
+  position: absolute;
+  inset: 12px auto auto 19px;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  background: var(--scroll-seal) center / contain no-repeat;
+  color: #ffcc94;
+  font: 700 30px/1 var(--scroll-serif);
+  text-shadow: 1px 2px #470a08;
+  filter: drop-shadow(0 3px 3px #0e0605ad);
+  content: 'D' / '';
+  pointer-events: none;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header h1::after {
+  position: absolute;
+  inset: auto -32px -6px -9px;
+  z-index: -1;
+  height: 23px;
+  background: url('/images/title/selection-brush.webp') center / 100% 100% no-repeat;
+  opacity: .7;
+  content: '';
+  pointer-events: none;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header > button,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview .dv33-locate {
+  border: 0;
+  color: #ffe7b3;
+  background: var(--scroll-plaque) center / 100% 100% no-repeat;
+  text-shadow: 0 1px 2px #100c0a;
+  box-shadow: none;
+  font: 700 15px/1.15 var(--scroll-serif);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] > header > button:hover,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview .dv33-locate:hover {
+  color: #fff5d9;
+  filter: brightness(1.2);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map-column::before,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map-column::after {
+  position: absolute;
+  z-index: 4;
+  inset: 43px -7px auto;
+  height: 41px;
+  background: var(--scroll-roller) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 4px #2e190ac2);
+  content: '';
+  pointer-events: none;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-map-column::after {
+  inset: auto -7px -4px;
+  transform: rotate(180deg);
+  filter: drop-shadow(0 -4px 4px #2e190a9c);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.reachable .dv33-node-circle {
+  border: 1px solid #713923;
+  color: #f8d391;
+  width: 54px;
+  height: 54px;
+  background:
+    radial-gradient(circle at 35% 24%,#325865,#142e3c 56%,#111825 94%);
+  box-shadow: inset 0 0 0 1px #e7b56d,inset 0 0 0 3px #7b502d,0 3px 6px #4a2a2582;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.reachable b {
+  color: #ffefc6;
+  background: linear-gradient(125deg,#24404a,#142630);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.reachable[aria-pressed='true'] .dv33-node-circle {
+  border: none;
+  color: #ffdc98;
+  outline: none;
+  filter: drop-shadow(0 3px 2px #44201184);
+  box-shadow: none;
+  background: var(--scroll-seal) center / 120% no-repeat;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.reachable[aria-pressed='true'] b {
+  border-color: #742d1c;
+  color: #fff0c9;
+  background: linear-gradient(120deg,#ae4626,#772419);
+  box-shadow: inset 0 0 0 1px #c6784b;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-route-details h3 + p {
+  margin: 0 0 8px;
+  padding: 1px 11px 9px;
+  border: solid #c79559;
+  border-width: 0 1px 1px;
+  border-left: 3px solid #a64b2d;
+  color: #432a1d;
+  background: linear-gradient(110deg,#ffe8b7,#eacf97);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] :is(.dv33-notebook summary,.dv33-legend h4) {
+  color: #f7d59d;
+  font: 800 17px/1.05 var(--scroll-serif);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] :is(button,summary):focus-visible {
+  outline: 2px solid #fff0ba;
+  outline-offset: 3px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] button.dv33-node:focus-visible {
+  outline-color: #6d2019;
+  border-radius: 3px;
+}
+
+@media (max-width: 760px) {
+  .dv33-route-screen[data-route-art='silverleaf'] {
+    gap: 9px;
+    padding: 0 8px 8px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] > header {
+    margin-inline: -7px;
+    padding: 10px 10px 10px 60px;
+    gap: 7px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] > header h1 {
+    font-size: clamp(21px, 6.3vw, 35px);
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] > header h1::after {
+    right: 0;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] > header > :is(span, button) {
+    padding-inline: 10px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] > header > button {
+    min-height: 44px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] > header::before {
+    left: 10px;
+    top: 12px;
+    width: 42px;
+    height: 42px;
+    font-size: 23px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-map-layout {
+    gap: 10px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-overview button {
+    flex-shrink: 0;
+    min-width: 36px;
+    min-height: 44px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-map-column::before {
+    top: 57px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-map-scroll {
+    height: 345px;
+    margin-inline: 10px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-map {
+    min-width: 0;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-stage {
+    min-height: 148px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 9px 10px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-stage::before {
+    inset-inline: 2px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-stage > .dv33-stage-label {
+    flex: none;
+    width: 100%;
+    padding: 0;
+    font-size: 17px !important;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-stage-label small {
+    margin-top: 2px;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-stage > .dv33-stage-nodes {
+    width: 100%;
+    flex: none;
+    gap: 4px;
+    padding: 0;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] button.dv33-node,
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-node b {
+    min-width: 0;
+  }
+
+  .dv33-route-screen[data-route-art='silverleaf'] .dv33-node b {
+    width: 100%;
+    padding-inline: 2px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-waypoint-art {
+  width: 35px;
+  height: 35px;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #4c241c88);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node[data-status='Future'] .dv33-waypoint-art,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node[data-status='Unavailable'] .dv33-waypoint-art {
+  filter: saturate(.78) drop-shadow(0 1px 1px #4c241c63);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node.reachable .dv33-waypoint-art {
+  width: 39px;
+  height: 39px;
+  filter: drop-shadow(0 2px 2px #080b1280);
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-inspector-waypoint {
+  display: grid;
+  place-items: center;
+  flex: 0 0 33px;
+  height: 32px;
+  border: 1px solid #a66d37;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #324d54, #13242e 86%);
+  box-shadow: inset 0 0 0 1px #d6ae60,0 1px 2px #6b422879;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-inspector-waypoint img,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-inspector-waypoint svg {
+  width: 24px;
+  height: 24px;
+}
+
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-node:focus-visible,
+.dv33-route-screen[data-route-art='silverleaf'] .dv33-overview button:focus-visible {
+  outline: 2px solid #126469;
+  outline-offset: 3px;
+}
