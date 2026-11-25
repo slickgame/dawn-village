@@ -140,3 +140,6 @@ public/images/field-first-aid/*.webp -filter -diff -merge -text
 
 # The Silverleaf survey uses optimized in-game illustrations and UI plaques.
 public/images/silverleaf-survey/*.webp -filter -diff -merge -text
+
+# The Silverleaf harvest uses optimized scene art, portraits, icons and frame flourishes.
+public/images/silverleaf-harvest/*.webp -filter -diff -merge -text

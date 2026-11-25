@@ -11,6 +11,7 @@ const GUIDED_ART = '/images/route-guided/';
 const SILVERLEAF_SCENE = '/images/route-silverleaf/stream.webp';
 const FIRST_AID_SCENE = '/images/field-first-aid/trailside-station.webp';
 const SILVERLEAF_SURVEY_SCENE = '/images/silverleaf-survey/silverleaf-bank.webp';
+const SILVERLEAF_HARVEST_SCENE = '/images/silverleaf-harvest/silverleaf-bend.webp';
 const TRAINING_YARD = GUIDED_ART + 'dawn-training-yard.webp';
 const CAT_TRAINING = new Set(['control', 'element', 'hands', 'spar', 'teach', 'throwing']);
 const waypointLabel = event => event === 'midpoint' ? 'Clues & Capture Supplies' : ROUTE_EVENTS[event].category;
@@ -76,6 +77,7 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
   const isCatTraining = !isHerb && (!inspected || CAT_TRAINING.has(inspected.event));
   const scene = inspected?.event === 'aid' ? FIRST_AID_SCENE
     : inspected?.event === 'herbSurvey' ? SILVERLEAF_SURVEY_SCENE
+    : inspected?.event === 'herbFinale' ? SILVERLEAF_HARVEST_SCENE
     : isHerb ? SILVERLEAF_SCENE : isCatTraining ? TRAINING_YARD : art(inspected.event);
   const sceneFallback = isHerb ? art('herbSurvey') : '/images/missions/cat_market_v18.png';
 
