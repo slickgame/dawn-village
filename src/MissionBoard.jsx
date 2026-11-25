@@ -86,8 +86,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   const pageMissions = filtered.slice(page * CONTRACTS_PER_PAGE, (page + 1) * CONTRACTS_PER_PAGE);
   const selected = pageMissions.find(mission => mission.id === selectedId) ?? pageMissions[0];
   const missionTools = onOpenBingoBook && (
-    <nav className="silverleaf-route-tools" aria-label="Mission tools" style={{ display: 'flex', justifyContent: 'flex-end' }}>
-      {active?.herb && <div className="silverleaf-route-brand" hidden><Crest /><strong>Village in the Dawn</strong><span>Day {run.day}</span></div>}
+    <nav className="dv14-field-tools" aria-label="Mission tools" style={{ display: 'flex', justifyContent: 'flex-end' }}>
       <button type="button" aria-haspopup="dialog" onClick={onOpenBingoBook}>Bingo Book</button>
     </nav>
   );
@@ -172,7 +171,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   const isDebrief = report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
     || active?.relay?.stage === 'return' || active?.fieldState?.routeComplete
     || ['defeat', 'withdrawn'].includes(active?.encounterState?.status);
-  const fieldProps = { run, onChange, onClose, onOpenCombat };
+  const fieldProps = { run, onChange, onClose, onOpenCombat, onOpenBingoBook };
   let content = null;
   if (rewardsOpen) content = <MissionRewards run={run} onChange={onChange} onBack={() => setRewardsOpen(false)} />;
   else if (active?.herb?.pendingFinds?.length || active?.cat?.pendingFinds?.length) {
