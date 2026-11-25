@@ -121,3 +121,4 @@ public/images/route-guided/icons/*.webp -filter -diff -merge -text
 public/images/route-recovery/*.webp -filter -diff -merge -text
 public/images/route-recovery/style/*.webp -filter -diff -merge -text
 public/images/element-development/*.webp -filter -diff -merge -text
+public/images/squad-instruction/*.webp -filter -diff -merge -text
