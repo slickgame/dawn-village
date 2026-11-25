@@ -1,7 +1,7 @@
 import React, {useId, useMemo, useRef, useState} from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
 import {fieldLearners} from './fieldPractice.js';
-import {getGeninAsset} from './geninAssets.js';
+import {getGeninAsset, PROTOTYPE_VISUAL_ORDER} from './geninAssets.js';
 import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {pairedChoices, previewPairedPractice} from './pairedFieldPractice.js';
 import {routeFieldKey, routeFieldState} from './routeFieldState.js';
@@ -31,11 +31,15 @@ function RoleArt({run, person, role, techniqueName}) {
   const isJonin = person?.id === joninId;
   const neutral = isJonin ? joninPortrait : student && getGeninAsset(student);
   const artId = student?.visualProfile?.artSetId || student?.visualProfile?.libraryAssetId;
-  const pose = isJonin && role === 'mentor' ? 'ren-mentor' : artId === 'ren' && role === 'learner' ? 'marek-learner' : null;
-  const src = pose ? `${art}/${pose}.webp` : neutral;
-  return <div className={`figure ${role}`} data-actor-id={person?.id} aria-hidden="true">
-    {src && <ImageLayer key={src} className="character" src={src} fallback={neutral} pose={pose || undefined} />}
-    {pose && techniqueName === 'Chakra Burst' && <ImageLayer className="chakra-wisp" src={`${art}/chakra-wisp.webp`} />}
+  const isDemonstrating = isJonin && role === 'mentor';
+  const handSign = PROTOTYPE_VISUAL_ORDER.includes(artId);
+  const pose = isDemonstrating ? 'ren-mentor' : handSign ? 'hand-sign' : undefined;
+  const file = handSign ? `hand-sign-${artId}` : pose;
+  const src = file ? `${art}/${file}.webp` : neutral;
+  const mirrored = handSign && (artId === 'kaori' ? role === 'learner' : role === 'mentor');
+  return <div className={`figure ${role}`} data-actor-id={person?.id} data-mirrored={mirrored || undefined} aria-hidden="true">
+    {src && <ImageLayer key={src} className="character" src={src} fallback={neutral} pose={pose} />}
+    {isDemonstrating && techniqueName === 'Chakra Burst' && <ImageLayer className="chakra-wisp" src={`${art}/chakra-wisp.webp`} />}
   </div>;
 }
 

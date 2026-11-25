@@ -324,12 +324,19 @@
   bottom: auto;
 }
 
-.squad-instruction .figure .character[data-custom='true'][data-pose='marek-learner'] {
-  width: 62%;
-  height: auto;
-  top: 13.3%;
-  right: 2.5%;
+.squad-instruction .figure .character[data-pose='hand-sign'] {
+  width: auto;
+  max-width: 96%;
+  height: 93%;
+  top: 0;
   bottom: auto;
+  left: 50%;
+  object-position: center top;
+  transform: translateX(-50%);
+}
+
+.squad-instruction .figure[data-mirrored='true'] .character[data-pose='hand-sign'] {
+  transform: translateX(-50%) scaleX(-1);
 }
 
 .squad-instruction .chakra-wisp {
@@ -343,13 +350,6 @@
   width: 54%;
   left: 67.2%;
   top: 42%;
-}
-
-.squad-instruction .figure.learner .chakra-wisp {
-  width: 30%;
-  left: 25.2%;
-  top: 57.7%;
-  transform: scaleX(-1);
 }
 
 .squad-instruction .character:not([data-custom='true']) + .chakra-wisp {
@@ -1086,7 +1086,7 @@
     object-position: center top;
   }
 
-  .squad-instruction .figure .character[data-custom='true'][data-pose] {
+  .squad-instruction .figure .character[data-custom='true'][data-pose='ren-mentor'] {
     width: 100%;
     height: 93%;
     top: 1%;
@@ -1095,6 +1095,11 @@
     bottom: 0;
     object-fit: contain;
     object-position: center top;
+  }
+
+  .squad-instruction .figure .character[data-pose='hand-sign'] {
+    height: 76%;
+    object-fit: contain;
   }
 
   .squad-instruction .chakra-wisp {
