@@ -12,6 +12,13 @@ const artRoot = '/images/sparring';
 const joninId = 'player-jonin';
 const joninPortrait = new URL('../Jonin/Player_Jonin_Game_Ready_Assets/portraits/jonin_portrait_neutral.png', import.meta.url).href;
 const customPoses = {
+  kaori: {file: 'kaori.webp', faces: 'right'},
+  toma: {file: 'toma.webp', faces: 'right'},
+  sora: {file: 'sora.webp', faces: 'right'},
+  kohana: {file: 'kohana.webp', faces: 'right'},
+  nobu: {file: 'nobu.webp', faces: 'right'},
+  kiko: {file: 'kiko.webp', faces: 'right'},
+  sade: {file: 'sade.webp', faces: 'right'},
   ren: {file: 'marek.webp', faces: 'right'},
   minori: {file: 'asha.webp', faces: 'left'},
 };
@@ -28,6 +35,7 @@ const activityMark = '❖';
 function figureArt(run, actor) {
   if (!actor) return [];
   if (actor.id === joninId) return [
+    {src:`${artRoot}/jonin-coach.webp`, faces:'right', kind:'dedicated', artId:'jonin'},
     {src:'/images/squad-instruction/ren-mentor.webp', faces:'right', kind:'dedicated', artId:'jonin'},
     {src:joninPortrait, kind:'portrait', artId:'jonin'},
   ];
