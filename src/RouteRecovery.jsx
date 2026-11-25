@@ -2,6 +2,7 @@ import React from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
 import { previewRouteRecovery } from './routeRecovery.js';
 import './route-recovery.css';
+import './recovery-watch-banner.css';
 
 const resourceLabels = { hp: 'HP', chakra: 'Chakra', fatigue: 'Fatigue' };
 const number = value => Number.isInteger(value) ? String(value) : String(Number(value.toFixed(1)));

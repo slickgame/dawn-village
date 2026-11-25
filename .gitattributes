@@ -119,3 +119,4 @@ public/images/route-guided/icons/*.webp -filter -diff -merge -text
 
 # Recovery scenes and engraved UI use optimized web-ready assets.
 public/images/route-recovery/*.webp -filter -diff -merge -text
+public/images/route-recovery/style/*.webp -filter -diff -merge -text
