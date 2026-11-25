@@ -116,3 +116,6 @@ public/images/route-silverleaf/icons/*.webp -filter -diff -merge -text
 # Guided Rows uses optimized web-ready scenery and trim.
 public/images/route-guided/*.webp -filter -diff -merge -text
 public/images/route-guided/icons/*.webp -filter -diff -merge -text
+
+# Recovery scenes and engraved UI use optimized web-ready assets.
+public/images/route-recovery/*.webp -filter -diff -merge -text

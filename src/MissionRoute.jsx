@@ -4,6 +4,7 @@ import FieldSupplies,{FieldSuppliesOutcome} from './FieldSupplies.jsx';
 import ElementFieldPractice,{ElementFieldOutcome} from './ElementFieldPractice.jsx';
 import HandSignPractice,{HandSignOutcome} from './HandSignPractice.jsx';
 import RouteMap from './RouteMap.jsx';
+import RouteRecovery from './RouteRecovery.jsx';
 import {RELATIONSHIP_CHOICES} from './fieldRelationships.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import PairedFieldPractice,{PairedFieldOutcome} from './PairedFieldPractice.jsx';
@@ -14,7 +15,7 @@ import {getGeninAsset} from './geninAssets.js';
 import {CAT_LOCATIONS,SEARCH_APPROACHES} from './catSearch.js';
 import './mission-route.css';
 import './guided-route.css';
-const EVENT_ART={relationship:'/images/backgrounds/battlefield_woodland_v7.png',herbSurvey:'/images/missions/herb_clearing_v28.png',herbSupplies:'/images/backgrounds/battlefield_woodland_v7.png',spar:'/images/backgrounds/training_courtyard_v10.png',teach:'/images/backgrounds/training_courtyard_v10.png',hands:'/images/backgrounds/training_courtyard_v10.png',element:'/images/backgrounds/battlefield_riverland_v7.png',rest:'/images/backgrounds/battlefield_woodland_v7.png',supplies:'/images/missions/cat_tracks_v18.png',midpoint:'/images/missions/cat_shopkeeper_v18.png'};
+const EVENT_ART={relationship:'/images/backgrounds/battlefield_woodland_v7.png',herbSurvey:'/images/missions/herb_clearing_v28.png',herbSupplies:'/images/backgrounds/battlefield_woodland_v7.png',spar:'/images/backgrounds/training_courtyard_v10.png',teach:'/images/backgrounds/training_courtyard_v10.png',hands:'/images/backgrounds/training_courtyard_v10.png',element:'/images/backgrounds/battlefield_riverland_v7.png',supplies:'/images/missions/cat_tracks_v18.png',midpoint:'/images/missions/cat_shopkeeper_v18.png'};
 const NODE_SYMBOL={relationship:'◇',herbSurvey:'?',herbFinale:'⚑',herbSupplies:'▣',spar:'⚔',teach:'◇',hands:'✋',element:'◇',rest:'☘',supplies:'▣',midpoint:'?',finale:'⚑'};
 export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missionOptions}){
  const s=routeFieldState(run),r=s.routeMap,isHerb=routeFieldKey(run)==='herb';
@@ -35,6 +36,13 @@ export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missi
  const outcome=r.outcome;
  const choosingRoute=!active&&!outcome;
  const withdraw=()=>{if(window.confirm("Withdraw from the mission? Earned progress and finds are kept, but no completion pay is earned."))apply(withdrawRoute(run));};
+ if(active?.event==='rest'||outcome?.kind==='recovery'){
+  return <RouteRecovery run={run} isHerb={isHerb} adapted={active?.adapted}
+    stage={active?.stage||r.visited.length} outcome={outcome}
+    onRest={()=>resolve({mode:'rest'})} onSkip={()=>resolve({mode:'skip'})}
+    onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}
+    onPause={onClose} onWithdraw={withdraw} onBingo={onOpenBingoBook} error={error}/>;
+ }
  const guidedScene=isHerb?'silverleaf-overlook':'dawn-overlook';
  return <section
    className={`dv33 ${choosingRoute?'dv33-route-screen':''}`}
@@ -74,7 +82,6 @@ export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missi
    <button className="dv33-primary" onClick={()=>resolve({mode:'leave'})}>Take the borrowed lure and continue</button>
  </>}
  {['supplies','herbSupplies'].includes(active.event)&&<>{pickSlot}<button className="dv33-primary" disabled={!actorId} onClick={()=>resolve({mode:'search'})}>{isHerb?'Search the shelter':'Check the target'}</button></>}
- {active.event==='rest'&&<button className="dv33-primary" onClick={()=>resolve({mode:'rest'})}>Rest together</button>}
  {!['midpoint','herbSurvey'].includes(active.event)&&<footer><button onClick={()=>resolve({mode:'skip'})}>Continue without changes</button></footer>}
  </div>:
  <RouteMap route={r} isHerb={isHerb} rank={run.missions.activeMission.rank} clues={clues} onPause={onClose} onWithdraw={withdraw} onBingo={onOpenBingoBook} onEnter={id=>{reset();apply(enterRouteNode(run,id));}}/>}

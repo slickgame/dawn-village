@@ -1,3 +1,4 @@
+import { restRouteSquad } from './routeRecovery.js';
 import {D_ROUTE_WEIGHTS,weightedKey} from './dRankBalance.js';
 import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
@@ -61,7 +62,10 @@ export function resolveRouteNode(run,choice,expectedNode){
  const r=routeOf(run),node=r?.nodes.find(n=>n.id===r.active);
  if(!node||r.active!==expectedNode||r.outcome||['finale','herbFinale'].includes(node.event))return bad(run,'This route decision has already changed.');
  if(['chest','key'].includes(node.event)){const result=resolveTreasure(run,choice,node);return result.ok?finish(result.run,result.outcome):result;}
- if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event))return finish(structuredClone(run),{text:'The squad continues without practicing or gathering supplies.'});
+ if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event)){
+  const recovery=node.event==='rest'?{kind:'recovery',skipped:true}:{};
+  return finish(structuredClone(run),{...recovery,text:'The squad continues without practicing or gathering supplies.'});
+ }
  if(node.event==='relationship'){const result=resolveFieldMoment(run,choice);return result.ok?finish(result.run,result.outcome):result;}
  if(FUNDAMENTALS[node.event]){if(choice.mode!==node.event)return bad(run,'Choose an exercise offered here.');const result=resolveFundamental(run,choice);return result.ok?finish(result.run,result.outcome):result;}
  if(['spar','teach'].includes(node.event)){
@@ -93,13 +97,8 @@ export function resolveRouteNode(run,choice,expectedNode){
  }
  const next=structuredClone(run),s=routeFieldState(next);
  if(node.event==='rest'){
-  const rows=[];for(const a of s.actors.filter(a=>a.hp>0)){
-   const d=a.id==='player-jonin'?next.jonin:next.squad.find(n=>n.id===a.id)?.development;
-   const hp=Math.min(a.maxHp-a.hp,Math.ceil(a.maxHp*.05)),chakra=Math.min(a.maxChakra-a.chakra,Math.ceil(a.maxChakra*.05)),fatigue=Math.min(Number(d?.fatigue||0),5);
-   a.hp+=hp;a.chakra+=chakra;if(d)d.fatigue=Number(d.fatigue||0)-fatigue;
-   rows.push(`${a.name}: +${hp} HP, +${chakra} chakra, −${fatigue} fatigue`);
-  }
-  return finish(next,{text:'The squad rests in the shade, checks their supplies and gets ready to move on.',rows});
+  const recovery=restRouteSquad(next);
+  return finish(next,{kind:'recovery',text:'The squad rests in the shade, checks their supplies and gets ready to move on.',recovery});
  }
  if(['supplies','herbSupplies'].includes(node.event)){
   if(choice.mode!=='search')return bad(run,'Choose search or continue onward.');
