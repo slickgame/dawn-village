@@ -18,7 +18,7 @@ import React,{useRef,useState} from 'react';
 import {ROUTE_EVENTS,routeStatus,enterRouteNode,resolveRouteNode,dismissRouteOutcome,withdrawRoute} from './missionRoute.js';
 import {fieldLearners} from './fieldPractice.js';
 import {getGeninAsset} from './geninAssets.js';
-import {CAT_LOCATIONS,SEARCH_APPROACHES} from './catSearch.js';
+import MarketInvestigation from './MarketInvestigation.jsx';
 import './mission-route.css';
 import './guided-route.css';
 const EVENT_ART={relationship:'/images/backgrounds/battlefield_woodland_v7.png',herbSupplies:'/images/backgrounds/battlefield_woodland_v7.png',spar:'/images/backgrounds/training_courtyard_v10.png',teach:'/images/backgrounds/training_courtyard_v10.png',hands:'/images/backgrounds/training_courtyard_v10.png',element:'/images/backgrounds/battlefield_riverland_v7.png',supplies:'/images/missions/cat_tracks_v18.png',midpoint:'/images/missions/cat_shopkeeper_v18.png'};
@@ -48,6 +48,15 @@ export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missi
   reset();
   apply(dismissRouteOutcome(run));
  };
+ if(!isHerb&&outcomeNode?.event==='midpoint'){
+  return <MarketInvestigation run={run} node={outcomeNode} report
+    onContinue={continueRoute} onPause={onClose} onWithdraw={withdraw} error={error}/>;
+ }
+ if(!isHerb&&active?.event==='midpoint'){
+  return <MarketInvestigation key={active.id} run={run} node={active} missionOptions={missionOptions}
+    onCheck={(mode,actorId)=>resolve({mode,actorId})} onRecord={()=>resolve({mode:'leave'})}
+    onPause={onClose} onWithdraw={withdraw} error={error}/>;
+ }
  if(active?.event==='rest'||outcome?.kind==='recovery'){
   return <RouteRecovery run={run} isHerb={isHerb} adapted={active?.adapted}
     stage={active?.stage||r.visited.length} outcome={outcome}
@@ -148,24 +157,8 @@ export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missi
  {outcome?.kind==='fundamental'?<FundamentalOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.kind==='treasure'?<TreasureOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.kind==='loot'?<FieldSuppliesOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.label==='Hand-sign speed'?<HandSignOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?.kind==='paired'?<PairedFieldOutcome run={run} outcome={outcome} onContinue={()=>{reset();apply(dismissRouteOutcome(run));}}/>:outcome?<div className="dv33-event"><h2>{outcome.name||'The squad moves on'}</h2><p>{outcome.text}</p>{outcome.label&&<div className="dv33-outcome"><p className="gain">{outcome.label}: {outcome.before} → {outcome.after}</p><p className="cost">Chakra {outcome.chakraBefore} → {outcome.chakraBefore-outcome.chakra} · Fatigue {outcome.fatigueBefore} → {outcome.fatigueBefore+outcome.fatigue}</p>{outcome.learning&&<p>Learning progress is saved. This does not grant mastery.{outcome.research?' This technique is not yet combat-ready.':''}</p>}</div>}{outcome.rows?.map(t=><p key={t}>{t}</p>)}{outcome.drop&&outcome.drop.rarity!=='None'&&<div className="dv33-outcome"><span aria-hidden="true">▣</span><b>{outcome.drop.label}</b><span>{outcome.drop.rarity} · Kept in carried supplies</span></div>}<button className="dv33-primary" onClick={()=>{reset();apply(dismissRouteOutcome(run));}}>Continue mission</button></div>:
  ['chest','key'].includes(active?.event)?<FieldTreasure key={active.id} run={run} node={active} onConfirm={resolve}/>:['supplies','herbSupplies'].includes(active?.event)?<FieldSupplies run={run} herb={active.event==='herbSupplies'} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:active?.event==='hands'?<HandSignPractice key={active.id} run={run} onConfirm={resolve} onSkip={()=>resolve({mode:'skip'})}/>:active?<div className="dv33-event"><div className="dv33-scene" style={{backgroundImage:`url(${EVENT_ART[active.event]})`}}/><p>{ROUTE_EVENTS[active.event].description}</p>{active.adapted&&<p>No eligible practice is available for the deployed squad. This stop offers a rest instead.</p>}
  {active.event==='relationship'&&<><h2>{r.moment.fromName} &amp; {r.moment.towardName}</h2><p>{r.moment.text}</p><div className="dv33-choices">{RELATIONSHIP_CHOICES.map(c=><button key={c.id} onClick={()=>resolve({mode:c.id})}><h3>{c.title}</h3><p>{c.detail}</p></button>)}</div></>}
- {active.event==='midpoint'&&<>
-   <h2>Ask, observe, then follow the evidence</h2>
-   {pickSlot}
-   <div className="dv33-choices">
-     {SEARCH_APPROACHES.map(approach=>{
-       const visited=s.searchPlan.visited.includes(approach.id);
-       const limitReached=s.searchPlan.visited.length>=3;
-       const note=visited?'Investigated':limitReached?'Investigation limit reached':approach.skill+' check';
-       return <button key={approach.id} disabled={!actorId||visited||limitReached} onClick={()=>resolve({mode:approach.id})}>{approach.title}<small>{note}</small></button>;
-     })}
-   </div>
-   {missionOptions}
-   {r.investigation&&<p role="status">{r.investigation}</p>}
-   <div className="dv33-outcome"><h3>Clue notebook</h3>{clues.length?clues.map((c,i)=><p key={i}>{c.narrative||c.text}<br/><small>{c.text} · {c.source}</small></p>):<p>No reliable clues yet. Without evidence, the final search will fail.</p>}</div>
-   <button className="dv33-primary" onClick={()=>resolve({mode:'leave'})}>Take the borrowed lure and continue</button>
- </>}
  {['supplies','herbSupplies'].includes(active.event)&&<>{pickSlot}<button className="dv33-primary" disabled={!actorId} onClick={()=>resolve({mode:'search'})}>{isHerb?'Search the shelter':'Check the target'}</button></>}
- {active.event!=='midpoint'&&<footer><button onClick={()=>resolve({mode:'skip'})}>Continue without changes</button></footer>}
+ <footer><button onClick={()=>resolve({mode:'skip'})}>Continue without changes</button></footer>
  </div>:
  <RouteMap route={r} isHerb={isHerb} rank={run.missions.activeMission.rank} clues={clues} onPause={onClose} onWithdraw={withdraw} onBingo={onOpenBingoBook} onEnter={id=>{reset();apply(enterRouteNode(run,id));}}/>}
 

@@ -62,7 +62,13 @@ function CatRouteTechniqueOptions({run,onChange,recovery=false}){
  </button>;
  const feedback=error&&<p role="alert">{error}</p>;
  if(recovery)return <>{picker}{button}{feedback}</>;
- return <section aria-label="Field jutsu">{picker}<div className="dv33-choices">{button}</div>{feedback}</section>;
+ return <details className="field-tools">
+  <summary>Field jutsu · {caster.move.label}</summary>
+  <div className="field-technique">
+   <img className="field-technique-icon" src="/images/creator/techniques/chakra-pulse-scan-icon.webp" alt=""/>
+   <div className="field-technique-copy">{picker}{button}{feedback}</div>
+  </div>
+ </details>;
 }
 const recoveryArtByChoice = {
   lure: 'icon-fish',
