@@ -16,8 +16,21 @@ import {Crest,MissionIcon} from './missionPresentation.jsx';
 import {CAT_ART,catChoices,catKey,actCat,catReport,fileCat} from './catMission.js';
 import {catRouteTechniqueChoices,catRouteTechniqueKey,resolveCatRouteTechnique} from './catRouteTechniques.js';
 import './cat-mission.css';
+import CatFinaleFrame, { CaseButton, CaseChoices, CaseObservation, CasePanel } from './CatFinaleFrame.jsx';
+import CatFinaleReport from './CatFinaleReport.jsx';
 export function CatReport({run,onChange,onClose}){
  const r=catReport(run),[error,setError]=useState('');
+ const file=()=>{
+  const result=fileCat(run);
+  if(result.ok)onChange(result.run);
+  else setError(result.reason);
+ };
+ const acknowledge=exit=>{
+  onChange({...run,lastMissionReport:{...r,acknowledged:true}});
+  if(exit)onClose();
+ };
+ if(r.routeMap?.visited?.includes('12:0'))return <CatFinaleReport report={r} onClose={onClose} onFile={file}
+   onBoard={()=>acknowledge(false)} onVillage={()=>acknowledge(true)} error={error}/>;
  const hidingPlace=CAT_LOCATIONS.find(location=>location.id===r.searchPlan?.chosen);
  const recoveryArt=r.mutated&&r.recovered?'/assets/enemies/mutant_cat/mutant_cat_subdued_alive.png':
   r.recovered?CAT_ART[hidingPlace?.art||'rooftop']:CAT_ART.market;
@@ -51,6 +64,99 @@ function CatRouteTechniqueOptions({run,onChange,recovery=false}){
  if(recovery)return <>{picker}{button}{feedback}</>;
  return <section aria-label="Field jutsu">{picker}<div className="dv33-choices">{button}</div>{feedback}</section>;
 }
+const recoveryArtByChoice = {
+  lure: 'icon-fish',
+  stairs: 'icon-paw',
+  owner: 'icon-watch',
+  patience: 'icon-basket',
+  reach: 'icon-paw',
+};
+
+const recoverySceneByLocation = {
+  roof: {
+    art: 'quiet-roof',
+    description: 'The calico waits by the awning. Keep your footing quiet and give her room to come out.',
+  },
+  drain: {
+    art: 'quiet-drain',
+    description: 'She is watching from the shelter of the footbridge. Keep the bank quiet and give her room to come out.',
+  },
+  store: {
+    art: 'quiet-store',
+    description: 'She is tucked beside the storeroom shutters. Keep the alley quiet and leave her a clear path to the basket.',
+  },
+};
+
+function CatFinaleRecovery({
+  mission, state, place, choices, squad, lead, setLead,
+  onPause, onAct, onOpen, fieldOptionCount, error, children,
+}) {
+  const [selected, setSelected] = useState(null);
+  const choice = choices.find(({ id }) => id === selected);
+  const availableLeads = state.actors.filter(actor => actor.hp > 0 && squad?.some(member => member.id === actor.id));
+  const selectedLead = availableLeads.find(actor => actor.id === lead);
+  const scene = recoverySceneByLocation[place?.id] ?? recoverySceneByLocation.roof;
+  const startled = state.used.includes('reach');
+  const act = () => {
+    if (!choice || !selectedLead) return;
+    setSelected(null);
+    onAct(choice.id);
+  };
+  const options = <CasePanel kind="options" title="Choose a recovery approach">
+    <CaseChoices choices={choices.map(row => ({ ...row, art: recoveryArtByChoice[row.id] }))}
+      label="Recovery approaches" selected={selected} onSelect={setSelected}/>
+    <label className="case-field-label">
+      Recovery lead
+      <select value={selectedLead?.id ?? ''} onChange={event => setLead(event.target.value)}>
+        <option value="">Choose a ninja</option>
+        {availableLeads.map(actor => <option key={actor.id} value={actor.id}>
+          {actor.name}
+        </option>)}
+      </select>
+    </label>
+  </CasePanel>;
+  const evidence = <CasePanel kind="evidence" title="Field assessment">
+    <div className="observations">
+      {state.fish && <CaseObservation icon="icon-fish" type="Midpoint clue" title="Familiar feeding call">
+        The shopkeeper lent a little fish. Two taps on the bowl are the signal.
+      </CaseObservation>}
+      {!state.fish && state.safeRoute && <CaseObservation icon="icon-paw" type="Safe route" title="Quiet approach">
+        The squad has a clear path to the hiding place.
+      </CaseObservation>}
+      <CaseObservation icon="icon-basket" type="Objective" title="Bring her home unharmed">
+        Leave the basket open and give the calico space.
+      </CaseObservation>
+    </div>
+    <details className="case-details">
+      <summary>Squad &amp; supplies</summary>
+      {state.actors.map(actor => <p key={actor.id}>
+        <b>{actor.name}</b> · {actor.hp}/{actor.maxHp} HP · {actor.chakra}/{actor.maxChakra} Chakra
+      </p>)}
+      {Object.entries(state.inventory).filter(([, count]) => count > 0).map(([id, count]) =>
+        <p key={id}>{FIELD_ITEM_LIBRARY[id]?.label ?? id} ×{count}</p>)}
+      <p>Owner’s basket{state.fish ? ' · borrowed fish' : ''} · mission use only</p>
+    </details>
+    <div className="case-field-actions">
+      <CaseButton kind="secondary" onClick={() => onOpen('journal')}>Mission journal</CaseButton>
+      {fieldOptionCount > 0 && <CaseButton kind="secondary" onClick={() => onOpen('jutsu')}>
+        Field jutsu · {fieldOptionCount}
+      </CaseButton>}
+    </div>
+  </CasePanel>;
+  return <CatFinaleFrame mission={mission.title} destination={mission.destination} view="recovery"
+    artwork={scene.art} illustration="calico-normal" illustrationAlt="The ordinary calico watches quietly"
+    title={startled ? 'Give Her a Little Space' : 'The Calico Is Located'}
+    ribbon={`${mission.rank}-rank · Quiet recovery`}
+    description={startled ? 'The calico backed away. Let her settle before trying a quieter approach.' : scene.description}
+    site={place?.title} place={place?.id} onPause={onPause} options={options} evidence={evidence}
+    status={availableLeads.length === 0 ? 'No conscious student can lead the recovery.'
+      : state.damaged ? 'Repair the cracked tiles before leaving.' : state.log.at(-1)?.text}
+    error={error} actions={<>
+      <CaseButton kind="secondary" onClick={() => onOpen('withdraw')}>Withdraw</CaseButton>
+      <CaseButton disabled={!choice || !selectedLead} onClick={act}>Recover the calico</CaseButton>
+    </>}>{children}</CatFinaleFrame>;
+}
+
 function LegacyCatMission({run,onChange,onClose,onOpenCombat}){
  const m=run.missions.activeMission,s=m.cat;
  const [caster,setCaster]=useState('');const casters=catCloneCasters(run);
@@ -65,6 +171,48 @@ function LegacyCatMission({run,onChange,onClose,onOpenCombat}){
  const sceneAlt=search?'Sunlit market street; pawprints lead past the stalls':hidingPlace?.title||'The calico above the awnings';
  const act=id=>{const x=actCat(run,id,lead,catKey(s),caster);if(x.ok){dialog.current?.close();setError('');onChange(x.run);}else setError(x.reason);};
  const open=which=>{setPanel(which);dialog.current.showModal();};
- return <section className="dv18-cat"><header className="dv18-heading"><span className="dv14-rank">{m.rank}</span><div><h1>{m.title}</h1><p>Day {run.day} · {s.routeMap?'Final encounter':s.minutes===0?'Late morning':`${s.minutes} minutes elapsed`}</p></div><button onClick={()=>open('journal')}><Crest/>Mission Journal</button><button onClick={onClose}>Ⅱ &nbsp; Pause</button></header><div className="dv18-layout"><main className="dv18-main"><nav className="dv18-stages" aria-label="Mission progress">{['Briefing','Search','Recovery','Return'].map((name,i)=><span key={name} className={(search?1:2)===i?'current':i<(search?1:2)?'done':''} aria-current={(search?1:2)===i?'step':undefined}>{name}{i===0?' ✓':''}</span>)}</nav><figure className="dv18-scene dv18-frame"><img src={CAT_ART[sceneArt]} alt={sceneAlt}/><figcaption aria-live="polite"><h2>{search?'A lead near the market':s.used.at(-1)==='reach'?'Give her a little space':s.searchPlan?'The calico is located':'The calico above the awnings'}</h2><p>{search?m.variant==='relocation'?'The handler has reported a giant calico near the market. Locate her and clear the area before containment.':'A cat was heard above the awnings. Fresh pawprints lead into a narrow alley.':s.log.at(-1)?.text}</p></figcaption></figure><div className="dv18-choices">{main.map(c=><button className="dv18-choice dv18-frame" key={c.id} onClick={()=>act(c.id)}><img src={CAT_ART[c.id==='reach'&&hidingPlace?hidingPlace.art:c.art]} alt=""/><span><b>{c.title}</b><small>{s.routeMap?c.detail.replace(/ · .*?min/g,''):c.detail}</small></span></button>)}</div>{error&&<p role="alert">{error}</p>}</main><aside className="dv18-sidebar dv18-frame"><h2>Squad<Crest/></h2><small className="dv18-lead-hint">Select a student to lead the approach.</small><div className="dv18-roster">{s.actors.map(a=>{const student=run.squad?.find(x=>x.id===a.id),src=student?getGeninAsset(student):joninPortrait;return <button className={`dv18-actor ${lead===a.id?'lead':''}`} key={a.id} disabled={!student||a.hp<=0} aria-pressed={lead===a.id} aria-label={`${a.name}${student?', select as lead':''}`} onClick={()=>setLead(a.id)}><img src={src} alt=""/><div><b>{a.name}</b>{[['HP',a.hp,a.maxHp],['Chakra',a.chakra,a.maxChakra]].map(([name,value,max])=><div className={`dv18-meter ${name==='Chakra'?'chakra':''}`} key={name}><span>{name}</span><progress aria-label={`${a.name} ${name}`} value={value} max={max}/></div>)}</div><small>{lead===a.id?'Lead':a.hp>0?'Ready':'KO'}</small></button>;})}</div><h2>Supplies<Crest/></h2><div className="dv18-supplies">{Object.entries(s.inventory).filter(([,n])=>n>0).slice(0,2).map(([id,n])=><div key={id}><MissionIcon kind={id.includes('ration')?'coin':'shield'}/><span>{FIELD_ITEM_LIBRARY[id]?.label||id}<b>{n}</b></span></div>)}{!Object.values(s.inventory).some(n=>n>0)&&<span>No packed supplies</span>}</div><small>Owner’s basket{s.fish?' · borrowed fish':''} · mission use only</small><h2>Mission Objective<Crest/></h2><ul><li>{m.objective}</li><li>{s.damaged?'Repair the cracked tiles before leaving.':'Avoid property damage.'}</li></ul>{fieldOptionCount>0&&<button className="dv18-field-jutsu" onClick={()=>open('jutsu')}>Field jutsu · {fieldOptionCount} {fieldOptionCount===1?'option':'options'}</button>}<button className="dv18-withdraw" onClick={()=>open('withdraw')}>Withdraw</button></aside></div><dialog ref={dialog} className="dv18-dialog" aria-label={panel==='journal'?'Mission journal':panel==='withdraw'?'Withdraw from mission':'Field jutsu'}><header><h2>{panel==='journal'?'Mission Journal':panel==='withdraw'?'Return without the cat?':'Field Jutsu'}</h2><button aria-label="Close" onClick={()=>dialog.current.close()}>×</button></header>{panel==='journal'?(s.log.length?s.log.map((l,i)=><p key={i}>{l.text}</p>):<p>The squad has arrived at the market. Choose a search approach.</p>):panel==='withdraw'?<><p>The owner will still be waiting. No contract pay is claimed.</p><button onClick={()=>act('withdraw')}>Return Early</button></>:<>{jutsu.length>0&&<><label className="dv23-caster">Clone Technique user<select value={caster} onChange={e=>setCaster(e.target.value)}><option value="">Choose a ninja</option>{casters.map(a=><option key={a.id} value={a.id}>{a.name} · proficiency {a.proficiency}% · success {a.chance}%</option>)}</select></label>{jutsu.map(c=><button disabled={!caster} key={c.id} onClick={()=>act(c.id)}><b>{c.title}</b><p>{c.detail}</p><small>The visual decoy redirects onlookers; it cannot carry the cat.</small></button>)}</>}<CatRouteTechniqueOptions run={run} recovery onChange={next=>{dialog.current?.close();setError('');onChange(next);}}/></>}</dialog></section>;
+ const fieldDialog=className=>{
+  const titles={journal:'Mission Journal',withdraw:'Return without the cat?',jutsu:'Field Jutsu'};
+  return <dialog ref={dialog} className={className} aria-label={titles[panel]}>
+   <header>
+    <h2>{titles[panel]}</h2>
+    <button type="button" aria-label="Close" onClick={()=>dialog.current.close()}>×</button>
+   </header>
+   {panel==='journal'&&(s.log.length
+    ? s.log.map((entry,index)=><p key={index}>{entry.text}</p>)
+    : <p>The squad has arrived at the market. Choose a search approach.</p>)}
+   {panel==='withdraw'&&<>
+    <p>The owner will still be waiting. No contract pay is claimed.</p>
+    <button type="button" onClick={()=>act('withdraw')}>Return Early</button>
+   </>}
+   {panel==='jutsu'&&<>
+    {jutsu.length>0&&<>
+     <label className="dv23-caster">Clone Technique user
+      <select value={caster} onChange={event=>setCaster(event.target.value)}>
+       <option value="">Choose a ninja</option>
+       {casters.map(actor=><option key={actor.id} value={actor.id}>
+        {actor.name} · proficiency {actor.proficiency}% · success {actor.chance}%
+       </option>)}
+      </select>
+     </label>
+     {jutsu.map(choice=><button type="button" disabled={!caster} key={choice.id} onClick={()=>act(choice.id)}>
+      <b>{choice.title}</b><p>{choice.detail}</p>
+      <small>The visual decoy redirects onlookers. It cannot carry the cat.</small>
+     </button>)}
+    </>}
+    <CatRouteTechniqueOptions run={run} recovery onChange={next=>{
+     dialog.current?.close();
+     setError('');
+     onChange(next);
+    }}/>
+   </>}
+  </dialog>;
+ };
+ if(s.routeMap&&s.stage==='recovery')return <CatFinaleRecovery mission={m} state={s} place={hidingPlace}
+   choices={main} squad={run.squad} lead={lead} setLead={setLead} onPause={onClose}
+   onAct={act} onOpen={open} fieldOptionCount={fieldOptionCount} error={error}>
+   {fieldDialog('case-dialog')}
+ </CatFinaleRecovery>;
+ return <section className="dv18-cat"><header className="dv18-heading"><span className="dv14-rank">{m.rank}</span><div><h1>{m.title}</h1><p>Day {run.day} · {s.routeMap?'Final encounter':s.minutes===0?'Late morning':`${s.minutes} minutes elapsed`}</p></div><button onClick={()=>open('journal')}><Crest/>Mission Journal</button><button onClick={onClose}>Ⅱ &nbsp; Pause</button></header><div className="dv18-layout"><main className="dv18-main"><nav className="dv18-stages" aria-label="Mission progress">{['Briefing','Search','Recovery','Return'].map((name,i)=><span key={name} className={(search?1:2)===i?'current':i<(search?1:2)?'done':''} aria-current={(search?1:2)===i?'step':undefined}>{name}{i===0?' ✓':''}</span>)}</nav><figure className="dv18-scene dv18-frame"><img src={CAT_ART[sceneArt]} alt={sceneAlt}/><figcaption aria-live="polite"><h2>{search?'A lead near the market':s.used.at(-1)==='reach'?'Give her a little space':s.searchPlan?'The calico is located':'The calico above the awnings'}</h2><p>{search?m.variant==='relocation'?'The handler has reported a giant calico near the market. Locate her and clear the area before containment.':'A cat was heard above the awnings. Fresh pawprints lead into a narrow alley.':s.log.at(-1)?.text}</p></figcaption></figure><div className="dv18-choices">{main.map(c=><button className="dv18-choice dv18-frame" key={c.id} onClick={()=>act(c.id)}><img src={CAT_ART[c.id==='reach'&&hidingPlace?hidingPlace.art:c.art]} alt=""/><span><b>{c.title}</b><small>{s.routeMap?c.detail.replace(/ · .*?min/g,''):c.detail}</small></span></button>)}</div>{error&&<p role="alert">{error}</p>}</main><aside className="dv18-sidebar dv18-frame"><h2>Squad<Crest/></h2><small className="dv18-lead-hint">Select a student to lead the approach.</small><div className="dv18-roster">{s.actors.map(a=>{const student=run.squad?.find(x=>x.id===a.id),src=student?getGeninAsset(student):joninPortrait;return <button className={`dv18-actor ${lead===a.id?'lead':''}`} key={a.id} disabled={!student||a.hp<=0} aria-pressed={lead===a.id} aria-label={`${a.name}${student?', select as lead':''}`} onClick={()=>setLead(a.id)}><img src={src} alt=""/><div><b>{a.name}</b>{[['HP',a.hp,a.maxHp],['Chakra',a.chakra,a.maxChakra]].map(([name,value,max])=><div className={`dv18-meter ${name==='Chakra'?'chakra':''}`} key={name}><span>{name}</span><progress aria-label={`${a.name} ${name}`} value={value} max={max}/></div>)}</div><small>{lead===a.id?'Lead':a.hp>0?'Ready':'KO'}</small></button>;})}</div><h2>Supplies<Crest/></h2><div className="dv18-supplies">{Object.entries(s.inventory).filter(([,n])=>n>0).slice(0,2).map(([id,n])=><div key={id}><MissionIcon kind={id.includes('ration')?'coin':'shield'}/><span>{FIELD_ITEM_LIBRARY[id]?.label||id}<b>{n}</b></span></div>)}{!Object.values(s.inventory).some(n=>n>0)&&<span>No packed supplies</span>}</div><small>Owner’s basket{s.fish?' · borrowed fish':''} · mission use only</small><h2>Mission Objective<Crest/></h2><ul><li>{m.objective}</li><li>{s.damaged?'Repair the cracked tiles before leaving.':'Avoid property damage.'}</li></ul>{fieldOptionCount>0&&<button className="dv18-field-jutsu" onClick={()=>open('jutsu')}>Field jutsu · {fieldOptionCount} {fieldOptionCount===1?'option':'options'}</button>}<button className="dv18-withdraw" onClick={()=>open('withdraw')}>Withdraw</button></aside></div>{fieldDialog('dv18-dialog')}</section>;
 }
 
