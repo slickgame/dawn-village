@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   getActionPreview, getChartedActionPreview, getCurrentActor, getItemPreview, playerAct,
-  playerMoveOnChart, playerTargetChartedArea
+  playerMoveOnChart, playerQueuedFusion, playerTargetChartedArea, playerTerrainFollowup
 } from '../src/combat.js';
 import { saveCombatCheckpoint, loadCombatCheckpoint } from '../src/combatCheckpoint.js';
 import { chartedPosition, chartedVisible, refreshChartedSurvey } from '../src/chartedBattlefield.js';
@@ -13,6 +13,7 @@ import { lanternRoadPatrol } from '../src/missionGeneration.js';
 import { buildRoutineEncounterSpec } from '../src/routineEncounter.js';
 import { getTacticPreview } from '../src/tacticsCombat.js';
 import { techniqueById } from '../src/techniques.js';
+import { followupKnowledgeKey, followupPairKey, previewTerrainFollowup } from '../src/terrainFollowups.js';
 
 function patrol() {
   const seed = 'lantern-campaign-0';
@@ -157,4 +158,29 @@ test('Chakra Pulse records a confirmed tile within the pilot scan radius', () =>
   assert.deepEqual(report.contacts.find(contact => contact.id === scout.id),
     { tier: 'Confirmed', id: scout.id, name: scout.name, tile: 'B4' });
   assert.equal(chartedVisible(after, 'ally', after.combatants.find(unit => unit.id === scout.id)), true);
+});
+
+test('a valid legacy terrain recipe cannot start in Charted Advance', () => {
+  const { battle } = patrol();
+  const poised = onTurn(battle, { row: 4, col: 1 }, ['chain-arc'], {
+    position: { row: 3, col: 1 }, hidden: false
+  });
+  const actor = getCurrentActor(poised);
+  const partner = poised.combatants.find(unit => unit.side === 'ally' && unit.id !== actor.id);
+  const target = poised.combatants.find(unit => unit.side === 'enemy' && unit.role === 'Scout');
+  const field = { id: 'legacy-slick', kind: 'slick', band: 'Front', ownerId: partner.id, ownerSide: 'ally', expiresAt: 1000 };
+  const prepared = {
+    ...poised,
+    combatants: poised.combatants.map(unit => unit.id !== partner.id ? unit : {
+      ...unit, actions: [...unit.actions, techniqueById('slick-ground')], elementalFields: [field]
+    }),
+    pairChemistry: { [followupPairKey(actor.id, partner.id)]: 50 },
+    comboKnowledge: { [followupKnowledgeKey('CJ-002', actor.id, partner.id)]: { learned: true, drill: 50 } }
+  };
+  const request = { recipeId: 'CJ-002', actorId: actor.id, fieldId: field.id, targetIds: [target.id] };
+  assert.equal(previewTerrainFollowup(prepared, request).ok, true);
+  assert.strictEqual(playerTerrainFollowup(prepared, request), prepared);
+  assert.strictEqual(playerQueuedFusion(prepared, 'prime', {
+    recipeId: 'CJ-005', partnerId: partner.id, band: 'Front', targetIds: [target.id]
+  }), prepared);
 });

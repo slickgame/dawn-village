@@ -838,7 +838,8 @@ function resolveEnemyTurn(state, actor) {
     const command=getAvailableActions(actor,state).find(action=>action.waterPrisonCommand&&!action.disabled);
     return finishTimelineStep(state,command?resolveEnemySingle(state,actor,command,null):{...state,turnIndex:state.turnIndex+1});
   }
-  const queued = chooseQueuedFusionIntent(state, actor);
+  const usesBands = !isChartedBattlefield(state);
+  const queued = usesBands ? chooseQueuedFusionIntent(state, actor) : null;
   if (queued) {
     const result = actQueuedFusion(state, actor.id, queued.command, queued.choice, { allowEnemy: true });
     if (result.spentAction) return finishTimelineStep(state, { ...result.state, turnIndex: state.turnIndex + 1 });
@@ -847,13 +848,13 @@ function resolveEnemyTurn(state, actor) {
       actor = state.combatants.find(candidate => candidate.id === actor.id);
     }
   }
-  const combo=runFirestormAI(state,actor);
+  const combo=usesBands?runFirestormAI(state,actor):null;
   if(combo?.spentAction)return finishTimelineStep(state,{...combo.state,turnIndex:combo.state.turnIndex+1});
   if(combo){state=combo.state;actor=state.combatants.find(a=>a.id===actor.id);}
   if(actor.aiType==='herb-claimant')return finishTimelineStep(state,resolveHerbMedic(state,actor,resolveEnemySingle));
   if (['supply-scout','supply-bruiser'].includes(actor.aiType)) return finishTimelineStep(state, resolveSupplyBandit(state, actor, resolveEnemySingle));
   if (actor.aiType === MUTANT_CAT_ID) return finishTimelineStep(state, resolveMutantCatTurn(state, actor, resolveEnemySingle));
-  const followup = chooseTerrainFollowup(state, actor);
+  const followup = usesBands ? chooseTerrainFollowup(state, actor) : null;
   if (followup) {
     const after = startTerrainFollowup(state, actor, followup);
     if (after) return finishTimelineStep(state, after);
@@ -971,7 +972,7 @@ function startTerrainFollowup(state, actor, request) {
 }
 
 export function playerTerrainFollowup(inputState, request) {
-  if (!request || !FOLLOWUP_RECIPES[request.recipeId]?.runtimeReady) return inputState;
+  if (isChartedBattlefield(inputState) || !request || !FOLLOWUP_RECIPES[request.recipeId]?.runtimeReady) return inputState;
   if (activeQueuedFusion(inputState, request.actorId)) return inputState;
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
@@ -1003,6 +1004,7 @@ export function playerCancelTerrainFollowup(inputState, actorId) {
 }
 
 export function playerQueuedFusion(inputState, command, choice) {
+  if (isChartedBattlefield(inputState)) return inputState;
   let state = normalizeTimeline(inputState);
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally') return inputState;
