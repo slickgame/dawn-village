@@ -1,5 +1,6 @@
-import React, { useId } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import MissionRankStamp from './MissionRankStamp.jsx';
+import MissionHouseDialogue from './MissionHouseDialogue.jsx';
 import { Crest } from './missionPresentation.jsx';
 import './PhysicalMissionBoard.css';
 
@@ -69,6 +70,9 @@ export default function PhysicalMissionBoard({
   day, rank, onRankChange, entries, selected, onSelect, onBriefing,
   onClose, onRewards, onBingo, onResume, onRelease, page, pageCount, onPageChange,
 }) {
+  const [emaOpen, setEmaOpen] = useState(false);
+  const emaTrigger = useRef(null);
+
   return (
     <div className="pmb-root">
       <header className="pmb-top-bar">
@@ -78,6 +82,8 @@ export default function PhysicalMissionBoard({
         <nav aria-label="Mission Board tools" className="pmb-top-tools">
           {onResume && <button type="button" className="pmb-nav-button" onClick={onResume}>Resume Preparation</button>}
           {onRelease && <button type="button" className="pmb-nav-button" onClick={onRelease}>Release Assignment</button>}
+          <button type="button" className="pmb-nav-button" aria-haspopup="dialog" ref={emaTrigger}
+            onClick={() => setEmaOpen(true)}>Talk to Ema</button>
           <button type="button" className="pmb-nav-button" onClick={onRewards}>Quests &amp; Rewards</button>
           {onBingo && <button type="button" className="pmb-nav-button" aria-haspopup="dialog" onClick={onBingo}>Bingo Book</button>}
           <button type="button" className="pmb-nav-button" onClick={onClose}>Back to Hub</button>
@@ -125,6 +131,10 @@ export default function PhysicalMissionBoard({
           {selected && <ContractDetail entry={selected} onBriefing={onBriefing} />}
         </div>
       </main>
+      {emaOpen && <MissionHouseDialogue onClose={() => {
+        setEmaOpen(false);
+        emaTrigger.current?.focus({ preventScroll: true });
+      }} />}
     </div>
   );
 }

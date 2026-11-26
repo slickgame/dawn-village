@@ -51,7 +51,7 @@ import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
-import { catIntent } from './mutantCat.js';
+import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
 import './mutant-cat.css';
 import { outcomeLabels, castingReadout } from './combatReadability.js';
 import { reactionLabel } from './combatReactions.js';
@@ -176,6 +176,7 @@ function FighterCard({ battle, actor, current, selected, focusable, validTarget,
       disabled={!focusable}
     >
       <div className="m3-fighter-art">
+        {actor.aiType === MUTANT_CAT_ID && <span className="m3-cat-contact-shadow" aria-hidden="true"/>}
         {actor.cloneDecoy&&!ko&&<div className="dv50-decoy" aria-hidden="true"><BattleArt actor={{...actor,pose:'idle'}}/></div>}
         <div className="m4-motion" data-pose={actor.pose} data-motion={motion}><BattleArt actor={actor}/></div>
         {popup && <span key={frame.beat.eventId} className={`m4-combat-popup ${frame.beat.type === 'heal' ? 'heal' : 'damage'}`} aria-hidden="true">{popup}</span>}
@@ -1010,7 +1011,7 @@ export default function CombatSandbox({
           <small>Intercept: another conscious same-band ally, direct Contact only. Riposte: after a Contact miss against Roku, Reach Power 8 / Accuracy 88. No counter chains. Enabled reactions spend Chakra only when triggered.</small>
         </fieldset>)}
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
-          <section className="m3-battlefield" ref={stageRef} aria-busy={animation.busy}>
+          <section className="m3-battlefield" data-encounter={battle.missionEncounter?.kind} ref={stageRef} aria-busy={animation.busy}>
             <div className="dv10-combat-tools">{wallRows(battle).map(w=><span key={`${w.side}:${w.band}`} title="One shared band pool; moving into/out of the band changes protection">{w.side} {w.band} · {wallName(w)} {Math.round(w.integrity)}</span>)}
               <SteamZoneChips battle={battle}/>
               <FirestormZoneChips battle={battle}/>
