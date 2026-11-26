@@ -251,7 +251,7 @@ export function chartedDisplacementPlan(battle, sourceId, targetId, { direction 
   }
   if (target.forcedMovementImmune || target.forcedFormationMovementBlocked || target.anchored
     || activeCondition(target, 'anchored') || immobilized(target, true)) {
-    return makePlan(from, [], null, 'obstruction');
+    return { ...makePlan(from, [], null, 'obstruction'), blocker: { kind: 'braced', point: from } };
   }
   const rowDelta = from.row - origin.row;
   const colDelta = from.col - origin.col;
@@ -264,9 +264,11 @@ export function chartedDisplacementPlan(battle, sourceId, targetId, { direction 
   view.occupied.add(chartedTileKey(origin));
   for (let count = 1; count <= steps; count++) {
     const point = { row: from.row + rowStep * count, col: from.col + colStep * count };
-    if (!chartedOnBoard(battle, point) || view.tile(point) === 'wall' || view.occupied.has(chartedTileKey(point))) {
-      return makePlan(from, path, null, 'obstruction');
+    if (!chartedOnBoard(battle, point)) {
+      return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind: 'edge', point: null } };
     }
+    const kind = view.tile(point) === 'wall' ? 'barrier' : view.occupied.has(chartedTileKey(point)) ? 'occupied' : null;
+    if (kind) return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind, point } };
     path.push(point);
     if (view.tile(point) === 'snare') return makePlan(from, path, point, 'snare');
   }

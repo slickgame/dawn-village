@@ -55,7 +55,7 @@ import {
   chartedMoves, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
 import {
-  chartedAreaPlan, chartedPlayerLog, chartedTargetCode, getChartedDisplacementPreview
+  chartedAreaPlan, chartedPlayerLog, chartedTargetCode
 } from './chartedCombat.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
 import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
@@ -1046,12 +1046,6 @@ export default function CombatSandbox({
       if (plan.legal) chartedAreaPlans.set(chartedTileKey(point), plan);
     }
   }
-  const chartedPush = charted && preview && focusedTarget
-    ? getChartedDisplacementPreview(battle, current, selectedAction, focusedTarget) : null;
-  const chartedPushPlans = areaPlan?.displacements?.length ? areaPlan.displacements
-    : chartedPush ? [chartedPush] : [];
-  const landingTiles = chartedPushPlans.filter(plan => plan.path.length).map(plan => plan.to);
-  const blockedPush = chartedPushPlans.some(plan => plan.stopped === 'obstruction' && !plan.path.length);
   const areaTargetSelected = actor => menu==='Fight'&&(
     preview?.tagVolleyPlan?.targets.some(entry=>entry.id===actor.id)||preview?.staticField?.targets.some(entry=>entry.id===actor.id));
 
@@ -1108,7 +1102,9 @@ export default function CombatSandbox({
               moves={current ? chartedMoves(battle, current.id) : undefined} onMove={moveOnMap}
               command={activeCommand} areaCenter={chartedAreaCenter} areaPlan={areaPlan} areaPlans={chartedAreaPlans}
               onArea={point => { setPreviewTargetId(null); setChartedAreaCenter(point); }}
-              displacement={landingTiles}
+              displacement={activeCommand?.chartedPush ? preview?.displacement : null}
+              previewDisplacement={activeCommand?.chartedPush && !gridAction
+                ? actor => getActionPreview(battle, current.id, activeCommand.id, actor.id)?.displacement : null}
               actionSummary={gridAction ? areaPlan?.legal ? areaPlan.tiles.length + ' tiles in the effect area.' : gridAction.description : activeCommand?.label}
               resumed={resumedFromCheckpoint} returnToCommands={() => {
                 if (phoneBattle()) commandNavRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -1307,8 +1303,6 @@ export default function CombatSandbox({
               {examinedPatients.length>1&&<label>Examined patient <select value={chosenPatient.id} onChange={e=>setMedicalPatientId(e.target.value)}>
                 {examinedPatients.map(patient=><option key={patient.id} value={patient.id}>{patient.name}</option>)}
               </select></label>}
-              {blockedPush && <p className="dv10-target-conditions">The surveyed route blocks a push. A damaging hit can still land.</p>}
-              {landingTiles.length > 0 && <p className="dv10-target-conditions">Possible push landing {landingTiles.map(chartedTileLabel).join(', ')}.</p>}
               {gridAction && <p className="dv10-command-description">{areaPlan?.legal
                 ? `Effect center ${chartedTileLabel(chartedAreaCenter)} · ${areaPlan.tiles.length} tiles`
                 : 'Select a tile on the battlefield to preview the effect.'}</p>}

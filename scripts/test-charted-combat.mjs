@@ -146,6 +146,29 @@ test('Shoulder Check respects a previewed wire snare and a blocked landing', () 
   }
 });
 
+test('Gale Front previews a bridge landing, the bank barrier, and an anchoring seal', () => {
+  const { battle } = patrol();
+  const from = { row: 4, col: 2 };
+  const open = { row: 3, col: 2 };
+  const blocked = { row: 4, col: 1 };
+  const cases = [
+    { target: open, landing: { row: 2, col: 2 }, blocker: undefined },
+    { target: blocked, landing: blocked, blocker: { kind: 'barrier', point: { row: 4, col: 0 } } },
+    { target: open, landing: open, blocker: { kind: 'anchor', point: open }, anchor: true }
+  ];
+  for (const example of cases) {
+    const poised = onTurn(battle, from, ['gale-front'], { position: example.target, hidden: false });
+    const actor = getCurrentActor(poised);
+    const scout = poised.combatants.find(unit => unit.side === 'enemy' && unit.role === 'Scout');
+    if (example.anchor) scout.conditions = { ...scout.conditions, 'sealing-anchor': { remaining: 2 } };
+    const preview = getChartedActionPreview(poised, actor.id, 'gale-front', example.target);
+    assert.equal(preview.legal, true);
+    const plan = preview.displacements.find(displacement => displacement.actorId === scout.id);
+    assert.deepEqual(plan.to, example.landing);
+    assert.deepEqual(plan.blocker, example.blocker);
+  }
+});
+
 test('Chakra Pulse records a confirmed tile within the pilot scan radius', () => {
   const { battle } = patrol();
   const poised = onTurn(battle, { row: 8, col: 1 }, ['chakra-pulse-scan']);

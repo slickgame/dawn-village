@@ -130,16 +130,34 @@ test('a wall blocks the push and the caster blocks a pull landing', () => {
   const battle = position(fixture(), { lead: at(7,2), scout: at(6,2) });
   const stop = chartedDisplacementPlan(battle, 'lead', 'scout');
   assert.equal(stop.stopped, 'obstruction');
+  assert.deepEqual(stop.blocker, { kind: 'barrier', point: at(5,2) });
   assert.deepEqual(stop.to, at(6,2));
   assert.deepEqual(applyChartedDisplacement(battle, 'lead', 'scout').to, stop.to);
-  assert.equal(chartedDisplacementPlan(battle, 'lead', 'scout', { direction:'pull' }).stopped, 'obstruction');
+  const pull = chartedDisplacementPlan(battle, 'lead', 'scout', { direction:'pull' });
+  assert.equal(pull.stopped, 'obstruction');
+  assert.deepEqual(pull.blocker, { kind: 'occupied', point: at(7,2) });
   const anchored = position(fixture([actor('lead','ally'), actor('scout','enemy', {
     conditions: { anchored: { remaining: 1 } }
   })]), { lead: at(7,1), scout: at(6,1) });
   const forecast = chartedDisplacementPlan(anchored, 'lead', 'scout');
   const landed = applyChartedDisplacement(anchored, 'lead', 'scout');
   assert.deepEqual([forecast.to, forecast.stopped], [at(6,1), 'obstruction']);
+  assert.deepEqual(forecast.blocker, { kind: 'braced', point: at(6,1) });
   assert.deepEqual([landed.to, landed.stopped], [forecast.to, forecast.stopped]);
+  const edge = position(fixture(), { lead: at(1,1), scout: at(0,1) });
+  assert.deepEqual(chartedDisplacementPlan(edge, 'lead', 'scout').blocker, { kind: 'edge', point: null });
+});
+
+test('push previews omit unseen occupants, while committed displacement checks them', () => {
+  const battle = position(fixture([
+    actor('lead','ally'), actor('guard','enemy'), actor('scout','enemy',{ hidden:true })
+  ]), { lead: at(7,1), guard: at(6,1), scout: at(5,1) });
+  const forecast = chartedDisplacementPlan(battle, 'lead', 'guard');
+  assert.deepEqual(forecast.to, at(5,1));
+  assert.equal(forecast.blocker, undefined);
+  const committed = applyChartedDisplacement(battle, 'lead', 'guard');
+  assert.deepEqual(committed.to, at(6,1));
+  assert.deepEqual(committed.blocker, { kind: 'occupied', point: at(5,1) });
 });
 
 test('area cells form an orthogonal cross, include concealed occupants, and clip at board edges', () => {

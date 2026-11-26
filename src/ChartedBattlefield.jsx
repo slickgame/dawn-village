@@ -13,15 +13,48 @@ import './charted-battlefield.css';
 
 const terrainLabels = { cover: 'Cover', wall: 'Barrier', snare: 'Wire snare', open: 'Clear' };
 const terrainSymbols = { cover: '◩', wall: '▦', snare: '⌁' };
+const pushStopLabels = {
+  barrier: 'Barrier', occupied: 'Occupied tile', edge: 'Board edge', anchor: 'Anchoring seal', braced: 'Resists displacement'
+};
 const artSections = ['north', 'middle', 'south'];
 const zoomStops = [75, 100, 125, 150];
 const defaultZoom = 100;
+const dragThreshold = 6;
 const LAST_ROW = Number.MAX_SAFE_INTEGER;
 const noPlan = new Map();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function zoneFor(grid, row) {
   return row >= grid.squadStartRow ? 'squad' : row < grid.enemyRows ? 'opposition' : 'crossing';
+}
+
+function pushArrow(before, after) {
+  if (after.row < before.row) return '↑';
+  if (after.row > before.row) return '↓';
+  return after.col < before.col ? '←' : '→';
+}
+
+function PushRead({ plans, actors, surveyed }) {
+  return (
+    <div className="charted-push-read" data-charted-push-summary="" role="status">
+      <span>Push preview</span>
+      <ul>{plans.map(plan => {
+        const name = actors.find(actor => actor.id === plan.actorId)?.name;
+        const origin = chartedTileLabel(plan.from);
+        const landing = chartedTileLabel(plan.to);
+        const blocker = plan.blocker;
+        const stop = blocker && pushStopLabels[blocker.kind];
+        const stopAt = blocker?.point && ['barrier', 'occupied'].includes(blocker.kind)
+          ? ' at ' + chartedTileLabel(blocker.point) : '';
+        return <li key={plan.actorId}>
+          {name && <b>{name}</b>}
+          <strong>{plan.path.length ? origin + ' → ' + landing : 'Stays at ' + origin}</strong>
+          {stop ? stop + stopAt : plan.hazard ? 'Wire snare stops movement there'
+            : plan.path.some(point => !surveyed.has(chartedTileKey(point))) ? 'If push succeeds · Unsurveyed route' : 'If push succeeds'}
+        </li>;
+      })}</ul>
+    </div>
+  );
 }
 
 function TileActor({ actor, detected, current, art }) {
@@ -38,7 +71,7 @@ function TileActor({ actor, detected, current, art }) {
 export default function ChartedBattlefield({
   battle, actors, currentId, busy, canAct, art, targetId, targetOk,
   onTarget, moves = noPlan, onMove, command, onArea, areaCenter, areaPlan, areaPlans = noPlan,
-  displacement = [], actionSummary, resumed, returnToCommands
+  displacement, previewDisplacement, actionSummary, resumed, returnToCommands
 }) {
   const grid = battle.chartedBattlefield;
   const viewport = useRef(null);
@@ -47,11 +80,15 @@ export default function ChartedBattlefield({
   const scrollFrame = useRef(0);
   const edgeFrame = useRef(0);
   const zoomAnchor = useRef(null);
+  const drag = useRef(null);
+  const suppressDragClick = useRef(false);
   const [zoom, setZoom] = useState(defaultZoom);
+  const [panning, setPanning] = useState(false);
   const [visibleBounds, setVisibleBounds] = useState([grid.chartedNorthRow, LAST_ROW, 0, grid.cols - 1]);
   const [course, setCourse] = useState(null);
   const [moving, setMoving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [pushFocus, setPushFocus] = useState(null);
   const tiles = useMemo(() => Array.from({ length: grid.rows * grid.cols }, (_, index) => ({
     row: Math.floor(index / grid.cols), col: index % grid.cols
   })), [grid.rows, grid.cols]);
@@ -65,11 +102,32 @@ export default function ChartedBattlefield({
   const position = chartedPosition(battle, currentId);
   const selectedMove = course && moves.get(chartedTileKey(course));
   const movePath = new Set((selectedMove?.path || []).map(chartedTileKey));
-  const areaKeys = new Set((areaPlan?.tiles || []).map(chartedTileKey));
-  const areaKey = areaCenter && chartedTileKey(areaCenter);
   const moveKey = course && chartedTileKey(course);
-  const destinationKeys = new Set(displacement.map(chartedTileKey));
   const movingNow = moving && canAct;
+  const inspectKey = !movingNow && !busy && canAct && command?.chartedPush
+    && pushFocus?.actionId === command.id && pushFocus.currentId === currentId ? pushFocus.key : null;
+  const inspectedActor = inspectKey && !targetId && contacts.get(inspectKey);
+  const inspectedArea = inspectKey && !areaCenter && areaPlans.get(inspectKey);
+  const shownArea = areaPlan || inspectedArea;
+  const areaKeys = new Set((shownArea?.tiles || []).map(chartedTileKey));
+  const areaKey = areaCenter ? chartedTileKey(areaCenter) : inspectedArea ? inspectKey : null;
+  const directPush = displacement || (inspectedActor && previewDisplacement?.(inspectedActor));
+  const pushPlans = movingNow || busy || !canAct ? [] : shownArea?.displacements || (directPush ? [directPush] : []);
+  const pushOrigins = new Set();
+  const pushPaths = new Map();
+  const pushStops = new Map();
+  for (const plan of pushPlans) {
+    pushOrigins.add(chartedTileKey(plan.from));
+    plan.path.forEach((point, index) => pushPaths.set(chartedTileKey(point), {
+      arrow: pushArrow(index === 0 ? plan.from : plan.path[index - 1], point),
+      landing: index === plan.path.length - 1
+    }));
+    if (plan.blocker?.point) pushStops.set(chartedTileKey(plan.blocker.point), plan.blocker.kind);
+    if (plan.hazard) pushStops.set(chartedTileKey(plan.hazard), 'snare');
+  }
+
+  const inspectPush = key => setPushFocus({ key, actionId: command.id, currentId });
+  const clearPush = key => setPushFocus(previous => previous?.key === key ? null : previous);
 
   const cameraGeometry = () => {
     const view = viewport.current;
@@ -133,9 +191,75 @@ export default function ChartedBattlefield({
     edgeFrame.current = 0;
   };
 
+  const finishDrag = () => {
+    const active = drag.current;
+    if (!active) return;
+    drag.current = null;
+    if (active.started) {
+      setPanning(false);
+      const view = viewport.current;
+      if (view?.hasPointerCapture(active.pointerId)) view.releasePointerCapture(active.pointerId);
+    }
+  };
+
+  const startDrag = event => {
+    if (drag.current) return;
+    suppressDragClick.current = false;
+    if (!event.isPrimary || event.button !== 0 || event.pointerType !== 'mouse') return;
+    const view = event.currentTarget;
+    const { left, top } = view.getBoundingClientRect();
+    const x = event.clientX - left - view.clientLeft;
+    const y = event.clientY - top - view.clientTop;
+    if (x < 0 || y < 0 || x >= view.clientWidth || y >= view.clientHeight) return;
+    if (view.scrollWidth === view.clientWidth
+      && view.scrollHeight - view.clientHeight <= northEdge.current) return;
+    stopEdgePan();
+    drag.current = {
+      pointerId: event.pointerId,
+      x: event.clientX, y: event.clientY,
+      left: view.scrollLeft, top: view.scrollTop,
+      started: false
+    };
+  };
+
+  const moveDrag = event => {
+    const active = drag.current;
+    if (active?.pointerId !== event.pointerId) return;
+    if (!(event.buttons & 1)) {
+      finishDrag();
+      return;
+    }
+    const dx = event.clientX - active.x;
+    const dy = event.clientY - active.y;
+    const view = event.currentTarget;
+    if (!active.started) {
+      if (Math.hypot(dx, dy) < dragThreshold) return;
+      active.started = true;
+      suppressDragClick.current = true;
+      view.setPointerCapture(event.pointerId);
+      view.focus({ preventScroll: true });
+      setPanning(true);
+    }
+    view.scrollLeft = active.left - dx;
+    view.scrollTop = Math.max(northEdge.current, active.top - dy);
+    queueMeasure();
+  };
+
+  const endPointerDrag = event => {
+    if (drag.current?.pointerId === event.pointerId) finishDrag();
+  };
+
+  const cancelDragClick = event => {
+    if (!suppressDragClick.current || !event.detail) return;
+    suppressDragClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   const changeZoom = next => {
     if (next === zoom) return;
     stopEdgePan();
+    finishDrag();
     const geometry = cameraGeometry();
     if (geometry) {
       const { view, rowHeight, colWidth, x, y } = geometry;
@@ -149,7 +273,7 @@ export default function ChartedBattlefield({
   const stepZoom = direction => changeZoom(zoomStops[clamp(zoomStops.indexOf(zoom) + direction, 0, zoomStops.length - 1)]);
 
   const startEdgePan = (event, direction) => {
-    if (edgeFrame.current || event.pointerType !== 'mouse'
+    if (edgeFrame.current || drag.current || event.pointerType !== 'mouse'
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const began = performance.now();
     let last = began;
@@ -196,7 +320,13 @@ export default function ChartedBattlefield({
     }
   }, [command?.id]);
 
-  useEffect(() => () => stopEdgePan(), []);
+  useEffect(() => {
+    window.addEventListener('blur', finishDrag);
+    return () => {
+      stopEdgePan();
+      window.removeEventListener('blur', finishDrag);
+    };
+  }, []);
 
   const selectTile = (point, key, actor) => {
     if (!canAct || busy || point.row < grid.chartedNorthRow) return;
@@ -293,8 +423,14 @@ export default function ChartedBattlefield({
             aria-disabled={visibleBounds[0] <= grid.chartedNorthRow}
             onPointerMove={event => startEdgePan(event, -1)} onPointerLeave={stopEdgePan}
             onBlur={stopEdgePan} onClick={() => scrollMap(-2)}>↑ <span>Survey north</span></button>
-          <div className="charted-viewport" data-charted-viewport ref={viewport} onScroll={queueMeasure}
-            tabIndex={0} onKeyDown={viewKeys} aria-label="Battle map. Use arrow keys to survey and plus, minus or zero to change zoom.">
+          <div className="charted-viewport" data-charted-viewport data-panning={panning || undefined}
+            ref={viewport} onScroll={queueMeasure}
+            onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endPointerDrag}
+            onPointerCancel={endPointerDrag} onLostPointerCapture={endPointerDrag}
+            onPointerLeave={event => { if (!drag.current?.started) endPointerDrag(event); }}
+            onClickCapture={cancelDragClick} onDragStart={event => event.preventDefault()}
+            tabIndex={0} onKeyDown={viewKeys}
+            aria-label="Battle map. Drag or use arrow keys to pan. Plus, minus or zero changes zoom.">
             <div className="charted-world" ref={world} style={{ '--charted-cols': grid.cols, '--charted-rows': grid.rows,
               '--charted-frontier': grid.chartedNorthRow, '--charted-scale': zoom / 100, '--charted-width': `${zoom}%` }}>
               <div className="charted-world-art" aria-hidden="true">
@@ -317,21 +453,43 @@ export default function ChartedBattlefield({
                 const marked = !movingNow && !locked && areaKeys.has(key);
                 const selectable = canAct && !busy && !locked && (movingNow ? reachable :
                   command?.chartedArea ? areaPlans.get(key)?.legal : actor?.hp > 0);
+                const push = !locked && pushPaths.get(key);
+                const pushStop = !locked && pushStops.get(key);
+                const pushSource = !locked && pushOrigins.has(key);
+                const canInspectPush = selectable && !movingNow && command?.chartedPush;
                 const label = [chartedTileLabel(point), locked ? 'Beyond survey limit' : terrain ? terrainLabels[terrain] : 'Unsurveyed',
                   actor ? detected ? actor.name + ' detected' : actor.name + ' · ' + Math.round(actor.hp) + ' HP' : null,
-                  reachable ? 'reachable' : null, marked ? 'inside effect area' : null].filter(Boolean).join(', ');
+                  reachable ? 'reachable' : null, marked ? 'inside effect area' : null,
+                  push?.landing ? 'possible push landing' : push ? 'push path' : null,
+                  pushStop && pushStop !== 'snare' ? 'blocks push' : null].filter(Boolean).join(', ');
                 return (
                   <button type="button" className="charted-tile" key={key} data-charted-tile=""
                     data-row={point.row} data-col={point.col} data-zone={zoneFor(grid, point.row)} data-intel={intel}
                     data-terrain={terrain || undefined} data-actor-id={actor?.id} data-camera-locked={locked || undefined}
                     data-reachable={reachable || undefined} data-path={movingNow && movePath.has(key) || undefined}
                     data-aimed={aimed || undefined} data-current={here || undefined} data-area={marked || undefined}
-                    data-targetable={actor && targetOk(actor) || undefined} data-displace={!movingNow && destinationKeys.has(key) || undefined}
+                    data-targetable={actor && targetOk(actor) || undefined} data-displace={push?.landing || undefined}
+                    data-displace-path={push ? true : undefined} data-displace-source={pushSource || undefined}
+                    data-displace-stop={pushStop || undefined}
                     data-selectable={selectable || undefined} aria-pressed={aimed || false} tabIndex={selectable ? 0 : -1}
                     title={label} aria-label={label} onKeyDown={event => tileKeys(event, point)}
+                    onPointerEnter={canInspectPush ? event => {
+                      if (event.pointerType === 'mouse' && event.buttons === 0) inspectPush(key);
+                    } : undefined}
+                    onPointerLeave={canInspectPush ? () => clearPush(key) : undefined}
+                    onFocus={canInspectPush ? event => {
+                      if (event.currentTarget.matches(':focus-visible')) inspectPush(key);
+                    } : undefined}
+                    onBlur={canInspectPush ? () => clearPush(key) : undefined}
                     onClick={() => selectTile(point, key, actor)}>
                     <span className="charted-coordinate">{chartedTileLabel(point)}</span>
                     {terrainSymbols[terrain] && <span className="charted-feature" aria-hidden="true">{terrainSymbols[terrain]}</span>}
+                    {push && <span className="charted-push-marker" aria-hidden="true">
+                      <b>{push.arrow}</b>{push.landing && (pushStop === 'snare' ? 'Snare landing' : 'Landing')}
+                    </span>}
+                    {pushStop && !push && !pushSource && <span className="charted-push-marker stop" aria-hidden="true">
+                      {pushStopLabels[pushStop]}
+                    </span>}
                     {actor && <TileActor actor={actor} detected={detected} current={here} art={art}/>}
                   </button>
                 );
@@ -359,7 +517,7 @@ export default function ChartedBattlefield({
                 data-side={actor?.side} aria-hidden="true"/>;
             })}
           </div>
-          <p className="charted-instructions">{zoom > 100 ? 'Pan sideways to see the whole map width.'
+          <p className="charted-instructions"><span className="charted-pan-tip">Drag the map to pan. </span>{zoom > 100 ? 'Pan sideways to see the whole map width.'
             : 'Advance to chart the road. Contacts depend on sight and squad detection.'}</p>
           <div className="charted-contacts"><span className="charted-kicker">Enemy intel</span>
             {enemies.length ? <ul>{enemies.flatMap(actor => {
@@ -371,7 +529,8 @@ export default function ChartedBattlefield({
         </aside>
       </div>
       <footer className="charted-footer">
-        <p role="status">{notice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}</p>
+        {pushPlans.length ? <PushRead plans={pushPlans} actors={actors} surveyed={surveyed}/>
+          : <p role="status">{notice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}</p>}
         <div className="charted-key" aria-label="Terrain legend">
           <span><i data-terrain="cover"/>Cover</span><span><i data-terrain="wall"/>Barrier</span>
           <span><i data-terrain="snare"/>Snare</span><span><i data-terrain="fog"/>Unsurveyed</span>

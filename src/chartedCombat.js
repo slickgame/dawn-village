@@ -4,6 +4,7 @@ import {
   chartedVisible, isChartedBattlefield, resolveChartedMove
 } from './chartedBattlefield.js';
 import { isBandMovementAction } from './bodyFlicker.js';
+import { sealingAnchorReady } from './sealing.js';
 
 const unadaptedEffects = new Set([
   'anchored-ground', 'band-wall', 'cinder-detonate', 'cinder-disarm', 'cinder-inspect',
@@ -74,8 +75,8 @@ export function chartedAreaPlan(battle, actor, action, center) {
   const tiles = chartedArea(battle, center, action.chartedRadius).filter(point =>
     surveyed.has(chartedTileKey(point)) && chartedTile(battle, point) !== 'wall' && chartedLineOfSight(battle, center, point));
   const displacements = !action.chartedPush ? [] : chartedAreaRecipients(battle, actor, tiles)
-    .filter(target => chartedVisible(battle, actor.side, target))
-    .map(target => ({ actorId: target.id, ...chartedDisplacementPlan(battle, actor.id, target.id) }));
+    .map(target => getChartedDisplacementPreview(battle, actor, action, target))
+    .filter(Boolean);
   return { legal: true, reason: null, range, tiles, displacements };
 }
 
@@ -92,7 +93,15 @@ export function chartedCoverPenalty(battle, actor, target, action) {
 
 export function getChartedDisplacementPreview(battle, actor, action, target) {
   if (!action?.chartedPush || !target || !chartedVisible(battle, actor.side, target)) return null;
-  return chartedDisplacementPlan(battle, actor.id, target.id);
+  const plan = chartedDisplacementPlan(battle, actor.id, target.id);
+  if (!plan.legal) return null;
+  if (plan.path.length && sealingAnchorReady(target)) {
+    return {
+      ...plan, actorId: target.id, to: plan.from, path: [], hazard: null, stopped: 'obstruction',
+      blocker: { kind: 'anchor', point: plan.from }
+    };
+  }
+  return { ...plan, actorId: target.id };
 }
 
 export function applyChartedHazard(battle, actorId, point) {

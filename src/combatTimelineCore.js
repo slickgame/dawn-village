@@ -237,7 +237,7 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const preview = base.getActionPreview(state, actorId, actionId, targetId);
   if (!preview) return null;
   const action = adaptChartedAction(state, decorateActionRow(actor, preview.action));
-  const displacement = isChartedBattlefield(state) ? getChartedDisplacementPreview(state,actor,action,target) : null;
+  const displacement = isChartedBattlefield(state) ? getChartedDisplacementPreview(state,actor,action,preview.target) : null;
   return {
     ...preview,
     action,
