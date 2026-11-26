@@ -9,7 +9,7 @@ const clueIcons = {
   'Investigate the service lanes': 'icon-watch',
 };
 const locationChoices = CAT_LOCATIONS.map(({ id, title, facts }) => ({
-  id, title, detail: facts.join(' · ').replace(/^./, char => char.toUpperCase()), art: `location-${id}`,
+  id, title, detail: facts.join(' · ').replace(/^./, char => char.toUpperCase()), art: `location-${id}-cel`,
 }));
 
 function CatFinalDeduction({ mission, plan, onClose, onInvestigate, error }) {
@@ -32,7 +32,7 @@ function CatFinalDeduction({ mission, plan, onClose, onInvestigate, error }) {
     </details>}
   </CasePanel>;
   return <CatFinaleFrame mission={mission.title} destination={mission.destination} view="clue"
-    artwork="lantern-roofs" title="Where Is the Cat?" ribbon={`${mission.rank}-rank · Tracking assignment`}
+    artwork="lantern-roofs-cel" title="Where Is the Cat?" ribbon={`${mission.rank}-rank · Tracking assignment`}
     description={plan.clues.length ? 'Read the case notes and pick the location that matches the evidence.' : 'The district is closing. Choose where the squad will make its last search.'}
     site="Dawn Market · Service lanes" onPause={onClose} options={options} evidence={evidence}
     status={site ? `Search ${site.title.toLowerCase()} · 30 min` : 'Select one location to search.'}

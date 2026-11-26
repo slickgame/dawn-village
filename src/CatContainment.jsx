@@ -61,7 +61,7 @@ function CatFinalContainment({
     <CaseButton onClick={begin}>{combat ? 'Resume containment' : 'Begin containment'}</CaseButton>
   </>;
   return <CatFinaleFrame mission={mission.title} destination={mission.destination}
-    view={pacify ? 'handoff' : 'alert'} artwork="containment-yard"
+    view={pacify ? 'handoff' : 'alert'} artwork="containment-yard-cel"
     illustration={pacify ? 'calico-subdued' : 'calico-alert'}
     illustrationAlt={pacify ? 'The subdued calico resting alive' : 'The giant calico transformed by unstable chakra'}
     title={pacify ? 'Subdued. Keep the Lane Quiet.' : 'The Calico Has Changed'}

@@ -11,20 +11,20 @@ import CatFinaleFrame, {
 const outcomes = {
   contained: {
     title: 'Alive, in Supervised Care',
-    artwork: 'containment-yard',
+    artwork: 'containment-yard-cel',
     illustration: 'calico-subdued',
     illustrationAlt: 'The calico resting after safe containment',
     description: 'The handler takes custody of the calico. The chakra anomaly remains under investigation.',
   },
   reported: {
     title: 'Threat Reported Safely',
-    artwork: 'containment-yard',
+    artwork: 'containment-yard-cel',
     description: 'The squad reports the verified C-rank threat. Dawn will investigate the anomaly.',
     detail: 'The squad keeps its reputation and receives partial contract pay.',
   },
   defeated: {
     title: 'Containment Unsuccessful',
-    artwork: 'containment-yard',
+    artwork: 'containment-yard-cel',
     illustration: 'calico-alert',
     illustrationAlt: 'The calico remains a containment threat',
     description: 'The wildlife team takes over the containment effort.',
@@ -32,13 +32,13 @@ const outcomes = {
   },
   recovered: {
     title: 'Home, Unharmed',
-    artwork: 'lantern-home',
+    artwork: 'lantern-home-cel',
     description: 'The calico returns to her owner without injury.',
     detail: 'The borrowed equipment is returned.',
   },
   ended: {
     title: 'The Search Ended Early',
-    artwork: 'lantern-roofs',
+    artwork: 'lantern-roofs-cel',
     description: 'The cat remains missing. No reward is claimed.',
   },
 };

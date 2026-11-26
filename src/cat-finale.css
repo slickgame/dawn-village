@@ -1017,3 +1017,7 @@
 @media (max-width: 900px) {
   .case-shell.cat-finale .scene:has(.cat-art) { background-position: 82% 52%; }
 }
+
+@media (max-width: 660px) {
+  .case-shell.cat-finale[data-view="clue"] .scene { background-position: 94% 52%; }
+}

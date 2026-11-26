@@ -80,15 +80,15 @@ const recoveryArtByChoice = {
 
 const recoverySceneByLocation = {
   roof: {
-    art: 'quiet-roof',
+    art: 'quiet-roof-cel',
     description: 'The calico waits by the awning. Keep your footing quiet and give her room to come out.',
   },
   drain: {
-    art: 'quiet-drain',
+    art: 'quiet-drain-cel',
     description: 'She is watching from the shelter of the footbridge. Keep the bank quiet and give her room to come out.',
   },
   store: {
-    art: 'quiet-store',
+    art: 'quiet-store-cel',
     description: 'She is tucked beside the storeroom shutters. Keep the alley quiet and leave her a clear path to the basket.',
   },
 };
