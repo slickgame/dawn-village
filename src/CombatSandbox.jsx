@@ -50,6 +50,13 @@ import { latestFirestormEnd } from './firestormOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
+import ChartedBattlefield from './ChartedBattlefield.jsx';
+import {
+  chartedMoves, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
+} from './chartedBattlefield.js';
+import {
+  chartedAreaPlan, chartedPlayerLog, chartedTargetCode, getChartedDisplacementPreview
+} from './chartedCombat.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
 import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
 import './mutant-cat.css';
@@ -76,6 +83,7 @@ import {
   playerAct,
   playerCancelTerrainFollowup,
   playerQueuedFusion,
+  playerMoveOnChart,
   playerTerrainFollowup,
   playerUseItem,
   restartCombat
@@ -110,13 +118,15 @@ function Crest({ size = 30 }) {
   );
 }
 
-function BattleArt({ actor }) {
+function BattleArt({ actor, charted = false }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const creatureArt=summonArt(actor);
   if(creatureArt&&failedSrc!==creatureArt)return <img className="m3-character-img dv86-summon-art" src={creatureArt} alt={`${actor.name}, ${actor.contractFamily} summon`} onError={()=>setFailedSrc(creatureArt)}/>;
   if (actor.kind === 'summon') return <div className="dv84-summon-token" role="img" aria-label={`${actor.name}, ${actor.contractFamily} summon`}><b>{actor.name}</b><span>{actor.contractFamily}</span><small>Rank {actor.summonRank} · {actor.summonSize}</small></div>;
   if(actor.kind==='puppet')return <div className='m3-placeholder-art'><span aria-label='Field Training Puppet'>P</span></div>;
-  const art = actor.catFormPose ? `/assets/enemies/mutant_cat/mutant_cat_${actor.catFormPose}.png` : actor.kind === 'jonin' ? getJoninBattleAsset('rear', actor.pose || 'idle') : actor.kind === 'enemy' ? getEnemyAsset(actor, actor.pose || 'idle') : getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle');
+  const enemyArtActor = charted && actor.role?.toLowerCase() === 'trickster' && actor.name === 'Hired Shinobi'
+    ? { ...actor, name: 'Roadside Trickster' } : actor;
+  const art = actor.catFormPose ? `/assets/enemies/mutant_cat/mutant_cat_${actor.catFormPose}.png` : actor.kind === 'jonin' ? getJoninBattleAsset('rear', actor.pose || 'idle') : actor.kind === 'enemy' ? getEnemyAsset(enemyArtActor, actor.pose || 'idle') : getGeninAsset(actor.sourceStudent, 'battle', actor.pose || 'idle');
   const failed = failedSrc === art;
   if(actor.catFormPose && !failed)return <img className="m3-character-img dv27-cat-form" src={art} alt={`${actor.name} · temporary giant cat form`} onError={()=>setFailedSrc(art)}/>;
   if (actor.kind === 'jonin') {
@@ -287,8 +297,9 @@ function ChakraPulseFindings({ report }) {
       const contacts=report.contacts.filter(contact=>contact.tier===tier);
       if(!contacts.length)return null;
       return <p key={tier}><b>{tier}:</b> {contacts.map(contact=>tier==='Confirmed'
-        ? `${contact.name} · ${contact.band}`
-        :tier==='Probable'?`Movement near ${contact.band}`:'Uncertain signal').join(' / ')}</p>;
+        ? [contact.name, contact.tile || contact.band].filter(Boolean).join(' · ')
+        : tier==='Probable' ? contact.band ? `Movement near ${contact.band}` : 'Movement in the scanned area'
+        : 'Uncertain signal').join(' / ')}</p>;
     })}
     {!report.contacts.length&&<p>No reliable signals found.</p>}
   </section>;
@@ -473,6 +484,27 @@ function CombatGrowthSummary({ summary }) {
   );
 }
 
+function playerCastRead(projection, canSee) {
+  if (!projection || !canSee) return projection;
+  return {
+    ...projection,
+    entries: projection.entries.filter(entry => !entry.actor || canSee(entry.actor)),
+    enemiesBefore: projection.enemiesBefore.filter(canSee)
+  };
+}
+
+function playerChartedFrame(frame, canSeeId) {
+  if (!frame?.beat || !canSeeId(frame.beat.actorId)) return null;
+  const beat = { ...frame.beat };
+  if (!canSeeId(beat.targetId)) { beat.targetId = null; delete beat.damage; delete beat.defense; }
+  if (beat.impacts) {
+    const impacts = beat.impacts.filter(hit => canSeeId(hit.targetId));
+    if (impacts.length) beat.impacts = impacts;
+    else { delete beat.impacts; delete beat.damage; }
+  }
+  return { ...frame, beat };
+}
+
 function CastWarning({ warning, onCancel, onContinue }) {
   if (!warning) return null;
   const cast = warning.projection;
@@ -482,7 +514,7 @@ function CastWarning({ warning, onCancel, onContinue }) {
         <p className="m3-eyebrow">Interruption Risk</p>
         <h2>{warning.command.label} will not execute immediately.</h2>
         <p>{warning.actorName} must complete {cast.handSigns} hand sign{cast.handSigns === 1 ? '' : 's'}. The projected execution point comes after {cast.delaySteps} other timeline action{cast.delaySteps === 1 ? '' : 's'}.</p>
-        <div className="risk-list">Enemies acting first: {cast.enemiesBefore.map(enemy => enemy.name).join(', ')}</div>
+        <div className="risk-list">{cast.enemiesBefore.length ? 'Enemies acting first: ' + cast.enemiesBefore.map(enemy => enemy.name).join(', ') : 'Enemies may act before release.'}</div>
         <p>If the caster is hit while forming signs, damage severity, Resolve, Control, jutsu proficiency, and technique complexity determine whether the cast is interrupted. {warning.terrainRequest ? 'You may cancel a pending terrain cast during an allied turn. The Chakra and action spent to start it stay spent.' : 'After you continue, the cast cannot be voluntarily cancelled.'}</p>
         <div className="m33c-warning-actions">
           <button type="button" className="secondary big" onClick={onCancel}>Cancel</button>
@@ -518,6 +550,7 @@ export default function CombatSandbox({
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [selectedTacticId, setSelectedTacticId] = useState(null);
   const [previewTargetId, setPreviewTargetId] = useState(null);
+  const [chartedAreaCenter, setChartedAreaCenter] = useState(null);
   const [medicalPatientId, setMedicalPatientId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(true);
   useEffect(() => {const close = () => setLogCollapsed(true);document.addEventListener('dv10-terrain-open', close);return () => document.removeEventListener('dv10-terrain-open', close);}, []);
@@ -532,7 +565,11 @@ export default function CombatSandbox({
   const allies = battle?.combatants.filter(c => c.side === 'ally') || [];
   const examinedPatients=allies.filter(ally=>ally.medicalDiagnosis?.ally);
   const chosenPatient=examinedPatients.find(ally=>ally.id===medicalPatientId)||examinedPatients[0];
-  const enemies = battle?.combatants.filter(c => c.side === 'enemy') || [];
+  const charted = isChartedBattlefield(battle);
+  const canSee = actor => !charted || actor.side === 'ally' || chartedVisible(battle, 'ally', actor);
+  const enemies = battle?.combatants.filter(c => c.side === 'enemy' && canSee(c)) || [];
+  const chartedActors = charted ? [...allies, ...enemies] : [];
+  const chartedIds = charted ? new Set(chartedActors.map(actor => actor.id)) : null;
   const actions = useMemo(() => summonMenuActions(current, getAvailableActions(current,battle)), [current,battle]);
   const summonTactic = useMemo(() => chooseSummonTactic(battle), [battle]);
   const items = useMemo(() => battle && current ? getAvailableItems(battle, current.id) : [], [battle, current?.id]);
@@ -553,7 +590,7 @@ export default function CombatSandbox({
     ? getActionPreview(battle, current.id, selectedAction.id, isBandMovementAction(selectedAction) && selectedAction.targetType === 'self' ? null : previewTargetId)
     : null;
   const selectedCastProjection = battle && current && selectedAction && !selectedAction.disabled
-    ? getCastProjection(battle, current.id, selectedAction.id)
+    ? playerCastRead(getCastProjection(battle, current.id, selectedAction.id), charted ? canSee : null)
     : null;
   const itemPreview = battle && current && selectedItem && !selectedItem.disabled
     ? getItemPreview(battle, current.id, selectedItem.id, previewTargetId)
@@ -570,11 +607,16 @@ export default function CombatSandbox({
       .map(record => ({ ...record, label: QUEUED_FUSION_RECIPES[record.recipeId].label }));
     const firestorms = (battle.firestormReservations || []).filter(record => record.status === 'primed')
       .map(record => ({ ...record, label: 'Firestorm Vortex' }));
-    return markCombinationTurns(entries, [...queued, ...firestorms]);
-  }, [battle, animation.busy, selectedAction?.id, current?.id]);
+    return markCombinationTurns(entries, [...queued, ...firestorms]).filter(entry => !charted ||
+      !entry.actor || entry.actor.side === 'ally' || chartedVisible(battle, 'ally', entry.actor));
+  }, [battle, animation.busy, selectedAction?.id, current?.id, charted]);
 
-  const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId) || null;
-  const targetIsValid = (targetId, targetType, commandId = null) => targetMatches(current, targetById(targetId), targetType, commandId, battle);
+  const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId && canSee(actor)) || null;
+  const targetIsValid = (targetId, targetType, commandId = null) => {
+    if (!targetMatches(current, targetById(targetId), targetType, commandId, battle)) return false;
+    return !charted || menu !== 'Fight' || targetType !== 'enemy' || !commandId ||
+      !!getActionPreview(battle, current.id, commandId, targetId);
+  };
   const flickerRouteReady = (command, targetId) => !isBandMovementAction(command) ||
     !!getActionPreview(battle, current.id, command.id, command.targetType === 'self' ? null : targetId)?.bodyFlicker;
 
@@ -626,6 +668,8 @@ export default function CombatSandbox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id]);
 
+  useEffect(() => { setChartedAreaCenter(null); }, [current?.id, selectedActionId]);
+
   const recordResolution = (kind, beforeState, afterState, actor, command, targetId) => {
     setTelemetry(previous => recordCombatResolution(previous || createCombatTelemetry(run, beforeState), {
       kind,
@@ -649,12 +693,13 @@ export default function CombatSandbox({
     if (!command) return;
     if (!flickerRouteReady(command, targetId)) return;
     const nextState = playerAct(beforeState, actionId, targetId);
-    if (nextState === beforeState && isBandMovementAction(command)) return;
+    if (nextState === beforeState && (isBandMovementAction(command) || command.chartedArea)) return;
     recordResolution('fight', beforeState, nextState, actor, command, targetId);
     revealPhoneBattle();
     animation.play(beforeState, nextState);
     setBattle(nextState);
     setPreviewTargetId(null);
+    setChartedAreaCenter(null);
     if(command.medicalDiagnostic&&nextState.combatants.some(unit=>unit.id===targetId&&unit.medicalDiagnosis?.ally))setMedicalPatientId(targetId);
     setCastWarning(null);
   };
@@ -663,7 +708,7 @@ export default function CombatSandbox({
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
     const command = actions.find(action => action.id === actionId) || selectedAction;
     if (!command) return;
-    const projection = getCastProjection(battle, current.id, actionId);
+    const projection = playerCastRead(getCastProjection(battle, current.id, actionId), charted ? canSee : null);
     if (!skipWarning && projection?.interruptionRisk) {
       setCastWarning({ actionId, targetId, command, projection, actorName: current.name });
       return;
@@ -755,9 +800,25 @@ export default function CombatSandbox({
   };
 
   const activeCommand = menu === 'Items' ? selectedItem : menu === 'Tactics' ? selectedTactic : selectedAction;
+  const gridAction = menu === 'Fight' && selectedAction?.chartedArea ? selectedAction : null;
+  const areaPlan = gridAction && chartedAreaCenter ? chartedAreaPlan(battle, current, gridAction, chartedAreaCenter) : null;
+  const moveOnMap = destination => {
+    const result = playerMoveOnChart(battle, destination);
+    if (result.ok) {
+      setBattle(result.state);
+      setPreviewTargetId(null);
+      setChartedAreaCenter(null);
+    }
+    return result;
+  };
 
   const commitActiveCommand = targetId => {
     if (!activeCommand || activeCommand.disabled || animation.isBusy() || castWarning) return false;
+    if (gridAction) {
+      if (!areaPlan?.legal) return false;
+      act(gridAction.id, chartedTargetCode(chartedAreaCenter));
+      return true;
+    }
     if (!flickerRouteReady(activeCommand, targetId)) return false;
     if(isShurikenFan(activeCommand)&&!validFanTargets(battle,current))return false;
     if(isBandAttack(activeCommand)&&!validBandTargets(battle,current,activeCommand))return false;
@@ -811,7 +872,7 @@ export default function CombatSandbox({
   const chooseAction = action => {
     if (action.disabled) return;
     const sameAction = menu === 'Fight' && selectedActionId === action.id;
-    if (!phoneBattle() && sameAction && !isBandMovementAction(action)) {
+    if (!phoneBattle() && sameAction && !isBandMovementAction(action) && !action.chartedArea) {
       if (action.targetType === 'self') {
         act(action.id);
         return;
@@ -826,7 +887,7 @@ export default function CombatSandbox({
     setSelectedActionId(action.id);
     setSelectedItemId(null);
     setSelectedTacticId(null);
-    if(isBandAttack(action))setPreviewTargetId(bandChoices(battle,current,action)[0]||null);else if(isShurikenFan(action))setPreviewTargetId(fanChoices(battle,current)[0]||null);else keepTargetIfValid(action.targetType, action.id);
+    if(action.chartedArea)setPreviewTargetId(null);else if(isBandAttack(action))setPreviewTargetId(bandChoices(battle,current,action)[0]||null);else if(isShurikenFan(action))setPreviewTargetId(fanChoices(battle,current)[0]||null);else keepTargetIfValid(action.targetType, action.id);
   };
 
   const chooseItem = item => {
@@ -917,12 +978,14 @@ export default function CombatSandbox({
 
   const displayedActorId = animation.frame?.beat.actorId || (!animation.busy && !battle.winner ? current?.id : null);
   const highlightedTurn = timelineEntries.findIndex(entry => entry.type === 'actor' && entry.actor.id === displayedActorId);
-  const stageMessage = presentationMessage(animation.stage, battle.winner, current);
+  const publicFrame = charted ? playerChartedFrame(animation.frame, id => !id || chartedIds.has(id)) : animation.frame;
+  const stageMessage = presentationMessage(animation.stage, battle.winner, current && canSee(current) ? current : null);
   const canFocusBattlefield = !animation.busy && !battle.winner && current?.side === 'ally';
   const endedFusion = canFocusBattlefield ? latestQueuedFusionEnd(battle) : null;
   const endedTerrain = canFocusBattlefield && !endedFusion ? latestTerrainFollowupEnd(battle) : null;
   const endedFirestorm = canFocusBattlefield && !endedFusion && !endedTerrain ? latestFirestormEnd(battle) : null;
   const focusedTarget = targetById(previewTargetId);
+  const focusedSensoryRead = focusedTarget && sensoryBandRead(battle, 'ally', focusedTarget);
   const commandTargetValid = activeCommand && previewTargetId
     ? targetIsValid(previewTargetId, activeCommand.targetType, activeCommand.id)
     : false;
@@ -931,16 +994,18 @@ export default function CombatSandbox({
   const commandTargetId = selfCommand ? current?.id : previewTargetId;
   const selectedBand = menu === 'Fight' && isBandAttack(activeCommand);
   const selectedFan = menu === 'Fight' && isShurikenFan(activeCommand);
-  const dockTarget = selectedBand
+  const dockTarget = gridAction
+    ? chartedAreaCenter ? 'Area centered on ' + chartedTileLabel(chartedAreaCenter) : 'Choose a tile on the battlefield'
+    : selectedBand
     ? `Targets: ${bandChoices(battle, current, activeCommand).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
     : selectedFan
       ? `Targets: ${fanChoices(battle, current).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
       : focusedTarget ? `Target: ${focusedTarget.name}` : 'Choose a target';
   const confirmReady = activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield &&
-    flickerRouteReady(activeCommand, previewTargetId) &&
-    (!isBandAttack(activeCommand) || validBandTargets(battle, current, activeCommand)) &&
-    (!isShurikenFan(activeCommand) || validFanTargets(battle, current)) &&
-    targetIsValid(commandTargetId, activeCommand.targetType, activeCommand.id);
+    (gridAction ? areaPlan?.legal : flickerRouteReady(activeCommand, previewTargetId) &&
+      (!isBandAttack(activeCommand) || validBandTargets(battle, current, activeCommand)) &&
+      (!isShurikenFan(activeCommand) || validFanTargets(battle, current)) &&
+      targetIsValid(commandTargetId, activeCommand.targetType, activeCommand.id));
 
   let targetingInstruction = 'Select a fighter first, or choose an action first.';
   if (isBandMovementAction(activeCommand)) targetingInstruction = activeCommand.targetType === 'ally'
@@ -965,11 +1030,28 @@ export default function CombatSandbox({
     }
   }
 
-  const isValidForActiveCommand = actor => !!(activeCommand && targetMatches(current, actor, activeCommand.targetType, activeCommand.id, battle));
+  const isValidForActiveCommand = actor => !!(activeCommand && (charted
+    ? !activeCommand.disabled && targetIsValid(actor.id, activeCommand.targetType, activeCommand.id)
+    : targetMatches(current, actor, activeCommand.targetType, activeCommand.id, battle)));
   const visibleFields = activeToolFields(battle).filter(field=>field.kind!=='wire-snare'||
     field.ownerSide==='ally'&&!trapSpent(battle,field,field.boundary));
   const volleyBands = selectedAction?.effect==='tag-volley'?['Front','Mid','Back'].map(band=>
     ({band,target:enemies.find(actor=>(actor.formationBand||'Front')===band&&targetIsValid(actor.id,'enemy',selectedAction.id))})).filter(entry=>entry.target):[];
+  const chartedAreaPlans = new Map();
+  if (charted && gridAction && !gridAction.disabled && canFocusBattlefield) {
+    const { rows, cols } = battle.chartedBattlefield;
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+      const point = { row, col };
+      const plan = chartedAreaPlan(battle, current, gridAction, point);
+      if (plan.legal) chartedAreaPlans.set(chartedTileKey(point), plan);
+    }
+  }
+  const chartedPush = charted && preview && focusedTarget
+    ? getChartedDisplacementPreview(battle, current, selectedAction, focusedTarget) : null;
+  const chartedPushPlans = areaPlan?.displacements?.length ? areaPlan.displacements
+    : chartedPush ? [chartedPush] : [];
+  const landingTiles = chartedPushPlans.filter(plan => plan.path.length).map(plan => plan.to);
+  const blockedPush = chartedPushPlans.some(plan => plan.stopped === 'obstruction' && !plan.path.length);
   const areaTargetSelected = actor => menu==='Fight'&&(
     preview?.tagVolleyPlan?.targets.some(entry=>entry.id===actor.id)||preview?.staticField?.targets.some(entry=>entry.id===actor.id));
 
@@ -1011,7 +1093,7 @@ export default function CombatSandbox({
           <small>Intercept: another conscious same-band ally, direct Contact only. Riposte: after a Contact miss against Roku, Reach Power 8 / Accuracy 88. No counter chains. Enabled reactions spend Chakra only when triggered.</small>
         </fieldset>)}
         <div className={`m3-combat-layout ${logCollapsed ? 'm31-log-collapsed' : ''}`}>
-          <section className="m3-battlefield" data-encounter={battle.missionEncounter?.kind} ref={stageRef} aria-busy={animation.busy}>
+          <section className="m3-battlefield" data-encounter={battle.missionEncounter?.kind} data-charted-battlefield={charted || undefined} ref={stageRef} aria-busy={animation.busy}>
             <div className="dv10-combat-tools">{wallRows(battle).map(w=><span key={`${w.side}:${w.band}`} title="One shared band pool; moving into/out of the band changes protection">{w.side} {w.band} · {wallName(w)} {Math.round(w.integrity)}</span>)}
               <SteamZoneChips battle={battle}/>
               <FirestormZoneChips battle={battle}/>
@@ -1019,6 +1101,18 @@ export default function CombatSandbox({
               <div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button>
               {canFocusBattlefield && <button type="button" className="m193-mobile-shortcut" onClick={() => commandNavRef.current?.scrollIntoView({block:'start', behavior:'instant'})}>Moves</button>}
             </div>
+            {charted ? <ChartedBattlefield
+              battle={battle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
+              canAct={canFocusBattlefield && !current?.casting} art={actor => <BattleArt actor={animation.actor(actor)} charted/>}
+              targetId={previewTargetId} targetOk={isValidForActiveCommand} onTarget={chooseBattleTarget}
+              moves={current ? chartedMoves(battle, current.id) : undefined} onMove={moveOnMap}
+              command={activeCommand} areaCenter={chartedAreaCenter} areaPlan={areaPlan} areaPlans={chartedAreaPlans}
+              onArea={point => { setPreviewTargetId(null); setChartedAreaCenter(point); }}
+              displacement={landingTiles}
+              actionSummary={gridAction ? areaPlan?.legal ? areaPlan.tiles.length + ' tiles in the effect area.' : gridAction.description : activeCommand?.label}
+              resumed={resumedFromCheckpoint} returnToCommands={() => {
+                if (phoneBattle()) commandNavRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+              }}/>: <>
             <div className="m3-side-label"><span>Opposition</span><small>{targetingInstruction}</small></div>
             <div className="m3-fighter-row enemies">
               {enemies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):areaTargetSelected(actor)||previewTargetId === actor.id} focusable={canFocusBattlefield && actor.hp > 0} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
@@ -1030,13 +1124,14 @@ export default function CombatSandbox({
             <div className="m3-fighter-row allies">
               {allies.map((actor, index) => <FighterCard battle={battle} entryIndex={index} key={actor.id} actor={animation.actor(actor)} frame={animation.frame} current={displayedActorId === actor.id} selected={menu==='Fight'&&isBandAttack(selectedAction)?bandChoices(battle,current,selectedAction).includes(actor.id):menu==='Fight'&&isShurikenFan(selectedAction)?fanChoices(battle,current).includes(actor.id):areaTargetSelected(actor)||previewTargetId === actor.id} focusable={canFocusBattlefield && (actor.hp > 0 || isValidForActiveCommand(actor))} validTarget={isValidForActiveCommand(actor)} onTarget={chooseBattleTarget}/>) }
             </div>
-            <CombatAnimationEffects frame={animation.frame} stageRef={stageRef} reduced={animation.reduced}/>
-            <CombatActionBanner frame={animation.frame} actors={battle.combatants} stageMessage={stageMessage}/>
+            </>}
+            <CombatAnimationEffects frame={publicFrame} stageRef={stageRef} reduced={animation.reduced}/>
+            <CombatActionBanner frame={publicFrame} actors={charted ? chartedActors : battle.combatants} stageMessage={stageMessage}/>
           </section>
 
           <aside className={`m3-log-panel ${logCollapsed ? 'collapsed' : ''}`}>
             <div className="m3-log-title"><p className="m3-eyebrow">Battle Log</p><span>Round {battle.round}</span></div>
-            {!logCollapsed && <div className="m3-log">{battle.log.map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}</div>}
+            {!logCollapsed && <div className="m3-log">{chartedPlayerLog(battle).map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}</div>}
             <button className="m31-log-toggle" type="button" onClick={() => setLogCollapsed(value => !value)}>{logCollapsed ? 'Show Log' : 'Collapse'}</button>
           </aside>
         </div>
@@ -1200,7 +1295,7 @@ export default function CombatSandbox({
                 <p>{substitutionLabel(current)}. Costs {selectedAction.cost} chakra when cast; expires at the start of your next turn. Existing Burn and Poison still tick.</p>
               </fieldset>}
               {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence"><b>{selectedCastProjection?.handSigns ?? selectedAction.handSigns ?? 0} hand signs · </b>{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
-              {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ')} can act before release.</p>}
+              {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.length ? selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ') + ' can act before release.' : 'Enemies may act before release.'}</p>}
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
               {menu==='Tactics'&&selectedTactic&&<p className="dv10-command-description">{tacticPreview?.effectLabel||selectedTactic.description}</p>}
               {menu==='Fight'&&selectedAction&&focusedTarget&&summonTargetReason(battle,current,selectedAction.id,focusedTarget)&&<p className="dv10-command-warning">{summonTargetReason(battle,current,selectedAction.id,focusedTarget)}</p>}
@@ -1208,10 +1303,15 @@ export default function CombatSandbox({
               {preview?.defenseLabel&&<p className="dv10-target-conditions">{preview.defenseLabel}</p>}
               {preview?.interactionLabel&&<p className="dv10-target-conditions">{preview.interactionLabel}</p>}
               {focusedTarget&&castReadReport(battle,'ally',focusedTarget)&&<p>{castReadText(castReadReport(battle,'ally',focusedTarget))}</p>}
-              {focusedTarget&&sensoryBandRead(battle,'ally',focusedTarget)&&<p>Squad sensory read: {sensoryBandRead(battle,'ally',focusedTarget)} band</p>}
+              {focusedSensoryRead && <p>Squad sensory read: {focusedSensoryRead}{!charted && ' band'}</p>}
               {examinedPatients.length>1&&<label>Examined patient <select value={chosenPatient.id} onChange={e=>setMedicalPatientId(e.target.value)}>
                 {examinedPatients.map(patient=><option key={patient.id} value={patient.id}>{patient.name}</option>)}
               </select></label>}
+              {blockedPush && <p className="dv10-target-conditions">The surveyed route blocks a push. A damaging hit can still land.</p>}
+              {landingTiles.length > 0 && <p className="dv10-target-conditions">Possible push landing {landingTiles.map(chartedTileLabel).join(', ')}.</p>}
+              {gridAction && <p className="dv10-command-description">{areaPlan?.legal
+                ? `Effect center ${chartedTileLabel(chartedAreaCenter)} · ${areaPlan.tiles.length} tiles`
+                : 'Select a tile on the battlefield to preview the effect.'}</p>}
               <ChakraPulseFindings report={latestCanonicalPulseReport(battle,'ally')}/>
               <MedicalFindings patient={chosenPatient}/>
               {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.durationText}`).join(' · ')}</p>}

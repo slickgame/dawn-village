@@ -8,6 +8,7 @@ import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
 import { applyMissionResourcesToBattle } from './missionPersistence.js';
 import { medicalStartByActor } from './campaignInjuries.js';
+import { createChartedBattlefield, HOSHINO_BATTLEFIELD_ID } from './chartedBattlefield.js';
 
 function initiative(actor) {
   return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
@@ -98,7 +99,13 @@ export function createMissionCombat(run, encounterSpec) {
   const baseEnemies = base.combatants.filter(actor => actor.side === 'enemy');
   const templates = encounterSpec.enemies || [];
   const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || templates.length || baseEnemies.length)));
-  const enemies = baseEnemies.slice(0, count).map((actor, index) => enemyFromTemplate(actor, templates[index], index));
+  const charted = encounterSpec.chartedMapId === HOSHINO_BATTLEFIELD_ID;
+  const enemies = baseEnemies.slice(0, count).map((actor, index) => {
+    const enemy = enemyFromTemplate(actor, templates[index], index);
+    return charted && enemy.role === 'Scout'
+      ? { ...enemy, hidden: true, concealmentRevision: 1 }
+      : enemy;
+  });
   const prepared = applyMissionResourcesToBattle(run, {
     ...base,
     environment:fireEnvironment(encounterSpec.environment||run.environment),
@@ -124,7 +131,12 @@ export function createMissionCombat(run, encounterSpec) {
     round: 1,
     winner: null
   }));
-  const initialized = initializeGauge({...ready,medicalStartByActor:medicalStartByActor(ready.combatants),gauge:null});
+  const initialized = initializeGauge({
+    ...ready,
+    ...(charted ? { chartedBattlefield: createChartedBattlefield(ready.combatants) } : {}),
+    medicalStartByActor: medicalStartByActor(ready.combatants),
+    gauge: null
+  });
   if (!encounterSpec.openingDelays?.length) return initialized;
   const log = [...initialized.log];
   for (const opening of encounterSpec.openingDelays) {

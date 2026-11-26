@@ -4,6 +4,7 @@ import {resolveToolMovement} from './toolFields.js';
 import {routeReady} from './criticalCombat.js';
 import {sensoryVisibleTo} from './sensory.js';
 import {distanceRecovery} from './illusionStats.js';
+import {chartedTargetPlan,isChartedBattlefield} from './chartedBattlefield.js';
 // Three-band combat formation substrate.
 // Undefined legacy bands intentionally read as Front so existing encounters keep their old targeting shape.
 export const FORMATION_BANDS=['Front','Mid','Back'];
@@ -50,6 +51,7 @@ export function formationPlanForAction(state,actor,action,target){
  const mode=formationMode(action);
  const base={legal:true,relevant:false,mode,originBand:formationBandOf(actor),destinationBand:formationBandOf(actor),bandsMoved:0,recoveryAdded:0,frontmostBand:null,targetBand:target?formationBandOf(target):null,reason:null};
  if(!actor||!action||action.targetType!=='enemy'||!target)return base;
+ if(isChartedBattlefield(state))return {...base,...chartedTargetPlan(state,actor,action,target),relevant:true,charted:true};
  if(!action.area&&!sensoryVisibleTo(actor,target))return {...base,legal:false,relevant:true,reason:'Target is Hidden and not Detected by your squad.'};
  if(target.side===actor.side)return {...base,legal:false,relevant:true,reason:'Invalid target side.'};
  const frontmost=frontmostOccupiedBand(state,target.side),targetBand=formationBandOf(target),bypass=(action.tags||[]).includes('Bypass Front');
@@ -107,6 +109,7 @@ function resolvePlannedTravel(state,actor,destination,bands,recovery,recoveryFor
  return moved;
 }
 export function shiftFormationActor(state,actorId,destination,{free=false}={}){
+ if(isChartedBattlefield(state))return {ok:false,state,reason:'Choose a battlefield tile to move.'};
  const actor=(state?.combatants||[]).find(candidate=>candidate.id===actorId);
  if(!actor||!FORMATION_BANDS.includes(destination))return {ok:false,state,reason:'Invalid formation shift.'};
  const origin=formationBandOf(actor),bands=Math.abs(bandIndex(origin)-bandIndex(destination));

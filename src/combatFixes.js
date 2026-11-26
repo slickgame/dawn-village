@@ -1,6 +1,9 @@
 import * as relationships from './combatRelationships.js';
 import { itemById } from './fieldInventory.js';
 import { activeQueuedFusion } from './queuedFusions.js';
+import { getChartedActionPreview, getChartedMovePreview, playerMoveOnChart } from './combatTimelineCore.js';
+import { chartedTargetCode } from './chartedCombat.js';
+export { getChartedActionPreview, getChartedMovePreview, playerMoveOnChart };
 
 const KO_STABILIZE_RATIO = 0.12;
 const JONIN_EARLY_BALANCE = {
@@ -178,6 +181,12 @@ export function getItemPreview(state, actorId, itemId, targetId) {
 
 export function playerAct(inputState, actionId, targetId) {
   return relationships.playerAct(applyPlaytestCombatFixes(inputState), actionId, targetId);
+}
+
+export function playerTargetChartedArea(battle,actionId,destination) {
+  const actor = getCurrentActor(battle);
+  if(!getChartedActionPreview(battle,actor?.id,actionId,destination).legal)return battle;
+  return playerAct(battle,actionId,chartedTargetCode(destination));
 }
 
 export function playerTerrainFollowup(inputState, request) {

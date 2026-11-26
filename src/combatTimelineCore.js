@@ -1,4 +1,9 @@
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
+import {isChartedBattlefield,chartedMovePlan} from './chartedBattlefield.js';
+import {
+  adaptChartedAction,chartedActionUnavailable,chartedApproach,chartedAreaPlan,chartedPointFromTarget,
+  commitChartedMove,getChartedDisplacementPreview
+} from './chartedCombat.js';
 import {anchoredGroundRecipients,anchorGroundBand,earthControlTarget,earthTechniqueReason} from './canonicalEarth.js';
 import {bodyFlickerDestinations,bodyFlickerPlan,commitFlickerAim,expireFlickerEvasion,isBandMovementAction} from './bodyFlicker.js';
 import {supportPlan as summonSupportPlan} from './summonSupport.js';
@@ -188,8 +193,12 @@ function decorateActionRow(actor, row) {
 
 export function getAvailableActions(actor,state=null) {
   return base.getAvailableActions(actor,state).map(row => {
-    const decorated=decorateActionRow(actor,row),formationReason=formationActionAvailabilityReason(decorated.puppetCommand?activePuppet(state,actor)||actor:actor,decorated);
-    return formationReason&&!decorated.disabled?{...decorated,disabled:true,disabledReason:formationReason}:decorated;
+    const decorated = adaptChartedAction(state, decorateActionRow(actor, row));
+    const formationReason = isChartedBattlefield(state)
+      ? chartedActionUnavailable(state, decorated)
+      : formationActionAvailabilityReason(decorated.puppetCommand?activePuppet(state,actor)||actor:actor,decorated);
+    return formationReason && (!decorated.disabled || isChartedBattlefield(state))
+      ? { ...decorated, disabled: true, disabledReason: formationReason } : decorated;
   });
 }
 
@@ -222,14 +231,17 @@ export function getActionPreview(state, actorId, actionId, targetId) {
   const actor = state?.combatants?.find(candidate => candidate.id === actorId);
   const actionRow=actor?getAvailableActions(actor,state).find(candidate=>candidate.id===actionId):null;
   const target=state?.combatants?.find(candidate=>candidate.id===targetId);
+  if(isChartedBattlefield(state)&&(!actionRow||actionRow.disabled||actionRow.chartedArea))return null;
   const formation=actionRow&&target?formationPlanForAction(state,actionRow.puppetCommand?activePuppet(state,actor)||actor:actor,actionRow,target):null;
   if(formation&&!formation.legal)return null;
   const preview = base.getActionPreview(state, actorId, actionId, targetId);
   if (!preview) return null;
-  const action = decorateActionRow(actor, preview.action);
+  const action = adaptChartedAction(state, decorateActionRow(actor, preview.action));
+  const displacement = isChartedBattlefield(state) ? getChartedDisplacementPreview(state,actor,action,target) : null;
   return {
     ...preview,
     action,
+    ...(displacement ? { displacement, charted: { displacement } } : {}),
     proficiency: action?.proficiency || null,
     castProjection: actor && action ? castProjectionForAction(state, actor, action) : null,
     ...(formation?.relevant?{formation}: {})
@@ -282,7 +294,7 @@ function mergeTempCombatants(originalState, resultState, restore = {}) {
 function resolveAllySingle(state, actor, action, targetId, executionClock = terrainFollowupClock(state)) {
   const generatedWireLine=action.effect==='wire-snare-field'&&!actor.actions.some(row=>row.id===action.id);
   const restoreLearnedActions=action.canonicalWater||action.projectileChoices||action.finesseDisruption||action.canonicalTaijutsu||action.canonicalGenjutsu||action.phoenixVolley||action.canonicalEarth||
-    action.chakraShockwave||action.groupConcealment||action.signatureSuppression||action.canonicalChakraPulse||action.effect==='static-field';
+    action.chakraShockwave||action.groupConcealment||action.signatureSuppression||action.canonicalChakraPulse||action.effect==='static-field'||action.chartedArea||action.chartedPush;
   const tempCombatants = state.combatants.map(candidate => {
     if (candidate.id !== actor.id) return candidate;
     const forcedActions = candidate.actions.map(row => row.id === action.id ? { ...action } : row);
@@ -560,14 +572,18 @@ function executePendingCast(inputState, actorId, executionClock) {
   if (cast.terrainFollowupId) return resolveTerrainCast(state, actor, executionClock);
   if (actor.hp <= 0) return clearCastingActor(state, actorId);
 
+  const tileCast = isChartedBattlefield(state) && cast.rolledAction?.chartedArea;
+  const tilePlan = tileCast ? chartedAreaPlan(state,actor,cast.rolledAction,cast.rolledAction.chartedCenter) : null;
   const survivingBandIds=isBandAttack(cast.rolledAction)?remainingBandTargets(state,actor,cast.rolledAction):null;
   const executionTargetId=survivingBandIds?survivingBandIds[0]:cast.targetId;
-  const target = cast.targetType === 'self'
+  const target = cast.targetType === 'self' || tileCast
     ? actor
     : state.combatants.find(candidate => candidate.id === executionTargetId && waterTargetValid(actor,candidate,cast.rolledAction) &&
       (candidate.hp > 0 || ['kanna-network','kanna-cocoon','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(cast.actionId)));
 
-  if (cast.targetType !== 'self' && !target) {
+  const directPlan = isChartedBattlefield(state) && !tileCast && cast.targetType === 'enemy' && target
+    ? formationPlanForAction(state,actor,cast.rolledAction,target) : null;
+  if ((cast.targetType !== 'self' && !target) || (tilePlan && !tilePlan.legal) || (directPlan && !directPlan.legal)) {
     const partialRefund = Math.round((cast.reservedChakra || 0) * 0.25);
     return {
       ...state,
@@ -685,7 +701,7 @@ function chooseEnemyIntent(state, actor) {
   const weakest = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
   const available = getAvailableActions(actor,state).filter(action => !action.disabled);
   const scan=available.find(action=>action.canonicalChakraPulse);
-  if(scan&&allies.some(target=>canonicalPulseContact(actor,target)&&concealed(target)&&!detectedFor(actor,target)))
+  if(scan&&allies.some(target=>canonicalPulseContact(actor,target,state)&&concealed(target)&&!detectedFor(actor,target)))
     return {action:scan,targetId:null};
   const burst=available.find(action=>action.chakraShockwave);
   const burstTargets=burst?bandChoices(state,actor,burst):[];
@@ -743,7 +759,8 @@ function chooseEnemyIntent(state, actor) {
       !knownMineOnPath(state,actor,formationPlanForAction(state,actor,scalpel,target).destinationBand));
     if(caster)return {action:scalpel,targetId:caster.id};
   }
-  const targeted = available.filter(action => action.targetType === 'enemy');
+  const targeted = available.filter(action => action.targetType === 'enemy' && !action.chartedArea &&
+    (!isChartedBattlefield(state) || legalFormationTargets(state,actor,action,allies).length));
   const armor=available.find(action=>action.id==='stone-armor');
   if(armor&&!actor.conditions?.['stone-armor']?.remaining&&actor.hp<actor.maxHp*.65&&
     allies.some(target=>target.actions?.some(move=>move.basePower>0&&['taijutsu','weapon'].includes(move.formula))))return {action:armor,targetId:null};
@@ -841,6 +858,20 @@ function resolveEnemyTurn(state, actor) {
     const after = startTerrainFollowup(state, actor, followup);
     if (after) return finishTimelineStep(state, after);
   }
+  if (isChartedBattlefield(state)) {
+    const targets = living(state.combatants, 'ally');
+    const ready = getAvailableActions(actor,state).some(action => action.targetType === 'enemy' &&
+      !action.disabled && !action.chartedArea && legalFormationTargets(state,actor,action,targets).length);
+    const next = ready ? null : chartedApproach(state,actor);
+    if (next) {
+      const movement = commitChartedMove(state,actor,next);
+      if (movement.ok) {
+        state = resolveSensoryEvents(resolveStealthEvents(movement.battle));
+        actor = state.combatants.find(candidate => candidate.id === actor.id);
+      }
+    }
+    if (actor.hp <= 0) return finishTimelineStep(state,{ ...state,turnIndex:state.turnIndex+1 });
+  }
   const intent = chooseEnemyIntent(state, actor);
   if (!intent) return finishTimelineStep(state,{ ...state, turnIndex: state.turnIndex + 1 });
   const { action, targetId } = intent;
@@ -853,7 +884,7 @@ function resolveEnemyTurn(state, actor) {
       actor=state.combatants.find(candidate=>candidate.id===actor.id)||actor;
     }
   }
-  if(actor.hp<=0||formationMode(action)==='contact'&&(actor.formationBand||'Front')!=='Front')return finishTimelineStep(state,{...state,turnIndex:state.turnIndex+1});
+  if(actor.hp<=0||!isChartedBattlefield(state)&&formationMode(action)==='contact'&&(actor.formationBand||'Front')!=='Front')return finishTimelineStep(state,{...state,turnIndex:state.turnIndex+1});
   const cast = castProfileForAction(actor, action);
   const after = cast.delaySteps > 0
     ? startCast(state, actor, action, targetId, false)
@@ -1005,6 +1036,36 @@ function summonerTurnToken(state,ownerId){
  if(state?.gauge)return `${ownerId}:${Number(state.gauge.turns?.[ownerId]||0)}:${Number(state.gauge.readyAt?.[ownerId]||0)}`;
  return `${ownerId}:${Number(state?.round||1)}:${Number(state?.turnIndex||0)}`;
 }
+export function getChartedMovePreview(battle,actorId,destination){
+ const current = getCurrentActor(battle);
+ if(!isChartedBattlefield(battle)||!current||current.id!==actorId||current.side!=='ally'||current.casting||
+   needsLockCheck(current)||hasCombinationHold(battle,actorId))return {legal:false,path:[],reason:'This shinobi cannot move now.'};
+ return chartedMovePlan(battle,actorId,destination);
+}
+
+export function playerMoveOnChart(inputState,destination,{actorId=null}={}){
+ const current = getCurrentActor(inputState);
+ const preview = getChartedMovePreview(inputState,actorId||current?.id,destination);
+ if(!preview.legal)return {ok:false,state:inputState,reason:preview.reason};
+ const state = normalizeTimeline(inputState), actor = getCurrentActor(state);
+ const moved = commitChartedMove(state,actor,destination);
+ if(!moved.ok)return {ok:false,state:inputState,reason:moved.reason};
+ const traveler = moved.battle.combatants.find(unit=>unit.id===actor.id);
+ const result = traveler.hp<=0
+   ? advanceEnemies(finishTimelineStep(state,{...moved.battle,turnIndex:state.turnIndex+1}))
+   : resolveSensoryEvents(resolveStealthEvents(moved.battle));
+ return {...moved,state:result};
+}
+
+export function getChartedActionPreview(battle,actorId,actionId,destination){
+ const actor = battle?.combatants?.find(unit=>unit.id===actorId);
+ const action = actor && getAvailableActions(actor,battle).find(row=>row.id===actionId);
+ if(!isChartedBattlefield(battle)||!action?.chartedArea||action.disabled||getCurrentActor(battle)?.id!==actorId||actor.casting){
+  return {legal:false,reason:action?.disabledReason||'Choose an available tile technique.',tiles:[],displacements:[]};
+ }
+ return {...chartedAreaPlan(battle,actor,action,destination),action};
+}
+
 export function playerShiftFormation(inputState,destination,{actorId=null}={}){
  if(hasCombinationHold(inputState,inputState.order?.[inputState.turnIndex]))return inputState;
  const state=normalizeTimeline(inputState),actor=getCurrentActor(state);
@@ -1015,6 +1076,7 @@ export function playerShiftFormation(inputState,destination,{actorId=null}={}){
  return normalizeTimeline({...reacted,log:[...(reacted.log||[]),`${actor.name} shifts ${shifted.originBand} → ${shifted.destinationBand} (+${shifted.recoveryAdded} recovery).`].slice(-18)});
 }
 export function playerCallSummon(inputState,summonId,{ownerId='player-jonin',spaceEligible=true}={}){
+ if(isChartedBattlefield(inputState))return inputState;
  if(hasCombinationHold(inputState,ownerId))return inputState;
  let state=normalizeTimeline(inputState);const actor=getCurrentActor(state);
  if(!actor||state.winner||actor.id!==ownerId||actor.side!=='ally'||actor.casting||waterPrisonActionBlocked(actor))return inputState;
@@ -1041,6 +1103,7 @@ export function playerAct(inputState, actionId, targetId) {
   if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}
 
+  if(isChartedBattlefield(state)&&actionId.startsWith('firestorm-'))return inputState;
   if(actionId.startsWith('firestorm-')){
     const after=actFirestorm(state,actor.id,actionId);if(after===state)return inputState;
     const ended=actionId==='firestorm-prime'||actionId==='firestorm-complete'&&after.firestormSettlements?.at(-1)?.status!=='cancelled';
@@ -1050,6 +1113,13 @@ export function playerAct(inputState, actionId, targetId) {
   if(selected?.cinderUtility&&(cinderReason(state,actor,selected,selected.targetType==='enemy'?state.combatants.find(t=>t.id===targetId):null)||selected.targetType==='enemy'&&!detonationTarget(state,actor,state.combatants.find(t=>t.id===targetId))))return inputState;
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
+  const chartedCenter = isChartedBattlefield(state) ? chartedPointFromTarget(targetId) : null;
+  if(selected.chartedArea && !chartedAreaPlan(state,actor,selected,chartedCenter).legal)return inputState;
+  if(chartedCenter&&!selected.chartedArea)return inputState;
+  if(selected.targetType==='enemy'&&!selected.chartedArea&&isChartedBattlefield(state)){
+    const target=state.combatants.find(unit=>unit.id===targetId);
+    if(!target||!formationPlanForAction(state,actor,selected,target).legal)return inputState;
+  }
   if(selected.effect==='anchored-ground'&&!anchoredGroundRecipients(state,actor,anchorGroundBand(actor,selected)).length)return inputState;
   if(selected.canonicalEarth&&selected.targetType==='enemy'&&(targetId!=null||!selected.bandTargets)){
     const intended=state.combatants.find(member=>member.id===targetId);
@@ -1081,7 +1151,14 @@ export function playerAct(inputState, actionId, targetId) {
   if (!requested) return state;
 
   const overrideId = impulseOverride(rolledActor, actionId, state);
-  let actualAction = prepareWaterAction(rolledActor,withProjectileChoice(rolledActor,rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested));
+  let actualAction = adaptChartedAction(state,prepareWaterAction(rolledActor,withProjectileChoice(rolledActor,rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested)));
+  if(chartedActionUnavailable(state,actualAction))return inputState;
+  if(actualAction.chartedArea){
+    if(!chartedAreaPlan(state,rolledActor,actualAction,chartedCenter).legal)return inputState;
+    actualAction={...actualAction,chartedCenter};
+  }else if(chartedCenter){
+    targetId=defaultEnemyTarget(state,rolledActor,actualAction);
+  }
   if(waterPrisonActionBlocked(rolledActor,actualAction.id))return inputState;
   if(actualAction.clinicalTreatment&&!supportTargetValid(rolledActor,state.combatants.find(candidate=>candidate.id===targetId),actualAction,state))return inputState;
   const impulse = !!overrideId;
@@ -1145,12 +1222,12 @@ export function playerAct(inputState, actionId, targetId) {
   const payingAction=flickerPlan?{...actualAction,cost:Number(actualAction.cost||0)+flickerPlan.extraCost}:actualAction;
   if(rolledActor.chakra<effectiveRolledCost(rolledActor,payingAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
-  const actualTargetId = actualAction.targetType === 'self' ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
+  const actualTargetId = actualAction.targetType === 'self' || actualAction.chartedArea ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
   const formationTarget=state.combatants.find(a=>a.id===actualTargetId);
   if(!waterTargetValid(rolledActor,formationTarget,actualAction))return inputState;
   if(actualAction.chainSequence)actualAction={...actualAction,sequenceWasSlowed:chainSlowed(formationTarget)};
-  const formation=actualAction.targetType==='enemy'?formationPlanForAction(state,actualAction.puppetCommand?activePuppet(state,rolledActor)||rolledActor:rolledActor,actualAction,formationTarget):null;
-  if(formation&&!formation.legal)return inputState;
+  const formation=actualAction.targetType==='enemy'&&!actualAction.chartedArea?formationPlanForAction(state,actualAction.puppetCommand?activePuppet(state,rolledActor)||rolledActor:rolledActor,actualAction,formationTarget):null;
+  if((formation&&!formation.legal)||(isChartedBattlefield(state)&&actualAction.targetType==='enemy'&&!actualAction.chartedArea&&!formationTarget))return inputState;
   if(formation?.bandsMoved){
     if(actualAction.puppetCommand){const beforeMove=state,puppet={...activePuppet(state,rolledActor)},logs=[];const crossed=moveThroughWindPath(state,puppet,formation.destinationBand,logs);state={...state,combatants:state.combatants.map(a=>a.id===puppet.id?puppet:a.id===rolledActor.id?{...a,pendingFormationRecovery:Number(a.pendingFormationRecovery||0)+formation.recoveryAdded*crossed/formation.bandsMoved}:a),log:[...state.log,...logs].slice(-18)};if(puppet.hp<=0)return advanceEnemies(finishTimelineStep(beforeMove,normalizePuppets(state)));}else state=applyFormationPlan(state,rolledActor.id,formation);
     rolledActor=state.combatants.find(a=>a.id===rolledActor.id)||rolledActor;
@@ -1221,6 +1298,7 @@ export function playerUseItem(inputState, itemId, targetId) {
   let actor = getCurrentActor(state);
   if (!actor || actor.side !== 'ally' || actor.casting) return state;
   if(waterPrisonActionBlocked(actor))return inputState;
+  if(isChartedBattlefield(state)&&!getItemPreview(state,actor.id,itemId,targetId))return inputState;
   state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
   if(actor.hp<=0)return advanceEnemies({...state,turnIndex:state.turnIndex+1});
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return state;actor=next;}

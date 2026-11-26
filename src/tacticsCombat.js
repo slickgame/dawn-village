@@ -2,6 +2,7 @@ import {trainedAnalyze,markOpening} from './criticalCombat.js';
 import {getActionPreview} from './combatBaseCore.js';
 import {cooldownRemaining,startCooldown} from './combatConditions.js';
 import {sensoryVisibleTo} from './sensory.js';
+import {chartedVisible,isChartedBattlefield} from './chartedBattlefield.js';
 import {hasCondition,needsLockCheck,removeCondition} from './combatConditions.js';
 import { advanceEnemies, completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
@@ -58,6 +59,10 @@ function cloneCombatants(state) {
     relationshipCover: actor.relationshipCover ? { ...actor.relationshipCover } : null
   }));
 }
+
+const enemyVisible = (state, actor, target) => isChartedBattlefield(state)
+  ? chartedVisible(state, actor.side, target)
+  : sensoryVisibleTo(actor,target);
 
 function livingTarget(state, targetId) {
   return state?.combatants?.find(actor => actor.id === targetId && actor.hp > 0) || null;
@@ -119,7 +124,7 @@ export function getTacticPreview(state, run, actorId, actionId, targetId) {
   const target = livingTarget(state, targetId);
   if (!actor || !action || action.targetType === 'self' || !target) return null;
 
-  if (action.targetType === 'enemy' && (target.side === actor.side||!sensoryVisibleTo(actor,target))) return null;
+  if (action.targetType === 'enemy' && (target.side === actor.side||!enemyVisible(state,actor,target))) return null;
   if (action.targetType === 'ally' && target.side !== actor.side) return null;
   if (action.id === 'protect' && target.id === actor.id) return null;
 
@@ -197,7 +202,7 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
         ? `${nextActor.name} moves to protect ${target.name}. ${cover.label} strengthens their coordination beyond ordinary cover.`
         : `${nextActor.name} moves to protect ${target.name}; the next clean hit against ${target.name} will be partially absorbed.`);
     } else if (action.id === 'analyze') {
-      if(!sensoryVisibleTo(actor,target))return {state,analysis:null};
+      if(!enemyVisible(state,actor,target))return {state,analysis:null};
       if (target.side === actor.side) return { state, analysis: null };
       if(trainedAnalyze(nextActor))Object.assign(nextActor,startCooldown(nextActor,{id:'analyze',cooldown:2}));
       if(hasCondition(nextActor,'sensory-noise')){

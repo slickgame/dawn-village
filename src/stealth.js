@@ -4,11 +4,14 @@ import {consciousSensor,sensorScore,revealedFor,resolveSensoryEvents,signatureSu
 import {formationBandOf,formationMovementBlocked} from './formation.js';
 import {windPath,moveThroughWindPath} from './windMovement.js';
 import {distanceRecovery} from './illusionStats.js';
+import {CHARTED_SIGHT_RANGE,chartedDistance,chartedLineOfSight,chartedPosition,isChartedBattlefield} from './chartedBattlefield.js';
 const turn=a=>Number(a?.conditionTurn||0);
 const bands=['Front','Mid','Back'];
 export const hidden=a=>a?.hidden===true||a?.conditions?.hidden?.remaining>0;
 export const hunterScore=a=>.6*effectiveValue(a?.stats?.Control)+.4*effectiveValue(a?.sensoryProficiency||0);
-export const observers=(state,a)=>state.combatants.filter(o=>o.side!==a.side&&o.kind!=='puppet'&&consciousSensor(o));
+export const observers=(state,a)=>state.combatants.filter(o=>o.side!==a.side&&o.kind!=='puppet'&&consciousSensor(o)&&
+  (!isChartedBattlefield(state)||chartedDistance(chartedPosition(state,o.id),chartedPosition(state,a.id))<=CHARTED_SIGHT_RANGE&&
+    chartedLineOfSight(state,chartedPosition(state,o.id),chartedPosition(state,a.id))));
 export function observed(state,a){if(smokeCovers(state,a))return false;const authored=a.observationByBand?.[formationBandOf(a)]??a.directlyObserved;return authored??observers(state,a).length>0;}
 export const observationKey=(state,a)=>JSON.stringify([observed(state,a),a.observationRevision||0,formationBandOf(a)]);
 export const hiddenEntryChance=(state,a,bonus=0)=>Math.max(5,Math.min(95,50+hunterScore(a)-Math.max(0,...observers(state,a).map(sensorScore))+bonus));

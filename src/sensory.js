@@ -1,9 +1,11 @@
 import {effectiveValue} from './medicalMath.js';
 import {illusionStat} from './illusionStats.js';
+import {CHARTED_SENSE_RANGE,chartedDistance,chartedPosition,chartedTileLabel,isChartedBattlefield} from './chartedBattlefield.js';
 const live=(a,id)=>a?.conditions?.[id]?.remaining>0;
 const turn=a=>Number(a?.conditionTurn||0);
 export const consciousSensor=a=>!!a&&a.hp>0&&!a.incapacitated&&!['sleep','freeze','stun'].some(k=>live(a,k));
-export const sensoryRange=(a,t)=>!!a&&!!t&&a.side!==t.side&&t.hp>0&&t.kind!=='puppet'&&t.chakraSignature!==false&&t.outsideSensoryRange!==true&&!t.sensoryBlockedFrom?.includes(a.side)&&['Nearby',undefined,null].includes(t.sensoryDistance);
+export const sensoryRange=(a,t,battle)=>!!a&&!!t&&a.side!==t.side&&t.hp>0&&t.kind!=='puppet'&&t.chakraSignature!==false&&t.outsideSensoryRange!==true&&!t.sensoryBlockedFrom?.includes(a.side)&&
+ (isChartedBattlefield(battle)?chartedDistance(chartedPosition(battle,a.id),chartedPosition(battle,t.id))<=CHARTED_SENSE_RANGE:['Nearby',undefined,null].includes(t.sensoryDistance));
 export const sensorScore=a=>.6*effectiveValue(illusionStat(a,'Perception'))+.4*effectiveValue(a.sensoryProficiency||0);
 export const hasBasicSense=a=>a?.jonin?.knownTechniques?.includes('Basic Chakra Sense')||a?.knownTechniques?.includes('Basic Chakra Sense');
 export const groupConcealmentActive=a=>!!a?.squadConcealment&&Number(a.squadConcealment.until)>turn(a);
@@ -36,7 +38,7 @@ export function intel(target,side,turns,reveal=false){
  const old=target.sensoryIntel?.[side]||{},until=turn(target)+turns;
  target.sensoryIntel={...target.sensoryIntel,[side]:{...old,detectedUntil:Math.max(Number(old.detectedUntil||0),until),...(reveal?{revealedUntil:Math.max(Number(old.revealedUntil||0),until)}:{})}};
 }
-export function sensoryBandRead(state,side,target){return detectedFor({side},target)&&(state?.combatants||[]).some(a=>a.side===side&&consciousSensor(a)&&hasBasicSense(a)&&sensoryRange(a,target))?(target.formationBand||'Front'):null;}
+export function sensoryBandRead(state,side,target){return detectedFor({side},target)&&(state?.combatants||[]).some(a=>a.side===side&&consciousSensor(a)&&hasBasicSense(a)&&sensoryRange(a,target,state))?(isChartedBattlefield(state)?chartedTileLabel(chartedPosition(state,target.id)):target.formationBand||'Front'):null;}
 const eventKey=t=>JSON.stringify([t.hidden===true,t.conditions?.hidden?.revision||0,live(t,'hidden'),t.chakraSuppressed===true,t.conditions?.['chakra-suppression']?.revision||0,live(t,'chakra-suppression'),t.concealmentRevision||0,Number(t.concealmentVeil?.until||0)>turn(t)])+
  (t.suppressionMaintenance?.signature&&signatureStrained(t)?'|signature-strain':'')+(pulseExposed(t)?'|pulse-exposed':'')+(groupConcealmentActive(t)?'|squad-veil':'');
 // Only call on committed gameplay transitions. Preview/target hover must not roll.
@@ -52,8 +54,8 @@ export function resolveSensoryEvents(input,roll=Math.random){
  const eligible=a=>hasBasicSense(a)||battlefieldActive(a);
  for(const side of new Set(state.combatants.filter(eligible).map(a=>a.side))){
   for(const target of state.combatants.filter(t=>t.side!==side)){
-   const key=`${side}:${target.id}`,sensors=state.combatants.filter(a=>a.side===side&&eligible(a)&&consciousSensor(a)&&sensoryRange(a,target));
-   if(!sensors.length){delete state.sensoryEvents[key];continue;}
+   const key=`${side}:${target.id}`,sensors=state.combatants.filter(a=>a.side===side&&eligible(a)&&consciousSensor(a)&&sensoryRange(a,target,state));
+   if(!sensors.length){if(!isChartedBattlefield(state))delete state.sensoryEvents[key];continue;}
    const aura=sensors.filter(battlefieldActive).map(a=>`${a.id}:${a.battlefieldSense.revision}`).sort().join(',');
    const event=eventKey(target)+(aura?`|battlefield:${aura}`:'');
    if(!concealed(target)){target.sensoryIntel={...target.sensoryIntel,[side]:{...target.sensoryIntel?.[side],ordinaryUntil:turn(target)+1}};state.sensoryEvents[key]=event;continue;}
@@ -106,9 +108,10 @@ SENSORY_CATALOGUE.push(
 );
 export const SENSORY_ACTIONS=Object.fromEntries(SENSORY_CATALOGUE.map(a=>[a.label,a]));
 const pulseStrength=a=>.50*effectiveValue(illusionStat(a,'Perception'))+.25*effectiveValue(a?.stats?.Chakra)+.25*effectiveValue(illusionStat(a,'Control'));
-export const canonicalPulseRadius=a=>pulseStrength(a)>=60?'Nearby and Medium':'Nearby';
-export const canonicalPulseContact=(a,t)=>sensoryRange(a,t)||
-  (t?.sensoryDistance==='Medium'&&pulseStrength(a)>=60&&sensoryRange(a,{...t,sensoryDistance:'Nearby'}));
+export const canonicalPulseRadius=(a,battle)=>isChartedBattlefield(battle)
+  ? `within ${CHARTED_SENSE_RANGE} tiles` : pulseStrength(a)>=60?'Nearby and Medium':'Nearby';
+export const canonicalPulseContact=(a,t,battle)=>sensoryRange(a,t,battle)||
+  (!isChartedBattlefield(battle)&&t?.sensoryDistance==='Medium'&&pulseStrength(a)>=60&&sensoryRange(a,{...t,sensoryDistance:'Nearby'}));
 export function latestCanonicalPulseReport(state,side){
   return state?.combatants?.filter(a=>a.side===side&&a.canonicalPulseReport?.side===side)
     .map(a=>a.canonicalPulseReport).sort((a,b)=>b.sequence-a.sequence)[0]||null;
@@ -116,24 +119,27 @@ export function latestCanonicalPulseReport(state,side){
 function applyCanonicalPulse(state,owner,logs,roll){
   owner.pulseExposureUntil=turn(owner)+2;
   const contacts=[];
-  for(const target of state.combatants.filter(t=>canonicalPulseContact(owner,t))){
+  const charted = isChartedBattlefield(state);
+  for(const target of state.combatants.filter(t=>canonicalPulseContact(owner,t,state))){
     const focus=Number(target.sensoryFocus?.[owner.id]?.until||0)>turn(target)?15:0;
     const chance=Math.max(5,Math.min(95,65+pulseStrength(owner)+focus-concealmentScore(target)));
     const margin=!concealed(target)||detectedFor(owner,target)?100:chance-roll()*100;
     if(margin>=18){
       intel(target,owner.side,2);
-      contacts.push({tier:'Confirmed',id:target.id,name:target.name,band:target.formationBand||'Front'});
-    }else if(margin>=0)contacts.push({tier:'Probable',band:target.formationBand||'Front'});
+      const position = charted ? { tile: chartedTileLabel(chartedPosition(state,target.id)) }
+        : { band: target.formationBand || 'Front' };
+      contacts.push({tier:'Confirmed',id:target.id,name:target.name,...position});
+    }else if(margin>=0)contacts.push({tier:'Probable',...(charted ? {} : { band: target.formationBand || 'Front' })});
     else if(margin>=-20)contacts.push({tier:'Ambiguous'});
   }
   const sequence=1+Math.max(0,...state.combatants.filter(a=>a.side===owner.side).map(a=>a.canonicalPulseReport?.sequence||0));
-  owner.canonicalPulseReport={side:owner.side,contacts,radius:canonicalPulseRadius(owner),sequence};
-  logs.push(`${owner.name} scans ${canonicalPulseRadius(owner)}. ${contacts.filter(c=>c.tier==='Confirmed').length} confirmed contact(s); their own signature is briefly exposed.`);
+  owner.canonicalPulseReport={side:owner.side,contacts,radius:canonicalPulseRadius(owner,state),sequence};
+  logs.push(`${owner.name} scans ${canonicalPulseRadius(owner,state)}. ${contacts.filter(c=>c.tier==='Confirmed').length} confirmed contact(s); their own signature is briefly exposed.`);
 }
 export function applySensoryAction(state,owner,action,target,logs,roll=Math.random){
  if(action.canonicalChakraPulse){applyCanonicalPulse(state,owner,logs,roll);return;}
  if(action.effect==='sensory-focus'){target.sensoryFocus={...target.sensoryFocus,[owner.id]:{until:Math.max(turn(target)+2,Number(target.sensoryFocus?.[owner.id]?.until||0))}};logs.push(`${owner.name} focuses on ${target.name}'s signature for two target turns.`);return;}
- for(const t of action.effect==='sensory-pulse'?state.combatants.filter(t=>sensoryRange(owner,t)):[target]){
+ for(const t of action.effect==='sensory-pulse'?state.combatants.filter(t=>sensoryRange(owner,t,state)):[target]){
   const success=action.effect==='sensory-pulse'&&!concealed(t)||roll()*100<detectionChance(owner,t,action.effect==='sensory-pursuit'?25:20);
   if(success){intel(t,owner.side,2,action.effect==='sensory-pursuit');logs.push(`${t.name}: ${action.effect==='sensory-pursuit'?'Revealed':'Detected'} for two target turns; squad information shared.`);}else logs.push('The sensory contest yields no additional information.');
  }

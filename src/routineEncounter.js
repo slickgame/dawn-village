@@ -229,6 +229,9 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
       initialLog: ['Mina keeps the passengers behind the squad while two thieves hold the mooring ropes.']
     };
   }
+  const chartedRoadblock = mission.id?.startsWith('lantern-road-patrol-') && mission.destination === 'Hoshino Crossing'
+    && active.id === `${mission.id}:roadblock` && active.mandatory === true && active.reason === 'mission-objective'
+    && active.nodeIndex === 4 && active.seed === 17902;
   const objectiveFight = active.mandatory || active.reason === 'mission-objective';
   const leaderFight = rank === 'C' && objectiveFight && mission?.archetype === 'suppression';
   const roles = encounterRoles(rank, rng, leaderFight);
@@ -237,7 +240,8 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
     id: active.id,
     missionId: mission.id,
     kind: 'routine',
-    title: leaderFight ? 'Bandit Leader Confrontation' : objectiveFight ? 'Mission Opposition' : 'Routine Hostile Contact',
+    title: chartedRoadblock ? 'Hoshino Crossing Roadblock' : leaderFight ? 'Bandit Leader Confrontation' : objectiveFight ? 'Mission Opposition' : 'Routine Hostile Contact',
+    ...(chartedRoadblock ? { chartedMapId: 'hoshino-crossing' } : {}),
     subtitle: leaderFight
       ? `${mission.rank}-rank suppression · a veteran bandit captain commands the final resistance`
       : `${mission.rank}-rank mission · opposition consistent with the posting`,

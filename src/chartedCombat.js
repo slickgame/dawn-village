@@ -1,0 +1,147 @@
+import {
+  chartedActionRange, chartedArea, chartedDisplacementPlan, chartedDistance, chartedLineOfSight,
+  chartedMoves, chartedOnBoard, chartedPosition, chartedSurveyedTiles, chartedTile, chartedTileKey, chartedTileLabel, chartedTilesInSight,
+  chartedVisible, isChartedBattlefield, resolveChartedMove
+} from './chartedBattlefield.js';
+import { isBandMovementAction } from './bodyFlicker.js';
+
+const unadaptedEffects = new Set([
+  'anchored-ground', 'band-wall', 'cinder-detonate', 'cinder-disarm', 'cinder-inspect',
+  'cinder-mine', 'fire-wall', 'formation-shift-ally', 'frog-transport', 'ground-shift',
+  'gust-step', 'loyal-rush', 'medical-extraction', 'moro-pursuit', 'oil-slick',
+  'puppet-deploy', 'puppet-step', 'renga-snare', 'route-callout', 'sanctuary-ward',
+  'sealing-array', 'sealing-dampening', 'sealing-lockdown', 'slick-ground', 'smoke-withdrawal',
+  'static-field', 'stealth-entry', 'tool-caltrops', 'tool-kill-zone', 'tool-smoke', 'tool-trapline',
+  'chakra-tether', 'chakra-thread', 'wire-snare-field'
+]);
+const areaTechniques = {
+  'flame-arc': 'Choose a tile within 4 steps. The arc hits enemies on the selected tile and its scouted neighboring tiles, subject to barriers.',
+  'gale-front': 'Choose a tile within 4 steps. A hit that deals HP damage can push an enemy in the area one tile. Barriers and occupancy can stop the push.'
+};
+
+export function adaptChartedAction(battle, action) {
+  if (!action || !isChartedBattlefield(battle)) return action;
+  if (Object.hasOwn(areaTechniques, action.id)) {
+    return {
+      ...action, area: true, bandTargets: false, frontmostBandOnly: false,
+      chartedArea: true, chartedRadius: 1, chartedRange: 4,
+      ...(action.id === 'gale-front' ? { chartedPush: true } : {}),
+      targetLabel: 'Tile and adjacent tiles', description: areaTechniques[action.id]
+    };
+  }
+  if (action.effect === 'sensory-pulse') {
+    return { ...action, description: 'Scan within 5 tiles. Confirmed contacts become Detected for two target turns and share their current tile with the squad.' };
+  }
+  if (action.id === 'shoulder-check') {
+    return { ...action, chartedPush: true, pushChance: 35, description: action.description +
+      ' In this encounter a damaging hit may push its target one tile.' };
+  }
+  return action;
+}
+
+export function chartedActionUnavailable(battle, action) {
+  if (!isChartedBattlefield(battle) || !action || action.chartedArea) return null;
+  if (isBandMovementAction(action) || unadaptedEffects.has(action.effect) || action.bandTargets || action.area ||
+    (action.pushChance && !action.chartedPush) || action.pullChance || action.fanPush || action.wirePull ||
+    action.landingCrash || action.houndingRush || action.chainTargets || action.ricochet || action.puppetCommand ||
+    action.colonySupport || action.commandSupport || action.sealDirection || action.id === 'water-whip' ||
+    action.id === 'surging-current' || action.id === 'tag-kunai' || action.id?.startsWith('firestorm-')) {
+    return 'This technique’s formation rules are not yet mapped to this battlefield.';
+  }
+  return null;
+}
+
+export function chartedTargetCode(point) {
+  return point && Number.isInteger(point.row) && Number.isInteger(point.col)
+    ? `chart:${point.row},${point.col}` : null;
+}
+
+export function chartedPointFromTarget(value) {
+  const parts = typeof value === 'string' && /^chart:(\d+),(\d+)$/.exec(value);
+  return parts ? { row: Number(parts[1]), col: Number(parts[2]) } : null;
+}
+
+export function chartedAreaPlan(battle, actor, action, center) {
+  const origin = chartedPosition(battle, actor?.id);
+  const range = chartedActionRange(action);
+  const fail = reason => ({ legal: false, reason, range, tiles: [], displacements: [] });
+  if (!action?.chartedArea || !origin || !chartedOnBoard(battle, center) || chartedTile(battle, center) === 'wall') {
+    return fail('Choose an open tile on the battlefield.');
+  }
+  if (chartedDistance(origin, center) > range) return fail(`That tile is beyond the ${range}-tile range.`);
+  if (!chartedLineOfSight(battle, origin, center)) return fail('A barrier blocks this line of sight.');
+  const surveyed = chartedSurveyedTiles(battle, actor.side);
+  const tiles = chartedArea(battle, center, action.chartedRadius).filter(point =>
+    surveyed.has(chartedTileKey(point)) && chartedTile(battle, point) !== 'wall' && chartedLineOfSight(battle, center, point));
+  const displacements = !action.chartedPush ? [] : chartedAreaRecipients(battle, actor, tiles)
+    .filter(target => chartedVisible(battle, actor.side, target))
+    .map(target => ({ actorId: target.id, ...chartedDisplacementPlan(battle, actor.id, target.id) }));
+  return { legal: true, reason: null, range, tiles, displacements };
+}
+
+export function chartedAreaRecipients(battle, actor, tiles) {
+  return battle.combatants.filter(target => target.hp > 0 && target.side !== actor.side &&
+    target.targetable !== false && tiles.some(point => chartedDistance(chartedPosition(battle, target.id), point) === 0));
+}
+
+export function chartedCoverPenalty(battle, actor, target, action) {
+  if (!isChartedBattlefield(battle) || action.area || !action.tags?.includes('Ranged')) return 0;
+  return chartedDistance(chartedPosition(battle, actor.id), chartedPosition(battle, target.id)) > 1 &&
+    chartedTile(battle, chartedPosition(battle, target.id)) === 'cover' ? 10 : 0;
+}
+
+export function getChartedDisplacementPreview(battle, actor, action, target) {
+  if (!action?.chartedPush || !target || !chartedVisible(battle, actor.side, target)) return null;
+  return chartedDisplacementPlan(battle, actor.id, target.id);
+}
+
+export function applyChartedHazard(battle, actorId, point) {
+  if (!point) return battle;
+  return { ...battle, combatants: battle.combatants.map(actor => {
+    if (actor.id !== actorId || actor.hp <= 0) return actor;
+    const hp = Math.max(0, actor.hp - 12);
+    return { ...actor, hp, ...(hp === 0 ? { pose: 'ko' } : {}) };
+  }) };
+}
+
+export function commitChartedMove(battle, actor, destination) {
+  const result = resolveChartedMove(battle, actor.id, destination);
+  if (!result.ok) return result;
+  const recovery = result.path.length * 5;
+  const moved = applyChartedHazard(result.battle, actor.id, result.hazard);
+  const hiddenMovement = actor.side === 'enemy' && !chartedVisible(moved, 'ally', actor);
+  const message = result.hazard && !hiddenMovement
+    ? `${actor.name} enters the wire snare at ${chartedTileLabel(result.hazard)} and takes 12 damage.`
+    : result.stopped === 'obstruction' ? 'The route is obstructed.' : null;
+  const movement = actor.side === 'ally' ? `${actor.name} moves to ${chartedTileLabel(result.to)} (+${recovery} recovery).`
+    : hiddenMovement ? 'Movement beyond current squad sight.' : `${actor.name} changes position.`;
+  const log = [...(moved.log || []), ...(result.path.length ? [movement] : []), ...(message ? [message] : [])].slice(-18);
+  return { ...result, battle: { ...moved, log, combatants: moved.combatants.map(unit => unit.id === actor.id
+    ? { ...unit, pendingFormationRecovery: Number(unit.pendingFormationRecovery || 0) + recovery } : unit) } };
+}
+
+export function chartedApproach(battle, actor) {
+  const from = chartedPosition(battle, actor.id);
+  if (!from) return null;
+  const contacts = battle.combatants.filter(unit => unit.side !== actor.side && chartedVisible(battle, actor.side, unit))
+    .map(unit => chartedPosition(battle, unit.id));
+  const depth = actor.side === 'enemy' ? 7 : 4;
+  const objectives = contacts.length ? contacts : [{ row: depth, col: from.col }];
+  const distance = point => Math.min(...objectives.map(goal => chartedDistance(point, goal)));
+  return [...chartedMoves(battle, actor.id).values()]
+    .filter(plan => !plan.hazard && distance(plan.to) < distance(from))
+    .sort((a, b) => distance(a.to) - distance(b.to) || a.path.length - b.path.length)[0]?.to || null;
+}
+
+export function chartedPlayerLog(battle) {
+  if (!isChartedBattlefield(battle)) return battle.log || [];
+  const sight = chartedTilesInSight(battle, 'ally');
+  const unseen = battle.combatants.filter(unit => {
+    if (unit.side !== 'enemy') return false;
+    if (unit.hp > 0) return !chartedVisible(battle, 'ally', unit);
+    const point = chartedPosition(battle, unit.id);
+    return !point || !sight.has(chartedTileKey(point)) || unit.hidden === true || unit.conditions?.hidden?.remaining > 0;
+  });
+  return (battle.log || []).map(line => unseen.some(unit => unit.name && line.includes(unit.name))
+    ? 'Movement or activity beyond current squad sight.' : line);
+}
