@@ -3,12 +3,7 @@
   --charted-gold: #e1b973;
   --charted-line: #b696635e;
   --charted-side: clamp(121px, 11vw, 168px);
-  background-color: #13273a;
-  background-image: linear-gradient(90deg, #091723db 0%, #11253712 26%, #0d1d2e08 66%, #0a172baa 100%),
-    url('/images/backgrounds/hoshino-crossing-charted.webp');
-  background-position: center top;
-  background-repeat: no-repeat;
-  background-size: cover;
+  background: radial-gradient(ellipse at 28% 5%, #273a47, #111f31 74%);
 }
 .m3-battlefield[data-charted-battlefield]::before,
 .m3-battlefield[data-charted-battlefield]::after {
@@ -85,6 +80,7 @@
 }
 .charted-controls {
   display: flex;
+  flex-wrap: wrap;
   justify-content: start;
   align-items: center;
   gap: 5px;
@@ -114,6 +110,29 @@
   font-size: 10px;
 }
 .charted-center { margin-inline-start: auto; }
+.charted-zoom {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--charted-line);
+}
+.dv-charted-board .charted-controls .charted-zoom button {
+  min-width: 29px;
+  border: 0;
+  padding-inline: 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.dv-charted-board .charted-controls .charted-zoom button:focus-visible {
+  outline: 2px solid #ffe4aa;
+  outline-offset: -2px;
+}
+.dv-charted-board .charted-controls .charted-zoom .charted-zoom-value {
+  min-width: 47px;
+  border-inline: 1px solid var(--charted-line);
+  color: #f5d19b;
+  font-size: 11px;
+  background: #15293c;
+}
 .dv-charted-board .charted-edge {
   min-height: 21px;
   padding: 2px 6px;
@@ -132,18 +151,60 @@
 .charted-viewport {
   min-height: 0;
   position: relative;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  touch-action: pan-y;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
   scrollbar-width: thin;
   scrollbar-color: #a98852 #122638;
+  background: #111f30;
+}
+.charted-world {
+  --charted-base-row: clamp(66px, 10vh, 108px);
+  --charted-row-height: calc(var(--charted-base-row) * var(--charted-scale));
+  --charted-gap: calc(2px * var(--charted-scale));
+  --charted-row-pitch: calc(var(--charted-row-height) + var(--charted-gap));
+  position: relative;
+  isolation: isolate;
+  width: var(--charted-width);
+  min-width: calc(44px * var(--charted-cols));
+  margin-inline: auto;
+}
+.charted-world-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(2, calc(var(--charted-row-pitch) * var(--charted-rows) / 3)) minmax(0, 1fr);
+  overflow: hidden;
+  pointer-events: none;
+  background: #101e30;
+}
+.charted-world-art img {
+  position: relative;
+  left: 50%;
+  display: block;
+  width: max(100%, calc(var(--charted-row-pitch) * var(--charted-rows) * .6));
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  object-fit: fill;
+  transform: translateX(-50%);
+}
+.charted-world-art::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--charted-row-pitch) * var(--charted-frontier));
+  background: #111f30;
 }
 .charted-tiles {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--charted-cols), minmax(0, 1fr));
-  grid-auto-rows: clamp(66px, 10vh, 108px);
-  gap: 2px;
+  grid-auto-rows: var(--charted-row-height);
+  gap: var(--charted-gap);
 }
 .dv-charted-board .charted-tile {
   display: block;
@@ -370,7 +431,7 @@
   }
   .charted-brief .charted-kicker, .charted-minimap, .charted-instructions, .charted-contacts { display: none; }
   .charted-limit { margin: 0; }
-  .charted-tiles { grid-auto-rows: 74px; }
+  .charted-world { --charted-base-row: 74px; }
   .dv-charted-board .charted-controls button { min-height: 38px; }
   .dv-charted-board .charted-edge { min-height: 31px; }
   .charted-footer { align-items: start; flex-direction: column; }

@@ -13,8 +13,12 @@ import './charted-battlefield.css';
 
 const terrainLabels = { cover: 'Cover', wall: 'Barrier', snare: 'Wire snare', open: 'Clear' };
 const terrainSymbols = { cover: '◩', wall: '▦', snare: '⌁' };
+const artSections = ['north', 'middle', 'south'];
+const zoomStops = [75, 100, 125, 150];
+const defaultZoom = 100;
 const LAST_ROW = Number.MAX_SAFE_INTEGER;
 const noPlan = new Map();
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function zoneFor(grid, row) {
   return row >= grid.squadStartRow ? 'squad' : row < grid.enemyRows ? 'opposition' : 'crossing';
@@ -38,10 +42,13 @@ export default function ChartedBattlefield({
 }) {
   const grid = battle.chartedBattlefield;
   const viewport = useRef(null);
+  const world = useRef(null);
   const northEdge = useRef(0);
   const scrollFrame = useRef(0);
   const edgeFrame = useRef(0);
-  const [viewportRows, setViewportRows] = useState([grid.chartedNorthRow, LAST_ROW]);
+  const zoomAnchor = useRef(null);
+  const [zoom, setZoom] = useState(defaultZoom);
+  const [visibleBounds, setVisibleBounds] = useState([grid.chartedNorthRow, LAST_ROW, 0, grid.cols - 1]);
   const [course, setCourse] = useState(null);
   const [moving, setMoving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -64,21 +71,33 @@ export default function ChartedBattlefield({
   const destinationKeys = new Set(displacement.map(chartedTileKey));
   const movingNow = moving && canAct;
 
-  const pitch = () => {
-    const node = viewport.current;
-    const first = node?.querySelector('[data-row="0"][data-col="0"]');
-    const second = node?.querySelector('[data-row="1"][data-col="0"]');
-    return first && second ? second.offsetTop - first.offsetTop : 0;
+  const cameraGeometry = () => {
+    const view = viewport.current;
+    const map = world.current;
+    if (!view || !map) return null;
+    const viewRect = view.getBoundingClientRect();
+    const mapRect = map.getBoundingClientRect();
+    const tiles = map.querySelector('.charted-tiles');
+    const style = window.getComputedStyle(tiles);
+    const rowHeight = (mapRect.height + parseFloat(style.rowGap)) / grid.rows;
+    const colWidth = (mapRect.width + parseFloat(style.columnGap)) / grid.cols;
+    if (!rowHeight || !colWidth) return null;
+    return { view, rowHeight, colWidth,
+      x: viewRect.left + view.clientLeft - mapRect.left,
+      y: viewRect.top + view.clientTop - mapRect.top };
   };
   const measure = () => {
-    const node = viewport.current;
-    const size = pitch();
-    if (!node || !size) return;
-    northEdge.current = grid.chartedNorthRow * size;
-    if (node.scrollTop < northEdge.current) node.scrollTop = northEdge.current;
-    const first = Math.floor((node.scrollTop + 1) / size);
-    const last = Math.floor((node.scrollTop + node.clientHeight - 1) / size);
-    setViewportRows(previous => previous[0] === first && previous[1] === last ? previous : [first, last]);
+    const geometry = cameraGeometry();
+    if (!geometry) return;
+    const { view, rowHeight, colWidth, x, y } = geometry;
+    northEdge.current = Math.min(grid.chartedNorthRow * rowHeight, view.scrollHeight - view.clientHeight);
+    if (view.scrollTop < northEdge.current) view.scrollTop = northEdge.current;
+    const firstRow = Math.max(grid.chartedNorthRow, Math.floor((view.scrollTop + 1) / rowHeight));
+    const lastRow = Math.min(grid.rows - 1, Math.floor((Math.max(y, view.scrollTop) + view.clientHeight - 1) / rowHeight));
+    const firstCol = clamp(Math.floor((x + 1) / colWidth), 0, grid.cols - 1);
+    const lastCol = clamp(Math.floor((x + view.clientWidth - 1) / colWidth), 0, grid.cols - 1);
+    const next = [firstRow, lastRow, firstCol, lastCol];
+    setVisibleBounds(previous => previous.every((value, index) => value === next[index]) ? previous : next);
   };
 
   const queueMeasure = () => {
@@ -89,29 +108,49 @@ export default function ChartedBattlefield({
     });
   };
 
-  const scrollRows = delta => {
-    const node = viewport.current;
-    if (!node) return;
-    node.scrollTop = Math.max(northEdge.current, node.scrollTop + pitch() * delta);
+  const scrollMap = (rows = 0, cols = 0) => {
+    const geometry = cameraGeometry();
+    if (!geometry) return;
+    const { view, rowHeight, colWidth } = geometry;
+    if (rows) view.scrollTop = Math.max(northEdge.current, view.scrollTop + rowHeight * rows);
+    if (cols) view.scrollLeft += colWidth * cols;
     queueMeasure();
   };
 
-  const seek = row => {
-    const node = viewport.current;
-    const size = pitch();
-    if (!node || !size) return;
-    node.scrollTop = Math.max(northEdge.current, (row + .5) * size - node.clientHeight * .5);
+  const centerMap = (x, y) => {
+    const geometry = cameraGeometry();
+    if (!geometry) return;
+    const { view, rowHeight, colWidth, x: originX, y: originY } = geometry;
+    view.scrollLeft += x * colWidth - originX - view.clientWidth / 2;
+    view.scrollTop = Math.max(northEdge.current, view.scrollTop + y * rowHeight - originY - view.clientHeight / 2);
     queueMeasure();
   };
+  const centerOnActive = () => centerMap((position?.col ?? (grid.cols - 1) / 2) + .5,
+    (position?.row ?? grid.squadStartRow) + .5);
 
   const stopEdgePan = () => {
     if (edgeFrame.current) cancelAnimationFrame(edgeFrame.current);
     edgeFrame.current = 0;
   };
 
-  const startEdgePan = (event, direction) => {
-    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const changeZoom = next => {
+    if (next === zoom) return;
     stopEdgePan();
+    const geometry = cameraGeometry();
+    if (geometry) {
+      const { view, rowHeight, colWidth, x, y } = geometry;
+      zoomAnchor.current = [
+        clamp((x + view.clientWidth / 2) / colWidth, 0, grid.cols),
+        clamp((y + view.clientHeight / 2) / rowHeight, grid.chartedNorthRow, grid.rows)
+      ];
+    }
+    setZoom(next);
+  };
+  const stepZoom = direction => changeZoom(zoomStops[clamp(zoomStops.indexOf(zoom) + direction, 0, zoomStops.length - 1)]);
+
+  const startEdgePan = (event, direction) => {
+    if (edgeFrame.current || event.pointerType !== 'mouse'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const began = performance.now();
     let last = began;
     const tick = now => {
@@ -128,8 +167,11 @@ export default function ChartedBattlefield({
   useLayoutEffect(() => {
     measure();
     if (!hasOpened.current) {
-      seek(position?.row ?? grid.squadStartRow);
+      centerOnActive();
       hasOpened.current = true;
+    } else if (zoomAnchor.current) {
+      centerMap(...zoomAnchor.current);
+      zoomAnchor.current = null;
     }
     const observer = new ResizeObserver(measure);
     if (viewport.current) observer.observe(viewport.current);
@@ -138,7 +180,7 @@ export default function ChartedBattlefield({
       if (scrollFrame.current) cancelAnimationFrame(scrollFrame.current);
       scrollFrame.current = 0;
     };
-  }, [grid.chartedNorthRow, grid.squadStartRow, position?.row]);
+  }, [grid.chartedNorthRow, grid.squadStartRow, position?.row, position?.col, zoom]);
 
   useEffect(() => {
     setCourse(null);
@@ -193,10 +235,17 @@ export default function ChartedBattlefield({
   };
 
   const viewKeys = event => {
-    const deltas = { ArrowUp: -1, ArrowDown: 1, PageUp: -4, PageDown: 4 };
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (['+', '=', '-', '0'].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === '0') changeZoom(defaultZoom);
+      else stepZoom(event.key === '-' ? -1 : 1);
+      return;
+    }
+    const deltas = { ArrowUp: [-1], ArrowDown: [1], PageUp: [-4], PageDown: [4], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     if (event.target !== event.currentTarget || !Object.hasOwn(deltas, event.key)) return;
     event.preventDefault();
-    scrollRows(deltas[event.key]);
+    scrollMap(...deltas[event.key]);
   };
   const tileKeys = (event, { row, col }) => {
     const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
@@ -212,7 +261,8 @@ export default function ChartedBattlefield({
   const unitActive = actors.find(actor => actor.id === currentId && actor.side === 'ally');
 
   return (
-    <section className="dv-charted-board" aria-label="Hoshino Crossing battle map" data-camera-row={grid.chartedNorthRow}>
+    <section className="dv-charted-board" aria-label="Hoshino Crossing battle map" data-camera-row={grid.chartedNorthRow}
+      data-charted-zoom={zoom}>
       <header className="charted-header">
         <div><span className="charted-kicker">Lantern Road Patrol</span><h2>Hoshino Crossing</h2></div>
         <div className="charted-header-meta">
@@ -229,15 +279,29 @@ export default function ChartedBattlefield({
             <button type="button" className="charted-confirm" disabled={!movingNow || !selectedMove || busy}
               onClick={confirmMove}>Confirm move</button>
             <button type="button" className="charted-center" aria-label="Center on active ninja" disabled={!position}
-              onClick={() => seek(position?.row ?? grid.squadStartRow)}>Center</button>
+              onClick={centerOnActive}>Center</button>
+            <div className="charted-zoom" role="group" aria-label="Battlefield zoom">
+              <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={zoom === zoomStops[0]}
+                onClick={() => stepZoom(-1)}>−</button>
+              <button type="button" className="charted-zoom-value" aria-label="Reset zoom"
+                title="Reset zoom (0)" onClick={() => changeZoom(defaultZoom)}><span aria-live="polite">{zoom}%</span></button>
+              <button type="button" aria-label="Zoom in" title="Zoom in (+)" disabled={zoom === zoomStops.at(-1)}
+                onClick={() => stepZoom(1)}>+</button>
+            </div>
           </div>
           <button type="button" className="charted-edge" aria-label="Survey north"
-            aria-disabled={viewportRows[0] <= grid.chartedNorthRow}
-            onPointerEnter={event => startEdgePan(event, -1)} onPointerLeave={stopEdgePan}
-            onBlur={stopEdgePan} onClick={() => scrollRows(-2)}>↑ <span>Survey north</span></button>
+            aria-disabled={visibleBounds[0] <= grid.chartedNorthRow}
+            onPointerMove={event => startEdgePan(event, -1)} onPointerLeave={stopEdgePan}
+            onBlur={stopEdgePan} onClick={() => scrollMap(-2)}>↑ <span>Survey north</span></button>
           <div className="charted-viewport" data-charted-viewport ref={viewport} onScroll={queueMeasure}
-            tabIndex={0} onKeyDown={viewKeys} aria-label="Battle map. Use arrow keys to survey.">
-            <div className="charted-tiles" style={{ '--charted-cols': grid.cols }}>
+            tabIndex={0} onKeyDown={viewKeys} aria-label="Battle map. Use arrow keys to survey and plus, minus or zero to change zoom.">
+            <div className="charted-world" ref={world} style={{ '--charted-cols': grid.cols, '--charted-rows': grid.rows,
+              '--charted-frontier': grid.chartedNorthRow, '--charted-scale': zoom / 100, '--charted-width': `${zoom}%` }}>
+              <div className="charted-world-art" aria-hidden="true">
+                {artSections.map(section => <img key={section} data-charted-art={section}
+                  src={`/images/backgrounds/hoshino-crossing-${section}.webp`} alt="" draggable={false}/>)}
+              </div>
+              <div className="charted-tiles">
               {tiles.map(point => {
                 const key = chartedTileKey(point);
                 const locked = point.row < grid.chartedNorthRow;
@@ -272,12 +336,13 @@ export default function ChartedBattlefield({
                   </button>
                 );
               })}
+              </div>
             </div>
           </div>
           <button type="button" className="charted-edge" aria-label="Survey south"
-            aria-disabled={viewportRows[1] >= grid.rows - 1}
-            onPointerEnter={event => startEdgePan(event, 1)} onPointerLeave={stopEdgePan}
-            onBlur={stopEdgePan} onClick={() => scrollRows(2)}>↓ <span>Survey south</span></button>
+            aria-disabled={visibleBounds[1] >= grid.rows - 1}
+            onPointerMove={event => startEdgePan(event, 1)} onPointerLeave={stopEdgePan}
+            onBlur={stopEdgePan} onClick={() => scrollMap(2)}>↓ <span>Survey south</span></button>
         </div>
         <aside className="charted-brief" aria-label="Survey and enemy contacts">
           <span className="charted-kicker">Field survey</span>
@@ -287,12 +352,15 @@ export default function ChartedBattlefield({
               const key = chartedTileKey(point);
               const locked = point.row < grid.chartedNorthRow;
               const actor = locked ? null : contacts.get(key);
+              const [firstRow, lastRow, firstCol, lastCol] = visibleBounds;
               return <span key={key} data-known={!locked && surveyed.has(key) || undefined}
-                data-in-view={point.row >= viewportRows[0] && point.row <= viewportRows[1] || undefined}
+                data-in-view={!locked && point.row >= firstRow && point.row <= lastRow
+                  && point.col >= firstCol && point.col <= lastCol || undefined}
                 data-side={actor?.side} aria-hidden="true"/>;
             })}
           </div>
-          <p className="charted-instructions">Advance to chart the road. Contacts depend on sight and squad detection.</p>
+          <p className="charted-instructions">{zoom > 100 ? 'Pan sideways to see the whole map width.'
+            : 'Advance to chart the road. Contacts depend on sight and squad detection.'}</p>
           <div className="charted-contacts"><span className="charted-kicker">Enemy intel</span>
             {enemies.length ? <ul>{enemies.flatMap(actor => {
               const point = chartedPosition(battle, actor.id);
