@@ -5,6 +5,9 @@ import {
 } from './chartedBattlefield.js';
 import { isBandMovementAction } from './bodyFlicker.js';
 import { sealingAnchorReady } from './sealing.js';
+import { windPullChance } from './windMovement.js';
+
+export const CHARTED_PULL_STEPS = 2;
 
 const unadaptedEffects = new Set([
   'anchored-ground', 'band-wall', 'cinder-detonate', 'cinder-disarm', 'cinder-inspect',
@@ -17,7 +20,8 @@ const unadaptedEffects = new Set([
 ]);
 const areaTechniques = {
   'flame-arc': 'Choose a tile within 4 steps. The arc hits enemies on the selected tile and its scouted neighboring tiles, subject to barriers.',
-  'gale-front': 'Choose a tile within 4 steps. A hit that deals HP damage can push an enemy in the area one tile. Barriers and occupancy can stop the push.'
+  'gale-front': 'Choose a tile within 4 steps. A hit that deals HP damage can push an enemy in the area one tile. Barriers and occupancy can stop the push.',
+  'vacuum-pull': 'Choose a tile within 4 steps. Up to two enemies on that tile or its scouted neighbors contest a pull after a hit. Success pulls them up to two tiles toward the caster, stopping at least one tile away. If the target cannot move, it takes Delay 10 instead.'
 };
 
 export function adaptChartedAction(battle, action) {
@@ -27,7 +31,9 @@ export function adaptChartedAction(battle, action) {
       ...action, area: true, bandTargets: false, frontmostBandOnly: false,
       chartedArea: true, chartedRadius: 1, chartedRange: 4,
       ...(action.id === 'gale-front' ? { chartedPush: true } : {}),
-      targetLabel: 'Tile and adjacent tiles', description: areaTechniques[action.id]
+      ...(action.id === 'vacuum-pull' ? { chartedPull: true } : {}),
+      targetLabel: action.id === 'vacuum-pull' ? 'Up to 2 enemies on the tile or its neighbors' : 'Tile and adjacent tiles',
+      description: areaTechniques[action.id]
     };
   }
   if (action.effect === 'sensory-pulse') {
@@ -74,15 +80,26 @@ export function chartedAreaPlan(battle, actor, action, center) {
   const surveyed = chartedSurveyedTiles(battle, actor.side);
   const tiles = chartedArea(battle, center, action.chartedRadius).filter(point =>
     surveyed.has(chartedTileKey(point)) && chartedTile(battle, point) !== 'wall' && chartedLineOfSight(battle, center, point));
-  const displacements = !action.chartedPush ? [] : chartedAreaRecipients(battle, actor, tiles)
+  const displacements = !(action.chartedPush || action.chartedPull) ? []
+    : chartedAreaRecipients(battle, actor, tiles, action, center)
     .map(target => getChartedDisplacementPreview(battle, actor, action, target))
     .filter(Boolean);
   return { legal: true, reason: null, range, tiles, displacements };
 }
 
-export function chartedAreaRecipients(battle, actor, tiles) {
-  return battle.combatants.filter(target => target.hp > 0 && target.side !== actor.side &&
+export function chartedAreaRecipients(battle, actor, tiles, action, center) {
+  const recipients = battle.combatants.filter(target => target.hp > 0 && target.side !== actor.side &&
     target.targetable !== false && tiles.some(point => chartedDistance(chartedPosition(battle, target.id), point) === 0));
+  if (!action?.chartedPull) return recipients;
+
+  // Visible recipients come first so a hidden contact cannot displace one in the preview.
+  const ordered = recipients.map(target => ({
+    target, visible: chartedVisible(battle, actor.side, target), point: chartedPosition(battle, target.id)
+  }));
+  ordered.sort((a, b) => Number(b.visible) - Number(a.visible)
+    || chartedDistance(a.point, center) - chartedDistance(b.point, center)
+    || a.point.row - b.point.row || a.point.col - b.point.col);
+  return ordered.slice(0, action.maxTargets).map(({ target }) => target);
 }
 
 export function chartedCoverPenalty(battle, actor, target, action) {
@@ -92,16 +109,26 @@ export function chartedCoverPenalty(battle, actor, target, action) {
 }
 
 export function getChartedDisplacementPreview(battle, actor, action, target) {
-  if (!action?.chartedPush || !target || !chartedVisible(battle, actor.side, target)) return null;
-  const plan = chartedDisplacementPlan(battle, actor.id, target.id);
+  if (!(action?.chartedPush || action?.chartedPull) || !target || !chartedVisible(battle, actor.side, target)) return null;
+  const direction = action.chartedPull ? 'pull' : 'push';
+  const plan = chartedDisplacementPlan(battle, actor.id, target.id, {
+    direction, steps: action.chartedPull ? CHARTED_PULL_STEPS : 1
+  });
   if (!plan.legal) return null;
+  const contest = action.chartedPull ? { contestChance: windPullChance(actor, target, action.pullChance) } : {};
+  if (contest.contestChance === 0) {
+    return {
+      ...plan, ...contest, direction, actorId: target.id, to: plan.from, path: [], hazard: null,
+      stopped: 'obstruction', blocker: { kind: 'immune', point: null }
+    };
+  }
   if (plan.path.length && sealingAnchorReady(target)) {
     return {
-      ...plan, actorId: target.id, to: plan.from, path: [], hazard: null, stopped: 'obstruction',
+      ...plan, ...contest, direction, actorId: target.id, to: plan.from, path: [], hazard: null, stopped: 'obstruction',
       blocker: { kind: 'anchor', point: plan.from }
     };
   }
-  return { ...plan, actorId: target.id };
+  return { ...plan, ...contest, direction, actorId: target.id };
 }
 
 export function applyChartedHazard(battle, actorId, point) {

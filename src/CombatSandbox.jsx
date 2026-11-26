@@ -1102,8 +1102,8 @@ export default function CombatSandbox({
               moves={current ? chartedMoves(battle, current.id) : undefined} onMove={moveOnMap}
               command={activeCommand} areaCenter={chartedAreaCenter} areaPlan={areaPlan} areaPlans={chartedAreaPlans}
               onArea={point => { setPreviewTargetId(null); setChartedAreaCenter(point); }}
-              displacement={activeCommand?.chartedPush ? preview?.displacement : null}
-              previewDisplacement={activeCommand?.chartedPush && !gridAction
+              displacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) ? preview?.displacement : null}
+              previewDisplacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) && !gridAction
                 ? actor => getActionPreview(battle, current.id, activeCommand.id, actor.id)?.displacement : null}
               actionSummary={gridAction ? areaPlan?.legal ? areaPlan.tiles.length + ' tiles in the effect area.' : gridAction.description : activeCommand?.label}
               resumed={resumedFromCheckpoint} returnToCommands={() => {

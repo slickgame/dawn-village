@@ -76,7 +76,7 @@ import {
   applyChartedDisplacement,chartedDisplacementPlan,chartedTileLabel,chartedVisible,isChartedBattlefield
 } from './chartedBattlefield.js';
 import {
-  adaptChartedAction,applyChartedHazard,chartedActionUnavailable,chartedAreaPlan,chartedAreaRecipients,chartedCoverPenalty
+  adaptChartedAction,applyChartedHazard,CHARTED_PULL_STEPS,chartedActionUnavailable,chartedAreaPlan,chartedAreaRecipients,chartedCoverPenalty
 } from './chartedCombat.js';
 import {illusionStat,falseOpeningBonus,fearResistance,focusAccuracyPenalty,footingAccuracyPenalty,footingEvasionPenalty} from './illusionStats.js';
 import {wallAction,wallReason,wallBand,wallFor,absorbBandWall,createBandWall,wallClock,wallIntegrityFor,wallName} from './bandWalls.js';
@@ -1156,7 +1156,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   if (!action) return state;
   const tilePlan = action.chartedArea ? chartedAreaPlan(state,actor,action,action.chartedCenter) : null;
   if(tilePlan&&!tilePlan.legal)return state;
-  const tileTargets = tilePlan ? chartedAreaRecipients(state,actor,tilePlan.tiles) : null;
+  const tileTargets = tilePlan ? chartedAreaRecipients(state,actor,tilePlan.tiles,action,action.chartedCenter) : null;
 
   if(isBandAttack(action)&&!action.committedTargetIds){action=commitBandTargets(state,actor,action,preferredTargetId);if(!action)return state;}
   if(action.sharedTargetBudget&&!action.sharedBudgetCommitted){const n=action.committedTargetIds.length;action={...action,basePower:action.basePower/n,powerPerHit:action.powerPerHit/n,sharedBudgetCommitted:true};}
@@ -1917,7 +1917,48 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
       }
       if(action.landedDelay&&nextTarget.hp>0){const delay=applyInstantDelay(nextGauge,nextTarget,action.landedDelay,meterSpeed(nextTarget));if(delay)logs.push(`${nextTarget.name} receives Delay ${delay}.`);}
       if(action.wirePull&&nextTarget.hp>0){const to=pullDestination(state,nextTarget);if(to&&massAllows(nextTarget,action)&&!consumeSealingAnchor(nextTarget,logs)){moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);logs.push(`${nextTarget.name} is pulled by the anchored wire to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; anchored wire applies Delay ${delay}.`);}if(nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'slow','physical',{power:.2,turns:1}));}
-      if(action.pullChance&&nextTarget.hp>0){const chance=windPullChance(attackActor,nextTarget,action.pullChance);if(Math.random()*100<chance){const to=pullDestination(state,nextTarget);if(to&&!consumeSealingAnchor(nextTarget,logs)){const from=nextTarget.formationBand||'Front';moveThroughWindPath({...state,combatants:nextCombatants},nextTarget,to,logs);if(action.id==='vacuum-pull')recordFirestormOverlap({...state,combatants:nextCombatants},nextActor,nextTarget,from,nextTarget.formationBand);logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);}else{const delay=applyInstantDelay(nextGauge,nextTarget,10,meterSpeed(nextTarget));logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);}}else logs.push(`${nextTarget.name} resists Vacuum Pull.`);}
+      if (action.pullChance && nextTarget.hp > 0) {
+        const chance = windPullChance(attackActor, nextTarget, action.pullChance);
+        if (Math.random() * 100 < chance) {
+          if (action.chartedPull && isChartedBattlefield(state)) {
+            const geometry = { ...state, combatants: nextCombatants, chartedBattlefield: nextChartedBattlefield };
+            const pulled = applyChartedDisplacement(geometry, nextActor.id, nextTarget.id, {
+              direction: 'pull', steps: CHARTED_PULL_STEPS
+            });
+            if (pulled.path.length && !consumeSealingAnchor(nextTarget, logs)) {
+              nextChartedBattlefield = pulled.battle.chartedBattlefield;
+              const visible = chartedVisible(pulled.battle, 'ally', nextTarget);
+              logs.push(visible ? `${nextTarget.name} is pulled to ${chartedTileLabel(pulled.to)}.`
+                : 'A target is displaced beyond current sight.');
+              if (pulled.stopped === 'obstruction') logs.push('Vacuum Pull stops short.');
+              if (pulled.hazard) {
+                const damaged = applyChartedHazard(pulled.battle, nextTarget.id, pulled.hazard);
+                Object.assign(nextTarget, damaged.combatants.find(unit => unit.id === nextTarget.id));
+                logs.push(visible ? `${nextTarget.name} takes 12 damage from a wire snare.`
+                  : 'A wire snare is heard beyond current sight.');
+              }
+            } else {
+              const delay = applyInstantDelay(nextGauge, nextTarget, 10, meterSpeed(nextTarget));
+              logs.push(chartedVisible(geometry, 'ally', nextTarget)
+                ? `${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`
+                : 'Vacuum Pull stops short.');
+            }
+          } else {
+            const to = pullDestination(state, nextTarget);
+            if (to && !consumeSealingAnchor(nextTarget, logs)) {
+              const from = nextTarget.formationBand || 'Front';
+              moveThroughWindPath({ ...state, combatants: nextCombatants }, nextTarget, to, logs);
+              if (action.id === 'vacuum-pull') {
+                recordFirestormOverlap({ ...state, combatants: nextCombatants }, nextActor, nextTarget, from, nextTarget.formationBand);
+              }
+              logs.push(`${nextTarget.name} is pulled to ${nextTarget.formationBand}.`);
+            } else {
+              const delay = applyInstantDelay(nextGauge, nextTarget, 10, meterSpeed(nextTarget));
+              logs.push(`${nextTarget.name} cannot move; Vacuum Pull applies Delay ${delay}.`);
+            }
+          }
+        } else logs.push(`${nextTarget.name} resists Vacuum Pull.`);
+      }
       if(action.linkedAssault&&nextTarget.hp>0&&!escape.escaped)Object.assign(nextTarget,applyCondition(nextTarget,'linked-opening','physical',{turns:1,expireAtOwnTurnStart:true,callerId:nextActor.id,callerSide:nextActor.side}));
       if(action.id==='weapon-feint'&&nextTarget.hp>0)Object.assign(nextTarget,applyCondition(nextTarget,'weapon-opening','physical',{turns:2,callerSide:nextActor.side}));
       if(action.wireBind&&nextTarget.hp>0){

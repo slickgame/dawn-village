@@ -6,6 +6,7 @@ import {
 } from '../src/combat.js';
 import { saveCombatCheckpoint, loadCombatCheckpoint } from '../src/combatCheckpoint.js';
 import { chartedPosition, chartedVisible, refreshChartedSurvey } from '../src/chartedBattlefield.js';
+import { chartedPlayerLog } from '../src/chartedCombat.js';
 import { generateSquad } from '../src/generator.js';
 import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
 import { createMissionCombat } from '../src/missionCombat.js';
@@ -56,14 +57,24 @@ function onTurn(battle, from, learned, scoutSettings = null) {
   });
 }
 
-function withLandedRoll(callback) {
+function withLandedRoll(callback, roll = 0) {
   const original = Math.random;
-  Math.random = () => 0;
+  Math.random = () => roll;
   try {
     return callback();
   } finally {
     Math.random = original;
   }
+}
+
+function settleVacuumPull(battle, casterId, tile, roll) {
+  return withLandedRoll(() => {
+    let result = playerTargetChartedArea(battle, 'vacuum-pull', tile);
+    for (let step = 0; step < 4 && result.combatants.find(unit => unit.id === casterId).casting; step++) {
+      result = playerAct(result, 'wait', getCurrentActor(result).id);
+    }
+    return result;
+  }, roll);
 }
 
 test('only the authored Lantern Road Patrol roadblock enables Charted Advance and saves its movement', () => {
@@ -167,6 +178,86 @@ test('Gale Front previews a bridge landing, the bank barrier, and an anchoring s
     assert.deepEqual(plan.to, example.landing);
     assert.deepEqual(plan.blocker, example.blocker);
   }
+});
+
+test('Vacuum Pull previews known landing space and resolves both visible and hidden bridge obstructions', () => {
+  const { battle } = patrol();
+  const casterPosition = { row: 4, col: 2 };
+  const targetPosition = { row: 1, col: 2 };
+  const firstStep = { row: 2, col: 2 };
+  const lastStep = { row: 3, col: 2 };
+  let clearForecast;
+  for (const blocker of [null, 'visible', 'hidden']) {
+    const base = onTurn(battle, casterPosition, ['vacuum-pull'], {
+      position: { row: 0, col: 3 }, hidden: true
+    });
+    const caster = getCurrentActor(base);
+    const scout = base.combatants.find(unit => unit.side === 'enemy' && unit.role === 'Scout');
+    const target = base.combatants.find(unit => unit.side === 'enemy' && unit.id !== scout.id);
+    const alliedBlocker = base.combatants.find(unit => unit.side === 'ally' && unit.id !== caster.id);
+    const blockerId = blocker === 'visible' ? alliedBlocker.id : blocker === 'hidden' ? scout.id : null;
+    const poised = refreshChartedSurvey({
+      ...base, chartedBattlefield: {
+        ...base.chartedBattlefield, positions: {
+          ...base.chartedBattlefield.positions, [target.id]: targetPosition,
+          ...(blockerId ? { [blockerId]: lastStep } : {})
+        }
+      }
+    });
+    const forecast = getChartedActionPreview(poised, caster.id, 'vacuum-pull', targetPosition);
+    assert.equal(forecast.legal, true);
+    assert.equal(forecast.action.handSigns, 4);
+    assert.equal(forecast.action.maxTargets, 2);
+    assert.equal(forecast.action.pullChance, 60);
+    assert.equal(forecast.displacements.length, 1);
+    const [plan] = forecast.displacements;
+    assert.equal(plan.direction, 'pull');
+    assert.equal(plan.actorId, target.id);
+    assert.deepEqual(plan.path, blocker === 'visible' ? [firstStep] : [firstStep, lastStep]);
+    assert.deepEqual(plan.blocker, blocker === 'visible' ? { kind: 'occupied', point: lastStep } : undefined);
+    if (!blocker) clearForecast = forecast.displacements;
+    if (blocker === 'hidden') assert.deepEqual(forecast.displacements, clearForecast);
+
+    const result = settleVacuumPull(poised, caster.id, targetPosition);
+    assert.deepEqual(chartedPosition(result, target.id), blocker ? firstStep : lastStep);
+    assert.ok(result.combatants.find(unit => unit.id === target.id).hp < target.hp);
+    assert.ok(result.combatants.find(unit => unit.id === caster.id).chakra < caster.chakra);
+    assert.equal(result.combatants.find(unit => unit.id === target.id).formationBand, target.formationBand);
+    const log = chartedPlayerLog(result);
+    assert.equal(log.some(line => line.includes('Vacuum Pull stops short.')), Boolean(blocker));
+    if (blocker === 'hidden') {
+      assert.equal(chartedVisible(result, caster.side, scout), false);
+      assert.equal(log.some(line => line.includes(scout.name) || line.includes('C4')), false);
+    }
+  }
+});
+
+test('Vacuum Pull only delays an adjacent target when the pull contest succeeds', () => {
+  const { battle } = patrol();
+  const targetPosition = { row: 3, col: 2 };
+  const poised = onTurn(battle, { row: 4, col: 2 }, ['vacuum-pull'], {
+    position: targetPosition, hidden: false
+  });
+  // Move the other foe outside the area so this checks only the adjacent target.
+  const caster = getCurrentActor(poised);
+  const target = poised.combatants.find(unit => unit.side === 'enemy' && unit.role === 'Scout');
+  const other = poised.combatants.find(unit => unit.side === 'enemy' && unit.id !== target.id);
+  poised.chartedBattlefield.positions[other.id] = { row: 0, col: 3 };
+  const forecast = getChartedActionPreview(poised, caster.id, 'vacuum-pull', targetPosition);
+  assert.deepEqual(forecast.displacements[0].blocker, { kind: 'adjacent', point: null });
+  assert.deepEqual(forecast.displacements[0].path, []);
+
+  const stopped = settleVacuumPull(poised, caster.id, targetPosition);
+  assert.deepEqual(chartedPosition(stopped, target.id), targetPosition);
+  assert.ok(stopped.log.some(line => line.includes('Vacuum Pull applies Delay 10.')));
+
+  const resistant = { ...poised, combatants: poised.combatants.map(unit =>
+    unit.id === target.id ? { ...unit, forcedMovementResistance: 1000 } : unit) };
+  const resisted = settleVacuumPull(resistant, caster.id, targetPosition, 0.4);
+  assert.deepEqual(chartedPosition(resisted, target.id), targetPosition);
+  assert.ok(resisted.combatants.find(unit => unit.id === target.id).hp < target.hp);
+  assert.ok(resisted.log.some(line => line.includes('resists Vacuum Pull.')));
+  assert.equal(resisted.log.some(line => line.includes('Vacuum Pull applies Delay')), false);
 });
 
 test('Chakra Pulse records a confirmed tile within the pilot scan radius', () => {

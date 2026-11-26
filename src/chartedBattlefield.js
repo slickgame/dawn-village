@@ -253,17 +253,21 @@ export function chartedDisplacementPlan(battle, sourceId, targetId, { direction 
     || activeCondition(target, 'anchored') || immobilized(target, true)) {
     return { ...makePlan(from, [], null, 'obstruction'), blocker: { kind: 'braced', point: from } };
   }
-  const rowDelta = from.row - origin.row;
-  const colDelta = from.col - origin.col;
   const sign = direction === 'pull' ? -1 : 1;
-  const rowStep = Math.abs(rowDelta) >= Math.abs(colDelta) ? sign * Math.sign(rowDelta) : 0;
-  const colStep = rowStep === 0 ? sign * Math.sign(colDelta) : 0;
   const path = [];
   const view = movementContext(battle, source, knownOnly);
-  // Pulling cannot put a unit in the caster's tile.
-  view.occupied.add(chartedTileKey(origin));
-  for (let count = 1; count <= steps; count++) {
-    const point = { row: from.row + rowStep * count, col: from.col + colStep * count };
+  let current = from;
+  for (let count = 0; count < steps; count++) {
+    if (direction === 'pull' && chartedDistance(current, origin) === 1) {
+      if (path.length) break;
+      return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind: 'adjacent', point: null } };
+    }
+    const guide = direction === 'pull' ? current : from;
+    const rowDelta = guide.row - origin.row;
+    const colDelta = guide.col - origin.col;
+    const rowStep = Math.abs(rowDelta) >= Math.abs(colDelta) ? sign * Math.sign(rowDelta) : 0;
+    const colStep = rowStep === 0 ? sign * Math.sign(colDelta) : 0;
+    const point = { row: current.row + rowStep, col: current.col + colStep };
     if (!chartedOnBoard(battle, point)) {
       return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind: 'edge', point: null } };
     }
@@ -271,6 +275,7 @@ export function chartedDisplacementPlan(battle, sourceId, targetId, { direction 
     if (kind) return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind, point } };
     path.push(point);
     if (view.tile(point) === 'snare') return makePlan(from, path, point, 'snare');
+    current = point;
   }
   return makePlan(from, path);
 }

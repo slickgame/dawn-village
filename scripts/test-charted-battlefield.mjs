@@ -135,7 +135,7 @@ test('a wall blocks the push and the caster blocks a pull landing', () => {
   assert.deepEqual(applyChartedDisplacement(battle, 'lead', 'scout').to, stop.to);
   const pull = chartedDisplacementPlan(battle, 'lead', 'scout', { direction:'pull' });
   assert.equal(pull.stopped, 'obstruction');
-  assert.deepEqual(pull.blocker, { kind: 'occupied', point: at(7,2) });
+  assert.deepEqual(pull.blocker, { kind: 'adjacent', point: null });
   const anchored = position(fixture([actor('lead','ally'), actor('scout','enemy', {
     conditions: { anchored: { remaining: 1 } }
   })]), { lead: at(7,1), scout: at(6,1) });
@@ -158,6 +158,17 @@ test('push previews omit unseen occupants, while committed displacement checks t
   const committed = applyChartedDisplacement(battle, 'lead', 'guard');
   assert.deepEqual(committed.to, at(6,1));
   assert.deepEqual(committed.blocker, { kind: 'occupied', point: at(5,1) });
+});
+
+test('a pull approaches the caster on both axes and stops before the caster’s tile', () => {
+  const battle = position(fixture(), { lead: at(7,1), scout: at(5,0) });
+  const options = { direction: 'pull', steps: 4 };
+  const preview = chartedDisplacementPlan(battle, 'lead', 'scout', options);
+  const committed = applyChartedDisplacement(battle, 'lead', 'scout', options);
+  assert.deepEqual(preview.path, [at(6,0), at(7,0)]);
+  assert.equal(preview.stopped, null);
+  assert.deepEqual(committed.path, preview.path);
+  assert.deepEqual(chartedPosition(committed.battle, 'scout'), at(7,0));
 });
 
 test('area cells form an orthogonal cross, include concealed occupants, and clip at board edges', () => {
