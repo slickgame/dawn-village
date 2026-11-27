@@ -243,5 +243,11 @@ the usual unconfirmed move preview at that destination. It replaces only
 an unconfirmed move draft and keeps the selected technique and target.
 **Confirm move** holds the new position for this turn without ending it.
 **Undo move** returns to the turn's starting position before acting.
+Undoing a forecast-staged move exposes **Return to forecast** beside the
+movement controls. It reopens the same pending cast and highlights the
+same technique from the current position. The options are recalculated and
+no comparison tile is selected. **Back to battlefield** and Escape return
+to the shortcut. Ordinary moves do not create it. The shortcut expires when
+you stage a new move, act, or the original forecast is no longer current.
 Try the rock cover example at `?preview=combat&scenario=interrupt-cover`.
 Compare a snare and a safe detour at `?preview=combat&scenario=interrupt-hazard`.

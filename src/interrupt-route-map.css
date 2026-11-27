@@ -168,3 +168,50 @@
   background: #ffbc98;
   color: #401d1b;
 }
+
+.map-first-hud .dv-charted-board .charted-controls .charted-return-forecast {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 27px;
+  padding: 4px 9px;
+  border-color: #c6aa6f;
+  border-radius: 2px;
+  background: var(--map-card) center / 100% 100% no-repeat, #29382f;
+  box-shadow: inset 0 0 0 1px #dbc4872b;
+  color: #ffedbb;
+  font: 750 11px/1.16 system-ui,sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-first-hud .dv-charted-board .charted-controls .charted-return-forecast:hover:enabled {
+  border-color: #ffde91;
+  background-color: #354837;
+  color: #fff6d1;
+}
+.map-first-hud .dv-charted-board .charted-controls .charted-return-forecast:focus-visible {
+  outline: 2px solid #ffd887;
+  outline-offset: 2px;
+}
+.map-first-hud .dv-charted-board .charted-controls .charted-return-forecast[hidden] {
+  display: none;
+}
+@media (max-width: 700px), (max-height: 592px) {
+  .map-first-hud .dv-charted-board .charted-controls .charted-return-forecast {
+    gap: 4px;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 360px) {
+  .map-first-hud .dv-charted-board .charted-controls .charted-return-forecast {
+    padding-inline: 5px;
+    font-size: 10px;
+  }
+  .map-first-hud .dv-charted-board .charted-controls .charted-return-forecast .map-first-glyph {
+    display: none;
+  }
+}

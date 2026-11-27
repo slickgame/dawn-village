@@ -72,7 +72,7 @@ import {
 import {
   createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft, validChartedMoveDraft
 } from './chartedMoveDraft.js';
-import { stageInterruptReposition } from './interruptReposition.js';
+import { getInterruptRepositionReturn, stageInterruptReposition } from './interruptReposition.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
 import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
 import './mutant-cat.css';
@@ -587,7 +587,9 @@ export default function CombatSandbox({
   const [moveNotice, setMoveNotice] = useState('');
   const [openingInspection, setOpeningInspection] = useState(practice?.openingInspection ?? null);
   const [inspectMode, setInspectMode] = useState(Boolean(openingInspection));
-  const [castRangeEntry, setCastRangeEntry] = useState(null);
+  const [castRangeView, setCastRangeView] = useState(null);
+  const [interruptReturnToken, setInterruptReturnToken] = useState(null);
+  const castRangeEntry = castRangeView?.entry;
   const restoreCastFocus = useRef(null);
   const changeInspectMode = useCallback(enabled => {
     setOpeningInspection(null);
@@ -596,15 +598,42 @@ export default function CombatSandbox({
   const [fieldNotice, setFieldNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
-  const pendingCastReach = useMemo(() => castRangeEntry && !animation.busy
-    ? getTurnOrderCastReach(battle, castRangeEntry) : null, [battle, castRangeEntry, animation.busy]);
+  const interruptReturn = useMemo(() => interruptReturnToken
+    ? getInterruptRepositionReturn(committedBattle, interruptReturnToken) : null,
+  [committedBattle, interruptReturnToken]);
+  useEffect(() => {
+    if (interruptReturnToken && !interruptReturn) setInterruptReturnToken(null);
+  }, [interruptReturnToken, interruptReturn]);
+  const resumeInterruptTechnique = castRangeView?.resumeTechniqueId;
+  const pendingCastReach = useMemo(() => {
+    if (!castRangeEntry || animation.busy) return null;
+    return resumeInterruptTechnique ? interruptReturn?.reach ?? null : getTurnOrderCastReach(battle, castRangeEntry);
+  }, [battle, castRangeEntry, animation.busy, resumeInterruptTechnique, interruptReturn]);
   const readingBattlefield = inspectMode || !!pendingCastReach;
-  const closeCastRange = useCallback(() => setCastRangeEntry(null), []);
+  const closeCastRange = useCallback(() => setCastRangeView(null), []);
   const canPreviewCast = entry => !inspectMode && !animation.busy && canPreviewTurnOrderCast(battle, entry);
   const previewCast = (entry, button, restoreFocus) => {
     if (castRangeEntry || !canPreviewCast(entry) || !getTurnOrderCastReach(battle, entry)) return false;
     restoreCastFocus.current = restoreFocus || (() => button.focus({preventScroll:true}));
-    setCastRangeEntry(entry);
+    setCastRangeView({entry});
+    return true;
+  };
+  const returnToInterruptForecast = button => {
+    if (readingBattlefield || castRangeEntry || moveDraft || animation.isBusy() || castWarning) return false;
+    const next = getInterruptRepositionReturn(committedBattle, interruptReturnToken);
+    const restore = () => {
+      const control = button.isConnected && button.getClientRects().length ? button
+        : stageRef.current?.querySelector('.charted-center');
+      control?.focus({preventScroll:true});
+      control?.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+    };
+    if (!next) {
+      setInterruptReturnToken(null);
+      requestAnimationFrame(restore);
+      return false;
+    }
+    restoreCastFocus.current = restore;
+    setCastRangeView({entry:next.entry, resumeTechniqueId:next.techniqueId});
     return true;
   };
   useLayoutEffect(() => {
@@ -762,6 +791,7 @@ export default function CombatSandbox({
   useEffect(() => { setChartedAreaCenter(null); }, [current?.id, selectedActionId]);
 
   const recordResolution = (kind, beforeState, afterState, actor, command, targetId) => {
+    setInterruptReturnToken(null);
     setTelemetry(previous => recordCombatResolution(previous || createCombatTelemetry(run, beforeState), {
       kind,
       beforeState,
@@ -959,6 +989,7 @@ export default function CombatSandbox({
     if (animation.isBusy() || castWarning || moveDraft?.confirmed) return;
     const draft = createChartedMoveDraft(committedBattle, destination);
     if (!draft) return;
+    setInterruptReturnToken(null);
     setPendingMove(draft);
     setMoveNotice('');
     if (!keepMoveTarget) clearMoveAim();
@@ -969,7 +1000,8 @@ export default function CombatSandbox({
     }
     const staged = stageInterruptReposition(committedBattle, range, techniqueId, candidate, {moveDraft});
     if (!staged.ok) return staged;
-    setPendingMove(staged.draft);
+    setInterruptReturnToken(null);
+    setPendingMove({...staged.draft, interruptReturn:staged.returnToken});
     setMoveNotice('');
     // A successful handoff goes to movement controls, not back to the source report or order dialog.
     restoreCastFocus.current = null;
@@ -993,14 +1025,19 @@ export default function CombatSandbox({
     const before = prepareCommandPosition(available);
     if (!before) return;
     const result = interactChartedObject(before, current.id, point, objectId);
+    if (result.ok) setInterruptReturnToken(null);
     if (result.ok || before !== committedBattle) setBattle(result.state);
     setFieldNotice(result.message || result.reason || '');
   };
   const undoMoveOnMap = () => {
-    if (animation.isBusy() || castWarning || !moveDraft) return;
+    if (animation.isBusy() || castWarning || !moveDraft) return false;
+    const token = moveDraft.interruptReturn;
+    const canReturn = !!(token && getInterruptRepositionReturn(committedBattle, token));
     setPendingMove(null);
+    setInterruptReturnToken(canReturn ? token : null);
     setMoveNotice('Move undone. Movement is available again.');
-    if (!keepMoveTarget) clearMoveAim();
+    if (!token && !keepMoveTarget) clearMoveAim();
+    return canReturn;
   };
 
   const commitActiveCommand = targetId => {
@@ -1170,6 +1207,9 @@ export default function CombatSandbox({
     setGrowthSummary(null);
     setWritebackDone(false);
     setCastWarning(null);
+    setInterruptReturnToken(null);
+    restoreCastFocus.current = null;
+    closeCastRange();
     setPendingMove(null);
     setMoveNotice('');
     inspectionReadsRef.current = {};
@@ -1331,6 +1371,8 @@ export default function CombatSandbox({
               inspectMode={inspectMode} onReadInspection={readInspection} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
               pendingCastReach={pendingCastReach} onClosePendingCastReach={closeCastRange}
               onStageInterruptMove={stageInterruptMoveOnMap}
+              onReturnInterruptForecast={interruptReturn && !moveDraft ? returnToInterruptForecast : undefined}
+              resumeInterruptTechnique={resumeInterruptTechnique}
               onInteract={interactOnMap} fieldNotice={fieldNotice}
               coverImpact={preview?.cover || activeTechniqueAim?.blocker} coverBlocksSight={activeTechniqueAim?.kind === 'blocked'}
               coverTargetOk={id => !!selectedAction && targetIsValid(id, selectedAction.targetType, selectedAction.id)}

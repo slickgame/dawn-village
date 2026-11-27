@@ -203,7 +203,7 @@ function InterruptReposition({ reposition, tile, onClear, onStage }) {
 
 export function ArchiveReachReadout({
   preview, onReturn, returnLabel, selectedInterruptId, onSelectInterrupt,
-  reposition, repositionTile, onClearReposition, onStageReposition, stageRepositionNotice
+  reposition, repositionTile, onClearReposition, onStageReposition, stageRepositionNotice, focusInterruptOnOpen = false
 }) {
   const back = useRef(null);
   const interruptSummary = useRef(null);
@@ -221,7 +221,9 @@ export function ArchiveReachReadout({
     ? range + (range === 1 ? ' tile' : ' tiles') : '';
 
   useLayoutEffect(() => {
-    back.current?.focus({ preventScroll: true });
+    const control = focusInterruptOnOpen && interruptSummary.current || back.current;
+    control?.focus({preventScroll:true});
+    if (focusInterruptOnOpen) control?.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
   }, []);
 
   return <section className="archive-reach-readout" data-archive-reach-readout="" aria-label="Technique range preview">

@@ -1,10 +1,31 @@
 import {
-  CHARTED_TERRAIN, chartedMoves, chartedSurveyedTiles, chartedTileKey, isChartedBattlefield
+  CHARTED_TERRAIN, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTileKey, isChartedBattlefield
 } from './chartedBattlefield.js';
 import { castReadReport } from './advancedSensory.js';
 import { getCastInterruptForecast } from './castInterruptForecast.js';
 import { createChartedMoveDraft, previewChartedMoveDraft, validChartedMoveDraft } from './chartedMoveDraft.js';
 import { getChartedMovePreview, getCurrentActor } from './combat.js';
+import { getTurnOrderCastReach } from './turnOrderCastReach.js';
+
+const legacyCastKeys = new WeakMap();
+function pendingCastKey(caster) {
+  const cast = caster?.casting;
+  if (!cast || typeof cast !== 'object') return null;
+  if (caster.castSequence) return JSON.stringify([caster.id, caster.castSequence, cast.actionId]);
+  // Match turn-order's exact object identity for legacy casts without exposing the cast itself.
+  if (!legacyCastKeys.has(cast)) legacyCastKeys.set(cast, Symbol());
+  return legacyCastKeys.get(cast);
+}
+
+// This handoff returns to the same actor's committed turn and starting tile, not a stored route.
+const committedPositionKey = (battle, actor) => {
+  const position = chartedPosition(battle, actor.id);
+  return JSON.stringify([
+    battle.chartedBattlefield.id, actor.id, actor.conditionTurn || 0,
+    battle.gauge?.turns?.[actor.id] || 0, battle.gauge?.clock || 0,
+    position?.row, position?.col
+  ]);
+};
 
 function openingContext(battle, preview, techniqueId) {
   if (!isChartedBattlefield(battle) || battle.winner || battle.chartedMovePreview ||
@@ -16,7 +37,7 @@ function openingContext(battle, preview, techniqueId) {
   const forecast = state => getCastInterruptForecast(state, caster, {techniqueId})?.rows[0];
   const original = forecast(battle);
   if (original?.status !== 'blocked' && original?.status !== 'range') return null;
-  const castKey = JSON.stringify([caster.id, caster.castSequence || caster.conditionTurn || 0, caster.casting.actionId]);
+  const castKey = pendingCastKey(caster);
   return {actor, caster, castKey, forecast, original};
 }
 
@@ -96,5 +117,24 @@ export function stageInterruptReposition(battle, preview, techniqueId, candidate
   if (forecast(previewChartedMoveDraft(battle, draft))?.status !== 'ready') {
     return fail('The move no longer puts this technique in position before release.');
   }
-  return {ok:true, draft};
+  return {ok:true, draft, returnToken:{positionKey:committedPositionKey(battle, actor),
+    ownerId:context.caster.id, castKey:context.castKey, techniqueId}};
+}
+
+/** Rebuild a staged move's source forecast after Undo. Nothing from the old comparison is reused. */
+export function getInterruptRepositionReturn(battle, token) {
+  if (!isChartedBattlefield(battle) || battle.winner || battle.chartedMovePreview ||
+      typeof token?.positionKey !== 'string' || typeof token.techniqueId !== 'string') return null;
+  const actor = getCurrentActor(battle);
+  if (actor?.side !== 'ally' || actor.casting || actor.hp <= 0 ||
+      committedPositionKey(battle, actor) !== token.positionKey) return null;
+  const caster = battle.combatants.find(unit => unit.id === token.ownerId);
+  if (!caster?.casting || pendingCastKey(caster) !== token.castKey) return null;
+
+  // Archive reports also work here, including casts not in the visible turn-order window.
+  const entry = {type:'cast', actor:caster, label:caster.casting.label, existing:true};
+  const reach = getTurnOrderCastReach(battle, entry);
+  const row = reach?.interrupt?.rows.find(option => option.id === token.techniqueId);
+  if (!row || !row.route && row.status !== 'blocked' && row.status !== 'range') return null;
+  return {entry, reach, techniqueId:token.techniqueId};
 }

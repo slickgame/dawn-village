@@ -197,7 +197,7 @@ export default function ChartedBattlefield({
   command, techniqueReach, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
   inspectMode: inspecting = false, openingInspection, onReadInspection, onInspectModeChange,
-  pendingCastReach, onClosePendingCastReach, onStageInterruptMove,
+  pendingCastReach, onClosePendingCastReach, onStageInterruptMove, onReturnInterruptForecast, resumeInterruptTechnique,
   coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
   moveControlHost, moveModeRevision, turnPortrait, turnEquipment = [], turnSupply
 }) {
@@ -214,6 +214,9 @@ export default function ChartedBattlefield({
   const [stageRepositionNotice, setStageRepositionNotice] = useState('');
   const confirmMove = useRef(null);
   const focusStagedMove = useRef(null);
+  const returnForecastButton = useRef(null);
+  const focusAfterUndo = useRef(false);
+  const frameResumedForecast = useRef(false);
   const reportReach = useMemo(() => {
     if (!inspecting || !archiveRequest) return null;
     const next = getFieldArchiveReach(battle, archiveRequest.point, archiveRequest.subjectId, archiveRequest.key);
@@ -250,6 +253,13 @@ export default function ChartedBattlefield({
     if (pendingCastReach) onClosePendingCastReach();
     else returnFromArchiveReach();
   }, [pendingCastReach, onClosePendingCastReach, returnFromArchiveReach]);
+  useLayoutEffect(() => {
+    frameResumedForecast.current = !!resumeInterruptTechnique;
+    if (!resumeInterruptTechnique) return;
+    setRepositionKey(null);
+    setStageRepositionNotice('');
+    setInterruptId(resumeInterruptTechnique);
+  }, [resumeInterruptTechnique]);
   useEffect(() => {
     if (!interruptOption && interruptId != null) setInterruptId(null);
     if (!repositionTile && repositionKey != null) setRepositionKey(null);
@@ -672,6 +682,24 @@ export default function ChartedBattlefield({
     return () => cancelAnimationFrame(frame);
   }, [archiveReach, inspectMode, moveDraft, canAct, busy, zoom]);
 
+  useLayoutEffect(() => {
+    if (!frameResumedForecast.current || !resumeInterruptTechnique || !interruptOption || !canCenterInterrupt) return;
+    // Returning straight to a technique should frame its alternatives after cast zoom settles.
+    const frame = requestAnimationFrame(() => {
+      frameResumedForecast.current = false;
+      centerOnInterrupt(interruptRoute);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [resumeInterruptTechnique, interruptOption, canCenterInterrupt, interruptRoute, reposition, zoom]);
+
+  useLayoutEffect(() => {
+    const button = returnForecastButton.current;
+    if (!focusAfterUndo.current || !button || button.hidden || button.disabled) return;
+    focusAfterUndo.current = false;
+    button.focus({preventScroll:true});
+    button.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+  }, [onReturnInterruptForecast, inspectMode, canAct, busy]);
+
   useEffect(() => {
     setMoving(false);
   }, [currentId]);
@@ -689,6 +717,10 @@ export default function ChartedBattlefield({
   }, []);
 
   const canUndoOnBoard = movingNow || !command || ((moveDraft?.confirmed || reach) && !command.chartedArea);
+  const undoMove = () => {
+    focusAfterUndo.current = !!onUndoMove?.();
+    setMoving(true);
+  };
   const selectTile = (point, key, actor) => {
     if (point.row < grid.chartedNorthRow) return;
     if (archiveReach) {
@@ -704,8 +736,7 @@ export default function ChartedBattlefield({
     }
     if (!canAct || busy) return;
     if (key === moveStartKey && canUndoOnBoard) {
-      onUndoMove?.();
-      setMoving(true);
+      undoMove();
       return;
     }
     if (movingNow) {
@@ -831,7 +862,12 @@ export default function ChartedBattlefield({
             <button type="button" className="charted-confirm" ref={confirmMove} disabled={inspectMode || !canAct || !moveDraft || moveDraft.confirmed || busy}
               onClick={() => { onConfirmMove?.(); setMoving(false); }}><MapGlyph kind="confirm"/>Confirm move</button>
             <button type="button" className="charted-undo" disabled={inspectMode || !canAct || !moveDraft || busy}
-              onClick={() => { onUndoMove?.(); setMoving(true); }}><MapGlyph kind="undo"/>Undo move</button>
+              onClick={undoMove}><MapGlyph kind="undo"/>Undo move</button>
+            {onReturnInterruptForecast && <button type="button" ref={returnForecastButton} className="charted-return-forecast"
+              data-interrupt-return-forecast="" hidden={inspectMode} disabled={!canAct || busy}
+              onClick={event => onReturnInterruptForecast(event.currentTarget)}>
+              <MapGlyph kind="undo"/><span>Return to forecast</span>
+            </button>}
             <button type="button" className="charted-center"
               aria-label={canCenterInterrupt ? 'Center on interrupt preview' : castIntent ? 'Center on cast preview' : archiveReach ? 'Center on technique origin' : 'Center on active ninja'}
               disabled={!archiveReach && !position} onClick={canCenterInterrupt ? () => centerOnInterrupt(interruptRoute)
@@ -853,7 +889,8 @@ export default function ChartedBattlefield({
             }}
             onStageReposition={canAct && !busy && onStageInterruptMove ? stageReposition : undefined}
             stageRepositionNotice={stageRepositionNotice}
-            returnLabel={pendingCastReach ? 'Back to turn order' : 'Back to report'}/>}
+            focusInterruptOnOpen={!!resumeInterruptTechnique}
+            returnLabel={resumeInterruptTechnique ? 'Back to battlefield' : pendingCastReach ? 'Back to turn order' : 'Back to report'}/>}
           {!presentation.fitBoard && <button type="button" className="charted-edge" aria-label="Survey north"
             aria-disabled={visibleBounds[0] <= grid.chartedNorthRow}
             onPointerMove={event => startEdgePan(event, -1)} onPointerLeave={stopEdgePan}

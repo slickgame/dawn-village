@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
 import { getCurrentActor, getTimelineEntries } from '../src/combat.js';
-import { chartedMoves, chartedSurveyedTiles, chartedTileKey } from '../src/chartedBattlefield.js';
+import { chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTileKey } from '../src/chartedBattlefield.js';
 import { createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft } from '../src/chartedMoveDraft.js';
-import { getInterruptReposition, stageInterruptReposition } from '../src/interruptReposition.js';
+import { getFieldArchiveReach } from '../src/fieldArchiveReach.js';
+import { fieldInspectionSubjects } from '../src/fieldInspectionInfo.js';
+import { getInterruptReposition, getInterruptRepositionReturn, stageInterruptReposition } from '../src/interruptReposition.js';
 import { getTurnOrderCastReach } from '../src/turnOrderCastReach.js';
 
 const casterId = 'practice-trickster';
@@ -274,4 +276,96 @@ test('staging rechecks the current turn, live identified cast, selected techniqu
   const area = getInterruptReposition(enoughTime, read(enoughTime), pull).tiles.get('9,2');
   assert.equal(stageInterruptReposition(enoughTime, read(enoughTime), pull, area).ok, true);
   assert.match(stageInterruptReposition(distant, read(distant), pull, area).reason, /before release/);
+});
+
+test('a forecast handoff restores exactly the selected technique and uses fresh range and odds after Undo', () => {
+  const battle = terrain(fixture(), '7,2', 'rock');
+  const preview = read(battle);
+  const initialRow = preview.interrupt.rows.find(r => r.id === wind);
+  const candidate = getInterruptReposition(battle, preview, wind).tiles.get('9,1');
+  assert.equal(initialRow.status, 'blocked');
+  const {draft, returnToken} = stageInterruptReposition(battle, preview, wind, candidate);
+  assert.ok(returnToken);
+  for (const oldData of ['candidate', 'draft', 'path', 'to', 'aim', 'option', 'reach', 'hitChance']) {
+    assert.equal(returnToken[oldData], undefined);
+  }
+  assert.equal(getInterruptRepositionReturn(previewChartedMoveDraft(battle, draft), returnToken), null);
+
+  // A change to public cover/steps on the same turn must not restore the old blocked route or its odds.
+  const reopenedBattle = replace(terrain(battle, '7,2', 'open'), casterId, unit =>
+    ({...unit, casting:{...unit.casting, remainingSteps:2}}));
+  const before = structuredClone(reopenedBattle);
+  const roll = Math.random;
+  Math.random = () => assert.fail('Reopening a forecast cannot roll combat');
+  try {
+    const returned = getInterruptRepositionReturn(reopenedBattle, returnToken);
+    assert.equal(returned.techniqueId, wind);
+    assert.equal(returned.entry.actor.id, casterId);
+    assert.equal(returned.entry.existing, true);
+    assert.deepEqual(returned.reach, read(reopenedBattle));
+    assert.notEqual(returned.reach, preview);
+    assert.equal(returned.reach.castSteps, 2);
+    const newRow = returned.reach.interrupt.rows.find(row => row.id === returned.techniqueId);
+    assert.equal(newRow.status, 'ready');
+    assert.notEqual(newRow.hitChance, initialRow.hitChance);
+    assert.equal(getInterruptReposition(reopenedBattle, returned.reach, returned.techniqueId), null);
+  } finally {
+    Math.random = roll;
+  }
+  assert.deepEqual(reopenedBattle, before);
+});
+
+test('Archive Cast Read can return to the same named forecast even beyond the order window', () => {
+  const battle = replace(fixture(), casterId, unit => ({...unit,
+    casting:{...unit.casting, remainingSteps:40}}));
+  assert.equal(read(battle), null);
+  const origin = chartedPosition(battle, casterId);
+  const subject = fieldInspectionSubjects(battle, origin).find(item => item.title === 'Roadside Trickster');
+  const archive = getFieldArchiveReach(battle, origin, subject.id, 'Cast Read:Wind Cutter');
+  const candidate = getInterruptReposition(battle, archive, punch).tiles.get('6,1');
+  const {returnToken} = stageInterruptReposition(battle, archive, punch, candidate);
+  const returned = getInterruptRepositionReturn(battle, returnToken);
+  assert.equal(returned.techniqueId, punch);
+  assert.deepEqual(returned.reach, archive);
+  assert.notEqual(returned.reach, archive);
+});
+
+test('forecast return expires on changed turn, moved actor, hidden/unread/recast enemy, or nonhighlightable technique', () => {
+  const battle = terrain(fixture(), '7,2', 'rock');
+  const active = getCurrentActor(battle);
+  const preview = read(battle);
+  const candidate = getInterruptReposition(battle, preview, wind).tiles.get('9,1');
+  const {returnToken} = stageInterruptReposition(battle, preview, wind, candidate);
+  assert.ok(getInterruptRepositionReturn(battle, returnToken));
+  const unavailable = replace(battle, active.id, unit => ({...unit, chakra:0}));
+  const row = read(unavailable).interrupt.rows.find(opt => opt.id === wind);
+  assert.ok(row && row.status === 'unavailable' && !row.route);
+  for (const stale of [
+    unavailable,
+    {...battle, gauge:{...battle.gauge, clock:battle.gauge.clock + 1}},
+    position(battle, active.id, candidate.to),
+    {...battle, winner:'ally'},
+    replace(battle, casterId, unit => ({...unit, casting:null})),
+    replace(battle, casterId, unit => ({...unit, castSequence:unit.castSequence + 1})),
+    replace(battle, casterId, unit => ({...unit, hidden:true})),
+    replace(battle, casterId, unit => ({...unit, advancedSensory:{}})),
+    replace(battle, casterId, unit => ({...unit, bingoEntry:null, identifiedTechniques:{}})),
+    replace(battle, casterId, unit => ({...unit, casting:{...unit.casting, remainingSteps:0}}))
+  ]) assert.equal(getInterruptRepositionReturn(stale, returnToken), null);
+  assert.equal(getInterruptRepositionReturn(battle, {...returnToken, techniqueId:'no-longer-in-the-forecast'}), null);
+});
+
+test('legacy unsequenced casts require the same live casting object, not a matching replacement', () => {
+  const battle = replace(fixture(), casterId, unit => ({...unit, castSequence:undefined}));
+  const preview = read(battle);
+  const candidate = getInterruptReposition(battle, preview, punch).tiles.get('6,1');
+  const {returnToken} = stageInterruptReposition(battle, preview, punch, candidate);
+  const sameCast = replace(battle, casterId, unit => ({...unit}));
+  assert.equal(getInterruptRepositionReturn(sameCast, returnToken).techniqueId, punch);
+
+  const substituted = replace(battle, casterId, unit => ({...unit, casting:{...unit.casting}}));
+  assert.deepEqual(read(substituted), preview);
+  assert.equal(stageInterruptReposition(substituted, read(substituted), punch, candidate).ok, false);
+  assert.equal(getInterruptRepositionReturn(substituted, returnToken), null);
+  assert.equal(getInterruptRepositionReturn(battle, JSON.parse(JSON.stringify(returnToken))), null);
 });
