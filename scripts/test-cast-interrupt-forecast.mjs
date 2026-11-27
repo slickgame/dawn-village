@@ -69,6 +69,29 @@ test('area wind-ups that tie use actual combatant order, and earlier ones sugges
   assert.equal(row(getTurnOrderCastReach(enemyFirst(remaining(3)), entry).interrupt, pull).status, 'ready');
 });
 
+test('read-only technique routes distinguish a shot, a late tile aim, and limited melee reach', () => {
+  const {battle, entry} = setup();
+  const forecast = getTurnOrderCastReach(battle, entry).interrupt;
+  const blade = row(forecast, wind);
+  assert.equal(blade.route.kind, 'direct');
+  assert.deepEqual(blade.route.origin, {row:8, col:2});
+  assert.deepEqual(blade.route.target, {row:5, col:1});
+  assert.deepEqual([...blade.route.path], ['8,2', '7,2', '6,1', '5,1']);
+  assert.equal(blade.route.footprint.size, 0);
+
+  const vacuum = row(forecast, pull);
+  assert.equal(vacuum.status, 'late');
+  assert.equal(vacuum.route.kind, 'area');
+  assert.deepEqual(vacuum.route.aim, {row:5, col:1});
+  assert.deepEqual(vacuum.route.footprint, new Set(['4,1', '5,1', '6,1']));
+  assert.deepEqual([...vacuum.route.path], [...blade.route.path]);
+
+  const short = row(forecast, punch);
+  assert.equal(short.status, 'range');
+  assert.deepEqual([...short.route.path], ['8,2', '7,2']);
+  assert.deepEqual(short.route.target, blade.route.target);
+});
+
 test('solid cover, fully absorbed hits, and unavailable moves cannot be counted as interruption options', () => {
   const {battle, entry, actor} = setup();
   const board = battle.chartedBattlefield;
@@ -76,6 +99,9 @@ test('solid cover, fully absorbed hits, and unavailable moves cannot be counted 
   const blocked = row(getTurnOrderCastReach(rock, entry).interrupt, wind);
   assert.equal(blocked.status, 'blocked');
   assert.match(blocked.reason, /Rock intercepts at C8/);
+  assert.deepEqual(blocked.route.blocker, {row:7, col:2});
+  assert.deepEqual([...blocked.route.path], ['8,2', '7,2']);
+  assert.deepEqual(blocked.route.target, {row:5, col:1});
   const shield = replace(battle, casterId, unit => applyCondition(unit, 'barrier', 'chakra', {integrity:300, turns:2}));
   const absorbed = row(getTurnOrderCastReach(shield, entry).interrupt, wind);
   assert.equal(absorbed.status, 'unavailable');
@@ -84,6 +110,33 @@ test('solid cover, fully absorbed hits, and unavailable moves cannot be counted 
   const unavailable = row(getTurnOrderCastReach(exhausted, entry).interrupt, wind);
   assert.equal(unavailable.status, 'unavailable');
   assert.match(unavailable.reason, /chakra/);
+  assert.equal(unavailable.route, undefined);
+});
+
+test('the public ray stops before fog and suppresses even known cover beyond it', () => {
+  const {battle, entry, actor} = setup();
+  const board = battle.chartedBattlefield;
+  const withoutSurvey = (tiles, survey) => ({
+    ...battle,
+    // Match the draft's frozen pre-move sightings to give the squad a public
+    // contact on the caster while the space between them is unsurveyed.
+    chartedMovePreview:{actorId:actor.id, sight:new Set(survey), contacts:new Set([casterId])},
+    chartedBattlefield:{...board, surveyed:{...board.surveyed, ally:survey}, tiles:{...board.tiles, ...tiles}}
+  });
+  const survey = ['8,2', '6,1', '5,1'];
+  const clear = row(getTurnOrderCastReach(withoutSurvey({'7,2':'open', '6,1':'wall'}, survey), entry).interrupt, wind);
+  const hiddenRock = row(getTurnOrderCastReach(withoutSurvey({'7,2':'rock', '6,1':'wall'}, survey), entry).interrupt, wind);
+  assert.deepEqual(clear, hiddenRock);
+  assert.equal(clear.reason, 'Line to the caster cannot be confirmed');
+  assert.equal(clear.route.gap, true);
+  assert.equal(clear.route.blocker, undefined);
+  assert.deepEqual([...clear.route.path], ['8,2']);
+
+  const cornerSurvey = [...survey, '7,2', '6,2'];
+  const corner = row(getTurnOrderCastReach(withoutSurvey({'6,2':'wall', '7,1':'open'}, cornerSurvey), entry).interrupt, wind);
+  assert.equal(corner.route.gap, true);
+  assert.equal(corner.route.blocker, undefined);
+  assert.deepEqual([...corner.route.path], ['8,2', '7,2']);
 });
 
 test('a move draft updates the read-only interruption forecast without altering either state', () => {
@@ -96,6 +149,7 @@ test('a move draft updates the read-only interruption forecast without altering 
   const forecast = getTurnOrderCastReach(drafted, entry).interrupt;
   assert.equal(forecast.projected, true);
   assert.equal(row(forecast, punch).status, 'ready');
+  assert.deepEqual([...row(forecast, punch).route.path], ['6,1', '5,1']);
   assert.equal(row(getTurnOrderCastReach(battle, entry).interrupt, punch).status, 'range');
   assert.deepEqual(drafted, draftSnapshot);
   assert.deepEqual(battle, origin);

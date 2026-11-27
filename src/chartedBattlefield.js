@@ -112,23 +112,29 @@ export function chartedArea(battle, center, radius = 1) {
   return cells;
 }
 
-// A single digital ray defines sight and physical interception. Passing exactly
-// between two solid corners is blocked. A lone touched corner leaves a clear ray.
-function firstLineBlocker(battle, from, to, blocksPoint, includeEnd) {
-  if (!chartedOnBoard(battle, from) || !chartedOnBoard(battle, to)) return null;
+// All charted rays sample the same tiles in traversal order.
+export function* chartedLineTiles(battle, from, to) {
+  if (!chartedOnBoard(battle, from) || !chartedOnBoard(battle, to)) return;
   const steps = Math.max(Math.abs(to.row - from.row), Math.abs(to.col - from.col));
-  let previous = from;
   for (let step = 1; step <= steps; step++) {
-    const point = {
+    yield {
       row: Math.round(from.row + (to.row - from.row) * step / steps),
       col: Math.round(from.col + (to.col - from.col) * step / steps)
     };
+  }
+}
+
+// Passing exactly between two solid corners is blocked. A lone touched corner
+// leaves a clear ray.
+function firstLineBlocker(battle, from, to, blocksPoint, includeEnd) {
+  let previous = from;
+  for (const point of chartedLineTiles(battle, from, to)) {
     if (point.row !== previous.row && point.col !== previous.col) {
       const rowCorner = { row: point.row, col: previous.col };
       const colCorner = { row: previous.row, col: point.col };
       if (blocksPoint(rowCorner) && blocksPoint(colCorner)) return rowCorner;
     }
-    if ((includeEnd || step < steps) && blocksPoint(point)) return point;
+    if ((includeEnd || !sameTile(point, to)) && blocksPoint(point)) return point;
     previous = point;
   }
   return null;

@@ -1,0 +1,65 @@
+.interrupt-map-line {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.interrupt-map-line polyline {
+  fill: none;
+  stroke: #91ffe4;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 7 4;
+}
+.interrupt-map-line .interrupt-map-line-shadow {
+  stroke: #102b32e8;
+  stroke-width: 6px;
+}
+.interrupt-map-line:is([data-interrupt-route-line="late"], [data-interrupt-route-line="range"],
+  [data-interrupt-route-line="unavailable"]) polyline:not(.interrupt-map-line-shadow) {
+  stroke: #afc6bd;
+  stroke-dasharray: 4 7;
+}
+.interrupt-map-line[data-interrupt-route-line="blocked"] polyline:not(.interrupt-map-line-shadow) {
+  stroke: #eac37e;
+}
+.interrupt-map-footprint {
+  position: absolute;
+  z-index: 1;
+  inset: 1px;
+  border: 1px dashed #a2fbd6cd;
+  background: repeating-linear-gradient(135deg,#71d6b83b 0 2px,#15463f38 2px 8px);
+  pointer-events: none;
+}
+.interrupt-map-mark {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 4px;
+  inset-block-end: 4px;
+  padding: 2px 4px;
+  border: 1px solid #91efd9;
+  border-radius: 2px;
+  background: #153735f4;
+  color: #ddffef;
+  font: 750 clamp(9px,.82vw,12px)/1.1 system-ui,sans-serif;
+  pointer-events: none;
+}
+[data-interrupt-route="origin"] .interrupt-map-mark::before,
+[data-interrupt-route="aim"] .interrupt-map-mark::before {
+  content: '◈';
+  margin-inline-end: 3px;
+}
+[data-interrupt-route="aim"] .interrupt-map-footprint {
+  border: 2px solid #a8ffe7;
+  box-shadow: inset 0 0 13px #3bd9a9a1;
+}
+[data-interrupt-route="blocker"] .interrupt-map-mark,
+[data-interrupt-route="limit"] .interrupt-map-mark {
+  border-color: #f2c687;
+  background: #503822f5;
+  color: #fff0cf;
+}

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useId, useLayoutEffect, useRef } from 'react';
 import { chartedTileKey, chartedTileLabel } from './chartedBattlefield.js';
 import './archive-reach.css';
 
@@ -54,46 +54,91 @@ function interruptChance(option) {
   return chance + '%' + condition;
 }
 
-function InterruptForecast({ forecast }) {
+const interruptResult = option => option.status === 'ready' ? interruptChance(option) : interruptStatus[option.status];
+
+function InterruptOption({ option, selected, select }) {
+  const id = useId();
+  const aim = option.aim || option.route?.aim;
+  const details = [
+    option.delaySteps === 0 ? 'Instant' : option.delaySteps != null
+      ? option.delaySteps + (option.delaySteps === 1 ? ' step to release' : ' steps to release') : null,
+    aim ? 'Aim ' + chartedTileLabel(aim) : null,
+    option.hitChance != null ? option.hitChance + '% hit' : null,
+    option.reason
+  ].filter(Boolean).join(' · ');
+  const result = interruptResult(option);
+  const Control = option.route && select ? 'button' : 'div';
+  return <li data-interrupt-option={option.id} data-interrupt-status={option.status}>
+    <Control className="archive-interrupt-entry" {...(Control === 'button' ? {
+      type:'button', 'data-interrupt-select':'', 'aria-pressed':selected,
+      'aria-label':'Highlight ' + option.name + ' on map',
+      'aria-describedby':details ? id + '-result ' + id + '-details' : id + '-result',
+      onClick:() => select(option.id, selected)
+    } : {})}>
+      <span className="archive-interrupt-option-name">
+        {Control === 'button' && <i className="archive-interrupt-map-icon" aria-hidden="true"/>}
+        <strong>{option.name}</strong>
+      </span>
+      <span className="archive-interrupt-result" id={id + '-result'}>{result}</span>
+      {details && <span className="archive-interrupt-result-detail" id={id + '-details'}>{details}</span>}
+    </Control>
+  </li>;
+}
+
+function InterruptForecast({ forecast, selected, onSelect, summaryRef }) {
   const {actorName, projected, rows} = forecast;
+  const details = useRef(null);
   const ready = rows.filter(option => option.status === 'ready');
-  const first = ready[0];
-  return <details className="archive-interrupt" data-cast-interrupt-forecast="">
-    <summary>
+  const main = selected || ready[0];
+  const select = onSelect && ((id, wasSelected) => {
+    onSelect(wasSelected ? null : id);
+    if (window.matchMedia('(max-width: 700px), (max-height: 592px)').matches) {
+      details.current.open = false;
+      summaryRef.current.focus({preventScroll:true});
+    }
+  });
+  return <details className="archive-interrupt" data-cast-interrupt-forecast="" ref={details}>
+    <summary ref={summaryRef}>
       <span className="archive-interrupt-title">
         <b>Interrupt forecast</b><span>{actorName}</span>
         {projected && <span className="archive-interrupt-draft">Move preview</span>}
       </span>
-      {first && <span className="archive-interrupt-quick">
-        <b>{first.name}</b><span>{interruptChance(first)}</span>
+      {main && <span className="archive-interrupt-quick" data-interrupt-highlight={selected?.id}>
+        {selected && <span className="archive-interrupt-on-map"><i className="archive-interrupt-map-icon" aria-hidden="true"/>On map</span>}
+        <b>{main.name}</b><span>{interruptResult(main)}</span>
       </span>}
       <span className="archive-interrupt-toggle">
         {ready.length ? ready.length + ' ready' : 'None ready'} <i aria-hidden="true"/>
       </span>
     </summary>
     <div className="archive-interrupt-panel" role="region" aria-label="Interrupt techniques" tabIndex={0}>
-      {rows.length ? <ul>
-        {rows.map(option => <li key={option.id} data-interrupt-option={option.id} data-interrupt-status={option.status}>
-          <strong>{option.name}</strong>
-          <span className="archive-interrupt-result">
-            {option.status === 'ready' ? interruptChance(option) : interruptStatus[option.status]}
-          </span>
-          <p>{[
-            option.delaySteps === 0 ? 'Instant' : option.delaySteps != null
-              ? option.delaySteps + (option.delaySteps === 1 ? ' step to release' : ' steps to release') : null,
-            option.aim ? 'Aim ' + chartedTileLabel(option.aim) : null,
-            option.hitChance != null ? option.hitChance + '% hit' : null,
-            option.reason
-          ].filter(Boolean).join(' · ')}</p>
-        </li>)}
-      </ul> : <p>No interrupt techniques available this turn.</p>}
+      {select && rows.some(option => option.route) && <p className="archive-interrupt-hint">Select a technique to highlight it on the map.</p>}
+      {rows.length ? <ul>{rows.map(option => <InterruptOption key={option.id} option={option}
+        selected={option.id === selected?.id} select={select}/>)}</ul> : <p>No interrupt techniques available this turn.</p>}
     </div>
   </details>;
 }
 
-export function ArchiveReachReadout({ preview, onReturn, returnLabel }) {
+function InterruptRouteLegend({ option, onClear }) {
+  const route = option.route;
+  const legend = [['interrupt-origin', 'Your position']];
+  if (route.path.size) legend.push(['interrupt-path', option.status === 'range' ? 'Attack reach' : 'Attack line']);
+  if (route.aim) legend.push(['interrupt-aim', 'Suggested aim']);
+  if (route.footprint.size) legend.push(['interrupt-area', 'Potential effect area']);
+  if (route.blocker) legend.push(['interrupt-blocker', 'Blocked here']);
+  return <div className="archive-reach-legend archive-interrupt-route-legend"
+    data-interrupt-route-legend="" role="group" aria-label={option.name + ' map legend'}>
+    {legend.map(([mark, label]) => <span key={mark}><i data-archive-legend={mark} aria-hidden="true"/>{label}</span>)}
+    <button type="button" className="archive-interrupt-clear" data-interrupt-clear="" onClick={onClear}>Clear highlight</button>
+  </div>;
+}
+
+export function ArchiveReachReadout({ preview, onReturn, returnLabel, selectedInterruptId, onSelectInterrupt }) {
   const back = useRef(null);
+  const interruptSummary = useRef(null);
   const { casterName, techniqueName, range, kind, origin, tiles, coverTiles, blockedTiles, intent, castSteps } = preview;
+  const interrupt = castSteps != null && preview.interrupt;
+  const selected = interrupt && interrupt.rows.find(option => option.id === selectedInterruptId && option.route);
   const legend = [['origin', 'Origin']];
   const originKey = chartedTileKey(origin);
   if ([...tiles].some(tile => tile !== originKey && !coverTiles.has(tile))) legend.push(['reach', kind === 'area' && intent ? 'Possible aim tiles' : archiveReachRangeLabel(kind)]);
@@ -115,12 +160,18 @@ export function ArchiveReachReadout({ preview, onReturn, returnLabel }) {
       {intent ? <CastReadout intent={intent} steps={castSteps}/>
         : castSteps != null && <CastClock steps={castSteps}/>}
     </div>
-    <div className="archive-reach-legend" aria-label="Range legend">
-      {legend.map(([mark, label]) => <span key={mark}><i data-archive-legend={mark} aria-hidden="true"/>{label}</span>)}
+    <div className="archive-reach-legends">
+      <div className="archive-reach-legend" role="group" aria-label="Range legend">
+        {legend.map(([mark, label]) => <span key={mark}><i data-archive-legend={mark} aria-hidden="true"/>{label}</span>)}
+      </div>
+      {selected && <InterruptRouteLegend option={selected} onClear={() => {
+        onSelectInterrupt(null);
+        interruptSummary.current?.focus({preventScroll:true});
+      }}/>}
     </div>
     <button className="archive-reach-return" type="button" ref={back} onClick={onReturn}>
       <span aria-hidden="true">‹</span> {returnLabel}
     </button>
-    {castSteps != null && preview.interrupt && <InterruptForecast forecast={preview.interrupt}/>}
+    {interrupt && <InterruptForecast forecast={interrupt} selected={selected} onSelect={onSelectInterrupt} summaryRef={interruptSummary}/>}
   </section>;
 }

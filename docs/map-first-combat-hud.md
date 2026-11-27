@@ -222,3 +222,9 @@ The forecast also uses a pending move’s projected tile. It leaves the
 technique selection, movement draft, and combat clock in place.
 Open `?preview=combat&scenario=interrupt` to compare an immediate attack
 with an out-of-range strike and an area technique that would resolve late.
+
+Select a technique in the forecast to trace its attack line or see the
+suggested aim and potential effect area. A short line ends at the technique’s
+range limit or known cover. Paths stop at the boundary of surveyed terrain.
+Select the same technique again or choose **Clear highlight** to remove the
+guide. The highlighted technique does not replace the selected combat command.
