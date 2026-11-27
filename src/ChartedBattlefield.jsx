@@ -1061,7 +1061,7 @@ export default function ChartedBattlefield({
                 const pillar = terrain === 'wall' && presentation.pillar;
                 const detected = actor?.side === 'enemy' && (!visible || hidden(actor));
                 const intel = detected ? 'detected' : visible ? 'visible' : known ? 'charted' : 'unseen';
-                const here = actor?.id === currentId;
+                const here = !!actor && actor.id === currentId;
                 const aimed = (actor && actor.id === targetId) || (cover && cover.id === targetId) || key === moveKey || key === areaKey;
                 const reachable = movingNow && moves.has(key);
                 const inReach = !locked && reach?.tiles.has(key);
