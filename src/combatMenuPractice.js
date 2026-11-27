@@ -33,7 +33,7 @@ function prepareFindingsPractice(battle, run, leader, castArea) {
 
 export function makeCombatMenuPractice({
   area = false, defenses = false, reach = false, field = false, findings = false,
-  castArea = false, interrupt = false, blockedInterrupt = false
+  castArea = false, interrupt = false, blockedInterrupt = false, hazardInterrupt = false
 } = {}) {
   const sensoryPractice = field || findings || castArea || interrupt;
   const chosen = [
@@ -52,8 +52,9 @@ export function makeCombatMenuPractice({
     chartedTerrain: { '6,0': 'tree', '7,1': 'open', '7,0': 'rock', '7,2': 'water' }, chartedRearMist: true,
     ...(sensoryPractice ? hoshinoField : {}),
     ...(blockedInterrupt ? {
-      chartedTerrain: {...hoshinoField.chartedTerrain, '7,2':'rock'},
-      chartedObjects: Object.fromEntries(Object.entries(hoshinoField.chartedObjects).filter(([key]) => key !== '7,2'))
+      chartedTerrain: {...hoshinoField.chartedTerrain, '7,2':'rock', ...(hazardInterrupt ? {'9,1':'snare'} : {})},
+      chartedObjects: Object.fromEntries(Object.entries(hoshinoField.chartedObjects)
+        .filter(([key]) => key !== '7,2' && (!hazardInterrupt || key !== '9,1')))
     } : {}),
     enemies: [
       { id: 'practice-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Wind' },

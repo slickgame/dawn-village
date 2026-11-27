@@ -1,10 +1,9 @@
 import {
-  CHARTED_TERRAIN, chartedMoves, chartedSurveyedTiles, chartedTile, chartedTileKey, isChartedBattlefield
+  CHARTED_TERRAIN, chartedMoves, chartedSurveyedTiles, chartedTileKey, isChartedBattlefield
 } from './chartedBattlefield.js';
 import { getCastInterruptForecast } from './castInterruptForecast.js';
 import { previewChartedMoveDraft, validChartedMoveDraft } from './chartedMoveDraft.js';
-import { applyChartedHazard } from './chartedCombat.js';
-import { getCurrentActor } from './combat.js';
+import { getChartedMovePreview, getCurrentActor } from './combat.js';
 
 /** Compare alternatives from the turn's committed position, with the same survey as a move draft. */
 export function getInterruptReposition(battle, preview, techniqueId, {moveDraft} = {}) {
@@ -18,24 +17,37 @@ export function getInterruptReposition(battle, preview, techniqueId, {moveDraft}
   if (original?.status !== 'blocked' && original?.status !== 'range') return null;
 
   const tiles = new Map();
-  const result = {techniqueName:original.name, tiles};
+  const hazards = new Map();
+  const result = {techniqueName:original.name, tiles, hazards};
   const draft = validChartedMoveDraft(battle, moveDraft);
   if (draft?.confirmed) return {...result, reason:'Undo the confirmed move to compare other tiles.'};
   const moves = chartedMoves(battle, actor.id);
-  if (!moves.size) return {...result, reason:'This turn’s movement is unavailable.'};
+  const firstMove = moves.values().next().value;
+  // One check also catches actor-wide locks and combination holds, which apply to every normal route.
+  if (!firstMove || !getChartedMovePreview(battle, actor.id, firstMove.to).legal) {
+    return {...result, reason:'This turn’s movement is unavailable.'};
+  }
 
   const surveyed = chartedSurveyedTiles(battle, 'ally');
   const north = battle.chartedBattlefield.chartedNorthRow;
   for (const [key, plan] of moves) {
     if (!plan.path.every(tile => tile.row >= north && surveyed.has(chartedTileKey(tile)))) continue;
-    const feature = plan.hazard && CHARTED_TERRAIN[chartedTile(battle, plan.hazard)];
-    if (feature?.damage >= actor.hp) continue;
     const projected = previewChartedMoveDraft(battle, {...plan, actorId:actor.id});
-    const option = forecast(applyChartedHazard(projected, actor.id, plan.hazard));
+    const option = forecast(projected);
     if (option?.status !== 'ready') continue;
-    tiles.set(key, {to:plan.to, steps:plan.path.length, option,
-      ...(option.aim ? {aim:option.aim} : {}),
-      ...(feature?.damage ? {hazard:{label:feature.label, damage:feature.damage}} : {})});
+    const movement = {from:{...plan.from}, to:{...plan.to},
+      path:plan.path.map(tile => ({...tile})), steps:plan.path.length};
+    if (plan.stopped) {
+      // A chart hazard is terminal, and a stopped move cannot chain the selected technique.
+      const kind = plan.stopped;
+      const feature = CHARTED_TERRAIN[kind];
+      if (plan.hazard && feature) hazards.set(key, {...movement,
+        hazard:{point:{...plan.hazard}, label:feature.label, damage:feature.damage, kind}});
+      continue;
+    }
+    tiles.set(key, {...movement, option, ...(option.aim ? {aim:option.aim} : {})});
   }
-  return tiles.size ? result : {...result, reason:'No surveyed move puts this technique in position before release.'};
+  if (tiles.size) return result;
+  return {...result, reason:hazards.size ? 'The surveyed openings stop the move before this technique can be used.'
+    : 'No surveyed move puts this technique in position before release.'};
 }

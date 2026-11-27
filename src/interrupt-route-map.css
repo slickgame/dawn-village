@@ -100,3 +100,71 @@
   background: #e9e8ac;
   color: #253426;
 }
+
+.interrupt-movement-line,
+.interrupt-movement-beads {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.interrupt-movement-line polyline {
+  fill: none;
+  stroke: #f4d592;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 7;
+}
+.interrupt-movement-line .interrupt-movement-line-shadow {
+  stroke: #0c1119e8;
+  stroke-width: 7px;
+  stroke-dasharray: none;
+}
+.interrupt-movement-line[data-interrupt-movement-line="stopped"] polyline:not(.interrupt-movement-line-shadow) {
+  stroke: #ffbb96;
+}
+.interrupt-movement-beads { z-index: 6; }
+.interrupt-movement-bead {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: clamp(17px,1.65vw,23px);
+  aspect-ratio: 1;
+  transform: translate(-50%,-50%);
+  border: 1px solid #f4d592;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #141318e8,0 1px 4px #000a;
+  background: #282029;
+  color: #ffe4b4;
+  font: 800 clamp(10px,1vw,13px)/1 system-ui,sans-serif;
+}
+.interrupt-movement-bead[data-hazard] {
+  border-radius: 3px;
+  border-color: #ffbb96;
+  background: #592b26;
+  color: #ffdfc9;
+}
+.charted-tile[data-interrupt-movement-hazard][data-interrupt-reposition]::after {
+  border: 2px dashed #e8a784;
+  background: repeating-linear-gradient(135deg,#88382c30 0 3px,transparent 3px 10px);
+  box-shadow: inset 0 0 12px #e89a6044,0 0 0 1px #4a2923;
+}
+.charted-tile[data-interrupt-movement-hazard][data-interrupt-reposition=hazard-selected]::after,
+.charted-tile[data-interrupt-movement-hazard][data-interrupt-reposition]:is(:hover,:focus-visible)::after {
+  border-color: #ffd1b4;
+  box-shadow: inset 0 0 16px #fbb68869,0 0 0 1px #4a2923;
+}
+[data-interrupt-movement-hazard] .interrupt-reposition-tile {
+  background: #572b26f5;
+  border-color: #eead8b;
+  color: #ffdec9;
+}
+[data-interrupt-movement-hazard] .interrupt-reposition-tile::before { content: '! '; }
+[data-interrupt-reposition=hazard-selected] .interrupt-reposition-tile {
+  background: #ffbc98;
+  color: #401d1b;
+}

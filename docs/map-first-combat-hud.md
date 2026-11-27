@@ -231,7 +231,12 @@ guide. The highlighted technique does not replace the selected combat command.
 
 For blocked or out-of-range techniques, tiles marked **Opens line** show
 where the acting ninja can reach the caster and still attempt the interrupt
-before release. Select a tile to compare the new line and odds. **Back to
+before release. Select a tile to trace the numbered gold movement trail
+and compare the cyan attack line and odds. All guide steps come from the
+normal movement planner and stay on surveyed tiles. A known snare or fire
+that would stop the move is marked **Stops move**. Inspect it to see its
+landing damage and why the queued interrupt would not fire. **Back to
 current tile** returns to the original line. This is a comparison only and
 leaves any actual move draft untouched.
 Try the rock cover example at `?preview=combat&scenario=interrupt-cover`.
+Compare a snare and a safe detour at `?preview=combat&scenario=interrupt-hazard`.

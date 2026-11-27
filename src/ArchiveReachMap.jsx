@@ -86,11 +86,14 @@ function InterruptOption({ option, selected, select }) {
   </li>;
 }
 
-function InterruptForecast({ forecast, selected, onSelect, summaryRef, comparingMove }) {
+function InterruptForecast({ forecast, selected, onSelect, summaryRef, comparisonTile }) {
   const {actorName, projected, rows} = forecast;
   const details = useRef(null);
   const ready = rows.filter(option => option.status === 'ready');
   const main = selected || ready[0];
+  useLayoutEffect(() => {
+    if (comparisonTile && details.current) details.current.open = false;
+  }, [comparisonTile]);
   const select = onSelect && ((id, wasSelected) => {
     onSelect(wasSelected ? null : id);
     if (window.matchMedia('(max-width: 700px), (max-height: 592px)').matches) {
@@ -106,7 +109,7 @@ function InterruptForecast({ forecast, selected, onSelect, summaryRef, comparing
       </span>
       {main && <span className="archive-interrupt-quick" data-interrupt-highlight={selected?.id}>
         {selected && <span className="archive-interrupt-on-map"><i className="archive-interrupt-map-icon" aria-hidden="true"/>On map</span>}
-        <b>{main.name}</b><span>{comparingMove && selected ? 'Current line · ' : ''}{interruptResult(main)}</span>
+        <b>{main.name}</b><span>{comparisonTile && selected ? 'Current line · ' : ''}{interruptResult(main)}</span>
       </span>}
       <span className="archive-interrupt-toggle">
         {ready.length ? ready.length + ' ready' : 'None ready'} <i aria-hidden="true"/>
@@ -120,13 +123,15 @@ function InterruptForecast({ forecast, selected, onSelect, summaryRef, comparing
   </details>;
 }
 
-function InterruptRouteLegend({ option, onClear, comparingMove }) {
-  const route = option.route;
-  const legend = route ? [['interrupt-origin', comparingMove ? 'Preview position' : 'Your position']] : [];
+function InterruptRouteLegend({ option, onClear, tile }) {
+  const route = tile && !tile.option ? null : option.route;
+  const legend = route ? [['interrupt-origin', tile ? 'Preview position' : 'Your position']] : [];
   if (route?.path.size) legend.push(['interrupt-path', option.status === 'range' ? 'Attack reach' : 'Attack line']);
   if (route?.aim) legend.push(['interrupt-aim', 'Suggested aim']);
   if (route?.footprint.size) legend.push(['interrupt-area', 'Potential effect area']);
   if (route?.blocker) legend.push(['interrupt-blocker', 'Blocked here']);
+  if (tile?.path?.length) legend.push(['interrupt-move', 'Movement trail']);
+  if (tile?.hazard) legend.push(['interrupt-hazard', 'Landing hazard']);
   return <div className="archive-reach-legend archive-interrupt-route-legend"
     data-interrupt-route-legend="" role="group" aria-label={option.name + ' map legend'}>
     {legend.map(([mark, label]) => <span key={mark}><i data-archive-legend={mark} aria-hidden="true"/>{label}</span>)}
@@ -134,27 +139,52 @@ function InterruptRouteLegend({ option, onClear, comparingMove }) {
   </div>;
 }
 
+function RepositionTrail({ tile }) {
+  const route = [tile.from, ...tile.path].map(chartedTileLabel);
+  return <p className="archive-reposition-trail" data-reposition-trail="">
+    <b>Movement trail</b>
+    <span className="archive-reposition-trail-tiles">
+      {route.map((label, index) => <span key={label} data-reposition-trail-tile="">
+        {index > 0 && <span className="archive-reposition-trail-arrow"> → </span>}{label}
+      </span>)}
+    </span>
+    <span className="archive-reposition-readonly">Preview only · movement unspent</span>
+  </p>;
+}
+
 function InterruptReposition({ reposition, tile, onClear }) {
   const count = reposition.tiles.size;
+  const hazardCount = reposition.hazards?.size || 0;
   const hazard = tile?.hazard;
+  const option = tile?.option;
   return <div className="archive-interrupt-reposition" data-interrupt-reposition="">
-    <p role="status" data-reposition-count={count}>
+    <p role="status" data-reposition-count={count} data-reposition-hazard-count={hazardCount}>
       {count > 0 ? <>
         <i className="archive-reposition-marker" aria-hidden="true"/>
         <b>{count} reachable {count === 1 ? 'tile opens' : 'tiles open'} a line</b>
-        {!tile && <span>Select an outlined tile to compare.</span>}
       </> : reposition.reason || 'No reachable tile opens a line this turn.'}
+      {hazardCount > 0 && <span className="archive-reposition-hazard-count">
+        {hazardCount} {hazardCount === 1 ? 'route stops at a hazard' : 'routes stop at hazards'}
+      </span>}
+      {!tile && count + hazardCount > 0 && <span>Select an outlined tile to compare.</span>}
     </p>
     {tile && <div className="archive-reposition-preview" data-reposition-preview={chartedTileLabel(tile.to)}>
-      <p role="status">
-        <b>From {chartedTileLabel(tile.to)}</b>
-        <span>{tile.steps} {tile.steps === 1 ? 'tile' : 'tiles'} of movement</span>
-        <span>Before release</span>
-        {tile.aim && <span>Aim {chartedTileLabel(tile.aim)}</span>}
-        {tile.option.hitChance != null && <span>{tile.option.hitChance}% hit</span>}
-        <span>{interruptChance(tile.option)}</span>
-        {hazard && <span className="archive-reposition-hazard">{hazard.label} · {hazard.damage} HP on landing</span>}
-      </p>
+      <div role="status" className="archive-reposition-readings">
+        <p className="archive-reposition-result">
+          <b>From {chartedTileLabel(tile.to)}</b>
+          <span>{tile.steps} {tile.steps === 1 ? 'tile' : 'tiles'} of movement</span>
+          {option && <>
+            <span>Before release</span>
+            {tile.aim && <span>Aim {chartedTileLabel(tile.aim)}</span>}
+            {option.hitChance != null && <span>{option.hitChance}% hit</span>}
+            <span>{interruptChance(option)}</span>
+          </>}
+          {hazard && <span className="archive-reposition-hazard" data-reposition-landing-hazard="">
+            {hazard.label} · {hazard.damage} HP on landing · Stops movement and cancels the queued technique
+          </span>}
+        </p>
+        {tile.from && tile.path?.length > 0 && <RepositionTrail tile={tile}/>}
+      </div>
       {onClear && <button type="button" className="archive-interrupt-clear" onClick={onClear}>Back to current tile</button>}
     </div>}
   </div>;
@@ -194,7 +224,7 @@ export function ArchiveReachReadout({
       <div className="archive-reach-legend" role="group" aria-label="Range legend">
         {legend.map(([mark, label]) => <span key={mark}><i data-archive-legend={mark} aria-hidden="true"/>{label}</span>)}
       </div>
-      {selected && <InterruptRouteLegend option={repositionTile?.option || selected} comparingMove={Boolean(repositionTile)} onClear={() => {
+      {selected && <InterruptRouteLegend option={repositionTile?.option || selected} tile={repositionTile} onClear={() => {
         onSelectInterrupt(null);
         interruptSummary.current?.focus({preventScroll:true});
       }}/>}
@@ -208,6 +238,6 @@ export function ArchiveReachReadout({
         interruptSummary.current?.focus({preventScroll:true});
       })}/>}
     {interrupt && <InterruptForecast forecast={interrupt} selected={selected} onSelect={onSelectInterrupt}
-      summaryRef={interruptSummary} comparingMove={Boolean(repositionTile)}/>}
+      summaryRef={interruptSummary} comparisonTile={repositionTile && chartedTileLabel(repositionTile.to)}/>}
   </section>;
 }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
 import { getCurrentActor, getTimelineEntries } from '../src/combat.js';
 import { chartedMoves, chartedSurveyedTiles, chartedTileKey } from '../src/chartedBattlefield.js';
-import { createChartedMoveDraft } from '../src/chartedMoveDraft.js';
+import { createChartedMoveDraft, resolveChartedMoveDraft } from '../src/chartedMoveDraft.js';
 import { getInterruptReposition } from '../src/interruptReposition.js';
 import { getTurnOrderCastReach } from '../src/turnOrderCastReach.js';
 
@@ -37,10 +37,14 @@ test('only a surveyed reachable move that opens the short interrupt is marked, w
     assert.ok(route.path.every(point => surveyed.has(chartedTileKey(point))));
     const candidate = result.tiles.get('6,1');
     assert.equal(candidate.steps, route.path.length);
+    assert.deepEqual(candidate.from, {row:8, col:2});
+    assert.deepEqual(candidate.path, [{row:7, col:2}, {row:6, col:2}, opening]);
+    assert.deepEqual(candidate.path, route.path);
     assert.deepEqual(candidate.to, opening);
     assert.equal(candidate.option.status, 'ready');
     assert.equal(candidate.option.hitChance, 93);
     assert.deepEqual(candidate.option.route.origin, opening);
+    assert.ok(!candidate.option.route.path.has(chartedTileKey(candidate.from)));
     assert.equal(getInterruptReposition(battle, preview, wind), null);
     assert.equal(getInterruptReposition(battle, preview, pull), null);
     assert.equal(getInterruptReposition(battle, {...preview, source:'Analyze'}, punch), null);
@@ -62,12 +66,20 @@ test('blocked Wind Blade suggests both open routes around known cover, starting 
   assert.deepEqual([...original.tiles.keys()], ['9,1','10,1']);
   assert.deepEqual(stillComparable, original);
   for (const [key, candidate] of original.tiles) {
-    assert.equal(candidate.steps, chartedMoves(battle, actor.id).get(key).path.length);
+    const move = chartedMoves(battle, actor.id).get(key);
+    assert.deepEqual(candidate.from, move.from);
+    assert.deepEqual(candidate.path, move.path);
+    assert.deepEqual(candidate.path.at(-1), move.to);
+    assert.equal(candidate.steps, move.path.length);
     assert.equal(candidate.option.route.blocker, undefined);
     assert.ok(!candidate.option.route.path.has('7,2'));
   }
+  const committed = resolveChartedMoveDraft(battle, {...moveDraft, confirmed:true});
+  assert.equal(committed.ready, true);
+  assert.deepEqual(committed.path, original.tiles.get('9,1').path);
   const confirmed = getInterruptReposition(battle, preview, wind, {moveDraft:{...moveDraft, confirmed:true}});
   assert.equal(confirmed.tiles.size, 0);
+  assert.equal(confirmed.hazards.size, 0);
   assert.match(confirmed.reason, /Undo the confirmed move/);
   const spent = {...battle, chartedBattlefield:{...battle.chartedBattlefield,
     spentMoves:{...battle.chartedBattlefield.spentMoves, [actor.id]:actor.conditionTurn || 0}}};
@@ -76,22 +88,91 @@ test('blocked Wind Blade suggests both open routes around known cover, starting 
   assert.match(spentPreview.reason, /movement is unavailable/);
 });
 
-test('known survivable hazards show the real landing cost, while lethal and hidden cases are safe', () => {
+test('known hazards warn with actual landing cost but never advertise an interrupt or odds', () => {
   const battle = terrain(fixture(), '6,1', 'fire');
   const actor = getCurrentActor(battle);
   const preview = read(battle);
-  assert.deepEqual(getInterruptReposition(battle, preview, punch).tiles.get('6,1').hazard,
-    {label:'Ground fire', damage:10});
+  const plan = getInterruptReposition(battle, preview, punch);
+  assert.equal(plan.tiles.size, 0);
+  assert.deepEqual([...plan.hazards.keys()], ['6,1']);
+  assert.match(plan.reason, /stop the move/);
+  const warning = plan.hazards.get('6,1');
+  assert.deepEqual(warning.hazard, {point:opening, label:'Ground fire', damage:10, kind:'fire'});
+  assert.equal(warning.option, undefined);
+  assert.equal(warning.aim, undefined);
+  const draft = createChartedMoveDraft(battle, opening);
+  const committed = resolveChartedMoveDraft(battle, {...draft, confirmed:true});
+  assert.equal(committed.ok, true);
+  assert.equal(committed.ready, false);
+  assert.equal(committed.stopped, 'fire');
+  assert.deepEqual(committed.path, warning.path);
+  assert.deepEqual(committed.to, warning.to);
+  assert.equal(getCurrentActor(committed.state).hp, actor.hp - warning.hazard.damage);
   const critical = replace(battle, actor.id, unit => ({...unit, hp:10}));
   const result = getInterruptReposition(critical, preview, punch);
   assert.equal(result.tiles.size, 0);
-  assert.match(result.reason, /No surveyed move/);
+  assert.deepEqual(result.hazards.get('6,1'), warning);
 
   const blind = replace(battle, casterId, unit => ({...unit, hidden:true}));
   assert.equal(getInterruptReposition(blind, preview, punch), null);
   const bruise = replace(position(battle, 'practice-bruiser', opening), 'practice-bruiser', unit =>
     ({...unit, hidden:true}));
   assert.deepEqual(getInterruptReposition(bruise, preview, punch), getInterruptReposition(battle, preview, punch));
+});
+
+test('a known wire snare is terminal, so the farther safe move uses the actual detour', () => {
+  const battle = terrain(terrain(fixture(), '7,2', 'rock'), '9,1', 'snare');
+  const result = getInterruptReposition(battle, read(battle), wind);
+  assert.deepEqual([...result.tiles.keys()], ['10,1']);
+  assert.deepEqual([...result.hazards.keys()], ['9,1']);
+  const snag = result.hazards.get('9,1');
+  assert.deepEqual(snag.path, [{row:9,col:2}, {row:9,col:1}]);
+  assert.deepEqual(snag.hazard, {point:{row:9,col:1}, label:'Wire snare', damage:12, kind:'snare'});
+  const safe = result.tiles.get('10,1');
+  assert.deepEqual(safe.path, [{row:9,col:2}, {row:10,col:2}, {row:10,col:1}]);
+  assert.equal(safe.hazard, undefined);
+  const draft = createChartedMoveDraft(battle, safe.to);
+  const committed = resolveChartedMoveDraft(battle, {...draft, confirmed:true});
+  assert.equal(committed.ready, true);
+  assert.deepEqual(committed.path, safe.path);
+  assert.equal(getCurrentActor(committed.state).hp, getCurrentActor(battle).hp);
+});
+
+test('a possible move past public sight cannot reveal the hidden route or hazard', () => {
+  const battle = fixture();
+  const actor = getCurrentActor(battle);
+  const origin = {row:7,col:3};
+  const shadow = '5,2';
+  const grid = battle.chartedBattlefield;
+  const solo = {...battle, chartedBattlefield:{...grid, surveyed:{...grid.surveyed, ally:[]},
+    positions:{...grid.positions,[actor.id]:origin}, tiles:{'6,3':'wall'}},
+    combatants:battle.combatants.map(unit => unit.side === 'ally' && unit.id !== actor.id
+      ? {...unit, hp:0} : unit)};
+  const hidden = terrain(solo, shadow, 'snare');
+  assert.equal(chartedSurveyedTiles(hidden, 'ally').has(shadow), false);
+  assert.equal(chartedMoves(hidden, actor.id).get(shadow).hazard, null);
+  const muted = getInterruptReposition(hidden, read(hidden), punch);
+  assert.deepEqual([...muted.tiles.keys()], ['6,1']);
+  assert.equal(muted.hazards.size, 0);
+  assert.deepEqual(muted, getInterruptReposition(solo, read(solo), punch));
+  const revealed = {...hidden, chartedBattlefield:{...hidden.chartedBattlefield,
+    surveyed:{...grid.surveyed, ally:[shadow]}}};
+  const warning = getInterruptReposition(revealed, read(revealed), punch).hazards.get(shadow);
+  assert.deepEqual(warning.from, origin);
+  assert.deepEqual(warning.path.map(chartedTileKey), ['7,2','6,2',shadow]);
+  assert.equal(warning.hazard.kind, 'snare');
+});
+
+test('the combat command can veto the otherwise legal grid routes for a locked actor', () => {
+  const battle = fixture();
+  const actor = getCurrentActor(battle);
+  const locked = replace(battle, actor.id, unit => ({...unit,
+    conditions:{...unit.conditions, paralysis:{remaining:1, revision:1}}}));
+  assert.ok(chartedMoves(locked, actor.id).size);
+  const result = getInterruptReposition(locked, read(locked), punch);
+  assert.equal(result.tiles.size, 0);
+  assert.equal(result.hazards.size, 0);
+  assert.match(result.reason, /movement is unavailable/);
 });
 
 test('a potential area aim appears only if it reaches the caster and releases in time', () => {
