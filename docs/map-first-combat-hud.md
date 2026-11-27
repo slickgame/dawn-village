@@ -174,3 +174,19 @@ information button.
 Open `?preview=combat&scenario=inspect` to start with the Roadside Trickster’s
 seal open at B6. Reset Practice restores the unexamined enemy and opens its
 seal again.
+
+When a successful Analyze or Cast Read reveals a finding, opening that
+enemy's seal marks the newly learned rows with **New** and briefly splits
+the corresponding ink stamp. Reduced motion shows the split stamp immediately.
+Opening the same record again keeps the findings and their source visible.
+The marker belongs to the specific enemy and observation. Ordinary cast
+countdown changes do not mark the cast as newly discovered.
+
+Open `?preview=combat&scenario=findings` to inspect a Trickster that Ren has
+already analyzed while its Wind Cutter cast is interruptible. Close the seal
+and reopen the fighter's information to compare the first and later views.
+Reset Practice repeats the demonstration.
+
+Inspect an ally to see their rank, specialty, known affinity, discipline
+scores or roster grades, and current equipment. Tool counts reflect what
+the ally has left in this battle.

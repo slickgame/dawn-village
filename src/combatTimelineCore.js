@@ -418,6 +418,7 @@ function startCast(state, actor, action, targetId, impulse = false) {
   const nextCombatants = state.combatants.map(candidate => candidate.id === actor.id ? {
     ...candidate,
     chakra: clamp(candidate.chakra - cost, 0, candidate.maxChakra),
+    castSequence: (Number(candidate.castSequence) || 0) + 1,
     casting: castSnapshot(action, cast, targetId, cost),
     reservedChakra: cost,
     pose: action.pose || candidate.pose
@@ -795,12 +796,18 @@ function chooseEnemyIntent(state, actor) {
     .find(target=>lightningConductive(state,target)&&target.conditions?.wet?.remaining>0);
   if(conductiveTarget)return {action:spark,targetId:conductiveTarget.id};
 
-  let action = null;
-  if (actor.hp / actor.maxHp < 0.3 && guard && Math.random() < 0.28) action = guard;
-  else if (actor.role === 'Trickster' && Math.random() < 0.45) action = targeted.find(item => item.category === 'Genjutsu');
-  else if (actor.role === 'Scout' && Math.random() < 0.42) action = targeted.find(item => item.category === 'Weapon Arts');
-  else if (actor.role === 'Bruiser' && Math.random() < 0.55) action = targeted.find(item => item.label === 'Driving Strike');
-  else if (elemental.length && Math.random() < 0.3) action = elemental[Math.floor(Math.random() * elemental.length)];
+  // Scripted practice openings still use the normal available techniques,
+  // target checks, cast execution, and gauge. Subsequent turns use normal AI.
+  const opening = state.practiceOpening;
+  let action = state.missionEncounter?.kind === 'practice' && opening?.actorId === actor.id &&
+    !state.gauge?.turns?.[actor.id] ? targeted.find(move => move.id === opening.actionId) : null;
+  if (!action) {
+    if (actor.hp / actor.maxHp < 0.3 && guard && Math.random() < 0.28) action = guard;
+    else if (actor.role === 'Trickster' && Math.random() < 0.45) action = targeted.find(item => item.category === 'Genjutsu');
+    else if (actor.role === 'Scout' && Math.random() < 0.42) action = targeted.find(item => item.category === 'Weapon Arts');
+    else if (actor.role === 'Bruiser' && Math.random() < 0.55) action = targeted.find(item => item.label === 'Driving Strike');
+    else if (elemental.length && Math.random() < 0.3) action = elemental[Math.floor(Math.random() * elemental.length)];
+  }
   if (!action) action = targeted[Math.floor(Math.random() * targeted.length)] || guard ||
     available.find(move=>move.effect!=='static-field'&&move.effect!=='lightning-step');
   if (!action) return null;
@@ -963,7 +970,7 @@ function startTerrainFollowup(state, actor, request) {
     terrainFollowupId: result.id,
   };
   const queued = {
-    ...replaceActor(result.state, { ...payer, casting, reservedChakra: record.paid, pose: action.pose }),
+    ...replaceActor(result.state, { ...payer, castSequence:(Number(payer.castSequence) || 0) + 1, casting, reservedChakra: record.paid, pose: action.pose }),
     turnIndex: state.turnIndex + 1,
     log: [...(state.log || []), `${actor.name} begins ${recipe.label}. ${record.paid} Chakra is reserved.`].slice(-18),
   };

@@ -150,7 +150,7 @@ export default function ChartedBattlefield({
   onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove,
   command, techniqueReach, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
-  inspectMode = false, openingInspection, onInspectModeChange, coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
+  inspectMode = false, openingInspection, onReadInspection, onInspectModeChange, coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
   moveControlHost, moveModeRevision, turnPortrait, turnEquipment = [], turnSupply
 }) {
   const grid = battle.chartedBattlefield;
@@ -767,7 +767,7 @@ export default function ChartedBattlefield({
         </dialog>
       </div>
       <footer className="charted-footer" data-reach-footer={reach ? '' : undefined}>
-        {inspectMode ? <FieldInspection battle={battle} point={inspectedPoint} initialSubjectKind={openingInspection?.subjectKind} onFrameInspection={frameInspectedTile}
+        {inspectMode ? <FieldInspection battle={battle} point={inspectedPoint} initialSubjectKind={openingInspection?.subjectKind} onReadInspection={onReadInspection} onFrameInspection={frameInspectedTile}
           known={inspectedKnown} visible={seen.has(inspectedKey)}
           terrain={inspectedKnown ? chartedTile(battle, inspectedPoint) : null}
           cover={inspectedKnown ? chartedCoverObject(battle, inspectedPoint) : null} object={objectTiles.get(inspectedKey)?.object}

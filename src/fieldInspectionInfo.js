@@ -5,14 +5,16 @@ import {
 } from './chartedBattlefield.js';
 import { chartedObjectAt } from './chartedObjects.js';
 import { castReadReport } from './advancedSensory.js';
-import { CONDITIONS, conditionRows } from './combatConditions.js';
+import { conditionRows } from './combatConditions.js';
+import { fieldAnalyzeRows } from './fieldAnalyzeRows.js';
 import { hidden } from './stealth.js';
 import { anonymousSeal, fieldObjectImage, seenFighterArt } from './fieldInspectionArt.js';
+import { fieldAllyOverview } from './fieldAllyOverview.js';
 
 const row = (label, value) => ({ label, value: String(value) });
 const health = unit => Math.round(unit.hp) + '/' + Math.round(unit.maxHp) + ' HP';
 
-const group = (title, rows, guidance = null) => ({title, rows, guidance, locked: Boolean(guidance)});
+const group = (title, rows, guidance = null, source = null) => ({title, rows, guidance, locked: Boolean(guidance), source});
 
 function vital(label, current, maximum) {
   return {
@@ -34,40 +36,26 @@ function fighterDossier(battle, point, unit, inSight, id) {
   const groups = [];
   if (unit.side === 'ally') {
     if (Number.isFinite(unit.maxChakra)) rows.push(row('Chakra', Math.round(unit.chakra) + '/' + Math.round(unit.maxChakra)));
-    if (unit.equipment?.length) rows.push(row('Equipment', unit.equipment.join(', ')));
+    rows.push(...fieldAllyOverview(unit));
     rows.push(row('Visible effects', conditionRows(unit).map(effect => effect.label).join(', ') || 'None'));
     groups.push(group('Squad record', rows.slice(1)));
   } else {
-    const profile = unit.bingoEntry;
-    const scannedHere = unit.analyzedBy?.some(id => battle.combatants.some(actor => actor.side === 'ally' && actor.id === id));
-    if (scannedHere && profile) {
-      rows.push(row('Combat profile', [profile.role, profile.affinity].filter(Boolean).join(' · ') || 'Unclassified'));
-      if (profile.strongestAttributes?.length) rows.push(row('Observed strengths', profile.strongestAttributes.join(', ')));
-      if (profile.strongestDisciplines?.length) rows.push(row('Disciplines', profile.strongestDisciplines.join(', ')));
-      if (profile.techniques?.length) rows.push(row('Recorded techniques', profile.techniques.join(', ')));
-      if (profile.equipment?.length) rows.push(row('Recorded equipment', profile.equipment.join(', ')));
-    } else {
+    const {profileRows, scanRows} = fieldAnalyzeRows(battle, unit);
+    const hasProfile = profileRows.length > 0;
+    if (hasProfile) rows.push(...profileRows);
+    else {
       rows.push(row('Combat profile', 'Requires Analyze on this enemy'));
-      if (profile && unit.bingoKnown) notes.push('The Bingo Book has an earlier entry for this enemy type. This fighter has yet to be analyzed.');
+      if (unit.bingoEntry && unit.bingoKnown) notes.push('The Bingo Book has an earlier entry for this enemy type. This fighter has yet to be analyzed.');
     }
-    // Tactical values are snapshots taken on this specific combatant. A saved
-    // enemy-type record can also contain an older tacticalReport.
-    const scan = unit.analysisIntel?.ally;
-    if (scan) {
-      rows.push(row('Chakra at scan', scan.chakraBand));
-      const conditions = (scan.conditions || []).map(id => CONDITIONS[id]?.label || id.replaceAll('-', ' '));
-      rows.push(row('Effects at scan', conditions.join(', ') || 'None'));
-      const estimates = Object.entries(scan.hitChances || {}).map(([name, chance]) => name + ' ' + chance + '%');
-      if (estimates.length) rows.push(row('Hit chances at scan', estimates.join(', ')));
-    } else rows.push(row('Sensory report', 'Requires trained Analyze on this enemy'));
-    groups.push(group('Combat profile', rows.slice(scannedHere && profile ? 1 : 2),
-      scannedHere && profile ? null : 'Use Analyze on this enemy'));
+    const sensoryRows = scanRows.length ? scanRows : [row('Sensory report', 'Requires trained Analyze on this enemy')];
+    rows.push(...sensoryRows);
+    groups.push(group('Combat profile', [...profileRows, ...sensoryRows], hasProfile ? null : 'Use Analyze on this enemy', hasProfile || scanRows.length ? 'Analyze' : null));
     const cast = castReadReport(battle, 'ally', unit);
     if (cast) {
       const castRows = [row('Cast Read', [cast.name || 'Unidentified technique', cast.rank, cast.type, cast.nature].filter(Boolean).join(' · ')),
         row('Completion', cast.remainingSteps + ' timeline ' + (cast.remainingSteps === 1 ? 'step' : 'steps'))];
       rows.push(...castRows);
-      groups.push(group('Cast details', castRows));
+      groups.push(group('Cast details', castRows, null, 'Cast Read'));
     } else {
       rows.push(row('Cast details', 'Requires Cast Read and an interruptible cast'));
       groups.push(group('Cast details', [], 'Use Cast Read on an interruptible cast'));
@@ -128,6 +116,13 @@ function terrainDossier(battle, point, known) {
   return { id, kind: 'terrain', title, subtitle, rows, notes, seal };
 }
 
+// The public order also determines the identifiers for co-located subjects.
+export function publicFieldOccupants(battle, point) {
+  if (!isChartedBattlefield(battle) || !chartedOnBoard(battle, point) || point.row < battle.chartedBattlefield.chartedNorthRow) return [];
+  return battle.combatants.filter(actor => chartedDistance(chartedPosition(battle, actor.id), point) === 0 &&
+    (actor.side === 'ally' || chartedVisible(battle, 'ally', actor)));
+}
+
 /** Public, read-only dossiers for the squad. A detected signature does not identify its tile's terrain. */
 export function fieldInspectionSubjects(battle, point) {
   if (!isChartedBattlefield(battle) || !chartedOnBoard(battle, point)) return [];
@@ -138,9 +133,7 @@ export function fieldInspectionSubjects(battle, point) {
   const subjects = [];
   if (insideSurvey) {
     const inSight = chartedTilesInSight(battle, 'ally').has(key);
-    for (const actor of battle.combatants) {
-      if (chartedDistance(chartedPosition(battle, actor.id), point) !== 0) continue;
-      if (actor.side !== 'ally' && !chartedVisible(battle, 'ally', actor)) continue;
+    for (const actor of publicFieldOccupants(battle, point)) {
       const id = 'unit:' + key + ':' + subjects.length;
       subjects.push(fighterDossier(battle, point, actor, inSight, id));
     }

@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
+import { castReadReport } from '../src/advancedSensory.js';
+import { getCurrentActor, playerAct } from '../src/combat.js';
+import { chartedPosition } from '../src/chartedBattlefield.js';
+
+const tricksterId = 'practice-trickster';
+const getUnit = (battle, id) => battle.combatants.find(unit => unit.id === id);
+
+test('findings practice opens after real Analyze, Cast Read and a live enemy cast', () => {
+  const plain = makeCombatMenuPractice({field:true}).battle;
+  const {battle, openingAim} = makeCombatMenuPractice({findings:true});
+  const target = getUnit(battle, tricksterId);
+  const leader = getUnit(battle, 'player-jonin');
+  assert.deepEqual(chartedPosition(battle, target.id), {row:5, col:1});
+  assert.equal(openingAim, null);
+  assert.ok(target.analyzedBy.includes(leader.id));
+  assert.ok(target.analysisIntel.ally.hitChances['Wind Blade']);
+  assert.deepEqual(target.bingoEntry.techniques, ['Straight Punch', 'False Sound', 'Projected Strike', 'Wind Cutter']);
+  assert.deepEqual(target.actions.map(move => move.id), getUnit(plain,tricksterId).actions.map(move => move.id));
+  assert.ok(!Object.hasOwn(battle,'practiceOpening'));
+  const cast = target.casting;
+  assert.equal(cast.actionId, 'wind-cutter');
+  assert.ok(cast.reservedChakra > 0);
+  assert.equal(getUnit(plain,tricksterId).chakra - target.chakra, cast.reservedChakra);
+  assert.equal(castReadReport(battle,'ally',target).name, 'Wind Cutter');
+  assert.equal(cast.remainingSteps, 1);
+  assert.equal(battle.gauge.turns[leader.id], 2);
+  assert.equal(battle.gauge.turns[target.id], 1);
+  assert.equal(getCurrentActor(battle).side, 'ally');
+  assert.notEqual(getCurrentActor(battle).id, leader.id);
+  assert.ok(leader.chakra < getUnit(plain,leader.id).chakra);
+  assert.ok(battle.log.some(line => line.includes('Ren uses Cast Read')));
+  assert.ok(battle.log.some(line => line.includes('Ren analyzes Roadside Trickster')));
+  const before = structuredClone(battle);
+  const next = playerAct(battle, 'wait', getCurrentActor(battle).id);
+  assert.equal(getUnit(next,tricksterId).casting,null);
+  assert.deepEqual(battle,before);
+  const reset = makeCombatMenuPractice({findings:true}).battle;
+  assert.ok(getUnit(reset,tricksterId).analysisIntel.ally && getUnit(reset,tricksterId).casting);
+  assert.equal(getUnit(plain,tricksterId).analysisIntel?.ally,undefined);
+  assert.ok(!getUnit(plain,tricksterId).casting);
+});

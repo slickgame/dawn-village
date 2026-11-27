@@ -1,3 +1,4 @@
+import { acknowledgeInspection } from './fieldInspectionRead.js';
 import {colonyMarkers} from './colonySlug.js';
 import {chooseKageoRetreat} from './dogAdvanced.js';
 import {chooseMoroReactions} from './snakeAdvanced.js';
@@ -572,6 +573,8 @@ export default function CombatSandbox({
   const [medicalPatientId, setMedicalPatientId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(true);
   useEffect(() => {const close = () => setLogCollapsed(true);document.addEventListener('dv10-terrain-open', close);return () => document.removeEventListener('dv10-terrain-open', close);}, []);
+  const [inspectionReads, setInspectionReads] = useState(() => initialCheckpoint?.inspectionReads || {});
+  const inspectionReadsRef = useRef(inspectionReads);
   const [telemetry, setTelemetry] = useState(() => initialCheckpoint?.telemetry || null);
   const [writebackDone, setWritebackDone] = useState(false);
   const [growthSummary, setGrowthSummary] = useState(null);
@@ -589,6 +592,16 @@ export default function CombatSandbox({
   const [fieldNotice, setFieldNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
+
+  const readInspection = useCallback((point, subject) => {
+    const previous = inspectionReadsRef.current;
+    const {ledger, findings} = acknowledgeInspection(previous, battle, point, subject.id);
+    if (ledger !== previous) {
+      inspectionReadsRef.current = ledger;
+      setInspectionReads(ledger);
+    }
+    return findings;
+  }, [battle]);
 
   const current = battle ? getCurrentActor(battle) : null;
   const currentEquipment = useMemo(() => equippedDisplay(current), [current]);
@@ -695,8 +708,8 @@ export default function CombatSandbox({
 
   useEffect(() => {
     if (!committedBattle || committedBattle.winner || !telemetry) return;
-    onCheckpoint?.({ battle: committedBattle, telemetry });
-  }, [committedBattle, telemetry, onCheckpoint]);
+    onCheckpoint?.({ battle: committedBattle, telemetry, inspectionReads });
+  }, [committedBattle, telemetry, inspectionReads, onCheckpoint]);
 
   useEffect(() => {
     if (!battle?.winner || !telemetry || writebackDone) return;
@@ -1123,6 +1136,8 @@ export default function CombatSandbox({
     setCastWarning(null);
     setPendingMove(null);
     setMoveNotice('');
+    inspectionReadsRef.current = {};
+    setInspectionReads(inspectionReadsRef.current);
     setTelemetry(createCombatTelemetry(run, nextBattle));
     animation.open(nextBattle);
     setBattle(nextBattle);
@@ -1276,7 +1291,7 @@ export default function CombatSandbox({
             </div>
             {charted ? <ChartedBattlefield
               battle={battle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
-              inspectMode={inspectMode} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
+              inspectMode={inspectMode} onReadInspection={readInspection} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
               onInteract={interactOnMap} fieldNotice={fieldNotice}
               coverImpact={preview?.cover || activeTechniqueAim?.blocker} coverBlocksSight={activeTechniqueAim?.kind === 'blocked'}
               coverTargetOk={id => !!selectedAction && targetIsValid(id, selectedAction.targetType, selectedAction.id)}

@@ -4,7 +4,13 @@ export const relayLive=(a,t,key)=>!!a&&!!t&&a.side!==t.side&&Number(t.advancedSe
 export const combatRelayBonus=(a,t,action)=>action?.targetType==='enemy'&&(action.basePower>0||action.effect==='damage')&&relayLive(a,t,'combat-relay')?10:0;
 export const interruptibleCast=t=>!!t?.casting&&Number(t.casting.remainingSteps)>0&&t.casting.interruptible!==false&&t.casting.rolledAction?.interruptible!==false&&!t.casting.rolledAction?.uninterruptible;
 export function castReadInterruptChance(base,a,t){return Math.min(100,base+(base>0&&interruptibleCast(t)&&relayLive(a,t,'cast-read')?20:0));}
-export function markAdvanced(a,t,key){t.advancedSensory={...t.advancedSensory,[key]:{...t.advancedSensory?.[key],[a.side]:{until:turn(t)+2}}};}
+export function markAdvanced(a, t, key) {
+ const previous = t.advancedSensory?.[key]?.[a.side];
+ const next = {until:turn(t)+2};
+ // Refreshing a still-active legacy mark does not turn an existing reading into new intel.
+ if (key === 'cast-read' && (previous?.inspectionEnabled || !relayLive(a,t,key) || !interruptibleCast(t))) next.inspectionEnabled=true;
+ t.advancedSensory={...t.advancedSensory,[key]:{...t.advancedSensory?.[key],[a.side]:next}};
+}
 export function castReadReport(state,side,t){
  if(!interruptibleCast(t)||!relayLive({side},t,'cast-read'))return null;
  const action=t.casting.rolledAction||{},label=action.label||t.casting.label,id=action.id||t.casting.actionId;

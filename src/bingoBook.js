@@ -95,7 +95,8 @@ export function applyBingoKnowledgeToBattle(state, runOrBook) {
     ...state,
     combatants: state.combatants.map(actor => {
       if (actor.side !== 'enemy') return actor;
-      const entry = bingoEntryFor(runOrBook, actor);
+      // Preserve this fighter’s actual field scan when restoring a checkpoint.
+      const entry = actor.analyzedBy?.length && actor.bingoEntry ? actor.bingoEntry : bingoEntryFor(runOrBook, actor);
       if (!entry) return actor;
       return {
         ...actor,

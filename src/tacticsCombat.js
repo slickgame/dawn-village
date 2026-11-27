@@ -7,6 +7,7 @@ import {chartedPosition,chartedTile,chartedVisible,isChartedBattlefield} from '.
 import {hasCondition,needsLockCheck,removeCondition} from './combatConditions.js';
 import { advanceEnemies, completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
+import { fieldAnalyzeValues } from './fieldAnalyzeRows.js';
 import { relationshipEffectProfile } from './relationships.js';
 
 export const TACTIC_ACTIONS = [
@@ -225,6 +226,10 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
       if(hasCondition(nextActor,'sensory-noise')){
         logs.push(`${nextActor.name}'s sensory information is unreliable. Analysis is inconclusive; no hidden profile is revealed or recorded. Release the interference and try again.`);
       }else{
+      // On the first successful scan after upgrading an old checkpoint, retain
+      // its already acquired readings as the baseline for first-open highlights.
+      if (isChartedBattlefield(state) && target.inspectionAnalyzeBaseline == null)
+        target.inspectionAnalyzeBaseline = fieldAnalyzeValues(state, target);
       target.analyzedBy = [...new Set([...(target.analyzedBy||[]),nextActor.id])];
       target.affinityKnown = true;
       target.bingoKnown = true;

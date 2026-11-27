@@ -13,7 +13,7 @@ const terrainNotes = {
   mist: 'An allied ninja here can use Hide in rear mist.'
 };
 
-export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel, initialSubjectKind, onFrameInspection }) {
+export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel, initialSubjectKind, onFrameInspection, onReadInspection }) {
   const subjects = useMemo(() => point ? fieldInspectionSubjects(battle, point) : [], [battle, point]);
   const [openedId, setOpenedId] = useState(() => subjects.find(subject => subject.kind === initialSubjectKind)?.id ?? null);
   const launcher = useRef(null);
@@ -73,7 +73,8 @@ export function FieldInspection({ battle, point, terrain, cover, object, known, 
       </div>)}
       {!known && <p>Terrain and objects are unknown.</p>}
     </div>
-  </section>{opened && <FieldInfoDialog subject={opened} onDismiss={() => setOpenedId(null)}/>}</>;
+  </section>{opened && <FieldInfoDialog key={opened.id} subject={opened}
+    onRead={() => onReadInspection?.(point, opened)} onDismiss={() => setOpenedId(null)}/>}</>;
 }
 
 export function FieldActions({ entries, canInteract, onInteract, moveDraft, notice, loot }) {

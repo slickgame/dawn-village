@@ -1,6 +1,7 @@
-import { advanceEnemies, getAvailableActions, getCastProjection, getCurrentActor } from './combat.js';
+import { advanceEnemies, getAvailableActions, getCastProjection, getCurrentActor, playerAct } from './combat.js';
 import { HOSHINO_BATTLEFIELD_ID, refreshChartedSurvey } from './chartedBattlefield.js';
-import { applyCondition } from './combatConditions.js';
+import { applyCondition, meterSpeed, orderGauge } from './combatConditions.js';
+import { resolveTacticAction } from './tacticsCombat.js';
 import { generateSquad } from './generator.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
@@ -10,22 +11,40 @@ import { hoshinoField } from './hoshinoField.js';
 
 const seed = 'map-first-menu-practice-1';
 
-export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false } = {}) {
+function prepareFindingsPractice(battle, run, leader) {
+  const targetId = 'practice-trickster';
+  // Stage two Ren turns before the opponent's opening turn. All three
+  // actions then advance the normal gauge, cooldowns, intel, and casting.
+  const recovery = 100 / meterSpeed(leader);
+  const readyAt = Object.fromEntries(Object.entries(battle.gauge.readyAt).map(([id, time]) =>
+    [id, id === leader.id ? time : time + recovery]));
+  readyAt[targetId] = readyAt[leader.id] + recovery + .05;
+  const opening = orderGauge({
+    ...battle,
+    gauge: { ...battle.gauge, readyAt },
+    practiceOpening: {actorId:targetId, actionId:'wind-cutter'}
+  });
+  const observed = playerAct(opening, 'cast-read', targetId);
+  const { practiceOpening, ...playable } = resolveTacticAction(observed, run, 'analyze', targetId).state;
+  return playable;
+}
+
+export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false, findings = false } = {}) {
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
     'covering-retreat', 'low-feint', 'guard-break', 'healing-palm'
   ];
-  if (field) chosen.push('drowsy-whisper', 'distracting-image', 'cast-read');
+  if (field || findings) chosen.push('drowsy-whisper', 'distracting-image', 'cast-read');
   const jonin = finalizeCreator({ ...freshCreator(), name: 'Ren', affinity: 'Wind', primary: 'Ninjutsu', secondary: 'Taijutsu' });
-  if (field) jonin.knownTechniques = [...new Set([...jonin.knownTechniques, 'Analyze', 'Cast Read'])];
+  if (field || findings) jonin.knownTechniques = [...new Set([...jonin.knownTechniques, 'Analyze', 'Cast Read'])];
   const squad = generateSquad(seed).slice(0, 3);
   const run = ensurePrototypeVisuals({ seed, squadNumber: 1, day: 1, jonin, squad });
   const spec = {
     id: 'combat-menu-practice', missionId: 'combat-menu-practice', title: 'Combat Menu Practice',
     kind: 'practice', enemyCount: 2, chartedMapId: HOSHINO_BATTLEFIELD_ID,
     chartedTerrain: { '6,0': 'tree', '7,1': 'open', '7,0': 'rock', '7,2': 'water' }, chartedRearMist: true,
-    ...(field ? hoshinoField : {}),
+    ...(field || findings ? hoshinoField : {}),
     enemies: [
       { id: 'practice-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Wind' },
       { id: 'practice-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth' }
@@ -63,6 +82,7 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
     }),
     chartedBattlefield: { ...initial.chartedBattlefield, positions }
   }));
+  if (findings) return { run, battle: prepareFindingsPractice(battle, run, leader), openingAim: null };
   const openingAim = defenses || reach || field ? {
     actorId: leader.id, turn: battle.gauge?.turns?.[leader.id] ?? getCurrentActor(battle).conditionTurn ?? 0,
     ...(reach ? { actionId: 'straight-punch', targetId: 'practice-trickster', moveTo: { row: 6, col: 1 } }

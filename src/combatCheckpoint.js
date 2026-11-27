@@ -58,6 +58,7 @@ export function loadCombatCheckpoint(run, campaignId) {
   return {
     battle: restoreChartedCover(saved.battle),
     telemetry: saved.telemetry || null,
+    inspectionReads: saved.inspectionReads || {},
     savedAt: saved.savedAt || null,
     identity
   };
@@ -74,7 +75,8 @@ export function saveCombatCheckpoint(run, snapshot, campaignId) {
       identity,
       savedAt: new Date().toISOString(),
       battle: snapshot.battle,
-      telemetry: snapshot.telemetry || null
+      telemetry: snapshot.telemetry || null,
+      inspectionReads: snapshot.inspectionReads || {}
     }));
     return true;
   } catch {
