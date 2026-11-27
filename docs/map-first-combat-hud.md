@@ -30,3 +30,25 @@ retain different map sizes, camera behavior and rules.
 Next iteration: compact distant timeline events, clarify cast milestones and
 distinguish acting from upcoming fighters. Explore favorites and a predictable
 technique browser for larger repertoires without changing what a ninja knows.
+
+## Default visual direction
+
+Carry the approved Map First visual language onto new screens. Use painted ink
+surfaces, worn slate, parchment-colored type, mint focus, and sparse clay-red
+commit controls. Reuse these motifs without forcing every screen into a combat
+layout. Review earlier screens case by case rather than reskinning them as a
+batch.
+
+## Descending order and practice
+
+The visible timetable is read from bottom to top. Now stays at the bottom and
+the next visible event sits directly above it. A projected release is purple
+with a dashed edge. A pending release is amber-labelled and solid after the
+cast is committed. Full Order uses the same sequence, as does the compact
+phone strip. Concealed opponents still do not appear until known.
+
+The public campaign build also supports /?preview=combat. It opens an
+in-memory practice encounter assembled from game data. Players can move, undo,
+aim, commit, or use Reset Practice without opening a campaign or writing to a
+save. The normal title page is unchanged. This route is also the test surface
+for the next technique-navigation pass.

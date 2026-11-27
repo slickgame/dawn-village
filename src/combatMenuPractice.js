@@ -1,0 +1,66 @@
+import { advanceEnemies, getAvailableActions, getCastProjection, getCurrentActor } from './combat.js';
+import { HOSHINO_BATTLEFIELD_ID, refreshChartedSurvey } from './chartedBattlefield.js';
+import { generateSquad } from './generator.js';
+import { ensurePrototypeVisuals } from './geninAssets.js';
+import { finalizeCreator, freshCreator } from './joninCreation.js';
+import { createMissionCombat } from './missionCombat.js';
+import { techniqueById } from './techniques.js';
+
+const seed = 'map-first-menu-practice-1';
+
+export function makeCombatMenuPractice() {
+  const chosen = [
+    'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
+    'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
+    'covering-retreat', 'low-feint', 'guard-break', 'healing-palm'
+  ];
+  const jonin = finalizeCreator({ ...freshCreator(), name: 'Ren', affinity: 'Wind', primary: 'Ninjutsu', secondary: 'Taijutsu' });
+  const squad = generateSquad(seed).slice(0, 3);
+  const run = ensurePrototypeVisuals({ seed, squadNumber: 1, day: 1, jonin, squad });
+  const spec = {
+    id: 'combat-menu-practice', missionId: 'combat-menu-practice', title: 'Combat Menu Practice',
+    kind: 'practice', enemyCount: 2, chartedMapId: HOSHINO_BATTLEFIELD_ID,
+    chartedTerrain: { '6,0': 'tree', '7,2': 'water' }, chartedRearMist: true,
+    enemies: [
+      { id: 'practice-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Wind' },
+      { id: 'practice-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth' }
+    ],
+    initialLog: ['Practice setup only. Nothing here changes a campaign.']
+  };
+  const initial = createMissionCombat(run, spec);
+  const leader = initial.combatants.find(member => member.kind === 'jonin' && member.side === 'ally');
+  const partner = initial.combatants.find(member => member.kind === 'genin');
+  const clock = initial.gauge.clock;
+  const positions = {
+    ...initial.chartedBattlefield.positions,
+    'practice-trickster': { row: 5, col: 1 },
+    'practice-bruiser': { row: 4, col: 2 },
+  };
+  const battle = advanceEnemies(refreshChartedSurvey({
+    ...initial, turnIndex: 0, order: [leader.id, ...initial.order.filter(id => id !== leader.id)],
+    gauge: {
+      ...initial.gauge, readyAt: Object.fromEntries(
+        initial.order.map((id, index) => [id, clock + (id === leader.id ? 0 : id === partner?.id ? .14 : .26 + index * .11)])
+      )
+    },
+    combatants: initial.combatants.map(actor => {
+      if (actor.id !== leader.id) return actor;
+      const actions = new Map(actor.actions.map(action => [action.id, action]));
+      for (const id of chosen) {
+        const technique = techniqueById(id);
+        if (technique) actions.set(id, technique);
+      }
+      return { ...actor, actions: [...actions.values()] };
+    }),
+    chartedBattlefield: { ...initial.chartedBattlefield, positions }
+  }));
+  return { run, battle };
+}
+
+// Uses the same action rules as the actual inspector. The practice hint always
+// names a usable technique which has a real timeline preview for this build.
+export function combatPracticeCast(battle) {
+  const actor = getCurrentActor(battle);
+  const action = getAvailableActions(actor, battle).find(action => action.id === 'vacuum-pull' && !action.disabled);
+  return action && getCastProjection(battle, actor.id, action.id)?.delaySteps > 0 ? action : null;
+}

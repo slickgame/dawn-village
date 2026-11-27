@@ -52,6 +52,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
 import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
 import './map-first-combat.css';
+import MapFirstTurnOrder from './MapFirstTurnOrder.jsx';
 import {
   chartedMoves, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
@@ -221,7 +222,7 @@ function FighterCard({ battle, actor, current, selected, focusable, validTarget,
   );
 }
 
-function TimelineToken({ entry, active, index, mapFirst }) {
+function TimelineToken({ entry, active, index }) {
   const [failedPortrait, setFailedPortrait] = useState(null);
   if (!entry) return null;
   if (entry.type === 'cast') {
@@ -236,8 +237,6 @@ function TimelineToken({ entry, active, index, mapFirst }) {
   const actor = entry.actor;
   let portrait = actor.kind === 'jonin' ? getJoninPortrait() : null;
   if (actor.kind === 'genin') portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
-  if (mapFirst && actor.kind === 'enemy') portrait = getEnemyAsset(actor.name === 'Hired Shinobi' &&
-    actor.role === 'Trickster' ? { ...actor, name: 'Roadside Trickster' } : actor);
   return (
     <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''} ${entry.casting ? 'casting' : ''}`} aria-current={active ? 'step' : undefined} title={entry.casting ? `${actor.name} is casting ${entry.label}` : actor.name}>
       {portrait && failedPortrait !== portrait ? <img src={portrait} alt="" data-enemy-art={actor.kind === 'enemy' || undefined} onError={() => setFailedPortrait(portrait)}/> : <span>{actor.kind === 'jonin' ? 'J' : (actor.role || actor.name).slice(0, 1)}</span>}
@@ -538,15 +537,16 @@ export default function CombatSandbox({
   onCheckpointClear,
   onClose,
   onAnalyze,
-  onCombatComplete
+  onCombatComplete,
+  practice = null
 }) {
-  const resumedFromCheckpoint = !!initialCheckpoint?.battle;
+  const resumedFromCheckpoint = !!initialCheckpoint?.battle && !practice;
   const [committedBattle, setBattle] = useState(() => {
     if (!run) return null;
     if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(advanceEnemies(upgradeCombatRules(initialCheckpoint.battle)), run);
     return applyBingoKnowledgeToBattle(restartCombat(run), run);
   });
-  const animation = useCombatAnimation(committedBattle, { opening: !resumedFromCheckpoint });
+  const animation = useCombatAnimation(committedBattle, { opening: !resumedFromCheckpoint && !practice });
   const stageRef = useRef(null);
   const commandNavRef = useRef(null);
   const orderDialogRef = useRef(null);
@@ -1145,9 +1145,15 @@ export default function CombatSandbox({
           <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS{resumedFromCheckpoint ? ' · AUTOSAVE RESTORED' : ''}</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
+        {charted ? <MapFirstTurnOrder entries={timelineEntries}
+          actor={animation.busy ? (publicFrame?.beat?.actorId
+            ? chartedActors.find(actor => actor.id === publicFrame.beat.actorId) : null)
+            : canFocusBattlefield ? current : null}
+          beat={publicFrame?.beat} resolving={animation.busy} ended={!!battle.winner}/>
+          : <>
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
-          <span>{animation.busy ? 'Upcoming · Resolving' : charted ? 'Turn Order' : 'Action Timeline'}</span>
-          <div className="m193-desktop-timeline">{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={!animation.busy && index === highlightedTurn} index={index} mapFirst={charted}/>)}</div>
+          <span>{animation.busy ? 'Upcoming · Resolving' : 'Action Timeline'}</span>
+          <div className="m193-desktop-timeline">{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={!animation.busy && index === highlightedTurn} index={index}/>)}</div>
           <section className="m193-turn-summary" aria-label="Current and next turn">
             <MobileTimelineEvent position="Now" entry={!animation.busy && !battle.winner ? timelineEntries[0] : null}
               status={animation.busy ? 'resolving' : battle.winner ? 'complete' : null}
@@ -1156,10 +1162,9 @@ export default function CombatSandbox({
             <button type="button" className="m193-full-order" disabled={battle.winner || !timelineEntries.length}
               aria-haspopup="dialog" onClick={() => orderDialogRef.current?.showModal()}>Full Order</button>
           </section>
-          {charted && <button type="button" className="map-first-full-order" aria-haspopup="dialog"
-            disabled={!!battle.winner || !timelineEntries.length} onClick={() => orderDialogRef.current?.showModal()}>Full Order</button>}
         </section>
         <MobileFullOrder entries={battle.winner ? [] : timelineEntries} dialogRef={orderDialogRef}/>
+        </>}
 
         <section className="m3-playtest-banner"><b>M3.3C:</b> jutsu with longer hand-sign sequences now reserve Chakra and execute later on the action timeline. Enemy turns before completion create interruption risk; once committed, casting cannot be voluntarily cancelled.</section>
 
@@ -1182,7 +1187,10 @@ export default function CombatSandbox({
               <SteamZoneChips battle={battle}/>
               <FirestormZoneChips battle={battle}/>
               {activeStaticFields(battle).map(field=><span key={field.id} title="Both sides exposed on entry or turn start">Static Field · {field.band}</span>)}
-              <div id="dv10-terrain-slot"/><button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button>
+              <div id="dv10-terrain-slot"/>
+              {practice && <><button type="button" onClick={practice.onReset}>Reset Practice</button>
+                {practice.hint}</>}
+              <button type="button" aria-expanded={!logCollapsed} onClick={() => {stageRef.current?.querySelector('.m7-preview')?.removeAttribute('open');setLogCollapsed(v=>!v);}}>Battle Log</button><button type="button" onClick={onClose}>{practice ? "Exit Practice" : battle.missionEncounter ? "Pause & Return to Mission" : "Return to Hub"}</button>
               {canFocusBattlefield && <button type="button" className="m193-mobile-shortcut" onClick={() => commandNavRef.current?.scrollIntoView({block:'start', behavior:'instant'})}>Moves</button>}
             </div>
             {charted ? <ChartedBattlefield
@@ -1443,7 +1451,7 @@ export default function CombatSandbox({
 
         {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">{battle.missionEncounter ? 'Mission Combat Complete' : 'Combat Test Complete'}</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.missionEncounter
           ? 'Ending resources return to the mission. Documented wounds and diagnoses carry into the mission report.'
-          : 'Combat growth from this practice encounter is saved.'}</p><CombatGrowthSummary summary={growthSummary}/><div>{!battle.missionEncounter && <button className="secondary big" onClick={replay}>Replay Encounter</button>}<button className="primary big" onClick={onClose}>{battle.missionEncounter ? 'Return to Mission' : 'Return to Game'}</button></div></section>}
+          : 'Combat growth from this practice encounter is saved.'}</p><CombatGrowthSummary summary={growthSummary}/><div>{practice && <button className="secondary big" onClick={practice.onReset}>Reset Practice</button>}{!battle.missionEncounter && <button className="secondary big" onClick={replay}>Replay Encounter</button>}<button className="primary big" onClick={onClose}>{practice ? 'Exit Practice' : battle.missionEncounter ? 'Return to Mission' : 'Return to Game'}</button></div></section>}
       </main>
 
       <CastWarning

@@ -21,12 +21,19 @@ import './m4-jutsu-effects.css';
 import './m4-encounter-transitions.css';
 import './m4-combat-readability.css';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-    <GeninCombatArtTest />
-  </React.StrictMode>
-);
+const root = ReactDOM.createRoot(document.getElementById('root'));
+const combatPractice = new URLSearchParams(window.location.search).get('preview') === 'combat';
+
+if (combatPractice) {
+  import('./CombatMenuPreview.jsx').then(({ default: CombatMenuPreview }) => {
+    root.render(<React.StrictMode><CombatMenuPreview /></React.StrictMode>);
+  }).catch(() => {
+    root.render(<main role="alert"><h1>Combat practice could not load</h1>
+      <p>Reload this page to retry, or return to the game.</p><a href="/">Return to the game</a></main>);
+  });
+} else {
+  root.render(<React.StrictMode><App /><GeninCombatArtTest /></React.StrictMode>);
+}
 
 
 import './m6-integration.css';
