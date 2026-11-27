@@ -931,6 +931,8 @@ export default function ChartedBattlefield({
                 const repositionSelected = !!repositionHere && key === repositionKey;
                 const movementStep = known ? movementSteps.get(key) : undefined;
                 const movementHazard = repositionHere?.hazard;
+                const movementRecovery = !movementHazard && repositionHere?.option?.status === 'ready'
+                  ? repositionHere.recoveryAdded : undefined;
                 const repositionState = repositionHere && (movementHazard
                   ? (repositionSelected ? 'hazard-selected' : 'hazard') : (repositionSelected ? 'selected' : 'candidate'));
                 const terrain = known ? chartedTile(battle, point) : null;
@@ -968,6 +970,7 @@ export default function ChartedBattlefield({
                   castFootprint && 'Inside potential effect area',
                   interruptTileNames[interruptMark]?.[1], interruptFootprint && 'In potential interrupt effect area',
                   repositionHere && `${movementHazard ? 'Movement stops here, queued technique canceled' : 'Opens interrupt line'}, ${repositionHere.steps} move ${repositionHere.steps === 1 ? 'step' : 'steps'}`,
+                  movementRecovery != null && `Adds ${movementRecovery} movement recovery points when this turn ends`,
                   movementHazard && `${movementHazard.label}, ${movementHazard.damage} HP on entry`,
                   movementStep === 0 ? 'Movement trail start' : movementStep && `Movement trail step ${movementStep}`,
                   fromHere ? 'technique origin' : reachTarget ? 'target in reach' : inReach ? (reach.kind === 'area' ? 'known aim tile' : 'in known technique reach') : null,
@@ -990,6 +993,7 @@ export default function ChartedBattlefield({
                     data-interrupt-route={interruptMark || undefined}
                     data-interrupt-footprint={interruptFootprint || undefined}
                     data-interrupt-reposition={repositionState || undefined}
+                    data-interrupt-move-recovery={movementRecovery}
                     data-interrupt-movement-step={movementStep} data-interrupt-movement-hazard={movementHazard?.kind}
                     data-move-draft={!archiveReach && key === moveKey ? (moveDraft.confirmed ? 'confirmed' : 'preview') : undefined}
                     data-aimed={!inspectMode && aimed || undefined} data-current={!archiveReach && here || undefined} data-area={marked || undefined}
@@ -1017,7 +1021,12 @@ export default function ChartedBattlefield({
                     {castIntercept && <span className="archive-cast-intercept" aria-hidden="true"/>}
                     {interruptFootprint && <span className="interrupt-map-footprint" aria-hidden="true"/>}
                     {repositionHere && <span className="interrupt-reposition-tile" aria-hidden="true">
-                      {movementHazard ? 'Stops move' : repositionSelected ? 'Preview here' : 'Opens line'}
+                      {movementHazard ? 'Stops move' : <>
+                        <span>{repositionSelected ? <>Preview<span className="interrupt-reposition-here"> here</span></> : 'Opens line'}</span>
+                        {movementRecovery != null && <span className="interrupt-reposition-recovery">
+                          +{movementRecovery} rec<span className="interrupt-reposition-full-recovery">overy</span><span className="interrupt-reposition-short-recovery">.</span>
+                        </span>}
+                      </>}
                     </span>}
                     {!repositionSelected && interruptTileNames[interruptMark]?.[0] && <span className="interrupt-map-mark" aria-hidden="true">
                       {interruptTileNames[interruptMark][0]}

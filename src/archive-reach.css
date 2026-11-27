@@ -381,10 +381,27 @@
   clip-path: inset(50%);
 }
 .archive-reposition-preview b { color: #c4ffdb; }
-.archive-reposition-result > span + span::before {
+.archive-reposition-result > span + span:not(.archive-reposition-recovery)::before {
   content: '·';
   margin-inline-end: 8px;
   color: #d1bd91;
+}
+.archive-reposition-result > .archive-reposition-recovery {
+  padding: 0 5px 1px;
+  border: 1px solid #c0a36b72;
+  border-radius: 2px;
+  background: #5d4a2b80;
+  color: #ffe3ab;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.archive-reposition-recovery-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .archive-reposition-result > .archive-reposition-hazard {
   color: #ffddb5;

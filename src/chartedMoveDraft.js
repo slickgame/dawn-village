@@ -1,6 +1,6 @@
 import { getCurrentActor, playerMoveOnChart } from './combat.js';
 import {
-  chartedMovePlan, chartedPosition, chartedSurveyedTiles, chartedTilesInSight, chartedVisible,
+  chartedMovePlan, chartedMoveRecovery, chartedPosition, chartedSurveyedTiles, chartedTilesInSight, chartedVisible,
   isChartedBattlefield
 } from './chartedBattlefield.js';
 
@@ -32,10 +32,11 @@ export function previewChartedMoveDraft(battle, draft) {
   if (!draft) return battle;
   const grid = battle.chartedBattlefield;
   const known = chartedSurveyedTiles(battle, 'ally');
+  const recovery = chartedMoveRecovery(draft.path);
   return {
     ...battle,
     combatants: battle.combatants.map(actor => actor.id === draft.actorId
-      ? { ...actor, pendingFormationRecovery: Number(actor.pendingFormationRecovery || 0) + draft.path.length * 5 }
+      ? { ...actor, pendingFormationRecovery: Number(actor.pendingFormationRecovery || 0) + recovery }
       : actor),
     chartedMovePreview: {
       actorId: draft.actorId,

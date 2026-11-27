@@ -152,13 +152,16 @@ function RepositionTrail({ tile }) {
   </p>;
 }
 
+const movementRecoveryHint = 'Adds to your next-turn recovery. Does not add hand-sign steps.';
+
 function InterruptReposition({ reposition, tile, onClear, onStage }) {
   const stageHint = useId();
   const count = reposition.tiles.size;
   const hazardCount = reposition.hazards?.size || 0;
   const hazard = tile?.hazard;
   const option = tile?.option;
-  const canStage = option?.status === 'ready' && !hazard && onStage;
+  const ready = option?.status === 'ready' && !hazard;
+  const canStage = ready && onStage;
   return <div className="archive-interrupt-reposition" data-interrupt-reposition="">
     <p role="status" data-reposition-count={count} data-reposition-hazard-count={hazardCount}>
       {count > 0 ? <>
@@ -175,6 +178,10 @@ function InterruptReposition({ reposition, tile, onClear, onStage }) {
         <p className="archive-reposition-result">
           <b>From {chartedTileLabel(tile.to)}</b>
           <span>{tile.steps} {tile.steps === 1 ? 'tile' : 'tiles'} of movement</span>
+          {ready && Number.isFinite(tile.recoveryAdded) && <span className="archive-reposition-recovery"
+            data-reposition-recovery={tile.recoveryAdded} title={movementRecoveryHint}>
+            +{tile.recoveryAdded} movement recovery<span className="archive-reposition-recovery-hint">. {movementRecoveryHint}</span>
+          </span>}
           {option && <>
             <span>Before release</span>
             {tile.aim && <span>Aim {chartedTileLabel(tile.aim)}</span>}

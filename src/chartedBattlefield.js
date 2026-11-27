@@ -355,6 +355,9 @@ function makePlan(from, path, hazard = null, stopped = null) {
   return { legal: true, reason: null, from, to: path.at(-1) || from, path, hazard, stopped };
 }
 
+/** Grid movement adds recovery points per tile traveled, charged when the mover's turn ends. */
+export const chartedMoveRecovery = path => path.length * 5;
+
 export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = {}) {
   const mover = actorById(battle, actorId);
   const from = chartedPosition(battle, actorId);

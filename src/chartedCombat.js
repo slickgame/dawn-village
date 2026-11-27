@@ -1,6 +1,6 @@
 import {
   CHARTED_TERRAIN, chartedActionRange, chartedArea, chartedBlocksAt, chartedDisplacementPlan, chartedDistance, chartedLineOfSight,
-  chartedMoves, chartedOnBoard, chartedPosition, chartedSightBlocker, chartedSurveyedTiles, chartedTile, chartedTileKey, chartedTileLabel, chartedTilesInSight,
+  chartedMoveRecovery, chartedMoves, chartedOnBoard, chartedPosition, chartedSightBlocker, chartedSurveyedTiles, chartedTile, chartedTileKey, chartedTileLabel, chartedTilesInSight,
   chartedVisible, isChartedBattlefield, resolveChartedMove
 } from './chartedBattlefield.js';
 import { isBandMovementAction } from './bodyFlicker.js';
@@ -159,7 +159,7 @@ export function applyChartedHazard(battle, actorId, point) {
 export function commitChartedMove(battle, actor, destination) {
   const result = resolveChartedMove(battle, actor.id, destination);
   if (!result.ok) return result;
-  const recovery = result.path.length * 5;
+  const recovery = chartedMoveRecovery(result.path);
   const moved = applyChartedHazard(result.battle, actor.id, result.hazard);
   const hiddenMovement = actor.side === 'enemy' && !chartedVisible(moved, 'ally', actor);
   const message = result.hazard && !hiddenMovement

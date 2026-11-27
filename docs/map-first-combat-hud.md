@@ -231,7 +231,10 @@ guide. The highlighted technique does not replace the selected combat command.
 
 For blocked or out-of-range techniques, tiles marked **Opens line** show
 where the acting ninja can reach the caster and still attempt the interrupt
-before release. Select a tile to trace the numbered gold movement trail
+before release. Each safe tile shows the extra recovery points for taking
+that route. Movement adds five points per tile actually traveled, applied
+to the next-turn refill when your turn ends. These are neither seconds
+nor added hand-sign steps. Select a tile to trace the numbered gold movement trail
 and compare the cyan attack line and odds. All guide steps come from the
 normal movement planner and stay on surveyed tiles. A known snare or fire
 that would stop the move is marked **Stops move**. Inspect it to see its

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
-import { getCurrentActor, getTimelineEntries } from '../src/combat.js';
+import { getCurrentActor, getTimelineEntries, playerAct } from '../src/combat.js';
+import { meterSpeed } from '../src/combatConditions.js';
 import { chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTileKey } from '../src/chartedBattlefield.js';
 import { createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft } from '../src/chartedMoveDraft.js';
 import { getFieldArchiveReach } from '../src/fieldArchiveReach.js';
@@ -39,6 +40,7 @@ test('only a surveyed reachable move that opens the short interrupt is marked, w
     assert.ok(route.path.every(point => surveyed.has(chartedTileKey(point))));
     const candidate = result.tiles.get('6,1');
     assert.equal(candidate.steps, route.path.length);
+    assert.equal(candidate.recoveryAdded, 15);
     assert.deepEqual(candidate.from, {row:8, col:2});
     assert.deepEqual(candidate.path, [{row:7, col:2}, {row:6, col:2}, opening]);
     assert.deepEqual(candidate.path, route.path);
@@ -100,6 +102,7 @@ test('known hazards warn with actual landing cost but never advertise an interru
   assert.match(plan.reason, /stop the move/);
   const warning = plan.hazards.get('6,1');
   assert.deepEqual(warning.hazard, {point:opening, label:'Ground fire', damage:10, kind:'fire'});
+  assert.equal(warning.recoveryAdded, 15);
   assert.equal(warning.option, undefined);
   assert.equal(warning.aim, undefined);
   const draft = createChartedMoveDraft(battle, opening);
@@ -110,6 +113,7 @@ test('known hazards warn with actual landing cost but never advertise an interru
   assert.deepEqual(committed.path, warning.path);
   assert.deepEqual(committed.to, warning.to);
   assert.equal(getCurrentActor(committed.state).hp, actor.hp - warning.hazard.damage);
+  assert.equal(getCurrentActor(committed.state).pendingFormationRecovery, warning.recoveryAdded);
   const critical = replace(battle, actor.id, unit => ({...unit, hp:10}));
   const result = getInterruptReposition(critical, preview, punch);
   assert.equal(result.tiles.size, 0);
@@ -130,14 +134,64 @@ test('a known wire snare is terminal, so the farther safe move uses the actual d
   const snag = result.hazards.get('9,1');
   assert.deepEqual(snag.path, [{row:9,col:2}, {row:9,col:1}]);
   assert.deepEqual(snag.hazard, {point:{row:9,col:1}, label:'Wire snare', damage:12, kind:'snare'});
+  assert.equal(snag.recoveryAdded, 10);
   const safe = result.tiles.get('10,1');
   assert.deepEqual(safe.path, [{row:9,col:2}, {row:10,col:2}, {row:10,col:1}]);
+  assert.equal(safe.recoveryAdded, 15);
   assert.equal(safe.hazard, undefined);
   const draft = createChartedMoveDraft(battle, safe.to);
   const committed = resolveChartedMoveDraft(battle, {...draft, confirmed:true});
   assert.equal(committed.ready, true);
   assert.deepEqual(committed.path, safe.path);
   assert.equal(getCurrentActor(committed.state).hp, getCurrentActor(battle).hp);
+  assert.equal(getCurrentActor(committed.state).pendingFormationRecovery, safe.recoveryAdded);
+});
+
+test('forecast recovery is movement-only and is applied to the next gauge schedule when the turn ends', () => {
+  const source = terrain(fixture(), '7,2', 'rock');
+  const actor = getCurrentActor(source);
+  const battle = replace(source, actor.id, unit => ({...unit, pendingFormationRecovery:7}));
+  const moves = getInterruptReposition(battle, read(battle), wind).tiles;
+  const original = structuredClone(battle);
+  const readyNow = battle.gauge.readyAt[actor.id];
+  const roll = Math.random;
+  Math.random = () => 0.99;
+  try {
+    for (const [key, expected] of [['9,1',10], ['10,1',15]]) {
+      const candidate = moves.get(key);
+      const draft = createChartedMoveDraft(battle, candidate.to);
+      assert.equal(candidate.recoveryAdded, expected);
+      const forecast = previewChartedMoveDraft(battle, draft);
+      assert.equal(getCurrentActor(forecast).pendingFormationRecovery, 7 + expected);
+      assert.equal(forecast.gauge.readyAt[actor.id], readyNow);
+      const committed = resolveChartedMoveDraft(battle, {...draft, confirmed:true});
+      assert.equal(committed.ready, true);
+      assert.equal(getCurrentActor(committed.state).pendingFormationRecovery, 7 + expected);
+      assert.equal(committed.state.gauge.readyAt[actor.id], readyNow);
+      const next = playerAct(committed.state, 'guard', actor.id);
+      const acted = next.combatants.find(unit => unit.id === actor.id);
+      assert.equal(acted.pendingFormationRecovery, undefined);
+      assert.equal(next.gauge.readyAt[actor.id], readyNow + (100 + 7 + expected) / meterSpeed(acted));
+    }
+  } finally {
+    Math.random = roll;
+  }
+  assert.deepEqual(battle, original);
+});
+
+test('an undisclosed obstruction cannot change forecast recovery, but only traveled tiles actually charge', () => {
+  const battle = fixture();
+  const bruise = replace(position(battle, 'practice-bruiser', {row:6,col:2}), 'practice-bruiser', unit =>
+    ({...unit, hidden:true}));
+  const publicPlan = getInterruptReposition(bruise, read(bruise), punch).tiles.get('6,1');
+  assert.deepEqual(publicPlan, getInterruptReposition(battle, read(battle), punch).tiles.get('6,1'));
+  assert.equal(publicPlan.recoveryAdded, 15);
+  const draft = createChartedMoveDraft(bruise, publicPlan.to);
+  const stopped = resolveChartedMoveDraft(bruise, {...draft, confirmed:true});
+  assert.equal(stopped.ready, false);
+  assert.equal(stopped.stopped, 'obstruction');
+  assert.deepEqual(stopped.path, [{row:7,col:2}]);
+  assert.equal(getCurrentActor(stopped.state).pendingFormationRecovery, 5);
 });
 
 test('a possible move past public sight cannot reveal the hidden route or hazard', () => {

@@ -1,5 +1,5 @@
 import {
-  CHARTED_TERRAIN, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTileKey, isChartedBattlefield
+  CHARTED_TERRAIN, chartedMoveRecovery, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTileKey, isChartedBattlefield
 } from './chartedBattlefield.js';
 import { castReadReport } from './advancedSensory.js';
 import { getCastInterruptForecast } from './castInterruptForecast.js';
@@ -75,8 +75,8 @@ export function getInterruptReposition(battle, preview, techniqueId, {moveDraft}
     const projected = previewChartedMoveDraft(battle, {...plan, actorId:actor.id});
     const option = forecast(projected);
     if (option?.status !== 'ready') continue;
-    const movement = {from:{...plan.from}, to:{...plan.to},
-      path:plan.path.map(tile => ({...tile})), steps:plan.path.length};
+    const movement = {from:{...plan.from}, to:{...plan.to}, path:plan.path.map(tile => ({...tile})),
+      steps:plan.path.length, recoveryAdded:chartedMoveRecovery(plan.path)};
     if (plan.stopped) {
       // A chart hazard is terminal, and a stopped move cannot chain the selected technique.
       const kind = plan.stopped;
