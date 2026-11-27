@@ -152,11 +152,13 @@ function RepositionTrail({ tile }) {
   </p>;
 }
 
-function InterruptReposition({ reposition, tile, onClear }) {
+function InterruptReposition({ reposition, tile, onClear, onStage }) {
+  const stageHint = useId();
   const count = reposition.tiles.size;
   const hazardCount = reposition.hazards?.size || 0;
   const hazard = tile?.hazard;
   const option = tile?.option;
+  const canStage = option?.status === 'ready' && !hazard && onStage;
   return <div className="archive-interrupt-reposition" data-interrupt-reposition="">
     <p role="status" data-reposition-count={count} data-reposition-hazard-count={hazardCount}>
       {count > 0 ? <>
@@ -185,14 +187,23 @@ function InterruptReposition({ reposition, tile, onClear }) {
         </p>
         {tile.from && tile.path?.length > 0 && <RepositionTrail tile={tile}/>}
       </div>
-      {onClear && <button type="button" className="archive-interrupt-clear" onClick={onClear}>Back to current tile</button>}
+      {(canStage || onClear) && <div className="archive-reposition-actions">
+        {canStage && <>
+          <button type="button" className="archive-interrupt-stage" data-interrupt-stage-move=""
+            aria-describedby={stageHint} onClick={() => onStage(tile)}>
+            Stage this move
+          </button>
+          <span id={stageHint} hidden>Opens a normal move preview without confirming movement or choosing a technique.</span>
+        </>}
+        {onClear && <button type="button" className="archive-interrupt-clear" onClick={onClear}>Back to current tile</button>}
+      </div>}
     </div>}
   </div>;
 }
 
 export function ArchiveReachReadout({
   preview, onReturn, returnLabel, selectedInterruptId, onSelectInterrupt,
-  reposition, repositionTile, onClearReposition
+  reposition, repositionTile, onClearReposition, onStageReposition, stageRepositionNotice
 }) {
   const back = useRef(null);
   const interruptSummary = useRef(null);
@@ -232,7 +243,9 @@ export function ArchiveReachReadout({
     <button className="archive-reach-return" type="button" ref={back} onClick={onReturn}>
       <span aria-hidden="true">‹</span> {returnLabel}
     </button>
-    {selected && reposition && <InterruptReposition reposition={reposition} tile={repositionTile}
+    {onStageReposition && <p className="archive-interrupt-stage-notice"
+      data-interrupt-stage-notice={stageRepositionNotice ? '' : undefined} role="status">{stageRepositionNotice}</p>}
+    {selected && reposition && <InterruptReposition reposition={reposition} tile={repositionTile} onStage={onStageReposition}
       onClear={onClearReposition && (() => {
         onClearReposition();
         interruptSummary.current?.focus({preventScroll:true});

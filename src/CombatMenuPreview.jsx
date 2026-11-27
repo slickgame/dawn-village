@@ -57,6 +57,7 @@ export default function CombatMenuPreview() {
       {defenses && <p>Wind Blade starts aimed at the guarding Bruiser on B5. Tap the Trickster on B6 to see how a Barrier changes the damage estimate.</p>}
       {area && <p>Open Browse All → Ninjutsu → Gale Front, then aim at B6 to see how Guard and Agility affect the Bruiser’s forecast.</p>}
       {!area && !defenses && !reach && !field && !setupFindings && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see which barrier will take the hit.</p>}
+      {interrupt && <p>On a safe comparison, choose Stage this move to preview the route on the normal map. Confirm or undo there. Staging does not choose or use a technique.</p>}
       <p>{modes.filter(([id]) => id !== (scenario || '')).map(([id, title], index) =>
         <React.Fragment key={id}>{index > 0 && ' · '}<a href={'?preview=combat' + (id ? '&scenario=' + id : '')}>{title}</a></React.Fragment>
       )}</p>

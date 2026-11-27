@@ -72,6 +72,7 @@ import {
 import {
   createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft, validChartedMoveDraft
 } from './chartedMoveDraft.js';
+import { stageInterruptReposition } from './interruptReposition.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
 import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
 import './mutant-cat.css';
@@ -962,6 +963,20 @@ export default function CombatSandbox({
     setMoveNotice('');
     if (!keepMoveTarget) clearMoveAim();
   };
+  const stageInterruptMoveOnMap = (range, techniqueId, candidate) => {
+    if (!readingBattlefield || animation.isBusy() || castWarning) {
+      return {ok:false, reason:'Movement can’t be staged right now.'};
+    }
+    const staged = stageInterruptReposition(committedBattle, range, techniqueId, candidate, {moveDraft});
+    if (!staged.ok) return staged;
+    setPendingMove(staged.draft);
+    setMoveNotice('');
+    // A successful handoff goes to movement controls, not back to the source report or order dialog.
+    restoreCastFocus.current = null;
+    closeCastRange();
+    changeInspectMode(false);
+    return staged;
+  };
   const confirmMoveOnMap = () => {
     if (animation.isBusy() || castWarning || !moveDraft || moveDraft.confirmed) return;
     setPendingMove({ ...moveDraft, confirmed: true });
@@ -1315,6 +1330,7 @@ export default function CombatSandbox({
               battle={battle} committedBattle={committedBattle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
               inspectMode={inspectMode} onReadInspection={readInspection} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
               pendingCastReach={pendingCastReach} onClosePendingCastReach={closeCastRange}
+              onStageInterruptMove={stageInterruptMoveOnMap}
               onInteract={interactOnMap} fieldNotice={fieldNotice}
               coverImpact={preview?.cover || activeTechniqueAim?.blocker} coverBlocksSight={activeTechniqueAim?.kind === 'blocked'}
               coverTargetOk={id => !!selectedAction && targetIsValid(id, selectedAction.targetType, selectedAction.id)}

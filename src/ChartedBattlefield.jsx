@@ -197,7 +197,7 @@ export default function ChartedBattlefield({
   command, techniqueReach, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
   inspectMode: inspecting = false, openingInspection, onReadInspection, onInspectModeChange,
-  pendingCastReach, onClosePendingCastReach,
+  pendingCastReach, onClosePendingCastReach, onStageInterruptMove,
   coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
   moveControlHost, moveModeRevision, turnPortrait, turnEquipment = [], turnSupply
 }) {
@@ -211,6 +211,9 @@ export default function ChartedBattlefield({
   const [archiveRequest, setArchiveRequest] = useState(null);
   const [interruptId, setInterruptId] = useState(null);
   const [repositionKey, setRepositionKey] = useState(null);
+  const [stageRepositionNotice, setStageRepositionNotice] = useState('');
+  const confirmMove = useRef(null);
+  const focusStagedMove = useRef(null);
   const reportReach = useMemo(() => {
     if (!inspecting || !archiveRequest) return null;
     const next = getFieldArchiveReach(battle, archiveRequest.point, archiveRequest.subjectId, archiveRequest.key);
@@ -243,6 +246,7 @@ export default function ChartedBattlefield({
   const closeReach = useCallback(() => {
     setInterruptId(null);
     setRepositionKey(null);
+    setStageRepositionNotice('');
     if (pendingCastReach) onClosePendingCastReach();
     else returnFromArchiveReach();
   }, [pendingCastReach, onClosePendingCastReach, returnFromArchiveReach]);
@@ -255,6 +259,20 @@ export default function ChartedBattlefield({
     if (!next) return false;
     setArchiveRequest({point, subjectId, key, ownerId:next.ownerId});
     return true;
+  };
+  const stageReposition = candidate => {
+    if (!archiveReach || !interruptOption || !candidate?.option || candidate !== repositionTile) return;
+    const staged = onStageInterruptMove(archiveReach, interruptOption.id, candidate);
+    if (!staged?.ok) {
+      setStageRepositionNotice(staged?.reason || 'This route is no longer available. Choose another tile.');
+      return;
+    }
+    focusStagedMove.current = staged.draft.to;
+    setStageRepositionNotice('');
+    setInterruptId(null);
+    setRepositionKey(null);
+    setMoving(false);
+    returnFromArchiveReach();
   };
   const viewport = useRef(null);
   const frameInspectedTile = useCallback(point => {
@@ -478,6 +496,7 @@ export default function ChartedBattlefield({
   const selectInterrupt = id => {
     const option = archiveReach?.interrupt?.rows.find(row => row.id === id && canSelectInterrupt(row));
     setRepositionKey(null);
+    setStageRepositionNotice('');
     setInterruptId(option?.id ?? null);
   };
   useLayoutEffect(() => {
@@ -488,7 +507,8 @@ export default function ChartedBattlefield({
     if (!archiveAim && framing) {
       castZoom.current = null;
       if (zoom === framing.temporary) {
-        zoomAnchor.current = framing.anchor;
+        const staged = focusStagedMove.current;
+        zoomAnchor.current = staged ? [staged.col + .5, staged.row + .5] : framing.anchor;
         setZoom(framing.previous);
         return;
       }
@@ -635,6 +655,23 @@ export default function ChartedBattlefield({
     };
   }, [grid.chartedNorthRow, grid.squadStartRow, position?.row, position?.col, zoom]);
 
+  useLayoutEffect(() => {
+    const point = focusStagedMove.current;
+    const button = confirmMove.current;
+    if (!point || archiveReach || inspectMode || !moveDraft || !button || button.disabled) return;
+    // The cast overlay can restore the ordinary zoom and change its layout before this frame.
+    const frame = requestAnimationFrame(() => {
+      if (!button.isConnected || button.disabled) return;
+      focusStagedMove.current = null;
+      button.focus({preventScroll:true});
+      // On phones, bringing just the button into view can leave the map below the fold.
+      const compact = window.matchMedia('(max-width: 500px), (max-height: 500px)').matches;
+      button.scrollIntoView({block:compact ? 'start' : 'nearest', inline:'nearest', behavior:'instant'});
+      centerMap(point.col + .5, point.row + .5);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [archiveReach, inspectMode, moveDraft, canAct, busy, zoom]);
+
   useEffect(() => {
     setMoving(false);
   }, [currentId]);
@@ -655,8 +692,10 @@ export default function ChartedBattlefield({
   const selectTile = (point, key, actor) => {
     if (point.row < grid.chartedNorthRow) return;
     if (archiveReach) {
-      if (reposition?.tiles.has(key) || reposition?.hazards?.has(key))
+      if (reposition?.tiles.has(key) || reposition?.hazards?.has(key)) {
+        setStageRepositionNotice('');
         setRepositionKey(previous => previous === key ? null : key);
+      }
       return;
     }
     if (inspectMode) {
@@ -789,7 +828,7 @@ export default function ChartedBattlefield({
               </details>}
             </div>
             {moveControlHost ? createPortal(movementControl, moveControlHost) : movementControl}
-            <button type="button" className="charted-confirm" disabled={inspectMode || !canAct || !moveDraft || moveDraft.confirmed || busy}
+            <button type="button" className="charted-confirm" ref={confirmMove} disabled={inspectMode || !canAct || !moveDraft || moveDraft.confirmed || busy}
               onClick={() => { onConfirmMove?.(); setMoving(false); }}><MapGlyph kind="confirm"/>Confirm move</button>
             <button type="button" className="charted-undo" disabled={inspectMode || !canAct || !moveDraft || busy}
               onClick={() => { onUndoMove?.(); setMoving(true); }}><MapGlyph kind="undo"/>Undo move</button>
@@ -808,7 +847,12 @@ export default function ChartedBattlefield({
           </div>
           {archiveReach && <ArchiveReachReadout preview={archiveReach} onReturn={closeReach}
             selectedInterruptId={interruptOption?.id} onSelectInterrupt={selectInterrupt}
-            reposition={reposition} repositionTile={repositionTile} onClearReposition={() => setRepositionKey(null)}
+            reposition={reposition} repositionTile={repositionTile} onClearReposition={() => {
+              setRepositionKey(null);
+              setStageRepositionNotice('');
+            }}
+            onStageReposition={canAct && !busy && onStageInterruptMove ? stageReposition : undefined}
+            stageRepositionNotice={stageRepositionNotice}
             returnLabel={pendingCastReach ? 'Back to turn order' : 'Back to report'}/>}
           {!presentation.fitBoard && <button type="button" className="charted-edge" aria-label="Survey north"
             aria-disabled={visibleBounds[0] <= grid.chartedNorthRow}

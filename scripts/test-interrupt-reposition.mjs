@@ -3,8 +3,8 @@ import test from 'node:test';
 import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
 import { getCurrentActor, getTimelineEntries } from '../src/combat.js';
 import { chartedMoves, chartedSurveyedTiles, chartedTileKey } from '../src/chartedBattlefield.js';
-import { createChartedMoveDraft, resolveChartedMoveDraft } from '../src/chartedMoveDraft.js';
-import { getInterruptReposition } from '../src/interruptReposition.js';
+import { createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft } from '../src/chartedMoveDraft.js';
+import { getInterruptReposition, stageInterruptReposition } from '../src/interruptReposition.js';
 import { getTurnOrderCastReach } from '../src/turnOrderCastReach.js';
 
 const casterId = 'practice-trickster';
@@ -161,6 +161,14 @@ test('a possible move past public sight cannot reveal the hidden route or hazard
   assert.deepEqual(warning.from, origin);
   assert.deepEqual(warning.path.map(chartedTileKey), ['7,2','6,2',shadow]);
   assert.equal(warning.hazard.kind, 'snare');
+
+  const scouted = terrain(revealed, shadow, 'open');
+  const candidate = getInterruptReposition(scouted, read(scouted), punch).tiles.get(shadow);
+  assert.ok(candidate);
+  const unseen = stageInterruptReposition(hidden, read(hidden), punch, candidate);
+  assert.equal(unseen.ok, false);
+  assert.match(unseen.reason, /surveyed move/);
+  assert.deepEqual(unseen, stageInterruptReposition(solo, read(solo), punch, candidate));
 });
 
 test('the combat command can veto the otherwise legal grid routes for a locked actor', () => {
@@ -188,4 +196,82 @@ test('a potential area aim appears only if it reaches the caster and releases in
   const candidate = result.tiles.get('9,2');
   assert.deepEqual(candidate.aim, {row:6, col:1});
   assert.ok(candidate.option.route.footprint.has('5,1'));
+});
+
+test('staging creates precisely the standard unconfirmed draft, replacing or revisiting an unconfirmed move', () => {
+  const battle = fixture();
+  const preview = read(battle);
+  const candidate = getInterruptReposition(battle, preview, punch).tiles.get('6,1');
+  const moveDraft = createChartedMoveDraft(battle, {row:9,col:2});
+  const before = structuredClone({battle, moveDraft});
+  const roll = Math.random;
+  Math.random = () => assert.fail('Staging a route cannot roll combat');
+  try {
+    const outcome = stageInterruptReposition(battle, preview, punch, candidate, {moveDraft});
+    assert.equal(outcome.ok, true);
+    assert.deepEqual(outcome.draft, createChartedMoveDraft(battle, opening));
+    assert.deepEqual(outcome.draft.path, candidate.path);
+    assert.equal(outcome.draft.confirmed, false);
+    assert.deepEqual(stageInterruptReposition(battle, preview, punch, candidate, {moveDraft:outcome.draft}), outcome);
+    assert.deepEqual(resolveChartedMoveDraft(battle, outcome.draft), {ok:false, ready:false, state:battle});
+    assert.equal(stageInterruptReposition(previewChartedMoveDraft(battle, moveDraft), preview, punch, candidate).ok, false);
+  } finally {
+    Math.random = roll;
+  }
+  assert.deepEqual({battle, moveDraft}, before);
+});
+
+test('staging never overwrites a confirmed draft, silently reroutes, or stages a hazard', () => {
+  const battle = terrain(fixture(), '7,2', 'rock');
+  const preview = read(battle);
+  const original = getInterruptReposition(battle, preview, wind);
+  const b10 = original.tiles.get('9,1');
+  const b11 = original.tiles.get('10,1');
+  const existing = createChartedMoveDraft(battle, {row:10,col:2});
+  const confirmed = {...existing, confirmed:true};
+  const confirmedCopy = structuredClone(confirmed);
+  assert.deepEqual(stageInterruptReposition(battle, preview, wind, b11, {moveDraft:confirmed}),
+    {ok:false,reason:'Undo the confirmed move before staging another.'});
+  assert.deepEqual(confirmed, confirmedCopy);
+
+  const snagged = terrain(battle, '9,1', 'snare');
+  const now = read(snagged);
+  const updated = getInterruptReposition(snagged, now, wind);
+  const existingCopy = structuredClone(existing);
+  for (const stale of [b10, b11, {...b11, path:b11.path.slice(1)}]) {
+    const rejected = stageInterruptReposition(snagged, now, wind, stale, {moveDraft:existing});
+    assert.equal(rejected.ok, false);
+    assert.match(rejected.reason, /surveyed move/);
+    assert.equal(rejected.draft, undefined);
+  }
+  assert.deepEqual(existing, existingCopy);
+  assert.equal(stageInterruptReposition(snagged, now, wind, updated.hazards.get('9,1')).ok, false);
+  const accepted = stageInterruptReposition(snagged, now, wind, updated.tiles.get('10,1'));
+  assert.equal(accepted.ok, true);
+  assert.notDeepEqual(accepted.draft.path, b11.path);
+  assert.deepEqual(accepted.draft.path, updated.tiles.get('10,1').path);
+});
+
+test('staging rechecks the current turn, live identified cast, selected technique, and release timing', () => {
+  const battle = fixture();
+  const actor = getCurrentActor(battle);
+  const preview = read(battle);
+  const candidate = getInterruptReposition(battle, preview, punch).tiles.get('6,1');
+  const nextTurn = {...battle, gauge:{...battle.gauge, clock:battle.gauge.clock + 1}};
+  assert.equal(getCurrentActor(nextTurn).id, actor.id);
+  assert.match(stageInterruptReposition(nextTurn, read(nextTurn), punch, candidate).reason, /surveyed move/);
+  assert.equal(stageInterruptReposition(battle, preview, wind, candidate).ok, false);
+  assert.equal(stageInterruptReposition(battle, {...preview, techniqueName:'Wrong cast'}, punch, candidate).ok, false);
+
+  const newCast = replace(battle, casterId, unit => ({...unit, castSequence:unit.castSequence + 1}));
+  assert.ok(getInterruptReposition(newCast, read(newCast), punch).tiles.has('6,1'));
+  assert.match(stageInterruptReposition(newCast, preview, punch, candidate).reason, /forecast is no longer current/);
+  const released = replace(battle, casterId, unit => ({...unit, casting:null}));
+  assert.match(stageInterruptReposition(released, preview, punch, candidate).reason, /forecast is no longer current/);
+
+  const distant = position(battle, actor.id, {row:11,col:2});
+  const enoughTime = replace(distant, casterId, unit => ({...unit, casting:{...unit.casting, remainingSteps:3}}));
+  const area = getInterruptReposition(enoughTime, read(enoughTime), pull).tiles.get('9,2');
+  assert.equal(stageInterruptReposition(enoughTime, read(enoughTime), pull, area).ok, true);
+  assert.match(stageInterruptReposition(distant, read(distant), pull, area).reason, /before release/);
 });

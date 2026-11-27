@@ -238,5 +238,10 @@ that would stop the move is marked **Stops move**. Inspect it to see its
 landing damage and why the queued interrupt would not fire. **Back to
 current tile** returns to the original line. This is a comparison only and
 leaves any actual move draft untouched.
+Use **Stage this move** on a safe comparison to leave the forecast and open
+the usual unconfirmed move preview at that destination. It replaces only
+an unconfirmed move draft and keeps the selected technique and target.
+**Confirm move** holds the new position for this turn without ending it.
+**Undo move** returns to the turn's starting position before acting.
 Try the rock cover example at `?preview=combat&scenario=interrupt-cover`.
 Compare a snare and a safe detour at `?preview=combat&scenario=interrupt-hazard`.
