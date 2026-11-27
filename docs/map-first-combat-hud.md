@@ -235,7 +235,11 @@ before release. Each safe tile shows the extra recovery points for taking
 that route. Movement adds five points per tile actually traveled, applied
 to the next-turn refill when your turn ends. These are neither seconds
 nor added hand-sign steps. Select a tile to trace the numbered gold movement trail
-and compare the cyan attack line and odds. All guide steps come from the
+and compare the cyan attack line and odds. **Projected turn order** shows
+which visible fighters gain a turn before the acting ninja's next turn
+because of the movement alone. It compares scheduled turns, not cast
+releases, and does not simulate hits or future decisions. The live turn
+order stays in place. All guide steps come from the
 normal movement planner and stay on surveyed tiles. A known snare or fire
 that would stop the move is marked **Stops move**. Inspect it to see its
 landing damage and why the queued interrupt would not fire. **Back to
@@ -253,4 +257,6 @@ no comparison tile is selected. **Back to battlefield** and Escape return
 to the shortcut. Ordinary moves do not create it. The shortcut expires when
 you stage a new move, act, or the original forecast is no longer current.
 Try the rock cover example at `?preview=combat&scenario=interrupt-cover`.
+B10 leaves the visible order unchanged, while B11 puts an additional Ren
+turn before Aya in the projection.
 Compare a snare and a safe detour at `?preview=combat&scenario=interrupt-hazard`.

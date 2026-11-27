@@ -154,6 +154,34 @@ function RepositionTrail({ tile }) {
 
 const movementRecoveryHint = 'Adds to your next-turn recovery. Does not add hand-sign steps.';
 
+function turnOrderChangeLabel(fighter, actorName) {
+  const added = fighter.addedTurns ?? 1;
+  if (fighter.alreadyBefore) return added === 1
+    ? ' gets another projected turn before ' + actorName
+    : ' gets ' + added + ' more projected turns before ' + actorName;
+  return ' moves ahead of ' + actorName + (added > 1 ? ' (' + added + ' projected turns)' : '');
+}
+
+function RepositionTurnOrder({ projection }) {
+  const fighters = projection?.newlyBefore;
+  if (!Array.isArray(fighters)) return null;
+  const actorName = projection.actorName || 'you';
+  const changed = fighters.length > 0;
+  return <p className="archive-reposition-turn-order" data-reposition-turn-order=""
+    data-turn-order-change={changed ? 'changed' : 'unchanged'}
+    title="Compares ending this turn from the current tile versus after this move. Techniques and later events can change the order.">
+    <b>Projected turn order · movement only</b>
+    <span>{changed ? <>
+      {fighters.map((fighter, index) => <React.Fragment key={fighter.id}>
+        {index > 0 && ' · '}
+        <strong data-reposition-turn-actor={fighter.id} data-turns-added={fighter.addedTurns}
+          data-already-before={fighter.alreadyBefore}>{fighter.name}</strong>
+        {turnOrderChangeLabel(fighter, actorName)}
+      </React.Fragment>)}
+    </> : <>No visible change before {actorName}</>}</span>
+  </p>;
+}
+
 function InterruptReposition({ reposition, tile, onClear, onStage }) {
   const stageHint = useId();
   const count = reposition.tiles.size;
@@ -192,6 +220,7 @@ function InterruptReposition({ reposition, tile, onClear, onStage }) {
             {hazard.label} · {hazard.damage} HP on landing · Stops movement and cancels the queued technique
           </span>}
         </p>
+        {ready && <RepositionTurnOrder projection={tile.turnOrder}/>}
         {tile.from && tile.path?.length > 0 && <RepositionTrail tile={tile}/>}
       </div>
       {(canStage || onClear) && <div className="archive-reposition-actions">

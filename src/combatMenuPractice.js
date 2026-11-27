@@ -1,5 +1,6 @@
-import { advanceEnemies, getAvailableActions, getCastProjection, getCurrentActor, playerAct } from './combat.js';
+import { advanceEnemies, getAvailableActions, getCastProjection, getCurrentActor, getTimelineEntries, playerAct } from './combat.js';
 import { HOSHINO_BATTLEFIELD_ID, refreshChartedSurvey } from './chartedBattlefield.js';
+import { createChartedMoveDraft, previewChartedMoveDraft } from './chartedMoveDraft.js';
 import { applyCondition, meterSpeed, orderGauge } from './combatConditions.js';
 import { resolveTacticAction } from './tacticsCombat.js';
 import { generateSquad } from './generator.js';
@@ -31,9 +32,30 @@ function prepareFindingsPractice(battle, run, leader, castArea) {
   return playable;
 }
 
+function prepareInterruptOrderPractice(battle, leader) {
+  const acting = getCurrentActor(battle);
+  if (!acting || !battle.gauge) return battle;
+  const actorSlots = (state, id) => getTimelineEntries(state, null, null, 24)
+    .filter(entry => entry.type === 'actor' && entry.actor.id === id);
+  const nextAt = to => {
+    const draft = createChartedMoveDraft(battle, to);
+    return draft && actorSlots(previewChartedMoveDraft(battle, draft), acting.id)[1]?.clock;
+  };
+  const short = nextAt({row:9, col:1});
+  const long = nextAt({row:10, col:1});
+  const [first, second] = actorSlots(battle, leader.id);
+  if (!Number.isFinite(short) || !Number.isFinite(long) || short >= long || !second) return battle;
+  // Place Ren's second turn between the routes while keeping his first in the same opening order.
+  // This changes only the practice gauge; campaign encounters and recovery values stay untouched.
+  const leaderFirst = (short + long) / 2 - (second.clock - first.clock);
+  if (!Number.isFinite(leaderFirst) || leaderFirst <= battle.gauge.readyAt[acting.id]) return battle;
+  return orderGauge({...battle, gauge:{...battle.gauge,
+    readyAt:{...battle.gauge.readyAt, [leader.id]:leaderFirst}}});
+}
+
 export function makeCombatMenuPractice({
   area = false, defenses = false, reach = false, field = false, findings = false,
-  castArea = false, interrupt = false, blockedInterrupt = false, hazardInterrupt = false
+  castArea = false, interrupt = false, blockedInterrupt = false, hazardInterrupt = false, coverOrder = false
 } = {}) {
   const sensoryPractice = field || findings || castArea || interrupt;
   const chosen = [
@@ -102,7 +124,10 @@ export function makeCombatMenuPractice({
     }),
     chartedBattlefield: { ...initial.chartedBattlefield, positions }
   }));
-  if (findings || castArea || interrupt) return { run, battle: prepareFindingsPractice(battle, run, leader, castArea), openingAim: null };
+  if (findings || castArea || interrupt) {
+    const prepared = prepareFindingsPractice(battle, run, leader, castArea);
+    return {run, battle:coverOrder ? prepareInterruptOrderPractice(prepared, leader) : prepared, openingAim:null};
+  }
   const openingAim = defenses || reach || field ? {
     actorId: leader.id, turn: battle.gauge?.turns?.[leader.id] ?? getCurrentActor(battle).conditionTurn ?? 0,
     ...(reach ? { actionId: 'straight-punch', targetId: 'practice-trickster', moveTo: { row: 6, col: 1 } }

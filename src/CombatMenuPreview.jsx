@@ -30,15 +30,16 @@ export default function CombatMenuPreview() {
   const findings = scenario === 'findings';
   const castArea = scenario === 'cast-area';
   const hazardInterrupt = scenario === 'interrupt-hazard';
-  const blockedInterrupt = scenario === 'interrupt-cover' || hazardInterrupt;
+  const coverOrder = scenario === 'interrupt-cover';
+  const blockedInterrupt = coverOrder || hazardInterrupt;
   const interrupt = scenario === 'interrupt' || blockedInterrupt;
   const pendingCast = scenario === 'cast' || castArea;
   const ally = scenario === 'ally';
   const field = scenario === 'field' || inspect;
   const setupFindings = findings || ally || pendingCast || interrupt;
   const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({
-    area, defenses, reach, field, findings:setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt
-  }), [area, defenses, reach, field, setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, revision]);
+    area, defenses, reach, field, findings:setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, coverOrder
+  }), [area, defenses, reach, field, setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, coverOrder, revision]);
   const leader = ally && battle.combatants.find(actor => actor.side === 'ally' && actor.kind === 'jonin');
   const openingInspection = leader
     ? { point: battle.chartedBattlefield.positions[leader.id], subjectKind: 'unit', fullProfile: true }
@@ -59,6 +60,7 @@ export default function CombatMenuPreview() {
       {!area && !defenses && !reach && !field && !setupFindings && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see which barrier will take the hit.</p>}
       {interrupt && <p>On a safe comparison, choose Stage this move to preview the route on the normal map. Confirm or undo there. Staging does not choose or use a technique.</p>}
       {blockedInterrupt && <p>Safe routes show their added recovery before you stage one. Each tile traveled adds 5 points to your next-turn recovery, not to the technique’s hand signs.</p>}
+      {coverOrder && <p>Compare B10 and B11. The shorter route leaves the projected order alone, while the B11 detour gives Ren another turn before Aya returns.</p>}
       {blockedInterrupt && <p>Undo a staged move, then choose Return to forecast to compare another opening without finding Wind Cutter again.</p>}
       <p>{modes.filter(([id]) => id !== (scenario || '')).map(([id, title], index) =>
         <React.Fragment key={id}>{index > 0 && ' · '}<a href={'?preview=combat' + (id ? '&scenario=' + id : '')}>{title}</a></React.Fragment>

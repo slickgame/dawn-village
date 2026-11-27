@@ -5,6 +5,7 @@ import { castReadReport } from './advancedSensory.js';
 import { getCastInterruptForecast } from './castInterruptForecast.js';
 import { createChartedMoveDraft, previewChartedMoveDraft, validChartedMoveDraft } from './chartedMoveDraft.js';
 import { getChartedMovePreview, getCurrentActor } from './combat.js';
+import { createInterruptTurnOrderComparison } from './interruptTurnOrder.js';
 import { getTurnOrderCastReach } from './turnOrderCastReach.js';
 
 const legacyCastKeys = new WeakMap();
@@ -70,6 +71,7 @@ export function getInterruptReposition(battle, preview, techniqueId, {moveDraft}
   if (!turn) return {...result, reason:'This turn’s movement is unavailable.'};
 
   const routeIsSurveyed = surveyedRoute(battle);
+  let compareTurnOrder;
   for (const [key, plan] of moves) {
     if (!routeIsSurveyed(plan.path)) continue;
     const projected = previewChartedMoveDraft(battle, {...plan, actorId:actor.id});
@@ -85,7 +87,10 @@ export function getInterruptReposition(battle, preview, techniqueId, {moveDraft}
         hazard:{point:{...plan.hazard}, label:feature.label, damage:feature.damage, kind}});
       continue;
     }
-    tiles.set(key, {...movement, turn, castKey, option, ...(option.aim ? {aim:option.aim} : {})});
+    compareTurnOrder ||= createInterruptTurnOrderComparison(battle);
+    const turnOrder = compareTurnOrder(movement.recoveryAdded);
+    tiles.set(key, {...movement, turn, castKey, option, ...(option.aim ? {aim:option.aim} : {}),
+      ...(turnOrder ? {turnOrder} : {})});
   }
   if (tiles.size) return result;
   return {...result, reason:hazards.size ? 'The surveyed openings stop the move before this technique can be used.'

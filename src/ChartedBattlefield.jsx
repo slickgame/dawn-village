@@ -491,7 +491,17 @@ export default function ChartedBattlefield({
     const frameAxis = (min, max, span, axis) => {
       if (max - min <= span) return (min + max) / 2;
       const selected = focus[axis];
-      if (!repositionTile || span < 1) return selected + .5;
+      if (!repositionTile) {
+        // If the entire line won’t fit, keep the candidate tiles together so they can still be compared.
+        if (alternatives.length) {
+          const coordinates = alternatives.map(point => point[axis]);
+          const first = Math.min(...coordinates);
+          const last = Math.max(...coordinates) + 1;
+          if (last - first <= span) return (first + last) / 2;
+        }
+        return selected + .5;
+      }
+      if (span < 1) return selected + .5;
       const from = movementTrail.map(point => point[axis]);
       const towards = endpoint?.[axis] ?? movementTrail[0]?.[axis] ?? selected;
       const preferred = towards === selected ? selected + .5
