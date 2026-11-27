@@ -11,7 +11,7 @@ export const archiveReachTileLabels = {
 export const archiveReachRangeLabel = kind => kind === 'area' ? 'Aim tile'
   : kind === 'ally' || kind === 'any' ? 'Potential target' : 'Known range';
 
-export function ArchiveReachReadout({ preview, onReturn }) {
+export function ArchiveReachReadout({ preview, onReturn, returnLabel }) {
   const back = useRef(null);
   const { casterName, techniqueName, range, kind, origin, tiles, coverTiles, blockedTiles } = preview;
   const legend = [['origin', 'Origin']];
@@ -35,7 +35,7 @@ export function ArchiveReachReadout({ preview, onReturn }) {
       {legend.map(([mark, label]) => <span key={mark}><i data-archive-legend={mark} aria-hidden="true"/>{label}</span>)}
     </div>
     <button className="archive-reach-return" type="button" ref={back} onClick={onReturn}>
-      <span aria-hidden="true">‹</span> Back to report
+      <span aria-hidden="true">‹</span> {returnLabel}
     </button>
   </section>;
 }

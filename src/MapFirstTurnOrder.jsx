@@ -18,7 +18,14 @@ function Portrait({ actor }) {
   </span>;
 }
 
-function OrderCard({ event }) {
+function CastRangeButton({ event, onPreview, disabled }) {
+  return <button type="button" className="hud-order-range" data-order-cast-range=""
+    aria-label={'Preview range of ' + event.title}
+    disabled={disabled}
+    onClick={click => onPreview(event.entry, click.currentTarget)}>Range</button>;
+}
+
+function OrderCard({ event, onPreview, previewActive }) {
   const isCast = event.kind === 'pending' || event.kind === 'projected';
   return <li className="hud-order-card" data-event-kind={event.kind}
     aria-current={event.kind === 'now' ? 'step' : undefined}>
@@ -30,19 +37,23 @@ function OrderCard({ event }) {
       <strong>{event.title}</strong>
       {event.detail && <span className="hud-order-detail">{event.detail}</span>}
       {event.entry?.comboRole && <span className="hud-order-detail">{event.entry.comboCue || event.entry.comboRole}</span>}
+      {onPreview && <CastRangeButton event={event} onPreview={onPreview} disabled={previewActive}/>}
     </div>
   </li>;
 }
 
 const eventKey = (event, index) => (event.actor?.id || 'stage') + ':' + event.kind + ':' + index;
 
-export default function MapFirstTurnOrder({ entries, actor, resolving, ended, beat }) {
+export default function MapFirstTurnOrder({ entries, actor, resolving, ended, beat, canPreviewCast, onPreviewCast, castPreviewActive }) {
   const dialog = useRef(null);
   const fullStack = useRef(null);
   const rail = useRef(null);
+  const compactFullOrder = useRef(null);
+  const desktopFullOrder = useRef(null);
   const { now, upcoming } = mapFirstTimeline(entries, { actor, resolving, ended, beat });
   const visible = upcoming.slice(0, 5).reverse();
   const full = [...upcoming].reverse();
+  const next = upcoming[0];
   const forecastKey = visible.map(event => [event.kind, event.actor?.id, event.title].join(':')).join('|');
   useLayoutEffect(() => {
     if (rail.current) rail.current.scrollTop = rail.current.scrollHeight;
@@ -52,32 +63,56 @@ export default function MapFirstTurnOrder({ entries, actor, resolving, ended, be
     if (fullStack.current) fullStack.current.scrollTop = fullStack.current.scrollHeight;
   };
   const canOpen = !ended && !!upcoming.length;
+  const previewable = event => onPreviewCast && !resolving && event?.kind === 'pending' && canPreviewCast?.(event.entry);
+  const preview = (entry, button) => {
+    const wasInDialog = dialog.current?.contains(button);
+    const scrollTop = fullStack.current?.scrollTop;
+    const restoreFocus = () => {
+      if (button.isConnected && !button.disabled) {
+        if (wasInDialog && dialog.current?.isConnected) {
+          if (!dialog.current.open) dialog.current.showModal();
+          if (fullStack.current) fullStack.current.scrollTop = scrollTop;
+        }
+        if (button.getClientRects().length) {
+          button.focus({ preventScroll: true });
+          return;
+        }
+      }
+      const fallback = [compactFullOrder.current, desktopFullOrder.current]
+        .find(control => !control?.disabled && control?.getClientRects().length);
+      fallback?.focus({ preventScroll: true });
+    };
+    if (onPreviewCast?.(entry, button, restoreFocus) && wasInDialog) dialog.current?.close();
+  };
   return <>
     <section className="m31-turn-order hud-turn-order" aria-label="Turn order">
       <div className="hud-order-header">
         <h2>Turn Order</h2>
-        <button type="button" onClick={open} disabled={!canOpen} aria-haspopup="dialog">Full Order</button>
+        <button type="button" ref={desktopFullOrder} onClick={open} disabled={!canOpen || castPreviewActive} aria-haspopup="dialog">Full Order</button>
       </div>
       <p className="hud-order-direction">↑ Read from bottom to top</p>
       <ol className="hud-order-stack" ref={rail} aria-label="Upcoming events above current turn">
-        {visible.map((event, i) => <OrderCard key={eventKey(event, i)} event={event}/>)}
+        {visible.map((event, i) => <OrderCard key={eventKey(event, i)} event={event}
+          onPreview={previewable(event) ? preview : undefined} previewActive={castPreviewActive}/>)}
         <OrderCard key="current" event={now}/>
       </ol>
       <div className="hud-order-mobile">
         <div>
-          {upcoming[0] && <p data-event-kind={upcoming[0].kind}><b>Next</b>
-            {upcoming[0].kind === 'pending' ? 'Cast · ' : upcoming[0].kind === 'projected' ? 'Projected · ' : ''}{upcoming[0].title}
+          {next && <p data-event-kind={next.kind}><b>Next</b>
+            <span>{next.kind === 'pending' ? 'Cast · ' : next.kind === 'projected' ? 'Projected · ' : ''}{next.title}</span>
+            {previewable(next) && <CastRangeButton event={next} onPreview={preview} disabled={castPreviewActive}/>}
           </p>}
           <p data-event-kind={now.kind}><b>{now.badge}</b>{now.title}</p>
         </div>
-        <button type="button" onClick={open} disabled={!canOpen} aria-haspopup="dialog">Full Order</button>
+        <button type="button" ref={compactFullOrder} onClick={open} disabled={!canOpen || castPreviewActive} aria-haspopup="dialog">Full Order</button>
       </div>
     </section>
     <dialog className="hud-order-dialog" ref={dialog} aria-labelledby="hud-order-dialog-heading">
       <header><div><h2 id="hud-order-dialog-heading">Full turn order</h2><p>↑ Read from bottom to top</p></div>
         <form method="dialog"><button type="submit">Close</button></form></header>
       <ol className="hud-order-dialog-list" ref={fullStack} aria-label="Full order, earliest at the bottom">
-        {full.map((event, i) => <OrderCard key={eventKey(event, i)} event={event}/>)}
+        {full.map((event, i) => <OrderCard key={eventKey(event, i)} event={event}
+          onPreview={previewable(event) ? preview : undefined} previewActive={castPreviewActive}/>)}
         <OrderCard key="current" event={now}/>
       </ol>
     </dialog>

@@ -152,26 +152,31 @@ export default function ChartedBattlefield({
   onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove,
   command, techniqueReach, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
-  inspectMode = false, openingInspection, onReadInspection, onInspectModeChange, coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
+  inspectMode: inspecting = false, openingInspection, onReadInspection, onInspectModeChange,
+  pendingCastReach, onClosePendingCastReach,
+  coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
   moveControlHost, moveModeRevision, turnPortrait, turnEquipment = [], turnSupply
 }) {
   const grid = battle.chartedBattlefield;
   const presentation = mapPresentation[grid.id] || hoshinoPresentation;
   const objectives = fieldObjectiveProgress(grid, mapPresentation[grid.id]?.objectives);
   const moveRange = chartedMoveRange(battle);
+  const inspectMode = inspecting || !!pendingCastReach;
   const inspectToggle = useRef(null);
   const [inspectedPoint, setInspectedPoint] = useState(openingInspection?.point ?? null);
   const [archiveRequest, setArchiveRequest] = useState(null);
-  const archiveReach = useMemo(() => {
-    if (!inspectMode || !archiveRequest) return null;
+  const reportReach = useMemo(() => {
+    if (!inspecting || !archiveRequest) return null;
     const next = getFieldArchiveReach(battle, archiveRequest.point, archiveRequest.subjectId, archiveRequest.key);
     return next?.ownerId === archiveRequest.ownerId ? next : null;
-  }, [battle, inspectMode, archiveRequest]);
+  }, [battle, inspecting, archiveRequest]);
+  const archiveReach = pendingCastReach || reportReach;
   const archiveOriginKey = archiveReach && chartedTileKey(archiveReach.origin);
   const returnFromArchiveReach = useCallback(() => setArchiveRequest(null), []);
   useEffect(() => {
-    if (archiveRequest && !archiveReach) returnFromArchiveReach();
-  }, [archiveRequest, archiveReach, returnFromArchiveReach]);
+    if (archiveRequest && !reportReach) returnFromArchiveReach();
+  }, [archiveRequest, reportReach, returnFromArchiveReach]);
+  const closeReach = pendingCastReach ? onClosePendingCastReach : returnFromArchiveReach;
   const previewArchiveReach = (point, subjectId, key) => {
     const next = getFieldArchiveReach(battle, point, subjectId, key);
     if (!next) return false;
@@ -533,7 +538,7 @@ export default function ChartedBattlefield({
       event.preventDefault();
       event.stopPropagation();
       if (archiveReach) {
-        returnFromArchiveReach();
+        closeReach();
         return;
       }
       onInspectModeChange(false);
@@ -541,7 +546,7 @@ export default function ChartedBattlefield({
     };
     window.addEventListener('keydown', close, true);
     return () => window.removeEventListener('keydown', close, true);
-  }, [inspectMode, archiveReach, onInspectModeChange, returnFromArchiveReach]);
+  }, [inspectMode, archiveReach, onInspectModeChange, closeReach]);
   const viewKeys = event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (['+', '=', '-', '0'].includes(event.key)) {
@@ -583,7 +588,7 @@ export default function ChartedBattlefield({
     <section className="dv-charted-board" aria-label={`${presentation.name} battle map`} data-charted-map={grid.id}
       data-fit-board={presentation.fitBoard || undefined} data-camera-row={grid.chartedNorthRow}
       data-archive-reach-mode={archiveReach ? '' : undefined}
-      data-charted-zoom={zoom} data-inspect-mode={inspectMode || undefined} data-reach-mode={reach?.kind} data-displacement-direction={displacementPlans.length ? direction : undefined}>
+      data-charted-zoom={zoom} data-inspect-mode={inspecting || undefined} data-reach-mode={reach?.kind} data-displacement-direction={displacementPlans.length ? direction : undefined}>
       <header className="charted-header">
         <div><span className="charted-kicker">{presentation.kicker}</span><h2>{presentation.name}</h2></div>
         <FieldObjectiveTracker objectives={objectives}/>
@@ -593,8 +598,8 @@ export default function ChartedBattlefield({
           <span>{grid.cols} × {grid.rows} tiles</span>
           {onInspectModeChange && <button type="button" ref={inspectToggle} data-inspect-toggle="" className="map-first-inspect-trigger"
             disabled={Boolean(archiveReach)}
-            aria-pressed={inspectMode} onClick={() => { setInspectedPoint(null); onInspectModeChange(!inspectMode); }}>
-            <i aria-hidden="true"/>{inspectMode ? 'Exit inspect' : 'Inspect'}
+            aria-pressed={inspecting} onClick={() => { setInspectedPoint(null); onInspectModeChange(!inspecting); }}>
+            <i aria-hidden="true"/>{inspecting ? 'Exit inspect' : 'Inspect'}
           </button>}
           <button type="button" className="map-first-survey-trigger" aria-haspopup="dialog"
             onClick={() => surveyDialog.current?.showModal()}>{presentation.fitBoard ? 'Arena' : 'Survey'}</button>
@@ -637,7 +642,8 @@ export default function ChartedBattlefield({
                 onClick={() => stepZoom(1)}>+</button>
             </div>
           </div>
-          {archiveReach && <ArchiveReachReadout preview={archiveReach} onReturn={returnFromArchiveReach}/>}
+          {archiveReach && <ArchiveReachReadout preview={archiveReach} onReturn={closeReach}
+            returnLabel={pendingCastReach ? 'Back to turn order' : 'Back to report'}/>}
           {!presentation.fitBoard && <button type="button" className="charted-edge" aria-label="Survey north"
             aria-disabled={visibleBounds[0] <= grid.chartedNorthRow}
             onPointerMove={event => startEdgePan(event, -1)} onPointerLeave={stopEdgePan}
@@ -810,8 +816,8 @@ export default function ChartedBattlefield({
           </div>
         </dialog>
       </div>
-      <footer className="charted-footer" data-reach-footer={reach ? '' : undefined}>
-        {inspectMode ? <FieldInspection battle={battle} point={inspectedPoint} initialSubjectKind={openingInspection?.subjectKind}
+      {!pendingCastReach && <footer className="charted-footer" data-reach-footer={reach ? '' : undefined}>
+        {inspecting ? <FieldInspection battle={battle} point={inspectedPoint} initialSubjectKind={openingInspection?.subjectKind}
           initialFullProfile={openingInspection?.fullProfile} onReadInspection={onReadInspection} onFrameInspection={frameInspectedTile}
           previewingRange={Boolean(archiveReach)} onPreviewRange={previewArchiveReach}
           known={inspectedKnown} visible={seen.has(inspectedKey)}
@@ -827,7 +833,7 @@ export default function ChartedBattlefield({
           moveDraft={moveDraft} notice={fieldNotice} loot={loot}/>}
         {!reach && !nearbyObjects.length && !fieldNotice && <TerrainLegend legend={legend}/>}
         </>}
-      </footer>
+      </footer>}
     </section>
   );
 }

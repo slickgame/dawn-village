@@ -202,3 +202,9 @@ The map marks the inspected fighter’s origin and the technique’s reach
 through surveyed terrain. You can pan and zoom during this read-only view.
 **Back to report** or Escape restores the report at the same technique.
 Opening and closing the preview does not change the turn or a move draft.
+
+Turn Order includes a **Range** shortcut for pending enemy casts that an
+active Cast Read has identified. On a phone, look beside the next cast
+or open **Full Order** for later entries. **Back to turn order** or Escape
+returns focus to the same cast. The full list reopens when it was the
+starting point. To try it directly, open `?preview=combat&scenario=cast`.

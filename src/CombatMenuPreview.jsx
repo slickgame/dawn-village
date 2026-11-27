@@ -10,6 +10,7 @@ const modes = [
   ['field', 'Cover and field objects'],
   ['inspect', 'Sensory Seal inspection'],
   ['findings', 'Fresh Analyze and Cast Read findings'],
+  ['cast', 'Pending cast range'],
   ['ally', 'Ren’s full squad profile']
 ];
 
@@ -23,9 +24,11 @@ export default function CombatMenuPreview() {
   const reach = scenario === 'reach';
   const inspect = scenario === 'inspect';
   const findings = scenario === 'findings';
+  const pendingCast = scenario === 'cast';
   const ally = scenario === 'ally';
   const field = scenario === 'field' || inspect;
-  const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({ area, defenses, reach, field, findings: findings || ally }), [area, defenses, reach, field, findings, ally, revision]);
+  const setupFindings = findings || ally || pendingCast;
+  const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({ area, defenses, reach, field, findings: setupFindings }), [area, defenses, reach, field, setupFindings, revision]);
   const leader = ally && battle.combatants.find(actor => actor.side === 'ally' && actor.kind === 'jonin');
   const openingInspection = leader
     ? { point: battle.chartedBattlefield.positions[leader.id], subjectKind: 'unit', fullProfile: true }
@@ -36,14 +39,14 @@ export default function CombatMenuPreview() {
   const hint = <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>
-      {ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
+      {pendingCast ? <p>Choose Range beside the Trickster’s pending Wind Cutter in Turn Order. On a small screen, open Full Order if the cast is farther up the timeline. Back to turn order keeps the current turn and cast intact.</p> : ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
         <p>Inspect the enemy on B6 and open its information icon. Then leave Inspect and use Tactics → Analyze on that enemy. Reopen its information to read Ren’s findings. Ren also knows Cast Read for interruptible enemy casts.</p></> : reach
         ? <p>Ren is previewing B7 with Straight Punch aimed at B6. Choose Move and try B8 to see the same target fall out of range. Try Wind Blade, or undo to return to B9.</p>
         : <p>Try moving Ren to B7, then confirm the move and aim a technique. Undo Move brings Ren back to the starting tile before you act.</p>}
-      {cast && !findings && !ally && <p>Select Browse All, then Ninjutsu and {cast.label}. The purple projected cast appears before you commit. Choose a legal tile and confirm to see it become pending in the turn order.</p>}
+      {cast && !setupFindings && <p>Select Browse All, then Ninjutsu and {cast.label}. The purple projected cast appears before you commit. Choose a legal tile and confirm to see it become pending in the turn order.</p>}
       {defenses && <p>Wind Blade starts aimed at the guarding Bruiser on B5. Tap the Trickster on B6 to see how a Barrier changes the damage estimate.</p>}
       {area && <p>Open Browse All → Ninjutsu → Gale Front, then aim at B6 to see how Guard and Agility affect the Bruiser’s forecast.</p>}
-      {!area && !defenses && !reach && !field && !findings && !ally && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see which barrier will take the hit.</p>}
+      {!area && !defenses && !reach && !field && !setupFindings && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see which barrier will take the hit.</p>}
       <p>{modes.filter(([id]) => id !== (scenario || '')).map(([id, title], index) =>
         <React.Fragment key={id}>{index > 0 && ' · '}<a href={'?preview=combat' + (id ? '&scenario=' + id : '')}>{title}</a></React.Fragment>
       )}</p>

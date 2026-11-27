@@ -49,11 +49,12 @@ import { latestQueuedFusionEnd } from './queuedFusionOutcome.js';
 import { latestTerrainFollowupEnd } from './terrainFollowupOutcome.js';
 import { latestFirestormEnd } from './firestormOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
 import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
 import './map-first-combat.css';
 import MapFirstTurnOrder from './MapFirstTurnOrder.jsx';
+import { canPreviewTurnOrderCast, getTurnOrderCastReach } from './turnOrderCastReach.js';
 import MapFirstTechniqueBrowser from './MapFirstTechniqueBrowser.jsx';
 import MapFirstFolio from './MapFirstFolio.jsx';
 import { readTechniqueAim } from './techniqueAim.js';
@@ -585,6 +586,8 @@ export default function CombatSandbox({
   const [moveNotice, setMoveNotice] = useState('');
   const [openingInspection, setOpeningInspection] = useState(practice?.openingInspection ?? null);
   const [inspectMode, setInspectMode] = useState(Boolean(openingInspection));
+  const [castRangeEntry, setCastRangeEntry] = useState(null);
+  const restoreCastFocus = useRef(null);
   const changeInspectMode = useCallback(enabled => {
     setOpeningInspection(null);
     setInspectMode(enabled);
@@ -592,6 +595,24 @@ export default function CombatSandbox({
   const [fieldNotice, setFieldNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
+  const pendingCastReach = useMemo(() => castRangeEntry && !animation.busy
+    ? getTurnOrderCastReach(battle, castRangeEntry) : null, [battle, castRangeEntry, animation.busy]);
+  const readingBattlefield = inspectMode || !!pendingCastReach;
+  const closeCastRange = useCallback(() => setCastRangeEntry(null), []);
+  const canPreviewCast = entry => !inspectMode && !animation.busy && canPreviewTurnOrderCast(battle, entry);
+  const previewCast = (entry, button, restoreFocus) => {
+    if (castRangeEntry || !canPreviewCast(entry) || !getTurnOrderCastReach(battle, entry)) return false;
+    restoreCastFocus.current = restoreFocus || (() => button.focus({preventScroll:true}));
+    setCastRangeEntry(entry);
+    return true;
+  };
+  useLayoutEffect(() => {
+    if (pendingCastReach || !restoreCastFocus.current) return;
+    if (castRangeEntry) closeCastRange();
+    const restore = restoreCastFocus.current;
+    restoreCastFocus.current = null;
+    restore();
+  }, [pendingCastReach, castRangeEntry, closeCastRange]);
 
   const readInspection = useCallback((point, subject) => {
     const previous = inspectionReadsRef.current;
@@ -947,7 +968,7 @@ export default function CombatSandbox({
     setMoveNotice('');
   };
   const interactOnMap = (point, objectId) => {
-    if (inspectMode || !current || current.side !== 'ally' || current.casting || battle.winner ||
+    if (readingBattlefield || !current || current.side !== 'ally' || current.casting || battle.winner ||
         animation.isBusy() || castWarning || (moveDraft && !moveDraft.confirmed)) return;
     const available = state => {
       const check = chartedObjectInteraction(state, current.id, point);
@@ -968,7 +989,7 @@ export default function CombatSandbox({
   };
 
   const commitActiveCommand = targetId => {
-    if (inspectMode || !activeCommand || activeCommand.disabled || animation.isBusy() || castWarning || moveDraft && !moveDraft.confirmed) return false;
+    if (readingBattlefield || !activeCommand || activeCommand.disabled || animation.isBusy() || castWarning || moveDraft && !moveDraft.confirmed) return false;
     if (gridAction) {
       if (!areaPlan?.legal) return false;
       act(gridAction.id, chartedTargetCode(chartedAreaCenter));
@@ -1180,7 +1201,7 @@ export default function CombatSandbox({
     : selectedFan
       ? `Targets: ${fanChoices(battle, current).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
       : focusedTarget ? `Target: ${focusedTarget.name}` : 'Choose a target';
-  const confirmReady = !inspectMode && activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield
+  const confirmReady = !readingBattlefield && activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield
     && (!moveDraft || moveDraft.confirmed) &&
     (gridAction ? areaPlan?.legal : flickerRouteReady(activeCommand, previewTargetId) &&
       (!isBandAttack(activeCommand) || validBandTargets(battle, current, activeCommand)) &&
@@ -1245,7 +1266,8 @@ export default function CombatSandbox({
           actor={animation.busy ? (publicFrame?.beat?.actorId
             ? chartedActors.find(actor => actor.id === publicFrame.beat.actorId) : null)
             : canFocusBattlefield ? current : null}
-          beat={publicFrame?.beat} resolving={animation.busy} ended={!!battle.winner}/>
+          beat={publicFrame?.beat} resolving={animation.busy} ended={!!battle.winner}
+          canPreviewCast={canPreviewCast} onPreviewCast={previewCast} castPreviewActive={!!pendingCastReach}/>
           : <>
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
           <span>{animation.busy ? 'Upcoming · Resolving' : 'Action Timeline'}</span>
@@ -1264,14 +1286,14 @@ export default function CombatSandbox({
 
         <section className="m3-playtest-banner"><b>M3.3C:</b> jutsu with longer hand-sign sequences now reserve Chakra and execute later on the action timeline. Enemy turns before completion create interruption risk; once committed, casting cannot be voluntarily cancelled.</section>
 
-        {allies.filter(a=>a.summonId==='SUM-024'&&a.hp>0).map(dog=><fieldset key={dog.id} className="dv50-substitution" disabled={!canFocusBattlefield}><legend>{dog.name} · Hounding Rush</legend><label><input type="checkbox" checked={!!dog.summonReactions?.houndingRetreat} onChange={e=>setBattle(s=>chooseKageoRetreat(s,dog.id,e.target.checked))}/>Retreat one band after attacking Marked Prey,if legal</label><small>Pack Momentum: another conscious ally’s first direct damaging hit on Marked Prey advances15 gauge points between Kageo turns,subject to shared cap.</small></fieldset>)}
-        {allies.filter(a=>a.summonId==='SUM-009'&&a.hp>0).map(moro=><fieldset key={moro.id} className="dv50-substitution" disabled={!canFocusBattlefield}>
+        {allies.filter(a=>a.summonId==='SUM-024'&&a.hp>0).map(dog=><fieldset key={dog.id} className="dv50-substitution" disabled={!canFocusBattlefield || !!pendingCastReach}><legend>{dog.name} · Hounding Rush</legend><label><input type="checkbox" checked={!!dog.summonReactions?.houndingRetreat} onChange={e=>setBattle(s=>chooseKageoRetreat(s,dog.id,e.target.checked))}/>Retreat one band after attacking Marked Prey,if legal</label><small>Pack Momentum: another conscious ally’s first direct damaging hit on Marked Prey advances15 gauge points between Kageo turns,subject to shared cap.</small></fieldset>)}
+        {allies.filter(a=>a.summonId==='SUM-009'&&a.hp>0).map(moro=><fieldset key={moro.id} className="dv50-substitution" disabled={!canFocusBattlefield || !!pendingCastReach}>
           <legend>{moro.name} · Optional Shed Skin</legend>
           <label><input type="checkbox" checked={!!moro.summonReactions?.shedSkin} onChange={e=>setBattle(s=>chooseMoroReactions(s,moro.id,{shedSkin:e.target.checked}))}/>Enable Shed Skin · 5 Chakra · cooldown 3 own turns</label>
           <label><input type="checkbox" checked={!!moro.summonReactions?.shedRetreat} onChange={e=>setBattle(s=>chooseMoroReactions(s,moro.id,{shedRetreat:e.target.checked}))}/>Retreat one band if the incoming effect fails</label>
           <small>Applies to the next eligible direct attack or restraint while enabled. No area defense or cleanse.</small>
         </fieldset>)}
-        {allies.filter(a=>a.summonId==='SUM-018'&&a.hp>0).map(roku=><fieldset key={roku.id} className="dv50-substitution" disabled={!canFocusBattlefield}>
+        {allies.filter(a=>a.summonId==='SUM-018'&&a.hp>0).map(roku=><fieldset key={roku.id} className="dv50-substitution" disabled={!canFocusBattlefield || !!pendingCastReach}>
           <legend>{roku.name} · Optional reactions</legend>
           <label><input type="checkbox" checked={!!roku.summonReactions?.intercept} onChange={e=>setBattle(s=>chooseRokuReactions(s,roku.id,{intercept:e.target.checked}))}/>Guardstaff Intercept · 3 Chakra · cooldown 2 Roku turns</label>
           <label><input type="checkbox" checked={!!roku.summonReactions?.riposte} onChange={e=>setBattle(s=>chooseRokuReactions(s,roku.id,{riposte:e.target.checked}))}/>Staff Riposte · 2 Chakra · cooldown 2 Roku turns</label>
@@ -1292,6 +1314,7 @@ export default function CombatSandbox({
             {charted ? <ChartedBattlefield
               battle={battle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
               inspectMode={inspectMode} onReadInspection={readInspection} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
+              pendingCastReach={pendingCastReach} onClosePendingCastReach={closeCastRange}
               onInteract={interactOnMap} fieldNotice={fieldNotice}
               coverImpact={preview?.cover || activeTechniqueAim?.blocker} coverBlocksSight={activeTechniqueAim?.kind === 'blocked'}
               coverTargetOk={id => !!selectedAction && targetIsValid(id, selectedAction.targetType, selectedAction.id)}
@@ -1335,7 +1358,7 @@ export default function CombatSandbox({
           </aside>
         </div>
 
-        {!animation.busy && !battle.winner && current?.side === 'ally' && <section className="m31-command-panel" inert={inspectMode || undefined}>
+        {!animation.busy && !battle.winner && current?.side === 'ally' && <section className="m31-command-panel" inert={readingBattlefield || undefined}>
           <aside className="m31-active-unit">
             <ActivePortrait actor={current}/>
             <div>

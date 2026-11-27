@@ -22,6 +22,11 @@ export function getFieldArchiveReach(battle, point, subjectId, key) {
     ? getAvailableActions(caster, battle).find(action => action.id === alliedTechnique?.id)
     : archiveEnemyAction(battle, caster, source, name);
   if (!action) return null;
+  return buildFieldTechniqueReach(battle, caster, action, choice);
+}
+
+/** Geometry for a technique the caller has already verified the squad can read. */
+export function buildFieldTechniqueReach(battle, caster, action, { name, source }) {
   const surveyed = chartedSurveyedTiles(battle, 'ally');
   const reach = chartedKnownTechniqueTiles(battle, caster, action, surveyed);
   if (!reach) return null;

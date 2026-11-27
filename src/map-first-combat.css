@@ -869,8 +869,50 @@
 .hud-order-dialog header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .hud-order-dialog header h2 { margin: 0; color: var(--map-ivory); font: bold 23px Georgia,serif; }
 .hud-order-dialog header p { margin: 4px 0 0; color: #dad0df; font: 650 11px system-ui,sans-serif; }
-.hud-order-dialog-list { display: grid; gap: 4px; margin: 0; padding: 0 4px 0 0; min-height: 0; overflow: auto; }
+.hud-order-dialog-list {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 4px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  min-height: 0;
+  overflow: auto;
+}
 .hud-order-dialog-list > * { min-height: 44px; }
+.m3-shell.dv10-combat.map-first-hud :is(.hud-turn-order,.hud-order-dialog) button.hud-order-range {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid #a48760;
+  border-radius: 3px;
+  color: #ffebc7;
+  background: linear-gradient(105deg,#564233,#352c2b);
+  font: 700 11px/1.16 system-ui,sans-serif;
+}
+.m3-shell.dv10-combat.map-first-hud :is(.hud-turn-order,.hud-order-dialog) button.hud-order-range:hover:enabled {
+  color: #fff5e1;
+  border-color: #f0c889;
+  background: #644d34;
+}
+.m3-shell.dv10-combat.map-first-hud :is(.hud-turn-order,.hud-order-dialog) button.hud-order-range:focus-visible {
+  outline: 2px solid #a5f4db;
+  outline-offset: 2px;
+}
+.m3-shell.dv10-combat.map-first-hud :is(.hud-turn-order,.hud-order-dialog) button.hud-order-range:disabled {
+  opacity: .65;
+  cursor: default;
+}
+.hud-order-card .hud-order-range { margin-top: 4px; }
+.hud-order-mobile p:has(.hud-order-range) { gap: 5px; }
+.hud-order-mobile p:has(.hud-order-range) b { width: auto; flex-shrink: 0; }
+.hud-order-mobile p:has(.hud-order-range) span { min-width: 0; }
+.m3-shell.dv10-combat.map-first-hud .hud-order-mobile button.hud-order-range {
+  flex-shrink: 0;
+  min-height: 44px;
+  margin-inline-start: auto;
+}
+@media (pointer: coarse) {
+  .m3-shell.dv10-combat.map-first-hud .hud-order-dialog button.hud-order-range { min-height: 44px; }
+}
 .hud-practice-hint { position: relative; color: var(--map-ivory); }
 .hud-practice-hint summary { list-style: none; display: grid; place-items: center; white-space: nowrap; }
 .hud-practice-hint summary::-webkit-details-marker { display: none; }
