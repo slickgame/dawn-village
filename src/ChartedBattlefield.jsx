@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   DOJO_BATTLEFIELD_ID,
   HOSHINO_BATTLEFIELD_ID,
@@ -14,6 +15,16 @@ import {
 } from './chartedBattlefield.js';
 import { hidden } from './stealth.js';
 import './charted-battlefield.css';
+
+export function MapGlyph({ kind }) {
+  return <span className="map-first-glyph" data-hud-glyph={kind} aria-hidden="true"/>;
+}
+
+function TerrainLegend({ legend }) {
+  return <div className="charted-key" aria-label="Terrain legend">
+    {legend.map(([terrain, label]) => <span key={terrain}><i data-terrain={terrain}/>{label}</span>)}
+  </div>;
+}
 
 const terrainSymbols = { cover: '◩', rock: '◩', tree: '♠', wall: '▦', snare: '⌁', water: '≈', mist: '≋' };
 const displacementStopLabels = {
@@ -104,7 +115,8 @@ export default function ChartedBattlefield({
   battle, actors, currentId, busy, canAct, art, targetId, targetOk,
   onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove,
   command, onArea, areaCenter, areaPlan, areaPlans = noPlan,
-  displacement, previewDisplacement, actionSummary, resumed, returnToCommands
+  displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
+  moveControlHost, moveModeRevision, turnPortrait, turnEquipment = [], turnSupply
 }) {
   const grid = battle.chartedBattlefield;
   const presentation = mapPresentation[grid.id] || hoshinoPresentation;
@@ -113,6 +125,7 @@ export default function ChartedBattlefield({
   const moveRange = chartedMoveRange(battle);
   const viewport = useRef(null);
   const world = useRef(null);
+  const surveyDialog = useRef(null);
   const northEdge = useRef(0);
   const scrollFrame = useRef(0);
   const edgeFrame = useRef(0);
@@ -355,7 +368,7 @@ export default function ChartedBattlefield({
 
   useEffect(() => {
     if (command?.id) setMoving(false);
-  }, [command?.id]);
+  }, [command?.id, moveModeRevision]);
 
   useEffect(() => {
     window.addEventListener('blur', finishDrag);
@@ -365,9 +378,10 @@ export default function ChartedBattlefield({
     };
   }, []);
 
+  const canUndoOnBoard = movingNow || !command || (moveDraft?.confirmed && !command.chartedArea);
   const selectTile = (point, key, actor) => {
     if (!canAct || busy || point.row < grid.chartedNorthRow) return;
-    if (key === moveStartKey && (movingNow || !command)) {
+    if (key === moveStartKey && canUndoOnBoard) {
       onUndoMove?.();
       setMoving(true);
       return;
@@ -419,6 +433,12 @@ export default function ChartedBattlefield({
       : command?.chartedPull ? 'Choose a highlighted tile to aim the pull.'
         : command?.chartedArea ? 'Choose a tile for the area technique.' : '';
   const unitActive = actors.find(actor => actor.id === currentId && actor.side === 'ally');
+  const movementControl = <button type="button" data-charted-mode="move" aria-pressed={movingNow}
+    disabled={!canAct || busy || !moves.size || !!moveDraft?.confirmed}
+    onClick={() => setMoving(value => command ? !value : true)}>
+    <MapGlyph kind="move"/>
+    <span>{moveDraft?.confirmed ? 'Move spent' : 'Move'} <small>{moveDraft?.confirmed ? null : moveRange + ' tiles'}</small></span>
+  </button>;
 
   return (
     <section className="dv-charted-board" aria-label={`${presentation.name} battle map`} data-charted-map={grid.id}
@@ -430,21 +450,33 @@ export default function ChartedBattlefield({
           {resumed && <span className="charted-resumed">Save restored</span>}
           <span className="charted-system">{presentation.system}</span>
           <span>{grid.cols} × {grid.rows} tiles</span>
+          <button type="button" className="map-first-survey-trigger" aria-haspopup="dialog"
+            onClick={() => surveyDialog.current?.showModal()}>{presentation.fitBoard ? 'Arena' : 'Survey'}</button>
         </div>
       </header>
       <div className="charted-content">
         <div className="charted-map">
           <div className="charted-controls">
-            <strong className="charted-turn" aria-live="polite">{busy ? 'Resolving turn…'
-              : canAct && unitActive ? unitActive.name + '’s turn' : battle.winner ? 'Battle ended' : 'Battle in progress'}</strong>
-            <button type="button" data-charted-mode="move" aria-pressed={movingNow}
-              disabled={!canAct || busy || !moves.size || !!moveDraft?.confirmed}
-              onClick={() => setMoving(value => command ? !value : true)}>
-              {moveDraft?.confirmed ? 'Move spent' : 'Move'} <small>{moveDraft?.confirmed ? null : moveRange + ' tiles'}</small></button>
+            <div className="map-first-active-turn">
+              {turnPortrait && <span className="map-first-turn-portrait">{turnPortrait}</span>}
+              <div className="map-first-turn-readout">
+                <strong className="charted-turn" aria-live="polite">{busy ? 'Resolving turn…'
+                  : unitActive && !battle.winner ? unitActive.name + '’s turn' : battle.winner ? 'Battle ended' : 'Battle in progress'}</strong>
+                {unitActive && !battle.winner && <span className="map-first-vitals">HP {Math.round(unitActive.hp)}/{Math.round(unitActive.maxHp)}
+                  <span aria-hidden="true"> · </span>Chakra {Math.round(unitActive.chakra)}/{Math.round(unitActive.maxChakra)}</span>}
+              </div>
+              {!!turnPortrait && <details className="map-first-unit-details" key={unitActive?.id}>
+                <summary aria-label="Active unit equipment and supplies" title="Active unit equipment and supplies">i</summary>
+                <div><b>{unitActive?.name}</b><p>Affinity: {unitActive?.affinityKnown ? unitActive.affinity : 'Untested'}</p>
+                  <p>Hand sign speed: {Math.round(unitActive?.handSignSpeed || 0)}</p>
+                  <p>Equipped: {turnEquipment.join(', ') || 'None'}</p><p>Supply: {turnSupply}</p></div>
+              </details>}
+            </div>
+            {moveControlHost ? createPortal(movementControl, moveControlHost) : movementControl}
             <button type="button" className="charted-confirm" disabled={!canAct || !moveDraft || moveDraft.confirmed || busy}
-              onClick={() => { onConfirmMove?.(); setMoving(false); }}>Confirm move</button>
+              onClick={() => { onConfirmMove?.(); setMoving(false); }}><MapGlyph kind="confirm"/>Confirm move</button>
             <button type="button" className="charted-undo" disabled={!canAct || !moveDraft || busy}
-              onClick={() => { onUndoMove?.(); setMoving(true); }}>Undo move</button>
+              onClick={() => { onUndoMove?.(); setMoving(true); }}><MapGlyph kind="undo"/>Undo move</button>
             <button type="button" className="charted-center" aria-label="Center on active ninja" disabled={!position}
               onClick={centerOnActive}>Center</button>
             <div className="charted-zoom" role="group" aria-label="Battlefield zoom">
@@ -489,7 +521,7 @@ export default function ChartedBattlefield({
                 const aimed = (actor && actor.id === targetId) || key === moveKey || key === areaKey;
                 const reachable = movingNow && moves.has(key);
                 const marked = !movingNow && !locked && areaKeys.has(key);
-                const undoHere = key === moveStartKey && (movingNow || !command);
+                const undoHere = key === moveStartKey && canUndoOnBoard;
                 const selectable = canAct && !busy && !locked && (undoHere || (movingNow ? reachable :
                   command?.chartedArea ? areaPlans.get(key)?.legal : actor?.hp > 0));
                 const displacementStep = !locked && displacementPaths.get(key);
@@ -508,7 +540,7 @@ export default function ChartedBattlefield({
                   <button type="button" className="charted-tile" key={key} data-charted-tile=""
                     data-row={point.row} data-col={point.col} data-zone={zoneFor(grid, point.row)} data-intel={intel}
                     data-terrain={terrain || undefined} data-pillar={pillar || undefined}
-                    data-actor-id={actor?.id} data-camera-locked={locked || undefined}
+                    data-actor-id={actor?.id} data-actor-side={actor?.side} data-camera-locked={locked || undefined}
                     data-reachable={reachable || undefined} data-path={movePath.has(key) || undefined}
                     data-move-start={key === moveStartKey || undefined}
                     data-move-draft={key === moveKey ? (moveDraft.confirmed ? 'confirmed' : 'preview') : undefined}
@@ -531,7 +563,7 @@ export default function ChartedBattlefield({
                     {!pillar && sprite && <img className="charted-terrain-art" aria-hidden="true" alt=""
                       src={`/images/battlefields/terrain/${sprite}.webp`} draggable={false}/>}
                     {pillar ? <span className="charted-pillar" aria-hidden="true"/>
-                      : terrainSymbols[terrain] && <span className="charted-feature" aria-hidden="true">{terrainSymbols[terrain]}</span>}
+                      : !sprite && terrainSymbols[terrain] && <span className="charted-feature" aria-hidden="true">{terrainSymbols[terrain]}</span>}
                     {displacementStep && <span className="charted-displace-marker" aria-hidden="true">
                       <b>{displacementStep.arrow}</b>{displacementStep.landing && (displacementStop === 'snare' ? 'Snare landing' : 'Landing')}
                     </span>}
@@ -550,8 +582,12 @@ export default function ChartedBattlefield({
             onPointerMove={event => startEdgePan(event, 1)} onPointerLeave={stopEdgePan}
             onBlur={stopEdgePan} onClick={() => scrollMap(2)}>↓ <span>Survey south</span></button>}
         </div>
-        <aside className="charted-brief" aria-label={presentation.fitBoard ? 'Arena and opponents' : 'Survey and enemy contacts'}>
-          <span className="charted-kicker">{presentation.fitBoard ? 'Training floor' : 'Field survey'}</span>
+        <dialog className="map-first-survey" ref={surveyDialog} aria-labelledby="charted-survey-heading">
+          <header><h3 id="charted-survey-heading">{presentation.fitBoard ? 'Training floor' : 'Field survey'}</h3>
+            <form method="dialog"><button type="submit">Close</button></form>
+          </header>
+          <div className="charted-brief">
+          <p className="charted-limit">{grid.cols} × {grid.rows} tiles · {presentation.system}</p>
           {presentation.fitBoard ? <p className="charted-limit">
             {pillarPosition && <>{presentation.wallLabel} <strong>{chartedTileLabel(pillarPosition)}</strong> · </>}
             Move limit <strong>{moveRange} tiles</strong>
@@ -582,15 +618,15 @@ export default function ChartedBattlefield({
               return <li key={actor.id}>{actor.name} <strong>{chartedTileLabel(point)}</strong></li>;
             })}</ul> : <p>No confirmed contacts.</p>}
           </div>
-        </aside>
+          <TerrainLegend legend={legend}/>
+          </div>
+        </dialog>
       </div>
       <footer className="charted-footer">
         {displacementPlans.length ? <DisplacementRead direction={direction} plans={displacementPlans} actors={actors}
             seen={seen} surveyed={surveyed} casterPosition={position} wallLabel={presentation.wallLabel}/>
           : <p role="status">{moveNotice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}</p>}
-        <div className="charted-key" aria-label="Terrain legend">
-          {legend.map(([terrain, label]) => <span key={terrain}><i data-terrain={terrain}/>{label}</span>)}
-        </div>
+        <TerrainLegend legend={legend}/>
       </footer>
     </section>
   );

@@ -50,7 +50,8 @@ import { latestFirestormEnd } from './firestormOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
-import ChartedBattlefield from './ChartedBattlefield.jsx';
+import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
+import './map-first-combat.css';
 import {
   chartedMoves, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
@@ -220,7 +221,8 @@ function FighterCard({ battle, actor, current, selected, focusable, validTarget,
   );
 }
 
-function TimelineToken({ entry, active, index }) {
+function TimelineToken({ entry, active, index, mapFirst }) {
+  const [failedPortrait, setFailedPortrait] = useState(null);
   if (!entry) return null;
   if (entry.type === 'cast') {
     return (
@@ -234,9 +236,11 @@ function TimelineToken({ entry, active, index }) {
   const actor = entry.actor;
   let portrait = actor.kind === 'jonin' ? getJoninPortrait() : null;
   if (actor.kind === 'genin') portrait = getGeninAsset(actor.sourceStudent, 'portrait', 'neutral');
+  if (mapFirst && actor.kind === 'enemy') portrait = getEnemyAsset(actor.name === 'Hired Shinobi' &&
+    actor.role === 'Trickster' ? { ...actor, name: 'Roadside Trickster' } : actor);
   return (
     <div className={`m31-turn-token ${actor.side} ${active ? 'active' : ''} ${entry.casting ? 'casting' : ''}`} aria-current={active ? 'step' : undefined} title={entry.casting ? `${actor.name} is casting ${entry.label}` : actor.name}>
-      {portrait ? <img src={portrait} alt=""/> : <span>{actor.kind === 'jonin' ? 'J' : actor.role.slice(0, 1)}</span>}
+      {portrait && failedPortrait !== portrait ? <img src={portrait} alt="" data-enemy-art={actor.kind === 'enemy' || undefined} onError={() => setFailedPortrait(portrait)}/> : <span>{actor.kind === 'jonin' ? 'J' : (actor.role || actor.name).slice(0, 1)}</span>}
       <small>{active ? 'NOW' : index + 1}</small><b className="dv10-token-name">{actor.name}</b>
       {entry.comboRole && <small>{entry.comboRole}</small>}
     </div>
@@ -546,6 +550,8 @@ export default function CombatSandbox({
   const stageRef = useRef(null);
   const commandNavRef = useRef(null);
   const orderDialogRef = useRef(null);
+  const [moveControlHost, setMoveControlHost] = useState(null);
+  const [moveModeRevision, resetMoveMode] = useState(0);
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
   const [selectedActionId, setSelectedActionId] = useState(null);
@@ -936,7 +942,7 @@ export default function CombatSandbox({
     const mobile = phoneBattle();
     if (mobile && activeCommand?.targetType === 'self') return;
     const canCommit = activeCommand && !activeCommand.disabled && targetIsValid(targetId, activeCommand.targetType, activeCommand.id);
-    if (!mobile && previewTargetId === targetId && canCommit) {
+    if (!charted && !mobile && previewTargetId === targetId && canCommit) {
       commitActiveCommand(targetId);
       return;
     }
@@ -947,7 +953,8 @@ export default function CombatSandbox({
   const chooseAction = action => {
     if (action.disabled) return;
     const sameAction = menu === 'Fight' && selectedActionId === action.id;
-    if (!phoneBattle() && sameAction && !isBandMovementAction(action) && !action.chartedArea) {
+    if (charted) resetMoveMode(n => n + 1);
+    if (!charted && !phoneBattle() && sameAction && !isBandMovementAction(action) && !action.chartedArea) {
       if (action.targetType === 'self') {
         act(action.id);
         return;
@@ -968,7 +975,8 @@ export default function CombatSandbox({
   const chooseItem = item => {
     if (item.disabled) return;
     const sameItem = menu === 'Items' && selectedItemId === item.id;
-    if (!phoneBattle() && sameItem && previewTargetId && targetIsValid(previewTargetId, item.targetType, item.id)) {
+    if (charted) resetMoveMode(n => n + 1);
+    if (!charted && !phoneBattle() && sameItem && previewTargetId && targetIsValid(previewTargetId, item.targetType, item.id)) {
       useItem(item.id, previewTargetId);
       return;
     }
@@ -983,7 +991,8 @@ export default function CombatSandbox({
   const chooseTactic = action => {
     if (action.disabled) return;
     const sameTactic = menu === 'Tactics' && selectedTacticId === action.id;
-    if (!phoneBattle() && sameTactic) {
+    if (charted) resetMoveMode(n => n + 1);
+    if (!charted && !phoneBattle() && sameTactic) {
       if (action.targetType === 'self') {
         useTactic(action.id);
         return;
@@ -1010,6 +1019,7 @@ export default function CombatSandbox({
   };
 
   const chooseMenu = label => {
+    if (charted && label === menu) { resetMoveMode(n => n + 1); return; }
     setMenu(label);
     if (label === 'Fight') {
       setSelectedItemId(null);
@@ -1129,15 +1139,15 @@ export default function CombatSandbox({
 
   return (
     <div className="m3-backdrop">
-      <main className="m3-shell m31-shell m4-animated dv10-combat" data-battle-stage={animation.stage}>
+      <main className={`m3-shell m31-shell m4-animated dv10-combat${charted ? ' map-first-hud' : ''}`} data-battle-stage={animation.stage}>
         <header className="m3-header">
           <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.3C · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS{resumedFromCheckpoint ? ' · AUTOSAVE RESTORED' : ''}</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
-          <span>{animation.busy ? 'Upcoming · Resolving' : 'Action Timeline'}</span>
-          <div className="m193-desktop-timeline">{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={!animation.busy && index === highlightedTurn} index={index}/>)}</div>
+          <span>{animation.busy ? 'Upcoming · Resolving' : charted ? 'Turn Order' : 'Action Timeline'}</span>
+          <div className="m193-desktop-timeline">{timelineEntries.map((entry, index) => <TimelineToken key={`${entry.type}-${entry.actor.id}-${entry.label || ''}-${index}`} entry={entry} active={!animation.busy && index === highlightedTurn} index={index} mapFirst={charted}/>)}</div>
           <section className="m193-turn-summary" aria-label="Current and next turn">
             <MobileTimelineEvent position="Now" entry={!animation.busy && !battle.winner ? timelineEntries[0] : null}
               status={animation.busy ? 'resolving' : battle.winner ? 'complete' : null}
@@ -1146,6 +1156,8 @@ export default function CombatSandbox({
             <button type="button" className="m193-full-order" disabled={battle.winner || !timelineEntries.length}
               aria-haspopup="dialog" onClick={() => orderDialogRef.current?.showModal()}>Full Order</button>
           </section>
+          {charted && <button type="button" className="map-first-full-order" aria-haspopup="dialog"
+            disabled={!!battle.winner || !timelineEntries.length} onClick={() => orderDialogRef.current?.showModal()}>Full Order</button>}
         </section>
         <MobileFullOrder entries={battle.winner ? [] : timelineEntries} dialogRef={orderDialogRef}/>
 
@@ -1179,6 +1191,9 @@ export default function CombatSandbox({
               targetId={previewTargetId} targetOk={isValidForActiveCommand} onTarget={chooseBattleTarget}
               moves={current ? chartedMoves(committedBattle, current.id) : undefined} onMove={moveOnMap}
               moveDraft={moveDraft} moveNotice={moveNotice} onConfirmMove={confirmMoveOnMap} onUndoMove={undoMoveOnMap}
+              moveControlHost={moveControlHost} moveModeRevision={moveModeRevision}
+              turnPortrait={canFocusBattlefield ? <ActivePortrait key={current.id} actor={current}/> : null}
+              turnEquipment={currentEquipment} turnSupply={current ? supplyDisplay(current) : ''}
               command={activeCommand} areaCenter={chartedAreaCenter} areaPlan={areaPlan} areaPlans={chartedAreaPlans}
               onArea={point => { setPreviewTargetId(null); setChartedAreaCenter(point); }}
               displacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) ? preview?.displacement : null}
@@ -1226,12 +1241,22 @@ export default function CombatSandbox({
           </aside>
 
           <div className="m31-command-center">
-            <nav className="m31-main-nav" aria-label="Combat commands" ref={commandNavRef}>{['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label} className={menu===label?'active':''} onClick={()=>chooseMenu(label)}>{label}</button>)}</nav>
+            <nav className="m31-main-nav" aria-label="Combat commands" ref={commandNavRef}>
+              {charted && <span className="map-first-move-slot" ref={setMoveControlHost}/>}
+              {['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label}
+                className={menu===label?'active':''} onClick={()=>chooseMenu(label)}>
+                {charted && <MapGlyph kind={label==='Fight'?'techniques':label.toLowerCase()}/>}
+                {charted && label==='Fight' ? 'Techniques' : label}
+              </button>)}
+            </nav>
             <button type="button" className="m193-mobile-shortcut m193-return-targets" onClick={revealPhoneBattle}>Battlefield</button>
-            {menu==='Fight'&&<nav className="m31-subtabs" aria-label="Fight disciplines">{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
+            {menu==='Fight'&&<nav className="m31-subtabs" aria-label={charted ? "Technique disciplines" : "Fight disciplines"}>{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
             {hasSummonTactics(current)&&<div className="dv89-tactical-choice"><button type="button" disabled={!summonTactic||animation.busy} onClick={()=>{if(!summonTactic)return;setMenu('Fight');setFightTab('Summon');setSelectedActionId(summonTactic.actionId);setSelectedItemId(null);setSelectedTacticId(null);setPreviewTargetId(summonTactic.targetId);}}>Tactical choice</button><span>{summonTactic?`${summonTactic.label} → ${summonTactic.targetName}. ${summonTactic.reason} Confirm to act.`:'No tactical choice available.'}</span></div>}
-            <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${menu} choices`}>
-              {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}><span><b>{command.label}</b><small>{command.disabledReason||(command.oncePerEncounter?'Once per encounter':command.cooldown?`${command.cooldown} own-turn cooldown`:command.type||command.category)}</small></span><em>{menu==='Items'?`×${command.quantity}`:command.supplyCost||`${command.cost||0} chakra`}</em></button>)}
+            <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${charted && menu === 'Fight' ? 'Technique' : menu} choices`}>
+              {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}>
+                {charted && <MapGlyph kind={menu === 'Fight' ? command.tab === 'Taijutsu' ? 'fist' :
+                  command.tab === 'Ninjutsu' ? 'wind' : command.tab === 'Special' ? 'special' : 'techniques' : menu.toLowerCase()}/>}
+                <span><b>{command.label}</b><small>{command.disabledReason||(command.oncePerEncounter?'Once per encounter':command.cooldown?`${command.cooldown} own-turn cooldown`:command.type||command.category)}</small></span><em>{menu==='Items'?`×${command.quantity}`:command.supplyCost||`${command.cost||0} chakra`}</em></button>)}
               {menu==='Fight'&&!fightActions.length&&<p>This ninja has no learned actions in this category.</p>}
               {menu==='Items'&&storageRetrievalRows(battle,current).length>0&&<section aria-label="Sealed supplies"><p>Retrieve from your seal first. Using the item still costs an action.</p>{storageRetrievalRows(battle,current).map(item=><button key={item.id} disabled={animation.busy||!!current.casting} onClick={()=>retrieveStorage(item)}>{item.label} ×{item.quantity} · {item.quick?'Quick retrieval (once this turn)':'Retrieve (uses action)'}</button>)}</section>}
               {menu==='Items'&&!items.length&&<p>No field items available.</p>}
@@ -1369,6 +1394,8 @@ export default function CombatSandbox({
                 {substitutionChoice(current.substitutionChoice).mode==='heavy'&&<label>Minimum damage<select aria-label="Substitution damage threshold" value={substitutionChoice(current.substitutionChoice).percent} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,percent:Number(e.target.value)}))}>{[20,30,50].map(n=><option value={n} key={n}>{n}% max HP ({Math.ceil(current.maxHp*n/100)} HP)</option>)}</select></label>}
                 <p>{substitutionLabel(current)}. Costs {selectedAction.cost} chakra when cast; expires at the start of your next turn. Existing Burn and Poison still tick.</p>
               </fieldset>}
+              {charted && menu==='Fight' && selectedAction?.description &&
+                <p className="map-first-action-description">{selectedAction.description.split(/\s+Beginner study:/, 1)[0]}</p>}
               {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence"><b>{selectedCastProjection?.handSigns ?? selectedAction.handSigns ?? 0} hand signs · </b>{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
               {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.length ? selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ') + ' can act before release.' : 'Enemies may act before release.'}</p>}
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
@@ -1408,7 +1435,7 @@ export default function CombatSandbox({
                   <span className="m193-desktop-target-label">Target: </span><span className="m193-mobile-target-label">Self: </span>{current.name}
                 </> : dockTarget}
                 {activeCommand && <small className="m193-dock-action">{activeCommand.label}</small>}</span>
-                <button type="button" disabled={!confirmReady} onClick={()=>commitActiveCommand(commandTargetId)}>Confirm Action</button>
+                <button type="button" disabled={!confirmReady} onClick={()=>commitActiveCommand(commandTargetId)}>{charted && <MapGlyph kind="confirm"/>}<span>Confirm Action</span></button>
               </>}
             </div>
           </div>
