@@ -1,6 +1,6 @@
 import {
   chartedActionNeedsSight, chartedActionRange, chartedArea, chartedAttackCover, chartedBlocksAt, chartedCanStrikeCover,
-  chartedLineOfSight, chartedPiercingAttack, chartedPosition, chartedShotBlocker,
+  chartedPiercingAttack, chartedPosition, chartedShotBlocker, chartedSightBlocker,
   chartedSurveyedTiles, chartedTileKey, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
 import { chartedAreaAimReason } from './chartedCombat.js';
@@ -19,41 +19,67 @@ function surveyedSightMap(battle, surveyed) {
   return { ...battle, chartedBattlefield: { ...grid, tiles } };
 }
 
+export function chartedTechniqueReachKind(action) {
+  const kind = action?.chartedArea ? 'area' : action?.targetType === 'enemy' ? 'direct' : action?.targetType;
+  return ['direct', 'area', 'self', 'ally', 'any'].includes(kind) ? kind : null;
+}
+
+// The caller supplies the viewer's fog of war. Unknown cells mask the line of
+// sight but never become a highlighted obstruction.
+export function chartedKnownTechniqueTiles(battle, actor, action, surveyed) {
+  const origin = chartedPosition(battle, actor.id);
+  const kind = chartedTechniqueReachKind(action);
+  if (!origin || !kind) return null;
+
+  const north = battle.chartedBattlefield.chartedNorthRow;
+  const offensive = kind === 'area' || kind === 'direct';
+  const range = offensive ? chartedActionRange(action) : null;
+  const tiles = new Set();
+  const coverTiles = new Set();
+  const blockedTiles = new Set();
+
+  const sightMap = offensive ? surveyedSightMap(battle, surveyed) : null;
+  const strikesCover = chartedCanStrikeCover(action);
+  if (offensive) {
+    for (const point of chartedArea(battle, origin, range)) {
+      const key = chartedTileKey(point);
+      if (point.row < north || !surveyed.has(key)) continue;
+      const solid = chartedBlocksAt(battle, point);
+      let blocker;
+      if (kind === 'area') {
+        if (chartedAreaAimReason(sightMap, actor, action, point)) blocker = solid ? point : chartedSightBlocker(sightMap, origin, point);
+      } else {
+        if (key === chartedTileKey(origin)) continue;
+        if (solid && !strikesCover) blocker = point;
+        else if (strikesCover && !chartedPiercingAttack(action)) {
+          const first = chartedShotBlocker(sightMap, origin, point);
+          if (first && chartedTileKey(first) !== key) blocker = first;
+        } else if (chartedActionNeedsSight(action)) {
+          blocker = chartedSightBlocker(sightMap, origin, point);
+        }
+      }
+      if (blocker) {
+        if (surveyed.has(chartedTileKey(blocker))) blockedTiles.add(key);
+        continue;
+      }
+      tiles.add(key);
+      if (kind === 'direct' && solid && strikesCover) coverTiles.add(key);
+    }
+  }
+  return { kind, origin, range, tiles, coverTiles, blockedTiles };
+}
+
 // Read the projected position and frozen pre-move contacts without resolving
 // a move, revealing new terrain, forecasting damage or consuming an action.
 export function getDraftTechniqueReach(battle, actor, action, acceptsTarget) {
   if (!isChartedBattlefield(battle) || !battle.chartedMovePreview || !actor || actor.side !== 'ally' ||
       !action || action.disabled) return null;
-  const origin = chartedPosition(battle, actor.id);
-  if (!origin) return null;
-  const kind = action.chartedArea ? 'area' : action.targetType === 'enemy' ? 'direct' : action.targetType;
-  if (!['direct', 'area', 'self', 'ally', 'any'].includes(kind)) return null;
-
   const surveyed = chartedSurveyedTiles(battle, actor.side);
+  const reach = chartedKnownTechniqueTiles(battle, actor, action, surveyed);
+  if (!reach) return null;
+  const { kind, origin, range, tiles } = reach;
   const north = battle.chartedBattlefield.chartedNorthRow;
-  const offensive = kind === 'area' || kind === 'direct';
-  const range = offensive ? chartedActionRange(action) : null;
-  const tiles = new Set();
   const targetIds = new Set();
-
-  const sightMap = offensive ? surveyedSightMap(battle, surveyed) : null;
-  if (offensive) {
-    for (const point of chartedArea(battle, origin, range)) {
-      const key = chartedTileKey(point);
-      if (point.row < north || !surveyed.has(key)) continue;
-      if (kind === 'area') {
-        if (chartedAreaAimReason(sightMap, actor, action, point)) continue;
-      } else {
-        if (key === chartedTileKey(origin)) continue;
-        if (chartedBlocksAt(battle, point) && !chartedCanStrikeCover(action)) continue;
-        if (chartedCanStrikeCover(action) && !chartedPiercingAttack(action)) {
-          const first = chartedShotBlocker(sightMap, origin, point);
-          if (first && chartedTileKey(first) !== key) continue;
-        } else if (chartedActionNeedsSight(action) && !chartedLineOfSight(sightMap, origin, point)) continue;
-      }
-      tiles.add(key);
-    }
-  }
 
   if (kind !== 'area') {
     for (const unit of battle.combatants) {

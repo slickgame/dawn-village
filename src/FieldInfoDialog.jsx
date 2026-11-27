@@ -37,15 +37,17 @@ function InspectionGroup({ group }) {
   </section>;
 }
 
-export function FieldInfoDialog({ subject, onRead, onDismiss, initialFullProfile = false }) {
+export function FieldInfoDialog({ subject, onRead, onDismiss, onPreviewRange, resume, initialFullProfile = false }) {
   const [allyView, setAllyView] = useState(initialFullProfile ? 'archive' : 'summary');
   const identified = subject.kind === 'unit' && !subject.seal.contact;
   const isAlly = identified && subject.side === 'ally' && !!subject.seal.allyProfile;
   if (identified && subject.side === 'enemy') {
-    return <SealArchive subject={subject} onRead={onRead} onDismiss={onDismiss}/>;
+    return <SealArchive subject={subject} onRead={onRead} onDismiss={onDismiss}
+      onPreviewRange={onPreviewRange} resume={resume}/>;
   }
   if (isAlly && allyView === 'archive') {
-    return <SealArchive subject={subject} onBack={() => setAllyView('returned')} onDismiss={onDismiss}/>;
+    return <SealArchive subject={subject} onBack={() => setAllyView('returned')} onDismiss={onDismiss}
+      onPreviewRange={onPreviewRange} resume={resume}/>;
   }
   return <CompactInspection subject={subject} onDismiss={onDismiss}
     onOpenProfile={isAlly ? () => setAllyView('archive') : undefined} focusProfile={isAlly && allyView === 'returned'}/>;

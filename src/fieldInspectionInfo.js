@@ -11,6 +11,7 @@ import { hidden } from './stealth.js';
 import { anonymousSeal, fieldObjectImage, seenFighterArt } from './fieldInspectionArt.js';
 import { fieldAllyOverview } from './fieldAllyOverview.js';
 import { fieldAllyArchive } from './fieldAllyArchive.js';
+import { archiveEnemyAction, archiveRangeChoice } from './archiveReachActions.js';
 
 const row = (label, value) => ({ label, value: String(value) });
 const health = unit => Math.round(unit.hp) + '/' + Math.round(unit.maxHp) + ' HP';
@@ -35,13 +36,14 @@ function fighterDossier(battle, point, unit, inSight, id) {
   const rows = [row('Health', health(unit))];
   const notes = [];
   const groups = [];
+  const rangeTechniques = [];
   if (unit.side === 'ally') {
     if (Number.isFinite(unit.maxChakra)) rows.push(row('Chakra', Math.round(unit.chakra) + '/' + Math.round(unit.maxChakra)));
     rows.push(...fieldAllyOverview(unit));
     rows.push(row('Visible effects', conditionRows(unit).map(effect => effect.label).join(', ') || 'None'));
     groups.push(group('Squad record', rows.slice(1)));
   } else {
-    const {profileRows, scanRows} = fieldAnalyzeRows(battle, unit);
+    const {profileRows, scanRows, techniqueNames} = fieldAnalyzeRows(battle, unit);
     const hasProfile = profileRows.length > 0;
     if (hasProfile) rows.push(...profileRows);
     else {
@@ -51,19 +53,30 @@ function fighterDossier(battle, point, unit, inSight, id) {
     const sensoryRows = scanRows.length ? scanRows : [row('Sensory report', 'Requires trained Analyze on this enemy')];
     rows.push(...sensoryRows);
     groups.push(group('Combat profile', [...profileRows, ...sensoryRows], hasProfile ? null : 'Use Analyze on this enemy', hasProfile || scanRows.length ? 'Analyze' : null));
+    for (const name of new Set(techniqueNames)) {
+      const choice = archiveRangeChoice(battle, archiveEnemyAction(battle, unit, 'Analyze', name), 'Analyze', name);
+      if (choice) rangeTechniques.push(choice);
+    }
     const cast = castReadReport(battle, 'ally', unit);
     if (cast) {
       const castRows = [row('Cast Read', [cast.name || 'Unidentified technique', cast.rank, cast.type, cast.nature].filter(Boolean).join(' · ')),
         row('Completion', cast.remainingSteps + ' timeline ' + (cast.remainingSteps === 1 ? 'step' : 'steps'))];
       rows.push(...castRows);
       groups.push(group('Cast details', castRows, null, 'Cast Read'));
+      if (cast.name) {
+        const choice = archiveRangeChoice(battle, archiveEnemyAction(battle, unit, 'Cast Read', cast.name), 'Cast Read', cast.name);
+        if (choice) rangeTechniques.push(choice);
+      }
     } else {
       rows.push(row('Cast details', 'Requires Cast Read and an interruptible cast'));
       groups.push(group('Cast details', [], 'Use Cast Read on an interruptible cast'));
     }
   }
-  const seal = {...seenFighterArt(unit), contact:false, vital:vital('HP', unit.hp, unit.maxHp), groups};
-  if (unit.side === 'ally') seal.allyProfile = fieldAllyArchive(battle, unit);
+  const seal = {...seenFighterArt(unit), contact:false, vital:vital('HP', unit.hp, unit.maxHp), groups, rangeTechniques};
+  if (unit.side === 'ally') {
+    seal.allyProfile = fieldAllyArchive(battle, unit);
+    rangeTechniques.push(...seal.allyProfile.techniques.map(entry => entry.rangeChoice).filter(Boolean));
+  }
   return { id, kind: 'unit', side: unit.side, title: unit.name, subtitle: (unit.side === 'ally' ? 'Ally' : 'Enemy') + ' · ' + tile, rows, notes, seal };
 }
 

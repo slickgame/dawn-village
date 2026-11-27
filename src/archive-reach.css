@@ -1,0 +1,180 @@
+.map-first-hud .dv-charted-board[data-archive-reach-mode]:not([data-fit-board]) .charted-map {
+  grid-template-rows: auto auto auto minmax(0,1fr) auto;
+}
+.map-first-hud .dv-charted-board[data-archive-reach-mode][data-fit-board] .charted-map {
+  grid-template-rows: auto auto minmax(0,1fr);
+}
+.map-first-hud .dv-charted-board[data-archive-reach-mode] {
+  grid-template-rows: auto minmax(0,1fr);
+}
+.map-first-hud .dv-charted-board[data-archive-reach-mode] .charted-footer {
+  display: none;
+}
+
+.archive-reach-readout {
+  display: grid;
+  grid-template-columns: minmax(0,auto) minmax(0,1fr) auto;
+  align-items: center;
+  gap: 5px clamp(12px,2vw,30px);
+  margin: 0 0 4px;
+  padding: 6px 10px;
+  border: 1px solid #9f7e5494;
+  border-inline-start: 2px solid #d5aa6a;
+  background: linear-gradient(100deg,#332539,#202333 75%);
+  box-shadow: inset 0 0 0 1px #f4ce7730;
+  color: #f7e1b6;
+}
+.archive-reach-caption { min-width: 0; }
+.archive-reach-caption small {
+  display: block;
+  margin-bottom: 2px;
+  color: #e5ba79;
+  font: 750 9px/1.2 system-ui,sans-serif;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.archive-reach-caption div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+}
+.archive-reach-caption strong { font: 700 clamp(17px,1.9vw,26px)/1.05 Georgia,serif; }
+.archive-reach-caption span {
+  color: #f5ded0;
+  font: 600 clamp(10px,.86vw,12px)/1.2 system-ui,sans-serif;
+}
+.archive-reach-legend {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  color: #f5ded0;
+  font: 650 clamp(10px,.86vw,12px)/1.2 system-ui,sans-serif;
+}
+.archive-reach-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.archive-reach-legend i { display: inline-block; width: 12px; height: 11px; }
+.archive-reach-legend [data-archive-legend="origin"] {
+  background: #234c45;
+  border: 2px double #b7ffe0;
+}
+.archive-reach-legend [data-archive-legend="reach"] {
+  background: #746342;
+  border: 1px solid #f6d696;
+}
+.archive-reach-legend [data-archive-legend="cover"] {
+  background: #602d2d;
+  border: 1px dashed #ffb9a4;
+}
+.archive-reach-legend [data-archive-legend="blocked"] {
+  background: repeating-linear-gradient(131deg,#eabacb90 0 1px,transparent 1px 3px), #4e3449;
+  border: 1px solid #b793a1;
+}
+.map-first-hud .archive-reach-readout .archive-reach-return {
+  color: #291a19;
+  padding: 0 1.2em .14em .85em;
+  border: 0;
+  border-radius: 2px;
+  font: 750 clamp(13px,1.06vw,17px)/1.1 Georgia,serif;
+  background: url('/images/ui/seal-archive/tab-paper.webp') center / 100% 100% no-repeat,#e4cda2;
+  min-height: 39px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-first-hud .archive-reach-readout .archive-reach-return:hover { filter: brightness(1.09); }
+.map-first-hud .archive-reach-readout .archive-reach-return:focus-visible { outline: 2px solid #b7f5df; outline-offset: 2px; }
+.map-first-hud .archive-reach-return > span { display: inline-block; margin-inline-end: .18em; font-size: 1.26em; }
+
+.archive-reach-wash {
+  z-index: 0;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px #f6d696bc;
+  background: #e5ba6c35;
+}
+[data-archive-reach="origin"] .archive-reach-wash {
+  box-shadow: inset 0 0 0 3px #b7ffe0, inset 0 0 17px #a9efccb6;
+  background: #47998577;
+}
+[data-archive-reach="cover"] .archive-reach-wash {
+  border: 2px dashed #ffb9a4;
+  box-shadow: inset 0 0 16px #f894805f;
+  background: #a4453d3d;
+}
+[data-archive-reach="blocked"] .archive-reach-wash {
+  box-shadow: inset 0 0 0 1px #d2a6b4a6;
+  background: repeating-linear-gradient(131deg,#d3a6bc57 0 1px,transparent 1px 6px), #40253868;
+}
+.archive-reach-tile-mark {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  padding: 2px 4px;
+  border: 1px solid #b7ffe0be;
+  background: #173631e8;
+  color: #caffea;
+  font: 750 clamp(8px,.78vw,11px)/1.1 system-ui,sans-serif;
+  pointer-events: none;
+}
+[data-archive-reach="cover"] .archive-reach-tile-mark {
+  color: #ffdbce;
+  background: #5c2629EC;
+  border-color: #ffb9a4;
+}
+[data-archive-reach="blocked"] .archive-reach-tile-mark {
+  color: #ffe0e9;
+  background: #42283bee;
+  border-color: #e3bccc9f;
+}
+
+@media (max-width: 700px) {
+  .archive-reach-readout { grid-template-columns: minmax(0,1fr) auto; padding: 5px 6px; gap: 5px 8px; }
+  .archive-reach-legend { justify-content: flex-start; grid-row: 2; grid-column: 1 / -1; }
+  .map-first-hud .archive-reach-readout .archive-reach-return {
+    grid-row: 1;
+    grid-column: 2;
+    min-height: 44px;
+    padding-inline: .55em .8em;
+  }
+  .archive-reach-tile-mark { inset-inline-end: 3px; inset-block-start: 3px; padding: 2px 3px; }
+}
+@media (max-width: 700px), (max-height: 592px) {
+  .m3-shell.dv10-combat.map-first-hud:has([data-archive-reach-mode]) > :is(.hud-turn-order,.m31-command-panel,.m3-header,.dv50-substitution),
+  .m3-shell.dv10-combat.map-first-hud:has([data-archive-reach-mode]) .dv10-combat-tools {
+    visibility: hidden;
+  }
+  .m3-shell.dv10-combat.map-first-hud .dv-charted-board[data-archive-reach-mode] {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    width: auto;
+    height: 100dvh;
+    padding: max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+      max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    box-sizing: border-box;
+    background: url('/images/ui/map-first/night-ink.webp') center / cover,#202638;
+  }
+  .map-first-hud .dv-charted-board[data-archive-reach-mode] .charted-header {
+    padding-block: 3px 6px;
+  }
+  .map-first-hud .dv-charted-board[data-archive-reach-mode]
+    :is(.charted-header-meta,.charted-objective-tracker,.map-first-active-turn,.charted-confirm,.charted-undo) {
+    display: none;
+  }
+  .map-first-hud .dv-charted-board[data-archive-reach-mode] .charted-controls {
+    min-height: 0;
+    padding: 0 0 4px;
+  }
+  .map-first-hud .dv-charted-board[data-archive-reach-mode] .charted-viewport {
+    height: auto;
+    max-height: none;
+  }
+}
+@media (min-width: 701px) and (min-height: 593px) {
+  .map-first-hud .charted-map .archive-reach-readout {
+    margin-inline-start: clamp(0px,calc(13vw - 75px),142px);
+  }
+}

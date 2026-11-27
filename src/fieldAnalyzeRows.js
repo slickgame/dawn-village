@@ -22,7 +22,7 @@ export function fieldAnalyzeRows(battle, unit) {
     const estimates = Object.entries(scan.hitChances || {}).map(([name, chance]) => name + ' ' + chance + '%');
     if (estimates.length) scanRows.push(row('Hit chances at scan', estimates.join(', ')));
   }
-  return {profileRows, scanRows};
+  return {profileRows, scanRows, techniqueNames:profile?.techniques || []};
 }
 
 export function fieldAnalyzeValues(battle, unit) {

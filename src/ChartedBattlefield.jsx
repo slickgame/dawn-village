@@ -17,6 +17,8 @@ import {
 import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction, fieldObjectiveProgress } from './chartedObjects.js';
 import { hoshinoFieldObjectives } from './hoshinoField.js';
 import { FieldActions, FieldInspection, fieldObjectImage } from './ChartedFieldDetails.jsx';
+import { ArchiveReachReadout, archiveReachRangeLabel, archiveReachTileLabels } from './ArchiveReachMap.jsx';
+import { getFieldArchiveReach } from './fieldArchiveReach.js';
 import { hidden } from './stealth.js';
 import './charted-battlefield.css';
 import './sensory-map-context.css';
@@ -159,6 +161,23 @@ export default function ChartedBattlefield({
   const moveRange = chartedMoveRange(battle);
   const inspectToggle = useRef(null);
   const [inspectedPoint, setInspectedPoint] = useState(openingInspection?.point ?? null);
+  const [archiveRequest, setArchiveRequest] = useState(null);
+  const archiveReach = useMemo(() => {
+    if (!inspectMode || !archiveRequest) return null;
+    const next = getFieldArchiveReach(battle, archiveRequest.point, archiveRequest.subjectId, archiveRequest.key);
+    return next?.ownerId === archiveRequest.ownerId ? next : null;
+  }, [battle, inspectMode, archiveRequest]);
+  const archiveOriginKey = archiveReach && chartedTileKey(archiveReach.origin);
+  const returnFromArchiveReach = useCallback(() => setArchiveRequest(null), []);
+  useEffect(() => {
+    if (archiveRequest && !archiveReach) returnFromArchiveReach();
+  }, [archiveRequest, archiveReach, returnFromArchiveReach]);
+  const previewArchiveReach = (point, subjectId, key) => {
+    const next = getFieldArchiveReach(battle, point, subjectId, key);
+    if (!next) return false;
+    setArchiveRequest({point, subjectId, key, ownerId:next.ownerId});
+    return true;
+  };
   const viewport = useRef(null);
   const frameInspectedTile = useCallback(point => {
     const view = viewport.current;
@@ -320,6 +339,10 @@ export default function ChartedBattlefield({
   };
   const centerOnActive = () => centerMap((position?.col ?? (grid.cols - 1) / 2) + .5,
     (position?.row ?? grid.squadStartRow) + .5);
+  const archiveOrigin = archiveReach?.origin;
+  useLayoutEffect(() => {
+    if (archiveOrigin) centerMap(archiveOrigin.col + .5, archiveOrigin.row + .5);
+  }, [archiveOrigin?.row, archiveOrigin?.col]);
 
   const stopEdgePan = () => {
     if (edgeFrame.current) cancelAnimationFrame(edgeFrame.current);
@@ -465,7 +488,7 @@ export default function ChartedBattlefield({
 
   const canUndoOnBoard = movingNow || !command || ((moveDraft?.confirmed || reach) && !command.chartedArea);
   const selectTile = (point, key, actor) => {
-    if (point.row < grid.chartedNorthRow) return;
+    if (archiveReach || point.row < grid.chartedNorthRow) return;
     if (inspectMode) {
       setInspectedPoint(point);
       return;
@@ -509,12 +532,16 @@ export default function ChartedBattlefield({
       if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
       event.preventDefault();
       event.stopPropagation();
+      if (archiveReach) {
+        returnFromArchiveReach();
+        return;
+      }
       onInspectModeChange(false);
       inspectToggle.current?.focus({ preventScroll: true });
     };
     window.addEventListener('keydown', close, true);
     return () => window.removeEventListener('keydown', close, true);
-  }, [inspectMode, onInspectModeChange]);
+  }, [inspectMode, archiveReach, onInspectModeChange, returnFromArchiveReach]);
   const viewKeys = event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (['+', '=', '-', '0'].includes(event.key)) {
@@ -555,6 +582,7 @@ export default function ChartedBattlefield({
   return (
     <section className="dv-charted-board" aria-label={`${presentation.name} battle map`} data-charted-map={grid.id}
       data-fit-board={presentation.fitBoard || undefined} data-camera-row={grid.chartedNorthRow}
+      data-archive-reach-mode={archiveReach ? '' : undefined}
       data-charted-zoom={zoom} data-inspect-mode={inspectMode || undefined} data-reach-mode={reach?.kind} data-displacement-direction={displacementPlans.length ? direction : undefined}>
       <header className="charted-header">
         <div><span className="charted-kicker">{presentation.kicker}</span><h2>{presentation.name}</h2></div>
@@ -564,6 +592,7 @@ export default function ChartedBattlefield({
           <span className="charted-system">{presentation.system}</span>
           <span>{grid.cols} × {grid.rows} tiles</span>
           {onInspectModeChange && <button type="button" ref={inspectToggle} data-inspect-toggle="" className="map-first-inspect-trigger"
+            disabled={Boolean(archiveReach)}
             aria-pressed={inspectMode} onClick={() => { setInspectedPoint(null); onInspectModeChange(!inspectMode); }}>
             <i aria-hidden="true"/>{inspectMode ? 'Exit inspect' : 'Inspect'}
           </button>}
@@ -594,8 +623,11 @@ export default function ChartedBattlefield({
               onClick={() => { onConfirmMove?.(); setMoving(false); }}><MapGlyph kind="confirm"/>Confirm move</button>
             <button type="button" className="charted-undo" disabled={inspectMode || !canAct || !moveDraft || busy}
               onClick={() => { onUndoMove?.(); setMoving(true); }}><MapGlyph kind="undo"/>Undo move</button>
-            <button type="button" className="charted-center" aria-label="Center on active ninja" disabled={!position}
-              onClick={centerOnActive}>Center</button>
+            <button type="button" className="charted-center"
+              aria-label={archiveReach ? 'Center on technique origin' : 'Center on active ninja'} disabled={!archiveReach && !position}
+              onClick={() => archiveReach
+                ? centerMap(archiveReach.origin.col + .5, archiveReach.origin.row + .5)
+                : centerOnActive()}>Center</button>
             <div className="charted-zoom" role="group" aria-label="Battlefield zoom">
               <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={zoom === zoomStops[0]}
                 onClick={() => stepZoom(-1)}>−</button>
@@ -605,6 +637,7 @@ export default function ChartedBattlefield({
                 onClick={() => stepZoom(1)}>+</button>
             </div>
           </div>
+          {archiveReach && <ArchiveReachReadout preview={archiveReach} onReturn={returnFromArchiveReach}/>}
           {!presentation.fitBoard && <button type="button" className="charted-edge" aria-label="Survey north"
             aria-disabled={visibleBounds[0] <= grid.chartedNorthRow}
             onPointerMove={event => startEdgePan(event, -1)} onPointerLeave={stopEdgePan}
@@ -616,7 +649,8 @@ export default function ChartedBattlefield({
             onPointerLeave={event => { if (!drag.current?.started) endPointerDrag(event); }}
             onClickCapture={cancelDragClick} onDragStart={event => event.preventDefault()}
             tabIndex={0} onKeyDown={viewKeys}
-            aria-label="Battle map. Drag or use arrow keys to pan. Plus, minus or zero changes zoom.">
+            aria-label={(archiveReach ? 'Read-only technique range map.' : 'Battle map.') +
+              ' Drag or use arrow keys to pan. Plus, minus or zero changes zoom.'}>
             <div className="charted-world" ref={world} style={{ '--charted-cols': grid.cols, '--charted-rows': grid.rows,
               '--charted-frontier': grid.chartedNorthRow, '--charted-scale': zoom / 100, '--charted-width': `${zoom}%` }}>
               <div className="charted-world-art" aria-hidden="true">
@@ -630,13 +664,16 @@ export default function ChartedBattlefield({
                 const actor = locked ? null : contacts.get(key);
                 const visible = !locked && seen.has(key);
                 const known = !locked && surveyed.has(key);
+                const archiveMark = known && archiveReach && (key === archiveOriginKey ? 'origin'
+                  : archiveReach.coverTiles?.has(key) ? 'cover' : archiveReach.blockedTiles?.has(key) ? 'blocked'
+                    : archiveReach.tiles.has(key) ? 'reach' : null);
                 const terrain = known ? chartedTile(battle, point) : null;
                 const object = objectTiles.get(key)?.object;
                 const cover = known && chartedCoverObject(battle, point);
                 const areaAim = areaPlans.get(key);
                 const coverAim = cover && !inspectMode && !movingNow && !command?.chartedArea && coverTargetOk?.(cover.id);
-                const impact = key === impactKey;
-                const inspectingHere = inspectMode && key === inspectedKey;
+                const impact = !archiveReach && key === impactKey;
+                const inspectingHere = inspectMode && !archiveReach && key === inspectedKey;
                 const pillar = terrain === 'wall' && presentation.pillar;
                 const detected = actor?.side === 'enemy' && (!visible || hidden(actor));
                 const intel = detected ? 'detected' : visible ? 'visible' : known ? 'charted' : 'unseen';
@@ -647,8 +684,8 @@ export default function ChartedBattlefield({
                 const reachTarget = actor && reach?.targetIds.has(actor.id);
                 const fromHere = key === reachOrigin;
                 const marked = !inspectMode && !movingNow && !locked && areaKeys.has(key);
-                const undoHere = key === moveStartKey && canUndoOnBoard;
-                const selectable = !locked && (inspectMode || (canAct && !busy && (undoHere || (movingNow ? reachable :
+                const undoHere = !archiveReach && key === moveStartKey && canUndoOnBoard;
+                const selectable = !archiveReach && !locked && (inspectMode || (canAct && !busy && (undoHere || (movingNow ? reachable :
                   command?.chartedArea ? areaAim?.legal || (known && areaAim?.blocker) : coverAim || actor?.hp > 0 || reachTarget))));
                 const displacementStep = !locked && displacementPaths.get(key);
                 const displacementStop = !locked && displacementStops.get(key);
@@ -657,9 +694,10 @@ export default function ChartedBattlefield({
                 const terrainLabel = terrain === 'wall' ? presentation.wallLabel : CHARTED_TERRAIN[terrain]?.label;
                 const sprite = terrain !== 'fire' && CHARTED_TERRAIN[terrain]?.sprite;
                 const label = [chartedTileLabel(point), locked ? 'Beyond survey limit' : terrainLabel || 'Unsurveyed',
-                  inspectMode ? 'Inspect tile' : null, object?.label, cover && cover.hp + '/' + cover.maxHp + ' cover HP', impact && impactLabel,
+                  inspectMode && !archiveReach ? 'Inspect tile' : null, object?.label, cover && cover.hp + '/' + cover.maxHp + ' cover HP', impact && impactLabel,
                   actor ? detected ? 'Detected contact' : actor.name + ' · ' + Math.round(actor.hp) + ' HP' : null,
-                  undoHere ? 'return to turn start' : null, key === moveKey ? (moveDraft?.confirmed ? 'move confirmed' : 'move preview') : null,
+                  undoHere ? 'return to turn start' : null, !archiveReach && key === moveKey ? (moveDraft?.confirmed ? 'move confirmed' : 'move preview') : null,
+                  archiveMark === 'reach' ? archiveReachRangeLabel(archiveReach.kind) : archiveReachTileLabels[archiveMark],
                   fromHere ? 'technique origin' : reachTarget ? 'target in reach' : inReach ? (reach.kind === 'area' ? 'known aim tile' : 'in known technique reach') : null,
                   reachable ? 'reachable' : null, marked ? 'inside effect area' : null,
                   displacementStep?.landing ? `possible ${direction} landing` : displacementStep ? `${direction} path` : null,
@@ -671,15 +709,17 @@ export default function ChartedBattlefield({
                     data-field-object={object?.kind} data-object-open={object?.opened || undefined}
                     data-inspected={inspectingHere || undefined} data-cover-impact={impact || undefined} data-cover-target={coverAim || undefined}
                     data-actor-id={detected ? undefined : actor?.id} data-actor-side={actor?.side} data-camera-locked={locked || undefined}
-                    data-reachable={reachable || undefined} data-path={movePath.has(key) || undefined}
+                    data-reachable={reachable || undefined} data-path={!archiveReach && movePath.has(key) || undefined}
                     data-technique-reach={inReach || undefined} data-reach-target={reachTarget || undefined}
-                    data-reach-origin={fromHere || undefined} data-move-start={key === moveStartKey || undefined}
-                    data-move-draft={key === moveKey ? (moveDraft.confirmed ? 'confirmed' : 'preview') : undefined}
-                    data-aimed={!inspectMode && aimed || undefined} data-current={here || undefined} data-area={marked || undefined}
+                    data-reach-origin={fromHere || undefined} data-move-start={!archiveReach && key === moveStartKey || undefined}
+                    data-archive-reach={archiveMark || undefined}
+                    data-move-draft={!archiveReach && key === moveKey ? (moveDraft.confirmed ? 'confirmed' : 'preview') : undefined}
+                    data-aimed={!inspectMode && aimed || undefined} data-current={!archiveReach && here || undefined} data-area={marked || undefined}
                     data-targetable={!inspectMode && (reach ? reachTarget : actor && targetOk(actor)) || undefined} data-displace={displacementStep?.landing || undefined}
                     data-displace-path={displacementStep ? true : undefined} data-displace-source={displacementSource || undefined}
                     data-displace-stop={displacementStop || undefined}
-                    data-selectable={selectable || undefined} aria-pressed={inspectMode ? inspectingHere : aimed || false} tabIndex={selectable ? 0 : -1}
+                    data-selectable={selectable || undefined} aria-pressed={archiveReach ? undefined : inspectMode ? inspectingHere : aimed || false}
+                    aria-disabled={archiveReach ? true : undefined} tabIndex={selectable || archiveMark === 'origin' ? 0 : -1}
                     title={label} aria-label={label} onKeyDown={event => tileKeys(event, point)}
                     onPointerEnter={canInspectDisplacement ? event => {
                       if (event.pointerType === 'mouse' && event.buttons === 0) inspectDisplacement(key);
@@ -691,6 +731,10 @@ export default function ChartedBattlefield({
                     onBlur={canInspectDisplacement ? () => clearDisplacement(key) : undefined}
                     onClick={() => selectTile(point, key, actor)}>
                     <span className="charted-coordinate">{chartedTileLabel(point)}</span>
+                    {archiveMark && <span className="archive-reach-wash" aria-hidden="true"/>}
+                    {archiveMark && archiveMark !== 'reach' && <span className="archive-reach-tile-mark" aria-hidden="true">
+                      {archiveMark === 'origin' ? 'Origin' : archiveMark === 'cover' ? 'Cover' : 'Blocked'}
+                    </span>}
                     {inReach && !fromHere && <span aria-hidden="true" className="charted-reach-wash" style={{
                       borderTopWidth: reach.tiles.has(chartedTileKey({row: point.row - 1, col: point.col})) ? 0 : 2,
                       borderRightWidth: reach.tiles.has(chartedTileKey({row: point.row, col: point.col + 1})) ? 0 : 2,
@@ -713,7 +757,7 @@ export default function ChartedBattlefield({
                     {displacementStop && !displacementStep && !displacementSource && <span className="charted-displace-marker stop" aria-hidden="true">
                       {stopLabel(displacementStop, presentation.wallLabel)}
                     </span>}
-                    {actor && <TileActor actor={actor} detected={detected} current={here} art={art}/>}
+                    {actor && <TileActor actor={actor} detected={detected} current={!archiveReach && here} art={art}/>}
                   </button>
                 );
               })}
@@ -769,6 +813,7 @@ export default function ChartedBattlefield({
       <footer className="charted-footer" data-reach-footer={reach ? '' : undefined}>
         {inspectMode ? <FieldInspection battle={battle} point={inspectedPoint} initialSubjectKind={openingInspection?.subjectKind}
           initialFullProfile={openingInspection?.fullProfile} onReadInspection={onReadInspection} onFrameInspection={frameInspectedTile}
+          previewingRange={Boolean(archiveReach)} onPreviewRange={previewArchiveReach}
           known={inspectedKnown} visible={seen.has(inspectedKey)}
           terrain={inspectedKnown ? chartedTile(battle, inspectedPoint) : null}
           cover={inspectedKnown ? chartedCoverObject(battle, inspectedPoint) : null} object={objectTiles.get(inspectedKey)?.object}

@@ -195,3 +195,10 @@ scores or roster grades, and current equipment. Choose **View full profile**
 to open the ally’s Overview, Techniques and Equipment pages. Tool counts
 reflect what the ally has left in this battle. The direct practice link
 `?preview=combat&scenario=ally` opens Ren’s full profile.
+
+Use **Preview range** on a recorded technique in Analyze or a named active
+cast in Cast Read. For an ally, open a technique in the full profile.
+The map marks the inspected fighter’s origin and the technique’s reach
+through surveyed terrain. You can pan and zoom during this read-only view.
+**Back to report** or Escape restores the report at the same technique.
+Opening and closing the preview does not change the turn or a move draft.

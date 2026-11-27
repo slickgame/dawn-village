@@ -6,6 +6,7 @@ import { itemById } from './fieldInventory.js';
 import { readyChartedPack } from './chartedObjects.js';
 import { techniqueTargetReadout } from './techniqueRepertoire.js';
 import { techniqueByLabel } from './techniques.js';
+import { archiveRangeChoice } from './archiveReachActions.js';
 
 const row = (label, value) => ({label, value:String(value)});
 const publicGrade = value => typeof value === 'string' && /^[A-Za-z][A-Za-z -]*$/.test(value) ? value : 'Unknown';
@@ -56,12 +57,16 @@ function techniqueRows(battle, unit, items) {
   for (const name of learned) {
     if (typeof name === 'string' && name && !entries.has(name)) entries.set(name, {action:techniqueByLabel(name), live:false});
   }
-  return Array.from(entries, ([name, {action, live}]) => ({
-    id:action?.id || name, name, type:action?.type || action?.category || null, rank:action?.rank || null,
-    cost:live && Number.isFinite(action.cost) ? action.cost : null,
-    range:live && (action.targetType || action.chartedArea) ? techniqueTargetReadout(action).value : null,
-    description:action?.description || null
-  }));
+  return Array.from(entries, ([name, {action, live}]) => {
+    const rangeChoice = live && archiveRangeChoice(battle, action, 'Ally', name);
+    return {
+      id:action?.id || name, name, type:action?.type || action?.category || null, rank:action?.rank || null,
+      cost:live && Number.isFinite(action.cost) ? action.cost : null,
+      range:live && (action.targetType || action.chartedArea) ? techniqueTargetReadout(action).value : null,
+      description:action?.description || null,
+      ...(rangeChoice ? {rangeChoice} : {})
+    };
+  });
 }
 
 /** Personal combat record. Student assessments come exclusively from their revealed roster. */

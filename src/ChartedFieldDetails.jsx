@@ -13,7 +13,10 @@ const terrainNotes = {
   mist: 'An allied ninja here can use Hide in rear mist.'
 };
 
-export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel, initialSubjectKind, initialFullProfile, onFrameInspection, onReadInspection }) {
+export function FieldInspection({
+  battle, point, terrain, cover, object, known, visible, impact, wallLabel,
+  initialSubjectKind, initialFullProfile, onFrameInspection, onReadInspection, previewingRange, onPreviewRange
+}) {
   const subjects = useMemo(() => point ? fieldInspectionSubjects(battle, point) : [], [battle, point]);
   const [selection, setSelection] = useState(() => {
     const initial = subjects.find(subject => subject.kind === initialSubjectKind);
@@ -27,6 +30,11 @@ export function FieldInspection({ battle, point, terrain, cover, object, known, 
     if (opened) return onFrameInspection?.(point);
   }, [opened?.id, onFrameInspection, point]);
   const open = (id, button) => { launcher.current = button; setSelection({id, fullProfile:false}); };
+  const previewRange = (key, resume) => {
+    if (!onPreviewRange?.(point, opened.id, key)) return false;
+    setSelection({...selection, fullProfile:true, resume});
+    return true;
+  };
   useLayoutEffect(() => {
     if (opened) {
       if (!launcher.current) launcher.current = Array.from(panel.current?.querySelectorAll('[data-info-id]') || [])
@@ -58,7 +66,8 @@ export function FieldInspection({ battle, point, terrain, cover, object, known, 
     ? (feature?.opaque ? 'Blocks movement and sight. Intercepts non-piercing direct attacks.'
       : 'Blocks movement and intercepts non-piercing direct attacks. Allows sight across the tile.')
     : feature?.stops && feature.damage ? 'Stops movement on entry and deals ' + feature.damage + ' damage.' : terrainNotes[terrain];
-  return <><section ref={panel} className="charted-field-inspection" data-inspect-panel="" aria-label="Tile inspection">
+  return <><section ref={panel} className="charted-field-inspection" data-inspect-panel="" aria-label="Tile inspection"
+    inert={previewingRange || undefined}>
     <span className="folio-accessible" role="status">Tile {chartedTileLabel(point)} · {subjects.map(subject => subject.title).join(', ')}</span>
     {art && <img src={art} alt=""/>}
     <div className="charted-field-identity">
@@ -77,8 +86,10 @@ export function FieldInspection({ battle, point, terrain, cover, object, known, 
       </div>)}
       {!known && <p>Terrain and objects are unknown.</p>}
     </div>
-  </section>{opened && <FieldInfoDialog key={opened.id} subject={opened} initialFullProfile={selection.fullProfile}
-    onRead={() => onReadInspection?.(point, opened)} onDismiss={() => setSelection(null)}/>}</>;
+  </section>{opened && !previewingRange && <FieldInfoDialog key={opened.id} subject={opened}
+    initialFullProfile={selection.fullProfile} resume={selection.resume}
+    onRead={() => onReadInspection?.(point, opened)} onDismiss={() => setSelection(null)}
+    onPreviewRange={previewRange}/>}</>;
 }
 
 export function FieldActions({ entries, canInteract, onInteract, moveDraft, notice, loot }) {

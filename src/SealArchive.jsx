@@ -32,16 +32,31 @@ function Vital({ vital }) {
   </div>;
 }
 
-function RecordRows({ rows, findings = {} }) {
+function RecordRows({ rows, findings = {}, renderValue }) {
   return <dl className="archive-rows">{rows.map(({ label, value }) =>
     <div key={label} data-new-finding={findings[label] ? label : undefined}>
       <dt>{label} {findings[label] && <span className="archive-row-new">New</span>}</dt>
-      <dd>{value}</dd>
+      <dd>{renderValue ? renderValue(label, value) : value}</dd>
     </div>)}</dl>;
 }
 
-function EnemyReport({ group, findings }) {
-  const [expanded, setExpanded] = useState(false);
+function RangeButton({ technique, onPreview }) {
+  return <button type="button" className="archive-range-button"
+    data-archive-preview-key={technique.key}
+    aria-label={'Preview range of ' + technique.name}
+    onClick={() => onPreview(technique.key)}>Preview range</button>;
+}
+
+function RecordedTechniques({ value, ranges, onPreview }) {
+  return <ul className="archive-recorded-techniques">{value.split(', ').map(name => {
+    const technique = ranges.find(entry => entry.name === name);
+    return <li key={name}><span>{name}</span>
+      {technique && <RangeButton technique={technique} onPreview={onPreview}/>}
+    </li>;
+  })}</ul>;
+}
+
+function EnemyReport({ group, findings, expanded, onToggle, ranges, onPreview }) {
   const bodyId = useId();
   const drawer = useRef(null);
   useLayoutEffect(() => {
@@ -72,6 +87,7 @@ function EnemyReport({ group, findings }) {
   const showChanged = fresh && subsequentFinding && !findings[primary?.label] && !findings[secondary?.label];
   const subline = showChanged ? subsequentFinding.label + ' · ' + subsequentFinding.value
     : cast ? castFacts : secondary?.value?.replaceAll(', ', ' · ');
+  const castRange = cast && !group.locked ? ranges[0] : null;
   return <section className="archive-report" data-seal-group={group.title} data-locked={group.locked}
     data-fresh-seal={fresh || undefined} data-expanded={expanded || undefined}>
     <div className="archive-slip">
@@ -86,14 +102,19 @@ function EnemyReport({ group, findings }) {
         {group.guidance && <p className="archive-lock-guidance"><span className="archive-lock" aria-hidden="true"/>{group.guidance}</p>}
         {group.source && <span className="archive-sr sensory-finding-source" data-fresh={fresh || undefined}>
           {fresh ? 'Revealed by ' : 'Source · '}{group.source}</span>}
-        {acquired && <button type="button" className="archive-read-button" aria-controls={bodyId} aria-expanded={expanded}
-          aria-label={(expanded ? 'Hide ' : 'Show ') + action + ' findings'} onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Close findings' : 'View findings'} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-        </button>}
+        {acquired && <div className="archive-report-actions">
+          <button type="button" className="archive-read-button" aria-controls={bodyId} aria-expanded={expanded}
+            aria-label={(expanded ? 'Hide ' : 'Show ') + action + ' findings'} onClick={onToggle}>
+            {expanded ? 'Close findings' : 'View findings'} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+          </button>
+          {castRange && <RangeButton technique={castRange} onPreview={onPreview}/>}
+        </div>}
       </div>
     </div>
     {acquired && <div className="archive-report-fold" id={bodyId} ref={drawer} hidden={!expanded}>
-      <RecordRows rows={group.rows} findings={findings}/>
+      <RecordRows rows={group.rows} findings={findings} renderValue={(label, value) =>
+        !cast && ranges.length > 0 && label === 'Recorded techniques'
+          ? <RecordedTechniques value={value} ranges={ranges} onPreview={onPreview}/> : value}/>
     </div>}
   </section>;
 }
@@ -115,20 +136,22 @@ function AllyOverview({ profile }) {
   </>;
 }
 
-function AllyTechniques({ techniques }) {
+function AllyTechniques({ techniques, ranges, onPreview, opened }) {
   if (!techniques.length) return <p className="archive-empty">No techniques recorded.</p>;
-  return <div className="archive-techniques">{techniques.map(technique =>
-    <details className="archive-technique" key={technique.id}>
+  return <div className="archive-techniques">{techniques.map(technique => {
+    const range = ranges.find(entry => entry.name === technique.name);
+    return <details className="archive-technique" key={technique.id}
+      data-archive-technique={technique.id} open={opened.includes(technique.id) || undefined}>
       <summary><span>{technique.name}</span>{technique.rank && <small>{technique.rank}</small>}</summary>
       <div>{[technique.type, technique.cost != null ? technique.cost + ' chakra' : null, technique.range]
         .filter(Boolean).join(' · ')}</div>
       {technique.description && <p>{technique.description}</p>}
-    </details>
-  )}</div>;
+      {range && <RangeButton technique={range} onPreview={onPreview}/>}
+    </details>;
+  })}</div>;
 }
 
-function AllyFolio({ profile }) {
-  const [tab, setTab] = useState('Overview');
+function AllyFolio({ profile, tab, setTab, ranges, onPreview, opened }) {
   const tabId = useId();
   const buttons = useRef({});
   const navigate = (event, name) => {
@@ -152,35 +175,59 @@ function AllyFolio({ profile }) {
     <div key={tab} className="archive-page-content" role="tabpanel" id={tabId + 'sheet'} data-archive-tab={tab}
       aria-labelledby={tabId + tab} tabIndex={0}>
       <h4 className="archive-page-title">{tab}</h4>
-      {tab === 'Overview' ? <AllyOverview profile={profile}/> : tab === 'Techniques' ? <AllyTechniques techniques={profile.techniques}/>
+      {tab === 'Overview' ? <AllyOverview profile={profile}/> : tab === 'Techniques'
+        ? <AllyTechniques techniques={profile.techniques} ranges={ranges} onPreview={onPreview} opened={opened}/>
         : profile.equipment.length ? <RecordRows rows={profile.equipment}/> : <p className="archive-empty">No equipment recorded.</p>}
     </div>
   </div>;
 }
 
-export function SealArchive({ subject, onRead, onDismiss, onBack }) {
+function archiveScroller(dialog) {
+  return dialog.querySelector('.archive-reports,.archive-page-content');
+}
+
+export function SealArchive({ subject, onRead, onDismiss, onBack, onPreviewRange, resume }) {
   const dialog = useRef(null);
   const close = useRef(null);
   const read = useRef(false);
   const backdrop = useRef(false);
-  const [findings, setFindings] = useState({});
+  const [findings, setFindings] = useState(resume?.findings || {});
+  const [groups, setGroups] = useState(resume?.groups || {});
+  const [tab, setTab] = useState(resume?.tab || 'Overview');
+  const [rangeUnavailable, setRangeUnavailable] = useState(false);
   const titleId = useId();
   const statusId = useId();
   const seal = subject.seal;
   const ally = seal.allyProfile;
   const subtitle = ally ? [ally.rank, ally.affinity].filter(Boolean).join(' · ') || subject.subtitle : subject.subtitle;
+  const ranges = onPreviewRange ? seal.rangeTechniques || [] : [];
   const count = Object.keys(findings).length;
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal();
-    close.current.focus({ preventScroll:true });
-    if (!read.current) {
+    const restoredControl = resume && Array.from(node.querySelectorAll('[data-archive-preview-key]'))
+      .find(button => button.dataset.archivePreviewKey === resume.focusKey);
+    (restoredControl || close.current).focus({ preventScroll:true });
+    if (restoredControl) {
+      const scroller = archiveScroller(node);
+      if (scroller) scroller.scrollTop = resume.scrollTop;
+    }
+    if (!resume && !read.current) {
       read.current = true;
       const found = onRead?.();
       if (found && Object.keys(found).length) setFindings(found);
     }
     return () => { if (node.open) node.close(); };
   }, []);
+  const onPreview = key => {
+    const node = dialog.current;
+    const techniques = Array.from(node.querySelectorAll('[data-archive-technique][open]'),
+      detail => detail.dataset.archiveTechnique);
+    const opened = onPreviewRange(key, {
+      findings, groups, tab, techniques, focusKey:key, scrollTop:archiveScroller(node)?.scrollTop || 0
+    });
+    setRangeUnavailable(opened === false);
+  };
   const outside = event => {
     if (event.target !== dialog.current) return false;
     const rect = dialog.current.getBoundingClientRect();
@@ -198,6 +245,7 @@ export function SealArchive({ subject, onRead, onDismiss, onBack }) {
     }
   };
   return <dialog className="seal-archive" ref={dialog} data-seal-archive={ally ? 'ally' : 'enemy'}
+    data-archive-returned={Boolean(resume) || undefined}
     data-field-info-dialog="" aria-labelledby={titleId} aria-describedby={count ? statusId : undefined}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onDismiss(); }} onKeyDown={handleKey}
     onPointerDown={event => { event.stopPropagation(); backdrop.current = outside(event); }}
@@ -213,13 +261,18 @@ export function SealArchive({ subject, onRead, onDismiss, onBack }) {
           {ally && <Vital vital={ally.chakra}/>}
         </div>
       </header>
-      {ally ? <AllyFolio profile={ally}/> : <div className="archive-reports" role="region" aria-label="Enemy findings" tabIndex={0}>
-        {seal.groups.map(group => <EnemyReport key={group.title} group={group} findings={findings}/>)}
+      {ally ? <AllyFolio profile={ally} tab={tab} setTab={setTab} ranges={ranges} onPreview={onPreview} opened={resume?.techniques || []}/>
+        : <div className="archive-reports" role="region" aria-label="Enemy findings" tabIndex={0}>
+        {seal.groups.map(group => <EnemyReport key={group.title} group={group} findings={findings}
+          expanded={Boolean(groups[group.title])} onToggle={() => setGroups(previous => ({...previous, [group.title]:!previous[group.title]}))}
+          ranges={ranges.filter(technique => technique.source === (group.title === 'Cast details' ? 'Cast Read' : 'Analyze'))}
+          onPreview={onPreview}/>)}
         {subject.notes.map(note => <p key={note} className="archive-note">{note}</p>)}
       </div>}
     </div>
     {onBack && <button type="button" className="archive-back" onClick={onBack} aria-label="Back to inspection">‹ Back to inspection</button>}
     <button type="button" className="archive-close" ref={close} onClick={onDismiss} aria-label="Close" title="Close">×</button>
+    {rangeUnavailable && <p className="archive-range-unavailable" role="status">This technique’s range preview is unavailable.</p>}
     <span id={statusId} role="status" className="archive-sr">{count > 0 && count + (count === 1 ? ' new finding.' : ' new findings.')}</span>
   </dialog>;
 }
