@@ -4,7 +4,8 @@ import { combatPracticeCast, makeCombatMenuPractice } from './combatMenuPractice
 
 export default function CombatMenuPreview() {
   const [revision, setRevision] = useState(0);
-  const { run, battle } = useMemo(() => makeCombatMenuPractice(), [revision]);
+  const area = new URLSearchParams(window.location.search).get('scenario') === 'area';
+  const { run, battle } = useMemo(() => makeCombatMenuPractice({ area }), [area, revision]);
   const cast = combatPracticeCast(battle);
   const reset = () => setRevision(value => value + 1);
   const exit = () => { window.location.assign(window.location.pathname); };
@@ -13,7 +14,10 @@ export default function CombatMenuPreview() {
     <div><strong>Combat Menu Practice</strong>
       <p>Try moving Ren to B7, then confirm the move and aim a technique. Undo Move brings Ren back to the starting tile before you act.</p>
       {cast && <p>Select Browse All, then Ninjutsu and {cast.label}. The purple projected cast appears before you commit. Choose a legal tile and confirm to see it become pending in the turn order.</p>}
-      <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see Sight blocked.</p>
+      {area
+        ? <p>Open Browse All → Ninjutsu → Gale Front, then aim at B6 to compare both targets.</p>
+        : <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see Sight blocked.</p>}
+      <a href={area ? '?preview=combat' : '?preview=combat&scenario=area'}>{area ? 'Standard practice' : 'Area attack practice'}</a>
       <p>Favorites opens first. Star any technique in Browse All to pin it. Switching pages keeps your aim and selected technique.</p>
       <p>Reset Practice restarts this encounter, including its Favorites. Campaign saves and preferences are not read or changed.</p>
     </div>

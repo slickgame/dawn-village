@@ -87,6 +87,7 @@ import {
   getAvailableActions,
   getAvailableItems,
   getCastProjection,
+  getChartedActionPreview,
   getCurrentActor,
   getItemPreview,
   getTimelineEntries,
@@ -893,7 +894,8 @@ export default function CombatSandbox({
 
   const activeCommand = menu === 'Items' ? selectedItem : menu === 'Tactics' ? selectedTactic : selectedAction;
   const gridAction = menu === 'Fight' && selectedAction?.chartedArea ? selectedAction : null;
-  const areaPlan = gridAction && chartedAreaCenter ? chartedAreaPlan(battle, current, gridAction, chartedAreaCenter) : null;
+  const areaPlan = gridAction && chartedAreaCenter
+    ? getChartedActionPreview(battle, current.id, gridAction.id, chartedAreaCenter, { forecast: true }) : null;
   const moveOnMap = destination => {
     if (animation.isBusy() || castWarning || moveDraft?.confirmed) return;
     const draft = createChartedMoveDraft(committedBattle, destination);
@@ -1312,7 +1314,9 @@ export default function CombatSandbox({
             </div>}
             <section className={`dv10-command-inspector${techniqueBrowser ? ' repertoire-folio' : ''}`} aria-label="Selected command details">
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||(techniqueBrowser ? 'Technique Details' : 'Choose an action')}</h3><small>{activeCommand?.category||activeCommand?.type}{techniqueBrowser && activeCommand?.rank ? ' · Rank ' + activeCommand.rank : ''}</small></div>{current.kind==='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}</div>
-              {techniqueBrowser && <MapFirstFolio action={selectedAction} preview={preview} aim={activeTechniqueAim}/>}
+              {techniqueBrowser && <MapFirstFolio action={selectedAction} preview={preview} aim={activeTechniqueAim}
+                areaTargets={areaPlan?.legal ? areaPlan.targets : null}
+                areaTile={chartedAreaCenter ? chartedTileLabel(chartedAreaCenter) : null}/>}
               {activeCommand&&!techniqueBrowser&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:isBandMovementAction(activeCommand)?preview?.action.cost??activeCommand.cost??0:activeCommand.cost||0}</strong></div>
                 {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{preview.followUpTargetId&&<div><small>Strike damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div>}{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}

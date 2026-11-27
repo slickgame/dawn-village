@@ -81,3 +81,10 @@ map. Area techniques check scouted aim cells and keep the tile-targeting cue.
 Blocked comparisons do not spend an action or disable choosing a different
 target, but invalid confirmation remains gated. Hidden units do not get
 comparison hints and general availability reasons keep priority.
+
+Aimed charted area attacks show per-enemy on-hit damage ranges and hit chances
+for visible recipients. They share the area resolver’s target cap and order,
+and the direct preview’s damage and accuracy math. Forecasts use current
+conditions, exclude critical hits, and never count concealed or detected-only
+fighters. Moving the aim updates the table. The combat preview has a separate
+two-target area scenario at `?preview=combat&scenario=area`.

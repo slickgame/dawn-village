@@ -1059,13 +1059,14 @@ export function playerMoveOnChart(inputState,destination,{actorId=null}={}){
  return {...moved,state:result};
 }
 
-export function getChartedActionPreview(battle,actorId,actionId,destination){
+export function getChartedActionPreview(battle,actorId,actionId,destination,{forecast=false}={}){
  const actor = battle?.combatants?.find(unit=>unit.id===actorId);
  const action = actor && getAvailableActions(actor,battle).find(row=>row.id===actionId);
  if(!isChartedBattlefield(battle)||!action?.chartedArea||action.disabled||getCurrentActor(battle)?.id!==actorId||actor.casting){
   return {legal:false,reason:action?.disabledReason||'Choose an available tile technique.',tiles:[],displacements:[]};
  }
- return {...chartedAreaPlan(battle,actor,action,destination),action};
+ const plan=chartedAreaPlan(battle,actor,action,destination);
+ return {...plan,action,...(forecast ? {targets:base.forecastChartedAreaTargets(battle,actor,action,destination,plan)} : {})};
 }
 
 export function playerShiftFormation(inputState,destination,{actorId=null}={}){

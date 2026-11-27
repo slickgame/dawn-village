@@ -73,7 +73,7 @@ import {tetherPlan,threadPlan,applyThread} from './chakraThread.js';
 import {screenPenalty,deflectionEligible,deflectionChance,deflectionStrength,resolveDeflection} from './windDefense.js';
 import {gustStepPlan,moveThroughWindPath,pullDestination,windPullChance,windMoveRead} from './windMovement.js';
 import {
-  applyChartedDisplacement,chartedDisplacementPlan,chartedTileLabel,chartedVisible,isChartedBattlefield
+  applyChartedDisplacement,chartedDisplacementPlan,chartedPosition,chartedTileKey,chartedTileLabel,chartedTilesInSight,chartedVisible,isChartedBattlefield
 } from './chartedBattlefield.js';
 import {
   adaptChartedAction,applyChartedHazard,CHARTED_PULL_STEPS,chartedActionUnavailable,chartedAreaPlan,chartedAreaRecipients,chartedCoverPenalty
@@ -821,6 +821,10 @@ export function getActionPreview(state, actorId, actionId, targetId) {
       ...(palm?{mysticalPalm:palm,interactionLabel:`Treatment limit ${palm.remaining}/${palm.limit} HP remaining. ${palm.shortensBleed?'Shortens this Bleed by one turn.':'No eligible Bleed to shorten.'} Severe or lasting injuries remain.`}:{})};
   }
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
+  return previewEnemyPacket(state, actor, sourceAction, target, targetId);
+}
+
+function previewEnemyPacket(state, actor, sourceAction, target, targetId) {
   if(sourceAction.ricochet&&!ricochetPath(state,actor,target))return null;
   const intendedTarget=target;const previewActors=structuredClone(state.combatants);const routing=routeSummonPacket(previewActors,actor,previewActors.find(a=>a.id===target.id),sourceAction);target=disguiseRedirect(previewActors,actor,routing.target,sourceAction);
   if(sourceAction.id==='ricochet-throw'&&!ricochetPath(state,actor,target))return null;
@@ -871,6 +875,29 @@ export function getActionPreview(state, actorId, actionId, targetId) {
     elementRead: elementPreviewLabel(state, target, sourceAction),
     affinitySynergy: hasConfirmedAffinitySynergy(actor, sourceAction)
   };
+}
+
+// Public forecast only. Use the area resolver's recipient list and the same
+// damage and accuracy estimates as direct attacks, without rolling or spending.
+export function forecastChartedAreaTargets(state, actor, action, center, plan) {
+  if (!plan?.legal || !action?.chartedArea) return [];
+  const sight = chartedTilesInSight(state, actor.side);
+  const visiblePosition = target => {
+    const position = chartedPosition(state, target.id);
+    return position && sight.has(chartedTileKey(position)) &&
+      !target.hidden && !(Number(target.conditions?.hidden?.remaining) > 0) &&
+      chartedVisible(state, actor.side, target) ? position : null;
+  };
+  return chartedAreaRecipients(state, actor, plan.tiles, action, center).flatMap(target => {
+    const position = visiblePosition(target);
+    if (!position || elementalTargetReason(target, action)) return [];
+    const packet = previewEnemyPacket(state, actor, action, target, target.id);
+    if (!packet || !visiblePosition(packet.target)) return [];
+    return [{
+      id: target.id, name: target.name, tile: chartedTileLabel(position),
+      minDamage: packet.minDamage, maxDamage: packet.maxDamage, hitChance: Math.max(0, Math.min(99, packet.hitChance))
+    }];
+  });
 }
 
 function chooseTarget(state, side, preferredId = null) {

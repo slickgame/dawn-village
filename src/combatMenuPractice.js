@@ -8,7 +8,7 @@ import { techniqueById } from './techniques.js';
 
 const seed = 'map-first-menu-practice-1';
 
-export function makeCombatMenuPractice() {
+export function makeCombatMenuPractice({ area = false } = {}) {
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
@@ -34,7 +34,7 @@ export function makeCombatMenuPractice() {
   const positions = {
     ...initial.chartedBattlefield.positions,
     'practice-trickster': { row: 5, col: 1 },
-    'practice-bruiser': { row: 4, col: 2 },
+    'practice-bruiser': { row: 4, col: area ? 1 : 2 },
   };
   const battle = advanceEnemies(refreshChartedSurvey({
     ...initial, turnIndex: 0, order: [leader.id, ...initial.order.filter(id => id !== leader.id)],
@@ -44,7 +44,7 @@ export function makeCombatMenuPractice() {
       )
     },
     combatants: initial.combatants.map(actor => {
-      if (actor.id !== leader.id) return actor;
+      if (actor.id !== leader.id) return area && actor.id === 'practice-bruiser' ? { ...actor, guarding: true } : actor;
       const actions = new Map(actor.actions.map(action => [action.id, action]));
       for (const id of chosen) {
         const technique = techniqueById(id);
