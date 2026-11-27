@@ -471,6 +471,75 @@
 .charted-key i[data-terrain="wall"] { background: #42596f; }
 .charted-key i[data-terrain="snare"] { background: #997840; }
 .charted-key i[data-terrain="fog"] { background: #253a53; }
+.dv-charted-board[data-fit-board] .charted-map {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.dv-charted-board[data-fit-board] .charted-viewport { container-type: size; }
+.dv-charted-board[data-fit-board] .charted-world {
+  --charted-base-row: calc((100cqh - (var(--charted-rows) - 1) * 2px) / var(--charted-rows));
+  width: min(var(--charted-width), calc(100cqh * 1.85 * var(--charted-scale)));
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-header {
+  background: linear-gradient(108deg, #293047, #111f31 59%);
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-viewport {
+  background: radial-gradient(ellipse at 50% 70%, #3b2a26, #142332 75%);
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-world {
+  outline: 1px solid #c9a5718c;
+  outline-offset: -1px;
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-world-art { display: block; }
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-world-art img {
+  left: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-world-art::after { content: none; }
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-tile:not([data-area], [data-reachable], [data-path], [data-terrain="wall"], [data-intel="detected"]) {
+  background: #1e243432;
+  border-color: #e0bc8e75;
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-tile[data-zone="squad"]:not([data-area], [data-reachable], [data-path], [data-terrain="wall"], [data-intel="detected"]) {
+  background: #17435442;
+  border-color: #aac1bf8c;
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-tile[data-zone="opposition"]:not([data-area], [data-reachable], [data-path], [data-terrain="wall"], [data-intel="detected"]) {
+  background: #733b3942;
+  border-color: #e4a997a1;
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-tile[data-current] { border-color: #ffdc93; }
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-tile[data-pillar] {
+  background: repeating-linear-gradient(138deg, #2b2318bd 0 5px, #71573d5c 5px 8px), #58452d66;
+  border-color: #c3a474ad;
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-tile[data-pillar][data-displace-stop] { border-color: #efa994; }
+.charted-pillar {
+  position: absolute;
+  inset: 12% auto auto 50%;
+  transform: translateX(-50%);
+  width: clamp(15px, 23%, 26px);
+  height: 70%;
+  border: 1px solid #d6af76;
+  border-radius: 2px;
+  background: linear-gradient(95deg, #493121 4%, #896044 25%, #ba8b57 56%, #613d28 59%, #422a22);
+  box-shadow: 3px 4px 4px #1f180bab;
+  pointer-events: none;
+}
+.charted-pillar::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -4px;
+  height: 24%;
+  border: 1px solid #ac9675;
+  background: linear-gradient(110deg, #9d8a68 10%, #6d5b44 62%, #3b342a 64%);
+}
+.charted-minimap > [data-pillar], .dv-charted-board[data-charted-map="sparring-dojo"] .charted-key i[data-terrain="wall"] {
+  background: #ac8251;
+}
+.dv-charted-board[data-charted-map="sparring-dojo"] .charted-key i[data-terrain="open"] { background: #66513c; }
 .m3-shell.dv10-combat .m3-battlefield[data-charted-battlefield] .m4-animation-status {
   inset: auto 10px 35px auto;
   z-index: 29;
@@ -500,6 +569,7 @@
   .charted-header-meta { gap: 3px; font-size: 9px; }
   .charted-system, .charted-resumed { padding: 2px 4px; }
   .charted-content { grid-template-columns: minmax(0, 1fr); }
+  .dv-charted-board[data-fit-board] .charted-content { grid-template-rows: minmax(0, 1fr) auto; }
   .charted-map { padding: 4px; }
   .charted-brief {
     padding: 4px 8px;

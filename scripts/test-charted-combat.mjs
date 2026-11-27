@@ -5,7 +5,7 @@ import {
   playerMoveOnChart, playerQueuedFusion, playerTargetChartedArea, playerTerrainFollowup
 } from '../src/combat.js';
 import { saveCombatCheckpoint, loadCombatCheckpoint } from '../src/combatCheckpoint.js';
-import { chartedPosition, chartedVisible, refreshChartedSurvey } from '../src/chartedBattlefield.js';
+import { chartedPosition, chartedVisible, DOJO_BATTLEFIELD_ID, refreshChartedSurvey } from '../src/chartedBattlefield.js';
 import { chartedPlayerLog } from '../src/chartedCombat.js';
 import { generateSquad } from '../src/generator.js';
 import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
@@ -77,7 +77,7 @@ function settleVacuumPull(battle, casterId, tile, roll) {
   }, roll);
 }
 
-test('only the authored Lantern Road Patrol roadblock enables Charted Advance and saves its movement', () => {
+test('the authored Lantern Road Patrol roadblock enables Charted Advance and saves its movement', () => {
   const { mission, lookout, spec, run, battle } = patrol();
   const optional = buildRoutineEncounterSpec(mission, lookout);
   assert.equal(optional.chartedMapId, undefined);
@@ -112,6 +112,31 @@ test('only the authored Lantern Road Patrol roadblock enables Charted Advance an
     if (previousStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previousStorage;
   }
+});
+
+test('Sparring Dojo uses the mission setup and forecasts the edge and ally blocker at the same opening target', () => {
+  const { run, spec } = patrol();
+  const sparringRun = { ...run, squad: run.squad.slice(0, 1) };
+  const sparring = createMissionCombat(sparringRun, { ...spec, chartedMapId: DOJO_BATTLEFIELD_ID });
+  const [caster, partner] = sparring.combatants.filter(unit => unit.side === 'ally');
+  const opponents = sparring.combatants.filter(unit => unit.side === 'enemy');
+  assert.equal(sparring.combatants.length, 4);
+  assert.equal(sparring.chartedBattlefield.chartedNorthRow, 0);
+  assert.equal(opponents.length, 2);
+  assert.ok(opponents.every(unit => !unit.hidden && chartedVisible(sparring, 'ally', unit)));
+  const target = opponents[0];
+  const targetPosition = { row: 0, col: 1 };
+  const blockerPosition = { row: 2, col: 1 };
+  assert.deepEqual(chartedPosition(sparring, target.id), targetPosition);
+  assert.deepEqual(chartedPosition(sparring, partner.id), blockerPosition);
+  const poised = onTurn(sparring, { row: 3, col: 1 }, ['gale-front', 'vacuum-pull']);
+  const [push] = getChartedActionPreview(poised, caster.id, 'gale-front', targetPosition).displacements;
+  assert.deepEqual(push.blocker, { kind: 'edge', point: null });
+  assert.deepEqual(push.to, targetPosition);
+  const [pull] = getChartedActionPreview(poised, caster.id, 'vacuum-pull', targetPosition).displacements;
+  assert.deepEqual(pull.blocker, { kind: 'occupied', point: blockerPosition });
+  assert.deepEqual(pull.to, { row: 1, col: 1 });
+  assert.equal(createMissionCombat(sparringRun, { ...spec, chartedMapId: 'unknown-preset' }).chartedBattlefield, undefined);
 });
 
 test('a hidden scout rejects direct targets but Flame Arc can resolve on its tile', () => {

@@ -1,6 +1,7 @@
 import { consciousSensor, detectedFor, sensoryVisibleTo } from './sensory.js';
 
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
+export const DOJO_BATTLEFIELD_ID = 'sparring-dojo';
 export const CHARTED_BATTLEFIELD_VERSION = 1;
 export const CHARTED_MOVE_RANGE = 3;
 export const CHARTED_SIGHT_RANGE = 4;
@@ -12,6 +13,7 @@ const HOSHINO = {
   cols: 4,
   enemyRows: 4,
   squadStartRow: 8,
+  initialNorthRow: 3,
   tiles: {
     '2,0': 'cover',
     '3,3': 'cover',
@@ -27,6 +29,22 @@ const HOSHINO = {
     enemy: [{ row: 3, col: 1 }, { row: 3, col: 2 }]
   }
 };
+
+const DOJO = {
+  id: DOJO_BATTLEFIELD_ID,
+  rows: 6,
+  cols: 4,
+  enemyRows: 2,
+  squadStartRow: 3,
+  fullSurvey: true,
+  tiles: { '2,2': 'wall' },
+  spawns: {
+    ally: [{ row: 3, col: 1 }, { row: 2, col: 1 }],
+    enemy: [{ row: 0, col: 1 }, { row: 0, col: 3 }]
+  }
+};
+
+const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO]]);
 
 const otherSides = ['ally', 'enemy'];
 const chart = battle => battle?.chartedBattlefield;
@@ -133,8 +151,10 @@ export function refreshChartedSurvey(battle) {
   return { ...battle, chartedBattlefield: { ...grid, surveyed, chartedNorthRow } };
 }
 
-export function createChartedBattlefield(combatants) {
-  const { spawns, ...layout } = HOSHINO;
+export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID) {
+  const preset = presets.get(mapId);
+  if (!preset) return null;
+  const { spawns, fullSurvey, initialNorthRow = 0, ...layout } = preset;
   const positions = {};
   for (const side of otherSides) {
     const actors = combatants.filter(actor => actor.side === side);
@@ -153,9 +173,15 @@ export function createChartedBattlefield(combatants) {
       if (points[index]) positions[actor.id] = { ...points[index] };
     });
   }
+  const knownTiles = [];
+  if (fullSurvey) {
+    for (let row = 0; row < layout.rows; row++) {
+      for (let col = 0; col < layout.cols; col++) knownTiles.push(chartedTileKey({ row, col }));
+    }
+  }
   const grid = {
     ...layout, tiles: { ...layout.tiles }, version: CHARTED_BATTLEFIELD_VERSION, positions,
-    surveyed: { ally: [], enemy: [] }, chartedNorthRow: 3, spentMoves: {}
+    surveyed: { ally: [...knownTiles], enemy: [...knownTiles] }, chartedNorthRow: initialNorthRow, spentMoves: {}
   };
   return refreshChartedSurvey({ combatants, chartedBattlefield: grid }).chartedBattlefield;
 }

@@ -4,7 +4,7 @@ import {
   applyChartedDisplacement, chartedArea, chartedDisplacementPlan, chartedLineOfSight,
   chartedMovePlan, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTargetPlan,
   chartedTile, chartedTileKey, chartedTilesInSight, chartedVisible, createChartedBattlefield,
-  refreshChartedSurvey, resolveChartedMove
+  DOJO_BATTLEFIELD_ID, refreshChartedSurvey, resolveChartedMove
 } from '../src/chartedBattlefield.js';
 
 const at = (row, col) => ({ row, col });
@@ -37,6 +37,23 @@ test('Hoshino has authored 4×12 deployment zones and serializable coordinates',
   assert.equal(chartedTile(battle, at(7, 1)), 'cover');
   assert.equal(chartedTile(battle, at(5, 3)), 'snare');
   assert.deepEqual(JSON.parse(JSON.stringify(grid)), grid);
+});
+
+test('Sparring Dojo starts fully charted, with a pillar separating movement and sight lines', () => {
+  const combatants = [actor('lead', 'ally'), actor('partner', 'ally'),
+    actor('opponent', 'enemy'), actor('wing', 'enemy')];
+  const grid = createChartedBattlefield(combatants, DOJO_BATTLEFIELD_ID);
+  const battle = { combatants, chartedBattlefield: grid };
+  assert.deepEqual([grid.cols, grid.rows, grid.chartedNorthRow], [4, 6, 0]);
+  assert.deepEqual(grid.tiles, { '2,2': 'wall' });
+  assert.deepEqual(grid.positions, { lead: at(3, 1), partner: at(2, 1), opponent: at(0, 1), wing: at(0, 3) });
+  assert.equal(chartedSurveyedTiles(battle, 'ally').size, 24);
+  assert.equal(chartedSurveyedTiles(battle, 'enemy').size, 24);
+  assert.equal(chartedLineOfSight(battle, at(3, 2), at(1, 2)), false);
+  assert.equal(chartedLineOfSight(battle, at(3, 3), at(1, 3)), true);
+  assert.deepEqual(chartedMovePlan(battle, 'lead', at(2, 3)).path, [at(3, 2), at(3, 3), at(2, 3)]);
+  assert.equal(chartedMovePlan(battle, 'lead', at(2, 2)).legal, false);
+  assert.equal(createChartedBattlefield(combatants, 'unknown-preset'), null);
 });
 
 test('movement is orthogonal, avoids walls, and consumes one move per actor turn', () => {

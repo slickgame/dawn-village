@@ -99,10 +99,9 @@ export function createMissionCombat(run, encounterSpec) {
   const baseEnemies = base.combatants.filter(actor => actor.side === 'enemy');
   const templates = encounterSpec.enemies || [];
   const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || templates.length || baseEnemies.length)));
-  const charted = encounterSpec.chartedMapId === HOSHINO_BATTLEFIELD_ID;
   const enemies = baseEnemies.slice(0, count).map((actor, index) => {
     const enemy = enemyFromTemplate(actor, templates[index], index);
-    return charted && enemy.role === 'Scout'
+    return encounterSpec.chartedMapId === HOSHINO_BATTLEFIELD_ID && enemy.role === 'Scout'
       ? { ...enemy, hidden: true, concealmentRevision: 1 }
       : enemy;
   });
@@ -131,9 +130,12 @@ export function createMissionCombat(run, encounterSpec) {
     round: 1,
     winner: null
   }));
+  const chartedBattlefield = encounterSpec.chartedMapId
+    ? createChartedBattlefield(ready.combatants, encounterSpec.chartedMapId)
+    : null;
   const initialized = initializeGauge({
     ...ready,
-    ...(charted ? { chartedBattlefield: createChartedBattlefield(ready.combatants) } : {}),
+    ...(chartedBattlefield ? { chartedBattlefield } : {}),
     medicalStartByActor: medicalStartByActor(ready.combatants),
     gauge: null
   });
