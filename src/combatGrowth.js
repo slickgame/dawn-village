@@ -114,6 +114,8 @@ export function finalizeCombatTelemetry(telemetry, battle) {
     endingState: {
       allies: (battle.combatants || []).filter(actor => actor.side === 'ally').map(actor => endingActorSnapshot(actor, telemetry)),
       ...settleSealedInventory(battle),
+      ...(matchesEncounter && battle.chartedBattlefield?.fieldReceipts?.length
+        ? { fieldReceipts: structuredClone(battle.chartedBattlefield.fieldReceipts) } : {}),
       ...(battle.summonState ? { summons: serializeSummonState(syncSummonStateFromBattle(battle)) } : {})
     }
   };

@@ -1,3 +1,4 @@
+import { restoreChartedCover } from './chartedBattlefield.js';
 import { LEGACY_CAMPAIGN_ID } from './campaignSaves.js';
 
 const COMBAT_CHECKPOINT_KEY = 'dawn-village-m3-combat-checkpoint';
@@ -55,7 +56,7 @@ export function loadCombatCheckpoint(run, campaignId) {
   if (!saved || saved.version !== CHECKPOINT_VERSION || saved.identity !== identity) return null;
   if (!saved.battle || saved.battle.winner) return null;
   return {
-    battle: saved.battle,
+    battle: restoreChartedCover(saved.battle),
     telemetry: saved.telemetry || null,
     savedAt: saved.savedAt || null,
     identity

@@ -1,5 +1,6 @@
 import {
-  chartedActionRange, chartedArea, chartedBlocksAt, chartedLineOfSight, chartedPosition,
+  chartedActionNeedsSight, chartedActionRange, chartedArea, chartedAttackCover, chartedBlocksAt, chartedCanStrikeCover,
+  chartedLineOfSight, chartedPiercingAttack, chartedPosition, chartedShotBlocker,
   chartedSurveyedTiles, chartedTileKey, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
 import { chartedAreaAimReason } from './chartedCombat.js';
@@ -35,16 +36,20 @@ export function getDraftTechniqueReach(battle, actor, action, acceptsTarget) {
   const tiles = new Set();
   const targetIds = new Set();
 
+  const sightMap = offensive ? surveyedSightMap(battle, surveyed) : null;
   if (offensive) {
-    const sightMap = surveyedSightMap(battle, surveyed);
     for (const point of chartedArea(battle, origin, range)) {
       const key = chartedTileKey(point);
-      if (point.row < north || !surveyed.has(key) || chartedBlocksAt(battle, point)) continue;
+      if (point.row < north || !surveyed.has(key)) continue;
       if (kind === 'area') {
         if (chartedAreaAimReason(sightMap, actor, action, point)) continue;
       } else {
         if (key === chartedTileKey(origin)) continue;
-        if (!action.chartedIgnoreSight && !chartedLineOfSight(sightMap, origin, point)) continue;
+        if (chartedBlocksAt(battle, point) && !chartedCanStrikeCover(action)) continue;
+        if (chartedCanStrikeCover(action) && !chartedPiercingAttack(action)) {
+          const first = chartedShotBlocker(sightMap, origin, point);
+          if (first && chartedTileKey(first) !== key) continue;
+        } else if (chartedActionNeedsSight(action) && !chartedLineOfSight(sightMap, origin, point)) continue;
       }
       tiles.add(key);
     }
@@ -58,7 +63,11 @@ export function getDraftTechniqueReach(battle, actor, action, acceptsTarget) {
       const position = chartedPosition(battle, unit.id);
       if (!position || position.row < north) continue;
       const key = chartedTileKey(position);
-      if (kind === 'direct' ? !tiles.has(key) : unit.id !== actor.id && !surveyed.has(key)) continue;
+      if (unit.id !== actor.id && !surveyed.has(key)) continue;
+      if (kind === 'direct' && !tiles.has(key)) {
+        const cover = chartedAttackCover(battle, actor, action, unit.id);
+        if (!cover || !tiles.has(chartedTileKey(cover.point))) continue;
+      }
       if (!acceptsTarget(unit)) continue;
       tiles.add(key);
       targetIds.add(unit.id);

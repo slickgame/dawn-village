@@ -1,6 +1,7 @@
 import React from 'react';
 import { chanceText } from './summonPresentation.js';
 import { techniqueTargetReadout } from './techniqueRepertoire.js';
+import { chartedTileLabel } from './chartedBattlefield.js';
 
 function CostSeal() {
   return <svg className="folio-cost-seal" width="17" height="17" viewBox="0 0 22 22" aria-hidden="true">
@@ -61,9 +62,13 @@ export default function MapFirstFolio({ action, preview, aim, areaTargets, areaT
         {range?.kind === 'adjacent' && <span className="folio-range-cross" aria-hidden="true"><i/><i/><i/><i/><i/></span>}
         {range?.value ?? '—'}
       </dd></div>
-      {!action.chartedArea && <><div><dt>Est. Damage</dt><dd>{damage ? damageRange(preview.minDamage, preview.maxDamage) : '—'}</dd></div>
+      {!action.chartedArea && <><div><dt>{preview?.cover ? 'Cover damage' : 'Est. Damage'}</dt><dd>{damage ? damageRange(preview.minDamage, preview.maxDamage) : '—'}</dd></div>
       <div><dt>Hit chance</dt><dd className={hit ? 'folio-hit' : undefined}>{hit ? chanceText(preview.hitChance) : '—'}</dd></div></>}
     </dl>
+    {preview?.cover && <p className="folio-blocked" data-cover-estimate="">
+      <b>{preview.cover.name} · {chartedTileLabel(preview.cover.point)}</b> · {preview.cover.hp}/{preview.cover.maxHp} HP
+      {preview.cover.id !== preview.target?.id && ' · Intercepts this attack'}
+    </p>}
     {!action.chartedArea && damage && !aim && <ForecastFactors direct factors={preview.factors} hitChance={preview.hitChance}/>}
     {action.chartedArea && <AreaForecast targets={areaTargets} tile={areaTile}/>}
     {action.description && <p className="folio-description">{action.description.split(/\s+(?:Beginner study:|Hand signs:\s*\d+; current cast burden:)/, 1)[0]}</p>}

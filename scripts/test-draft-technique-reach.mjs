@@ -27,7 +27,7 @@ test('projected melee and ranged reach follow the selected tile and stop when th
     assert.equal(melee.range, 1);
     assert.deepEqual([...melee.targetIds], ['practice-trickster']);
     assert.ok(melee.tiles.has('5,1'));
-    assert.ok(!melee.tiles.has('6,0')); // tree
+    assert.ok(melee.tiles.has('6,0')); // the adjacent tree can itself take this punch
     assert.ok(!melee.tiles.has('6,1')); // Ren
     const otherDraft = createChartedMoveDraft(battle, {row:7, col:1});
     const further = previewChartedMoveDraft(battle, otherDraft);

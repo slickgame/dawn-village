@@ -1,3 +1,4 @@
+import { prepareChartedObjects } from './chartedObjects.js';
 import {initializeGauge,meterSpeed,orderGauge} from './combatConditions.js';
 import {applyInstantDelay} from './instantDelay.js';
 import {herbMoves} from './herbThreat.js';
@@ -133,6 +134,7 @@ export function createMissionCombat(run, encounterSpec) {
   const chartedBattlefield = encounterSpec.chartedMapId
     ? createChartedBattlefield(ready.combatants, encounterSpec.chartedMapId, {
       moveRange: encounterSpec.chartedMoveRange, tiles: encounterSpec.chartedTerrain,
+      objects: prepareChartedObjects(encounterSpec.chartedObjects), openingKeys: run.fieldInventory?.keys,
       rearMist: encounterSpec.kind !== 'tournament' && encounterSpec.chartedRearMist
     })
     : null;

@@ -74,7 +74,7 @@ test('Sparring Dojo starts fully charted, with a pillar separating movement and 
   assert.equal(createChartedBattlefield(combatants, 'unknown-preset'), null);
 });
 
-test('authored trees block movement, sight and forced paths while rocks and shallow water remain traversable', () => {
+test('authored trees and rocks block movement, only trees block sight, and shallow water stays traversable', () => {
   const combatants = [actor('lead', 'ally'), actor('scout', 'enemy')];
   const tiles = { '7,0': 'water', '7,1': 'rock', '7,2': 'tree', '9,1': 'mist', '99,99': 'water' };
   const battle = { combatants, chartedBattlefield: createChartedBattlefield(combatants, undefined, { tiles }) };
@@ -88,11 +88,13 @@ test('authored trees block movement, sight and forced paths while rocks and shal
   assert.deepEqual(chartedDisplacementPlan(shifted, 'lead', 'scout').blocker, { kind: 'tree', point: at(7, 2) });
   const path = position(battle, { lead: at(8, 0), scout: at(3, 2) });
   assert.equal(chartedMovePlan(path, 'lead', at(7, 0)).legal, true);
-  assert.equal(chartedMovePlan(path, 'lead', at(7, 1)).legal, true);
+  assert.equal(chartedMovePlan(path, 'lead', at(7, 1)).legal, false);
+  assert.equal(chartedLineOfSight(path, at(7,0), at(7,2)), true);
 });
 
 test('movement is orthogonal, avoids walls, and consumes one move per actor turn', () => {
-  const battle = fixture();
+  const original = fixture();
+  const battle = position(original, {}, { tiles: {...original.chartedBattlefield.tiles, '7,1':'open'} });
   const snapshot = JSON.stringify(battle);
   const goal = at(5, 1);
   const preview = chartedMovePlan(battle, 'lead', goal);
@@ -110,7 +112,8 @@ test('movement is orthogonal, avoids walls, and consumes one move per actor turn
 });
 
 test('the camera frontier and discovered terrain survive retreat while sight contracts', () => {
-  const battle = fixture();
+  const original = fixture();
+  const battle = position(original, {}, { tiles: {...original.chartedBattlefield.tiles, '7,1':'open'} });
   const there = resolveChartedMove(battle, 'lead', at(5, 1)).battle;
   assert.equal(there.chartedBattlefield.chartedNorthRow, 0);
   assert.ok(chartedTilesInSight(there, 'ally').has('1,1'));
@@ -213,7 +216,7 @@ test('push previews omit unseen occupants, while committed displacement checks t
 });
 
 test('a pull approaches the caster on both axes and stops before the caster’s tile', () => {
-  const battle = position(fixture(), { lead: at(7,1), scout: at(5,0) });
+  const battle = position(fixture(), { lead: at(7,1), scout: at(5,0) }, {tiles:{}});
   const options = { direction: 'pull', steps: 4 };
   const preview = chartedDisplacementPlan(battle, 'lead', 'scout', options);
   const committed = applyChartedDisplacement(battle, 'lead', 'scout', options);

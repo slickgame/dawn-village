@@ -28,12 +28,36 @@ test('card reports direct distance and uses the same moved position as combat', 
   assert.ok(getActionPreview(moved, actor.id, punch.id, trickster.id));
 });
 
-test('a known opponent behind a barrier is not treated as a legal ranged target', () => {
+test('a physical attack names the intervening barrier and forecasts damage to it', () => {
   const { battle, actor, cards, bruiser } = practice();
   assert.equal(chartedVisible(battle,'ally',bruiser), true);
   const wind = cards['wind-blade'];
-  assert.equal(readTechniqueAim(battle,actor,wind,{target:bruiser}).label, 'Sight blocked');
-  assert.equal(getActionPreview(battle,actor.id,wind.id,bruiser.id), null);
+  const aim = readTechniqueAim(battle,actor,wind,{target:bruiser});
+  assert.equal(aim.kind, 'cover');
+  assert.match(aim.detail, /Barrier at C6 intercepts/);
+  const preview = getActionPreview(battle,actor.id,wind.id,bruiser.id);
+  assert.equal(preview.cover.id, 'cover:5,2');
+  assert.ok(preview.minDamage > 0);
+});
+
+test('a sight-dependent area names its surveyed blocker without disclosing unsurveyed terrain', () => {
+  const { battle, actor, cards } = practice();
+  const fromB8 = previewChartedMoveDraft(battle, createChartedMoveDraft(battle, {row:7,col:1}));
+  const aim = readTechniqueAim(fromB8, actor, cards['gale-front'], {point:{row:4,col:2}});
+  assert.equal(aim.label, 'Sight blocked');
+  assert.equal(aim.blocker.id, 'cover:5,2');
+  assert.match(aim.detail, /Barrier at C6/);
+  const grid = fromB8.chartedBattlefield;
+  const omitBlocker = tiles => [...tiles].filter(tile => tile !== '5,2');
+  const unsurveyed = {
+    ...fromB8,
+    chartedMovePreview: { ...fromB8.chartedMovePreview, sight: omitBlocker(fromB8.chartedMovePreview.sight) },
+    chartedBattlefield: { ...grid, surveyed: { ...grid.surveyed, ally: omitBlocker(grid.surveyed.ally) } }
+  };
+  const unknown = readTechniqueAim(unsurveyed, actor, cards['gale-front'], {point:{row:4,col:2}});
+  assert.equal(unknown.label, 'Sight blocked');
+  assert.equal(unknown.blocker, undefined);
+  assert.doesNotMatch(unknown.detail, /C6/);
 });
 
 test('support actions and area aim are distinct from geometric failure', () => {

@@ -60,8 +60,10 @@ import { getDraftTechniqueReach } from './draftTechniqueReach.js';
 import { defaultTechniqueFavorites, readTechniqueFavorites, techniquePreferenceStorage,
   toggleTechniqueFavorite, writeTechniqueFavorites } from './techniqueRepertoire.js';
 import {
-  chartedMoves, chartedPosition, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
+  chartedCoverObject, chartedCoverPoint, chartedMoves, chartedPosition, chartedSurveyedTiles,
+  chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
+import { chartedObjectInteraction, interactChartedObject } from './chartedObjects.js';
 import {
   chartedAreaPlan, chartedPlayerLog, chartedPointFromTarget, chartedTargetCode
 } from './chartedCombat.js';
@@ -408,7 +410,7 @@ function ActionPreview({ preview, action, equipped, castProjection }) {
   return (
     <section className="m31-preview-panel">
       <p className="m3-eyebrow">Action Preview</p>
-      <div className="m31-preview-target"><span>Target</span><b>{preview.target.name}</b></div>
+      <div className="m31-preview-target"><span>Target</span><b>{preview.cover?.name || preview.target.name}</b></div>
       <dl>
         <div><dt>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</dt><dd className={preview.healing!=null?'good':'damage'}>{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</dd></div>
         <div><dt>Chakra Cost</dt><dd>{preview.action.cost}</dd></div>
@@ -578,6 +580,8 @@ export default function CombatSandbox({
   const [pendingMove, setPendingMove] = useState(() => practice?.openingAim?.moveTo
     ? createChartedMoveDraft(committedBattle, practice.openingAim.moveTo) : null);
   const [moveNotice, setMoveNotice] = useState('');
+  const [inspectMode, setInspectMode] = useState(false);
+  const [fieldNotice, setFieldNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
 
@@ -652,6 +656,10 @@ export default function CombatSandbox({
 
   const targetById = targetId => battle?.combatants.find(actor => actor.id === targetId && canSee(actor)) || null;
   const targetIsValid = (targetId, targetType, commandId = null) => {
+    const coverPoint = charted && chartedCoverPoint(targetId);
+    if (coverPoint) return techniqueBrowser && targetType === 'enemy' && !!commandId &&
+      chartedSurveyedTiles(battle, 'ally').has(chartedTileKey(coverPoint)) &&
+      !!getActionPreview(battle, current.id, commandId, targetId)?.cover;
     if (!targetMatches(current, targetById(targetId), targetType, commandId, battle)) return false;
     return !charted || menu !== 'Fight' || targetType !== 'enemy' || !commandId ||
       !!getActionPreview(battle, current.id, commandId, targetId);
@@ -702,6 +710,7 @@ export default function CombatSandbox({
     setSelectedItemId(null);
     setSelectedTacticId(null);
     setCastWarning(null);
+    setFieldNotice('');
     setPendingMove(aim?.moveTo ? createChartedMoveDraft(committedBattle, aim.moveTo) : null);
     if (!current || current.side !== 'ally') return;
     const nextTab = fightTabs.includes(fightTab) ? fightTab : fightTabs[0] || null;
@@ -746,7 +755,7 @@ export default function CombatSandbox({
     setPendingMove(null);
     if (!result.ok || !result.ready || !accepts(result.state, getCurrentActor(result.state))) {
       if (result.ok) {
-        if (result.stopped === 'snare' || getCurrentActor(result.state)?.id !== current.id) {
+        if (result.stopped === 'snare' || result.stopped === 'fire' || getCurrentActor(result.state)?.id !== current.id) {
           animation.play(committedBattle, result.state);
         }
         setBattle(result.state);
@@ -754,6 +763,7 @@ export default function CombatSandbox({
       clearMoveAim();
       setMoveNotice(!result.ok ? 'That route is no longer available. No action was used.'
         : result.stopped === 'snare' ? 'Wire snare stopped the move. The selected action was not used.'
+          : result.stopped === 'fire' ? 'Fire stopped the move. The selected action was not used.'
           : result.stopped ? 'Something blocked the route. The selected action was not used.'
             : 'The selected action is no longer available from here.');
       return null;
@@ -918,6 +928,20 @@ export default function CombatSandbox({
     setPendingMove({ ...moveDraft, confirmed: true });
     setMoveNotice('');
   };
+  const interactOnMap = (point, objectId) => {
+    if (inspectMode || !current || current.side !== 'ally' || current.casting || battle.winner ||
+        animation.isBusy() || castWarning || (moveDraft && !moveDraft.confirmed)) return;
+    const available = state => {
+      const check = chartedObjectInteraction(state, current.id, point);
+      return check.ok && check.object?.id === objectId;
+    };
+    if (!available(battle)) return;
+    const before = prepareCommandPosition(available);
+    if (!before) return;
+    const result = interactChartedObject(before, current.id, point, objectId);
+    if (result.ok || before !== committedBattle) setBattle(result.state);
+    setFieldNotice(result.message || result.reason || '');
+  };
   const undoMoveOnMap = () => {
     if (animation.isBusy() || castWarning || !moveDraft) return;
     setPendingMove(null);
@@ -926,7 +950,7 @@ export default function CombatSandbox({
   };
 
   const commitActiveCommand = targetId => {
-    if (!activeCommand || activeCommand.disabled || animation.isBusy() || castWarning || moveDraft && !moveDraft.confirmed) return false;
+    if (inspectMode || !activeCommand || activeCommand.disabled || animation.isBusy() || castWarning || moveDraft && !moveDraft.confirmed) return false;
     if (gridAction) {
       if (!areaPlan?.legal) return false;
       act(gridAction.id, chartedTargetCode(chartedAreaCenter));
@@ -1007,7 +1031,7 @@ export default function CombatSandbox({
     else if (isShurikenFan(action)) setPreviewTargetId(fanChoices(battle,current)[0] || null);
     // Preserve a public enemy focus for direct comparisons, even when this
     // action cannot hit it. Confirmation still uses the normal validity gate.
-    else if (!(charted && held && held.side !== current.side && action.targetType === 'enemy')) {
+    else if (!(charted && action.targetType === 'enemy' && (chartedCoverPoint(previewTargetId) || (held && held.side !== current.side)))) {
       keepTargetIfValid(action.targetType, action.id);
     }
   };
@@ -1112,9 +1136,11 @@ export default function CombatSandbox({
   const endedTerrain = canFocusBattlefield && !endedFusion ? latestTerrainFollowupEnd(battle) : null;
   const endedFirestorm = canFocusBattlefield && !endedFusion && !endedTerrain ? latestFirestormEnd(battle) : null;
   const focusedTarget = targetById(previewTargetId);
-  const comparePoint = techniqueBrowser && (chartedAreaCenter || chartedPosition(battle, focusedTarget?.id));
+  const manualCoverPoint = techniqueBrowser && chartedCoverPoint(previewTargetId);
+  const manualCover = manualCoverPoint && chartedCoverObject(battle, manualCoverPoint);
+  const comparePoint = techniqueBrowser && (chartedAreaCenter || manualCoverPoint || chartedPosition(battle, focusedTarget?.id));
   const aimForTechnique = techniqueBrowser
-    ? action => readTechniqueAim(battle, current, action, { target: focusedTarget, point: comparePoint },
+    ? action => readTechniqueAim(battle, current, action, { target: focusedTarget, point: comparePoint, cover: manualCover },
       (target, candidate) => targetMatches(current, target, candidate.targetType, candidate.id, battle))
     : null;
   const activeTechniqueAim = aimForTechnique?.(selectedAction);
@@ -1127,14 +1153,14 @@ export default function CombatSandbox({
   const commandTargetId = selfCommand ? current?.id : previewTargetId;
   const selectedBand = menu === 'Fight' && isBandAttack(activeCommand);
   const selectedFan = menu === 'Fight' && isShurikenFan(activeCommand);
-  const dockTarget = gridAction
+  const dockTarget = preview?.cover ? `Target: ${preview.cover.name} · ${chartedTileLabel(preview.cover.point)}` : gridAction
     ? chartedAreaCenter ? 'Area centered on ' + chartedTileLabel(chartedAreaCenter) : 'Choose a tile on the battlefield'
     : selectedBand
     ? `Targets: ${bandChoices(battle, current, activeCommand).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
     : selectedFan
       ? `Targets: ${fanChoices(battle, current).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
       : focusedTarget ? `Target: ${focusedTarget.name}` : 'Choose a target';
-  const confirmReady = activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield
+  const confirmReady = !inspectMode && activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield
     && (!moveDraft || moveDraft.confirmed) &&
     (gridAction ? areaPlan?.legal : flickerRouteReady(activeCommand, previewTargetId) &&
       (!isBandAttack(activeCommand) || validBandTargets(battle, current, activeCommand)) &&
@@ -1176,10 +1202,12 @@ export default function CombatSandbox({
   const chartedAreaPlans = new Map();
   if (charted && gridAction && !gridAction.disabled && canFocusBattlefield) {
     const { rows, cols } = battle.chartedBattlefield;
+    const surveyed = chartedSurveyedTiles(battle, current.side);
     for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
       const point = { row, col };
       const plan = chartedAreaPlan(battle, current, gridAction, point);
-      if (plan.legal) chartedAreaPlans.set(chartedTileKey(point), plan);
+      const key = chartedTileKey(point);
+      if (plan.legal || (plan.blocker && surveyed.has(key))) chartedAreaPlans.set(key, plan);
     }
   }
   const areaTargetSelected = actor => menu==='Fight'&&(
@@ -1243,6 +1271,11 @@ export default function CombatSandbox({
             </div>
             {charted ? <ChartedBattlefield
               battle={battle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
+              inspectMode={inspectMode} onInspectModeChange={setInspectMode}
+              onInteract={interactOnMap} fieldNotice={fieldNotice}
+              coverImpact={preview?.cover || activeTechniqueAim?.blocker} coverBlocksSight={activeTechniqueAim?.kind === 'blocked'}
+              coverTargetOk={id => !!selectedAction && targetIsValid(id, selectedAction.targetType, selectedAction.id)}
+              onCoverTarget={id => { if (!inspectMode) { setPreviewTargetId(id); setChartedAreaCenter(null); } }}
               canAct={canFocusBattlefield && !current?.casting && !castWarning} art={actor => <BattleArt actor={animation.actor(actor)} charted/>}
               targetId={previewTargetId} targetOk={isValidForActiveCommand} onTarget={chooseBattleTarget}
               moves={current ? chartedMoves(committedBattle, current.id) : undefined} onMove={moveOnMap}
@@ -1282,7 +1315,7 @@ export default function CombatSandbox({
           </aside>
         </div>
 
-        {!animation.busy && !battle.winner && current?.side === 'ally' && <section className="m31-command-panel">
+        {!animation.busy && !battle.winner && current?.side === 'ally' && <section className="m31-command-panel" inert={inspectMode || undefined}>
           <aside className="m31-active-unit">
             <ActivePortrait actor={current}/>
             <div>
@@ -1477,7 +1510,7 @@ export default function CombatSandbox({
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}
               {menu==='Tactics'&&selectedTactic&&<p className="dv10-command-description">{tacticPreview?.effectLabel||selectedTactic.description}</p>}
               {menu==='Fight'&&selectedAction&&focusedTarget&&summonTargetReason(battle,current,selectedAction.id,focusedTarget)&&<p className="dv10-command-warning">{summonTargetReason(battle,current,selectedAction.id,focusedTarget)}</p>}
-              {preview?.resolvedTargetId&&preview.resolvedTargetId!==previewTargetId&&<p className="dv10-target-conditions">Actual recipient: <b>{preview.target.name}</b> (Protect / redirection)</p>}
+              {!preview?.cover&&preview?.resolvedTargetId&&preview.resolvedTargetId!==previewTargetId&&<p className="dv10-target-conditions">Actual recipient: <b>{preview.target.name}</b> (Protect / redirection)</p>}
               {preview?.defenseLabel&&<p className="dv10-target-conditions">{preview.defenseLabel}</p>}
               {preview?.interactionLabel&&<p className="dv10-target-conditions">{preview.interactionLabel}</p>}
               {focusedTarget&&castReadReport(battle,'ally',focusedTarget)&&<p>{castReadText(castReadReport(battle,'ally',focusedTarget))}</p>}

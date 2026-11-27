@@ -1,4 +1,5 @@
 import { rngFromSeed } from './generator.js';
+import { hoshinoField } from './hoshinoField.js';
 
 const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 const ROUTINE_NAMES = {
@@ -241,7 +242,7 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
     missionId: mission.id,
     kind: 'routine',
     title: chartedRoadblock ? 'Hoshino Crossing Roadblock' : leaderFight ? 'Bandit Leader Confrontation' : objectiveFight ? 'Mission Opposition' : 'Routine Hostile Contact',
-    ...(chartedRoadblock ? { chartedMapId: 'hoshino-crossing' } : {}),
+    ...(chartedRoadblock ? { chartedMapId: 'hoshino-crossing', ...hoshinoField } : {}),
     subtitle: leaderFight
       ? `${mission.rank}-rank suppression · a veteran bandit captain commands the final resistance`
       : `${mission.rank}-rank mission · opposition consistent with the posting`,

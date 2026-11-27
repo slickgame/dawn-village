@@ -6,22 +6,25 @@ import { ensurePrototypeVisuals } from './geninAssets.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
 import { createMissionCombat } from './missionCombat.js';
 import { techniqueById } from './techniques.js';
+import { hoshinoField } from './hoshinoField.js';
 
 const seed = 'map-first-menu-practice-1';
 
-export function makeCombatMenuPractice({ area = false, defenses = false, reach = false } = {}) {
+export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false } = {}) {
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
     'covering-retreat', 'low-feint', 'guard-break', 'healing-palm'
   ];
+  if (field) chosen.push('drowsy-whisper', 'distracting-image');
   const jonin = finalizeCreator({ ...freshCreator(), name: 'Ren', affinity: 'Wind', primary: 'Ninjutsu', secondary: 'Taijutsu' });
   const squad = generateSquad(seed).slice(0, 3);
   const run = ensurePrototypeVisuals({ seed, squadNumber: 1, day: 1, jonin, squad });
   const spec = {
     id: 'combat-menu-practice', missionId: 'combat-menu-practice', title: 'Combat Menu Practice',
     kind: 'practice', enemyCount: 2, chartedMapId: HOSHINO_BATTLEFIELD_ID,
-    chartedTerrain: { '6,0': 'tree', '7,2': 'water' }, chartedRearMist: true,
+    chartedTerrain: { '6,0': 'tree', '7,1': 'open', '7,0': 'rock', '7,2': 'water' }, chartedRearMist: true,
+    ...(field ? hoshinoField : {}),
     enemies: [
       { id: 'practice-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Wind' },
       { id: 'practice-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth' }
@@ -59,7 +62,7 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
     }),
     chartedBattlefield: { ...initial.chartedBattlefield, positions }
   }));
-  const openingAim = defenses || reach ? {
+  const openingAim = defenses || reach || field ? {
     actorId: leader.id, turn: battle.gauge?.turns?.[leader.id] ?? getCurrentActor(battle).conditionTurn ?? 0,
     ...(reach ? { actionId: 'straight-punch', targetId: 'practice-trickster', moveTo: { row: 6, col: 1 } }
       : { actionId: 'wind-blade', targetId: 'practice-bruiser' })

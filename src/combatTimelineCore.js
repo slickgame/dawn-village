@@ -1,5 +1,5 @@
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
-import {isChartedBattlefield,chartedMovePlan} from './chartedBattlefield.js';
+import {chartedAttackCover,chartedCoverPoint,isChartedBattlefield,chartedMovePlan} from './chartedBattlefield.js';
 import {
   adaptChartedAction,chartedActionUnavailable,chartedApproach,chartedAreaPlan,chartedPointFromTarget,
   commitChartedMove,getChartedDisplacementPreview
@@ -237,7 +237,7 @@ export function getActionPreview(state, actorId, actionId, targetId, options) {
   const preview = base.getActionPreview(state, actorId, actionId, targetId, options);
   if (!preview) return null;
   const action = adaptChartedAction(state, decorateActionRow(actor, preview.action));
-  const displacement = isChartedBattlefield(state) ? getChartedDisplacementPreview(state,actor,action,preview.target) : null;
+  const displacement = isChartedBattlefield(state) && !preview.cover ? getChartedDisplacementPreview(state,actor,action,preview.target) : null;
   return {
     ...preview,
     action,
@@ -576,12 +576,13 @@ function executePendingCast(inputState, actorId, executionClock) {
   const tilePlan = tileCast ? chartedAreaPlan(state,actor,cast.rolledAction,cast.rolledAction.chartedCenter) : null;
   const survivingBandIds=isBandAttack(cast.rolledAction)?remainingBandTargets(state,actor,cast.rolledAction):null;
   const executionTargetId=survivingBandIds?survivingBandIds[0]:cast.targetId;
+  const cover = chartedAttackCover(state, actor, cast.rolledAction, executionTargetId);
   const target = cast.targetType === 'self' || tileCast
     ? actor
-    : state.combatants.find(candidate => candidate.id === executionTargetId && waterTargetValid(actor,candidate,cast.rolledAction) &&
+    : cover || state.combatants.find(candidate => candidate.id === executionTargetId && waterTargetValid(actor,candidate,cast.rolledAction) &&
       (candidate.hp > 0 || ['kanna-network','kanna-cocoon','emergency-stabilization','field-extraction','chakra-tether-rescue'].includes(cast.actionId)));
 
-  const directPlan = isChartedBattlefield(state) && !tileCast && cast.targetType === 'enemy' && target
+  const directPlan = !cover && isChartedBattlefield(state) && !tileCast && cast.targetType === 'enemy' && target
     ? formationPlanForAction(state,actor,cast.rolledAction,target) : null;
   if ((cast.targetType !== 'self' && !target) || (tilePlan && !tilePlan.legal) || (directPlan && !directPlan.legal)) {
     const partialRefund = Math.round((cast.reservedChakra || 0) * 0.25);
@@ -1119,12 +1120,14 @@ export function playerAct(inputState, actionId, targetId) {
   const chartedCenter = isChartedBattlefield(state) ? chartedPointFromTarget(targetId) : null;
   if(selected.chartedArea && !chartedAreaPlan(state,actor,selected,chartedCenter).legal)return inputState;
   if(chartedCenter&&!selected.chartedArea)return inputState;
-  if(selected.targetType==='enemy'&&!selected.chartedArea&&isChartedBattlefield(state)){
+  const selectedCover = chartedAttackCover(state, actor, selected, targetId);
+  if (chartedCoverPoint(targetId) && !selectedCover) return inputState;
+  if(!selectedCover&&selected.targetType==='enemy'&&!selected.chartedArea&&isChartedBattlefield(state)){
     const target=state.combatants.find(unit=>unit.id===targetId);
     if(!target||!formationPlanForAction(state,actor,selected,target).legal)return inputState;
   }
   if(selected.effect==='anchored-ground'&&!anchoredGroundRecipients(state,actor,anchorGroundBand(actor,selected)).length)return inputState;
-  if(selected.canonicalEarth&&selected.targetType==='enemy'&&(targetId!=null||!selected.bandTargets)){
+  if(!selectedCover&&selected.canonicalEarth&&selected.targetType==='enemy'&&(targetId!=null||!selected.bandTargets)){
     const intended=state.combatants.find(member=>member.id===targetId);
     if(!intended||intended.hp<=0||intended.side===actor.side||!sensoryVisibleTo(actor,intended)||
        selected.earthRestraint&&!earthControlTarget(actor,intended))return inputState;
@@ -1226,10 +1229,12 @@ export function playerAct(inputState, actionId, targetId) {
   if(rolledActor.chakra<effectiveRolledCost(rolledActor,payingAction))return inputState;
   const cast = castProfileForAction(rolledActor, actualAction);
   const actualTargetId = actualAction.targetType === 'self' || actualAction.chartedArea ? null : (targetId || defaultEnemyTarget(state,rolledActor,actualAction));
-  const formationTarget=state.combatants.find(a=>a.id===actualTargetId);
+  const attackCover = chartedAttackCover(state, rolledActor, actualAction, actualTargetId);
+  if (chartedCoverPoint(actualTargetId) && !attackCover) return inputState;
+  const formationTarget=state.combatants.find(a=>a.id===actualTargetId) || attackCover;
   if(!waterTargetValid(rolledActor,formationTarget,actualAction))return inputState;
   if(actualAction.chainSequence)actualAction={...actualAction,sequenceWasSlowed:chainSlowed(formationTarget)};
-  const formation=actualAction.targetType==='enemy'&&!actualAction.chartedArea?formationPlanForAction(state,actualAction.puppetCommand?activePuppet(state,rolledActor)||rolledActor:rolledActor,actualAction,formationTarget):null;
+  const formation=!attackCover&&actualAction.targetType==='enemy'&&!actualAction.chartedArea?formationPlanForAction(state,actualAction.puppetCommand?activePuppet(state,rolledActor)||rolledActor:rolledActor,actualAction,formationTarget):null;
   if((formation&&!formation.legal)||(isChartedBattlefield(state)&&actualAction.targetType==='enemy'&&!actualAction.chartedArea&&!formationTarget))return inputState;
   if(formation?.bandsMoved){
     if(actualAction.puppetCommand){const beforeMove=state,puppet={...activePuppet(state,rolledActor)},logs=[];const crossed=moveThroughWindPath(state,puppet,formation.destinationBand,logs);state={...state,combatants:state.combatants.map(a=>a.id===puppet.id?puppet:a.id===rolledActor.id?{...a,pendingFormationRecovery:Number(a.pendingFormationRecovery||0)+formation.recoveryAdded*crossed/formation.bandsMoved}:a),log:[...state.log,...logs].slice(-18)};if(puppet.hp<=0)return advanceEnemies(finishTimelineStep(beforeMove,normalizePuppets(state)));}else state=applyFormationPlan(state,rolledActor.id,formation);
@@ -1241,7 +1246,7 @@ export function playerAct(inputState, actionId, targetId) {
 
   if(actualAction.puppetAmmo){rolledActor={...rolledActor,supplies:{...rolledActor.supplies,Senbon:rolledActor.supplies.Senbon-actualAction.puppetAmmo}};state=replaceActor(state,rolledActor);actualAction={...actualAction,puppetAmmoPaid:true};}
   if(actualAction.puppetCommand&&actualAction.targetType==='enemy')actualAction={...actualAction,committedPuppetOrigin:activePuppet(state,rolledActor)?.formationBand||'Front'};
-  if(actualAction.ricochet&&!ricochetPath(state,rolledActor,state.combatants.find(a=>a.id===actualTargetId)))return inputState;
+  if(!attackCover&&actualAction.ricochet&&!ricochetPath(state,rolledActor,state.combatants.find(a=>a.id===actualTargetId)))return inputState;
   if(actualAction.arsenalAttack){if(arsenalReason(state,rolledActor,actualAction))return inputState;state=spendArsenal(state,rolledActor,actualAction);actualAction={...actualAction,arsenalPaid:true};}
   if(actualAction.projectileCopies){actualAction={...actualAction,originalTargetId:actualAction.committedTargetIds?.[0]||actualTargetId,projectilePaid:true};rolledActor={...rolledActor,supplies:spendProjectileSupply(rolledActor.supplies,actualAction)};state=replaceActor(state,rolledActor);}
   const coating=coatingAttempt(actualAction.projectileCopies?{...rolledActor,supplies:{...rolledActor.supplies,Shuriken:Number(rolledActor.supplies.Shuriken||0)+1}}:rolledActor,actualAction);

@@ -1,6 +1,6 @@
 import {
-  chartedActionRange, chartedArea, chartedBlocksAt, chartedCoverAt, chartedDisplacementPlan, chartedDistance, chartedLineOfSight,
-  chartedMoves, chartedOnBoard, chartedPosition, chartedSurveyedTiles, chartedTile, chartedTileKey, chartedTileLabel, chartedTilesInSight,
+  CHARTED_TERRAIN, chartedActionRange, chartedArea, chartedBlocksAt, chartedDisplacementPlan, chartedDistance, chartedLineOfSight,
+  chartedMoves, chartedOnBoard, chartedPosition, chartedSightBlocker, chartedSurveyedTiles, chartedTile, chartedTileKey, chartedTileLabel, chartedTilesInSight,
   chartedVisible, isChartedBattlefield, resolveChartedMove
 } from './chartedBattlefield.js';
 import { isBandMovementAction } from './bodyFlicker.js';
@@ -82,7 +82,11 @@ export function chartedAreaAimReason(battle, actor, action, center) {
 export function chartedAreaPlan(battle, actor, action, center) {
   const range = chartedActionRange(action);
   const reason = chartedAreaAimReason(battle, actor, action, center);
-  if (reason) return { legal: false, reason, range, tiles: [], displacements: [] };
+  if (reason) {
+    const blocker = reason === 'A barrier blocks this line of sight.'
+      ? chartedSightBlocker(battle, chartedPosition(battle, actor.id), center, chartedSurveyedTiles(battle, actor.side)) : null;
+    return { legal: false, reason, range, tiles: [], displacements: [], blocker };
+  }
   const surveyed = chartedSurveyedTiles(battle, actor.side);
   const tiles = chartedArea(battle, center, action.chartedRadius).filter(point =>
     surveyed.has(chartedTileKey(point)) && !chartedBlocksAt(battle, point) && chartedLineOfSight(battle, center, point));
@@ -108,12 +112,6 @@ export function chartedAreaRecipients(battle, actor, tiles, action, center) {
   return ordered.slice(0, action.maxTargets).map(({ target }) => target);
 }
 
-export function chartedCoverPenalty(battle, actor, target, action) {
-  if (!isChartedBattlefield(battle) || action.area || !action.tags?.includes('Ranged')) return 0;
-  return chartedDistance(chartedPosition(battle, actor.id), chartedPosition(battle, target.id)) > 1 &&
-    chartedCoverAt(battle, chartedPosition(battle, target.id)) ? 10 : 0;
-}
-
 export function getChartedDisplacementPreview(battle, actor, action, target) {
   if (!(action?.chartedPush || action?.chartedPull) || !target || !chartedVisible(battle, actor.side, target)) return null;
   const direction = action.chartedPull ? 'pull' : 'push';
@@ -137,11 +135,19 @@ export function getChartedDisplacementPreview(battle, actor, action, target) {
   return { ...plan, ...contest, direction, actorId: target.id };
 }
 
+export function chartedHazardMessage(battle, name, point, visible = true) {
+  const feature = CHARTED_TERRAIN[chartedTile(battle, point)];
+  if (!feature?.damage) return null;
+  if (!visible) return feature.sprite === 'snare' ? 'A wire snare is heard beyond current sight.' : 'Fire crackles beyond current sight.';
+  return name + ' takes ' + feature.damage + ' damage from ' + (feature.sprite === 'snare' ? 'a wire snare' : 'ground fire') + '.';
+}
+
 export function applyChartedHazard(battle, actorId, point) {
-  if (!point) return battle;
+  const damage = point && CHARTED_TERRAIN[chartedTile(battle, point)]?.damage;
+  if (!damage) return battle;
   return { ...battle, combatants: battle.combatants.map(actor => {
     if (actor.id !== actorId || actor.hp <= 0) return actor;
-    const hp = Math.max(0, actor.hp - 12);
+    const hp = Math.max(0, actor.hp - damage);
     return { ...actor, hp, ...(hp === 0 ? { pose: 'ko' } : {}) };
   }) };
 }
@@ -153,7 +159,7 @@ export function commitChartedMove(battle, actor, destination) {
   const moved = applyChartedHazard(result.battle, actor.id, result.hazard);
   const hiddenMovement = actor.side === 'enemy' && !chartedVisible(moved, 'ally', actor);
   const message = result.hazard && !hiddenMovement
-    ? `${actor.name} enters the wire snare at ${chartedTileLabel(result.hazard)} and takes 12 damage.`
+    ? chartedHazardMessage(moved, actor.name, result.hazard)
     : result.stopped === 'obstruction' ? 'The route is obstructed.' : null;
   const movement = actor.side === 'ally' ? `${actor.name} moves to ${chartedTileLabel(result.to)} (+${recovery} recovery).`
     : hiddenMovement ? 'Movement beyond current squad sight.' : `${actor.name} changes position.`;

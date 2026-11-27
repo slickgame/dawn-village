@@ -43,7 +43,8 @@ export default function CombatDetailsModal({command, menu, preview, cast, target
    {preview?.interactionLabel&&<p>{preview.interactionLabel}</p>}
    {preview?.effectLabel&&preview.effectLabel!==effect&&<p>{preview.effectLabel}</p>}
    <dl className="dv13-facts">
-    <div><dt>Target</dt><dd>{target?.name||'Choose a target'}{preview?.resolvedTargetId&&preview.resolvedTargetId!==target?.id&&<small>Actual recipient: {preview.target.name}</small>}</dd></div>
+    <div><dt>Target</dt><dd>{preview?.cover ? preview.cover.name + ' · ' + preview.cover.hp + '/' + preview.cover.maxHp + ' HP'
+      : target?.name || 'Choose a target'}{!preview?.cover&&preview?.resolvedTargetId&&preview.resolvedTargetId!==target?.id&&<small>Actual recipient: {preview.target.name}</small>}</dd></div>
     {command.cooldown>0&&<div><dt>Cooldown</dt><dd>{command.cooldown} subsequent own turns</dd></div>}
     {command.tags?.includes('Summon')&&<div><dt>Range</dt><dd>{summonRange(command)}</dd></div>}
     <div><dt>Timing</dt><dd>{delay>0?`After ${delay} action${delay===1?'':'s'}`:'Immediate'}{fight&&<small>{cast?.handSigns ?? command.handSigns ?? 0} hand signs</small>}</dd></div>

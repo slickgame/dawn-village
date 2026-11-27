@@ -147,15 +147,36 @@ export function updateMissionResourcesFromCombatReport(runInput, report) {
       attributeEvidence = mergeMissionAttributeEvidence(attributeEvidence, { [actor.id]: report.attributeEvidence[actor.id] });
     }
   }
+  // Currency and key changes settle once per encounter. Ordinary supplies
+  // already travel through ending.inventory and the fighter's ammo snapshot.
+  let fieldRecoveries = mission.resources.fieldRecoveries;
+  let campaign = runInput;
+  let fieldState = mission.fieldState;
+  if (matchesEncounter && report.completed && report.missionId === mission.id && report.id &&
+      ending.fieldReceipts?.length && !Object.hasOwn(fieldRecoveries || {}, report.missionEncounterId)) {
+    const receipts = structuredClone(ending.fieldReceipts);
+    fieldRecoveries = {...fieldRecoveries, [report.missionEncounterId]:receipts};
+    const keys = {...runInput.fieldInventory?.keys};
+    let ryo = Number(runInput.ryo || 0);
+    for (const receipt of receipts) {
+      ryo += receipt.ryo || 0;
+      if (receipt.discovery && fieldState) {
+        fieldState = {...fieldState, discoveries:{...fieldState.discoveries, [receipt.discovery]:true}};
+      }
+      if (receipt.tier) keys[receipt.tier] = Math.max(0, (keys[receipt.tier] || 0) + receipt.keyDelta);
+    }
+    campaign = {...runInput, ryo, fieldInventory:{...runInput.fieldInventory, keys}};
+  }
   const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
   const resources = {
     ...mission.resources, allies,...(ending.carriedPacks?{carriedPacks:structuredClone(ending.carriedPacks)}:{}), inventory: { ...(ending.inventory || mission.resources.inventory || {}) },...(ending.sealedPacks?{sealedPacks:structuredClone(ending.sealedPacks)}:{}),
     encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id,
     combatReportIds: [...reportIds],
+    ...(fieldRecoveries ? {fieldRecoveries} : {}),
     ...(attributeEvidence ? { attributeEvidence } : {}),
     ...(summons ? { summons } : {})
   };
-  return { ...runInput, missions: { ...runInput.missions, activeMission: { ...mission, resources } } };
+  return { ...campaign, missions: { ...campaign.missions, activeMission: { ...mission, ...(fieldState ? {fieldState} : {}), resources } } };
 }
 
 export function missionResourceRows(run) {
@@ -282,6 +303,7 @@ export function buildMissionReport(run) {
     warnings: [...(mission?.fieldState?.warnings || [])], contributions, resources: conditions,
     injuryNotes: injuryNotes(conditions), encountersCompleted: Number(mission?.resources?.encountersCompleted || 0),
     recoveredItems: recoveredSupplies(mission), discoveries: {...mission.fieldState?.discoveries},
+    ...(mission.resources?.fieldRecoveries ? {fieldRecoveries:mission.resources.fieldRecoveries} : {}),
     ...(mission.resources?.attributeEvidence ? { attributeEvidence: mission.resources.attributeEvidence } : {}),
     finalized: false, acknowledged: false
   };

@@ -122,3 +122,28 @@ returns to the starting tile until the player acts.
 
 Open `?preview=combat&scenario=reach` to start with a provisional move from B9
 to B7 and Straight Punch aimed at B6. Try B8, switch to Wind Blade, or undo.
+
+## Cover and field interactions
+
+Trees, boulders, and barriers occupy their tiles. An intervening obstacle takes
+the damage from a direct tangible attack. The map marks the obstacle, and the
+folio shows its tile, HP, and projected damage. A fighter can also target known
+cover directly. Destroying it opens the tile and clears its obstruction.
+Piercing attacks can pass through cover. Visual genjutsu still needs sight,
+while auditory genjutsu can reach a target behind a barrier. A blocked sight
+line identifies the responsible obstacle when the squad has surveyed it.
+
+Toggle Inspect and select a tile to examine its terrain, cover HP, hazards,
+occupants, or item requirements. Leave Inspect with the same button or Escape
+to resume the previous command and aim.
+
+At Hoshino Crossing, stand on loose items and select their field action to
+collect them. Open chests and evacuate civilians from an adjacent tile. Field
+interactions preserve the acting ninja's turn. Confirm a provisional move
+before interacting. Once the ninja collects or evacuates, that move is final.
+Tool pouches and first aid kits go into the ninja's carried supplies. The
+mission report records recovered items, rescues, and treasure.
+
+Open `?preview=combat&scenario=field` to test the Hoshino roadblock directly.
+Ren starts on the B9 purse with Wind Blade aimed through the C6 barrier.
+The Bronze key at A8 opens the chest at A9.

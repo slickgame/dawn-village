@@ -10,11 +10,12 @@ export const CHARTED_SENSE_RANGE = 5;
 
 export const CHARTED_TERRAIN = Object.freeze({
   open: { label: 'Clear' },
-  cover: { label: 'Low rock cover', sprite: 'rock', cover: true },
-  rock: { label: 'Low rock cover', sprite: 'rock', cover: true },
-  tree: { label: 'Tree', sprite: 'tree', blocks: true },
-  wall: { label: 'Barrier', sprite: 'barrier', blocks: true },
-  snare: { label: 'Wire snare', sprite: 'snare', stops: true },
+  cover: { label: 'Low rock cover', sprite: 'rock', cover: true, blocks: true, maxHp: 80 },
+  rock: { label: 'Low rock cover', sprite: 'rock', cover: true, blocks: true, maxHp: 80 },
+  tree: { label: 'Tree', sprite: 'tree', blocks: true, opaque: true, maxHp: 60 },
+  wall: { label: 'Barrier', sprite: 'barrier', blocks: true, opaque: true, maxHp: 100 },
+  snare: { label: 'Wire snare', sprite: 'snare', stops: true, damage: 12 },
+  fire: { label: 'Ground fire', sprite: 'fire', stops: true, damage: 10 },
   water: { label: 'Shallow water', sprite: 'water' },
   mist: { label: 'Rear mist', sprite: 'mist' }
 });
@@ -111,9 +112,10 @@ export function chartedArea(battle, center, radius = 1) {
   return cells;
 }
 
-export function chartedLineOfSight(battle, from, to) {
-  if (!chartedOnBoard(battle, from) || !chartedOnBoard(battle, to)) return false;
-  // Sample each crossed row or column. Two walls that meet at a corner also block sight.
+// A single digital ray defines sight and physical interception. Passing exactly
+// between two solid corners is blocked. A lone touched corner leaves a clear ray.
+function firstLineBlocker(battle, from, to, blocksPoint, includeEnd) {
+  if (!chartedOnBoard(battle, from) || !chartedOnBoard(battle, to)) return null;
   const steps = Math.max(Math.abs(to.row - from.row), Math.abs(to.col - from.col));
   let previous = from;
   for (let step = 1; step <= steps; step++) {
@@ -121,13 +123,109 @@ export function chartedLineOfSight(battle, from, to) {
       row: Math.round(from.row + (to.row - from.row) * step / steps),
       col: Math.round(from.col + (to.col - from.col) * step / steps)
     };
-    if (point.row !== previous.row && point.col !== previous.col
-      && chartedBlocksAt(battle, { row: point.row, col: previous.col })
-      && chartedBlocksAt(battle, { row: previous.row, col: point.col })) return false;
-    if (step < steps && chartedBlocksAt(battle, point)) return false;
+    if (point.row !== previous.row && point.col !== previous.col) {
+      const rowCorner = { row: point.row, col: previous.col };
+      const colCorner = { row: previous.row, col: point.col };
+      if (blocksPoint(rowCorner) && blocksPoint(colCorner)) return rowCorner;
+    }
+    if ((includeEnd || step < steps) && blocksPoint(point)) return point;
     previous = point;
   }
-  return true;
+  return null;
+}
+
+export function chartedSightBlocker(battle, from, to, known = null) {
+  return firstLineBlocker(battle, from, to, point =>
+    (!known || known.has(chartedTileKey(point))) && CHARTED_TERRAIN[chartedTile(battle, point)]?.opaque, false);
+}
+
+export function chartedLineOfSight(battle, from, to) {
+  return chartedOnBoard(battle, from) && chartedOnBoard(battle, to) && !chartedSightBlocker(battle, from, to);
+}
+
+export function chartedCoverObject(battle, point) {
+  const tile = chartedTile(battle, point);
+  const maxHp = CHARTED_TERRAIN[tile]?.maxHp;
+  if (!maxHp) return null;
+  const key = chartedTileKey(point);
+  const hp = battle.chartedBattlefield.coverHp?.[key] ?? maxHp;
+  const kind = tile === 'cover' ? 'rock' : tile;
+  const name = kind === 'rock' ? 'Rock' : kind === 'wall' && battle.chartedBattlefield.id === DOJO_BATTLEFIELD_ID
+    ? 'Pillar' : CHARTED_TERRAIN[kind].label;
+  return { id: 'cover:' + key, point, kind, name, hp, maxHp };
+}
+
+export function chartedCoverPoint(id) {
+  const match = typeof id === 'string' && /^cover:(\d+),(\d+)$/.exec(id);
+  return match ? { row: Number(match[1]), col: Number(match[2]) } : null;
+}
+
+const intangibleAttack = action => action?.category === 'Genjutsu' || action?.formula === 'genjutsu' ||
+  action?.canonicalGenjutsu || action?.intangible || action?.tags?.includes('Intangible');
+export const chartedPiercingAttack = action => action?.piercing || action?.bypassCover || action?.id === 'piercing-chakra-slash' ||
+  action?.tags?.some(tag => tag === 'Piercing' || tag === 'Pierce' || tag === 'Bypass Cover');
+
+export function chartedActionNeedsSight(action) {
+  if (action?.chartedIgnoreSight || chartedPiercingAttack(action)) return false;
+  return !intangibleAttack(action) || action.tags?.includes('Visual') === true;
+}
+
+export function chartedCanStrikeCover(action) {
+  return action?.targetType === 'enemy' && !action.area && !action.chartedArea && !action.bandTargets &&
+    !intangibleAttack(action) && (Number(action.basePower) > 0 || Number(action.powerPerHit) > 0);
+}
+
+export function chartedShotBlocker(battle, from, to, known = null) {
+  return firstLineBlocker(battle, from, to, point => (!known || known.has(chartedTileKey(point))) &&
+    Boolean(CHARTED_TERRAIN[chartedTile(battle, point)]?.maxHp), true);
+}
+
+export function chartedAttackCover(battle, actor, action, targetId, { knownOnly = true } = {}) {
+  if (!isChartedBattlefield(battle) || !actor || !chartedCanStrikeCover(action)) return null;
+  const from = chartedPosition(battle, actor.id);
+  const explicit = chartedCoverPoint(targetId);
+  const to = explicit || chartedPosition(battle, targetId);
+  if (!to || chartedDistance(from, to) > chartedActionRange(action)) return null;
+  const known = knownOnly ? chartedSurveyedTiles(battle, actor.side) : null;
+  if (explicit) {
+    if (known && (actor.side === 'ally' && to.row < battle.chartedBattlefield.chartedNorthRow || !known.has(chartedTileKey(to)))) return null;
+    if (!chartedCoverObject(battle, to)) return null;
+  } else {
+    const target = actorById(battle, targetId);
+    if (!target || target.side === actor.side || target.hp <= 0 || target.targetable === false ||
+        knownOnly && !chartedVisible(battle, actor.side, target)) return null;
+  }
+  if (chartedPiercingAttack(action)) return explicit ? chartedCoverObject(battle, to) : null;
+  const point = chartedShotBlocker(battle, from, to, known);
+  return point ? chartedCoverObject(battle, point) : null;
+}
+
+// Older charts allowed fighters to stand on low rocks. Preserve their saved
+// positions and clear only the overlapping legacy props on first load.
+export function restoreChartedCover(battle) {
+  if (!isChartedBattlefield(battle) || battle.chartedBattlefield.coverHp) return battle;
+  const grid = battle.chartedBattlefield;
+  const tiles = { ...grid.tiles };
+  for (const point of Object.values(grid.positions || {})) {
+    if (!chartedOnBoard(battle, point)) continue;
+    const key = chartedTileKey(point);
+    if (tiles[key] === 'rock' || tiles[key] === 'cover') delete tiles[key];
+  }
+  return { ...battle, chartedBattlefield: { ...grid, tiles, coverHp: {} } };
+}
+
+export function damageChartedCover(battle, point, amount) {
+  const cover = chartedCoverObject(battle, point);
+  if (!cover || !Number.isFinite(amount) || Math.round(amount) <= 0) return battle;
+  const key = chartedTileKey(point);
+  const grid = battle.chartedBattlefield;
+  const hp = Math.max(0, cover.hp - Math.round(amount));
+  const coverHp = { ...grid.coverHp, [key]: hp };
+  if (hp) return { ...battle, chartedBattlefield: { ...grid, coverHp } };
+  delete coverHp[key];
+  const tiles = { ...grid.tiles };
+  delete tiles[key];
+  return refreshChartedSurvey({ ...battle, chartedBattlefield: { ...grid, tiles, coverHp } });
 }
 
 export function chartedTilesInSight(battle, side) {
@@ -172,7 +270,7 @@ export function refreshChartedSurvey(battle) {
 }
 
 export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, {
-  moveRange, tiles: authoredTiles, rearMist = false
+  moveRange, tiles: authoredTiles, rearMist = false, objects: authoredObjects = {}, openingKeys = {}
 } = {}) {
   const preset = presets.get(mapId);
   if (!preset) return null;
@@ -188,17 +286,24 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
   if (mistEnabled) for (const key of ['10,0', '10,3']) {
     if (!tiles[key] || tiles[key] === 'open') tiles[key] = 'mist';
   }
+  const objects = Object.fromEntries(Object.entries(authoredObjects).filter(([key]) => {
+    const [row, col] = key.split(',').map(Number);
+    return onGrid(layout, {row, col}) && !blocks(tiles[key]) && !stops(tiles[key]);
+  }));
+  const spawnable = point => {
+    const key = chartedTileKey(point);
+    return !blocks(tiles[key]) && !stops(tiles[key]) && !objects[key]?.blocks;
+  };
   const positions = {};
   for (const side of otherSides) {
     const actors = combatants.filter(actor => actor.side === side);
     const start = side === 'ally' ? layout.squadStartRow : 0;
     const end = side === 'ally' ? layout.rows : layout.enemyRows;
-    const points = spawns[side].filter(point => !blocks(tiles[chartedTileKey(point)]) && !stops(tiles[chartedTileKey(point)]));
+    const points = spawns[side].filter(spawnable);
     for (let row = start; row < end; row++) {
       for (let col = 0; col < layout.cols; col++) {
         const point = { row, col };
-        const kind = tiles[chartedTileKey(point)];
-        if (!blocks(kind) && !stops(kind) && !points.some(p => sameTile(p, point))) {
+        if (spawnable(point) && !points.some(p => sameTile(p, point))) {
           points.push(point);
         }
       }
@@ -214,7 +319,7 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
     }
   }
   const grid = {
-    ...layout, tiles, version: CHARTED_BATTLEFIELD_VERSION, positions,
+    ...layout, tiles, coverHp: {}, ...(Object.keys(objects).length ? {objects, openingKeys:{...openingKeys}} : {}), version: CHARTED_BATTLEFIELD_VERSION, positions,
     surveyed: { ally: [...knownTiles], enemy: [...knownTiles] }, chartedNorthRow: initialNorthRow, spentMoves: {},
     ...(openingMoveRange === undefined ? {} : { moveRange: openingMoveRange }),
     ...(mistEnabled ? { rearMist: true } : {})
@@ -228,6 +333,9 @@ function movementContext(battle, actor, knownOnly) {
   const occupied = new Set(living(battle)
     .filter(unit => unit.id !== actor.id && (!knownOnly || chartedVisible(battle, actor.side, unit)))
     .map(unit => chartedPosition(battle, unit.id)).filter(Boolean).map(chartedTileKey));
+  for (const [key, object] of Object.entries(chart(battle).objects || {})) {
+    if (object.blocks && (!known || known.has(key))) occupied.add(key);
+  }
   return { tile, occupied };
 }
 function unspentMove(battle, actor, from) {
@@ -260,7 +368,7 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
       visited.add(key);
       const steps = [...path, next];
       const snare = stops(feature) ? next : null;
-      moves.set(key, makePlan(from, steps, snare, snare ? 'snare' : null));
+      moves.set(key, makePlan(from, steps, snare, snare ? feature : null));
       if (!snare) pending.push({ point: next, path: steps });
     }
   }
@@ -281,7 +389,7 @@ function followPath(battle, actor, from, steps) {
       return makePlan(from, path, null, 'obstruction');
     }
     path.push(step);
-    if (stops(tile(step))) return makePlan(from, path, step, 'snare');
+    if (stops(tile(step))) return makePlan(from, path, step, tile(step));
   }
   return makePlan(from, path);
 }
@@ -339,10 +447,10 @@ export function chartedDisplacementPlan(battle, sourceId, targetId, { direction 
       return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind: 'edge', point: null } };
     }
     const feature = view.tile(point);
-    const kind = blocks(feature) ? (feature === 'tree' ? 'tree' : 'barrier') : view.occupied.has(chartedTileKey(point)) ? 'occupied' : null;
+    const kind = blocks(feature) ? (feature === 'tree' ? 'tree' : feature === 'rock' || feature === 'cover' ? 'rock' : 'barrier') : view.occupied.has(chartedTileKey(point)) ? 'occupied' : null;
     if (kind) return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind, point } };
     path.push(point);
-    if (stops(feature)) return makePlan(from, path, point, 'snare');
+    if (stops(feature)) return makePlan(from, path, point, feature);
     current = point;
   }
   return makePlan(from, path);
@@ -364,10 +472,11 @@ export function chartedActionRange(action) {
 }
 export function chartedTargetPlan(battle, actor, action, target) {
   const from = chartedPosition(battle, actor?.id);
-  const to = chartedPosition(battle, target?.id);
+  const coverPoint = chartedCoverPoint(target?.id);
+  const to = coverPoint || chartedPosition(battle, target?.id);
   const distance = chartedDistance(from, to);
   const range = chartedActionRange(action);
-  const requiresSight = !action?.chartedIgnoreSight;
+  const requiresSight = chartedActionNeedsSight(action);
   const plan = { legal: true, reason: null, range, requiresSight, from, to, distance };
   if (action?.targetType !== 'enemy' || !target) return plan;
   const failure = reason => ({ ...plan, legal: false, reason });
@@ -375,9 +484,18 @@ export function chartedTargetPlan(battle, actor, action, target) {
     return failure('Invalid target.');
   }
   if (distance > range) return failure(`Target is outside the ${range}-tile range.`);
+  if (coverPoint) {
+    const cover = chartedAttackCover(battle, actor, action, target.id);
+    return cover ? { ...plan, cover } : failure('Choose a surveyed obstacle and a damaging technique.');
+  }
   if (!action.area && !chartedVisible(battle, actor?.side, target)) {
     return failure(isHidden(target) ? 'Target is Hidden and not Detected by your squad.' : 'Target is not currently in your squad’s sight.');
   }
-  if (requiresSight && !chartedLineOfSight(battle, from, to)) return failure('A barrier blocks this line of sight.');
+  const cover = chartedAttackCover(battle, actor, action, target.id);
+  if (cover) return { ...plan, cover };
+  if (requiresSight && !chartedLineOfSight(battle, from, to)) {
+    const blocker = chartedSightBlocker(battle, from, to, chartedSurveyedTiles(battle, actor.side));
+    return { ...failure('A barrier blocks this line of sight.'), blocker };
+  }
   return plan;
 }

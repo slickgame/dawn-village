@@ -141,6 +141,16 @@ function fieldEvidenceRead(run, report, entry, finalized) {
   return { shown, percent: Math.round((shown / 3) * 100), confirmed: after >= 3 };
 }
 
+function BattlefieldRecoveries({ report }) {
+  if (!report.fieldRecoveries) return null;
+  return <section>
+    <h3>Battlefield recoveries</h3>
+    {Object.entries(report.fieldRecoveries).map(([encounter, entries]) =>
+      <ul key={encounter}>{entries.map(entry => <li key={entry.objectId}>{entry.message}</li>)}</ul>
+    )}
+  </section>;
+}
+
 function MobileReceipt({ report, squad, routine, mapNote, error, onClose, onFile }) {
   const { finalized, postedRank, outcome, reward, reputationChange, completedDay, objectiveResult } = report;
   const receiptRef = useRef(null);
@@ -164,6 +174,7 @@ function MobileReceipt({ report, squad, routine, mapNote, error, onClose, onFile
         <span><b>Day {completedDay}</b> return to Dawn</span>
       </p>
       {mapNote && <p>{mapNote}</p>}
+      <BattlefieldRecoveries report={report}/>
       <MissionAttributeGains report={report} mobileReceipt squad={squad}/>
       {error && <p role="alert">{error}</p>}
       {!finalized && <div className="dv193-file-actions">
@@ -218,7 +229,8 @@ export default function MissionReport({ run, onChange, onClose }) {
       <section><h2><MissionIcon kind="map"/>Village Gains</h2><p><b>Reputation {report.reputationChange>=0?'+':''}{report.reputationChange}</b></p><p>{routine.victories} hostile contacts cleared · {routine.avoided} avoided</p>{report.dangerResult&&<p>Unexpected opposition recorded in the mission report.</p>}<p className="dv14-muted">{finalized?'Mission added to village history.':'Mission history updates when filed.'}</p></section>
       <section><h2><MissionIcon kind="book"/>Lasting Consequences</h2>{Object.entries(report.recoveredItems||{}).map(([id,n])=><p key={id}><b>Recovered supplies:</b> {id.replaceAll('-',' ')} ×{n}</p>)}<p>{report.elapsedDays} day{report.elapsedDays===1?'':'s'} elapsed · Day {report.completedDay}</p>{(report.resources||[]).filter(row=>row.id!=='player-jonin').map(row=>{const student=run.squad?.find(s=>s.id===row.id),gain=missionFatigueGain(report,row),stored=Number(student?.development?.fatigue||0),before=finalized?clamp(stored-gain):stored,after=finalized?stored:clamp(stored+gain);return <p key={row.id}><b>{row.name}</b> · {row.condition} · <span className="dv14-muted">Fatigue {finalized?Math.round(after):`${Math.round(before)} → ${Math.round(after)}`}</span></p>})}{hooks.length>0&&<details><summary>{hooks.length} relationship memories</summary>{hooks.map(h=><p key={h.id}>{h.fromName} → {h.towardName}: {h.note}</p>)}</details>}</section>
     </div>
-<CampaignMedicalReport report={report}/>    <details className="dv14-report-journal"><summary>Mission Journal & return condition</summary><div>{report.resources.map(row=><p key={row.id}><b>{row.name}</b> · HP {row.hpPercent}% · Chakra {row.chakraPercent}% · {row.condition}</p>)}{report.warnings.map((w,i)=><p key={i}>{w}</p>)}{report.injuryNotes.map((n,i)=><p key={i}>{n.actorName}: {n.note}</p>)}</div></details>
+{!mobile && <BattlefieldRecoveries report={report}/>}
+    <CampaignMedicalReport report={report}/>    <details className="dv14-report-journal"><summary>Mission Journal & return condition</summary><div>{report.resources.map(row=><p key={row.id}><b>{row.name}</b> · HP {row.hpPercent}% · Chakra {row.chakraPercent}% · {row.condition}</p>)}{report.warnings.map((w,i)=><p key={i}>{w}</p>)}{report.injuryNotes.map((n,i)=><p key={i}>{n.actorName}: {n.note}</p>)}</div></details>
     {!mobile&&error&&<p role="alert">{error}</p>}
     <FieldFinds state={report}/>{(!mobile || finalized) && <footer><span>{finalized?'Mission record saved.':'Review and file to apply mission rewards and consequences.'}</span>{finalized?<><button onClick={acknowledge}>Mission Board</button><button className="dv14-primary" onClick={returnToVillage}>Return to Village</button></>:<><button onClick={onClose}>Review Later</button><button className="dv14-primary" onClick={finalize}>File Mission Report</button></>}</footer>}
   </section>;
