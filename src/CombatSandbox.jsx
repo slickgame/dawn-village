@@ -51,7 +51,7 @@ import { latestFirestormEnd } from './firestormOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
-import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
+import ChartedBattlefield, { LanternRunNotes, LanternRunObjectives, MapGlyph } from './ChartedBattlefield.jsx';
 import './map-first-combat.css';
 import MapFirstTurnOrder from './MapFirstTurnOrder.jsx';
 import { canPreviewTurnOrderCast, getTurnOrderCastReach } from './turnOrderCastReach.js';
@@ -663,6 +663,7 @@ export default function CombatSandbox({
   const examinedPatients=allies.filter(ally=>ally.medicalDiagnosis?.ally);
   const chosenPatient=examinedPatients.find(ally=>ally.id===medicalPatientId)||examinedPatients[0];
   const charted = isChartedBattlefield(battle);
+  const lanternRun = battle?.chartedBattlefield?.id === 'lantern-run';
   const chartedTurn = charted && current ? (committedBattle.gauge?.turns?.[current.id] ?? current.conditionTurn ?? 0) : null;
   const canSee = actor => !charted || actor.side === 'ally' || chartedVisible(battle, 'ally', actor);
   const enemies = battle?.combatants.filter(c => c.side === 'enemy' && canSee(c)) || [];
@@ -1029,6 +1030,7 @@ export default function CombatSandbox({
     if (!before) return;
     const result = interactChartedObject(before, current.id, point, objectId);
     if (result.ok) setInterruptReturnToken(null);
+    if (result.ok && result.turnSpent) animation.play(before, result.state);
     if (result.ok || before !== committedBattle) setBattle(result.state);
     setFieldNotice(result.message || result.reason || '');
   };
@@ -1311,21 +1313,25 @@ export default function CombatSandbox({
   }
   const areaTargetSelected = actor => menu==='Fight'&&(
     preview?.tagVolleyPlan?.targets.some(entry=>entry.id===actor.id)||preview?.staticField?.targets.some(entry=>entry.id===actor.id));
+  const chartedOrder = charted && <MapFirstTurnOrder entries={timelineEntries}
+    actor={animation.busy ? (publicFrame?.beat?.actorId
+      ? chartedActors.find(actor => actor.id === publicFrame.beat.actorId) : null)
+      : canFocusBattlefield ? current : null}
+    beat={publicFrame?.beat} resolving={animation.busy} ended={!!battle.winner}
+    canPreviewCast={canPreviewCast} onPreviewCast={previewCast} castPreviewActive={!!pendingCastReach}/>;
+  const courierExtracted = battle.outcomeReason === 'courier-extracted';
 
   return (
     <div className="m3-backdrop">
-      <main className={`m3-shell m31-shell m4-animated dv10-combat${charted ? ' map-first-hud' : ''}`} data-battle-stage={animation.stage}>
+      <main className={`m3-shell m31-shell m4-animated dv10-combat${charted ? ' map-first-hud' : ''}`} data-battle-stage={animation.stage} data-lantern-run={lanternRun || undefined}>
         <header className="m3-header">
           <div className="m3-brand"><Crest size={38}/><div><p className="m3-eyebrow">M3.3C · Combat Sandbox</p><h1>Roadside Interception</h1><p>D-rank field test · 4 vs 3 · Round {battle.round}</p></div></div>
           <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS{resumedFromCheckpoint ? ' · AUTOSAVE RESTORED' : ''}</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
-        {charted ? <MapFirstTurnOrder entries={timelineEntries}
-          actor={animation.busy ? (publicFrame?.beat?.actorId
-            ? chartedActors.find(actor => actor.id === publicFrame.beat.actorId) : null)
-            : canFocusBattlefield ? current : null}
-          beat={publicFrame?.beat} resolving={animation.busy} ended={!!battle.winner}
-          canPreviewCast={canPreviewCast} onPreviewCast={previewCast} castPreviewActive={!!pendingCastReach}/>
+        {charted ? (lanternRun ? <aside className="lantern-run-rail" aria-label="Escort and turn order">
+          <LanternRunObjectives battle={committedBattle}/>{chartedOrder}
+        </aside> : chartedOrder)
           : <>
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
           <span>{animation.busy ? 'Upcoming · Resolving' : 'Action Timeline'}</span>
@@ -1419,6 +1425,8 @@ export default function CombatSandbox({
             <button className="m31-log-toggle" type="button" onClick={() => setLogCollapsed(value => !value)}>{logCollapsed ? 'Show Log' : 'Collapse'}</button>
           </aside>
         </div>
+
+        {lanternRun && <LanternRunNotes/>}
 
         {!animation.busy && !battle.winner && current?.side === 'ally' && <section className="m31-command-panel" inert={readingBattlefield || undefined}>
           <aside className="m31-active-unit">
@@ -1655,10 +1663,10 @@ export default function CombatSandbox({
           </div>
         </section>}
 
-        {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">{battle.missionEncounter && !practice ? 'Mission Combat Complete' : 'Combat Test Complete'}</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{practice
+        {!animation.busy && battle.winner && <section aria-label="Combat result" data-outcome-reason={battle.outcomeReason} className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">{battle.missionEncounter && !practice ? 'Mission Combat Complete' : 'Combat Test Complete'}</p><h2>{courierExtracted ? 'Courier Extracted' : lanternRun ? 'Escort Failed' : battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2>{courierExtracted && <p>The courier reached the lantern line. The squad can leave without defeating the remaining enemies.</p>}<p>{practice
           ? 'This practice encounter does not change campaign saves or progression.'
           : battle.missionEncounter ? 'Ending resources return to the mission. Documented wounds and diagnoses carry into the mission report.'
-          : 'Combat growth from this practice encounter is saved.'}</p><CombatGrowthSummary summary={growthSummary}/><div>{practice && <button className="secondary big" onClick={practice.onReset}>Reset Practice</button>}{!battle.missionEncounter && <button className="secondary big" onClick={replay}>Replay Encounter</button>}<button className="primary big" onClick={onClose}>{practice ? 'Exit Practice' : battle.missionEncounter ? 'Return to Mission' : 'Return to Game'}</button></div></section>}
+          : 'Combat growth from this practice encounter is saved.'}</p>{!practice && <CombatGrowthSummary summary={growthSummary}/>}<div>{practice && <button className="secondary big" onClick={practice.onReset}>Reset Practice</button>}{!battle.missionEncounter && <button className="secondary big" onClick={replay}>Replay Encounter</button>}<button className="primary big" onClick={onClose}>{practice ? 'Exit Practice' : battle.missionEncounter ? 'Return to Mission' : 'Return to Game'}</button></div></section>}
       </main>
 
       <CastWarning

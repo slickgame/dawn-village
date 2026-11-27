@@ -25,6 +25,7 @@ export function seenFighterArt(unit) {
 }
 
 export function fieldObjectImage(object) {
-  const artwork = { gold: 'gold-purse', 'mission-item': 'mission-scroll', chest: object.opened ? 'chest-open' : object.tier ? 'chest-closed' : 'chest-unlocked' };
+  if (object.kind === 'escort-exit') return '/images/battlefields/lantern-run-exit.webp';
+  const artwork = { gold: 'gold-purse', 'mission-item': 'mission-scroll', 'escort-courier': 'civilian', chest: object.opened ? 'chest-open' : object.tier ? 'chest-closed' : 'chest-unlocked' };
   return '/images/map-objects/' + (artwork[object.kind] || object.kind) + '.webp';
 }

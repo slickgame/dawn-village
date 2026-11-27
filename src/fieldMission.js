@@ -1,6 +1,6 @@
 import { rngFromSeed } from './generator.js';
 import {
-  FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, fieldUtilityTagsForTechnique,
+  FERRY_ESCORT_ARCHETYPE, LANTERN_RUN_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, fieldUtilityTagsForTechnique,
   fieldUtilityTagsForSpecialty, reedFootbridgeCleared
 } from './missionGeneration.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
@@ -236,6 +236,10 @@ export function fieldUtilitySourcesForRun(run) {
 function scenarioForNode(mission, node, index) {
   if (mission.archetype === REED_CROSSING_ARCHETYPE) return REED_CROSSING_SCENARIOS[node.id];
   if (mission.archetype === FERRY_ESCORT_ARCHETYPE) return ferryScenario(mission, node);
+  if (mission.archetype === LANTERN_RUN_ARCHETYPE && node.type === 'objective') return {
+    id: 'lantern-handoff', title: 'Lantern Handoff', text: 'The road wardens receive the courier inside the lantern line.',
+    baseline: { label: 'Hand off the courier', detail: 'Confirm the courier is safe with the road wardens, then prepare the return to Dawn.', time: 0, intel: 0, readiness: 0 }, utility: []
+  };
   if (node.type === 'departure') return {
     id: 'departure', title: 'Depart Dawn Village', text: 'The squad clears the village gate and begins the assignment.',
     baseline: { label: 'Begin mission', detail: 'Move onto the assigned route.', time: 0, intel: 0, readiness: 0 }, utility: []
@@ -369,6 +373,9 @@ export function resolveFieldChoice(runInput, choiceId) {
   if (mission.archetype === FERRY_ESCORT_ARCHETYPE && node.type === 'objective' &&
       (!ferryLandingCleared(mission) || !mission.objectiveState?.resolved)) {
     return { run: runInput, ok: false, reason: 'Secure the landing and select how to board the passengers.' };
+  }
+  if (mission.archetype === LANTERN_RUN_ARCHETYPE && node.type === 'objective' && !mission.objectiveState?.extraction) {
+    return { run: runInput, ok: false, reason: 'Escort the courier to the lantern exit before reporting a handoff.' };
   }
   const choice = fieldChoicesForCurrentNode(runInput).find(item => item.id === choiceId);
   if (!choice) return { run: runInput, ok: false, reason: 'Unknown field choice.' };

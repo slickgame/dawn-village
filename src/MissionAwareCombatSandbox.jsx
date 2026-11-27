@@ -33,7 +33,9 @@ function updateMissionCombatChrome(encounter, mission) {
   const returnButton = buttons.find(button => /return to game|return to mission/i.test(button.textContent || ''));
 
   setText(eyebrow, mission?.title ? `${mission.title} · Combat Complete` : 'Mission Combat Complete');
-  if (copy) {
+  // Lantern Run's native outcome names the courier objective and must not be
+  // overwritten by the generic hostile-contact language.
+  if (copy && !encounter.lanternEscort) {
     setText(copy, encounter.kind === 'mutant-cat'
       ? outcome.classList.contains('victory') ? 'The calico is subdued and alive. Return to the mission to help the wildlife handler stabilize her and secure transport. Squad resources retain their ending values.' : 'Containment failed. The wildlife team takes over. Return to file the outcome; spent supplies and squad condition are recorded.'
       : encounter.dangerous

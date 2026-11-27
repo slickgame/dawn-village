@@ -1,5 +1,7 @@
 import { rngFromSeed } from './generator.js';
 import { hoshinoField } from './hoshinoField.js';
+import { LANTERN_RUN_ARCHETYPE } from './missionGeneration.js';
+import { LANTERN_COURIER_ID, LANTERN_EXTRACTED, LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 
 const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 const ROUTINE_NAMES = {
@@ -197,6 +199,19 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
     : approach?.exposure
       ? [{actorId:approach.casterId,points:5,text:'The lookout reacts to the caster’s exposed Chakra signature.'}]
       : [];
+  if (mission.archetype === LANTERN_RUN_ARCHETYPE && active.reason === LANTERN_RUN_ARCHETYPE
+      && active.id === `${mission.id}:escort`) {
+    const lookout = { ...enemyTemplate(rng, rank, 'Scout', 0), name: 'Roadblock Lookout', affinity: 'Wind' };
+    const guard = { ...enemyTemplate(rng, rank, 'Trickster', 1), name: 'Roadblock Shinobi', affinity: 'Wind' };
+    return {
+      id: active.id, missionId: mission.id, kind: 'routine', title: 'Lantern Run',
+      subtitle: 'Hoshino Crossing · escort the courier south',
+      trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
+      enemyCount: 2, enemies: [lookout, guard], chartedMapId: LANTERN_RUN_BATTLEFIELD_ID,
+      lanternEscort: { courierAt: {row:6,col:3}, exitAt: {row:10,col:1} },
+      initialLog: ['A courier is stranded at the old Hoshino roadblock. Reach the courier, then escort them to the lantern.']
+    };
+  }
   if (active.reason === 'reed-footbridge') {
     const scout = enemyTemplate(rng, rank, 'Scout', 0);
     const bruiser = enemyTemplate(rng, rank, 'Bruiser', 1);
@@ -321,21 +336,45 @@ export function applyRoutineEncounterCombatResult(runInput, report) {
   if (!mission || !state || !active || active.status !== 'combat' || !report?.completed) return runInput;
   if (report.missionEncounterKind !== 'routine' || report.missionEncounterId !== active.id) return runInput;
 
+  const lantern = active.reason === LANTERN_RUN_ARCHETYPE && mission.archetype === LANTERN_RUN_ARCHETYPE;
+  const exit = active.spec?.lanternEscort?.exitAt;
+  const receipt = lantern && exit && report.outcomeReason === LANTERN_EXTRACTED && report.endingState?.fieldReceipts?.find(entry =>
+    entry.kind === 'courier-extraction' && entry.objectId === LANTERN_COURIER_ID && entry.tile === `${exit.row},${exit.col}`
+      && report.endingState.allies?.some(actor => actor.id === entry.actorId));
+  // A completed enemy sweep is not a completed Lantern Run mission.
+  if (lantern && report.winner === 'ally' && !receipt) return runInput;
   const victory = report.winner === 'ally';
+  const extracted = victory && !!receipt;
+  const extraction = extracted ? {
+    actorId: receipt.actorId,
+    actorName: report.endingState.allies?.find(actor => actor.id === receipt.actorId)?.name || 'The squad',
+    tile: receipt.tile
+  } : null;
   const nextActive = {
     ...active,
     status: victory ? 'victory' : 'defeat',
     result: victory ? 'victory' : 'defeat',
     combatReportId: report.id,
-    round: report.round
+    round: report.round,
+    ...(lantern ? { outcomeReason: extracted ? LANTERN_EXTRACTED : 'courier-not-extracted' } : {}),
+    ...(extraction ? { extraction } : {})
   };
   const nextMission = {
     ...mission,
     status: victory ? 'routine-cleared' : 'failed-combat',
+    ...(lantern ? { objectiveState: {
+      ...mission.objectiveState, archetype: LANTERN_RUN_ARCHETYPE, title: 'Evacuate the Courier',
+      primaryLabel: 'Courier', secondaryLabel: 'Carrier', resolved: true,
+      result: extracted ? 'Secure' : 'Failed', quality: extracted ? 80 : 0,
+      choiceLabel: extracted ? 'Courier extracted' : 'Courier not extracted',
+      narrative: extracted ? receipt.message : 'The squad did not get the courier to the lantern exit.',
+      extraction
+    } } : {}),
     fieldState: {
       ...mission.fieldState,
       readiness: Number(mission.fieldState?.readiness || 0) + (victory ? 1 : 0),
-      log: [...(mission.fieldState?.log || []), victory
+      log: [...(mission.fieldState?.log || []), lantern
+        ? extracted ? receipt.message : 'The squad could not extract the courier.' : victory
         ? 'The squad clears the expected hostile contact and regroups.'
         : 'The squad is overwhelmed by opposition that was within the mission’s expected threat range.'].slice(-24)
     },
@@ -355,7 +394,9 @@ export function continueAfterRoutineEncounter(runInput) {
     nodeIndex: active.nodeIndex,
     round: active.round || null,
     combatReportId: active.combatReportId || null,
-    day: runInput.day || 1
+    day: runInput.day || 1,
+    ...(active.outcomeReason ? {outcomeReason:active.outcomeReason} : {}),
+    ...(active.extraction ? {extraction:active.extraction} : {})
   };
   const nextMission = {
     ...mission,

@@ -17,7 +17,7 @@ import PhysicalMissionBoard from './PhysicalMissionBoard.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {missionEstimateLabel,missionSchedule} from './missionSchedule.js';
 import MissionReport from './MissionReport.jsx';
-import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,reedCrossingSurvey,releaseAcceptedMission} from './missionGeneration.js';
+import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,lanternRunContract,reedCrossingSurvey,releaseAcceptedMission} from './missionGeneration.js';
 import {startMissionField} from './fieldMission.js';
 import {beginMissionDeployment} from './missionDeployment.js';
 import {initializeMissionResources} from './missionPersistence.js';
@@ -78,7 +78,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   const herb = herbContract(run);
   const patrol = lanternRoadPatrol(run);
   const cRankContracts = run.missions.board.filter(mission => mission.rank === 'C' && mission.status === 'available');
-  const board = [ferryEscort(run), reedCrossingSurvey(run), herb, patrol, cat, ...cRankContracts].filter(Boolean);
+  const board = [lanternRunContract(run), ferryEscort(run), reedCrossingSurvey(run), herb, patrol, cat, ...cRankContracts].filter(Boolean);
   const filtered = board.filter(mission => rank === 'All' || mission.rank === rank);
   const pageCount = Math.max(1, Math.ceil(filtered.length / CONTRACTS_PER_PAGE));
   const selectedIndex = filtered.findIndex(mission => mission.id === selectedId);
@@ -170,6 +170,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
 
   const isDebrief = report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
     || active?.relay?.stage === 'return' || active?.fieldState?.routeComplete
+    || active?.routineEncounters?.active?.status === 'defeat'
     || ['defeat', 'withdrawn'].includes(active?.encounterState?.status);
   const fieldProps = { run, onChange, onClose, onOpenCombat, onOpenBingoBook };
   let content = null;

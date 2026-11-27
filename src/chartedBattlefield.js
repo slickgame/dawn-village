@@ -1,5 +1,7 @@
 import { consciousSensor, detectedFor, sensoryVisibleTo } from './sensory.js';
 import { breakHidden } from './stealth.js';
+import { LANTERN_RUN_BATTLEFIELD_ID, lanternEscortObjects } from './lanternEscort.js';
+export { LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
 export const DOJO_BATTLEFIELD_ID = 'sparring-dojo';
@@ -62,7 +64,21 @@ const DOJO = {
   }
 };
 
-const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO]]);
+const LANTERN_RUN = {
+  id: LANTERN_RUN_BATTLEFIELD_ID,
+  rows: 12,
+  cols: 4,
+  enemyRows: 5,
+  squadStartRow: 9,
+  initialNorthRow: 4,
+  tiles: { '5,3': 'rock', '6,0': 'tree', '7,0': 'rock', '7,1': 'wall' },
+  spawns: {
+    ally: [{ row: 9, col: 2 }, { row: 9, col: 3 }, { row: 10, col: 2 }, { row: 10, col: 3 }],
+    enemy: [{ row: 4, col: 2 }, { row: 4, col: 1 }, { row: 4, col: 3 }]
+  }
+};
+
+const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN]]);
 
 const otherSides = ['ally', 'enemy'];
 const chart = battle => battle?.chartedBattlefield;
@@ -339,7 +355,9 @@ function movementContext(battle, actor, knownOnly) {
   const occupied = new Set(living(battle)
     .filter(unit => unit.id !== actor.id && (!knownOnly || chartedVisible(battle, actor.side, unit)))
     .map(unit => chartedPosition(battle, unit.id)).filter(Boolean).map(chartedTileKey));
-  for (const [key, object] of Object.entries(chart(battle).objects || {})) {
+  const fieldObjects = chart(battle).lanternEscort
+    ? { ...chart(battle).objects, ...lanternEscortObjects(battle) } : chart(battle).objects;
+  for (const [key, object] of Object.entries(fieldObjects || {})) {
     if (object.blocks && (!known || known.has(key))) occupied.add(key);
   }
   return { tile, occupied };

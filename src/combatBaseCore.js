@@ -1,3 +1,4 @@
+import { lanternEscortWinner } from './lanternEscort.js';
 import {resolveElementalPacket} from './elementalPacket.js';
 import {prepareWaterAction,reconcileWaterPrisons,resolveWaterDisplacement,resolveWaterSupport,waterActionPreview,
   waterHitRead,waterPrisonActionBlocked,waterPrisonCommands,waterTargetValid} from './waterCombat.js';
@@ -252,7 +253,10 @@ function living(combatants, side) {
   return combatants.filter(c => c.side === side && c.hp > 0);
 }
 
-function winnerFor(combatants) {
+function winnerFor(state) {
+  const escortWinner = lanternEscortWinner(state);
+  if (escortWinner !== undefined) return escortWinner;
+  const { combatants } = state;
   if (!living(combatants, 'enemy').filter(a=>!a.noIndependentTurn).length) return 'ally';
   if (!living(combatants, 'ally').filter(a=>!a.noIndependentTurn).length) return 'enemy';
   return null;
@@ -301,7 +305,8 @@ export function getCurrentActor(state) {
 
 function normalizeTurn(state) {
   let next = reconcileWaterPrisons(normalizePuppets({ ...state }));
-  const winner = winnerFor(next.combatants);
+  const winner = winnerFor(next);
+  if (!winner && next.winner && next.chartedBattlefield?.lanternEscort) next = { ...next, winner:null };
   if (winner) return normalizePuppets({ ...next, winner });
 
   let safety = 0;

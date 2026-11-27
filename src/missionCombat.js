@@ -10,6 +10,7 @@ import { defaultProjectileSupplies } from './fieldInventory.js';
 import { applyMissionResourcesToBattle } from './missionPersistence.js';
 import { medicalStartByActor } from './campaignInjuries.js';
 import { createChartedBattlefield, HOSHINO_BATTLEFIELD_ID } from './chartedBattlefield.js';
+import { initializeLanternEscort } from './lanternEscort.js';
 
 function initiative(actor) {
   return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
@@ -102,7 +103,7 @@ export function createMissionCombat(run, encounterSpec) {
   const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || templates.length || baseEnemies.length)));
   const enemies = baseEnemies.slice(0, count).map((actor, index) => {
     const enemy = enemyFromTemplate(actor, templates[index], index);
-    return encounterSpec.chartedMapId === HOSHINO_BATTLEFIELD_ID && enemy.role === 'Scout'
+    return (encounterSpec.chartedMapId === HOSHINO_BATTLEFIELD_ID || encounterSpec.lanternEscort) && enemy.role === 'Scout'
       ? { ...enemy, hidden: true, concealmentRevision: 1 }
       : enemy;
   });
@@ -120,7 +121,8 @@ export function createMissionCombat(run, encounterSpec) {
       dangerous: !!encounterSpec.dangerous,
       trueThreatRank: encounterSpec.trueThreatRank,
       title: encounterSpec.title || 'Mission Combat',
-      subtitle: encounterSpec.subtitle || null
+      subtitle: encounterSpec.subtitle || null,
+      ...(encounterSpec.lanternEscort ? { lanternEscort: true } : {})
     },
     log: [...(encounterSpec.initialLog || ['A mission encounter begins.'])]
   });
@@ -138,12 +140,13 @@ export function createMissionCombat(run, encounterSpec) {
       rearMist: encounterSpec.kind !== 'tournament' && encounterSpec.chartedRearMist
     })
     : null;
-  const initialized = initializeGauge({
+  const charted = {
     ...ready,
     ...(chartedBattlefield ? { chartedBattlefield } : {}),
     medicalStartByActor: medicalStartByActor(ready.combatants),
     gauge: null
-  });
+  };
+  const initialized = initializeGauge(encounterSpec.lanternEscort ? initializeLanternEscort(charted, encounterSpec.lanternEscort) : charted);
   if (!encounterSpec.openingDelays?.length) return initialized;
   const log = [...initialized.log];
   for (const opening of encounterSpec.openingDelays) {

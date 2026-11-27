@@ -1,7 +1,7 @@
 import { rngFromSeed } from './generator.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { missionIncludesShinobi } from './missionDeployment.js';
-import { FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, reedFootbridgeCleared } from './missionGeneration.js';
+import { FERRY_ESCORT_ARCHETYPE, LANTERN_RUN_ARCHETYPE, REED_CROSSING_ARCHETYPE, ferryLandingCleared, reedFootbridgeCleared } from './missionGeneration.js';
 
 const OBJECTIVE_META = {
   escort: { title: 'Protect the Client', primary: 'Client condition', secondary: 'Safe arrival' },
@@ -10,6 +10,7 @@ const OBJECTIVE_META = {
   patrol: { title: 'Clear the Patrol Zone', primary: 'Coverage', secondary: 'Anomalies checked' },
   [REED_CROSSING_ARCHETYPE]: { title: 'Mark the Crossing', primary: 'Posted route', secondary: 'Footbridge' },
   [FERRY_ESCORT_ARCHETYPE]: { title: 'Board the First Ferry', primary: 'Passenger handoff', secondary: 'Landing' },
+  [LANTERN_RUN_ARCHETYPE]: { title: 'Evacuate the Courier', primary: 'Courier', secondary: 'Carrier' },
   delivery: { title: 'Complete the Handoff', primary: 'Cargo integrity', secondary: 'Recipient verified' },
   suppression: { title: 'Secure the Position', primary: 'Area control', secondary: 'Escape routes covered' }
 };
@@ -46,6 +47,7 @@ function baseState(mission) {
   if (archetype === 'suppression') return { ...common, areaControl: 0, escapeRoutesCovered: 0 };
   if (archetype === REED_CROSSING_ARCHETYPE) return { ...common, mapStatus: null };
   if (archetype === FERRY_ESCORT_ARCHETYPE) return { ...common, passengerHandoff: null };
+  if (archetype === LANTERN_RUN_ARCHETYPE) return { ...common, extraction: null };
   return { ...common, coverage: 0, coverageTarget: 4, anomaliesChecked: 0 };
 }
 
@@ -92,6 +94,9 @@ export function objectiveChoicesForRun(run) {
   const node = mission?.fieldState?.nodes?.[mission?.fieldState?.currentNodeIndex || 0];
   if (!mission || !state || state.resolved || node?.type !== 'objective') return [];
   const { intel, readiness } = fieldContext(run);
+
+  // This mission's objective is resolved only by its real tile interaction.
+  if (state.archetype === LANTERN_RUN_ARCHETYPE) return [];
 
   if (state.archetype === REED_CROSSING_ARCHETYPE) {
     if (!reedFootbridgeCleared(mission)) return [];
@@ -340,6 +345,11 @@ export function objectiveSummary(mission) {
     ...base,
     primaryValue: state.passengerHandoff || 'Pending',
     secondaryValue: ferryLandingCleared(mission) ? 'Cleared' : 'Unsecured'
+  };
+  if (state.archetype === LANTERN_RUN_ARCHETYPE) return {
+    ...base,
+    primaryValue: state.extraction ? 'Extracted at the lantern' : state.resolved ? 'Not extracted' : 'Pending',
+    secondaryValue: state.extraction?.actorName || '—'
   };
   return { ...base, primaryValue: `${state.coverage}/${state.coverageTarget}`, secondaryValue: `${state.anomaliesChecked}` };
 }

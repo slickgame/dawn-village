@@ -1,3 +1,4 @@
+import {lanternEscortWinner, reconcileLanternEscort} from './lanternEscort.js';
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
 import {chartedAttackCover,chartedCoverPoint,isChartedBattlefield,chartedMovePlan} from './chartedBattlefield.js';
 import {
@@ -89,7 +90,9 @@ function living(combatants, side) {
   return (combatants || []).filter(actor => actor.side === side && actor.hp > 0 && !actor.noIndependentTurn);
 }
 
-function winnerFor(combatants) {
+function winnerFor(state, combatants = state.combatants) {
+  const escortWinner = lanternEscortWinner(state, combatants);
+  if (escortWinner !== undefined) return escortWinner;
   if (!living(combatants, 'enemy').length) return 'ally';
   if (!living(combatants, 'ally').length) return 'enemy';
   return null;
@@ -102,7 +105,9 @@ function normalizeTimeline(inputState) {
   let state = reconcileWaterPrisons(normalizePuppets({ ...inputState }));
   for(const actor of state.combatants){if(actor.casting&&hasCondition(actor,'water-prison'))state=refundInterruptedCast(state,actor.id);}
   state={...state,combatants:state.combatants.map(a=>a.actions?.some(t=>t.effect==='toxin-coat'&&t.targetType==='self')?{...a,actions:a.actions.map(t=>t.effect==='toxin-coat'?{...t,targetType:'ally'}:t)}:a)};
-  const winner = winnerFor(state.combatants);
+  state = reconcileLanternEscort(state);
+  const winner = winnerFor(state);
+  if (!winner && state.winner && state.chartedBattlefield?.lanternEscort) state = { ...state, winner:null };
   for (const actor of state.combatants) {
     if (!actor.casting?.terrainFollowupId) continue;
     if (actor.hp <= 0) state = endTerrainCast(state, actor, 'The caster was knocked out.');
@@ -310,7 +315,7 @@ function resolveAllySingle(state, actor, action, targetId, executionClock = terr
   return {
     ...result,
     combatants,
-    winner: winnerFor(combatants),
+    winner: winnerFor(state, combatants),
     order: state.order,
     turnIndex: state.turnIndex + 1,
     round: state.round
@@ -324,14 +329,14 @@ function resolveEnemySingle(state, actor, action, targetId) {
     const tempState=replaceActor(state,{...actor,actions:[action,...actor.actions.filter(move=>move.id!==action.id)]});
     const result=base.resolveSingleAction(tempState,actor.id,action.id,target.id);
     const combatants=mergeTempCombatants(state,result,{actionsActorId:actor.id});
-    return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
+    return {...result,combatants,winner:winnerFor(state, combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
   }
   if (action.signatureSuppression || action.canonicalChakraPulse || action.groupConcealment) {
     const actions=[action,...actor.actions.filter(move=>move.id!==action.id)];
     const tempState=replaceActor(state,{...actor,actions});
     const result=base.resolveSingleAction(tempState,actor.id,action.id,null);
     const combatants=mergeTempCombatants(state,result,{actionsActorId:actor.id});
-    return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
+    return {...result,combatants,winner:winnerFor(state, combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
   }
   if (action.clinicalTreatment || action.medicalDiagnostic || action.medicalPrecisionHeal || action.id==='ally-release') {
     const target = state.combatants.find(candidate => candidate.id === targetId && candidate.side === actor.side);
@@ -340,14 +345,14 @@ function resolveEnemySingle(state, actor, action, targetId) {
     const tempState = replaceActor({...state,terrainObservationClock:terrainFollowupClock(state)},{...actor,actions});
     const {terrainObservationClock:_clock,...result} = base.resolveSingleAction(tempState,actor.id,action.id,target.id);
     const combatants = mergeTempCombatants(state,result,{actionsActorId:actor.id});
-    return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
+    return {...result,combatants,winner:winnerFor(state, combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
   }
   if (isBandMovementAction(action) || action.effect==='static-field' || action.canonicalEarth && action.targetType === 'self') {
     const tempActor = {...actor, actions: [action]};
     const tempState = replaceActor({...state, terrainObservationClock: terrainFollowupClock(state)},tempActor);
     const {terrainObservationClock: _clock, ...result} = base.resolveSingleAction(tempState, actor.id, action.id, targetId);
     const combatants = mergeTempCombatants(state,result,{actionsActorId:actor.id});
-    return {...result,combatants,winner:winnerFor(combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
+    return {...result,combatants,winner:winnerFor(state, combatants),order:state.order,turnIndex:state.turnIndex+1,round:state.round};
   }
   // v83: retain real sides and all possible interceptors for physical controls.
   // The outer timeline remains the only owner of turn completion.
@@ -381,7 +386,7 @@ function resolveEnemySingle(state, actor, action, targetId) {
   return {
     ...result,
     combatants,
-    winner: winnerFor(combatants),
+    winner: winnerFor(state, combatants),
     order: state.order,
     turnIndex: state.turnIndex + 1,
     round: state.round
@@ -539,7 +544,7 @@ function resolveTerrainCast(state, actor, executionClock, checkInterruptions = t
   const cast = actor.casting;
   const record = state.terrainFollowups?.find(row => row.id === cast.terrainFollowupId);
   if (!record || record.actorId !== actor.id) return clearCastingActor(state, actor.id);
-  if (winnerFor(state.combatants)) return endTerrainCast(state, actor, 'The battle ended.');
+  if (winnerFor(state)) return endTerrainCast(state, actor, 'The battle ended.');
   if (actor.hp <= 0 || actor.incapacitated || actor.actionLocked || chakraLocked(actor)
     || ['sleep', 'freeze', 'paralysis', 'stun'].some(id => hasCondition(actor, id))) {
     return endTerrainCast(state, actor, 'The caster can no longer finish the technique.');
@@ -922,7 +927,7 @@ function processMedicalStart(state,actor){
    actor=state.combatants.find(a=>a.id===actor.id);
    exposeElementalTerrain({...state,terrainObservationClock:terrainFollowupClock(state)},actor,Math.random,logs);
    if(logs.length){
-     state=applyCastInterruptions(before,{...state,log:[...(state.log||[]),...logs].slice(-18),winner:winnerFor(state.combatants)},null);
+     state=applyCastInterruptions(before,{...state,log:[...(state.log||[]),...logs].slice(-18),winner:winnerFor(state)},null);
      state=reconcileQueuedFusions(before,state);
      actor=state.combatants.find(a=>a.id===actor.id);
    }
@@ -1060,6 +1065,7 @@ export function getChartedMovePreview(battle,actorId,destination){
 }
 
 export function playerMoveOnChart(inputState,destination,{actorId=null}={}){
+ if(inputState?.chartedMovePreview)return {ok:false,state:inputState,reason:'Commit movement from the current battlefield.'};
  const current = getCurrentActor(inputState);
  const preview = getChartedMovePreview(inputState,actorId||current?.id,destination);
  if(!preview.legal)return {ok:false,state:inputState,reason:preview.reason};
@@ -1330,7 +1336,7 @@ export function playerUseItem(inputState, itemId, targetId) {
   const after = {
     ...result,
     combatants,
-    winner: winnerFor(combatants),
+    winner: winnerFor(state, combatants),
     order: state.order,
     turnIndex: state.turnIndex + 1,
     round: state.round

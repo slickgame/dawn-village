@@ -1,7 +1,10 @@
-import { getCurrentActor } from './combat.js';
+import { completeManualTurn, getCurrentActor } from './combat.js';
 import { chartedDistance, chartedOnBoard, chartedPosition, chartedSurveyedTiles, chartedTileKey, isChartedBattlefield } from './chartedBattlefield.js';
 import { carriedCount, carrierLimit, reconcileCarriedSupplies } from './carriedSupplies.js';
 import { settleSealedInventory } from './sealedInventory.js';
+import { needsLockCheck } from './combatConditions.js';
+import { waterPrisonActionBlocked } from './waterCombat.js';
+import { commitLanternEscortInteraction, lanternEscortInteractionReason, lanternEscortObjects } from './lanternEscort.js';
 
 const types = {
   gold: ['Gold purse', 'Pick up gold'],
@@ -43,6 +46,10 @@ function description(object) {
       (tier ? 'Requires one ' + tier + ' key.' : 'Unlocked.') + ' Open from an adjacent tile.';
     case 'mission-item': return 'Stand here to recover this item for the mission report.';
     case 'civilian': return 'Move alongside to evacuate this civilian to safety.';
+    case 'escort-courier': return object.dropped
+      ? 'An ally can recover the courier from alongside. Recovering spends one action.'
+      : 'Move alongside and spend one action to secure the courier. Escort them to the lantern exit.';
+    case 'escort-exit': return 'Bring the courier here and choose Extract courier. This ends the encounter, even if enemies remain.';
     case 'tool-pouch': return amount + ' kunai for the acting ninja. Stand here to collect them.';
     case 'first-aid': return amount + ' first aid kit' + (amount === 1 ? '' : 's') + ' for the Items menu. Stand here to collect.';
   }
@@ -51,9 +58,10 @@ function description(object) {
 export function chartedObjectAt(battle, point, side = 'ally', surveyed = null) {
   if (!isChartedBattlefield(battle) || !chartedOnBoard(battle, point)) return null;
   const key = chartedTileKey(point);
-  const object = battle.chartedBattlefield.objects?.[key];
+  const object = lanternEscortObjects(battle)[key] ?? battle.chartedBattlefield.objects?.[key];
   if (!object || !(surveyed || chartedSurveyedTiles(battle, side)).has(key)) return null;
-  return { ...object, description: description(object), actionLabel: object.opened ? null : types[object.kind][1] };
+  return { ...object, description: description(object),
+    actionLabel: Object.hasOwn(object, 'actionLabel') ? object.actionLabel : object.opened ? null : types[object.kind][1] };
 }
 
 export function chartedFieldLoot(battle) {
@@ -92,6 +100,11 @@ export function chartedObjectInteraction(battle, actorId, point) {
   const actor = getCurrentActor(battle);
   if (!actor || actor.id !== actorId || actor.side !== 'ally' || actor.hp <= 0 || actor.casting || actor.actionLocked || battle.winner)
     return unavailable('Choose during this ninja’s turn.');
+  if (object.kind === 'escort-courier' || object.kind === 'escort-exit') {
+    if (needsLockCheck(actor) || waterPrisonActionBlocked(actor)) return unavailable('This shinobi cannot act right now.');
+    const reason = lanternEscortInteractionReason(battle, actor, point, object);
+    return reason ? unavailable(reason) : {ok:true, reason:null, object};
+  }
   const distance = chartedDistance(chartedPosition(battle, actorId), point);
   if (distance !== (object.blocks ? 1 : 0))
     return unavailable(object.blocks ? 'Stand on an adjacent tile.' : 'Stand on this tile.');
@@ -111,6 +124,13 @@ export function interactChartedObject(battle, actorId, point, expectedObjectId) 
   if (!plan.ok || battle.chartedMovePreview || object.id !== expectedObjectId)
     return {ok:false, state:battle, reason:plan.reason || 'Confirm the move and check the object again.'};
   const actor = getCurrentActor(battle);
+  if (object.kind === 'escort-courier' || object.kind === 'escort-exit') {
+    const next = commitLanternEscortInteraction(battle, actor, point, object);
+    const message = next.log.at(-1);
+    return {ok:true, state:object.kind === 'escort-courier'
+      ? completeManualTurn(battle, {...next, turnIndex: battle.turnIndex + 1})
+      : next, message, turnSpent:object.kind === 'escort-courier'};
+  }
   const grid = battle.chartedBattlefield;
   const tile = chartedTileKey(point);
   const objects = { ...grid.objects };

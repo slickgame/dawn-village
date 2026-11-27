@@ -41,7 +41,10 @@ show a reason to scout while keeping an ordinary opening viable. This is a
 local opening test with two scripted approach policies, not a win-rate study
 or a claim about every squad, approach, or charted encounter.
 
-## Courier extraction candidates — pending approval
+## Courier extraction candidates — Concept A approved
+
+Lantern Run was selected. See the [implemented encounter and playtest](lantern-run-escort.md).
+The comparison below is retained as design history. B and C were not built.
 
 All three use the existing combat shell, a compact two-step objective pin, and
 normal survey and detection. Secure the courier from an adjacent tile, bring the
@@ -58,9 +61,8 @@ the normal debrief, settled only once. These are candidate rules for review.
 | B · Last Ferry Out | 4 × 12 river approach. Reach the courier at C7 and escort them north to the ferry at B3. | Interrupt the cast aimed at the causeway, use the cover bay, or commit to crossing? | Start with current Wind Blade and Shoulder Check. Adapt a packed disruption tool only if an actual gap remains. |
 | C · Reedbank Fork | 6 × 12 approach. Reach the courier at D7, then choose screened A10 or exposed F4. | Which exit fits the squad’s position and remaining resources, and is an optional dispatch worth the risk? | Start with an existing authored snare and supported push or pull. Consider one map-native paired follow-up only if the route test needs it. |
 
-Recommended order: select one concept, implement its extraction result and
-checkpoint-safe receipts, play it with ordinary gear, then address only the
-specific gear or team interaction the approved fight needs. Do not require
+The approved sequence is to play Lantern Run with ordinary gear, then address
+only the specific gear or team interaction the fight needs. Do not require
 Sensory Arts, a specific item, or a combo to extract. Resume Equipment & Supplies
 and Review & Deploy after this combat pass.
 

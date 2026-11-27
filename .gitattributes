@@ -143,3 +143,7 @@ public/images/silverleaf-survey/*.webp -filter -diff -merge -text
 
 # The Silverleaf harvest uses optimized scene art, portraits, icons and frame flourishes.
 public/images/silverleaf-harvest/*.webp -filter -diff -merge -text
+
+# Small, optimized Lantern Run UI derivatives are regular Git assets.
+public/images/battlefields/lantern-run-exit.webp -filter -diff -merge -text
+public/images/battlefields/lantern-run-filigree.webp -filter -diff -merge -text

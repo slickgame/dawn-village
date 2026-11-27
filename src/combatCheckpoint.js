@@ -54,7 +54,7 @@ export function loadCombatCheckpoint(run, campaignId) {
   if (!identity) return null;
   const saved = readRawCheckpoint(campaignId);
   if (!saved || saved.version !== CHECKPOINT_VERSION || saved.identity !== identity) return null;
-  if (!saved.battle || saved.battle.winner) return null;
+  if (!saved.battle || saved.battle.winner || saved.battle.chartedMovePreview) return null;
   return {
     battle: restoreChartedCover(saved.battle),
     telemetry: saved.telemetry || null,
@@ -66,7 +66,7 @@ export function loadCombatCheckpoint(run, campaignId) {
 
 export function saveCombatCheckpoint(run, snapshot, campaignId) {
   const identity = combatCheckpointIdentity(run);
-  if (!identity || !snapshot?.battle || snapshot.battle.winner) return false;
+  if (!identity || !snapshot?.battle || snapshot.battle.winner || snapshot.battle.chartedMovePreview) return false;
   const encounter = snapshot.battle.missionEncounter;
   if (encounter && !matchesActiveMissionCombat(run, encounter)) return false;
   try {

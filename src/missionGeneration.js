@@ -5,6 +5,7 @@ import { currentReadingAssignment } from './currentReading.js';
 export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
 export const REED_CROSSING_ARCHETYPE = 'reed-survey';
 export const FERRY_ESCORT_ARCHETYPE = 'ferry-escort';
+export const LANTERN_RUN_ARCHETYPE = 'lantern-run';
 
 export const MISSION_ARCHETYPES = {
   escort: {
@@ -335,6 +336,41 @@ export function lanternRoadPatrol(run) {
   };
 }
 
+export function lanternRunContract(run, { preview = false } = {}) {
+  const ledger = run?.missions;
+  const patrolFiled = ledger?.lanternRoadPatrolCleared || (ledger?.history || []).some(report =>
+    report.outcome === 'Success' && report.missionId?.startsWith('lantern-road-patrol-'));
+  const escortFiled = ledger?.lanternRunRecord || (ledger?.history || []).some(report =>
+    report.outcome === 'Success' && report.missionId?.startsWith('lantern-run-'));
+  if (!run || !preview && (!patrolFiled || escortFiled)) return null;
+  const day = run.day || 1;
+  const id = `lantern-run-${run.seed || 'dawn'}-${day}`;
+  const terrain = 'Woodland';
+  return {
+    id, generatedDay: day, rank: 'D', archetype: LANTERN_RUN_ARCHETYPE, archetypeLabel: 'Courier Extraction',
+    title: 'Lantern Run', client: 'Dawn road wardens', destination: 'Hoshino Crossing',
+    objective: 'Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.',
+    terrain, distanceDays: 1, reward: 425, civilianRisk: 'One adult courier stranded north of the lantern line',
+    expectedOpposition: 'Roadblock stragglers', publicRisk: 'Low', briefingConfidence: 'Confirmed',
+    briefingNotes: [
+      'The courier was last seen at the roadblock. A covered detour and a shorter exposed route lead back to the lantern.',
+      'Getting the courier to the lantern is the objective. Defeating all hostiles by itself does not complete the rescue.'
+    ],
+    requestedUtility: ['medical', 'defense', 'scouting'],
+    route: { routeId: 'lantern-run-escort', routeName: 'Hoshino lantern line', terrain,
+      hazards: ['Exposed road', 'Old roadblock'], nodes: [
+        { id: 'departure', type: 'departure', label: 'Dawn East Gate', status: 'known' },
+        { id: 'objective', type: 'objective', label: 'Hoshino Crossing', status: 'known' },
+        { id: 'return', type: 'return', label: 'Dawn East Gate', status: 'known' }
+      ] },
+    status: 'available', hidden: { generationSeed: id, escalation: { active: false } },
+    routineEncounters: {
+      plan: [{ id: `${id}:escort`, nodeIndex: 1, mandatory: true, reason: LANTERN_RUN_ARCHETYPE, seed: 27019 }],
+      history: [], resolvedIds: [], active: null
+    }
+  };
+}
+
 export function reedCrossingSurvey(run) {
   if (!run || run.missions?.reedCrossingMap) return null;
   const day = run.day || 1;
@@ -437,6 +473,8 @@ export function ensureMissionState(runInput) {
       board,
       activeMission: existing.activeMission || null,
       history: [...(existing.history || [])],
+      ...(existing.lanternRoadPatrolCleared ? { lanternRoadPatrolCleared: true } : {}),
+      ...(existing.lanternRunRecord ? { lanternRunRecord: existing.lanternRunRecord } : {}),
       ...(existing.reedCrossingMap ? { reedCrossingMap: existing.reedCrossingMap } : {}),
       ...(existing.ferryEscortRecord ? { ferryEscortRecord: existing.ferryEscortRecord } : {})
     }
@@ -461,7 +499,7 @@ export function refreshMissionBoard(runInput) {
 export function acceptMission(runInput, missionId) {
   const run = ensureMissionState(runInput);
   const mission = run.missions.board.find(item => item.id === missionId) ||
-    [lanternRoadPatrol(run), reedCrossingSurvey(run), ferryEscort(run)].find(offer => offer && offer.id === missionId);
+    [lanternRoadPatrol(run), lanternRunContract(run), reedCrossingSurvey(run), ferryEscort(run)].find(offer => offer && offer.id === missionId);
   if (!mission) return { run, ok: false, reason: 'Mission is no longer available.' };
   if (run.missions.activeMission) return { run, ok: false, reason: 'A mission is already active.' };
   const accepted = {

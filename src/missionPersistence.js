@@ -5,7 +5,7 @@ import {settleMissionRewards} from './missionRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
 import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatFixes.js';
-import { FERRY_ESCORT_ARCHETYPE, REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
+import { FERRY_ESCORT_ARCHETYPE, LANTERN_RUN_ARCHETYPE, REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
 import { combineMedicalEvidence } from './campaignInjuries.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { missionIncludesShinobi } from './missionDeployment.js';
@@ -211,11 +211,15 @@ function missionOutcome(mission) {
 }
 
 function routeContributions(mission) {
-  return (mission?.fieldState?.nodes || []).filter(node => node.resolved && node.outcome?.source).map(node => ({
+  const contributions = (mission?.fieldState?.nodes || []).filter(node => node.resolved && node.outcome?.source).map(node => ({
     node: node.scenario?.title || node.label, actorId: node.outcome.source.actorId, actorName: node.outcome.source.actorName,
     source: node.outcome.source.source, capability: node.outcome.requirement,
     intel: Number(node.outcome.intel || 0), readiness: Number(node.outcome.readiness || 0)
   }));
+  const escort = mission?.archetype === LANTERN_RUN_ARCHETYPE && mission.objectiveState?.extraction;
+  if (escort) contributions.push({ node: 'Hoshino Crossing', actorId: escort.actorId, actorName: escort.actorName,
+    source: 'Brought the courier to the lantern', capability: null, intel: 0, readiness: 0 });
+  return contributions;
 }
 
 export function elapsedDays(mission) {
@@ -270,7 +274,8 @@ function routineContactSummary(mission) {
   const history = [...(mission?.routineEncounters?.history || [])];
   const active = mission?.routineEncounters?.active;
   const rows = active?.result && !history.some(entry => entry.id === active.id)
-    ? [...history, { id: active.id, result: active.result, nodeIndex: active.nodeIndex, round: active.round || null }]
+    ? [...history, { id: active.id, result: active.result, nodeIndex: active.nodeIndex, round: active.round || null,
+      ...(active.outcomeReason ? {outcomeReason:active.outcomeReason} : {}) }]
     : history;
   return {
     totalResolved: rows.length,
@@ -395,12 +400,16 @@ function finalizeMissionBase(runInput) {
     ? mission.objectiveState?.mapStatus : null;
   const ferryEscortRecord = mission.archetype === FERRY_ESCORT_ARCHETYPE && report.outcome === 'Success'
     ? { status: 'escorted', through: mission.reedChartStatus, filedDay: report.completedDay } : null;
+  const lanternRunRecord = mission.archetype === LANTERN_RUN_ARCHETYPE && report.outcome === 'Success' && mission.objectiveState?.extraction
+    ? { status: 'extracted', filedDay: report.completedDay, ...mission.objectiveState.extraction } : null;
   const missions = {
     ...runInput.missions,
     activeMission: null,
     history: [...(runInput.missions?.history || []), finalizedReport].slice(-MAX_MISSION_HISTORY),
     ...(mapStatus ? { reedCrossingMap: { status: mapStatus, filedDay: report.completedDay } } : {}),
-    ...(ferryEscortRecord ? { ferryEscortRecord } : {})
+    ...(ferryEscortRecord ? { ferryEscortRecord } : {}),
+    ...(report.outcome === 'Success' && mission.id?.startsWith('lantern-road-patrol-') ? { lanternRoadPatrolCleared: true } : {}),
+    ...(lanternRunRecord ? { lanternRunRecord } : {})
   };
   const teamworkGain = report.outcome === 'Success'
     ? (report.dangerous ? 2 : 1) + (report.objectiveResult?.result === 'Excellent' ? 1 : 0)

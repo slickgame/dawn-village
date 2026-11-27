@@ -103,6 +103,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
   const comboSuccesses = matchesEncounter ? missionComboSuccesses(battle) : [];
   return {
     ...report,
+    ...(battle.outcomeReason ? { outcomeReason: battle.outcomeReason } : {}),
     ...(matchesEncounter ? { missionComboVerified: true } : {}),
     ...(Object.keys(attributeEvidence).length ? { attributeEvidence } : {}),
     ...(comboSuccesses.length ? { comboSuccesses } : {}),
