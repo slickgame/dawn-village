@@ -62,7 +62,7 @@
     box-sizing: border-box;
     background: #1a1d2b;
   }
-  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile { display: block; padding: 0; }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile { display: block; max-height: none; padding: 0; }
   .map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile > div { display: flex; gap: 5px; }
   .map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile p { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
   .map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile p b { width: auto; }
@@ -99,9 +99,18 @@
   }
 }
 @media (max-width: 420px) and (max-height: 740px) {
-  .map-first-hud .dv-charted-board[data-inspect-mode]:not(:has([data-sensory-seal][open])) {
+  .map-first-hud .dv-charted-board:not(:has([data-sensory-seal][open])) {
     height: max(610px,96dvh);
     min-height: 0;
     grid-template-rows: auto minmax(190px,1fr) auto;
   }
+}
+@media (orientation: landscape) and (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+  .m3-shell.dv10-combat.map-first-hud:not(:has([data-sensory-seal][open])) > .hud-turn-order {
+    position: relative;
+    inset: auto;
+    min-height: 62px;
+    box-sizing: border-box;
+  }
+  .m3-shell.dv10-combat.map-first-hud > .hud-turn-order > .hud-order-mobile { max-height: none; }
 }
