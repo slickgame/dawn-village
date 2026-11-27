@@ -345,6 +345,47 @@ test('Chakra Pulse records a confirmed tile within the pilot scan radius', () =>
   assert.equal(chartedVisible(after, 'ally', after.combatants.find(unit => unit.id === scout.id)), true);
 });
 
+test('a guarding Hidden scout stays anonymous unless Chakra Pulse confirms a shot for the next ally', () => {
+  const { battle } = patrol();
+  const start = onTurn(battle, { row: 5, col: 1 }, []);
+  const caster = getCurrentActor(start);
+  const scout = start.combatants.find(unit => unit.side === 'enemy' && unit.hidden);
+  const partner = start.combatants.find(unit => unit.id !== caster.id && unit.side === 'ally');
+  const guard = scout.actions.find(action => action.id === 'guard');
+  assert.ok(guard);
+  const prepare = withPulse => ({
+    ...start,
+    combatants: start.combatants.map(unit => {
+      if (unit.id === scout.id) return { ...unit, formationMovementBlocked: true, actions: [guard] };
+      if (unit.id === caster.id && withPulse) return { ...unit, actions: [...unit.actions, techniqueById('chakra-pulse-scan')] };
+      if (unit.id === partner.id && !unit.actions.some(action => action.id === 'wind-blade')) {
+        return { ...unit, actions: [...unit.actions, techniqueById('wind-blade')] };
+      }
+      return unit;
+    }),
+    gauge: { ...start.gauge, readyAt: {
+      ...start.gauge.readyAt, [caster.id]: 1, [scout.id]: 1.25, [partner.id]: 1.5
+    } },
+  });
+  const fight = (withPulse, roll) => withLandedRoll(() => playerAct(
+    prepare(withPulse), withPulse ? 'chakra-pulse-scan' : 'guard', null
+  ), roll);
+
+  for (const [withPulse, roll, detected] of [[false, 0, false], [true, 0.99, false], [true, 0, true]]) {
+    const after = fight(withPulse, roll);
+    const holder = after.combatants.find(unit => unit.id === scout.id);
+    assert.equal(after.gauge.turns[scout.id], 1);
+    assert.equal(holder.hidden, true);
+    assert.deepEqual(chartedPosition(after, scout.id), { row: 3, col: 1 });
+    assert.equal(chartedVisible(after, 'ally', holder), detected);
+    assert.equal(chartedPlayerLog(after).some(line => line.includes(holder.name)), detected);
+    assert.equal(getCurrentActor(after).id, partner.id);
+    const advanced = playerMoveOnChart(after, { row: 8, col: 1 }, { actorId: partner.id });
+    assert.equal(advanced.ok, true);
+    assert.equal(Boolean(getActionPreview(advanced.state, partner.id, 'wind-blade', scout.id)), detected);
+  }
+});
+
 test('a valid legacy terrain recipe cannot start in Charted Advance', () => {
   const { battle } = patrol();
   const poised = onTurn(battle, { row: 4, col: 1 }, ['chain-arc'], {

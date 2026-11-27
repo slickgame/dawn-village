@@ -34,3 +34,31 @@ against the scout in this specific encounter opening.
 Before tuning scan range or sight, compare an encounter where the concealed
 opponent holds position or repositions without attacking. That isolates the
 situations where a timely scan can change the squad's next tactical choice.
+
+## Controlled follow-up — concealed scout holds the bridge
+
+Repeat the 24 matched starts with a test-only change to Trail Runner. Its
+opening position stays at B4 and it can only Guard, with movement blocked.
+The visible guard, starting gauge, routes, and Chakra Pulse rules are
+unchanged. This does not change the authored encounter.
+
+| Measure | No scan | Open with Chakra Pulse |
+| --- | --- | --- |
+| Scout still Hidden after its first Guard | 24 of 24 | 24 of 24 |
+| Direct attack on scout available on allied turn 2 | 0 of 24 | 17 of 24 |
+| Direct attack on scout available by allied turn 5 | 0 of 24 | 17 of 24 |
+| Direct attack actually hit scout on allied turn 2 | 0 of 24 | 13 of 24 |
+| First damaging attack attempt against either opponent | Allied turn 1 | Allied turn 2 |
+
+The follow-up check used Marek's move to B9 and Kunai Throw. A confirmed
+scan shared the exact target, even after Trail Runner used Guard. Neither a
+missed scan nor an unscanned Guard exposed a target. The visible guard
+remained a valid opening target without Sensory Arts. This compares direct
+targeting, not blind area attacks or passive Basic Chakra Sense.
+
+The useful design difference is the opponent's first action. A scout that
+attacks right away makes the scan less valuable in this opening. A scout that
+holds concealment makes the scan a genuine trade: spend Ren's first action to
+give another ally an early shot at the scout. Try this in an optional ambush
+with a clue that someone is nearby, and keep a viable route for squads with no
+sensor before considering changes to scan strength.
