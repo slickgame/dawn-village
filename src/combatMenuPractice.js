@@ -9,7 +9,7 @@ import { techniqueById } from './techniques.js';
 
 const seed = 'map-first-menu-practice-1';
 
-export function makeCombatMenuPractice({ area = false, defenses = false } = {}) {
+export function makeCombatMenuPractice({ area = false, defenses = false, reach = false } = {}) {
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
@@ -59,9 +59,10 @@ export function makeCombatMenuPractice({ area = false, defenses = false } = {}) 
     }),
     chartedBattlefield: { ...initial.chartedBattlefield, positions }
   }));
-  const openingAim = defenses ? {
+  const openingAim = defenses || reach ? {
     actorId: leader.id, turn: battle.gauge?.turns?.[leader.id] ?? getCurrentActor(battle).conditionTurn ?? 0,
-    actionId: 'wind-blade', targetId: 'practice-bruiser'
+    ...(reach ? { actionId: 'straight-punch', targetId: 'practice-trickster', moveTo: { row: 6, col: 1 } }
+      : { actionId: 'wind-blade', targetId: 'practice-bruiser' })
   } : null;
   return { run, battle, openingAim };
 }

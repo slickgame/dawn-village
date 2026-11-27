@@ -56,6 +56,7 @@ import MapFirstTurnOrder from './MapFirstTurnOrder.jsx';
 import MapFirstTechniqueBrowser from './MapFirstTechniqueBrowser.jsx';
 import MapFirstFolio from './MapFirstFolio.jsx';
 import { readTechniqueAim } from './techniqueAim.js';
+import { getDraftTechniqueReach } from './draftTechniqueReach.js';
 import { defaultTechniqueFavorites, readTechniqueFavorites, techniquePreferenceStorage,
   toggleTechniqueFavorite, writeTechniqueFavorites } from './techniqueRepertoire.js';
 import {
@@ -574,7 +575,8 @@ export default function CombatSandbox({
   const [growthSummary, setGrowthSummary] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [castWarning, setCastWarning] = useState(null);
-  const [pendingMove, setPendingMove] = useState(null);
+  const [pendingMove, setPendingMove] = useState(() => practice?.openingAim?.moveTo
+    ? createChartedMoveDraft(committedBattle, practice.openingAim.moveTo) : null);
   const [moveNotice, setMoveNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
@@ -700,7 +702,7 @@ export default function CombatSandbox({
     setSelectedItemId(null);
     setSelectedTacticId(null);
     setCastWarning(null);
-    setPendingMove(null);
+    setPendingMove(aim?.moveTo ? createChartedMoveDraft(committedBattle, aim.moveTo) : null);
     if (!current || current.side !== 'ally') return;
     const nextTab = fightTabs.includes(fightTab) ? fightTab : fightTabs[0] || null;
     setFightTab(nextTab);
@@ -900,13 +902,16 @@ export default function CombatSandbox({
   const gridAction = menu === 'Fight' && selectedAction?.chartedArea ? selectedAction : null;
   const areaPlan = gridAction && chartedAreaCenter
     ? getChartedActionPreview(battle, current.id, gridAction.id, chartedAreaCenter, { forecast: true }) : null;
+  // Keep the held enemy for side-by-side positioning decisions. Its estimate
+  // and the Confirm Action gate both recalculate from the new position.
+  const keepMoveTarget = techniqueBrowser && selectedAction?.targetType === 'enemy' && !gridAction;
   const moveOnMap = destination => {
     if (animation.isBusy() || castWarning || moveDraft?.confirmed) return;
     const draft = createChartedMoveDraft(committedBattle, destination);
     if (!draft) return;
     setPendingMove(draft);
     setMoveNotice('');
-    clearMoveAim();
+    if (!keepMoveTarget) clearMoveAim();
   };
   const confirmMoveOnMap = () => {
     if (animation.isBusy() || castWarning || !moveDraft || moveDraft.confirmed) return;
@@ -917,7 +922,7 @@ export default function CombatSandbox({
     if (animation.isBusy() || castWarning || !moveDraft) return;
     setPendingMove(null);
     setMoveNotice('Move undone. Movement is available again.');
-    clearMoveAim();
+    if (!keepMoveTarget) clearMoveAim();
   };
 
   const commitActiveCommand = targetId => {
@@ -1162,6 +1167,8 @@ export default function CombatSandbox({
   const isValidForActiveCommand = actor => !!(activeCommand && (charted
     ? !activeCommand.disabled && targetIsValid(actor.id, activeCommand.targetType, activeCommand.id)
     : targetMatches(current, actor, activeCommand.targetType, activeCommand.id, battle)));
+  const techniqueReach = moveDraft && techniqueBrowser && canFocusBattlefield && !current.casting && !castWarning
+    ? getDraftTechniqueReach(battle, current, selectedAction, isValidForActiveCommand) : null;
   const visibleFields = activeToolFields(battle).filter(field=>field.kind!=='wire-snare'||
     field.ownerSide==='ally'&&!trapSpent(battle,field,field.boundary));
   const volleyBands = selectedAction?.effect==='tag-volley'?['Front','Mid','Back'].map(band=>
@@ -1243,7 +1250,7 @@ export default function CombatSandbox({
               moveControlHost={moveControlHost} moveModeRevision={moveModeRevision}
               turnPortrait={canFocusBattlefield ? <ActivePortrait key={current.id} actor={current}/> : null}
               turnEquipment={currentEquipment} turnSupply={current ? supplyDisplay(current) : ''}
-              command={activeCommand} areaCenter={chartedAreaCenter} areaPlan={areaPlan} areaPlans={chartedAreaPlans}
+              command={activeCommand} techniqueReach={techniqueReach} areaCenter={chartedAreaCenter} areaPlan={areaPlan} areaPlans={chartedAreaPlans}
               onArea={point => { setPreviewTargetId(null); setChartedAreaCenter(point); }}
               displacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) ? preview?.displacement : null}
               previewDisplacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) && !gridAction

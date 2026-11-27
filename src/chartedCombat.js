@@ -68,15 +68,21 @@ export function chartedPointFromTarget(value) {
   return parts ? { row: Number(parts[1]), col: Number(parts[2]) } : null;
 }
 
-export function chartedAreaPlan(battle, actor, action, center) {
+export function chartedAreaAimReason(battle, actor, action, center) {
   const origin = chartedPosition(battle, actor?.id);
-  const range = chartedActionRange(action);
-  const fail = reason => ({ legal: false, reason, range, tiles: [], displacements: [] });
   if (!action?.chartedArea || !origin || !chartedOnBoard(battle, center) || chartedBlocksAt(battle, center)) {
-    return fail('Choose an open tile on the battlefield.');
+    return 'Choose an open tile on the battlefield.';
   }
-  if (chartedDistance(origin, center) > range) return fail(`That tile is beyond the ${range}-tile range.`);
-  if (!chartedLineOfSight(battle, origin, center)) return fail('A barrier blocks this line of sight.');
+  const range = chartedActionRange(action);
+  if (chartedDistance(origin, center) > range) return `That tile is beyond the ${range}-tile range.`;
+  if (!chartedLineOfSight(battle, origin, center)) return 'A barrier blocks this line of sight.';
+  return null;
+}
+
+export function chartedAreaPlan(battle, actor, action, center) {
+  const range = chartedActionRange(action);
+  const reason = chartedAreaAimReason(battle, actor, action, center);
+  if (reason) return { legal: false, reason, range, tiles: [], displacements: [] };
   const surveyed = chartedSurveyedTiles(battle, actor.side);
   const tiles = chartedArea(battle, center, action.chartedRadius).filter(point =>
     surveyed.has(chartedTileKey(point)) && !chartedBlocksAt(battle, point) && chartedLineOfSight(battle, center, point));

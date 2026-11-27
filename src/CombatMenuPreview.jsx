@@ -5,7 +5,8 @@ import { combatPracticeCast, makeCombatMenuPractice } from './combatMenuPractice
 const modes = [
   ['', 'Standard practice'],
   ['area', 'Area attack practice'],
-  ['defenses', 'Guard and Barrier practice']
+  ['defenses', 'Guard and Barrier practice'],
+  ['reach', 'Movement and reach practice']
 ];
 
 export default function CombatMenuPreview() {
@@ -13,18 +14,21 @@ export default function CombatMenuPreview() {
   const scenario = new URLSearchParams(window.location.search).get('scenario');
   const area = scenario === 'area';
   const defenses = scenario === 'defenses';
-  const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({ area, defenses }), [area, defenses, revision]);
+  const reach = scenario === 'reach';
+  const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({ area, defenses, reach }), [area, defenses, reach, revision]);
   const cast = combatPracticeCast(battle);
   const reset = () => setRevision(value => value + 1);
   const exit = () => { window.location.assign(window.location.pathname); };
   const hint = <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>
-      <p>Try moving Ren to B7, then confirm the move and aim a technique. Undo Move brings Ren back to the starting tile before you act.</p>
+      {reach
+        ? <p>Ren is previewing B7 with Straight Punch aimed at B6. Choose Move and try B8 to see the same target fall out of range. Try Wind Blade, or undo to return to B9.</p>
+        : <p>Try moving Ren to B7, then confirm the move and aim a technique. Undo Move brings Ren back to the starting tile before you act.</p>}
       {cast && <p>Select Browse All, then Ninjutsu and {cast.label}. The purple projected cast appears before you commit. Choose a legal tile and confirm to see it become pending in the turn order.</p>}
       {defenses && <p>Wind Blade starts aimed at the guarding Bruiser on B5. Tap the Trickster on B6 to see how a Barrier changes the damage estimate.</p>}
       {area && <p>Open Browse All → Ninjutsu → Gale Front, then aim at B6 to see how Guard and Agility affect the Bruiser’s forecast.</p>}
-      {!area && !defenses && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see Sight blocked.</p>}
+      {!area && !defenses && !reach && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see Sight blocked.</p>}
       <p>{modes.filter(([id]) => id !== (scenario || '')).map(([id, title], index) =>
         <React.Fragment key={id}>{index > 0 && ' · '}<a href={'?preview=combat' + (id ? '&scenario=' + id : '')}>{title}</a></React.Fragment>
       )}</p>

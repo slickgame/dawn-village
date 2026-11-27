@@ -1252,3 +1252,77 @@
   margin-block: 3px 4px;
   padding-block: 4px;
 }
+
+.map-first-hud .charted-reach-wash {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(43deg,transparent 0 11px,#f1cf8a34 11px 12px),
+    linear-gradient(135deg,#efd08629,#e7b76f18 60%,#efcb8a38);
+  border: solid #f1cf8bcc;
+}
+.map-first-hud .charted-tile[data-area] .charted-reach-wash,
+.map-first-hud .charted-tile[data-aimed] .charted-reach-wash { background: transparent; }
+.map-first-hud .charted-reach-mark {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  padding: 2px 6px;
+  border: 1px solid #dcc7949e;
+  border-radius: 1px;
+  color: #fce6b1;
+  background: #30291eeb;
+  font: 700 clamp(9px,.78vw,12px)/1.15 Georgia,serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.map-first-hud [data-reach-origin] .charted-reach-mark {
+  color: #aaf5df;
+  border-color: #93d7c5a6;
+  background: #183936ec;
+}
+.map-first-hud [data-move-start] .charted-reach-mark {
+  color: #eee7dd;
+  border-color: #bdb4a392;
+  background: #323038e8;
+}
+.map-first-hud .charted-footer[data-reach-footer] {
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  padding: 4px 7px;
+  background: linear-gradient(90deg,#222626,#24232c 62%,#1b1c27);
+  border-block-start: 1px solid #ad9577;
+}
+.map-first-hud .charted-footer .charted-reach-readout {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  margin: 0;
+  color: #e5ddce;
+  font: 550 clamp(10px,.85vw,12px)/1.15 system-ui,sans-serif;
+}
+.map-first-hud .charted-reach-stage {
+  padding: 2px 6px;
+  border: 1px solid #82b6a972;
+  color: #b7f1df;
+  background: #263d39;
+  font-weight: 650;
+}
+.map-first-hud .charted-reach-readout strong {
+  color: #f8e9cd;
+  font: 700 clamp(12px,1vw,15px)/1.1 Georgia,serif;
+}
+.map-first-hud .charted-reach-readout small { color: #eee1cd; font: inherit; }
+.map-first-hud .charted-reach-count {
+  color: #f5d59d;
+  border-inline-start: 2px solid #d8b478;
+  padding-inline-start: 7px;
+}
+@media (max-width: 500px) {
+  .map-first-hud .charted-reach-mark { padding: 2px 3px; inset-inline-end: 2px; }
+  .map-first-hud .charted-footer .charted-reach-readout { gap: 3px 6px; }
+}

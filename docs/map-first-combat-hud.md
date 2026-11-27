@@ -105,3 +105,20 @@ the player commits the action.
 Open `?preview=combat&scenario=defenses` to start with Ren's Wind Blade aimed
 at the guarding Bruiser on B5. The Trickster on B6 has a 20-point Barrier.
 Reset Practice restores both defenses and the opening aim.
+
+## Technique reach during movement
+
+Choosing a destination previews the fighter there. With a technique selected,
+the map marks the projected origin and outlines its known reach. Direct attacks
+mark eligible opponents; area techniques outline known aim tiles and show the
+effect area when aimed. Ally and self techniques mark their eligible recipients.
+Reach uses the squad's existing survey and contacts, so moving provisionally
+does not scout new terrain or reveal enemies.
+
+Select Move to try another destination. A held enemy stays selected for direct
+attacks, letting the player compare its forecast across positions. Confirm Move
+reserves the destination, then Confirm Action commits the action. Undo Move
+returns to the starting tile until the player acts.
+
+Open `?preview=combat&scenario=reach` to start with a provisional move from B9
+to B7 and Straight Punch aimed at B6. Try B8, switch to Wind Blade, or undo.
