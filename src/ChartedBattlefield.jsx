@@ -425,7 +425,7 @@ export default function ChartedBattlefield({
     const endpoint = route && (route.blocker || route.aim || route.target);
     const points = route ? [route.origin, endpoint, ...alternatives] : alternatives;
     if (!points.length) return;
-    const focus = alternatives[0] || endpoint;
+    const focus = repositionTile?.to || alternatives[0] || endpoint;
     const { view, rowHeight, colWidth, x, y } = geometry;
     const minRow = Math.min(...points.map(tile => tile.row));
     const maxRow = Math.max(...points.map(tile => tile.row)) + 1;
@@ -433,9 +433,14 @@ export default function ChartedBattlefield({
     const maxCol = Math.max(...points.map(tile => tile.col)) + 1;
     if (onlyIfOffscreen && minRow * rowHeight >= y && maxRow * rowHeight <= y + view.clientHeight &&
       minCol * colWidth >= x && maxCol * colWidth <= x + view.clientWidth) return;
-    const fits = (maxRow - minRow) * rowHeight <= view.clientHeight &&
-      (maxCol - minCol) * colWidth <= view.clientWidth;
-    centerMap(fits ? (minCol + maxCol) / 2 : focus.col + .5, fits ? (minRow + maxRow) / 2 : focus.row + .5);
+    // On a short viewport, keep the chosen tile visible and use the rest of the frame for the attack line.
+    const frameAxis = (min, max, span, selected, toward) => {
+      if (max - min <= span) return (min + max) / 2;
+      if (!repositionTile || span < 1 || toward === selected) return selected + .5;
+      return toward < selected ? selected + 1 - span / 2 : selected + span / 2;
+    };
+    centerMap(frameAxis(minCol, maxCol, view.clientWidth / colWidth, focus.col, endpoint?.col),
+      frameAxis(minRow, maxRow, view.clientHeight / rowHeight, focus.row, endpoint?.row));
   };
   const selectInterrupt = id => {
     const option = archiveReach?.interrupt?.rows.find(row => row.id === id && canSelectInterrupt(row));
