@@ -147,3 +147,19 @@ mission report records recovered items, rescues, and treasure.
 Open `?preview=combat&scenario=field` to test the Hoshino roadblock directly.
 Ren starts on the B9 purse with Wind Blade aimed through the C6 barrier.
 The Bronze key at A8 opens the chest at A9.
+
+The field-objective tracker shows the patrol dispatch and stranded courier
+throughout Hoshino combat. Recovering the dispatch or evacuating the courier
+checks off that objective immediately. Collecting optional loot does not
+advance either one.
+
+In Inspect, each subject on a selected tile has its own information button.
+For example, the purse, the fighter standing over it, and the ground beneath
+them can each be examined. Closing the information window returns to the
+same inspection. A visible enemy shows its name and HP. A sensory contact
+outside direct sight remains anonymous. To read a visible enemy in field
+practice, choose Tactics → Analyze and target that enemy, then inspect it
+again. Trained Analyze records a chakra band and current observations.
+Cast Read can identify properties of an interruptible cast while its mark
+is active. Neither opening Inspect nor reading an information window spends
+an action.

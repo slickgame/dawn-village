@@ -88,6 +88,69 @@
 }
 .map-first-hud .charted-header .charted-kicker { color: #e1ccbb; font: bold clamp(9px, .88vw, 14px)/1.15 Georgia,serif; letter-spacing: .13em; }
 .map-first-hud .charted-header-meta { color: #e9decf; }
+.map-first-hud .charted-objective-tracker {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 14px 8px;
+  color: var(--map-ivory);
+  background: url('/images/ui/map-first/title.webp') center / 100% 100% no-repeat;
+}
+.map-first-hud .charted-objective-heading, .map-first-hud .charted-objective-tracker li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-first-hud .charted-objective-heading {
+  color: #e7cfaa;
+  font: 700 11px/1.2 Georgia,serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.map-first-hud .charted-objective-heading span { color: #f6dfac; font: 700 11px/1.2 system-ui,sans-serif; letter-spacing: 0; }
+.map-first-hud .charted-objective-tracker ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 13px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-first-hud .charted-objective-tracker li { font: 600 clamp(11px,.79vw,13px)/1.22 system-ui,sans-serif; }
+.map-first-hud .charted-objective-tracker i {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1px solid #b4a186;
+  color: #182b2c;
+  font: 800 10px/1 system-ui,sans-serif;
+}
+.map-first-hud .charted-objective-tracker li[data-state="complete"] { color: #a4f0d4; }
+.map-first-hud .charted-objective-tracker li[data-state="complete"] i { background: #a4e5cb; border-color: #a4e5cb; }
+@media (max-width: 900px) {
+  .map-first-hud .charted-header:has(.charted-objective-tracker) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 2px 6px;
+  }
+  .map-first-hud .charted-header:has(.charted-objective-tracker) .charted-header-meta { grid-area: 1 / 2; }
+  .map-first-hud .charted-objective-tracker {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 12px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px 8px;
+    box-sizing: border-box;
+  }
+  .map-first-hud .charted-objective-heading { font-size: 10px; letter-spacing: .04em; }
+  .map-first-hud .charted-objective-tracker ul { gap: 3px 9px; }
+}
 .map-first-hud .charted-header-meta .charted-system,
 .map-first-hud .charted-header-meta .charted-resumed { color: #d5ece0; background: #283544e8; border: 1px solid #b2b4c07a; }
 .map-first-hud .dv-charted-board .charted-content { grid-template: minmax(0,1fr) / minmax(0,1fr); }

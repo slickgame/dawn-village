@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FieldInfoButton, FieldInfoDialog } from './FieldInfoDialog.jsx';
+import { fieldInspectionSubjects } from './fieldInspectionInfo.js';
+import './field-info.css';
 import { CHARTED_TERRAIN, chartedTileLabel } from './chartedBattlefield.js';
 
 export function fieldObjectImage(object) {
@@ -12,12 +15,31 @@ const terrainNotes = {
   mist: 'An allied ninja here can use Hide in rear mist.'
 };
 
-export function FieldInspection({ point, terrain, cover, object, actor, detected, known, visible, impact, wallLabel }) {
+export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel }) {
+  const subjects = useMemo(() => point ? fieldInspectionSubjects(battle, point) : [], [battle, point]);
+  const [openedId, setOpenedId] = useState(null);
+  const launcher = useRef(null);
+  const panel = useRef(null);
+  const opened = subjects.find(subject => subject.id === openedId);
+  const open = (id, button) => { launcher.current = button; setOpenedId(id); };
+  useLayoutEffect(() => {
+    if (opened || !launcher.current) return;
+    const button = launcher.current;
+    launcher.current = null;
+    if (button.isConnected) button.focus({ preventScroll: true });
+    else panel.current?.closest('[data-charted-map]')?.querySelector('[data-inspected]')?.focus({ preventScroll: true });
+    if (openedId !== null) setOpenedId(null);
+  }, [opened, openedId]);
+  const info = subject => <FieldInfoButton subject={subject} onOpen={open}/>;
+  const terrainSubject = subjects.find(subject => subject.kind === 'terrain');
+  const objectSubject = subjects.find(subject => subject.kind === 'object');
+  const units = subjects.filter(subject => subject.kind === 'unit');
   if (!point) return <section className="charted-field-inspection" data-inspect-panel="" aria-label="Tile inspection" aria-live="polite">
     <strong>Inspect the map</strong><p>Select a tile to read its terrain and occupants.</p>
   </section>;
   const terrainName = terrain === 'wall' ? wallLabel : CHARTED_TERRAIN[terrain]?.label;
-  const name = object?.label || cover?.name || terrainName || 'Unsurveyed';
+  const primary = objectSubject || terrainSubject;
+  const name = primary?.title || object?.label || cover?.name || terrainName || 'Unsurveyed';
   const terrainArt = terrain === 'fire' ? '/images/map-objects/fire.webp' : CHARTED_TERRAIN[terrain]?.sprite
     ? '/images/battlefields/terrain/' + CHARTED_TERRAIN[terrain].sprite + '.webp' : null;
   const art = object ? fieldObjectImage(object) : terrainArt;
@@ -26,22 +48,26 @@ export function FieldInspection({ point, terrain, cover, object, actor, detected
     ? (feature?.opaque ? 'Blocks movement and sight. Intercepts non-piercing direct attacks.'
       : 'Blocks movement and intercepts non-piercing direct attacks. Allows sight across the tile.')
     : feature?.stops && feature.damage ? 'Stops movement on entry and deals ' + feature.damage + ' damage.' : terrainNotes[terrain];
-  return <section className="charted-field-inspection" data-inspect-panel="" aria-label="Tile inspection" aria-live="polite" aria-atomic="true">
+  return <><section ref={panel} className="charted-field-inspection" data-inspect-panel="" aria-label="Tile inspection">
+    <span className="folio-accessible" role="status">Tile {chartedTileLabel(point)} · {subjects.map(subject => subject.title).join(', ')}</span>
     {art && <img src={art} alt=""/>}
     <div className="charted-field-identity">
       <small>Tile {chartedTileLabel(point)} · {visible ? 'In sight' : known ? 'Surveyed' : 'Unsurveyed'}</small>
-      <strong>{name}</strong>
+      <div className="field-info-subject"><strong>{name}</strong>{info(primary)}</div>
       {cover && <span className="charted-cover-health">{cover.hp}/{cover.maxHp} HP</span>}
     </div>
     <div className="charted-field-facts">
       {object && <p>{object.description}{object.blocks && ' Blocks movement.'}</p>}
-      {terrainNote && (!object || terrain !== 'open') && <p>{object && <b>{terrainName}. </b>}{terrainNote}</p>}
+      {objectSubject && terrainSubject && <div className="field-info-subject"><p><b>{terrainSubject.title}</b></p>{info(terrainSubject)}</div>}
+      {terrainNote && (!object || terrain !== 'open') && <p>{terrainNote}</p>}
       {impact && <p className="charted-inspection-impact">{impact}</p>}
-      {actor && <p>{detected ? 'Detected contact. Identity unconfirmed.' :
-        <><b>{actor.name}</b> · {actor.side === 'ally' ? 'Ally' : 'Enemy'} · {Math.round(actor.hp)}/{Math.round(actor.maxHp)} HP</>}</p>}
+      {units.map(subject => <div className="field-info-subject" key={subject.id}>
+        <p><b>{subject.title}</b> · {subject.rows.find(row => row.label === 'Health')?.value || 'Identity unconfirmed.'}</p>
+        {info(subject)}
+      </div>)}
       {!known && <p>Terrain and objects are unknown.</p>}
     </div>
-  </section>;
+  </section>{opened && <FieldInfoDialog subject={opened} onDismiss={() => setOpenedId(null)}/>}</>;
 }
 
 export function FieldActions({ entries, canInteract, onInteract, moveDraft, notice, loot }) {

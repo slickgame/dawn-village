@@ -24,7 +24,8 @@ export default function CombatMenuPreview() {
   const hint = <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>
-      {field ? <p>Wind Blade is aimed through the C6 barrier. Use Inspect to read its HP. Pick up the purse at B9, then move to A8 for the key that opens the lockbox at A9.</p> : reach
+      {field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
+        <p>Inspect the enemy on B6 and open its information icon. Then leave Inspect and use Tactics → Analyze on that enemy. Reopen its information to read Ren’s findings. Ren also knows Cast Read for interruptible enemy casts.</p></> : reach
         ? <p>Ren is previewing B7 with Straight Punch aimed at B6. Choose Move and try B8 to see the same target fall out of range. Try Wind Blade, or undo to return to B9.</p>
         : <p>Try moving Ren to B7, then confirm the move and aim a technique. Undo Move brings Ren back to the starting tile before you act.</p>}
       {cast && <p>Select Browse All, then Ninjutsu and {cast.label}. The purple projected cast appears before you commit. Choose a legal tile and confirm to see it become pending in the turn order.</p>}

@@ -7,7 +7,8 @@ import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
 import { createCombatTelemetry, finalizeCombatTelemetry } from '../src/combatGrowth.js';
 import { createMissionCombat } from '../src/missionCombat.js';
 import { updateMissionResourcesFromCombatReport } from '../src/missionPersistence.js';
-import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction, interactChartedObject, prepareChartedObjects } from '../src/chartedObjects.js';
+import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction, fieldObjectiveProgress, interactChartedObject, prepareChartedObjects } from '../src/chartedObjects.js';
+import { hoshinoFieldObjectives } from '../src/hoshinoField.js';
 
 const start = {row:8, col:1}, adjacent = {row:8, col:0}, actorId = 'player-jonin';
 function fixture(objects, keys = {}) {
@@ -16,6 +17,49 @@ function fixture(objects, keys = {}) {
     objects:prepareChartedObjects(objects),openingKeys:keys}}};
 }
 const act = (battle, point) => interactChartedObject(battle, actorId, point, chartedObjectAt(battle, point)?.id);
+
+test('the objective tracker follows exact recoveries and evacuations across moves and checkpoints', () => {
+  const { battle } = makeCombatMenuPractice({field:true});
+  const progress = state => fieldObjectiveProgress(state.chartedBattlefield, hoshinoFieldObjectives);
+  const dispatch = {row:6, col:2}, courier = {row:6, col:3};
+  const pending = [
+    { id:'patrol-dispatch', done:false, label:'Recover dispatch' },
+    { id:'stranded-courier', done:false, label:'Evacuate courier' }
+  ];
+  assert.deepEqual(progress(battle), pending);
+  const withGold = act(battle, start).state;
+  const draft = previewChartedMoveDraft(withGold, createChartedMoveDraft(withGold, dispatch));
+  assert.deepEqual(progress(draft), pending);
+  const moved = playerMoveOnChart(withGold, dispatch, {actorId});
+  assert.ok(moved.ok);
+  assert.deepEqual(progress(moved.state), pending);
+  const recovered = act(moved.state, dispatch);
+  assert.ok(recovered.ok);
+  const saved = JSON.parse(JSON.stringify(recovered.state));
+  assert.deepEqual(progress(saved), [
+    { id:'patrol-dispatch', done:true, label:'Dispatch recovered' }, pending[1]
+  ]);
+  const evacuated = act(saved, courier);
+  assert.ok(evacuated.ok);
+  assert.deepEqual(progress(evacuated.state), [
+    { id:'patrol-dispatch', done:true, label:'Dispatch recovered' },
+    { id:'stranded-courier', done:true, label:'Courier evacuated' }
+  ]);
+  assert.deepEqual(progress(battle), pending);
+});
+
+test('only authored objectives appear, without coordinates, including on older populated maps', () => {
+  const { battle } = makeCombatMenuPractice();
+  assert.deepEqual(fieldObjectiveProgress(battle.chartedBattlefield, hoshinoFieldObjectives), []);
+  const grid = {
+    objects: { '0,0': {id:'stranded-courier',kind:'civilian',label:'Unsurveyed unique name'} },
+    fieldReceipts: [{ objectId:'stranded-courier',kind:'gold' }, { objectId:'other-civilian',kind:'civilian' }]
+  };
+  assert.deepEqual(fieldObjectiveProgress(grid), []);
+  assert.deepEqual(fieldObjectiveProgress(grid, hoshinoFieldObjectives), [
+    { id:'stranded-courier', done:false, label:'Evacuate courier' }
+  ]);
+});
 
 test('free gold pickup requires standing on the tile and survives save/load without double payment', () => {
   const {battle} = fixture({'8,1':{id:'old-purse',kind:'gold',amount:17}});

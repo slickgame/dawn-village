@@ -14,7 +14,8 @@ import {
   chartedTileLabel,
   chartedTilesInSight
 } from './chartedBattlefield.js';
-import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction } from './chartedObjects.js';
+import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction, fieldObjectiveProgress } from './chartedObjects.js';
+import { hoshinoFieldObjectives } from './hoshinoField.js';
 import { FieldActions, FieldInspection, fieldObjectImage } from './ChartedFieldDetails.jsx';
 import { hidden } from './stealth.js';
 import './charted-battlefield.css';
@@ -29,6 +30,18 @@ function TerrainLegend({ legend }) {
   </div>;
 }
 
+function FieldObjectiveTracker({ objectives }) {
+  if (!objectives.length) return null;
+  const completed = objectives.filter(objective => objective.done).length;
+  return <section className="charted-objective-tracker" aria-label="Field objectives" aria-live="polite" aria-atomic="true">
+    <div className="charted-objective-heading"><b>Field objectives</b><span>{completed}/{objectives.length}</span></div>
+    <ul>{objectives.map(({ id, done, label }) =>
+      <li key={id} data-objective-id={id} data-state={done ? 'complete' : 'pending'}>
+        <i aria-hidden="true">{done ? '✓' : ''}</i>{label}
+      </li>)}</ul>
+  </section>;
+}
+
 const terrainSymbols = { cover: '◩', rock: '◩', tree: '♠', wall: '▦', snare: '⌁', water: '≈', mist: '≋' };
 const displacementStopLabels = {
   barrier: 'Barrier', fire: 'Ground fire', snare: 'Wire snare', occupied: 'Occupied tile', edge: 'Board edge', anchor: 'Anchoring seal',
@@ -36,6 +49,7 @@ const displacementStopLabels = {
 };
 const hoshinoPresentation = {
   name: 'Hoshino Crossing', kicker: 'Lantern Road Patrol', system: 'Charted Advance',
+  objectives: hoshinoFieldObjectives,
   art: ['north', 'middle', 'south'].map(section => ({
     section, src: `/images/backgrounds/hoshino-crossing-${section}.webp`
   })),
@@ -139,6 +153,7 @@ export default function ChartedBattlefield({
 }) {
   const grid = battle.chartedBattlefield;
   const presentation = mapPresentation[grid.id] || hoshinoPresentation;
+  const objectives = fieldObjectiveProgress(grid, mapPresentation[grid.id]?.objectives);
   const moveRange = chartedMoveRange(battle);
   const inspectToggle = useRef(null);
   const [inspectedPoint, setInspectedPoint] = useState(null);
@@ -186,7 +201,6 @@ export default function ChartedBattlefield({
   const impactLabel = knownCoverImpact && (coverBlocksSight ? 'Blocks sight' : knownCoverImpact.id === targetId ? 'Cover target' : 'Intercepts');
   const inspectedKey = inspectedPoint && chartedTileKey(inspectedPoint);
   const inspectedKnown = inspectedPoint && inspectedPoint.row >= grid.chartedNorthRow && surveyed.has(inspectedKey);
-  const inspectedUnit = inspectedPoint && contacts.get(inspectedKey);
   const hazardName = moveDraft?.hazard && surveyed.has(chartedTileKey(moveDraft.hazard)) && CHARTED_TERRAIN[chartedTile(battle, moveDraft.hazard)]?.label;
   const movePath = new Set((moveDraft?.path || []).map(chartedTileKey));
   const moveKey = moveDraft && chartedTileKey(moveDraft.to);
@@ -515,6 +529,7 @@ export default function ChartedBattlefield({
       data-charted-zoom={zoom} data-inspect-mode={inspectMode || undefined} data-reach-mode={reach?.kind} data-displacement-direction={displacementPlans.length ? direction : undefined}>
       <header className="charted-header">
         <div><span className="charted-kicker">{presentation.kicker}</span><h2>{presentation.name}</h2></div>
+        <FieldObjectiveTracker objectives={objectives}/>
         <div className="charted-header-meta">
           {resumed && <span className="charted-resumed">Save restored</span>}
           <span className="charted-system">{presentation.system}</span>
@@ -626,7 +641,7 @@ export default function ChartedBattlefield({
                     data-terrain={terrain || undefined} data-pillar={pillar || undefined}
                     data-field-object={object?.kind} data-object-open={object?.opened || undefined}
                     data-inspected={inspectingHere || undefined} data-cover-impact={impact || undefined} data-cover-target={coverAim || undefined}
-                    data-actor-id={actor?.id} data-actor-side={actor?.side} data-camera-locked={locked || undefined}
+                    data-actor-id={detected ? undefined : actor?.id} data-actor-side={actor?.side} data-camera-locked={locked || undefined}
                     data-reachable={reachable || undefined} data-path={movePath.has(key) || undefined}
                     data-technique-reach={inReach || undefined} data-reach-target={reachTarget || undefined}
                     data-reach-origin={fromHere || undefined} data-move-start={key === moveStartKey || undefined}
@@ -723,10 +738,9 @@ export default function ChartedBattlefield({
         </dialog>
       </div>
       <footer className="charted-footer" data-reach-footer={reach ? '' : undefined}>
-        {inspectMode ? <FieldInspection point={inspectedPoint} known={inspectedKnown} visible={seen.has(inspectedKey)}
+        {inspectMode ? <FieldInspection battle={battle} point={inspectedPoint} known={inspectedKnown} visible={seen.has(inspectedKey)}
           terrain={inspectedKnown ? chartedTile(battle, inspectedPoint) : null}
           cover={inspectedKnown ? chartedCoverObject(battle, inspectedPoint) : null} object={objectTiles.get(inspectedKey)?.object}
-          actor={inspectedUnit} detected={inspectedUnit?.side === 'enemy' && (!seen.has(inspectedKey) || hidden(inspectedUnit))}
           impact={inspectedKey && inspectedKey === impactKey ? impactLabel : null} wallLabel={presentation.wallLabel}/>
         : <>
         {reach && <TechniqueReachReadout reach={reach} command={command} moveDraft={moveDraft} hazardName={hazardName}/>}

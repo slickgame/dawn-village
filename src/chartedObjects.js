@@ -68,6 +68,16 @@ export function chartedFieldLoot(battle) {
   return { ryo, keys, receipts };
 }
 
+export function fieldObjectiveProgress(grid, definitions = []) {
+  const remaining = Object.values(grid?.objects || {});
+  const receipts = grid?.fieldReceipts || [];
+  return definitions.flatMap(({ id, kind, pending, complete }) => {
+    const done = receipts.some(entry => entry.objectId === id && entry.kind === kind);
+    if (!done && !remaining.some(object => object.id === id && object.kind === kind)) return [];
+    return [{ id, done, label: done ? complete : pending }];
+  });
+}
+
 function readyPack(battle, actorId) {
   if (!battle.carriedPacks) return null;
   const settled = settleSealedInventory(battle);

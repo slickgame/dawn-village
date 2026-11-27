@@ -1,5 +1,10 @@
 // The abandoned roadblock is shared by the Lantern Road mission and its
 // field practice encounter. Coordinates are zero-based (row, column).
+export const hoshinoFieldObjectives = [
+  { id: 'patrol-dispatch', kind: 'mission-item', pending: 'Recover dispatch', complete: 'Dispatch recovered' },
+  { id: 'stranded-courier', kind: 'civilian', pending: 'Evacuate courier', complete: 'Courier evacuated' }
+];
+
 export const hoshinoField = {
   chartedTerrain: {
     '6,0': 'tree', '7,1': 'open', '7,2': 'open', '7,3': 'fire', '8,3': 'rock'

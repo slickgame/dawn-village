@@ -16,8 +16,9 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
     'covering-retreat', 'low-feint', 'guard-break', 'healing-palm'
   ];
-  if (field) chosen.push('drowsy-whisper', 'distracting-image');
+  if (field) chosen.push('drowsy-whisper', 'distracting-image', 'cast-read');
   const jonin = finalizeCreator({ ...freshCreator(), name: 'Ren', affinity: 'Wind', primary: 'Ninjutsu', secondary: 'Taijutsu' });
+  if (field) jonin.knownTechniques = [...new Set([...jonin.knownTechniques, 'Analyze', 'Cast Read'])];
   const squad = generateSquad(seed).slice(0, 3);
   const run = ensurePrototypeVisuals({ seed, squadNumber: 1, day: 1, jonin, squad });
   const spec = {

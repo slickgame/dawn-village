@@ -1,0 +1,41 @@
+.map-first-hud .field-info-subject { display: flex; align-items: center; gap: 4px; }
+.map-first-hud .dv-charted-board .field-info-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #c3eddf;
+  font: 600 17px/1 Georgia,serif;
+}
+.map-first-hud .dv-charted-board .field-info-button:is(:focus-visible,:hover) {
+  border-color: #8bb9a9;
+  background: #28413e;
+  color: #f5f0d7;
+}
+.map-first-hud .field-info-dialog .field-info-body {
+  display: block;
+  padding: 10px 12px;
+}
+.map-first-hud .field-info-body dl { margin: 8px 0; }
+.map-first-hud .field-info-body dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+  border-block-end: 1px solid var(--map-line);
+}
+.map-first-hud .field-info-body dt,.map-first-hud .field-info-body dd,
+.map-first-hud .field-info-body p { margin: 0; color: var(--map-ivory); font: 550 13px/1.35 system-ui,sans-serif; }
+.map-first-hud .field-info-body dt,.map-first-hud .field-info-body p.field-info-subtitle { color: #cfcccf; }
+.map-first-hud .field-info-body dd { text-align: right; overflow-wrap: anywhere; font-weight: 650; }
+.map-first-hud .field-info-body p + p { margin-block-start: 7px; }
+@media (pointer: coarse) {
+  .map-first-hud .dv-charted-board .field-info-button,.map-first-hud .field-info-dialog button { min-height: 44px; min-width: 44px; }
+}
