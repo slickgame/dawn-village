@@ -442,9 +442,9 @@ export function getAvailableActions(actor,state=null) {
   }));
 }
 
-export function getActionPreview(state, actorId, actionId, targetId) {
+export function getActionPreview(state, actorId, actionId, targetId, options) {
   const prepared = prepareActorForRelationshipEffects(state, actorId);
-  const preview = timeline.getActionPreview(prepared, actorId, actionId, targetId);
+  const preview = timeline.getActionPreview(prepared, actorId, actionId, targetId, options);
   if (!preview) return preview;
   const actor = actorById(state, actorId);
   const effects = actor?.relationshipEffects || [];

@@ -95,3 +95,13 @@ displayed result. Damage chips compare the same enemy with one effect removed
 Agility compares the same enemy using the visible aim target's Agility, with
 other inputs fixed. These are independent comparisons, not additive bonuses.
 No chip means none of the supported comparisons changed the displayed value.
+
+For a single-target attack, the folio places each applicable damage factor
+directly beneath the estimate. The chip shows the damage range for the same
+enemy with only that effect removed. Both ranges are visible on
+touch screens. Changing the held target recalculates the comparison before
+the player commits the action.
+
+Open `?preview=combat&scenario=defenses` to start with Ren's Wind Blade aimed
+at the guarding Bruiser on B5. The Trickster on B6 has a 20-point Barrier.
+Reset Practice restores both defenses and the opening aim.

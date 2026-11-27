@@ -107,7 +107,7 @@ import {applyTaijutsuDefenseHit,consumeGuardCounter,guardCounterFor,guardCounter
 import {elementalTargetReason,elementalInteraction} from './elementalInteractions.js';
 import {clonePlan,clonePlanLabel,applyClonePlan,prepareSubstitution,substitutionLabel,divertToClone,substituteHit,guardDamage,academyDefenseSummary} from './academyDefenses.js';
 import {medicalHealing,attackAccuracyBonus,calledOpeningApplies,dustMarkApplies,breakQuietPreparations,CONDITIONS,supportTargetValid,removeCondition,poisonHealing,damageFactor,defenseFactor,defenseReduction,accuracyBonus,accuracyBuffApplies,wetMultiplier,directHitConditions,burnTick} from './combatConditions.js';
-import {hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining,coordinationOpeningApplies,meterSpeed} from './combatConditions.js';
+import {conditionDisclosed,hasCondition,applyCondition,statusId,canCure,cureCondition,cooldownRemaining,coordinationOpeningApplies,meterSpeed} from './combatConditions.js';
 import { trainingCombatBonuses } from './trainingIntegration.js';
 import { combatGearStats } from './combatGearStats.js';
 import { readyToolSupplies } from './equipment.js';
@@ -631,7 +631,7 @@ function displayAction(actor, action) {
   };
 }
 
-export function getActionPreview(state, actorId, actionId, targetId) {
+export function getActionPreview(state, actorId, actionId, targetId, { forecast = false } = {}) {
   if (!state) return null;
   const actor = state.combatants.find(c => c.id === actorId);
   let target = state.combatants.find(c => c.id === targetId);
@@ -821,7 +821,10 @@ export function getActionPreview(state, actorId, actionId, targetId) {
       ...(palm?{mysticalPalm:palm,interactionLabel:`Treatment limit ${palm.remaining}/${palm.limit} HP remaining. ${palm.shortensBleed?'Shortens this Bleed by one turn.':'No eligible Bleed to shorten.'} Severe or lasting injuries remain.`}:{})};
   }
   if(sourceAction.targetType!=='enemy'||target.side===actor.side)return null;
-  return previewEnemyPacket(state, actor, sourceAction, target, targetId);
+  const packet = previewEnemyPacket(state, actor, sourceAction, target, targetId);
+  if (!forecast || !packet || !isChartedBattlefield(state) || sourceAction.area || target.id !== packet.target.id) return packet;
+  if (!visibleForecastPosition(state, actor.side, target, chartedTilesInSight(state, actor.side))) return packet;
+  return { ...packet, factors: damageForecastFactors(state, actor, sourceAction, target, packet) };
 }
 
 function previewEnemyPacket(state, actor, sourceAction, target, targetId) {
@@ -831,8 +834,17 @@ function previewEnemyPacket(state, actor, sourceAction, target, targetId) {
   if(sourceAction.projectileCopies)sourceAction={...sourceAction,previewOriginal:target.id===(sourceAction.originalTargetId||sourceAction.committedTargetIds?.[0]||bandChoices(state,actor,sourceAction,targetId)[0])};
   const action = displayAction(actor, sourceAction);
   const taijutsuPreview=sourceAction.canonicalTaijutsu?canonicalTaijutsuPreview(state,actor,target,sourceAction,formationPlanForAction(state,actor,sourceAction,intendedTarget)):null;
-  const barrier=(hasCondition(target,'barrier')?Number(target.conditions.barrier.integrity||0):0)+(hasCondition(target,'chakra-guard')?Number(target.conditions['chakra-guard'].integrity||0):0);
-  let [minDamage,maxDamage]=hitCount(sourceAction)>1?multiHitPreview(actor,target,sourceAction,routing.markedGuard,state,routing.target.id!==intendedTarget.id,routing.sharedPackGuard):previewDamageRange(state,actor,target,sourceAction).map(n=>{const actors=structuredClone(previewActors),recipient=actors.find(a=>a.id===target.id);const damage=painSuppressionDamage(recipient,Math.round(Math.round(Math.max(0,n-barrier)*dampeningFactor(state,target,sourceAction))*(routing.markedGuard&&target.id===routing.target.id ? routing.markedGuard : 1)));return shelterDamage(actors,recipient,sourceAction,damage,[],routing.target.id!==intendedTarget.id);});
+  const redirected = routing.target.id !== intendedTarget.id;
+  let [minDamage, maxDamage] = hitCount(sourceAction) > 1
+    ? multiHitPreview(actor, target, sourceAction, routing.markedGuard, state, redirected, routing.sharedPackGuard)
+    : previewDamageRange(state, actor, target, sourceAction).map(amount => {
+      const actors = structuredClone(previewActors);
+      const recipient = actors.find(unit => unit.id === target.id);
+      const afterBarrier = absorbSummonBarrier(recipient, amount, [], { ...state, combatants: actors }, sourceAction);
+      const dampened = Math.round(afterBarrier * dampeningFactor(state, target, sourceAction));
+      const damage = painSuppressionDamage(recipient, Math.round(dampened * (target.id === routing.target.id && routing.markedGuard || 1)));
+      return shelterDamage(actors, recipient, sourceAction, damage, [], redirected);
+    });
   if(hitCount(sourceAction)===1){const bonus=windAmplification(actor,sourceAction);minDamage=Math.round(Math.round(minDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));maxDamage=Math.round(Math.round(maxDamage*(1+bonus))*(1+oilBonus(state,target,sourceAction)));}
   if(linkedOpeningApplies(actor,target,sourceAction)){minDamage=Math.round(minDamage*1.15);maxDamage=Math.round(maxDamage*1.15);}
   if(commandedStrikeApplies(actor,sourceAction)){minDamage=Math.round(minDamage*1.1);maxDamage=Math.round(maxDamage*1.1);}
@@ -879,7 +891,7 @@ function previewEnemyPacket(state, actor, sourceAction, target, targetId) {
 
 const areaHit = chance => Math.max(0, Math.min(99, chance));
 
-function areaDamageFactors(state, actor, action, target, packet) {
+function damageForecastFactors(state, actor, action, target, packet) {
   const factors = [];
   const compareDamage = (id, label, alternate) => {
     const alternateState = { ...state, combatants: state.combatants.map(unit => unit.id === target.id ? alternate : unit) };
@@ -903,12 +915,19 @@ function areaDamageFactors(state, actor, action, target, packet) {
     ['barrier', 'Barrier'], ['chakra-guard', 'Chakra Guard'], ['defense-up', 'Defense Up'],
     ['defense-down', 'Defense Down'], ['wet', 'Wet']
   ]) {
-    if (hasCondition(target, id)) compareDamage(id, label, withoutCondition(id));
+    if (hasCondition(target, id) && conditionDisclosed(target.conditions[id])) compareDamage(id, label, withoutCondition(id));
   }
-  if (target.elementBarrier && action.element) {
+  if (action.element && target.elementBarrier && conditionDisclosed(target.elementBarrier)) {
     compareDamage('element-barrier', 'Elemental matchup', { ...target, elementBarrier: null });
   }
   return factors;
+}
+
+function visibleForecastPosition(state, side, target, sight) {
+  const position = chartedPosition(state, target.id);
+  return position && sight.has(chartedTileKey(position)) &&
+    !target.hidden && !(Number(target.conditions?.hidden?.remaining) > 0) &&
+    chartedVisible(state, side, target) ? position : null;
 }
 
 // Public forecast only. Use the area resolver's recipient list and the same
@@ -916,12 +935,7 @@ function areaDamageFactors(state, actor, action, target, packet) {
 export function forecastChartedAreaTargets(state, actor, action, center, plan) {
   if (!plan?.legal || !action?.chartedArea) return [];
   const sight = chartedTilesInSight(state, actor.side);
-  const visiblePosition = target => {
-    const position = chartedPosition(state, target.id);
-    return position && sight.has(chartedTileKey(position)) &&
-      !target.hidden && !(Number(target.conditions?.hidden?.remaining) > 0) &&
-      chartedVisible(state, actor.side, target) ? position : null;
-  };
+  const visiblePosition = target => visibleForecastPosition(state, actor.side, target, sight);
   const visible = chartedAreaRecipients(state, actor, plan.tiles, action, center).flatMap(target => {
     const position = visiblePosition(target);
     if (!position || elementalTargetReason(target, action)) return [];
@@ -931,7 +945,7 @@ export function forecastChartedAreaTargets(state, actor, action, center, plan) {
   const reference = visible.find(({position}) => chartedTileKey(position) === chartedTileKey(center)) || visible[0];
   return visible.map(({ target, position, packet }) => {
     const hitChance = areaHit(packet.hitChance);
-    const factors = packet.target.id === target.id ? areaDamageFactors(state, actor, action, target, packet) : [];
+    const factors = packet.target.id === target.id ? damageForecastFactors(state, actor, action, target, packet) : [];
     // Compare Agility with the visible reference enemy's, holding other factors
     // fixed. This neither reveals raw stats nor attributes every hit-rate gap to Agility.
     if (reference && target.id !== reference.target.id && packet.target.id === target.id &&

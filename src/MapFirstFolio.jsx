@@ -13,18 +13,20 @@ function damageRange(low, high) {
   return low === high ? String(low) : `${low}–${high}`;
 }
 
-function AreaFactors({ row }) {
-  if (!row.factors?.length) return null;
-  return <ul className="folio-area-factors" aria-label="Factors affecting this estimate">
-    {row.factors.map(factor => {
+function ForecastFactors({ factors, hitChance, direct = false }) {
+  if (!factors?.length) return null;
+  return <ul className={`folio-factors ${direct ? 'folio-direct-factors' : 'folio-area-factors'}`} aria-label="Factors affecting this estimate">
+    {factors.map(factor => {
       const change = factor.metric === 'damage'
         ? `${factor.direction === 'lower' ? '↓' : '↑'} damage`
         : `${factor.delta > 0 ? '+' : '−'}${Math.abs(factor.delta)} pts vs ${factor.reference}`;
       const explanation = factor.metric === 'damage'
         ? `${factor.label} ${factor.direction === 'lower' ? 'reduces' : 'raises'} estimated damage. Without it: ${damageRange(...factor.without)}.`
-        : `With all else unchanged, using the Agility of the enemy at ${factor.reference} would give this target a ${chanceText(row.hitChance - factor.delta)} hit chance.`;
+        : `With all else unchanged, using the Agility of the enemy at ${factor.reference} would give this target a ${chanceText(hitChance - factor.delta)} hit chance.`;
       return <li key={factor.id} data-factor={factor.id} data-metric={factor.metric} title={explanation}>
-        <span aria-hidden="true">{factor.label} {change}</span><span className="folio-accessible">{explanation}</span>
+        <span aria-hidden="true">{factor.label} {change}</span>
+        {direct && factor.metric === 'damage' && <span className="folio-factor-without" aria-hidden="true">{damageRange(...factor.without)} without it</span>}
+        <span className="folio-accessible">{explanation}</span>
       </li>;
     })}
   </ul>;
@@ -37,7 +39,7 @@ function AreaForecast({ targets, tile }) {
     <caption>Visible targets{tile ? ` · Aim ${tile}` : ''}</caption>
     <thead><tr><th scope="col">Enemy</th><th scope="col">Est. Damage</th><th scope="col">Hit chance</th></tr></thead>
     <tbody>{targets.map(row => <tr key={row.id} data-forecast-tile={row.tile}>
-      <th scope="row"><small>{row.tile}</small>{row.name}<AreaFactors row={row}/></th>
+      <th scope="row"><small>{row.tile}</small>{row.name}<ForecastFactors factors={row.factors} hitChance={row.hitChance}/></th>
       <td>{damageRange(row.minDamage, row.maxDamage)}</td>
       <td className="folio-hit">{chanceText(row.hitChance)}</td>
     </tr>)}</tbody>
@@ -59,9 +61,10 @@ export default function MapFirstFolio({ action, preview, aim, areaTargets, areaT
         {range?.kind === 'adjacent' && <span className="folio-range-cross" aria-hidden="true"><i/><i/><i/><i/><i/></span>}
         {range?.value ?? '—'}
       </dd></div>
-      {!action.chartedArea && <><div><dt>Est. Damage</dt><dd>{damage ? `${preview.minDamage}–${preview.maxDamage}` : '—'}</dd></div>
+      {!action.chartedArea && <><div><dt>Est. Damage</dt><dd>{damage ? damageRange(preview.minDamage, preview.maxDamage) : '—'}</dd></div>
       <div><dt>Hit chance</dt><dd className={hit ? 'folio-hit' : undefined}>{hit ? chanceText(preview.hitChance) : '—'}</dd></div></>}
     </dl>
+    {!action.chartedArea && damage && !aim && <ForecastFactors direct factors={preview.factors} hitChance={preview.hitChance}/>}
     {action.chartedArea && <AreaForecast targets={areaTargets} tile={areaTile}/>}
     {action.description && <p className="folio-description">{action.description.split(/\s+(?:Beginner study:|Hand signs:\s*\d+; current cast burden:)/, 1)[0]}</p>}
     {aim?.kind === 'blocked' && <p className="folio-blocked"><b>{aim.label}.</b> {aim.detail}</p>}

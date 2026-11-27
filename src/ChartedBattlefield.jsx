@@ -347,7 +347,9 @@ export default function ChartedBattlefield({
   useLayoutEffect(() => {
     measure();
     if (!hasOpened.current) {
-      centerOnActive();
+      const target = targetId && actors.some(actor => actor.id === targetId) && chartedPosition(battle, targetId);
+      if (target && seen.has(chartedTileKey(target))) centerMap(target.col + .5, target.row + .5);
+      else centerOnActive();
       hasOpened.current = true;
     } else if (zoomAnchor.current) {
       centerMap(...zoomAnchor.current);

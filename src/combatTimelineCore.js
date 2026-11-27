@@ -227,14 +227,14 @@ export function getTimelineEntries(state, proposedActionId = null, actorId = nul
   return projectedTimeline(state, null, limit);
 }
 
-export function getActionPreview(state, actorId, actionId, targetId) {
+export function getActionPreview(state, actorId, actionId, targetId, options) {
   const actor = state?.combatants?.find(candidate => candidate.id === actorId);
   const actionRow=actor?getAvailableActions(actor,state).find(candidate=>candidate.id===actionId):null;
   const target=state?.combatants?.find(candidate=>candidate.id===targetId);
   if(isChartedBattlefield(state)&&(!actionRow||actionRow.disabled||actionRow.chartedArea))return null;
   const formation=actionRow&&target?formationPlanForAction(state,actionRow.puppetCommand?activePuppet(state,actor)||actor:actor,actionRow,target):null;
   if(formation&&!formation.legal)return null;
-  const preview = base.getActionPreview(state, actorId, actionId, targetId);
+  const preview = base.getActionPreview(state, actorId, actionId, targetId, options);
   if (!preview) return null;
   const action = adaptChartedAction(state, decorateActionRow(actor, preview.action));
   const displacement = isChartedBattlefield(state) ? getChartedDisplacementPreview(state,actor,action,preview.target) : null;

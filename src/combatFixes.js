@@ -166,8 +166,8 @@ export function getAvailableActions(actor,state=null) {
   return relationships.getAvailableActions(balanceActor(actor),state);
 }
 
-export function getActionPreview(state, actorId, actionId, targetId) {
-  return relationships.getActionPreview(applyPlaytestCombatFixes(state), actorId, actionId, targetId);
+export function getActionPreview(state, actorId, actionId, targetId, options) {
+  return relationships.getActionPreview(applyPlaytestCombatFixes(state), actorId, actionId, targetId, options);
 }
 
 export function getAvailableItems(state, actorId) {

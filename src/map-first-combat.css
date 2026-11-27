@@ -1206,7 +1206,7 @@
 .map-first-hud .hud-practice-hint a { color: #9cecd1; text-decoration: underline; }
 
 .map-first-hud .folio-area-forecast tbody :is(th,td) { vertical-align: top; }
-.map-first-hud .folio-area-factors {
+.map-first-hud .folio-factors {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
@@ -1214,7 +1214,7 @@
   padding: 0;
   list-style: none;
 }
-.map-first-hud .folio-area-factors li {
+.map-first-hud .folio-factors li {
   border: 1px solid #b6986a94;
   border-radius: 3px;
   background: #393029;
@@ -1222,10 +1222,28 @@
   padding: 2px 4px;
   font: 650 10px/1.12 system-ui,sans-serif;
 }
-.map-first-hud .folio-area-factors li[data-metric="hit"] {
+.map-first-hud .folio-factors li[data-metric="hit"] {
   border-color: #76a498a0;
   background: #243735;
   color: #b9f0df;
+}
+.map-first-hud .folio-direct-factors {
+  gap: 4px;
+  margin: 4px 0;
+}
+.map-first-hud .folio-direct-factors li {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.map-first-hud .folio-factor-without {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid #b6986a80;
+  color: #e9ddc9;
+  font-weight: 500;
 }
 .m3-shell.dv10-combat.map-first-hud .repertoire-folio:has(.folio-area-forecast) .dv10-command-heading h3 {
   font-size: clamp(18px,1.45vw,26px);

@@ -1,5 +1,6 @@
 import { advanceEnemies, getAvailableActions, getCastProjection, getCurrentActor } from './combat.js';
 import { HOSHINO_BATTLEFIELD_ID, refreshChartedSurvey } from './chartedBattlefield.js';
+import { applyCondition } from './combatConditions.js';
 import { generateSquad } from './generator.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
@@ -8,7 +9,7 @@ import { techniqueById } from './techniques.js';
 
 const seed = 'map-first-menu-practice-1';
 
-export function makeCombatMenuPractice({ area = false } = {}) {
+export function makeCombatMenuPractice({ area = false, defenses = false } = {}) {
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
@@ -34,7 +35,7 @@ export function makeCombatMenuPractice({ area = false } = {}) {
   const positions = {
     ...initial.chartedBattlefield.positions,
     'practice-trickster': { row: 5, col: 1 },
-    'practice-bruiser': { row: 4, col: area ? 1 : 2 },
+    'practice-bruiser': { row: 4, col: area || defenses ? 1 : 2 },
   };
   const battle = advanceEnemies(refreshChartedSurvey({
     ...initial, turnIndex: 0, order: [leader.id, ...initial.order.filter(id => id !== leader.id)],
@@ -44,7 +45,11 @@ export function makeCombatMenuPractice({ area = false } = {}) {
       )
     },
     combatants: initial.combatants.map(actor => {
-      if (actor.id !== leader.id) return area && actor.id === 'practice-bruiser' ? { ...actor, guarding: true } : actor;
+      if ((area || defenses) && actor.id === 'practice-bruiser') return { ...actor, guarding: true };
+      if (defenses && actor.id === 'practice-trickster') {
+        return applyCondition(actor, 'barrier', 'chakra', { turns: 2, integrity: 20, damageOnly: true });
+      }
+      if (actor.id !== leader.id) return actor;
       const actions = new Map(actor.actions.map(action => [action.id, action]));
       for (const id of chosen) {
         const technique = techniqueById(id);
@@ -54,7 +59,11 @@ export function makeCombatMenuPractice({ area = false } = {}) {
     }),
     chartedBattlefield: { ...initial.chartedBattlefield, positions }
   }));
-  return { run, battle };
+  const openingAim = defenses ? {
+    actorId: leader.id, turn: battle.gauge?.turns?.[leader.id] ?? getCurrentActor(battle).conditionTurn ?? 0,
+    actionId: 'wind-blade', targetId: 'practice-bruiser'
+  } : null;
+  return { run, battle, openingAim };
 }
 
 // Uses the same action rules as the actual inspector. The practice hint always

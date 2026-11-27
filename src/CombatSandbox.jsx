@@ -561,10 +561,10 @@ export default function CombatSandbox({
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
   const [favoriteOverrides, setFavoriteOverrides] = useState({});
-  const [selectedActionId, setSelectedActionId] = useState(null);
+  const [selectedActionId, setSelectedActionId] = useState(practice?.openingAim?.actionId ?? null);
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [selectedTacticId, setSelectedTacticId] = useState(null);
-  const [previewTargetId, setPreviewTargetId] = useState(null);
+  const [previewTargetId, setPreviewTargetId] = useState(practice?.openingAim?.targetId ?? null);
   const [chartedAreaCenter, setChartedAreaCenter] = useState(null);
   const [medicalPatientId, setMedicalPatientId] = useState(null);
   const [logCollapsed, setLogCollapsed] = useState(true);
@@ -622,7 +622,9 @@ export default function CombatSandbox({
   const techniqueBrowser = charted && menu === 'Fight';
 
   const preview = battle && current && selectedAction && !selectedAction.disabled
-    ? getActionPreview(battle, current.id, selectedAction.id, isBandMovementAction(selectedAction) && selectedAction.targetType === 'self' ? null : previewTargetId)
+    ? getActionPreview(battle, current.id, selectedAction.id,
+      isBandMovementAction(selectedAction) && selectedAction.targetType === 'self' ? null : previewTargetId,
+      { forecast: techniqueBrowser })
     : null;
   const selectedCastProjection = battle && current && selectedAction && !selectedAction.disabled
     ? playerCastRead(getCastProjection(battle, current.id, selectedAction.id), charted ? canSee : null)
@@ -691,8 +693,10 @@ export default function CombatSandbox({
   }, [battle?.winner, telemetry, writebackDone, onCombatComplete]);
 
   useEffect(() => {
-    setPreviewTargetId(null);
-    setSelectedActionId(null);
+    const opening = practice?.openingAim;
+    const aim = opening && opening.actorId === current?.id && opening.turn === chartedTurn ? opening : null;
+    setPreviewTargetId(aim?.targetId ?? null);
+    setSelectedActionId(aim?.actionId ?? null);
     setSelectedItemId(null);
     setSelectedTacticId(null);
     setCastWarning(null);

@@ -31,9 +31,9 @@ export function getAvailableActions(inputActor, inputState = null) {
 function strikeState(state, actorId) {
   return { ...state, combatants: state.combatants.map(a => a.id === actorId ? { ...a, actions: [{ ...C_ADVANCE_STRIKE }] } : a) };
 }
-export function getActionPreview(input, actorId, actionId, targetId) {
+export function getActionPreview(input, actorId, actionId, targetId, options) {
   const state = upgradeCState(input), actor = state?.combatants?.find(a => a.id === actorId);
-  if (!isCCommand(actor, actionId)) return core.getActionPreview(state, actorId, actionId, targetId);
+  if (!isCCommand(actor, actionId)) return core.getActionPreview(state, actorId, actionId, targetId, options);
   const row = getAvailableActions(actor, state).find(a => a.id === actionId);
   if (!row || row.disabled) return null;
   if (isPhysicalSummonControl(actor, actionId)) {
@@ -43,7 +43,7 @@ export function getActionPreview(input, actorId, actionId, targetId) {
   if (row.effect !== 'summon-control') {
     const target = state.combatants.find(a => a.id === targetId);
     if (!cTargetable(target)) return null;
-    return core.getActionPreview(state, actorId, actionId, targetId);
+    return core.getActionPreview(state, actorId, actionId, targetId, options);
   }
   const p = controlPreview(state, actor, actionId, targetId);
   if (!p) return null;
@@ -106,4 +106,3 @@ export function advanceEnemies(input) {
   }
   return core.advanceEnemies(state);
 }
-
