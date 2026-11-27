@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import {
   DOJO_BATTLEFIELD_ID,
   HOSHINO_BATTLEFIELD_ID,
+  CHARTED_TERRAIN,
   chartedDistance,
   chartedMoveRange,
   chartedPosition,
@@ -14,18 +15,17 @@ import {
 import { hidden } from './stealth.js';
 import './charted-battlefield.css';
 
-const terrainLabels = { cover: 'Cover', wall: 'Barrier', snare: 'Wire snare', open: 'Clear' };
-const terrainSymbols = { cover: '◩', wall: '▦', snare: '⌁' };
+const terrainSymbols = { cover: '◩', rock: '◩', tree: '♠', wall: '▦', snare: '⌁', water: '≈', mist: '≋' };
 const displacementStopLabels = {
   barrier: 'Barrier', occupied: 'Occupied tile', edge: 'Board edge', anchor: 'Anchoring seal',
-  braced: 'Resists displacement', adjacent: 'Already next to caster', immune: 'Immune to pull'
+  braced: 'Resists displacement', adjacent: 'Already next to caster', immune: 'Immune to pull', tree: 'Tree'
 };
 const hoshinoPresentation = {
   name: 'Hoshino Crossing', kicker: 'Lantern Road Patrol', system: 'Charted Advance',
   art: ['north', 'middle', 'south'].map(section => ({
     section, src: `/images/backgrounds/hoshino-crossing-${section}.webp`
   })),
-  wallLabel: terrainLabels.wall,
+  wallLabel: CHARTED_TERRAIN.wall.label,
   legend: [['cover', 'Cover'], ['wall', 'Barrier'], ['snare', 'Snare'], ['fog', 'Unsurveyed']]
 };
 const mapPresentation = {
@@ -71,7 +71,7 @@ function DisplacementRead({ direction, plans, actors, seen, surveyed, casterPosi
         const blocker = plan.blocker;
         const stop = blocker && stopLabel(blocker.kind, wallLabel);
         const stopAt = blocker?.point && surveyed.has(chartedTileKey(blocker.point))
-          && ['barrier', 'occupied'].includes(blocker.kind)
+          && ['barrier', 'tree', 'occupied'].includes(blocker.kind)
           ? ' at ' + chartedTileLabel(blocker.point) : '';
         const forecast = plan.path.some(point => !surveyed.has(chartedTileKey(point))) ? 'Unsurveyed route'
           : pulling && chartedDistance(plan.to, casterPosition) === 1 ? 'Stops next to caster' : null;
@@ -102,11 +102,14 @@ function TileActor({ actor, detected, current, art }) {
 
 export default function ChartedBattlefield({
   battle, actors, currentId, busy, canAct, art, targetId, targetOk,
-  onTarget, moves = noPlan, onMove, command, onArea, areaCenter, areaPlan, areaPlans = noPlan,
+  onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove,
+  command, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands
 }) {
   const grid = battle.chartedBattlefield;
   const presentation = mapPresentation[grid.id] || hoshinoPresentation;
+  const legend = [...presentation.legend, ...['tree', 'water', 'mist'].filter(kind =>
+    Object.values(grid.tiles).includes(kind)).map(kind => [kind, CHARTED_TERRAIN[kind].label])];
   const moveRange = chartedMoveRange(battle);
   const viewport = useRef(null);
   const world = useRef(null);
@@ -119,9 +122,7 @@ export default function ChartedBattlefield({
   const [zoom, setZoom] = useState(defaultZoom);
   const [panning, setPanning] = useState(false);
   const [visibleBounds, setVisibleBounds] = useState([grid.chartedNorthRow, LAST_ROW, 0, grid.cols - 1]);
-  const [course, setCourse] = useState(null);
   const [moving, setMoving] = useState(false);
-  const [notice, setNotice] = useState('');
   const [displacementFocus, setDisplacementFocus] = useState(null);
   const tiles = useMemo(() => Array.from({ length: grid.rows * grid.cols }, (_, index) => ({
     row: Math.floor(index / grid.cols), col: index % grid.cols
@@ -136,10 +137,10 @@ export default function ChartedBattlefield({
   })), [battle, actors]);
   const enemies = actors.filter(actor => actor.side === 'enemy' && actor.hp > 0);
   const position = chartedPosition(battle, currentId);
-  const selectedMove = course && moves.get(chartedTileKey(course));
-  const movePath = new Set((selectedMove?.path || []).map(chartedTileKey));
-  const moveKey = course && chartedTileKey(course);
-  const movingNow = moving && canAct;
+  const movePath = new Set((moveDraft?.path || []).map(chartedTileKey));
+  const moveKey = moveDraft && chartedTileKey(moveDraft.to);
+  const moveStartKey = moveDraft && chartedTileKey(moveDraft.from);
+  const movingNow = canAct && !moveDraft?.confirmed && moves.size > 0 && (moving || !command);
   const previewsDisplacement = command?.chartedPush || command?.chartedPull;
   const direction = command?.chartedPull ? 'pull' : 'push';
   const inspectKey = !movingNow && !busy && canAct && previewsDisplacement
@@ -349,17 +350,11 @@ export default function ChartedBattlefield({
   }, [grid.chartedNorthRow, grid.squadStartRow, position?.row, position?.col, zoom]);
 
   useEffect(() => {
-    setCourse(null);
     setMoving(false);
-    setNotice('');
   }, [currentId]);
 
   useEffect(() => {
-    if (command?.id) {
-      setCourse(null);
-      setMoving(false);
-      setNotice('');
-    }
+    if (command?.id) setMoving(false);
   }, [command?.id]);
 
   useEffect(() => {
@@ -372,11 +367,13 @@ export default function ChartedBattlefield({
 
   const selectTile = (point, key, actor) => {
     if (!canAct || busy || point.row < grid.chartedNorthRow) return;
+    if (key === moveStartKey && (movingNow || !command)) {
+      onUndoMove?.();
+      setMoving(true);
+      return;
+    }
     if (movingNow) {
-      if (moves.has(key)) {
-        setCourse(point);
-        setNotice('');
-      }
+      if (moves.has(key)) onMove(point);
       return;
     }
     if (command?.chartedArea) {
@@ -390,20 +387,6 @@ export default function ChartedBattlefield({
       onTarget(actor.id);
       returnToCommands?.();
     }
-  };
-
-  const confirmMove = () => {
-    if (!selectedMove || busy || !canAct) return;
-    const result = onMove(course);
-    if (!result?.ok) {
-      setNotice(result?.reason || 'That route is unavailable.');
-      return;
-    }
-    setCourse(null);
-    setMoving(false);
-    setNotice(result.reason || (result.stopped === 'snare' ? 'Movement ended at a wire snare.'
-      : result.stopped === 'obstruction' ? 'Something obstructed the route.'
-      : 'Moved to ' + chartedTileLabel(result.to || course) + '.'));
   };
 
   const viewKeys = event => {
@@ -427,9 +410,12 @@ export default function ChartedBattlefield({
     viewport.current?.querySelector(`[data-row="${row + dr}"][data-col="${col + dc}"]:not([data-camera-locked])`)?.focus();
   };
 
-  const moveMessage = selectedMove
-    ? [`${chartedTileLabel(course)} · ${selectedMove.path.length} tiles`, selectedMove.hazard && 'Wire snare stops movement'].filter(Boolean).join(' · ')
-    : movingNow ? 'Choose a highlighted route.'
+  const moveMessage = moveDraft
+    ? moveDraft.confirmed
+      ? `Movement spent at ${chartedTileLabel(moveDraft.to)}. Undo until you act.${moveDraft.hazard ? ' Wire snare resolves on commitment.' : ''}`
+      : [`${chartedTileLabel(moveDraft.to)} · ${moveDraft.path.length} tiles · Confirm or undo`,
+          moveDraft.hazard && 'Wire snare on landing'].filter(Boolean).join(' · ')
+    : movingNow ? 'Choose a highlighted tile to preview your move.'
       : command?.chartedPull ? 'Choose a highlighted tile to aim the pull.'
         : command?.chartedArea ? 'Choose a tile for the area technique.' : '';
   const unitActive = actors.find(actor => actor.id === currentId && actor.side === 'ally');
@@ -449,10 +435,16 @@ export default function ChartedBattlefield({
       <div className="charted-content">
         <div className="charted-map">
           <div className="charted-controls">
-            <button type="button" data-charted-mode="move" aria-pressed={movingNow} disabled={!canAct || busy || !moves.size}
-              onClick={() => { setMoving(value => !value); setCourse(null); setNotice(''); }}>Move <small>{moveRange} tiles</small></button>
-            <button type="button" className="charted-confirm" disabled={!movingNow || !selectedMove || busy}
-              onClick={confirmMove}>Confirm move</button>
+            <strong className="charted-turn" aria-live="polite">{busy ? 'Resolving turn…'
+              : canAct && unitActive ? unitActive.name + '’s turn' : battle.winner ? 'Battle ended' : 'Battle in progress'}</strong>
+            <button type="button" data-charted-mode="move" aria-pressed={movingNow}
+              disabled={!canAct || busy || !moves.size || !!moveDraft?.confirmed}
+              onClick={() => setMoving(value => command ? !value : true)}>
+              {moveDraft?.confirmed ? 'Move spent' : 'Move'} <small>{moveDraft?.confirmed ? null : moveRange + ' tiles'}</small></button>
+            <button type="button" className="charted-confirm" disabled={!canAct || !moveDraft || moveDraft.confirmed || busy}
+              onClick={() => { onConfirmMove?.(); setMoving(false); }}>Confirm move</button>
+            <button type="button" className="charted-undo" disabled={!canAct || !moveDraft || busy}
+              onClick={() => { onUndoMove?.(); setMoving(true); }}>Undo move</button>
             <button type="button" className="charted-center" aria-label="Center on active ninja" disabled={!position}
               onClick={centerOnActive}>Center</button>
             <div className="charted-zoom" role="group" aria-label="Battlefield zoom">
@@ -497,15 +489,18 @@ export default function ChartedBattlefield({
                 const aimed = (actor && actor.id === targetId) || key === moveKey || key === areaKey;
                 const reachable = movingNow && moves.has(key);
                 const marked = !movingNow && !locked && areaKeys.has(key);
-                const selectable = canAct && !busy && !locked && (movingNow ? reachable :
-                  command?.chartedArea ? areaPlans.get(key)?.legal : actor?.hp > 0);
+                const undoHere = key === moveStartKey && (movingNow || !command);
+                const selectable = canAct && !busy && !locked && (undoHere || (movingNow ? reachable :
+                  command?.chartedArea ? areaPlans.get(key)?.legal : actor?.hp > 0));
                 const displacementStep = !locked && displacementPaths.get(key);
                 const displacementStop = !locked && displacementStops.get(key);
                 const displacementSource = !locked && displacementOrigins.has(key);
                 const canInspectDisplacement = selectable && !movingNow && previewsDisplacement;
-                const terrainLabel = terrain === 'wall' ? presentation.wallLabel : terrainLabels[terrain];
+                const terrainLabel = terrain === 'wall' ? presentation.wallLabel : CHARTED_TERRAIN[terrain]?.label;
+                const sprite = CHARTED_TERRAIN[terrain]?.sprite;
                 const label = [chartedTileLabel(point), locked ? 'Beyond survey limit' : terrainLabel || 'Unsurveyed',
                   actor ? detected ? actor.name + ' detected' : actor.name + ' · ' + Math.round(actor.hp) + ' HP' : null,
+                  undoHere ? 'return to turn start' : null, key === moveKey ? (moveDraft?.confirmed ? 'move confirmed' : 'move preview') : null,
                   reachable ? 'reachable' : null, marked ? 'inside effect area' : null,
                   displacementStep?.landing ? `possible ${direction} landing` : displacementStep ? `${direction} path` : null,
                   displacementStop && displacementStop !== 'snare' ? `blocks ${direction}` : null].filter(Boolean).join(', ');
@@ -514,7 +509,9 @@ export default function ChartedBattlefield({
                     data-row={point.row} data-col={point.col} data-zone={zoneFor(grid, point.row)} data-intel={intel}
                     data-terrain={terrain || undefined} data-pillar={pillar || undefined}
                     data-actor-id={actor?.id} data-camera-locked={locked || undefined}
-                    data-reachable={reachable || undefined} data-path={movingNow && movePath.has(key) || undefined}
+                    data-reachable={reachable || undefined} data-path={movePath.has(key) || undefined}
+                    data-move-start={key === moveStartKey || undefined}
+                    data-move-draft={key === moveKey ? (moveDraft.confirmed ? 'confirmed' : 'preview') : undefined}
                     data-aimed={aimed || undefined} data-current={here || undefined} data-area={marked || undefined}
                     data-targetable={actor && targetOk(actor) || undefined} data-displace={displacementStep?.landing || undefined}
                     data-displace-path={displacementStep ? true : undefined} data-displace-source={displacementSource || undefined}
@@ -531,6 +528,8 @@ export default function ChartedBattlefield({
                     onBlur={canInspectDisplacement ? () => clearDisplacement(key) : undefined}
                     onClick={() => selectTile(point, key, actor)}>
                     <span className="charted-coordinate">{chartedTileLabel(point)}</span>
+                    {!pillar && sprite && <img className="charted-terrain-art" aria-hidden="true" alt=""
+                      src={`/images/battlefields/terrain/${sprite}.webp`} draggable={false}/>}
                     {pillar ? <span className="charted-pillar" aria-hidden="true"/>
                       : terrainSymbols[terrain] && <span className="charted-feature" aria-hidden="true">{terrainSymbols[terrain]}</span>}
                     {displacementStep && <span className="charted-displace-marker" aria-hidden="true">
@@ -588,9 +587,9 @@ export default function ChartedBattlefield({
       <footer className="charted-footer">
         {displacementPlans.length ? <DisplacementRead direction={direction} plans={displacementPlans} actors={actors}
             seen={seen} surveyed={surveyed} casterPosition={position} wallLabel={presentation.wallLabel}/>
-          : <p role="status">{notice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}</p>}
+          : <p role="status">{moveNotice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}</p>}
         <div className="charted-key" aria-label="Terrain legend">
-          {presentation.legend.map(([terrain, label]) => <span key={terrain}><i data-terrain={terrain}/>{label}</span>)}
+          {legend.map(([terrain, label]) => <span key={terrain}><i data-terrain={terrain}/>{label}</span>)}
         </div>
       </footer>
     </section>

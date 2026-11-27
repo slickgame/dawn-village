@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  applyChartedDisplacement, chartedArea, chartedDisplacementPlan, chartedLineOfSight,
+  applyChartedDisplacement, chartedArea, chartedCoverAt, chartedDisplacementPlan, chartedLineOfSight,
   chartedMovePlan, chartedMoveRange, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTargetPlan,
   chartedTile, chartedTileKey, chartedTilesInSight, chartedVisible, createChartedBattlefield,
   DOJO_BATTLEFIELD_ID, refreshChartedSurvey, resolveChartedMove
@@ -72,6 +72,23 @@ test('Sparring Dojo starts fully charted, with a pillar separating movement and 
   assert.equal(chartedMovePlan(battle, 'lead', at(2, 3)).legal, false);
   assert.equal(chartedMovePlan(battle, 'lead', at(2, 2)).legal, false);
   assert.equal(createChartedBattlefield(combatants, 'unknown-preset'), null);
+});
+
+test('authored trees block movement, sight and forced paths while rocks and shallow water remain traversable', () => {
+  const combatants = [actor('lead', 'ally'), actor('scout', 'enemy')];
+  const tiles = { '7,0': 'water', '7,1': 'rock', '7,2': 'tree', '9,1': 'mist', '99,99': 'water' };
+  const battle = { combatants, chartedBattlefield: createChartedBattlefield(combatants, undefined, { tiles }) };
+  const shifted = position(battle, { lead: at(7, 0), scout: at(7, 1) });
+  assert.equal(chartedTile(shifted, at(7, 0)), 'water');
+  assert.equal(chartedCoverAt(shifted, at(7, 1)), true);
+  assert.equal(chartedCoverAt(shifted, at(7, 0)), false);
+  assert.equal(chartedTile(shifted, at(9, 1)), 'open');
+  assert.equal(chartedLineOfSight(shifted, at(7, 0), at(7, 3)), false);
+  assert.equal(chartedMovePlan(shifted, 'lead', at(7, 2)).legal, false);
+  assert.deepEqual(chartedDisplacementPlan(shifted, 'lead', 'scout').blocker, { kind: 'tree', point: at(7, 2) });
+  const path = position(battle, { lead: at(8, 0), scout: at(3, 2) });
+  assert.equal(chartedMovePlan(path, 'lead', at(7, 0)).legal, true);
+  assert.equal(chartedMovePlan(path, 'lead', at(7, 1)).legal, true);
 });
 
 test('movement is orthogonal, avoids walls, and consumes one move per actor turn', () => {

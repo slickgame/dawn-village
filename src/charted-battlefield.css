@@ -86,6 +86,24 @@
   gap: 5px;
   padding-bottom: 5px;
 }
+.charted-turn {
+  color: #ffe3a7;
+  background: #2c2b24;
+  border: 1px solid #94754b;
+  padding: 5px 7px;
+  font: 750 11px/1.3 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.dv-charted-board .charted-tile[data-move-start] {
+  border: 2px dashed #e8e3d2;
+}
+.dv-charted-board .charted-tile[data-move-draft="preview"] .charted-unit {
+  opacity: .72;
+}
+.dv-charted-board .charted-tile[data-move-draft="confirmed"] {
+  outline: 2px solid #e8c477;
+  outline-offset: -3px;
+}
 .dv-charted-board .charted-controls button,
 .dv-charted-board .charted-edge {
   min-width: 0;
@@ -332,8 +350,26 @@
 }
 .charted-coordinate { inset-inline-start: 5px; }
 .charted-feature { inset-inline-end: 5px; font-size: 13px; color: #f7db9a; }
+.charted-terrain-art {
+  position: absolute;
+  z-index: 1;
+  inset: 6% 7%;
+  width: 86%;
+  height: 88%;
+  object-fit: contain;
+  object-position: center 70%;
+  pointer-events: none;
+  user-select: none;
+}
+.dv-charted-board .charted-tile[data-terrain="tree"] { background-color: #1b332bd9; }
+.dv-charted-board .charted-tile[data-terrain="water"] { background-color: #173c59aa; }
+.dv-charted-board .charted-tile[data-terrain="mist"] { background-color: #5a506b80; }
+.charted-key i[data-terrain="tree"] { background: #426554; }
+.charted-key i[data-terrain="water"] { background: #337393; }
+.charted-key i[data-terrain="mist"] { background: #a699b6; }
 .charted-unit {
   position: absolute;
+  z-index: 2;
   inset: 3px 2px 3px;
   display: flex;
   flex-direction: column;

@@ -1882,6 +1882,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
             const pushed=openingPlan.path.length?applyChartedDisplacement(geometry,nextActor.id,nextTarget.id):openingPlan;
             if(pushed.path.length){
               nextChartedBattlefield=pushed.battle.chartedBattlefield;
+              Object.assign(nextTarget,pushed.battle.combatants.find(unit=>unit.id===nextTarget.id));
               const visible=chartedVisible(pushed.battle,nextActor.side,nextTarget);
               logs.push(visible?`${nextTarget.name} is pushed to ${chartedTileLabel(pushed.to)}.`:'A target is displaced beyond current sight.');
               if(pushed.hazard){
@@ -1927,6 +1928,7 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
             });
             if (pulled.path.length && !consumeSealingAnchor(nextTarget, logs)) {
               nextChartedBattlefield = pulled.battle.chartedBattlefield;
+              Object.assign(nextTarget,pulled.battle.combatants.find(unit=>unit.id===nextTarget.id));
               const visible = chartedVisible(pulled.battle, 'ally', nextTarget);
               logs.push(visible ? `${nextTarget.name} is pulled to ${chartedTileLabel(pulled.to)}.`
                 : 'A target is displaced beyond current sight.');

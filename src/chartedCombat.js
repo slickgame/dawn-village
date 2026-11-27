@@ -1,5 +1,5 @@
 import {
-  chartedActionRange, chartedArea, chartedDisplacementPlan, chartedDistance, chartedLineOfSight,
+  chartedActionRange, chartedArea, chartedBlocksAt, chartedCoverAt, chartedDisplacementPlan, chartedDistance, chartedLineOfSight,
   chartedMoves, chartedOnBoard, chartedPosition, chartedSurveyedTiles, chartedTile, chartedTileKey, chartedTileLabel, chartedTilesInSight,
   chartedVisible, isChartedBattlefield, resolveChartedMove
 } from './chartedBattlefield.js';
@@ -72,14 +72,14 @@ export function chartedAreaPlan(battle, actor, action, center) {
   const origin = chartedPosition(battle, actor?.id);
   const range = chartedActionRange(action);
   const fail = reason => ({ legal: false, reason, range, tiles: [], displacements: [] });
-  if (!action?.chartedArea || !origin || !chartedOnBoard(battle, center) || chartedTile(battle, center) === 'wall') {
+  if (!action?.chartedArea || !origin || !chartedOnBoard(battle, center) || chartedBlocksAt(battle, center)) {
     return fail('Choose an open tile on the battlefield.');
   }
   if (chartedDistance(origin, center) > range) return fail(`That tile is beyond the ${range}-tile range.`);
   if (!chartedLineOfSight(battle, origin, center)) return fail('A barrier blocks this line of sight.');
   const surveyed = chartedSurveyedTiles(battle, actor.side);
   const tiles = chartedArea(battle, center, action.chartedRadius).filter(point =>
-    surveyed.has(chartedTileKey(point)) && chartedTile(battle, point) !== 'wall' && chartedLineOfSight(battle, center, point));
+    surveyed.has(chartedTileKey(point)) && !chartedBlocksAt(battle, point) && chartedLineOfSight(battle, center, point));
   const displacements = !(action.chartedPush || action.chartedPull) ? []
     : chartedAreaRecipients(battle, actor, tiles, action, center)
     .map(target => getChartedDisplacementPreview(battle, actor, action, target))
@@ -105,7 +105,7 @@ export function chartedAreaRecipients(battle, actor, tiles, action, center) {
 export function chartedCoverPenalty(battle, actor, target, action) {
   if (!isChartedBattlefield(battle) || action.area || !action.tags?.includes('Ranged')) return 0;
   return chartedDistance(chartedPosition(battle, actor.id), chartedPosition(battle, target.id)) > 1 &&
-    chartedTile(battle, chartedPosition(battle, target.id)) === 'cover' ? 10 : 0;
+    chartedCoverAt(battle, chartedPosition(battle, target.id)) ? 10 : 0;
 }
 
 export function getChartedDisplacementPreview(battle, actor, action, target) {

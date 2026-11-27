@@ -55,8 +55,11 @@ import {
   chartedMoves, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
 import {
-  chartedAreaPlan, chartedPlayerLog, chartedTargetCode
+  chartedAreaPlan, chartedPlayerLog, chartedPointFromTarget, chartedTargetCode
 } from './chartedCombat.js';
+import {
+  createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft, validChartedMoveDraft
+} from './chartedMoveDraft.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
 import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
 import './mutant-cat.css';
@@ -83,7 +86,6 @@ import {
   playerAct,
   playerCancelTerrainFollowup,
   playerQueuedFusion,
-  playerMoveOnChart,
   playerTerrainFollowup,
   playerUseItem,
   restartCombat
@@ -535,12 +537,12 @@ export default function CombatSandbox({
   onCombatComplete
 }) {
   const resumedFromCheckpoint = !!initialCheckpoint?.battle;
-  const [battle, setBattle] = useState(() => {
+  const [committedBattle, setBattle] = useState(() => {
     if (!run) return null;
     if (initialCheckpoint?.battle) return applyBingoKnowledgeToBattle(advanceEnemies(upgradeCombatRules(initialCheckpoint.battle)), run);
     return applyBingoKnowledgeToBattle(restartCombat(run), run);
   });
-  const animation = useCombatAnimation(battle, { opening: !resumedFromCheckpoint });
+  const animation = useCombatAnimation(committedBattle, { opening: !resumedFromCheckpoint });
   const stageRef = useRef(null);
   const commandNavRef = useRef(null);
   const orderDialogRef = useRef(null);
@@ -559,6 +561,10 @@ export default function CombatSandbox({
   const [growthSummary, setGrowthSummary] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [castWarning, setCastWarning] = useState(null);
+  const [pendingMove, setPendingMove] = useState(null);
+  const [moveNotice, setMoveNotice] = useState('');
+  const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
+  const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
 
   const current = battle ? getCurrentActor(battle) : null;
   const currentEquipment = useMemo(() => equippedDisplay(current), [current]);
@@ -566,6 +572,7 @@ export default function CombatSandbox({
   const examinedPatients=allies.filter(ally=>ally.medicalDiagnosis?.ally);
   const chosenPatient=examinedPatients.find(ally=>ally.id===medicalPatientId)||examinedPatients[0];
   const charted = isChartedBattlefield(battle);
+  const chartedTurn = charted && current ? (committedBattle.gauge?.turns?.[current.id] ?? current.conditionTurn ?? 0) : null;
   const canSee = actor => !charted || actor.side === 'ally' || chartedVisible(battle, 'ally', actor);
   const enemies = battle?.combatants.filter(c => c.side === 'enemy' && canSee(c)) || [];
   const chartedActors = charted ? [...allies, ...enemies] : [];
@@ -638,13 +645,13 @@ export default function CombatSandbox({
   };
 
   useEffect(() => {
-    if (battle && !telemetry) setTelemetry(createCombatTelemetry(run, battle));
-  }, [battle, run, telemetry]);
+    if (committedBattle && !telemetry) setTelemetry(createCombatTelemetry(run, committedBattle));
+  }, [committedBattle, run, telemetry]);
 
   useEffect(() => {
-    if (!battle || battle.winner || !telemetry) return;
-    onCheckpoint?.({ battle, telemetry });
-  }, [battle, telemetry, onCheckpoint]);
+    if (!committedBattle || committedBattle.winner || !telemetry) return;
+    onCheckpoint?.({ battle: committedBattle, telemetry });
+  }, [committedBattle, telemetry, onCheckpoint]);
 
   useEffect(() => {
     if (!battle?.winner || !telemetry || writebackDone) return;
@@ -661,12 +668,13 @@ export default function CombatSandbox({
     setSelectedItemId(null);
     setSelectedTacticId(null);
     setCastWarning(null);
+    setPendingMove(null);
     if (!current || current.side !== 'ally') return;
     const nextTab = fightTabs.includes(fightTab) ? fightTab : fightTabs[0] || null;
     setFightTab(nextTab);
     setMenu('Fight');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id]);
+  }, [current?.id, chartedTurn]);
 
   useEffect(() => { setChartedAreaCenter(null); }, [current?.id, selectedActionId]);
 
@@ -685,15 +693,60 @@ export default function CombatSandbox({
     if (phoneBattle()) stageRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
+  const clearMoveAim = () => {
+    setPreviewTargetId(null);
+    setChartedAreaCenter(null);
+    setCastWarning(null);
+  };
+
+  const prepareCommandPosition = accepts => {
+    if (!moveDraft) {
+      setMoveNotice('');
+      return committedBattle;
+    }
+    if (!moveDraft.confirmed) {
+      setMoveNotice('Confirm or undo the move before using an action.');
+      return null;
+    }
+    const result = resolveChartedMoveDraft(committedBattle, moveDraft);
+    setPendingMove(null);
+    if (!result.ok || !result.ready || !accepts(result.state, getCurrentActor(result.state))) {
+      if (result.ok) {
+        if (result.stopped === 'snare' || getCurrentActor(result.state)?.id !== current.id) {
+          animation.play(committedBattle, result.state);
+        }
+        setBattle(result.state);
+      }
+      clearMoveAim();
+      setMoveNotice(!result.ok ? 'That route is no longer available. No action was used.'
+        : result.stopped === 'snare' ? 'Wire snare stopped the move. The selected action was not used.'
+          : result.stopped ? 'Something blocked the route. The selected action was not used.'
+            : 'The selected action is no longer available from here.');
+      return null;
+    }
+    setMoveNotice('');
+    return result.state;
+  };
+
   const executeAction = (actionId, targetId = null) => {
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
-    const beforeState = battle;
-    const actor = current;
     const command = actions.find(action => action.id === actionId) || (actionId.startsWith('firestorm-')?{id:actionId,label:'Firestorm Vortex',category:'Ninjutsu'}:selectedAction);
     if (!command) return;
     if (!flickerRouteReady(command, targetId)) return;
+    const beforeState = prepareCommandPosition((state, actor) => {
+      const actual = getAvailableActions(actor, state).find(action => action.id === actionId);
+      if (!actual || actual.disabled) return false;
+      return actual.chartedArea ? chartedAreaPlan(state, actor, actual, chartedPointFromTarget(targetId)).legal
+        : !!getActionPreview(state, actor.id, actionId, targetId);
+    });
+    if (!beforeState) return;
+    const actor = getCurrentActor(beforeState);
     const nextState = playerAct(beforeState, actionId, targetId);
-    if (nextState === beforeState && (isBandMovementAction(command) || command.chartedArea)) return;
+    if (nextState === beforeState && (charted || isBandMovementAction(command) || command.chartedArea)) {
+      if (beforeState !== committedBattle) setBattle(beforeState);
+      clearMoveAim();
+      return;
+    }
     recordResolution('fight', beforeState, nextState, actor, command, targetId);
     revealPhoneBattle();
     animation.play(beforeState, nextState);
@@ -706,6 +759,10 @@ export default function CombatSandbox({
 
   const act = (actionId, targetId = null, skipWarning = false) => {
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
+    if (moveDraft && !moveDraft.confirmed) {
+      setMoveNotice('Confirm or undo the move before using an action.');
+      return;
+    }
     const command = actions.find(action => action.id === actionId) || selectedAction;
     if (!command) return;
     const projection = playerCastRead(getCastProjection(battle, current.id, actionId), charted ? canSee : null);
@@ -764,18 +821,21 @@ export default function CombatSandbox({
 
   const retrieveStorage = item => {
     if(animation.isBusy()||!battle||!current||current.casting||battle.winner)return;
-    const next=playerRetrieveStorage(battle,item.id,{quick:item.quick});if(next===battle)return;
-    recordResolution('storage',battle,next,current,{id:'retrieve-storage',label:'Retrieve sealed supply',category:'Supplies'},current.id);
-    if(!item.quick)animation.play(battle,next);
+    const before=prepareCommandPosition((state,actor)=>storageRetrievalRows(state,actor).some(row=>row.id===item.id));
+    if(!before)return;
+    const next=playerRetrieveStorage(before,item.id,{quick:item.quick});if(next===before){if(before!==committedBattle)setBattle(before);return;}
+    recordResolution('storage',before,next,current,{id:'retrieve-storage',label:'Retrieve sealed supply',category:'Supplies'},current.id);
+    if(!item.quick)animation.play(before,next);
     setBattle(next);setPreviewTargetId(null);
   };
 
   const useItem = (itemId, targetId) => {
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
-    const beforeState = battle;
-    const actor = current;
     const command = items.find(item => item.id === itemId) || selectedItem;
     if (!command) return;
+    const beforeState = prepareCommandPosition((state, actor) => !!getItemPreview(state, actor.id, itemId, targetId));
+    if (!beforeState) return;
+    const actor = getCurrentActor(beforeState);
     const nextState = playerUseItem(beforeState, itemId, targetId);
     recordResolution('item', beforeState, nextState, actor, command, targetId);
     revealPhoneBattle();
@@ -786,10 +846,15 @@ export default function CombatSandbox({
 
   const useTactic = (actionId, targetId = null) => {
     if (animation.isBusy() || !battle || !current || current.side !== 'ally' || battle.winner) return;
-    const beforeState = battle;
-    const actor = current;
     const command = tacticActions.find(action => action.id === actionId) || selectedTactic;
     if (!command) return;
+    const beforeState = prepareCommandPosition((state, actor) =>
+      getAvailableTacticActions(state, actor).some(action => action.id === actionId && !action.disabled)
+      && (command.targetType === 'self' || (targetMatches(actor,
+        state.combatants.find(unit => unit.id === targetId && chartedVisible(state, actor.side, unit)),
+        command.targetType, actionId, state))));
+    if (!beforeState) return;
+    const actor = getCurrentActor(beforeState);
     const result = resolveTacticAction(beforeState, run, actionId, targetId, { day: run?.day });
     if (result.analysis) onAnalyze?.(result.analysis);
     recordResolution('tactic', beforeState, result.state, actor, command, targetId);
@@ -803,17 +868,27 @@ export default function CombatSandbox({
   const gridAction = menu === 'Fight' && selectedAction?.chartedArea ? selectedAction : null;
   const areaPlan = gridAction && chartedAreaCenter ? chartedAreaPlan(battle, current, gridAction, chartedAreaCenter) : null;
   const moveOnMap = destination => {
-    const result = playerMoveOnChart(battle, destination);
-    if (result.ok) {
-      setBattle(result.state);
-      setPreviewTargetId(null);
-      setChartedAreaCenter(null);
-    }
-    return result;
+    if (animation.isBusy() || castWarning || moveDraft?.confirmed) return;
+    const draft = createChartedMoveDraft(committedBattle, destination);
+    if (!draft) return;
+    setPendingMove(draft);
+    setMoveNotice('');
+    clearMoveAim();
+  };
+  const confirmMoveOnMap = () => {
+    if (animation.isBusy() || castWarning || !moveDraft || moveDraft.confirmed) return;
+    setPendingMove({ ...moveDraft, confirmed: true });
+    setMoveNotice('');
+  };
+  const undoMoveOnMap = () => {
+    if (animation.isBusy() || castWarning || !moveDraft) return;
+    setPendingMove(null);
+    setMoveNotice('Move undone. Movement is available again.');
+    clearMoveAim();
   };
 
   const commitActiveCommand = targetId => {
-    if (!activeCommand || activeCommand.disabled || animation.isBusy() || castWarning) return false;
+    if (!activeCommand || activeCommand.disabled || animation.isBusy() || castWarning || moveDraft && !moveDraft.confirmed) return false;
     if (gridAction) {
       if (!areaPlan?.legal) return false;
       act(gridAction.id, chartedTargetCode(chartedAreaCenter));
@@ -967,6 +1042,8 @@ export default function CombatSandbox({
     setGrowthSummary(null);
     setWritebackDone(false);
     setCastWarning(null);
+    setPendingMove(null);
+    setMoveNotice('');
     setTelemetry(createCombatTelemetry(run, nextBattle));
     animation.open(nextBattle);
     setBattle(nextBattle);
@@ -1001,7 +1078,8 @@ export default function CombatSandbox({
     : selectedFan
       ? `Targets: ${fanChoices(battle, current).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
       : focusedTarget ? `Target: ${focusedTarget.name}` : 'Choose a target';
-  const confirmReady = activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield &&
+  const confirmReady = activeCommand && !activeCommand.disabled && !castWarning && canFocusBattlefield
+    && (!moveDraft || moveDraft.confirmed) &&
     (gridAction ? areaPlan?.legal : flickerRouteReady(activeCommand, previewTargetId) &&
       (!isBandAttack(activeCommand) || validBandTargets(battle, current, activeCommand)) &&
       (!isShurikenFan(activeCommand) || validFanTargets(battle, current)) &&
@@ -1097,9 +1175,10 @@ export default function CombatSandbox({
             </div>
             {charted ? <ChartedBattlefield
               battle={battle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
-              canAct={canFocusBattlefield && !current?.casting} art={actor => <BattleArt actor={animation.actor(actor)} charted/>}
+              canAct={canFocusBattlefield && !current?.casting && !castWarning} art={actor => <BattleArt actor={animation.actor(actor)} charted/>}
               targetId={previewTargetId} targetOk={isValidForActiveCommand} onTarget={chooseBattleTarget}
-              moves={current ? chartedMoves(battle, current.id) : undefined} onMove={moveOnMap}
+              moves={current ? chartedMoves(committedBattle, current.id) : undefined} onMove={moveOnMap}
+              moveDraft={moveDraft} moveNotice={moveNotice} onConfirmMove={confirmMoveOnMap} onUndoMove={undoMoveOnMap}
               command={activeCommand} areaCenter={chartedAreaCenter} areaPlan={areaPlan} areaPlans={chartedAreaPlans}
               onArea={point => { setPreviewTargetId(null); setChartedAreaCenter(point); }}
               displacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) ? preview?.displacement : null}

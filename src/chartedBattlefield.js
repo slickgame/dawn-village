@@ -1,4 +1,5 @@
 import { consciousSensor, detectedFor, sensoryVisibleTo } from './sensory.js';
+import { breakHidden } from './stealth.js';
 
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
 export const DOJO_BATTLEFIELD_ID = 'sparring-dojo';
@@ -6,6 +7,21 @@ export const CHARTED_BATTLEFIELD_VERSION = 1;
 export const CHARTED_MOVE_RANGE = 3;
 export const CHARTED_SIGHT_RANGE = 4;
 export const CHARTED_SENSE_RANGE = 5;
+
+export const CHARTED_TERRAIN = Object.freeze({
+  open: { label: 'Clear' },
+  cover: { label: 'Low rock cover', sprite: 'rock', cover: true },
+  rock: { label: 'Low rock cover', sprite: 'rock', cover: true },
+  tree: { label: 'Tree', sprite: 'tree', blocks: true },
+  wall: { label: 'Barrier', sprite: 'barrier', blocks: true },
+  snare: { label: 'Wire snare', sprite: 'snare', stops: true },
+  water: { label: 'Shallow water', sprite: 'water' },
+  mist: { label: 'Rear mist', sprite: 'mist' }
+});
+const blocks = kind => CHARTED_TERRAIN[kind]?.blocks === true;
+const stops = kind => CHARTED_TERRAIN[kind]?.stops === true;
+export const chartedBlocksAt = (battle, point) => blocks(chartedTile(battle, point));
+export const chartedCoverAt = (battle, point) => CHARTED_TERRAIN[chartedTile(battle, point)]?.cover === true;
 
 const HOSHINO = {
   id: HOSHINO_BATTLEFIELD_ID,
@@ -106,15 +122,16 @@ export function chartedLineOfSight(battle, from, to) {
       col: Math.round(from.col + (to.col - from.col) * step / steps)
     };
     if (point.row !== previous.row && point.col !== previous.col
-      && chartedTile(battle, { row: point.row, col: previous.col }) === 'wall'
-      && chartedTile(battle, { row: previous.row, col: point.col }) === 'wall') return false;
-    if (step < steps && chartedTile(battle, point) === 'wall') return false;
+      && chartedBlocksAt(battle, { row: point.row, col: previous.col })
+      && chartedBlocksAt(battle, { row: previous.row, col: point.col })) return false;
+    if (step < steps && chartedBlocksAt(battle, point)) return false;
     previous = point;
   }
   return true;
 }
 
 export function chartedTilesInSight(battle, side) {
+  if (side === 'ally' && battle?.chartedMovePreview) return new Set(battle.chartedMovePreview.sight);
   const visible = new Set();
   for (const observer of sameSide(battle, side).filter(consciousSensor)) {
     const from = chartedPosition(battle, observer.id);
@@ -131,6 +148,7 @@ export function chartedSurveyedTiles(battle, side) {
 export function chartedVisible(battle, side, target) {
   if (!target || !alive(target) || !chartedPosition(battle, target.id)) return false;
   if (target.side === side) return true;
+  if (side === 'ally' && battle.chartedMovePreview) return battle.chartedMovePreview.contacts.has(target.id);
   const observers = sameSide(battle, side).filter(consciousSensor);
   if (!observers.length || !sensoryVisibleTo({ side }, target)) return false;
   if (detectedFor({ side }, target)) return true;
@@ -153,21 +171,34 @@ export function refreshChartedSurvey(battle) {
   return { ...battle, chartedBattlefield: { ...grid, surveyed, chartedNorthRow } };
 }
 
-export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, { moveRange } = {}) {
+export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, {
+  moveRange, tiles: authoredTiles, rearMist = false
+} = {}) {
   const preset = presets.get(mapId);
   if (!preset) return null;
   const { spawns, fullSurvey, initialNorthRow = 0, moveRange: defaultMoveRange, ...layout } = preset;
   const openingMoveRange = moveRange === 2 || moveRange === CHARTED_MOVE_RANGE ? moveRange : defaultMoveRange;
+  const mistEnabled = rearMist === true && mapId === HOSHINO_BATTLEFIELD_ID;
+  const tiles = { ...layout.tiles };
+  for (const [key, kind] of Object.entries(authoredTiles || {})) {
+    if (!/^\d+,\d+$/.test(key) || !Object.hasOwn(CHARTED_TERRAIN, kind) || kind === 'mist') continue;
+    const [row, col] = key.split(',').map(Number);
+    if (onGrid(layout, { row, col })) tiles[key] = kind;
+  }
+  if (mistEnabled) for (const key of ['10,0', '10,3']) {
+    if (!tiles[key] || tiles[key] === 'open') tiles[key] = 'mist';
+  }
   const positions = {};
   for (const side of otherSides) {
     const actors = combatants.filter(actor => actor.side === side);
     const start = side === 'ally' ? layout.squadStartRow : 0;
     const end = side === 'ally' ? layout.rows : layout.enemyRows;
-    const points = [...spawns[side]];
+    const points = spawns[side].filter(point => !blocks(tiles[chartedTileKey(point)]) && !stops(tiles[chartedTileKey(point)]));
     for (let row = start; row < end; row++) {
       for (let col = 0; col < layout.cols; col++) {
         const point = { row, col };
-        if (layout.tiles[chartedTileKey(point)] !== 'wall' && !points.some(p => sameTile(p, point))) {
+        const kind = tiles[chartedTileKey(point)];
+        if (!blocks(kind) && !stops(kind) && !points.some(p => sameTile(p, point))) {
           points.push(point);
         }
       }
@@ -183,9 +214,10 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
     }
   }
   const grid = {
-    ...layout, tiles: { ...layout.tiles }, version: CHARTED_BATTLEFIELD_VERSION, positions,
+    ...layout, tiles, version: CHARTED_BATTLEFIELD_VERSION, positions,
     surveyed: { ally: [...knownTiles], enemy: [...knownTiles] }, chartedNorthRow: initialNorthRow, spentMoves: {},
-    ...(openingMoveRange === undefined ? {} : { moveRange: openingMoveRange })
+    ...(openingMoveRange === undefined ? {} : { moveRange: openingMoveRange }),
+    ...(mistEnabled ? { rearMist: true } : {})
   };
   return refreshChartedSurvey({ combatants, chartedBattlefield: grid }).chartedBattlefield;
 }
@@ -224,10 +256,10 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
     for (const next of chartedNeighbors(battle, point)) {
       const key = chartedTileKey(next);
       const feature = tile(next);
-      if (visited.has(key) || occupied.has(key) || feature === 'wall') continue;
+      if (visited.has(key) || occupied.has(key) || blocks(feature)) continue;
       visited.add(key);
       const steps = [...path, next];
-      const snare = feature === 'snare' ? next : null;
+      const snare = stops(feature) ? next : null;
       moves.set(key, makePlan(from, steps, snare, snare ? 'snare' : null));
       if (!snare) pending.push({ point: next, path: steps });
     }
@@ -245,18 +277,21 @@ function followPath(battle, actor, from, steps) {
   const { tile, occupied } = movementContext(battle, actor, false);
   const path = [];
   for (const step of steps) {
-    if (!chartedOnBoard(battle, step) || tile(step) === 'wall' || occupied.has(chartedTileKey(step))) {
+    if (!chartedOnBoard(battle, step) || blocks(tile(step)) || occupied.has(chartedTileKey(step))) {
       return makePlan(from, path, null, 'obstruction');
     }
     path.push(step);
-    if (tile(step) === 'snare') return makePlan(from, path, step, 'snare');
+    if (stops(tile(step))) return makePlan(from, path, step, 'snare');
   }
   return makePlan(from, path);
 }
 function updateLocation(battle, actor, plan, spendMove) {
   const grid = chart(battle);
+  const leavesMist = actor.terrainMistHidden && plan.path.some(point => chartedTile(battle, point) !== 'mist');
   return refreshChartedSurvey({
     ...battle,
+    ...(leavesMist ? { combatants: battle.combatants.map(unit => unit.id === actor.id
+      ? { ...breakHidden(unit), terrainMistHidden: false } : unit) } : {}),
     chartedBattlefield: {
       ...grid,
       positions: { ...grid.positions, [actor.id]: plan.to },
@@ -303,10 +338,11 @@ export function chartedDisplacementPlan(battle, sourceId, targetId, { direction 
     if (!chartedOnBoard(battle, point)) {
       return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind: 'edge', point: null } };
     }
-    const kind = view.tile(point) === 'wall' ? 'barrier' : view.occupied.has(chartedTileKey(point)) ? 'occupied' : null;
+    const feature = view.tile(point);
+    const kind = blocks(feature) ? (feature === 'tree' ? 'tree' : 'barrier') : view.occupied.has(chartedTileKey(point)) ? 'occupied' : null;
     if (kind) return { ...makePlan(from, path, null, 'obstruction'), blocker: { kind, point } };
     path.push(point);
-    if (view.tile(point) === 'snare') return makePlan(from, path, point, 'snare');
+    if (stops(feature)) return makePlan(from, path, point, 'snare');
     current = point;
   }
   return makePlan(from, path);

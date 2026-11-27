@@ -1,8 +1,9 @@
 import {trainedAnalyze,markOpening} from './criticalCombat.js';
 import {getActionPreview} from './combatBaseCore.js';
 import {cooldownRemaining,startCooldown} from './combatConditions.js';
-import {sensoryVisibleTo} from './sensory.js';
-import {chartedVisible,isChartedBattlefield} from './chartedBattlefield.js';
+import {revealedFor,sensoryVisibleTo} from './sensory.js';
+import {hidden} from './stealth.js';
+import {chartedPosition,chartedTile,chartedVisible,isChartedBattlefield} from './chartedBattlefield.js';
 import {hasCondition,needsLockCheck,removeCondition} from './combatConditions.js';
 import { advanceEnemies, completeManualTurn, getCurrentActor, playerAct } from './combat.js';
 import { bingoEntryFor, createEnemyAnalysisSnapshot } from './bingoBook.js';
@@ -64,6 +65,15 @@ const enemyVisible = (state, actor, target) => isChartedBattlefield(state)
   ? chartedVisible(state, actor.side, target)
   : sensoryVisibleTo(actor,target);
 
+const mistTactic = {
+  id: 'mist-hide', label: 'Hide in rear mist', category: 'Tactics', targetType: 'self',
+  description: 'Spend an action to become Hidden in this mist. Leaving the mist or attacking breaks concealment.'
+};
+const canUseMist = (state, actor) => isChartedBattlefield(state) && state.chartedBattlefield.rearMist
+  && chartedTile(state, chartedPosition(state, actor.id)) === 'mist';
+const mistBlocker = actor => hidden(actor) ? 'Already Hidden.'
+  : revealedFor({ side: 'enemy' }, actor) ? 'Revealed units cannot hide.' : null;
+
 function livingTarget(state, targetId) {
   return state?.combatants?.find(actor => actor.id === targetId && actor.hp > 0) || null;
 }
@@ -102,9 +112,11 @@ function protectRelationshipProfile(run, actor, target) {
 
 export function getAvailableTacticActions(state, actor) {
   if (!state || !actor || actor.side !== 'ally') return [];
-  return TACTIC_ACTIONS.map(action => {
+  const actions = canUseMist(state, actor) ? [...TACTIC_ACTIONS, mistTactic] : TACTIC_ACTIONS;
+  return actions.map(action => {
     let disabledReason = action.id==='analyze'&&trainedAnalyze(actor)&&cooldownRemaining(actor,'analyze')>0?`Cooldown: ${cooldownRemaining(actor,'analyze')} own turns.`:null;
     if(action.id==='wake-ally'&&!state.combatants.some(a=>a.side===actor.side&&a.id!==actor.id&&a.hp>0&&hasCondition(a,'sleep')))disabledReason='No sleeping conscious ally.';
+    if (action.id === mistTactic.id) disabledReason = mistBlocker(actor);
     if (action.id === 'protect') {
       const otherLivingAlly = state.combatants.some(candidate => candidate.side === actor.side && candidate.hp > 0 && candidate.id !== actor.id);
       if (!otherLivingAlly) disabledReason = 'No conscious squadmate is available to protect.';
@@ -164,7 +176,7 @@ export function getTacticPreview(state, run, actorId, actionId, targetId) {
 export function resolveTacticAction(inputState, run, actionId, targetId = null, context = {}) {
   let state = inputState;
   let actor = getCurrentActor(state);
-  const action = TACTIC_ACTIONS.find(candidate => candidate.id === actionId);
+  const action = actionId === mistTactic.id ? mistTactic : TACTIC_ACTIONS.find(candidate => candidate.id === actionId);
   if (!state || !actor || actor.side !== 'ally' || !action) return { state, analysis: null };
   if(needsLockCheck(actor)){const turn=actor.conditionTurn||0;state=advanceEnemies(state);const next=getCurrentActor(state);if(!next||next.id!==actor.id||(next.conditionTurn||0)!==turn)return {state,analysis:null};actor=next;}
 
@@ -178,7 +190,12 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
   const logs = [];
   let analysis = null;
 
-  if (action.id === 'chakra-charge') {
+  if (action.id === mistTactic.id) {
+    if (!canUseMist(state, actor) || mistBlocker(actor)) return { state, analysis: null };
+    Object.assign(nextActor, { hidden: true, terrainMistHidden: true,
+      concealmentRevision: Number(nextActor.concealmentRevision || 0) + 1 });
+    logs.push(`${nextActor.name} hides in the rear mist.`);
+  } else if (action.id === 'chakra-charge') {
     const restored = Math.min(14, Math.max(0, nextActor.maxChakra - nextActor.chakra));
     nextActor.chakra = Math.min(nextActor.maxChakra, nextActor.chakra + 14);
     logs.push(`${nextActor.name} charges Chakra and recovers ${restored} Chakra.`);
@@ -238,5 +255,3 @@ export function resolveTacticAction(inputState, run, actionId, targetId = null, 
 
   return { state: advanced, analysis };
 }
-
-

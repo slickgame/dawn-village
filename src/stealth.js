@@ -16,7 +16,7 @@ export function observed(state,a){if(smokeCovers(state,a))return false;const aut
 export const observationKey=(state,a)=>JSON.stringify([observed(state,a),a.observationRevision||0,formationBandOf(a)]);
 export const hiddenEntryChance=(state,a,bonus=0)=>Math.max(5,Math.min(95,50+hunterScore(a)-Math.max(0,...observers(state,a).map(sensorScore))+bonus));
 export const revealedToOpponent=(state,a)=>observers(state,a).some(o=>revealedFor(o,a));
-export function breakHidden(a){if(!hidden(a)&&!a.ambushOpening)return a;const conditions={...a.conditions};delete conditions.hidden;return {...a,hidden:false,stealthHidden:false,ambushOpening:false,...(a.squadVeilOwnsHidden?{squadVeilOwnsHidden:false}:{}),conditions,concealmentRevision:Number(a.concealmentRevision||0)+1};}
+export function breakHidden(a){if(!hidden(a)&&!a.ambushOpening)return a;const conditions={...a.conditions};delete conditions.hidden;return {...a,hidden:false,stealthHidden:false,ambushOpening:false,...(a.terrainMistHidden?{terrainMistHidden:false}:{}),...(a.squadVeilOwnsHidden?{squadVeilOwnsHidden:false}:{}),conditions,concealmentRevision:Number(a.concealmentRevision||0)+1};}
 function enterHidden(state,a,bonus,logs,roll){
  if(revealedToOpponent(state,a)){Object.assign(a,breakHidden(a));logs.push(`${a.name} is Revealed and cannot enter Hidden.`);return false;}
  if(!observed(state,a)||roll()*100<hiddenEntryChance(state,a,bonus)){

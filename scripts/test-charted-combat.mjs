@@ -15,7 +15,8 @@ import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
 import { createMissionCombat } from '../src/missionCombat.js';
 import { lanternRoadPatrol } from '../src/missionGeneration.js';
 import { buildRoutineEncounterSpec } from '../src/routineEncounter.js';
-import { getTacticPreview } from '../src/tacticsCombat.js';
+import { getAvailableTacticActions, getTacticPreview, resolveTacticAction } from '../src/tacticsCombat.js';
+import { createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft, validChartedMoveDraft } from '../src/chartedMoveDraft.js';
 import { techniqueById } from '../src/techniques.js';
 import { followupKnowledgeKey, followupPairKey, previewTerrainFollowup } from '../src/terrainFollowups.js';
 
@@ -183,6 +184,93 @@ test('Dojo movement variants keep the same opening and enforce their range in pr
     assert.equal(chartedDistance(foeStart, destination), range);
     assert.equal(chartedDistance(destination, start), 4 - range);
   }
+});
+
+test('a drafted move can be confirmed, previewed and discarded without spending actual movement or scouting', () => {
+  const { battle } = patrol();
+  const start = onTurn(battle, { row: 8, col: 1 }, ['wind-blade']);
+  const actor = getCurrentActor(start);
+  const before = JSON.stringify(start);
+  const draft = createChartedMoveDraft(start, { row: 5, col: 1 });
+  assert.ok(draft && !draft.confirmed);
+  assert.equal(resolveChartedMoveDraft(start, draft).state, start);
+  const confirmed = { ...draft, confirmed: true };
+  const projected = previewChartedMoveDraft(start, confirmed);
+  assert.deepEqual(chartedPosition(projected, actor.id), draft.to);
+  assert.deepEqual(chartedPosition(previewChartedMoveDraft(start, null), actor.id), draft.from);
+  assert.equal(JSON.stringify(start), before);
+  assert.equal(projected.gauge, start.gauge);
+  assert.equal(projected.chartedBattlefield.spentMoves, start.chartedBattlefield.spentMoves);
+  assert.equal(projected.chartedBattlefield.chartedNorthRow, start.chartedBattlefield.chartedNorthRow);
+  for (const target of start.combatants.filter(unit => unit.side === 'enemy')) {
+    assert.equal(chartedVisible(projected, 'ally', target), chartedVisible(start, 'ally', target));
+  }
+  const committed = resolveChartedMoveDraft(start, confirmed);
+  assert.ok(committed.ready);
+  assert.deepEqual(chartedPosition(committed.state, actor.id), draft.to);
+  assert.equal(getCurrentActor(committed.state).id, actor.id);
+  assert.equal(chartedMoves(committed.state, actor.id).size, 0);
+  assert.equal(validChartedMoveDraft(committed.state, confirmed), null);
+  const afterAction = playerAct(committed.state, 'guard', null);
+  assert.equal(validChartedMoveDraft(afterAction, confirmed), null);
+});
+
+test('hidden obstructions and snares resolve once on movement commitment and stop the queued action', () => {
+  const { battle } = patrol();
+  const blocked = onTurn(battle, { row: 5, col: 1 }, [], { position: { row: 4, col: 1 }, hidden: true });
+  const scout = blocked.combatants.find(unit => unit.side === 'enemy' && unit.hidden);
+  const route = createChartedMoveDraft(blocked, { row: 3, col: 1 });
+  assert.ok(route);
+  const forecast = previewChartedMoveDraft(blocked, route);
+  assert.equal(chartedVisible(forecast, 'ally', scout), false);
+  const stopped = resolveChartedMoveDraft(blocked, { ...route, confirmed: true });
+  assert.equal(stopped.stopped, 'obstruction');
+  assert.equal(stopped.ready, false);
+  assert.deepEqual(stopped.to, route.from);
+  assert.equal(chartedMoves(stopped.state, route.actorId).size, 0);
+
+  const trap = onTurn(battle, { row: 6, col: 3 }, []);
+  const snared = createChartedMoveDraft(trap, { row: 5, col: 3 });
+  assert.ok(snared);
+  const hp = getCurrentActor(trap).hp;
+  assert.equal(getCurrentActor(previewChartedMoveDraft(trap, snared)).hp, hp);
+  const triggered = resolveChartedMoveDraft(trap, { ...snared, confirmed: true });
+  assert.equal(triggered.stopped, 'snare');
+  assert.equal(triggered.ready, false);
+  assert.equal(getCurrentActor(triggered.state).hp, hp - 12);
+  assert.equal(validChartedMoveDraft(triggered.state, snared), null);
+});
+
+test('rear mist is opt-in on field maps, spends an action and does not grant permanent Hidden', () => {
+  const { run, spec } = patrol();
+  const opts = { ...spec, chartedRearMist: true };
+  const start = onTurn(createMissionCombat(run, opts), { row: 10, col: 0 }, ['wind-blade']);
+  const actor = getCurrentActor(start);
+  assert.equal(actor.hidden, undefined);
+  assert.ok(getAvailableTacticActions(start, actor).some(action => action.id === 'mist-hide' && !action.disabled));
+  const exposed = { ...start, combatants: start.combatants.map(unit => unit.id === actor.id ? { ...unit, revealed: true } : unit) };
+  assert.equal(resolveTacticAction(exposed, run, 'mist-hide').state, exposed);
+  const hidden = resolveTacticAction(start, run, 'mist-hide').state;
+  const holder = hidden.combatants.find(unit => unit.id === actor.id);
+  assert.equal(holder.hidden, true);
+  assert.equal(holder.ambushOpening, undefined);
+  assert.equal(hidden.gauge.turns[actor.id], 1);
+  const next = onTurn(hidden, { row: 10, col: 0 }, [], { position: { row: 8, col: 1 }, hidden: false });
+  const exit = playerMoveOnChart(next, { row: 11, col: 0 }, { actorId: actor.id });
+  assert.equal(exit.ok, true);
+  assert.equal(getCurrentActor(exit.state).hidden, false);
+  const target = next.combatants.find(unit => unit.side === 'enemy' && unit.role === 'Scout');
+  assert.ok(getActionPreview(next, actor.id, 'wind-blade', target.id));
+  const attack = withLandedRoll(() => playerAct(next, 'wind-blade', target.id));
+  assert.equal(attack.combatants.find(unit => unit.id === actor.id).terrainMistHidden, false);
+
+  const omitted = onTurn(createMissionCombat(run, spec), { row: 10, col: 0 }, []);
+  assert.ok(!getAvailableTacticActions(omitted, getCurrentActor(omitted)).some(action => action.id === 'mist-hide'));
+  const dojo = createMissionCombat(run, { ...opts, chartedMapId: DOJO_BATTLEFIELD_ID });
+  assert.equal(dojo.chartedBattlefield.rearMist, undefined);
+  assert.ok(!Object.values(dojo.chartedBattlefield.tiles).includes('mist'));
+  const tournament = createMissionCombat(run, { ...opts, kind: 'tournament' });
+  assert.equal(tournament.chartedBattlefield.rearMist, undefined);
 });
 
 test('a hidden scout rejects direct targets but Flame Arc can resolve on its tile', () => {
