@@ -163,3 +163,14 @@ again. Trained Analyze records a chakra band and current observations.
 Cast Read can identify properties of an interruptible cast while its mark
 is active. Neither opening Inspect nor reading an information window spends
 an action.
+
+The Sensory Seal shows the inspected subject inside a painted jade medallion
+on a low scroll. Its health or cover integrity appears beside the illustration.
+Enemy profile and casting information have separate seals. Confirmed findings
+stay readable in the scroll as the report grows. A detected contact has its
+own anonymous illustration. Closing the scroll returns to the same subject’s
+information button.
+
+Open `?preview=combat&scenario=inspect` to start with the Roadside Trickster’s
+seal open at B6. Reset Practice restores the unexamined enemy and opens its
+seal again.

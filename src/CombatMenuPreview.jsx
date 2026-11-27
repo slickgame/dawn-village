@@ -7,8 +7,11 @@ const modes = [
   ['area', 'Area attack practice'],
   ['defenses', 'Guard and Barrier practice'],
   ['reach', 'Movement and reach practice'],
-  ['field', 'Cover and field objects']
+  ['field', 'Cover and field objects'],
+  ['inspect', 'Sensory Seal inspection']
 ];
+
+const tricksterInspection = { point: { row: 5, col: 1 }, subjectKind: 'unit' };
 
 export default function CombatMenuPreview() {
   const [revision, setRevision] = useState(0);
@@ -16,7 +19,8 @@ export default function CombatMenuPreview() {
   const area = scenario === 'area';
   const defenses = scenario === 'defenses';
   const reach = scenario === 'reach';
-  const field = scenario === 'field';
+  const inspect = scenario === 'inspect';
+  const field = scenario === 'field' || inspect;
   const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({ area, defenses, reach, field }), [area, defenses, reach, field, revision]);
   const cast = combatPracticeCast(battle);
   const reset = () => setRevision(value => value + 1);
@@ -40,5 +44,5 @@ export default function CombatMenuPreview() {
     </div>
   </details>;
   return <CombatSandbox key={revision} run={run} initialCheckpoint={{ battle }} onClose={exit}
-    practice={{ onReset: reset, hint, openingAim }}/>;
+    practice={{ onReset: reset, hint, openingAim, openingInspection: inspect ? tricksterInspection : null }}/>;
 }

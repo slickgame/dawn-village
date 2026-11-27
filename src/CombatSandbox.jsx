@@ -48,7 +48,7 @@ import { latestQueuedFusionEnd } from './queuedFusionOutcome.js';
 import { latestTerrainFollowupEnd } from './terrainFollowupOutcome.js';
 import { latestFirestormEnd } from './firestormOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
 import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
 import './map-first-combat.css';
@@ -580,7 +580,12 @@ export default function CombatSandbox({
   const [pendingMove, setPendingMove] = useState(() => practice?.openingAim?.moveTo
     ? createChartedMoveDraft(committedBattle, practice.openingAim.moveTo) : null);
   const [moveNotice, setMoveNotice] = useState('');
-  const [inspectMode, setInspectMode] = useState(false);
+  const [openingInspection, setOpeningInspection] = useState(practice?.openingInspection ?? null);
+  const [inspectMode, setInspectMode] = useState(Boolean(openingInspection));
+  const changeInspectMode = useCallback(enabled => {
+    setOpeningInspection(null);
+    setInspectMode(enabled);
+  }, []);
   const [fieldNotice, setFieldNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
@@ -1271,7 +1276,7 @@ export default function CombatSandbox({
             </div>
             {charted ? <ChartedBattlefield
               battle={battle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
-              inspectMode={inspectMode} onInspectModeChange={setInspectMode}
+              inspectMode={inspectMode} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
               onInteract={interactOnMap} fieldNotice={fieldNotice}
               coverImpact={preview?.cover || activeTechniqueAim?.blocker} coverBlocksSight={activeTechniqueAim?.kind === 'blocked'}
               coverTargetOk={id => !!selectedAction && targetIsValid(id, selectedAction.targetType, selectedAction.id)}

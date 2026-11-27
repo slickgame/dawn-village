@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DOJO_BATTLEFIELD_ID,
@@ -19,6 +19,8 @@ import { hoshinoFieldObjectives } from './hoshinoField.js';
 import { FieldActions, FieldInspection, fieldObjectImage } from './ChartedFieldDetails.jsx';
 import { hidden } from './stealth.js';
 import './charted-battlefield.css';
+import './sensory-map-context.css';
+import './sensory-command-strip.css';
 
 export function MapGlyph({ kind }) {
   return <span className="map-first-glyph" data-hud-glyph={kind} aria-hidden="true"/>;
@@ -148,7 +150,7 @@ export default function ChartedBattlefield({
   onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove,
   command, techniqueReach, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
-  inspectMode = false, onInspectModeChange, coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
+  inspectMode = false, openingInspection, onInspectModeChange, coverImpact, coverBlocksSight, onCoverTarget, coverTargetOk, fieldNotice, onInteract,
   moveControlHost, moveModeRevision, turnPortrait, turnEquipment = [], turnSupply
 }) {
   const grid = battle.chartedBattlefield;
@@ -156,8 +158,31 @@ export default function ChartedBattlefield({
   const objectives = fieldObjectiveProgress(grid, mapPresentation[grid.id]?.objectives);
   const moveRange = chartedMoveRange(battle);
   const inspectToggle = useRef(null);
-  const [inspectedPoint, setInspectedPoint] = useState(null);
+  const [inspectedPoint, setInspectedPoint] = useState(openingInspection?.point ?? null);
   const viewport = useRef(null);
+  const frameInspectedTile = useCallback(point => {
+    const view = viewport.current;
+    const tile = view?.querySelector(`[data-charted-tile][data-row="${point.row}"][data-col="${point.col}"]`);
+    if (!tile) return;
+    const previous = { top: view.scrollTop, left: view.scrollLeft };
+    const reveal = () => {
+      const bounds = view.getBoundingClientRect();
+      const cell = tile.getBoundingClientRect();
+      if (cell.top < bounds.top || cell.bottom > bounds.bottom)
+        view.scrollTop += (cell.top + cell.bottom - bounds.top - bounds.bottom) / 2;
+      if (cell.left < bounds.left || cell.right > bounds.right)
+        view.scrollLeft += (cell.left + cell.right - bounds.left - bounds.right) / 2;
+    };
+    const frame = requestAnimationFrame(reveal);
+    const observer = new ResizeObserver(reveal);
+    observer.observe(view);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      view.scrollTop = previous.top;
+      view.scrollLeft = previous.left;
+    };
+  }, []);
   const world = useRef(null);
   const surveyDialog = useRef(null);
   const northEdge = useRef(0);
@@ -166,7 +191,7 @@ export default function ChartedBattlefield({
   const zoomAnchor = useRef(null);
   const drag = useRef(null);
   const suppressDragClick = useRef(false);
-  const [zoom, setZoom] = useState(defaultZoom);
+  const [zoom, setZoom] = useState(() => openingInspection && window.matchMedia('(min-width: 901px)').matches ? 75 : defaultZoom);
   const [panning, setPanning] = useState(false);
   const [visibleBounds, setVisibleBounds] = useState([grid.chartedNorthRow, LAST_ROW, 0, grid.cols - 1]);
   const [moving, setMoving] = useState(false);
@@ -402,7 +427,11 @@ export default function ChartedBattlefield({
     measure();
     if (!hasOpened.current) {
       const target = targetId && actors.some(actor => actor.id === targetId) && chartedPosition(battle, targetId);
-      if (target && seen.has(chartedTileKey(target))) centerMap(target.col + .5, target.row + .5);
+      if (openingInspection && position) {
+        const { row, col } = openingInspection.point;
+        if (window.matchMedia('(max-width: 700px)').matches) centerMap(col + .5, row + .5);
+        else centerMap((col + position.col + 1) / 2, (row + position.row + 1) / 2);
+      } else if (target && seen.has(chartedTileKey(target))) centerMap(target.col + .5, target.row + .5);
       else centerOnActive();
       hasOpened.current = true;
     } else if (zoomAnchor.current) {
@@ -738,7 +767,8 @@ export default function ChartedBattlefield({
         </dialog>
       </div>
       <footer className="charted-footer" data-reach-footer={reach ? '' : undefined}>
-        {inspectMode ? <FieldInspection battle={battle} point={inspectedPoint} known={inspectedKnown} visible={seen.has(inspectedKey)}
+        {inspectMode ? <FieldInspection battle={battle} point={inspectedPoint} initialSubjectKind={openingInspection?.subjectKind} onFrameInspection={frameInspectedTile}
+          known={inspectedKnown} visible={seen.has(inspectedKey)}
           terrain={inspectedKnown ? chartedTile(battle, inspectedPoint) : null}
           cover={inspectedKnown ? chartedCoverObject(battle, inspectedPoint) : null} object={objectTiles.get(inspectedKey)?.object}
           impact={inspectedKey && inspectedKey === impactKey ? impactLabel : null} wallLabel={presentation.wallLabel}/>

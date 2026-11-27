@@ -119,3 +119,82 @@ test('ordinary Analyze records the target profile and an inconclusive Analyze di
   assert.equal(failed.analysis, null);
   assert.equal(details(byKind(failed.state,'B6','unit'))['Combat profile'], 'Requires Analyze on this enemy');
 });
+
+test('the seal presents public portraits, bounded health, and two independent enemy intelligence gates', () => {
+  const {battle} = practice();
+  const seal = byKind(battle, 'B6', 'unit').seal;
+  assert.equal(seal.art, '/images/ui/sensory-seal/trickster.webp');
+  assert.equal(seal.artFit, 'cover');
+  assert.deepEqual(seal.vital, {label:'HP',value:'130 / 130',percentage:100});
+  assert.deepEqual(seal.groups.map(group => [group.title, group.locked]), [['Combat profile',true],['Cast details',true]]);
+  assert.match(seal.groups[0].guidance, /Analyze/);
+  assert.match(seal.groups[0].rows[0].value, /trained Analyze/);
+  assert.match(seal.groups[1].guidance, /Cast Read/);
+  trickster(battle).hp = 65;
+  assert.equal(byKind(battle,'B6','unit').seal.vital.percentage, 50);
+  assert.match(byKind(battle,'B9','unit').seal.art, /jonin_portrait_neutral/);
+  assert.match(byKind(battle,'C9','unit').seal.art, /portrait/i);
+  const bruiser = battle.combatants.find(unit => unit.id === 'practice-bruiser');
+  battle.chartedBattlefield.positions[bruiser.id] = {row:6,col:1};
+  assert.match(byKind(battle,'B7','unit').seal.art, /roadside_bruiser_idle/);
+});
+
+test('contact and unknown terrain art are distinct and do not depend on the concealed fighter or object', () => {
+  const {battle} = practice();
+  const subjects = at(battle,'C5');
+  assert.equal(subjects[0].seal.art, '/images/ui/sensory-seal/anonymous.webp');
+  assert.equal(subjects[0].seal.contact, true);
+  assert.equal(subjects[0].seal.vital, null);
+  assert.equal(subjects[1].seal.art, '/images/ui/sensory-seal/uncharted.webp');
+  assert.equal(subjects[1].seal.contact, false);
+  battle.chartedBattlefield.objects['4,2'] = {...battle.chartedBattlefield.objects['8,1']};
+  const contact = battle.combatants.find(unit => unit.id === 'practice-bruiser');
+  Object.assign(contact, { name:'Hired Shinobi', role:'Trickster', hp:91, affinity:'Lightning' });
+  assert.deepEqual(at(battle,'C5'), subjects);
+});
+
+test('each public field object and terrain uses its own visual and cover reports its current integrity', () => {
+  const {battle} = practice();
+  const terrainArt = tile => byKind(battle,tile,'terrain').seal.art;
+  assert.match(terrainArt('B9'), /sensory-seal\/clear-ground\.webp$/);
+  assert.match(terrainArt('D6'), /terrain\/snare\.webp$/);
+  assert.match(terrainArt('D8'), /map-objects\/fire\.webp$/);
+  assert.match(terrainArt('D9'), /terrain\/rock\.webp$/);
+  const cover = byKind(damageChartedCover(battle,{row:5,col:2},35),'C6','terrain').seal;
+  assert.match(cover.art, /terrain\/barrier\.webp$/);
+  assert.deepEqual(cover.vital, {label:'Integrity',value:'65 / 100',percentage:65});
+  assert.equal(cover.groups[0].rows.some(detail => detail.label === 'Integrity'), false);
+  for (const [tile, basename] of [['B9','gold-purse'],['A8','key'],['A9','chest-closed'],['C7','mission-scroll'],['D7','civilian'],['C8','tool-pouch'],['B10','first-aid']]) {
+    assert.equal(byKind(battle,tile,'object').seal.art, '/images/map-objects/' + basename + '.webp');
+  }
+  const chest = battle.chartedBattlefield.objects['8,0'];
+  chest.tier = null;
+  assert.match(byKind(battle,'A9','object').seal.art, /chest-unlocked/);
+  chest.opened = true;
+  assert.match(byKind(battle,'A9','object').seal.art, /chest-open/);
+});
+
+test('identified fighters without game artwork retain a named neutral field record, distinct from anonymous contacts', () => {
+  const {battle} = practice();
+  const unit = trickster(battle);
+  unit.name = 'Road Warden';
+  const fallback = '/images/ui/sensory-seal/field-record.webp';
+  for (const kind of ['enemy','puppet','summon','genin']) {
+    unit.kind = kind;
+    const dossier = byKind(battle,'B6','unit');
+    assert.equal(dossier.title, 'Road Warden');
+    assert.equal(dossier.seal.art, fallback);
+    assert.equal(dossier.seal.artFit, 'contain');
+    assert.equal(dossier.seal.contact, false);
+  }
+  unit.kind = 'summon';
+  unit.summonId = 'SUM-002';
+  assert.match(byKind(battle,'B6','unit').seal.art, /gamae-idle\.png$/);
+  unit.kind = 'enemy';
+  unit.aiType = 'chakra-mutated-cat';
+  assert.match(byKind(battle,'B6','unit').seal.art, /mutant_cat/);
+  const contact = battle.combatants.find(actor => actor.id === 'practice-bruiser');
+  contact.aiType = 'chakra-mutated-cat';
+  contact.bingoKnown = true;
+  assert.equal(byKind(battle,'C5','unit').seal.art, '/images/ui/sensory-seal/anonymous.webp');
+});

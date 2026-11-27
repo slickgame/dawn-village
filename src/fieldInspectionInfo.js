@@ -7,22 +7,36 @@ import { chartedObjectAt } from './chartedObjects.js';
 import { castReadReport } from './advancedSensory.js';
 import { CONDITIONS, conditionRows } from './combatConditions.js';
 import { hidden } from './stealth.js';
+import { anonymousSeal, fieldObjectImage, seenFighterArt } from './fieldInspectionArt.js';
 
 const row = (label, value) => ({ label, value: String(value) });
 const health = unit => Math.round(unit.hp) + '/' + Math.round(unit.maxHp) + ' HP';
 
+const group = (title, rows, guidance = null) => ({title, rows, guidance, locked: Boolean(guidance)});
+
+function vital(label, current, maximum) {
+  return {
+    label, value: Math.round(current) + ' / ' + Math.round(maximum),
+    percentage: maximum > 0 ? Math.max(0, Math.min(100, 100 * current / maximum)) : 0
+  };
+}
+
 function fighterDossier(battle, point, unit, inSight, id) {
   const tile = chartedTileLabel(point);
   if (unit.side === 'enemy' && (!inSight || hidden(unit))) {
-    return { id, kind: 'unit', title: 'Detected contact', subtitle: 'Unidentified · ' + tile,
-      rows: [row('Contact', 'Chakra signature detected')], notes: ['Establish visual contact to identify this fighter and check their health.'] };
+    const rows = [row('Contact', 'Chakra signature detected')];
+    return { id, kind: 'unit', title: 'Detected contact', subtitle: 'Unidentified · ' + tile, rows,
+      notes: ['Establish visual contact to identify this fighter and check their health.'],
+      seal: { art:anonymousSeal, artFit:'cover', contact:true, vital:null, groups:[group('Contact', rows)] } };
   }
   const rows = [row('Health', health(unit))];
   const notes = [];
+  const groups = [];
   if (unit.side === 'ally') {
     if (Number.isFinite(unit.maxChakra)) rows.push(row('Chakra', Math.round(unit.chakra) + '/' + Math.round(unit.maxChakra)));
     if (unit.equipment?.length) rows.push(row('Equipment', unit.equipment.join(', ')));
     rows.push(row('Visible effects', conditionRows(unit).map(effect => effect.label).join(', ') || 'None'));
+    groups.push(group('Squad record', rows.slice(1)));
   } else {
     const profile = unit.bingoEntry;
     const scannedHere = unit.analyzedBy?.some(id => battle.combatants.some(actor => actor.side === 'ally' && actor.id === id));
@@ -46,13 +60,21 @@ function fighterDossier(battle, point, unit, inSight, id) {
       const estimates = Object.entries(scan.hitChances || {}).map(([name, chance]) => name + ' ' + chance + '%');
       if (estimates.length) rows.push(row('Hit chances at scan', estimates.join(', ')));
     } else rows.push(row('Sensory report', 'Requires trained Analyze on this enemy'));
+    groups.push(group('Combat profile', rows.slice(scannedHere && profile ? 1 : 2),
+      scannedHere && profile ? null : 'Use Analyze on this enemy'));
     const cast = castReadReport(battle, 'ally', unit);
     if (cast) {
-      rows.push(row('Cast Read', [cast.name || 'Unidentified technique', cast.rank, cast.type, cast.nature].filter(Boolean).join(' · ')));
-      rows.push(row('Completion', cast.remainingSteps + ' timeline ' + (cast.remainingSteps === 1 ? 'step' : 'steps')));
-    } else rows.push(row('Cast details', 'Requires Cast Read and an interruptible cast'));
+      const castRows = [row('Cast Read', [cast.name || 'Unidentified technique', cast.rank, cast.type, cast.nature].filter(Boolean).join(' · ')),
+        row('Completion', cast.remainingSteps + ' timeline ' + (cast.remainingSteps === 1 ? 'step' : 'steps'))];
+      rows.push(...castRows);
+      groups.push(group('Cast details', castRows));
+    } else {
+      rows.push(row('Cast details', 'Requires Cast Read and an interruptible cast'));
+      groups.push(group('Cast details', [], 'Use Cast Read on an interruptible cast'));
+    }
   }
-  return { id, kind: 'unit', title: unit.name, subtitle: (unit.side === 'ally' ? 'Ally' : 'Enemy') + ' · ' + tile, rows, notes };
+  const seal = {...seenFighterArt(unit), contact:false, vital:vital('HP', unit.hp, unit.maxHp), groups};
+  return { id, kind: 'unit', title: unit.name, subtitle: (unit.side === 'ally' ? 'Ally' : 'Enemy') + ' · ' + tile, rows, notes, seal };
 }
 
 function objectDossier(point, object) {
@@ -70,13 +92,16 @@ function objectDossier(point, object) {
     if (object.kind === 'first-aid') rows.push(row('Storage', 'Requires room in the acting ninja’s pack'));
     notes.push(object.description, 'Completing this interaction keeps the acting ninja’s turn. A confirmed move then becomes final.');
   }
-  return { id: 'object:' + object.id, kind: 'object', title: object.label, subtitle: 'Field object · ' + chartedTileLabel(point), rows, notes };
+  const seal = { art:fieldObjectImage(object), artFit:'contain', contact:false, vital:null, groups:[group('Field interaction', rows)] };
+  return { id: 'object:' + object.id, kind: 'object', title: object.label, subtitle: 'Field object · ' + chartedTileLabel(point), rows, notes, seal };
 }
 
 function terrainDossier(battle, point, known) {
   const id = 'terrain:' + chartedTileKey(point);
   const subtitle = 'Terrain · ' + chartedTileLabel(point);
-  if (!known) return { id, kind: 'terrain', title: 'Unsurveyed tile', subtitle, rows: [], notes: ['Bring this tile into squad sight to identify its terrain and objects.'] };
+  if (!known) return { id, kind: 'terrain', title: 'Unsurveyed tile', subtitle, rows: [],
+    notes: ['Bring this tile into squad sight to identify its terrain and objects.'],
+    seal:{art:'/images/ui/sensory-seal/uncharted.webp', artFit:'contain', contact:false, vital:null, groups:[]} };
   const terrain = chartedTile(battle, point);
   const feature = CHARTED_TERRAIN[terrain];
   const cover = chartedCoverObject(battle, point);
@@ -95,7 +120,12 @@ function terrainDossier(battle, point, known) {
   } else if (terrain === 'water') {
     notes.push('Fighters can enter or cross shallow water. It provides an open line of sight.');
   } else notes.push('Fighters can enter or cross this ground. The terrain provides an open line of sight.');
-  return { id, kind: 'terrain', title, subtitle, rows, notes };
+  const art = terrain === 'open' ? '/images/ui/sensory-seal/clear-ground.webp'
+    : terrain === 'fire' ? '/images/map-objects/fire.webp'
+    : feature.sprite && cover?.name !== 'Pillar' ? '/images/battlefields/terrain/' + feature.sprite + '.webp' : null;
+  const seal = { art, artFit:'contain', contact:false, vital:cover ? vital('Integrity', cover.hp, cover.maxHp) : null,
+    groups:[group(cover ? 'Cover' : 'Terrain', rows.filter(entry => entry.label !== 'Integrity'))] };
+  return { id, kind: 'terrain', title, subtitle, rows, notes, seal };
 }
 
 /** Public, read-only dossiers for the squad. A detected signature does not identify its tile's terrain. */

@@ -4,10 +4,8 @@ import { fieldInspectionSubjects } from './fieldInspectionInfo.js';
 import './field-info.css';
 import { CHARTED_TERRAIN, chartedTileLabel } from './chartedBattlefield.js';
 
-export function fieldObjectImage(object) {
-  const artwork = { gold: 'gold-purse', 'mission-item': 'mission-scroll', chest: object.opened ? 'chest-open' : object.tier ? 'chest-closed' : 'chest-unlocked' };
-  return '/images/map-objects/' + (artwork[object.kind] || object.kind) + '.webp';
-}
+import { fieldObjectImage } from './fieldInspectionArt.js';
+export { fieldObjectImage };
 
 const terrainNotes = {
   open: 'Open ground.',
@@ -15,15 +13,23 @@ const terrainNotes = {
   mist: 'An allied ninja here can use Hide in rear mist.'
 };
 
-export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel }) {
+export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel, initialSubjectKind, onFrameInspection }) {
   const subjects = useMemo(() => point ? fieldInspectionSubjects(battle, point) : [], [battle, point]);
-  const [openedId, setOpenedId] = useState(null);
+  const [openedId, setOpenedId] = useState(() => subjects.find(subject => subject.kind === initialSubjectKind)?.id ?? null);
   const launcher = useRef(null);
   const panel = useRef(null);
   const opened = subjects.find(subject => subject.id === openedId);
+  useLayoutEffect(() => {
+    if (opened) return onFrameInspection?.(point);
+  }, [opened?.id, onFrameInspection, point]);
   const open = (id, button) => { launcher.current = button; setOpenedId(id); };
   useLayoutEffect(() => {
-    if (opened || !launcher.current) return;
+    if (opened) {
+      if (!launcher.current) launcher.current = Array.from(panel.current?.querySelectorAll('[data-info-id]') || [])
+        .find(button => button.dataset.infoId === opened.id);
+      return;
+    }
+    if (!launcher.current) return;
     const button = launcher.current;
     launcher.current = null;
     if (button.isConnected) button.focus({ preventScroll: true });
