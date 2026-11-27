@@ -12,6 +12,7 @@ const modes = [
   ['findings', 'Fresh Analyze and Cast Read findings'],
   ['cast', 'Pending cast range'],
   ['cast-area', 'Pending area cast'],
+  ['interrupt', 'Cast interruption practice'],
   ['ally', 'Ren’s full squad profile']
 ];
 
@@ -26,11 +27,12 @@ export default function CombatMenuPreview() {
   const inspect = scenario === 'inspect';
   const findings = scenario === 'findings';
   const castArea = scenario === 'cast-area';
+  const interrupt = scenario === 'interrupt';
   const pendingCast = scenario === 'cast' || castArea;
   const ally = scenario === 'ally';
   const field = scenario === 'field' || inspect;
-  const setupFindings = findings || ally || pendingCast;
-  const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({ area, defenses, reach, field, findings: setupFindings, castArea }), [area, defenses, reach, field, setupFindings, castArea, revision]);
+  const setupFindings = findings || ally || pendingCast || interrupt;
+  const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({ area, defenses, reach, field, findings: setupFindings, castArea, interrupt }), [area, defenses, reach, field, setupFindings, castArea, interrupt, revision]);
   const leader = ally && battle.combatants.find(actor => actor.side === 'ally' && actor.kind === 'jonin');
   const openingInspection = leader
     ? { point: battle.chartedBattlefield.positions[leader.id], subjectKind: 'unit', fullProfile: true }
@@ -41,7 +43,7 @@ export default function CombatMenuPreview() {
   const hint = <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>
-      {pendingCast ? <p>Choose Range beside the Trickster’s pending {castArea ? 'Vacuum Pull' : 'Wind Cutter'} in Turn Order to see {castArea ? 'its locked aim tile and potential area' : 'its locked target'}. On a small screen, open Full Order if the cast is farther up the timeline.</p> : ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
+      {interrupt ? <p>Choose Range beside pending Wind Cutter in Turn Order. Compare Aya’s immediate Wind Blade with Vacuum Pull, which needs hand signs, or preview a move toward B6 and look again.</p> : pendingCast ? <p>Choose Range beside the Trickster’s pending {castArea ? 'Vacuum Pull' : 'Wind Cutter'} in Turn Order to see {castArea ? 'its locked aim tile and potential area' : 'its locked target'}. On a small screen, open Full Order if the cast is farther up the timeline.</p> : ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
         <p>Inspect the enemy on B6 and open its information icon. Then leave Inspect and use Tactics → Analyze on that enemy. Reopen its information to read Ren’s findings. Ren also knows Cast Read for interruptible enemy casts.</p></> : reach
         ? <p>Ren is previewing B7 with Straight Punch aimed at B6. Choose Move and try B8 to see the same target fall out of range. Try Wind Blade, or undo to return to B9.</p>
         : <p>Try moving Ren to B7, then confirm the move and aim a technique. Undo Move brings Ren back to the starting tile before you act.</p>}

@@ -214,3 +214,11 @@ The aim marker is distinct from the general range. Area casts show their
 potential footprint through surveyed terrain. The readout shows the remaining
 timeline steps. The forecast updates with positions and cover as the battle
 changes. Practice area aim at `?preview=combat&scenario=cast-area`.
+
+The **Interrupt forecast** compares the acting ninja’s eligible techniques
+against that same identified cast. Open it to see reach, hand-sign timing,
+and conditional interrupt chances where the combat rules support them.
+The forecast also uses a pending move’s projected tile. It leaves the
+technique selection, movement draft, and combat clock in place.
+Open `?preview=combat&scenario=interrupt` to compare an immediate attack
+with an out-of-range strike and an area technique that would resolve late.

@@ -31,22 +31,23 @@ function prepareFindingsPractice(battle, run, leader, castArea) {
   return playable;
 }
 
-export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false, findings = false, castArea = false } = {}) {
+export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false, findings = false, castArea = false, interrupt = false } = {}) {
+  const sensoryPractice = field || findings || castArea || interrupt;
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
     'covering-retreat', 'low-feint', 'guard-break', 'healing-palm'
   ];
-  if (field || findings || castArea) chosen.push('drowsy-whisper', 'distracting-image', 'cast-read');
+  if (sensoryPractice) chosen.push('drowsy-whisper', 'distracting-image', 'cast-read');
   const jonin = finalizeCreator({ ...freshCreator(), name: 'Ren', affinity: 'Wind', primary: 'Ninjutsu', secondary: 'Taijutsu' });
-  if (field || findings || castArea) jonin.knownTechniques = [...new Set([...jonin.knownTechniques, 'Analyze', 'Cast Read'])];
+  if (sensoryPractice) jonin.knownTechniques = [...new Set([...jonin.knownTechniques, 'Analyze', 'Cast Read'])];
   const squad = generateSquad(seed).slice(0, 3);
   const run = ensurePrototypeVisuals({ seed, squadNumber: 1, day: 1, jonin, squad });
   const spec = {
     id: 'combat-menu-practice', missionId: 'combat-menu-practice', title: 'Combat Menu Practice',
     kind: 'practice', enemyCount: 2, chartedMapId: HOSHINO_BATTLEFIELD_ID,
     chartedTerrain: { '6,0': 'tree', '7,1': 'open', '7,0': 'rock', '7,2': 'water' }, chartedRearMist: true,
-    ...(field || findings || castArea ? hoshinoField : {}),
+    ...(sensoryPractice ? hoshinoField : {}),
     enemies: [
       { id: 'practice-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Wind' },
       { id: 'practice-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth' }
@@ -73,6 +74,12 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
       if (castArea && actor.id === 'practice-trickster') {
         return {...actor, actions:[...actor.actions, techniqueById('vacuum-pull')]};
       }
+      if (interrupt && actor.id === partner?.id) {
+        const techniques = ['wind-blade', 'vacuum-pull'].map(techniqueById);
+        const student = actor.sourceStudent;
+        return {...actor, actions:[...actor.actions, ...techniques], sourceStudent:{...student,
+          visible:{...student.visible, techniques:[...new Set([...(student.visible?.techniques || []), ...techniques.map(move => move.label)])]}}};
+      }
       if ((area || defenses) && actor.id === 'practice-bruiser') return { ...actor, guarding: true };
       if (defenses && actor.id === 'practice-trickster') {
         return applyCondition(actor, 'barrier', 'chakra', { turns: 2, integrity: 20, damageOnly: true });
@@ -87,7 +94,7 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
     }),
     chartedBattlefield: { ...initial.chartedBattlefield, positions }
   }));
-  if (findings || castArea) return { run, battle: prepareFindingsPractice(battle, run, leader, castArea), openingAim: null };
+  if (findings || castArea || interrupt) return { run, battle: prepareFindingsPractice(battle, run, leader, castArea), openingAim: null };
   const openingAim = defenses || reach || field ? {
     actorId: leader.id, turn: battle.gauge?.turns?.[leader.id] ?? getCurrentActor(battle).conditionTurn ?? 0,
     ...(reach ? { actionId: 'straight-punch', targetId: 'practice-trickster', moveTo: { row: 6, col: 1 } }

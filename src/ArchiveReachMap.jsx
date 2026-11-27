@@ -38,6 +38,59 @@ function CastReadout({ intent, steps }) {
   </div>;
 }
 
+const interruptStatus = {
+  range: 'Out of range',
+  blocked: 'Blocked',
+  late: 'Too late',
+  unavailable: 'Unavailable'
+};
+
+function interruptChance(option) {
+  if (option.minChance == null || option.maxChance == null) return 'Can attempt';
+  const chance = option.minChance === option.maxChance
+    ? option.maxChance : option.minChance + '–' + option.maxChance;
+  const condition = option.basis === 'damage' ? ' on HP damage'
+    : option.basis === 'contest' ? ' contest' : ' to interrupt';
+  return chance + '%' + condition;
+}
+
+function InterruptForecast({ forecast }) {
+  const {actorName, projected, rows} = forecast;
+  const ready = rows.filter(option => option.status === 'ready');
+  const first = ready[0];
+  return <details className="archive-interrupt" data-cast-interrupt-forecast="">
+    <summary>
+      <span className="archive-interrupt-title">
+        <b>Interrupt forecast</b><span>{actorName}</span>
+        {projected && <span className="archive-interrupt-draft">Move preview</span>}
+      </span>
+      {first && <span className="archive-interrupt-quick">
+        <b>{first.name}</b><span>{interruptChance(first)}</span>
+      </span>}
+      <span className="archive-interrupt-toggle">
+        {ready.length ? ready.length + ' ready' : 'None ready'} <i aria-hidden="true"/>
+      </span>
+    </summary>
+    <div className="archive-interrupt-panel" role="region" aria-label="Interrupt techniques" tabIndex={0}>
+      {rows.length ? <ul>
+        {rows.map(option => <li key={option.id} data-interrupt-option={option.id} data-interrupt-status={option.status}>
+          <strong>{option.name}</strong>
+          <span className="archive-interrupt-result">
+            {option.status === 'ready' ? interruptChance(option) : interruptStatus[option.status]}
+          </span>
+          <p>{[
+            option.delaySteps === 0 ? 'Instant' : option.delaySteps != null
+              ? option.delaySteps + (option.delaySteps === 1 ? ' step to release' : ' steps to release') : null,
+            option.aim ? 'Aim ' + chartedTileLabel(option.aim) : null,
+            option.hitChance != null ? option.hitChance + '% hit' : null,
+            option.reason
+          ].filter(Boolean).join(' · ')}</p>
+        </li>)}
+      </ul> : <p>No interrupt techniques available this turn.</p>}
+    </div>
+  </details>;
+}
+
 export function ArchiveReachReadout({ preview, onReturn, returnLabel }) {
   const back = useRef(null);
   const { casterName, techniqueName, range, kind, origin, tiles, coverTiles, blockedTiles, intent, castSteps } = preview;
@@ -68,5 +121,6 @@ export function ArchiveReachReadout({ preview, onReturn, returnLabel }) {
     <button className="archive-reach-return" type="button" ref={back} onClick={onReturn}>
       <span aria-hidden="true">‹</span> {returnLabel}
     </button>
+    {castSteps != null && preview.interrupt && <InterruptForecast forecast={preview.interrupt}/>}
   </section>;
 }
