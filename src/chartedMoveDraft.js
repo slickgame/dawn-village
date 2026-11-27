@@ -38,6 +38,7 @@ export function previewChartedMoveDraft(battle, draft) {
       ? { ...actor, pendingFormationRecovery: Number(actor.pendingFormationRecovery || 0) + draft.path.length * 5 }
       : actor),
     chartedMovePreview: {
+      actorId: draft.actorId,
       sight: chartedTilesInSight(battle, 'ally'),
       contacts: new Set(battle.combatants.filter(unit => unit.side === 'enemy' &&
         chartedVisible(battle, 'ally', unit)).map(unit => unit.id))

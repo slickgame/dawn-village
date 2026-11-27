@@ -798,9 +798,13 @@ function chooseEnemyIntent(state, actor) {
 
   // Scripted practice openings still use the normal available techniques,
   // target checks, cast execution, and gauge. Subsequent turns use normal AI.
-  const opening = state.practiceOpening;
-  let action = state.missionEncounter?.kind === 'practice' && opening?.actorId === actor.id &&
-    !state.gauge?.turns?.[actor.id] ? targeted.find(move => move.id === opening.actionId) : null;
+  const opening = state.missionEncounter?.kind === 'practice' &&
+    state.practiceOpening?.actorId === actor.id && !state.gauge?.turns?.[actor.id] ? state.practiceOpening : null;
+  const openingArea = opening?.center && available.find(move => move.id === opening.actionId && move.chartedArea);
+  if (openingArea && chartedAreaPlan(state, actor, openingArea, opening.center).legal) {
+    return {action:{...openingArea, chartedCenter:opening.center}, targetId:null};
+  }
+  let action = opening ? targeted.find(move => move.id === opening.actionId) : null;
   if (!action) {
     if (actor.hp / actor.maxHp < 0.3 && guard && Math.random() < 0.28) action = guard;
     else if (actor.role === 'Trickster' && Math.random() < 0.45) action = targeted.find(item => item.category === 'Genjutsu');
@@ -820,7 +824,9 @@ function chooseEnemyIntent(state, actor) {
       (!action.cinderUtility||!!detonationTarget(state,actor,target))&&(!base.isPhysicalSummonControl(actor, action.id) || base.previewPhysicalSummonControl(state, actor.id, action.id, target.id).legal));
     if(!legal.length)return guard?{action:guard,targetId:null}:null;
     const legalWeakest=[...legal].sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0];
-    targetId = Math.random() < 0.38 ? legalWeakest?.id : legal[Math.floor(Math.random() * legal.length)]?.id;
+    const practiceTarget = action.id === opening?.actionId && legal.find(member => member.id === opening.targetId);
+    targetId = practiceTarget ? practiceTarget.id
+      : Math.random() < 0.38 ? legalWeakest?.id : legal[Math.floor(Math.random() * legal.length)]?.id;
     if((action.canonicalGenjutsu||action.earthRestraint||action.canonicalWater)&&action.bandTargets||action.phoenixVolley){
       const eligible=action.phoenixVolley?legal.filter(target=>bandTargetEligible(actor,action,target)):legal;
       if(!eligible.length)return guard?{action:guard,targetId:null}:null;

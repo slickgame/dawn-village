@@ -11,7 +11,7 @@ import { hoshinoField } from './hoshinoField.js';
 
 const seed = 'map-first-menu-practice-1';
 
-function prepareFindingsPractice(battle, run, leader) {
+function prepareFindingsPractice(battle, run, leader, castArea) {
   const targetId = 'practice-trickster';
   // Stage two Ren turns before the opponent's opening turn. All three
   // actions then advance the normal gauge, cooldowns, intel, and casting.
@@ -22,29 +22,31 @@ function prepareFindingsPractice(battle, run, leader) {
   const opening = orderGauge({
     ...battle,
     gauge: { ...battle.gauge, readyAt },
-    practiceOpening: {actorId:targetId, actionId:'wind-cutter'}
+    practiceOpening: castArea
+      ? {actorId:targetId, actionId:'vacuum-pull', center:{row:8,col:2}}
+      : {actorId:targetId, actionId:'wind-cutter', targetId:leader.id}
   });
   const observed = playerAct(opening, 'cast-read', targetId);
   const { practiceOpening, ...playable } = resolveTacticAction(observed, run, 'analyze', targetId).state;
   return playable;
 }
 
-export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false, findings = false } = {}) {
+export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false, findings = false, castArea = false } = {}) {
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
     'clearing-gust', 'chakra-padding', 'anchored-step', 'quiet-footfall',
     'covering-retreat', 'low-feint', 'guard-break', 'healing-palm'
   ];
-  if (field || findings) chosen.push('drowsy-whisper', 'distracting-image', 'cast-read');
+  if (field || findings || castArea) chosen.push('drowsy-whisper', 'distracting-image', 'cast-read');
   const jonin = finalizeCreator({ ...freshCreator(), name: 'Ren', affinity: 'Wind', primary: 'Ninjutsu', secondary: 'Taijutsu' });
-  if (field || findings) jonin.knownTechniques = [...new Set([...jonin.knownTechniques, 'Analyze', 'Cast Read'])];
+  if (field || findings || castArea) jonin.knownTechniques = [...new Set([...jonin.knownTechniques, 'Analyze', 'Cast Read'])];
   const squad = generateSquad(seed).slice(0, 3);
   const run = ensurePrototypeVisuals({ seed, squadNumber: 1, day: 1, jonin, squad });
   const spec = {
     id: 'combat-menu-practice', missionId: 'combat-menu-practice', title: 'Combat Menu Practice',
     kind: 'practice', enemyCount: 2, chartedMapId: HOSHINO_BATTLEFIELD_ID,
     chartedTerrain: { '6,0': 'tree', '7,1': 'open', '7,0': 'rock', '7,2': 'water' }, chartedRearMist: true,
-    ...(field || findings ? hoshinoField : {}),
+    ...(field || findings || castArea ? hoshinoField : {}),
     enemies: [
       { id: 'practice-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Wind' },
       { id: 'practice-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth' }
@@ -68,6 +70,9 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
       )
     },
     combatants: initial.combatants.map(actor => {
+      if (castArea && actor.id === 'practice-trickster') {
+        return {...actor, actions:[...actor.actions, techniqueById('vacuum-pull')]};
+      }
       if ((area || defenses) && actor.id === 'practice-bruiser') return { ...actor, guarding: true };
       if (defenses && actor.id === 'practice-trickster') {
         return applyCondition(actor, 'barrier', 'chakra', { turns: 2, integrity: 20, damageOnly: true });
@@ -82,7 +87,7 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
     }),
     chartedBattlefield: { ...initial.chartedBattlefield, positions }
   }));
-  if (findings) return { run, battle: prepareFindingsPractice(battle, run, leader), openingAim: null };
+  if (findings || castArea) return { run, battle: prepareFindingsPractice(battle, run, leader, castArea), openingAim: null };
   const openingAim = defenses || reach || field ? {
     actorId: leader.id, turn: battle.gauge?.turns?.[leader.id] ?? getCurrentActor(battle).conditionTurn ?? 0,
     ...(reach ? { actionId: 'straight-punch', targetId: 'practice-trickster', moveTo: { row: 6, col: 1 } }

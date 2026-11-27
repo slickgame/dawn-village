@@ -1,4 +1,6 @@
+import { castReadReport } from './advancedSensory.js';
 import { archiveEnemyAction } from './archiveReachActions.js';
+import { getCastReadAim } from './castReadAim.js';
 import {
   chartedPosition, chartedSurveyedTiles, chartedTileKey, chartedTilesInSight, chartedVisible
 } from './chartedBattlefield.js';
@@ -51,6 +53,10 @@ export function buildFieldTechniqueReach(battle, caster, action, { name, source 
     }
   }
 
+  const report = source === 'Cast Read' && castReadReport(battle, 'ally', caster);
+  const intent = report?.name && getCastReadAim(battle, caster, action, reach, surveyed, sight);
   return { ...reach, origin:{...origin}, targetIds,
-    ownerId:caster.id, casterName:caster.name, techniqueName:name, source };
+    ownerId:caster.id, casterName:caster.name, techniqueName:name, source,
+    ...(report?.name ? {castSteps:Number(report.remainingSteps)} : {}),
+    ...(intent ? {intent} : {}) };
 }

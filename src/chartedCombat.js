@@ -88,13 +88,17 @@ export function chartedAreaPlan(battle, actor, action, center) {
     return { legal: false, reason, range, tiles: [], displacements: [], blocker };
   }
   const surveyed = chartedSurveyedTiles(battle, actor.side);
-  const tiles = chartedArea(battle, center, action.chartedRadius).filter(point =>
-    surveyed.has(chartedTileKey(point)) && !chartedBlocksAt(battle, point) && chartedLineOfSight(battle, center, point));
+  const tiles = chartedAreaFootprint(battle, action, center, surveyed);
   const displacements = !(action.chartedPush || action.chartedPull) ? []
     : chartedAreaRecipients(battle, actor, tiles, action, center)
     .map(target => getChartedDisplacementPreview(battle, actor, action, target))
     .filter(Boolean);
   return { legal: true, reason: null, range, tiles, displacements };
+}
+
+export function chartedAreaFootprint(battle, action, center, surveyed) {
+  return chartedArea(battle, center, action.chartedRadius).filter(point =>
+    surveyed.has(chartedTileKey(point)) && !chartedBlocksAt(battle, point) && chartedLineOfSight(battle, center, point));
 }
 
 export function chartedAreaRecipients(battle, actor, tiles, action, center) {

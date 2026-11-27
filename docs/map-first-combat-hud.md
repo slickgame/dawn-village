@@ -208,3 +208,9 @@ active Cast Read has identified. On a phone, look beside the next cast
 or open **Full Order** for later entries. **Back to turn order** or Escape
 returns focus to the same cast. The full list reopens when it was the
 starting point. To try it directly, open `?preview=combat&scenario=cast`.
+
+A named Cast Read can also mark a pending cast’s locked fighter or aim tile.
+The aim marker is distinct from the general range. Area casts show their
+potential footprint through surveyed terrain. The readout shows the remaining
+timeline steps. The forecast updates with positions and cover as the battle
+changes. Practice area aim at `?preview=combat&scenario=cast-area`.

@@ -7,7 +7,7 @@ import { chartedAreaAimReason } from './chartedCombat.js';
 
 // A surveyed endpoint can still lie beyond an unknown stretch of ground. Treat
 // those cells as opaque while testing sight, including the two sides of a corner.
-function surveyedSightMap(battle, surveyed) {
+export function surveyedSightMap(battle, surveyed) {
   const grid = battle.chartedBattlefield;
   const tiles = { ...grid.tiles };
   for (let row = 0; row < grid.rows; row++) {
