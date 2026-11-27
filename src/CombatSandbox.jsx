@@ -53,6 +53,9 @@ import { presentationMessage } from './combatPresentation.js';
 import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
 import './map-first-combat.css';
 import MapFirstTurnOrder from './MapFirstTurnOrder.jsx';
+import MapFirstTechniqueBrowser, { FolioRange } from './MapFirstTechniqueBrowser.jsx';
+import { defaultTechniqueFavorites, readTechniqueFavorites, techniquePreferenceStorage,
+  toggleTechniqueFavorite, writeTechniqueFavorites } from './techniqueRepertoire.js';
 import {
   chartedMoves, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
@@ -554,6 +557,7 @@ export default function CombatSandbox({
   const [moveModeRevision, resetMoveMode] = useState(0);
   const [menu, setMenu] = useState('Fight');
   const [fightTab, setFightTab] = useState(null);
+  const [favoriteOverrides, setFavoriteOverrides] = useState({});
   const [selectedActionId, setSelectedActionId] = useState(null);
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [selectedTacticId, setSelectedTacticId] = useState(null);
@@ -598,6 +602,21 @@ export default function CombatSandbox({
       ...present.filter(tab => !FIGHT_CATEGORY_ORDER.includes(tab))
     ];
   }, [actions]);
+
+  const repertoireActions = useMemo(() => actions.filter(action => action.menu === 'Fight'), [actions]);
+  const campaignPreferenceKey = charted && !practice ? run?.seed : null;
+  const favoriteActorKey = current?.side === 'ally' ? [campaignPreferenceKey || 'session', current.id].join(':') : null;
+  const storedFavorites = useMemo(() => campaignPreferenceKey && current?.side === 'ally'
+    ? readTechniqueFavorites(techniquePreferenceStorage(), campaignPreferenceKey, current.id) : null,
+  [campaignPreferenceKey, current?.id, current?.side]);
+  const favoriteIds = favoriteOverrides[favoriteActorKey] ?? storedFavorites ?? defaultTechniqueFavorites(repertoireActions);
+  const toggleFavorite = id => {
+    if (!favoriteActorKey) return;
+    const next = toggleTechniqueFavorite(favoriteIds, id);
+    setFavoriteOverrides(previous => ({ ...previous, [favoriteActorKey]: next }));
+    if (campaignPreferenceKey) writeTechniqueFavorites(techniquePreferenceStorage(), campaignPreferenceKey, current.id, next);
+  };
+  const techniqueBrowser = charted && menu === 'Fight';
 
   const preview = battle && current && selectedAction && !selectedAction.disabled
     ? getActionPreview(battle, current.id, selectedAction.id, isBandMovementAction(selectedAction) && selectedAction.targetType === 'self' ? null : previewTargetId)
@@ -1248,7 +1267,7 @@ export default function CombatSandbox({
             </div>
           </aside>
 
-          <div className="m31-command-center">
+          <div className="m31-command-center" data-technique-browser={techniqueBrowser || undefined}>
             <nav className="m31-main-nav" aria-label="Combat commands" ref={commandNavRef}>
               {charted && <span className="map-first-move-slot" ref={setMoveControlHost}/>}
               {['Fight','Items','Tactics'].map(label=><button key={label} type="button" aria-pressed={menu===label}
@@ -1258,9 +1277,13 @@ export default function CombatSandbox({
               </button>)}
             </nav>
             <button type="button" className="m193-mobile-shortcut m193-return-targets" onClick={revealPhoneBattle}>Battlefield</button>
-            {menu==='Fight'&&<nav className="m31-subtabs" aria-label={charted ? "Technique disciplines" : "Fight disciplines"}>{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
+            {menu==='Fight'&&!techniqueBrowser&&<nav className="m31-subtabs" aria-label="Fight disciplines">{fightTabs.map(tab=><button key={tab} type="button" aria-pressed={fightTab===tab} className={fightTab===tab?'active':''} onClick={()=>chooseFightTab(tab)}>{tab}</button>)}</nav>}
             {hasSummonTactics(current)&&<div className="dv89-tactical-choice"><button type="button" disabled={!summonTactic||animation.busy} onClick={()=>{if(!summonTactic)return;setMenu('Fight');setFightTab('Summon');setSelectedActionId(summonTactic.actionId);setSelectedItemId(null);setSelectedTacticId(null);setPreviewTargetId(summonTactic.targetId);}}>Tactical choice</button><span>{summonTactic?`${summonTactic.label} → ${summonTactic.targetName}. ${summonTactic.reason} Confirm to act.`:'No tactical choice available.'}</span></div>}
-            <div className="dv10-command-content"><div className="m31-action-list" aria-label={`${charted && menu === 'Fight' ? 'Technique' : menu} choices`}>
+            <div className="dv10-command-content">
+              {techniqueBrowser ? <MapFirstTechniqueBrowser key={current.id}
+                actions={repertoireActions} disciplines={fightTabs} favoriteIds={favoriteIds} selectedId={selectedActionId}
+                onSelect={chooseAction} onToggleFavorite={toggleFavorite}/>
+              : <div className="m31-action-list" aria-label={`${menu} choices`}>
               {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}>
                 {charted && <MapGlyph kind={menu === 'Fight' ? command.tab === 'Taijutsu' ? 'fist' :
                   command.tab === 'Ninjutsu' ? 'wind' : command.tab === 'Special' ? 'special' : 'techniques' : menu.toLowerCase()}/>}
@@ -1269,16 +1292,21 @@ export default function CombatSandbox({
               {menu==='Items'&&storageRetrievalRows(battle,current).length>0&&<section aria-label="Sealed supplies"><p>Retrieve from your seal first. Using the item still costs an action.</p>{storageRetrievalRows(battle,current).map(item=><button key={item.id} disabled={animation.busy||!!current.casting} onClick={()=>retrieveStorage(item)}>{item.label} ×{item.quantity} · {item.quick?'Quick retrieval (once this turn)':'Retrieve (uses action)'}</button>)}</section>}
               {menu==='Items'&&!items.length&&<p>No field items available.</p>}
               {menu==='Tactics'&&<button type="button" disabled><span><b>Flee</b><small>Retreat is not yet available.</small></span></button>}
-            </div><section className="dv10-command-inspector" aria-label="Selected command details">
-              <div className="dv10-command-heading"><div><h3>{activeCommand?.label||'Choose an action'}</h3><small>{activeCommand?.category||activeCommand?.type}</small></div>{current.kind==='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}</div>
+            </div>}
+            <section className={`dv10-command-inspector${techniqueBrowser ? ' repertoire-folio' : ''}`} aria-label="Selected command details">
+              <div className="dv10-command-heading"><div><h3>{activeCommand?.label||(techniqueBrowser ? 'Technique Details' : 'Choose an action')}</h3><small>{activeCommand?.category||activeCommand?.type}{techniqueBrowser && activeCommand?.rank ? ' · Rank ' + activeCommand.rank : ''}</small></div>{current.kind==='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}</div>
               {activeCommand&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:isBandMovementAction(activeCommand)?preview?.action.cost??activeCommand.cost??0:activeCommand.cost||0}</strong></div>
+                {techniqueBrowser && <FolioRange action={activeCommand}/>}
                 {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{preview.followUpTargetId&&<div><small>Strike damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div>}{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
-                {current.kind==='summon'&&<div><small>Range</small><strong>{summonRange(activeCommand)}</strong></div>}
+                {current.kind==='summon'&&!techniqueBrowser&&<div><small>Range</small><strong>{summonRange(activeCommand)}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.oncePerEncounter&&<div><small>Limit</small><strong>Once per encounter</strong></div>}{activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
+              {techniqueBrowser && (selectedAction
+                ? <p className="map-first-action-description">{selectedAction.description?.split(/\s+(?:Beginner study:|Hand signs:\s*\d+; current cast burden:)/, 1)[0]}</p>
+                : <p className="map-first-action-description">Choose a technique to see its range and effects. Selecting a card does not use your turn.</p>)}
               {menu === 'Fight' && isBandMovementAction(selectedAction) && (
                 <BodyFlickerControls battle={battle} actor={current} action={selectedAction} targetId={previewTargetId} preview={preview}
                   disabled={animation.busy || !!current.casting || selectedAction.disabled} onTarget={setFlickerTarget}
@@ -1402,8 +1430,6 @@ export default function CombatSandbox({
                 {substitutionChoice(current.substitutionChoice).mode==='heavy'&&<label>Minimum damage<select aria-label="Substitution damage threshold" value={substitutionChoice(current.substitutionChoice).percent} onChange={e=>setBattle(s=>chooseSubstitution(s,current.id,{...current.substitutionChoice,percent:Number(e.target.value)}))}>{[20,30,50].map(n=><option value={n} key={n}>{n}% max HP ({Math.ceil(current.maxHp*n/100)} HP)</option>)}</select></label>}
                 <p>{substitutionLabel(current)}. Costs {selectedAction.cost} chakra when cast; expires at the start of your next turn. Existing Burn and Poison still tick.</p>
               </fieldset>}
-              {charted && menu==='Fight' && selectedAction?.description &&
-                <p className="map-first-action-description">{selectedAction.description.split(/\s+Beginner study:/, 1)[0]}</p>}
               {menu==='Fight'&&selectedAction&&<p className="dv10-cast-sequence"><b>{selectedCastProjection?.handSigns ?? selectedAction.handSigns ?? 0} hand signs · </b>{selectedCastProjection?.delaySteps>0?<><b>Cast: </b>{current.name} prepares → {selectedCastProjection.entries.filter(e=>e.type==='actor').slice(1,selectedCastProjection.delaySteps+1).map(e=>e.actor.name).join(' → ')} → {selectedAction.label}</>:'Resolves during the current action.'}</p>}
               {menu==='Fight'&&selectedCastProjection?.interruptionRisk&&<p className="dv10-command-warning">Interruption risk: {selectedCastProjection.enemiesBefore.length ? selectedCastProjection.enemiesBefore.map(e=>e.name).join(', ') + ' can act before release.' : 'Enemies may act before release.'}</p>}
               {menu==='Items'&&itemPreview?.effectLabel&&<p className="dv10-command-description">{itemPreview.effectLabel}</p>}

@@ -52,3 +52,17 @@ in-memory practice encounter assembled from game data. Players can move, undo,
 aim, commit, or use Reset Practice without opening a campaign or writing to a
 save. The normal title page is unchanged. This route is also the test surface
 for the next technique-navigation pass.
+
+## Combined repertoire
+
+Techniques opens to Favorites. Browse All has its own All and learned-discipline
+tabs and six-card pages. The pin button is separate from the action button.
+Campaign pins are stored as local preferences per campaign seed and fighter.
+Practice pins are temporary and reset with the encounter. Empty Favorites are
+allowed and do not restrict available actions.
+
+Browsing does not change the selected action, target, tile aim, or turn order.
+The fixed folio shows live cost, range or target type, damage and hit chance
+when available, plus descriptions and the existing specialized controls. Range
+numbers use charted combat rules, not artwork or sample values. Legacy combat
+and the Items and Tactics lists keep their existing controls.
