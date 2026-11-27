@@ -78,7 +78,7 @@ export function fieldObjectiveProgress(grid, definitions = []) {
   });
 }
 
-function readyPack(battle, actorId) {
+export function readyChartedPack(battle, actorId) {
   if (!battle.carriedPacks) return null;
   const settled = settleSealedInventory(battle);
   const field = reconcileCarriedSupplies({ ...settled, storageAccessVersion: battle.storageAccess?.version });
@@ -98,7 +98,7 @@ export function chartedObjectInteraction(battle, actorId, point) {
   if (object.kind === 'chest' && object.tier && !(chartedFieldLoot(battle).keys[object.tier] > 0))
     return unavailable('Requires a ' + object.tier + ' key.');
   if (object.kind === 'first-aid') {
-    const pack = readyPack(battle, actorId);
+    const pack = readyChartedPack(battle, actorId);
     if (pack && carriedCount(pack) + object.amount > carrierLimit(actorId))
       return unavailable('This ninja needs more free supply slots.');
   }
@@ -136,7 +136,7 @@ export function interactChartedObject(battle, actorId, point, expectedObjectId) 
       break;
     case 'first-aid': {
       const id = 'first-aid-kit', count = object.amount;
-      const pack = readyPack(state, actorId);
+      const pack = readyChartedPack(state, actorId);
       state = {...state, inventory:{...state.inventory, [id]:(state.inventory?.[id] || 0) + count}};
       if (pack) state.carriedPacks = {...state.carriedPacks, [actorId]:{...pack, [id]:(pack[id] || 0) + count}};
       if (state.storageAccess) state.storageAccess = {...state.storageAccess, initialReady:{...state.storageAccess.initialReady,

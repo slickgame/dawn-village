@@ -10,6 +10,7 @@ import { fieldAnalyzeRows } from './fieldAnalyzeRows.js';
 import { hidden } from './stealth.js';
 import { anonymousSeal, fieldObjectImage, seenFighterArt } from './fieldInspectionArt.js';
 import { fieldAllyOverview } from './fieldAllyOverview.js';
+import { fieldAllyArchive } from './fieldAllyArchive.js';
 
 const row = (label, value) => ({ label, value: String(value) });
 const health = unit => Math.round(unit.hp) + '/' + Math.round(unit.maxHp) + ' HP';
@@ -62,7 +63,8 @@ function fighterDossier(battle, point, unit, inSight, id) {
     }
   }
   const seal = {...seenFighterArt(unit), contact:false, vital:vital('HP', unit.hp, unit.maxHp), groups};
-  return { id, kind: 'unit', title: unit.name, subtitle: (unit.side === 'ally' ? 'Ally' : 'Enemy') + ' · ' + tile, rows, notes, seal };
+  if (unit.side === 'ally') seal.allyProfile = fieldAllyArchive(battle, unit);
+  return { id, kind: 'unit', side: unit.side, title: unit.name, subtitle: (unit.side === 'ally' ? 'Ally' : 'Enemy') + ' · ' + tile, rows, notes, seal };
 }
 
 function objectDossier(point, object) {

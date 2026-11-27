@@ -13,16 +13,20 @@ const terrainNotes = {
   mist: 'An allied ninja here can use Hide in rear mist.'
 };
 
-export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel, initialSubjectKind, onFrameInspection, onReadInspection }) {
+export function FieldInspection({ battle, point, terrain, cover, object, known, visible, impact, wallLabel, initialSubjectKind, initialFullProfile, onFrameInspection, onReadInspection }) {
   const subjects = useMemo(() => point ? fieldInspectionSubjects(battle, point) : [], [battle, point]);
-  const [openedId, setOpenedId] = useState(() => subjects.find(subject => subject.kind === initialSubjectKind)?.id ?? null);
+  const [selection, setSelection] = useState(() => {
+    const initial = subjects.find(subject => subject.kind === initialSubjectKind);
+    return initial ? {id: initial.id, fullProfile: !!initialFullProfile} : null;
+  });
+  const openedId = selection?.id;
   const launcher = useRef(null);
   const panel = useRef(null);
   const opened = subjects.find(subject => subject.id === openedId);
   useLayoutEffect(() => {
     if (opened) return onFrameInspection?.(point);
   }, [opened?.id, onFrameInspection, point]);
-  const open = (id, button) => { launcher.current = button; setOpenedId(id); };
+  const open = (id, button) => { launcher.current = button; setSelection({id, fullProfile:false}); };
   useLayoutEffect(() => {
     if (opened) {
       if (!launcher.current) launcher.current = Array.from(panel.current?.querySelectorAll('[data-info-id]') || [])
@@ -34,7 +38,7 @@ export function FieldInspection({ battle, point, terrain, cover, object, known, 
     launcher.current = null;
     if (button.isConnected) button.focus({ preventScroll: true });
     else panel.current?.closest('[data-charted-map]')?.querySelector('[data-inspected]')?.focus({ preventScroll: true });
-    if (openedId !== null) setOpenedId(null);
+    if (openedId !== undefined) setSelection(null);
   }, [opened, openedId]);
   const info = subject => <FieldInfoButton subject={subject} onOpen={open}/>;
   const terrainSubject = subjects.find(subject => subject.kind === 'terrain');
@@ -73,8 +77,8 @@ export function FieldInspection({ battle, point, terrain, cover, object, known, 
       </div>)}
       {!known && <p>Terrain and objects are unknown.</p>}
     </div>
-  </section>{opened && <FieldInfoDialog key={opened.id} subject={opened}
-    onRead={() => onReadInspection?.(point, opened)} onDismiss={() => setOpenedId(null)}/>}</>;
+  </section>{opened && <FieldInfoDialog key={opened.id} subject={opened} initialFullProfile={selection.fullProfile}
+    onRead={() => onReadInspection?.(point, opened)} onDismiss={() => setSelection(null)}/>}</>;
 }
 
 export function FieldActions({ entries, canInteract, onInteract, moveDraft, notice, loot }) {

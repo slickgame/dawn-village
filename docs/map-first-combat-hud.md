@@ -164,12 +164,15 @@ Cast Read can identify properties of an interruptible cast while its mark
 is active. Neither opening Inspect nor reading an information window spends
 an action.
 
-The Sensory Seal shows the inspected subject inside a painted jade medallion
-on a low scroll. Its health or cover integrity appears beside the illustration.
-Enemy profile and casting information have separate seals. Confirmed findings
-stay readable in the scroll as the report grows. A detected contact has its
-own anonymous illustration. Closing the scroll returns to the same subject’s
-information button.
+Visible enemies open the Seal Archive. The portrait and current HP sit
+above two hanging reports. Expand Analyze to review that fighter’s recorded
+strengths, techniques and trained observations. Expand Cast Read to inspect
+an interruptible cast while the mark is active. Each report explains how
+to reveal it when it is sealed.
+
+Field objects, terrain and unidentified contacts use the low Sensory Seal.
+A detected contact has its own anonymous illustration. Closing inspection
+returns to the same subject’s information button.
 
 Open `?preview=combat&scenario=inspect` to start with the Roadside Trickster’s
 seal open at B6. Reset Practice restores the unexamined enemy and opens its
@@ -188,5 +191,7 @@ and reopen the fighter's information to compare the first and later views.
 Reset Practice repeats the demonstration.
 
 Inspect an ally to see their rank, specialty, known affinity, discipline
-scores or roster grades, and current equipment. Tool counts reflect what
-the ally has left in this battle.
+scores or roster grades, and current equipment. Choose **View full profile**
+to open the ally’s Overview, Techniques and Equipment pages. Tool counts
+reflect what the ally has left in this battle. The direct practice link
+`?preview=combat&scenario=ally` opens Ren’s full profile.

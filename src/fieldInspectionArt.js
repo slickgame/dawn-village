@@ -10,14 +10,14 @@ const tricksterPortrait = '/images/ui/sensory-seal/trickster.webp';
 /** Call only after this fighter has been visually identified. */
 export function seenFighterArt(unit) {
   if (unit.catFormPose) return {art: '/assets/enemies/mutant_cat/mutant_cat_' + unit.catFormPose + '.png', artFit:'contain'};
-  if (unit.kind === 'jonin') return {art:joninPortrait, artFit:'cover'};
+  if (unit.kind === 'jonin') return {art:joninPortrait, archiveArt:'/images/ui/seal-archive/portrait-jonin.webp', artFit:'cover'};
   if (unit.kind === 'genin') {
     const portrait = getGeninPortrait(unit.sourceStudent);
     return portrait ? {art:portrait, artFit:'cover'} : {art:fieldRecordArt, artFit:'contain'};
   }
   if (unit.kind === 'enemy') {
     if (unit.name === 'Roadside Trickster' || (unit.name === 'Hired Shinobi' && unit.role === 'Trickster')) {
-      return {art:tricksterPortrait, artFit:'cover'};
+      return {art:tricksterPortrait, archiveArt:'/images/ui/seal-archive/portrait-trickster.webp', artFit:'cover'};
     }
     return {art:getEnemyAsset(unit) || fieldRecordArt, artFit:'contain'};
   }

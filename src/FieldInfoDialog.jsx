@@ -1,5 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { fieldRecordArt } from './fieldInspectionArt.js';
+import { SealArchive } from './SealArchive.jsx';
 
 export function FieldInfoButton({ subject, onOpen }) {
   if (!subject) return null;
@@ -24,51 +25,47 @@ function Medallion({ subject }) {
   </div>;
 }
 
-function IntelGroup({ group, newFindings }) {
-  const cast = group.title === 'Cast details';
-  const sources = [...new Set(group.rows.map(row => newFindings[row.label]).filter(Boolean))];
-  const fresh = sources.length > 0;
-  const attribution = fresh ? 'Revealed by ' + sources.join(' and ') : group.source ? 'Source · ' + group.source : null;
-  return <section className="sensory-group" data-seal-group={group.title} data-locked={group.locked} data-fresh-seal={fresh || undefined}>
-    <span className={'sensory-stamp' + (cast ? ' sensory-cast-stamp' : '') + (fresh ? ' sensory-fractured' : '')} aria-hidden="true"/>
+function InspectionGroup({ group }) {
+  return <section className="sensory-group" data-seal-group={group.title} data-locked={group.locked}>
+    <span className="sensory-stamp" aria-hidden="true"/>
     <div className="sensory-group-content">
-      <h4>{group.title}
-        {group.locked ? <span className="sensory-lock" role="img" aria-label="Locked"/>
-          : (cast || group.title === 'Combat profile') && <span className="sensory-lock sensory-unlocked" role="img" aria-label="Revealed"/>}
-      </h4>
+      <h4>{group.title}</h4>
       {group.guidance && <p className="sensory-guidance">{group.guidance}</p>}
-      {attribution && <p className="sensory-finding-source" data-fresh={fresh || undefined}>{attribution}</p>}
       {group.rows.length > 0 && <dl>{group.rows.map(({ label, value }) =>
-        <div key={label} data-new-finding={newFindings[label] ? label : undefined}>
-          <dt>{label}{newFindings[label] && <> <span className="sensory-new-badge">New</span></>}</dt>
-          <dd>{value}</dd>
-        </div>)}</dl>}
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     </div>
   </section>;
 }
 
-export function FieldInfoDialog({ subject, onRead, onDismiss }) {
+export function FieldInfoDialog({ subject, onRead, onDismiss, initialFullProfile = false }) {
+  const [allyView, setAllyView] = useState(initialFullProfile ? 'archive' : 'summary');
+  const identified = subject.kind === 'unit' && !subject.seal.contact;
+  const isAlly = identified && subject.side === 'ally' && !!subject.seal.allyProfile;
+  if (identified && subject.side === 'enemy') {
+    return <SealArchive subject={subject} onRead={onRead} onDismiss={onDismiss}/>;
+  }
+  if (isAlly && allyView === 'archive') {
+    return <SealArchive subject={subject} onBack={() => setAllyView('returned')} onDismiss={onDismiss}/>;
+  }
+  return <CompactInspection subject={subject} onDismiss={onDismiss}
+    onOpenProfile={isAlly ? () => setAllyView('archive') : undefined} focusProfile={isAlly && allyView === 'returned'}/>;
+}
+
+function CompactInspection({ subject, onOpenProfile, focusProfile, onDismiss }) {
   const dialog = useRef(null);
   const closeButton = useRef(null);
+  const profileButton = useRef(null);
   const ledger = useRef(null);
   const ledgerContent = useRef(null);
   const backdropDown = useRef(false);
   const [scrolls, setScrolls] = useState(false);
-  const [newFindings, setNewFindings] = useState({});
-  const readOnOpen = useRef(false);
   const heading = useId();
   const seal = subject.seal;
-  const revealSummary = useId();
-  const newCount = seal.groups.reduce((count, group) => count + group.rows.filter(row => newFindings[row.label]).length, 0);
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal();
-    closeButton.current.focus({ preventScroll: true });
-    if (!readOnOpen.current) {
-      readOnOpen.current = true;
-      const findings = onRead?.();
-      if (findings && Object.keys(findings).length) setNewFindings(findings);
-    }
+    const first = focusProfile ? profileButton.current : closeButton.current;
+    first?.focus({ preventScroll: true });
     return () => { if (node.open) node.close(); };
   }, []);
   useLayoutEffect(() => {
@@ -80,20 +77,6 @@ export function FieldInfoDialog({ subject, onRead, onDismiss }) {
     measure();
     return () => observer.disconnect();
   }, [subject]);
-  useLayoutEffect(() => {
-    const node = ledger.current;
-    const group = node.querySelector('[data-fresh-seal]');
-    const row = group?.querySelector('[data-new-finding]');
-    if (!row) return;
-    const view = node.getBoundingClientRect();
-    const finding = row.getBoundingClientRect();
-    if (finding.top >= view.top && finding.bottom <= view.bottom) return;
-    const headingTop = group.getBoundingClientRect().top;
-    const firstInGroup = row === group.querySelector('dl > div');
-    const showHeading = finding.bottom - headingTop <= view.height ||
-      (firstInGroup && finding.top - headingTop < view.height / 2);
-    node.scrollTop += (showHeading ? headingTop : finding.top) - view.top;
-  }, [newFindings]);
   const outside = event => {
     if (event.target !== dialog.current) return false;
     // The portrait seal intentionally overlaps the paper above and below.
@@ -104,14 +87,16 @@ export function FieldInfoDialog({ subject, onRead, onDismiss }) {
     });
   };
   return <dialog ref={dialog} className="field-info-dialog" data-field-info-dialog="" data-sensory-seal=""
-    aria-labelledby={heading} aria-describedby={newCount ? revealSummary : undefined}
+    aria-labelledby={heading}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onDismiss(); }}
     onKeyDown={event => {
       event.stopPropagation();
       if (event.key === 'Tab') {
         event.preventDefault();
-        const next = scrolls && document.activeElement === closeButton.current ? ledger.current : closeButton.current;
-        next.focus({ preventScroll: true });
+        const stops = [closeButton.current, profileButton.current, scrolls && ledger.current].filter(Boolean);
+        const current = stops.indexOf(document.activeElement);
+        const index = (current + (event.shiftKey ? -1 : 1) + stops.length) % stops.length;
+        stops[index].focus({ preventScroll: true });
       }
     }}
     onPointerDown={event => { event.stopPropagation(); backdropDown.current = outside(event); }}
@@ -121,9 +106,6 @@ export function FieldInfoDialog({ subject, onRead, onDismiss }) {
       if (backdropDown.current && outside(event)) onDismiss();
       backdropDown.current = false;
     }}>
-    <span className="folio-accessible" id={revealSummary} role="status">
-      {newCount > 0 && newCount + ' new ' + (newCount === 1 ? 'finding.' : 'findings.')}
-    </span>
     <div className="sensory-scroll-art" aria-hidden="true"/>
     <div className="sensory-layout">
       <Medallion subject={subject}/>
@@ -135,12 +117,14 @@ export function FieldInfoDialog({ subject, onRead, onDismiss }) {
           style={{ '--seal-health': seal.vital.percentage + '%' }}>
           <b>{seal.vital.label} {seal.vital.value}</b>
         </div>}
+        {onOpenProfile && <button type="button" ref={profileButton} className="sensory-profile-action"
+          data-open-full-profile="" onClick={onOpenProfile}>View full profile</button>}
       </header>
       <div className="sensory-ledger-wrap">
         <div className="sensory-ledger" role="region" aria-label="Inspection details" ref={ledger}
           tabIndex={scrolls ? 0 : -1}>
           <div className="sensory-ledger-content" ref={ledgerContent}>
-            {seal.groups.map(group => <IntelGroup key={group.title} group={group} newFindings={newFindings}/>)}
+            {seal.groups.map(group => <InspectionGroup key={group.title} group={group}/>)}
             {subject.notes.map(note => <p key={note} className="sensory-note">{note}</p>)}
           </div>
         </div>
