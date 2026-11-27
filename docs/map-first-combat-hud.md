@@ -268,3 +268,7 @@ Standalone Combat Menu Practice is isolated from campaign saves and
 progression, including when the fight ends. Contact weapon arts such as
 Crosscut display a melee effect, while thrown weapons keep their projectile
 animation. Neither change alters technique resolution.
+
+See the [Hoshino scouting and courier-extraction review](hoshino-scouting-extraction-review.md)
+for the matched campaign opener and the three subsequent encounter concepts.
+The extraction concepts are pending approval and do not change this battlefield.

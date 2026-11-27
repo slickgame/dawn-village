@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import CombatSandbox from './CombatSandbox.jsx';
 import { combatPracticeCast, makeCombatMenuPractice } from './combatMenuPractice.js';
+import { makeHoshinoScoutingPractice } from './hoshinoScoutingPractice.js';
+
+const scoutingOn = 'scouting-sensory';
+const scoutingOff = 'scouting-no-sensory';
 
 const modes = [
   ['', 'Standard practice'],
@@ -15,14 +19,34 @@ const modes = [
   ['interrupt', 'Cast interruption practice'],
   ['interrupt-cover', 'Opening a line around cover'],
   ['interrupt-hazard', 'Interrupt route and wire snare'],
-  ['ally', 'Ren’s full squad profile']
+  ['ally', 'Ren’s full squad profile'],
+  [scoutingOn, 'Hoshino scouting with Chakra Pulse'],
+  [scoutingOff, 'Hoshino scouting without Chakra Pulse']
 ];
 
 const tricksterInspection = { point: { row: 5, col: 1 }, subjectKind: 'unit' };
 
+function ScoutingGuide({ withSensory }) {
+  const other = withSensory ? scoutingOff : scoutingOn;
+  return <details className="hud-practice-hint" data-scouting-practice={withSensory ? 'sensory' : 'no-sensory'}>
+    <summary>Practice Guide</summary>
+    <div><strong>Hoshino scouting {withSensory ? 'with' : 'without'} Chakra Pulse</strong>
+      <p>Both versions start from the same Lantern Road Patrol checkpoint. Only Rin’s access to <b>Chakra Pulse: Scan</b> changes. Neither version has passive Basic Chakra Sense.</p>
+      <p>On Rin’s opening turn, move from <b>B9 to B8</b> and confirm the move. {withSensory
+        ? <>Select <b>Browse All → Ninjutsu → Chakra Pulse: Scan</b> and confirm. The scan spends Chakra and uses the action.</>
+        : <>Select <b>Tactics → Guard</b> and confirm if no enemy is in clear attack range.</>}</p>
+      <p>Compare when you can first select an enemy and when an attack has a clear line. Reset and try B9 to B6 for a direct advance. The scan uses normal detection rolls, so results can vary.</p>
+      <p><a href={'?preview=combat&scenario=' + other}>Try the same checkpoint {withSensory ? 'without' : 'with'} Chakra Pulse</a> · <a href="?preview=combat">Standard practice</a></p>
+      <p>Reset Practice returns to the matched opening. Nothing in this preview changes campaign saves or progression.</p>
+    </div>
+  </details>;
+}
+
 export default function CombatMenuPreview() {
   const [revision, setRevision] = useState(0);
   const scenario = new URLSearchParams(window.location.search).get('scenario');
+  const withSensory = scenario === scoutingOn;
+  const scouting = withSensory || scenario === scoutingOff;
   const area = scenario === 'area';
   const defenses = scenario === 'defenses';
   const reach = scenario === 'reach';
@@ -37,17 +61,17 @@ export default function CombatMenuPreview() {
   const ally = scenario === 'ally';
   const field = scenario === 'field' || inspect;
   const setupFindings = findings || ally || pendingCast || interrupt;
-  const { run, battle, openingAim } = useMemo(() => makeCombatMenuPractice({
+  const { run, battle, openingAim } = useMemo(() => scouting ? makeHoshinoScoutingPractice({ withSensory }) : makeCombatMenuPractice({
     area, defenses, reach, field, findings:setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, coverOrder
-  }), [area, defenses, reach, field, setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, coverOrder, revision]);
+  }), [scouting, withSensory, area, defenses, reach, field, setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, coverOrder, revision]);
   const leader = ally && battle.combatants.find(actor => actor.side === 'ally' && actor.kind === 'jonin');
   const openingInspection = leader
     ? { point: battle.chartedBattlefield.positions[leader.id], subjectKind: 'unit', fullProfile: true }
     : inspect || findings ? tricksterInspection : null;
-  const cast = combatPracticeCast(battle);
+  const cast = !scouting && combatPracticeCast(battle);
   const reset = () => setRevision(value => value + 1);
   const exit = () => { window.location.assign(window.location.pathname); };
-  const hint = <details className="hud-practice-hint">
+  const hint = scouting ? <ScoutingGuide withSensory={withSensory}/> : <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>
       {interrupt ? <p>Choose Range beside pending Wind Cutter in Turn Order, then select {blockedInterrupt ? 'Wind Blade to see paths around the rock' : 'Straight Punch to find a tile within reach'}. {hazardInterrupt ? 'Compare the wire snare on B10 with the safe detour to B11.' : 'Tap a marked tile to compare before moving.'}</p> : pendingCast ? <p>Choose Range beside the Trickster’s pending {castArea ? 'Vacuum Pull' : 'Wind Cutter'} in Turn Order to see {castArea ? 'its locked aim tile and potential area' : 'its locked target'}. On a small screen, open Full Order if the cast is farther up the timeline.</p> : ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>

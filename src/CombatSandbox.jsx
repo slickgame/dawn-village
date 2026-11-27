@@ -1655,9 +1655,9 @@ export default function CombatSandbox({
           </div>
         </section>}
 
-        {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">{battle.missionEncounter ? 'Mission Combat Complete' : 'Combat Test Complete'}</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.missionEncounter
-          ? 'Ending resources return to the mission. Documented wounds and diagnoses carry into the mission report.'
-          : practice ? 'This practice encounter does not change campaign saves or progression.'
+        {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">{battle.missionEncounter && !practice ? 'Mission Combat Complete' : 'Combat Test Complete'}</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{practice
+          ? 'This practice encounter does not change campaign saves or progression.'
+          : battle.missionEncounter ? 'Ending resources return to the mission. Documented wounds and diagnoses carry into the mission report.'
           : 'Combat growth from this practice encounter is saved.'}</p><CombatGrowthSummary summary={growthSummary}/><div>{practice && <button className="secondary big" onClick={practice.onReset}>Reset Practice</button>}{!battle.missionEncounter && <button className="secondary big" onClick={replay}>Replay Encounter</button>}<button className="primary big" onClick={onClose}>{practice ? 'Exit Practice' : battle.missionEncounter ? 'Return to Mission' : 'Return to Game'}</button></div></section>}
       </main>
 
