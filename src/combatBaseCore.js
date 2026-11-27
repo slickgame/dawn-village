@@ -877,6 +877,40 @@ function previewEnemyPacket(state, actor, sourceAction, target, targetId) {
   };
 }
 
+const areaHit = chance => Math.max(0, Math.min(99, chance));
+
+function areaDamageFactors(state, actor, action, target, packet) {
+  const factors = [];
+  const compareDamage = (id, label, alternate) => {
+    const alternateState = { ...state, combatants: state.combatants.map(unit => unit.id === target.id ? alternate : unit) };
+    const without = previewEnemyPacket(alternateState, actor, action, alternate, target.id);
+    if (!without || without.target.id !== target.id) return;
+    const lower = packet.minDamage <= without.minDamage && packet.maxDamage <= without.maxDamage;
+    const higher = packet.minDamage >= without.minDamage && packet.maxDamage >= without.maxDamage;
+    if (lower === higher) return;
+    factors.push({
+      id, label, metric: 'damage', direction: lower ? 'lower' : 'higher',
+      without: [without.minDamage, without.maxDamage]
+    });
+  };
+  const withoutCondition = id => {
+    const conditions = { ...target.conditions };
+    delete conditions[id];
+    return { ...target, conditions };
+  };
+  if (target.guarding) compareDamage('guard', 'Guard', { ...target, guarding: false });
+  for (const [id, label] of [
+    ['barrier', 'Barrier'], ['chakra-guard', 'Chakra Guard'], ['defense-up', 'Defense Up'],
+    ['defense-down', 'Defense Down'], ['wet', 'Wet']
+  ]) {
+    if (hasCondition(target, id)) compareDamage(id, label, withoutCondition(id));
+  }
+  if (target.elementBarrier && action.element) {
+    compareDamage('element-barrier', 'Elemental matchup', { ...target, elementBarrier: null });
+  }
+  return factors;
+}
+
 // Public forecast only. Use the area resolver's recipient list and the same
 // damage and accuracy estimates as direct attacks, without rolling or spending.
 export function forecastChartedAreaTargets(state, actor, action, center, plan) {
@@ -888,15 +922,30 @@ export function forecastChartedAreaTargets(state, actor, action, center, plan) {
       !target.hidden && !(Number(target.conditions?.hidden?.remaining) > 0) &&
       chartedVisible(state, actor.side, target) ? position : null;
   };
-  return chartedAreaRecipients(state, actor, plan.tiles, action, center).flatMap(target => {
+  const visible = chartedAreaRecipients(state, actor, plan.tiles, action, center).flatMap(target => {
     const position = visiblePosition(target);
     if (!position || elementalTargetReason(target, action)) return [];
     const packet = previewEnemyPacket(state, actor, action, target, target.id);
-    if (!packet || !visiblePosition(packet.target)) return [];
-    return [{
+    return packet && visiblePosition(packet.target) ? [{ target, position, packet }] : [];
+  });
+  const reference = visible.find(({position}) => chartedTileKey(position) === chartedTileKey(center)) || visible[0];
+  return visible.map(({ target, position, packet }) => {
+    const hitChance = areaHit(packet.hitChance);
+    const factors = packet.target.id === target.id ? areaDamageFactors(state, actor, action, target, packet) : [];
+    // Compare Agility with the visible reference enemy's, holding other factors
+    // fixed. This neither reveals raw stats nor attributes every hit-rate gap to Agility.
+    if (reference && target.id !== reference.target.id && packet.target.id === target.id &&
+        reference.packet.target.id === reference.target.id && ['ninjutsu','taijutsu','weapon'].includes(action.formula) &&
+        Number.isFinite(reference.target.stats?.Agility) && Number.isFinite(target.stats?.Agility) &&
+        target.stats.Agility !== reference.target.stats.Agility) {
+      const alternate = { ...target, stats: { ...target.stats, Agility: reference.target.stats.Agility } };
+      const delta = hitChance - areaHit(accuracyFor(actor, alternate, action, state));
+      if (delta) factors.push({ id: 'agility', label: 'Agility', metric: 'hit', delta, reference: chartedTileLabel(reference.position) });
+    }
+    return {
       id: target.id, name: target.name, tile: chartedTileLabel(position),
-      minDamage: packet.minDamage, maxDamage: packet.maxDamage, hitChance: Math.max(0, Math.min(99, packet.hitChance))
-    }];
+      minDamage: packet.minDamage, maxDamage: packet.maxDamage, hitChance, factors
+    };
   });
 }
 

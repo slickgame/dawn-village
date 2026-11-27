@@ -43,3 +43,31 @@ test('aiming at another tile updates the rows and illegal areas expose no foreca
   assert.deepEqual(illegal.targets,[]);
   assert.equal(getChartedActionPreview(battle,actorId,'gale-front',B6).targets,undefined);
 });
+
+test('factor chips explain actual Guard damage and a controlled Agility comparison', () => {
+  const {battle} = makeCombatMenuPractice({area:true});
+  const [trickster, bruiser] = preview(battle).targets;
+  assert.deepEqual(trickster.factors,[]);
+  assert.deepEqual(bruiser.factors,[
+    {id:'guard',label:'Guard',metric:'damage',direction:'lower',without:[63,81]},
+    {id:'agility',label:'Agility',metric:'hit',delta:3,reference:'B6'}
+  ]);
+  const adjust = fn => ({...battle, combatants:battle.combatants.map(unit=>unit.id===bruiser.id?fn(unit):unit)});
+  const unguarded = preview(adjust(unit=>({...unit,guarding:false}))).targets[1];
+  assert.deepEqual([unguarded.minDamage,unguarded.maxDamage],bruiser.factors[0].without);
+  assert.equal(unguarded.hitChance,bruiser.hitChance);
+  assert.ok(!unguarded.factors.some(factor=>factor.id==='guard'));
+
+  const protectedBattle=adjust(unit=>({...unit,conditions:{...unit.conditions,barrier:{integrity:999,remaining:2}}}));
+  const protectedRead = preview(protectedBattle).targets[1];
+  assert.deepEqual([protectedRead.minDamage,protectedRead.maxDamage],[0,0]);
+  assert.ok(protectedRead.factors.some(factor=>factor.id==='barrier'&&factor.direction==='lower'));
+  assert.ok(!protectedRead.factors.some(factor=>factor.id==='guard'));
+});
+
+test('one visible enemy has no comparative Agility chip', () => {
+  const {battle} = makeCombatMenuPractice({area:true});
+  const result=preview(battle,'gale-front',{row:6,col:1});
+  assert.deepEqual(result.targets.map(row=>row.tile),['B6']);
+  assert.ok(result.targets.every(row=>!row.factors.some(factor=>factor.metric==='hit')));
+});

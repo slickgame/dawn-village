@@ -9,6 +9,27 @@ function CostSeal() {
   </svg>;
 }
 
+function damageRange(low, high) {
+  return low === high ? String(low) : `${low}–${high}`;
+}
+
+function AreaFactors({ row }) {
+  if (!row.factors?.length) return null;
+  return <ul className="folio-area-factors" aria-label="Factors affecting this estimate">
+    {row.factors.map(factor => {
+      const change = factor.metric === 'damage'
+        ? `${factor.direction === 'lower' ? '↓' : '↑'} damage`
+        : `${factor.delta > 0 ? '+' : '−'}${Math.abs(factor.delta)} pts vs ${factor.reference}`;
+      const explanation = factor.metric === 'damage'
+        ? `${factor.label} ${factor.direction === 'lower' ? 'reduces' : 'raises'} estimated damage. Without it: ${damageRange(...factor.without)}.`
+        : `With all else unchanged, using the Agility of the enemy at ${factor.reference} would give this target a ${chanceText(row.hitChance - factor.delta)} hit chance.`;
+      return <li key={factor.id} data-factor={factor.id} data-metric={factor.metric} title={explanation}>
+        <span aria-hidden="true">{factor.label} {change}</span><span className="folio-accessible">{explanation}</span>
+      </li>;
+    })}
+  </ul>;
+}
+
 function AreaForecast({ targets, tile }) {
   if (!targets) return <p className="folio-target-note">Aim at a tile to see individual estimates.</p>;
   if (!targets.length) return <p className="folio-target-note">No visible enemy in this area.</p>;
@@ -16,8 +37,8 @@ function AreaForecast({ targets, tile }) {
     <caption>Visible targets{tile ? ` · Aim ${tile}` : ''}</caption>
     <thead><tr><th scope="col">Enemy</th><th scope="col">Est. Damage</th><th scope="col">Hit chance</th></tr></thead>
     <tbody>{targets.map(row => <tr key={row.id} data-forecast-tile={row.tile}>
-      <th scope="row"><small>{row.tile}</small>{row.name}</th>
-      <td>{row.minDamage === row.maxDamage ? row.minDamage : `${row.minDamage}–${row.maxDamage}`}</td>
+      <th scope="row"><small>{row.tile}</small>{row.name}<AreaFactors row={row}/></th>
+      <td>{damageRange(row.minDamage, row.maxDamage)}</td>
       <td className="folio-hit">{chanceText(row.hitChance)}</td>
     </tr>)}</tbody>
   </table>;

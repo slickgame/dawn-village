@@ -1204,3 +1204,33 @@
 .map-first-hud .folio-area-forecast tbody small { margin-right: 5px; color: #ded3c4; }
 .map-first-hud .folio-area-forecast td.folio-hit { color: #9cecd1; }
 .map-first-hud .hud-practice-hint a { color: #9cecd1; text-decoration: underline; }
+
+.map-first-hud .folio-area-forecast tbody :is(th,td) { vertical-align: top; }
+.map-first-hud .folio-area-factors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 3px 0 1px;
+  padding: 0;
+  list-style: none;
+}
+.map-first-hud .folio-area-factors li {
+  border: 1px solid #b6986a94;
+  border-radius: 3px;
+  background: #393029;
+  color: #f2d5a4;
+  padding: 2px 4px;
+  font: 650 10px/1.12 system-ui,sans-serif;
+}
+.map-first-hud .folio-area-factors li[data-metric="hit"] {
+  border-color: #76a498a0;
+  background: #243735;
+  color: #b9f0df;
+}
+.m3-shell.dv10-combat.map-first-hud .repertoire-folio:has(.folio-area-forecast) .dv10-command-heading h3 {
+  font-size: clamp(18px,1.45vw,26px);
+}
+.map-first-hud .repertoire-folio .folio-facts[data-area] {
+  margin-block: 3px 4px;
+  padding-block: 4px;
+}

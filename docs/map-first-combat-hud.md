@@ -88,3 +88,10 @@ and the direct preview’s damage and accuracy math. Forecasts use current
 conditions, exclude critical hits, and never count concealed or detected-only
 fighters. Moving the aim updates the table. The combat preview has a separate
 two-target area scenario at `?preview=combat&scenario=area`.
+
+Area forecast rows have small factor chips when a supported effect changes the
+displayed result. Damage chips compare the same enemy with one effect removed
+(Guard, barriers, Defense Up/Down, Wet, or an elemental barrier matchup).
+Agility compares the same enemy using the visible aim target's Agility, with
+other inputs fixed. These are independent comparisons, not additive bonuses.
+No chip means none of the supported comparisons changed the displayed value.
