@@ -19,6 +19,7 @@ import { hoshinoFieldObjectives } from './hoshinoField.js';
 import { FieldActions, FieldInspection, fieldObjectImage } from './ChartedFieldDetails.jsx';
 import { ArchiveReachReadout, archiveCastAimLabel, archiveReachRangeLabel, archiveReachTileLabels } from './ArchiveReachMap.jsx';
 import { getFieldArchiveReach } from './fieldArchiveReach.js';
+import { getInterruptReposition } from './interruptReposition.js';
 import { hidden } from './stealth.js';
 import './charted-battlefield.css';
 import './sensory-map-context.css';
@@ -33,6 +34,7 @@ const interruptTileNames = {
   limit: ['Limit', 'Technique range limit'],
   path: [null, 'Interrupt route']
 };
+const canSelectInterrupt = option => option.route || option.status === 'blocked' || option.status === 'range';
 
 function InterruptLine({ path, rows, cols, status }) {
   if (path.length < 2) return null;
@@ -168,7 +170,7 @@ function TileActor({ actor, detected, current, art }) {
 }
 
 export default function ChartedBattlefield({
-  battle, actors, currentId, busy, canAct, art, targetId, targetOk,
+  battle, committedBattle = battle, actors, currentId, busy, canAct, art, targetId, targetOk,
   onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove,
   command, techniqueReach, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
@@ -186,6 +188,7 @@ export default function ChartedBattlefield({
   const [inspectedPoint, setInspectedPoint] = useState(openingInspection?.point ?? null);
   const [archiveRequest, setArchiveRequest] = useState(null);
   const [interruptId, setInterruptId] = useState(null);
+  const [repositionKey, setRepositionKey] = useState(null);
   const reportReach = useMemo(() => {
     if (!inspecting || !archiveRequest) return null;
     const next = getFieldArchiveReach(battle, archiveRequest.point, archiveRequest.subjectId, archiveRequest.key);
@@ -193,7 +196,12 @@ export default function ChartedBattlefield({
   }, [battle, inspecting, archiveRequest]);
   const archiveReach = pendingCastReach || reportReach;
   const interruptOption = archiveReach?.interrupt?.rows.find(option => option.id === interruptId);
-  const interruptRoute = interruptOption?.route;
+  const reposition = useMemo(() => interruptOption
+    ? getInterruptReposition(committedBattle, archiveReach, interruptOption.id, {moveDraft})
+    : null, [committedBattle, archiveReach, interruptOption, moveDraft]);
+  const repositionTile = reposition?.tiles.get(repositionKey);
+  const activeInterrupt = repositionTile?.option || interruptOption;
+  const interruptRoute = activeInterrupt?.route;
   const interruptOrigin = interruptRoute && chartedTileKey(interruptRoute.origin);
   const interruptTarget = interruptRoute && chartedTileKey(interruptRoute.target);
   const interruptAim = interruptRoute?.aim && chartedTileKey(interruptRoute.aim);
@@ -209,12 +217,14 @@ export default function ChartedBattlefield({
   }, [archiveRequest, reportReach, returnFromArchiveReach]);
   const closeReach = useCallback(() => {
     setInterruptId(null);
+    setRepositionKey(null);
     if (pendingCastReach) onClosePendingCastReach();
     else returnFromArchiveReach();
   }, [pendingCastReach, onClosePendingCastReach, returnFromArchiveReach]);
   useEffect(() => {
-    if (!interruptRoute && interruptId != null) setInterruptId(null);
-  }, [interruptId, interruptRoute]);
+    if (!interruptOption && interruptId != null) setInterruptId(null);
+    if (!repositionTile && repositionKey != null) setRepositionKey(null);
+  }, [interruptId, interruptOption, repositionKey, repositionTile]);
   const previewArchiveReach = (point, subjectId, key) => {
     const next = getFieldArchiveReach(battle, point, subjectId, key);
     if (!next) return false;
@@ -271,7 +281,7 @@ export default function ChartedBattlefield({
   }
   const interruptPathKeys = new Set(interruptPath.map(chartedTileKey));
   const interruptEndpoint = interruptPath.at(-1);
-  const interruptLimit = interruptOption?.status === 'range' && !interruptRoute?.gap && interruptEndpoint && interruptPath.length > 1
+  const interruptLimit = activeInterrupt?.status === 'range' && !interruptRoute?.gap && interruptEndpoint && interruptPath.length > 1
     ? chartedTileKey(interruptEndpoint) : null;
   const legend = [...presentation.legend, ...['tree', 'water', 'mist', 'fire'].filter(kind =>
     Object.entries(grid.tiles).some(([key, terrain]) => terrain === kind && surveyed.has(key))).map(kind => [kind, CHARTED_TERRAIN[kind].label])];
@@ -411,26 +421,30 @@ export default function ChartedBattlefield({
   const centerOnInterrupt = (route, onlyIfOffscreen = false) => {
     const geometry = cameraGeometry();
     if (!geometry) return;
-    const first = route.origin;
-    const last = route.blocker || route.aim || route.target;
+    const alternatives = repositionTile ? [] : [...(reposition?.tiles.values() || [])].map(tile => tile.to);
+    const endpoint = route && (route.blocker || route.aim || route.target);
+    const points = route ? [route.origin, endpoint, ...alternatives] : alternatives;
+    if (!points.length) return;
+    const focus = alternatives[0] || endpoint;
     const { view, rowHeight, colWidth, x, y } = geometry;
-    const minRow = Math.min(first.row, last.row);
-    const maxRow = Math.max(first.row, last.row) + 1;
-    const minCol = Math.min(first.col, last.col);
-    const maxCol = Math.max(first.col, last.col) + 1;
+    const minRow = Math.min(...points.map(tile => tile.row));
+    const maxRow = Math.max(...points.map(tile => tile.row)) + 1;
+    const minCol = Math.min(...points.map(tile => tile.col));
+    const maxCol = Math.max(...points.map(tile => tile.col)) + 1;
     if (onlyIfOffscreen && minRow * rowHeight >= y && maxRow * rowHeight <= y + view.clientHeight &&
       minCol * colWidth >= x && maxCol * colWidth <= x + view.clientWidth) return;
     const fits = (maxRow - minRow) * rowHeight <= view.clientHeight &&
       (maxCol - minCol) * colWidth <= view.clientWidth;
-    centerMap(fits ? (minCol + maxCol) / 2 : last.col + .5, fits ? (minRow + maxRow) / 2 : last.row + .5);
+    centerMap(fits ? (minCol + maxCol) / 2 : focus.col + .5, fits ? (minRow + maxRow) / 2 : focus.row + .5);
   };
   const selectInterrupt = id => {
-    const option = archiveReach?.interrupt?.rows.find(row => row.id === id && row.route);
+    const option = archiveReach?.interrupt?.rows.find(row => row.id === id && canSelectInterrupt(row));
+    setRepositionKey(null);
     setInterruptId(option?.id ?? null);
   };
   useLayoutEffect(() => {
-    if (interruptRoute) centerOnInterrupt(interruptRoute, true);
-  }, [interruptId, interruptOption?.status]);
+    if (interruptRoute || reposition?.tiles.size) centerOnInterrupt(interruptRoute, true);
+  }, [interruptId, activeInterrupt?.status, repositionKey, reposition]);
   useLayoutEffect(() => {
     const framing = castZoom.current;
     if (!archiveAim && framing) {
@@ -601,7 +615,11 @@ export default function ChartedBattlefield({
 
   const canUndoOnBoard = movingNow || !command || ((moveDraft?.confirmed || reach) && !command.chartedArea);
   const selectTile = (point, key, actor) => {
-    if (archiveReach || point.row < grid.chartedNorthRow) return;
+    if (point.row < grid.chartedNorthRow) return;
+    if (archiveReach) {
+      if (reposition?.tiles.has(key)) setRepositionKey(previous => previous === key ? null : key);
+      return;
+    }
     if (inspectMode) {
       setInspectedPoint(point);
       return;
@@ -737,8 +755,8 @@ export default function ChartedBattlefield({
             <button type="button" className="charted-undo" disabled={inspectMode || !canAct || !moveDraft || busy}
               onClick={() => { onUndoMove?.(); setMoving(true); }}><MapGlyph kind="undo"/>Undo move</button>
             <button type="button" className="charted-center"
-              aria-label={interruptRoute ? 'Center on interrupt preview' : castIntent ? 'Center on cast preview' : archiveReach ? 'Center on technique origin' : 'Center on active ninja'}
-              disabled={!archiveReach && !position} onClick={interruptRoute ? () => centerOnInterrupt(interruptRoute)
+              aria-label={interruptRoute || reposition?.tiles.size ? 'Center on interrupt preview' : castIntent ? 'Center on cast preview' : archiveReach ? 'Center on technique origin' : 'Center on active ninja'}
+              disabled={!archiveReach && !position} onClick={interruptRoute || reposition?.tiles.size ? () => centerOnInterrupt(interruptRoute)
                 : archiveReach ? centerOnPreview : centerOnActive}>Center</button>
             <div className="charted-zoom" role="group" aria-label="Battlefield zoom">
               <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={zoom === zoomStops[0]}
@@ -751,6 +769,7 @@ export default function ChartedBattlefield({
           </div>
           {archiveReach && <ArchiveReachReadout preview={archiveReach} onReturn={closeReach}
             selectedInterruptId={interruptOption?.id} onSelectInterrupt={selectInterrupt}
+            reposition={reposition} repositionTile={repositionTile} onClearReposition={() => setRepositionKey(null)}
             returnLabel={pendingCastReach ? 'Back to turn order' : 'Back to report'}/>}
           {!presentation.fitBoard && <button type="button" className="charted-edge" aria-label="Survey north"
             aria-disabled={visibleBounds[0] <= grid.chartedNorthRow}
@@ -788,6 +807,8 @@ export default function ChartedBattlefield({
                   : key === interruptBlocker ? 'blocker' : key === interruptAim ? 'aim' : key === interruptTarget ? 'caster'
                     : key === interruptLimit ? 'limit' : interruptPathKeys.has(key) ? 'path' : null);
                 const interruptFootprint = known && interruptRoute?.footprint?.has(key);
+                const repositionHere = known && reposition?.tiles.get(key);
+                const repositionSelected = !!repositionHere && key === repositionKey;
                 const terrain = known ? chartedTile(battle, point) : null;
                 const object = objectTiles.get(key)?.object;
                 const cover = known && chartedCoverObject(battle, point);
@@ -822,6 +843,8 @@ export default function ChartedBattlefield({
                   castAim && archiveCastAimLabel[castAim], castIntercept && 'Expected cover interception',
                   castFootprint && 'Inside potential effect area',
                   interruptTileNames[interruptMark]?.[1], interruptFootprint && 'In potential interrupt effect area',
+                  repositionHere && `Opens interrupt line, ${repositionHere.steps} move ${repositionHere.steps === 1 ? 'step' : 'steps'}`,
+                  repositionHere?.hazard && `${repositionHere.hazard.label}, ${repositionHere.hazard.damage} HP on entry`,
                   fromHere ? 'technique origin' : reachTarget ? 'target in reach' : inReach ? (reach.kind === 'area' ? 'known aim tile' : 'in known technique reach') : null,
                   reachable ? 'reachable' : null, marked ? 'inside effect area' : null,
                   displacementStep?.landing ? `possible ${direction} landing` : displacementStep ? `${direction} path` : null,
@@ -841,13 +864,15 @@ export default function ChartedBattlefield({
                     data-cast-footprint={castFootprint || undefined}
                     data-interrupt-route={interruptMark || undefined}
                     data-interrupt-footprint={interruptFootprint || undefined}
+                    data-interrupt-reposition={repositionHere ? (repositionSelected ? 'selected' : 'candidate') : undefined}
                     data-move-draft={!archiveReach && key === moveKey ? (moveDraft.confirmed ? 'confirmed' : 'preview') : undefined}
                     data-aimed={!inspectMode && aimed || undefined} data-current={!archiveReach && here || undefined} data-area={marked || undefined}
                     data-targetable={!inspectMode && (reach ? reachTarget : actor && targetOk(actor)) || undefined} data-displace={displacementStep?.landing || undefined}
                     data-displace-path={displacementStep ? true : undefined} data-displace-source={displacementSource || undefined}
                     data-displace-stop={displacementStop || undefined}
-                    data-selectable={selectable || undefined} aria-pressed={archiveReach ? undefined : inspectMode ? inspectingHere : aimed || false}
-                    aria-disabled={archiveReach ? true : undefined} tabIndex={selectable || archiveMark === 'origin' || castAim ||
+                    data-selectable={selectable || undefined} aria-pressed={repositionHere ? repositionSelected
+                      : archiveReach ? undefined : inspectMode ? inspectingHere : aimed || false}
+                    aria-disabled={archiveReach && !repositionHere ? true : undefined} tabIndex={selectable || repositionHere || archiveMark === 'origin' || castAim ||
                       interruptMark && interruptMark !== 'path' ? 0 : -1}
                     title={label} aria-label={label} onKeyDown={event => tileKeys(event, point)}
                     onPointerEnter={canInspectDisplacement ? event => {
@@ -865,7 +890,10 @@ export default function ChartedBattlefield({
                     {castAim && <span className="archive-cast-reticle" aria-hidden="true"/>}
                     {castIntercept && <span className="archive-cast-intercept" aria-hidden="true"/>}
                     {interruptFootprint && <span className="interrupt-map-footprint" aria-hidden="true"/>}
-                    {interruptTileNames[interruptMark]?.[0] && <span className="interrupt-map-mark" aria-hidden="true">
+                    {repositionHere && <span className="interrupt-reposition-tile" aria-hidden="true">
+                      {repositionSelected ? 'Preview here' : 'Opens line'}
+                    </span>}
+                    {!repositionSelected && interruptTileNames[interruptMark]?.[0] && <span className="interrupt-map-mark" aria-hidden="true">
                       {interruptTileNames[interruptMark][0]}
                     </span>}
                     {(castAim || castIntercept) && <span className="archive-cast-tile-mark" aria-hidden="true">
@@ -901,7 +929,7 @@ export default function ChartedBattlefield({
                 );
               })}
               </div>
-              <InterruptLine path={interruptPath} rows={grid.rows} cols={grid.cols} status={interruptOption?.status}/>
+              <InterruptLine path={interruptPath} rows={grid.rows} cols={grid.cols} status={activeInterrupt?.status}/>
             </div>
           </div>
           {!presentation.fitBoard && <button type="button" className="charted-edge" aria-label="Survey south"

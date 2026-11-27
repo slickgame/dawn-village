@@ -63,3 +63,40 @@
   background: #503822f5;
   color: #fff0cf;
 }
+
+.map-first-hud .charted-tile[data-interrupt-reposition] {
+  cursor: pointer;
+}
+.charted-tile[data-interrupt-reposition]::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 2px;
+  pointer-events: none;
+  border: 2px solid #dfce83;
+  background: #8dac5940;
+  box-shadow: inset 0 0 12px #c5eb6e22,0 0 0 1px #243a2e;
+}
+.charted-tile[data-interrupt-reposition="selected"]::after,
+.charted-tile[data-interrupt-reposition]:is(:hover,:focus-visible)::after {
+  border-color: #effabc;
+  background: #a6cf5950;
+  box-shadow: inset 0 0 19px #d4ec9a77,0 0 0 1px #3e563b;
+}
+.interrupt-reposition-tile {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: 5px;
+  inset-block-end: 5px;
+  padding: 2px 5px;
+  border: 1px solid #e7d88e;
+  border-radius: 2px;
+  background: #354029f5;
+  color: #fbefba;
+  font: 750 clamp(9px,.83vw,12px)/1.1 system-ui,sans-serif;
+  pointer-events: none;
+}
+[data-interrupt-reposition="selected"] .interrupt-reposition-tile {
+  background: #e9e8ac;
+  color: #253426;
+}

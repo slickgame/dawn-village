@@ -228,3 +228,10 @@ suggested aim and potential effect area. A short line ends at the technique’s
 range limit or known cover. Paths stop at the boundary of surveyed terrain.
 Select the same technique again or choose **Clear highlight** to remove the
 guide. The highlighted technique does not replace the selected combat command.
+
+For blocked or out-of-range techniques, tiles marked **Opens line** show
+where the acting ninja can reach the caster and still attempt the interrupt
+before release. Select a tile to compare the new line and odds. **Back to
+current tile** returns to the original line. This is a comparison only and
+leaves any actual move draft untouched.
+Try the rock cover example at `?preview=combat&scenario=interrupt-cover`.

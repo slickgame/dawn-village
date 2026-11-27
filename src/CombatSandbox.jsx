@@ -1312,7 +1312,7 @@ export default function CombatSandbox({
               {canFocusBattlefield && <button type="button" className="m193-mobile-shortcut" onClick={() => commandNavRef.current?.scrollIntoView({block:'start', behavior:'instant'})}>Moves</button>}
             </div>
             {charted ? <ChartedBattlefield
-              battle={battle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
+              battle={battle} committedBattle={committedBattle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
               inspectMode={inspectMode} onReadInspection={readInspection} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
               pendingCastReach={pendingCastReach} onClosePendingCastReach={closeCastRange}
               onInteract={interactOnMap} fieldNotice={fieldNotice}

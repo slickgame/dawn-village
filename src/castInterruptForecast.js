@@ -143,7 +143,7 @@ function readInterruptChance(actor, caster, action, packet, basis) {
 }
 
 /** Compare the active ninja’s known moves against a live, identified enemy wind-up. */
-export function getCastInterruptForecast(battle, caster) {
+export function getCastInterruptForecast(battle, caster, {techniqueId} = {}) {
   if (!isChartedBattlefield(battle) || battle.winner || !caster || caster.side !== 'enemy' ||
       caster.hp <= 0 || hidden(caster)) return null;
   const report = castReadReport(battle, 'ally', caster);
@@ -159,6 +159,7 @@ export function getCastInterruptForecast(battle, caster) {
   const terrain = surveyedSightMap(battle, surveyed);
   const projected = battle.chartedMovePreview?.actorId === actor.id;
   const rows = getAvailableActions(actor, battle).flatMap(action => {
+    if (techniqueId != null && action.id !== techniqueId) return [];
     if (action.menu !== 'Fight' || action.targetType !== 'enemy' && !action.chartedArea) return [];
     const basis = pressureKind(action);
     if (!basis) return [];

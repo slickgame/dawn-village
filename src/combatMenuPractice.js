@@ -31,7 +31,10 @@ function prepareFindingsPractice(battle, run, leader, castArea) {
   return playable;
 }
 
-export function makeCombatMenuPractice({ area = false, defenses = false, reach = false, field = false, findings = false, castArea = false, interrupt = false } = {}) {
+export function makeCombatMenuPractice({
+  area = false, defenses = false, reach = false, field = false, findings = false,
+  castArea = false, interrupt = false, blockedInterrupt = false
+} = {}) {
   const sensoryPractice = field || findings || castArea || interrupt;
   const chosen = [
     'wind-blade', 'gust-step', 'gale-front', 'vacuum-pull', 'cutting-gale',
@@ -48,6 +51,10 @@ export function makeCombatMenuPractice({ area = false, defenses = false, reach =
     kind: 'practice', enemyCount: 2, chartedMapId: HOSHINO_BATTLEFIELD_ID,
     chartedTerrain: { '6,0': 'tree', '7,1': 'open', '7,0': 'rock', '7,2': 'water' }, chartedRearMist: true,
     ...(sensoryPractice ? hoshinoField : {}),
+    ...(blockedInterrupt ? {
+      chartedTerrain: {...hoshinoField.chartedTerrain, '7,2':'rock'},
+      chartedObjects: Object.fromEntries(Object.entries(hoshinoField.chartedObjects).filter(([key]) => key !== '7,2'))
+    } : {}),
     enemies: [
       { id: 'practice-trickster', name: 'Roadside Trickster', role: 'Trickster', affinity: 'Wind' },
       { id: 'practice-bruiser', name: 'Roadside Bruiser', role: 'Bruiser', affinity: 'Earth' }
