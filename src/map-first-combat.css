@@ -95,7 +95,8 @@
   min-width: 0;
   padding: 6px 14px 8px;
   color: var(--map-ivory);
-  background: url('/images/ui/map-first/title.webp') center / 100% 100% no-repeat;
+  border-inline-start: 2px solid #ac9372;
+  background: linear-gradient(95deg,#151b28fa,#1b2430eb 79%,#1b243066);
 }
 .map-first-hud .charted-objective-heading, .map-first-hud .charted-objective-tracker li {
   display: flex;
@@ -136,6 +137,7 @@
     grid-template-columns: minmax(0,1fr) auto;
     gap: 2px 6px;
   }
+  .map-first-hud .charted-header:has(.charted-objective-tracker)::before { grid-area: 1 / 1 / 2 / -1; }
   .map-first-hud .charted-header:has(.charted-objective-tracker) .charted-header-meta { grid-area: 1 / 2; }
   .map-first-hud .charted-objective-tracker {
     grid-column: 1 / -1;
