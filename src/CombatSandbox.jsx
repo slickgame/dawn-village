@@ -53,11 +53,13 @@ import { presentationMessage } from './combatPresentation.js';
 import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
 import './map-first-combat.css';
 import MapFirstTurnOrder from './MapFirstTurnOrder.jsx';
-import MapFirstTechniqueBrowser, { FolioRange } from './MapFirstTechniqueBrowser.jsx';
+import MapFirstTechniqueBrowser from './MapFirstTechniqueBrowser.jsx';
+import MapFirstFolio from './MapFirstFolio.jsx';
+import { readTechniqueAim } from './techniqueAim.js';
 import { defaultTechniqueFavorites, readTechniqueFavorites, techniquePreferenceStorage,
   toggleTechniqueFavorite, writeTechniqueFavorites } from './techniqueRepertoire.js';
 import {
-  chartedMoves, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
+  chartedMoves, chartedPosition, chartedTileKey, chartedTileLabel, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
 import {
   chartedAreaPlan, chartedPlayerLog, chartedPointFromTarget, chartedTargetCode
@@ -988,7 +990,15 @@ export default function CombatSandbox({
     setSelectedActionId(action.id);
     setSelectedItemId(null);
     setSelectedTacticId(null);
-    if(action.chartedArea)setPreviewTargetId(null);else if(isBandAttack(action))setPreviewTargetId(bandChoices(battle,current,action)[0]||null);else if(isShurikenFan(action))setPreviewTargetId(fanChoices(battle,current)[0]||null);else keepTargetIfValid(action.targetType, action.id);
+    const held = charted ? targetById(previewTargetId) : null;
+    if (action.chartedArea) setPreviewTargetId(null);
+    else if (isBandAttack(action)) setPreviewTargetId(bandChoices(battle,current,action)[0] || null);
+    else if (isShurikenFan(action)) setPreviewTargetId(fanChoices(battle,current)[0] || null);
+    // Preserve a public enemy focus for direct comparisons, even when this
+    // action cannot hit it. Confirmation still uses the normal validity gate.
+    else if (!(charted && held && held.side !== current.side && action.targetType === 'enemy')) {
+      keepTargetIfValid(action.targetType, action.id);
+    }
   };
 
   const chooseItem = item => {
@@ -1091,6 +1101,12 @@ export default function CombatSandbox({
   const endedTerrain = canFocusBattlefield && !endedFusion ? latestTerrainFollowupEnd(battle) : null;
   const endedFirestorm = canFocusBattlefield && !endedFusion && !endedTerrain ? latestFirestormEnd(battle) : null;
   const focusedTarget = targetById(previewTargetId);
+  const comparePoint = techniqueBrowser && (chartedAreaCenter || chartedPosition(battle, focusedTarget?.id));
+  const aimForTechnique = techniqueBrowser
+    ? action => readTechniqueAim(battle, current, action, { target: focusedTarget, point: comparePoint },
+      (target, candidate) => targetMatches(current, target, candidate.targetType, candidate.id, battle))
+    : null;
+  const activeTechniqueAim = aimForTechnique?.(selectedAction);
   const focusedSensoryRead = focusedTarget && sensoryBandRead(battle, 'ally', focusedTarget);
   const commandTargetValid = activeCommand && previewTargetId
     ? targetIsValid(previewTargetId, activeCommand.targetType, activeCommand.id)
@@ -1282,6 +1298,7 @@ export default function CombatSandbox({
             <div className="dv10-command-content">
               {techniqueBrowser ? <MapFirstTechniqueBrowser key={current.id}
                 actions={repertoireActions} disciplines={fightTabs} favoriteIds={favoriteIds} selectedId={selectedActionId}
+                aimLabel={comparePoint ? chartedTileLabel(comparePoint) : null} readAim={aimForTechnique}
                 onSelect={chooseAction} onToggleFavorite={toggleFavorite}/>
               : <div className="m31-action-list" aria-label={`${menu} choices`}>
               {(menu==='Fight'?fightActions:menu==='Items'?items:tacticActions).map(command=><button key={command.id} type="button" disabled={command.disabled} title={command.disabledReason||''} className={activeCommand?.id===command.id?'active':''} aria-pressed={activeCommand?.id===command.id} onClick={()=>menu==='Fight'?chooseAction(command):menu==='Items'?chooseItem(command):chooseTactic(command)}>
@@ -1295,18 +1312,28 @@ export default function CombatSandbox({
             </div>}
             <section className={`dv10-command-inspector${techniqueBrowser ? ' repertoire-folio' : ''}`} aria-label="Selected command details">
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||(techniqueBrowser ? 'Technique Details' : 'Choose an action')}</h3><small>{activeCommand?.category||activeCommand?.type}{techniqueBrowser && activeCommand?.rank ? ' · Rank ' + activeCommand.rank : ''}</small></div>{current.kind==='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}</div>
-              {activeCommand&&<div className="dv10-facts">
+              {techniqueBrowser && <MapFirstFolio action={selectedAction} preview={preview} aim={activeTechniqueAim}/>}
+              {activeCommand&&!techniqueBrowser&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:isBandMovementAction(activeCommand)?preview?.action.cost??activeCommand.cost??0:activeCommand.cost||0}</strong></div>
-                {techniqueBrowser && <FolioRange action={activeCommand}/>}
                 {menu==='Fight'&&preview&&<><div><small>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Est. Damage'}</small><strong className="damage">{preview.supportLabel|| (preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</strong></div>{preview.followUpTargetId&&<div><small>Strike damage</small><strong className="damage">{preview.minDamage}–{preview.maxDamage}</strong></div>}{chanceRows(preview).map(row=><div key={row.label}><small>{row.label}</small><strong className="good">{row.value}</strong></div>)}</>}
                 {menu==='Items'&&itemPreview?.amount!=null&&<div><small>{itemPreview.item.effect==='heal'?'HP Restored':itemPreview.item.effect==='chakra'?'Chakra Restored':'Amount'}</small><strong>{itemPreview.amount}</strong></div>}
-                {current.kind==='summon'&&!techniqueBrowser&&<div><small>Range</small><strong>{summonRange(activeCommand)}</strong></div>}
+                {current.kind==='summon'&&<div><small>Range</small><strong>{summonRange(activeCommand)}</strong></div>}
                 {activeCommand.supplyCost&&<div><small>Supply</small><strong>{activeCommand.supplyCost}</strong></div>}
                 {activeCommand.oncePerEncounter&&<div><small>Limit</small><strong>Once per encounter</strong></div>}{activeCommand.cooldown>0&&<div><small>Cooldown</small><strong>{activeCommand.cooldown} own turns</strong></div>}{preview?.debuffLabel&&<div><small>Condition</small><strong>{preview.debuffLabel}</strong></div>}{activeCommand.element&&<div><small>Element</small><strong>{activeCommand.element}</strong></div>}
               </div>}
-              {techniqueBrowser && (selectedAction
-                ? <p className="map-first-action-description">{selectedAction.description?.split(/\s+(?:Beginner study:|Hand signs:\s*\d+; current cast burden:)/, 1)[0]}</p>
-                : <p className="map-first-action-description">Choose a technique to see its range and effects. Selecting a card does not use your turn.</p>)}
+              {techniqueBrowser && activeCommand && (preview?.supportLabel || preview?.healing != null || preview?.cure ||
+                preview?.debuffLabel || preview?.applicationChance != null || activeCommand.supplyCost || activeCommand.cooldown > 0 || activeCommand.oncePerEncounter) &&
+                <div className="folio-supplement">
+                  {preview?.supportLabel && <span>{preview.supportLabel}</span>}
+                  {preview?.healing != null && <span>HP restored: {preview.healing}</span>}
+                  {preview?.cure && <span>Removes: {CONDITIONS[preview.cure]?.label || preview.cure}</span>}
+                  {preview?.debuffLabel && <span>{preview.debuffLabel}</span>}
+                  {preview?.applicationChance != null && chanceRows(preview).map(row =>
+                    <span key={row.label}>{row.label}: {row.value}</span>)}
+                  {activeCommand.supplyCost && <span>Supply: {activeCommand.supplyCost}</span>}
+                  {activeCommand.cooldown > 0 && <span>Cooldown: {activeCommand.cooldown} own turns</span>}
+                  {activeCommand.oncePerEncounter && <span>Once per encounter</span>}
+                </div>}
               {menu === 'Fight' && isBandMovementAction(selectedAction) && (
                 <BodyFlickerControls battle={battle} actor={current} action={selectedAction} targetId={previewTargetId} preview={preview}
                   disabled={animation.busy || !!current.casting || selectedAction.disabled} onTarget={setFlickerTarget}

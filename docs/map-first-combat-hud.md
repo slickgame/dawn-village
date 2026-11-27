@@ -66,3 +66,18 @@ The fixed folio shows live cost, range or target type, damage and hit chance
 when available, plus descriptions and the existing specialized controls. Range
 numbers use charted combat rules, not artwork or sample values. Legacy combat
 and the Items and Tactics lists keep their existing controls.
+
+## Folio and aim comparison
+
+The selected technique uses the Field Folio treatment from concept B: always
+show Cost, Range or Target, Est. Damage, and Hit chance in a fixed fact row, then
+the actual description. Missing estimates use a dash. Area damage and hit
+chance aren't presented as a single roll. Supplemental effects and cooldowns
+remain available underneath.
+
+Cards compare against the held public unit or aimed tile. Distance and line of
+sight come from the normal charted rules and the same previewed position as the
+map. Area techniques check scouted aim cells and keep the tile-targeting cue.
+Blocked comparisons do not spend an action or disable choosing a different
+target, but invalid confirmation remains gated. Hidden units do not get
+comparison hints and general availability reasons keep priority.

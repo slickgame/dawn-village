@@ -4,33 +4,25 @@ import { shortTechniqueReason, techniqueRepertoirePage, techniqueTargetReadout }
 
 const glyphs = { Taijutsu: 'fist', Ninjutsu: 'wind', Special: 'special', 'Weapon Arts': 'techniques' };
 
-export function FolioRange({ action }) {
-  const range = techniqueTargetReadout(action);
-  return range && <div className="folio-range">
-    <small>{range.label}</small>
-    <strong>{range.kind === 'adjacent' && <span className="folio-range-cross" aria-hidden="true"><i/><i/><i/><i/><i/></span>}
-      {range.value}</strong>
-  </div>;
-}
-
-function TechniqueCard({ technique, selected, pinned, onSelect, onToggle }) {
+function TechniqueCard({ technique, selected, pinned, aim, onSelect, onToggle }) {
   const range = techniqueTargetReadout(technique);
   const cost = (technique.cost ?? 0) + ' chakra';
   const rank = ['E','D','C','B','A','S'].includes(technique.rank) ? technique.rank : '';
-  const reason = technique.disabled && shortTechniqueReason(technique.disabledReason);
+  const reason = technique.disabled ? shortTechniqueReason(technique.disabledReason) : aim?.label;
+  const detail = technique.disabled ? technique.disabledReason || reason : aim?.detail;
   return <li className="repertoire-card" data-technique-id={technique.id} data-selected={selected || undefined}
-    data-unavailable={technique.disabled || undefined}>
+    data-unavailable={technique.disabled || undefined} data-aim-status={aim?.kind}>
     <button type="button" className="repertoire-pick" onClick={() => onSelect(technique)}
       aria-pressed={selected} disabled={!!technique.disabled}
-      aria-label={[technique.label, rank && 'Rank ' + rank, cost, technique.supplyCost, range?.value, technique.disabled && (technique.disabledReason || reason)].filter(Boolean).join(', ')}
-      title={technique.disabledReason || technique.label}>
+      aria-label={[technique.label, rank && 'Rank ' + rank, cost, technique.supplyCost, range?.value, reason].filter(Boolean).join(', ')}
+      title={detail || technique.label}>
       <MapGlyph kind={glyphs[technique.tab] || 'techniques'}/>
       <span className="repertoire-card-copy">
         <strong>{technique.label}</strong>
         <span className="repertoire-card-facts">
           <span>{technique.supplyCost && !technique.cost ? technique.supplyCost : cost}</span>{range && <span>{range.value}</span>}
         </span>
-        {reason && <small className="repertoire-unavailable" title={technique.disabledReason}>{reason}</small>}
+        {reason && <small className="repertoire-unavailable" data-context={aim?.kind} title={detail}>{reason}</small>}
         {rank && <span className="repertoire-rank" title={'Rank ' + rank}>{rank}</span>}
       </span>
     </button>
@@ -39,7 +31,7 @@ function TechniqueCard({ technique, selected, pinned, onSelect, onToggle }) {
   </li>;
 }
 
-export default function MapFirstTechniqueBrowser({ actions, disciplines, favoriteIds, selectedId, onSelect, onToggleFavorite }) {
+export default function MapFirstTechniqueBrowser({ actions, disciplines, favoriteIds, selectedId, aimLabel, readAim, onSelect, onToggleFavorite }) {
   const [view, setView] = useState('favorites');
   const [discipline, setDiscipline] = useState(null);
   const [page, setPage] = useState(0);
@@ -52,6 +44,7 @@ export default function MapFirstTechniqueBrowser({ actions, disciplines, favorit
     <nav className="repertoire-modes" aria-label="Technique views">
       <button type="button" aria-pressed={view === 'favorites'} onClick={() => switchView('favorites')}>★ Favorites</button>
       <button type="button" aria-pressed={view === 'full'} onClick={() => switchView('full')}>Browse All</button>
+      {aimLabel && <span className="repertoire-aim-label">Comparing {aimLabel}</span>}
       <span className="repertoire-count">{list.total} {view === 'favorites' ? 'pinned' : 'techniques'}</span>
     </nav>
     {view === 'full' && <nav className="repertoire-disciplines" aria-label="Technique disciplines">
@@ -60,7 +53,7 @@ export default function MapFirstTechniqueBrowser({ actions, disciplines, favorit
     </nav>}
     <ol className="repertoire-cards" aria-label="Technique choices">
       {list.rows.map(technique => <TechniqueCard key={technique.id} technique={technique}
-        selected={selectedId === technique.id} pinned={favoriteIds.includes(technique.id)}
+        selected={selectedId === technique.id} pinned={favoriteIds.includes(technique.id)} aim={readAim?.(technique)}
         onSelect={onSelect} onToggle={onToggleFavorite}/>)}
       {!list.rows.length && <li className="repertoire-empty">{view === 'favorites'
         ? 'No favorites pinned. Browse All and star a technique to keep it here.'

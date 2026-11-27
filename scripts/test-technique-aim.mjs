@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
+import { getActionPreview, getAvailableActions, getCurrentActor } from '../src/combat.js';
+import { chartedVisible } from '../src/chartedBattlefield.js';
+import { createChartedMoveDraft, previewChartedMoveDraft } from '../src/chartedMoveDraft.js';
+import { readTechniqueAim } from '../src/techniqueAim.js';
+
+const practice = () => {
+  const { battle } = makeCombatMenuPractice();
+  const actor = getCurrentActor(battle);
+  const cards = Object.fromEntries(getAvailableActions(actor, battle).map(action => [action.id, action]));
+  const trickster = battle.combatants.find(target => target.id === 'practice-trickster');
+  const bruiser = battle.combatants.find(target => target.id === 'practice-bruiser');
+  return { battle, actor, cards, trickster, bruiser };
+};
+
+test('card reports direct distance and uses the same moved position as combat', () => {
+  const { battle, actor, cards, trickster } = practice();
+  const punch = cards['straight-punch'];
+  const aimed = { target: trickster };
+  assert.equal(readTechniqueAim(battle, actor, punch, aimed).label, 'Out of range');
+  assert.equal(getActionPreview(battle, actor.id, punch.id, trickster.id), null);
+  assert.equal(readTechniqueAim(battle, actor, cards['wind-blade'], aimed), null);
+  const draft = createChartedMoveDraft(battle, {row:6,col:1});
+  const moved = previewChartedMoveDraft(battle, draft);
+  assert.equal(readTechniqueAim(moved, actor, punch, aimed), null);
+  assert.ok(getActionPreview(moved, actor.id, punch.id, trickster.id));
+});
+
+test('a known opponent behind a barrier is not treated as a legal ranged target', () => {
+  const { battle, actor, cards, bruiser } = practice();
+  assert.equal(chartedVisible(battle,'ally',bruiser), true);
+  const wind = cards['wind-blade'];
+  assert.equal(readTechniqueAim(battle,actor,wind,{target:bruiser}).label, 'Sight blocked');
+  assert.equal(getActionPreview(battle,actor.id,wind.id,bruiser.id), null);
+});
+
+test('support actions and area aim are distinct from geometric failure', () => {
+  const { battle, actor, cards, trickster } = practice();
+  assert.equal(readTechniqueAim(battle,actor,cards['healing-palm'],{target:trickster}).label, 'Choose an ally');
+  assert.equal(readTechniqueAim(battle,actor,cards.substitution,{target:trickster}).label, 'Self only');
+  assert.equal(readTechniqueAim(battle,actor,cards['vacuum-pull'],{target:trickster}).label,'Aim at a tile');
+  const aimedTile = {point:{row:5,col:1}};
+  assert.equal(readTechniqueAim(battle,actor,cards['vacuum-pull'],aimedTile), null);
+  assert.equal(readTechniqueAim(battle,actor,cards['wind-blade'],aimedTile).label,'Choose a unit');
+  assert.equal(readTechniqueAim(battle,actor,cards['wind-blade'],{target:trickster},()=>false).label,'Invalid target');
+});
+
+test('unavailable techniques retain their normal reason and concealed units are not revealed', () => {
+  const { battle, actor, cards, trickster } = practice();
+  assert.equal(readTechniqueAim(battle,actor,cards['gust-step'],{target:trickster}),null);
+  const hidden = {...trickster,hidden:true};
+  const concealed = {...battle,combatants:battle.combatants.map(unit=>unit.id===hidden.id?hidden:unit)};
+  assert.equal(chartedVisible(concealed,'ally',hidden),false);
+  assert.equal(readTechniqueAim(concealed,actor,cards['wind-blade'],{target:hidden}),null);
+});
