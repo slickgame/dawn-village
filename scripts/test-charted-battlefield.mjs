@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   applyChartedDisplacement, chartedArea, chartedDisplacementPlan, chartedLineOfSight,
-  chartedMovePlan, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTargetPlan,
+  chartedMovePlan, chartedMoveRange, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTargetPlan,
   chartedTile, chartedTileKey, chartedTilesInSight, chartedVisible, createChartedBattlefield,
   DOJO_BATTLEFIELD_ID, refreshChartedSurvey, resolveChartedMove
 } from '../src/chartedBattlefield.js';
@@ -15,6 +15,23 @@ const fixture = (actors = [actor('lead', 'ally'), actor('scout', 'enemy')]) => (
   combatants: actors,
   chartedBattlefield: createChartedBattlefield(actors)
 });
+
+test('new Dojo battles default to two tiles while Hoshino, explicit overrides and legacy saves stay intact', () => {
+  const combatants = [actor('lead', 'ally'), actor('scout', 'enemy')];
+  const dojo = createChartedBattlefield(combatants, DOJO_BATTLEFIELD_ID);
+  assert.equal(chartedMoveRange({ chartedBattlefield: dojo }), 2);
+  assert.equal(chartedMoveRange({ chartedBattlefield: JSON.parse(JSON.stringify(dojo)) }), 2);
+  assert.deepEqual(createChartedBattlefield(combatants, DOJO_BATTLEFIELD_ID, { moveRange: '3' }), dojo);
+  const three = createChartedBattlefield(combatants, DOJO_BATTLEFIELD_ID, { moveRange: 3 });
+  assert.deepEqual(three, { ...dojo, moveRange: 3 });
+  const legacy = { ...dojo };
+  delete legacy.moveRange;
+  assert.equal(chartedMoveRange({ chartedBattlefield: legacy }), 3);
+  const hoshino = createChartedBattlefield(combatants);
+  assert.equal(chartedMoveRange({ chartedBattlefield: hoshino }), 3);
+  assert.equal(Object.hasOwn(hoshino, 'moveRange'), false);
+});
+
 function position(battle, positions, options = {}) {
   return refreshChartedSurvey({
     ...battle,
@@ -51,7 +68,8 @@ test('Sparring Dojo starts fully charted, with a pillar separating movement and 
   assert.equal(chartedSurveyedTiles(battle, 'enemy').size, 24);
   assert.equal(chartedLineOfSight(battle, at(3, 2), at(1, 2)), false);
   assert.equal(chartedLineOfSight(battle, at(3, 3), at(1, 3)), true);
-  assert.deepEqual(chartedMovePlan(battle, 'lead', at(2, 3)).path, [at(3, 2), at(3, 3), at(2, 3)]);
+  assert.deepEqual(chartedMovePlan(battle, 'lead', at(3, 3)).path, [at(3, 2), at(3, 3)]);
+  assert.equal(chartedMovePlan(battle, 'lead', at(2, 3)).legal, false);
   assert.equal(chartedMovePlan(battle, 'lead', at(2, 2)).legal, false);
   assert.equal(createChartedBattlefield(combatants, 'unknown-preset'), null);
 });

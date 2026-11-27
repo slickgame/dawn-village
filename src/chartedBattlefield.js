@@ -34,6 +34,7 @@ const DOJO = {
   id: DOJO_BATTLEFIELD_ID,
   rows: 6,
   cols: 4,
+  moveRange: 2,
   enemyRows: 2,
   squadStartRow: 3,
   fullSurvey: true,
@@ -155,7 +156,8 @@ export function refreshChartedSurvey(battle) {
 export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, { moveRange } = {}) {
   const preset = presets.get(mapId);
   if (!preset) return null;
-  const { spawns, fullSurvey, initialNorthRow = 0, ...layout } = preset;
+  const { spawns, fullSurvey, initialNorthRow = 0, moveRange: defaultMoveRange, ...layout } = preset;
+  const openingMoveRange = moveRange === 2 || moveRange === CHARTED_MOVE_RANGE ? moveRange : defaultMoveRange;
   const positions = {};
   for (const side of otherSides) {
     const actors = combatants.filter(actor => actor.side === side);
@@ -183,7 +185,7 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
   const grid = {
     ...layout, tiles: { ...layout.tiles }, version: CHARTED_BATTLEFIELD_VERSION, positions,
     surveyed: { ally: [...knownTiles], enemy: [...knownTiles] }, chartedNorthRow: initialNorthRow, spentMoves: {},
-    ...(moveRange === 2 || moveRange === CHARTED_MOVE_RANGE ? { moveRange } : {})
+    ...(openingMoveRange === undefined ? {} : { moveRange: openingMoveRange })
   };
   return refreshChartedSurvey({ combatants, chartedBattlefield: grid }).chartedBattlefield;
 }

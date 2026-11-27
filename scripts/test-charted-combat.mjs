@@ -155,7 +155,8 @@ test('Dojo movement variants keep the same opening and enforce their range in pr
   assert.deepEqual(two.gauge, three.gauge);
   assert.equal(chartedMoveRange(two), 2);
   assert.equal(chartedMoveRange(three), 3);
-  assert.equal(chartedMoveRange(open('2')), 3);
+  assert.equal(chartedMoveRange(open()), 2);
+  assert.equal(chartedMoveRange(open('2')), 2);
   assert.equal(chartedMoveRange(battle), 3);
 
   const actor = getCurrentActor(two);
