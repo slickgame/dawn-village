@@ -131,7 +131,7 @@ export function createMissionCombat(run, encounterSpec) {
     winner: null
   }));
   const chartedBattlefield = encounterSpec.chartedMapId
-    ? createChartedBattlefield(ready.combatants, encounterSpec.chartedMapId)
+    ? createChartedBattlefield(ready.combatants, encounterSpec.chartedMapId, { moveRange: encounterSpec.chartedMoveRange })
     : null;
   const initialized = initializeGauge({
     ...ready,

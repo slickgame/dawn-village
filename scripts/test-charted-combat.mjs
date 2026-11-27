@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  getActionPreview, getChartedActionPreview, getCurrentActor, getItemPreview, playerAct,
+  getActionPreview, getChartedActionPreview, getChartedMovePreview, getCurrentActor, getItemPreview, playerAct,
   playerMoveOnChart, playerQueuedFusion, playerTargetChartedArea, playerTerrainFollowup
 } from '../src/combat.js';
 import { saveCombatCheckpoint, loadCombatCheckpoint } from '../src/combatCheckpoint.js';
-import { chartedPosition, chartedVisible, DOJO_BATTLEFIELD_ID, refreshChartedSurvey } from '../src/chartedBattlefield.js';
-import { chartedPlayerLog } from '../src/chartedCombat.js';
+import {
+  chartedDistance, chartedMovePlan, chartedMoveRange, chartedMoves, chartedPosition, chartedVisible,
+  DOJO_BATTLEFIELD_ID, refreshChartedSurvey
+} from '../src/chartedBattlefield.js';
+import { chartedApproach, chartedPlayerLog } from '../src/chartedCombat.js';
 import { generateSquad } from '../src/generator.js';
 import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
 import { createMissionCombat } from '../src/missionCombat.js';
@@ -137,6 +140,48 @@ test('Sparring Dojo uses the mission setup and forecasts the edge and ally block
   assert.deepEqual(pull.blocker, { kind: 'occupied', point: blockerPosition });
   assert.deepEqual(pull.to, { row: 1, col: 1 });
   assert.equal(createMissionCombat(sparringRun, { ...spec, chartedMapId: 'unknown-preset' }).chartedBattlefield, undefined);
+});
+
+test('Dojo movement variants keep the same opening and enforce their range in preview, travel, AI and restored state', () => {
+  const { run, spec, battle } = patrol();
+  const sparringRun = { ...run, squad: run.squad.slice(0, 1) };
+  const open = range => createMissionCombat(sparringRun, {
+    ...spec, chartedMapId: DOJO_BATTLEFIELD_ID, chartedMoveRange: range
+  });
+  const start = { row: 3, col: 1 };
+  const three = onTurn(open(3), start, []);
+  const two = JSON.parse(JSON.stringify(onTurn(open(2), start, [])));
+  assert.deepEqual(two.chartedBattlefield, { ...three.chartedBattlefield, moveRange: 2 });
+  assert.deepEqual(two.gauge, three.gauge);
+  assert.equal(chartedMoveRange(two), 2);
+  assert.equal(chartedMoveRange(three), 3);
+  assert.equal(chartedMoveRange(open('2')), 3);
+  assert.equal(chartedMoveRange(battle), 3);
+
+  const actor = getCurrentActor(two);
+  const nearby = { row: 3, col: 3 };
+  const flank = { row: 2, col: 3 };
+  assert.equal(chartedMoves(two, actor.id).size, 8);
+  assert.equal(chartedMoves(three, actor.id).size, 13);
+  assert.equal(chartedMovePlan(two, actor.id, flank, { stepLimit: 3 }).legal, false);
+  assert.equal(getChartedMovePreview(two, actor.id, flank).legal, false);
+  assert.equal(playerMoveOnChart(two, flank, { actorId: actor.id }).ok, false);
+  assert.deepEqual(getChartedMovePreview(three, actor.id, flank).path, [{ row: 3, col: 2 }, nearby, flank]);
+  const moved = playerMoveOnChart(two, nearby, { actorId: actor.id });
+  assert.equal(moved.ok, true);
+  assert.deepEqual(chartedPosition(moved.state, actor.id), nearby);
+  assert.equal(chartedMoveRange(moved.state), 2);
+
+  const foe = two.combatants.find(unit => unit.side === 'enemy');
+  const foeStart = { row: 5, col: 3 };
+  for (const [state, range] of [[two, 2], [three, 3]]) {
+    const shifted = refreshChartedSurvey({ ...state, chartedBattlefield: {
+      ...state.chartedBattlefield, positions: { ...state.chartedBattlefield.positions, [foe.id]: foeStart }
+    } });
+    const destination = chartedApproach(shifted, foe);
+    assert.equal(chartedDistance(foeStart, destination), range);
+    assert.equal(chartedDistance(destination, start), 4 - range);
+  }
 });
 
 test('a hidden scout rejects direct targets but Flame Arc can resolve on its tile', () => {

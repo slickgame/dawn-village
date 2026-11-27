@@ -49,6 +49,7 @@ const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO]]);
 const otherSides = ['ally', 'enemy'];
 const chart = battle => battle?.chartedBattlefield;
 export const isChartedBattlefield = battle => chart(battle)?.version === CHARTED_BATTLEFIELD_VERSION;
+export const chartedMoveRange = battle => chart(battle)?.moveRange === 2 ? 2 : CHARTED_MOVE_RANGE;
 export const chartedTileKey = ({ row, col }) => `${row},${col}`;
 export const chartedTileLabel = ({ row, col }) => `${String.fromCharCode(65 + col)}${row + 1}`;
 export const chartedDistance = (a, b) => a && b ? Math.abs(a.row - b.row) + Math.abs(a.col - b.col) : Infinity;
@@ -151,7 +152,7 @@ export function refreshChartedSurvey(battle) {
   return { ...battle, chartedBattlefield: { ...grid, surveyed, chartedNorthRow } };
 }
 
-export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID) {
+export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, { moveRange } = {}) {
   const preset = presets.get(mapId);
   if (!preset) return null;
   const { spawns, fullSurvey, initialNorthRow = 0, ...layout } = preset;
@@ -181,7 +182,8 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
   }
   const grid = {
     ...layout, tiles: { ...layout.tiles }, version: CHARTED_BATTLEFIELD_VERSION, positions,
-    surveyed: { ally: [...knownTiles], enemy: [...knownTiles] }, chartedNorthRow: initialNorthRow, spentMoves: {}
+    surveyed: { ally: [...knownTiles], enemy: [...knownTiles] }, chartedNorthRow: initialNorthRow, spentMoves: {},
+    ...(moveRange === 2 || moveRange === CHARTED_MOVE_RANGE ? { moveRange } : {})
   };
   return refreshChartedSurvey({ combatants, chartedBattlefield: grid }).chartedBattlefield;
 }
@@ -205,16 +207,18 @@ function makePlan(from, path, hazard = null, stopped = null) {
   return { legal: true, reason: null, from, to: path.at(-1) || from, path, hazard, stopped };
 }
 
-export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit = CHARTED_MOVE_RANGE } = {}) {
+export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = {}) {
   const mover = actorById(battle, actorId);
   const from = chartedPosition(battle, actorId);
   const moves = new Map();
   if (!unspentMove(battle, mover, from)) return moves;
+  const range = chartedMoveRange(battle);
+  const maxSteps = Number.isInteger(stepLimit) ? Math.min(range, stepLimit) : range;
   const { tile, occupied } = movementContext(battle, mover, knownOnly);
   const visited = new Set([chartedTileKey(from)]);
   const pending = [{ point: from, path: [] }];
   for (const { point, path } of pending) {
-    if (path.length >= stepLimit) continue;
+    if (path.length >= maxSteps) continue;
     for (const next of chartedNeighbors(battle, point)) {
       const key = chartedTileKey(next);
       const feature = tile(next);

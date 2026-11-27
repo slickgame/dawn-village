@@ -1,9 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  CHARTED_MOVE_RANGE,
   DOJO_BATTLEFIELD_ID,
   HOSHINO_BATTLEFIELD_ID,
   chartedDistance,
+  chartedMoveRange,
   chartedPosition,
   chartedSurveyedTiles,
   chartedTile,
@@ -107,6 +107,7 @@ export default function ChartedBattlefield({
 }) {
   const grid = battle.chartedBattlefield;
   const presentation = mapPresentation[grid.id] || hoshinoPresentation;
+  const moveRange = chartedMoveRange(battle);
   const viewport = useRef(null);
   const world = useRef(null);
   const northEdge = useRef(0);
@@ -449,7 +450,7 @@ export default function ChartedBattlefield({
         <div className="charted-map">
           <div className="charted-controls">
             <button type="button" data-charted-mode="move" aria-pressed={movingNow} disabled={!canAct || busy || !moves.size}
-              onClick={() => { setMoving(value => !value); setCourse(null); setNotice(''); }}>Move <small>{CHARTED_MOVE_RANGE} tiles</small></button>
+              onClick={() => { setMoving(value => !value); setCourse(null); setNotice(''); }}>Move <small>{moveRange} tiles</small></button>
             <button type="button" className="charted-confirm" disabled={!movingNow || !selectedMove || busy}
               onClick={confirmMove}>Confirm move</button>
             <button type="button" className="charted-center" aria-label="Center on active ninja" disabled={!position}
@@ -552,8 +553,9 @@ export default function ChartedBattlefield({
         </div>
         <aside className="charted-brief" aria-label={presentation.fitBoard ? 'Arena and opponents' : 'Survey and enemy contacts'}>
           <span className="charted-kicker">{presentation.fitBoard ? 'Training floor' : 'Field survey'}</span>
-          {presentation.fitBoard ? pillarPosition && <p className="charted-limit">
-            {presentation.wallLabel} <strong>{chartedTileLabel(pillarPosition)}</strong>
+          {presentation.fitBoard ? <p className="charted-limit">
+            {pillarPosition && <>{presentation.wallLabel} <strong>{chartedTileLabel(pillarPosition)}</strong> · </>}
+            Move limit <strong>{moveRange} tiles</strong>
           </p>
             : <p className="charted-limit">Northern limit <strong>Row {grid.chartedNorthRow + 1}</strong></p>}
           <div className="charted-minimap" aria-label="Charted terrain and contacts" style={{ '--charted-cols': grid.cols }}>
