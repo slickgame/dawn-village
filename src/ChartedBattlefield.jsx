@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DOJO_BATTLEFIELD_ID,
@@ -17,7 +17,7 @@ import {
 import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction, fieldObjectiveProgress } from './chartedObjects.js';
 import { hoshinoFieldObjectives } from './hoshinoField.js';
 import { FieldActions, FieldInspection, fieldObjectImage } from './ChartedFieldDetails.jsx';
-import { ArchiveReachReadout, archiveCastAimLabel, archiveReachRangeLabel, archiveReachTileLabels } from './ArchiveReachMap.jsx';
+import { ArchiveReachReadout, MovementTurnOrderReadout, archiveCastAimLabel, archiveReachRangeLabel, archiveReachTileLabels } from './ArchiveReachMap.jsx';
 import { getFieldArchiveReach } from './fieldArchiveReach.js';
 import { getInterruptReposition } from './interruptReposition.js';
 import { hidden } from './stealth.js';
@@ -193,7 +193,7 @@ function TileActor({ actor, detected, current, art }) {
 
 export default function ChartedBattlefield({
   battle, committedBattle = battle, actors, currentId, busy, canAct, art, targetId, targetOk,
-  onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove,
+  onTarget, moves = noPlan, onMove, moveDraft, moveNotice, onConfirmMove, onUndoMove, stagedTurnOrder,
   command, techniqueReach, onArea, areaCenter, areaPlan, areaPlans = noPlan,
   displacement, previewDisplacement, actionSummary, resumed, returnToCommands,
   inspectMode: inspecting = false, openingInspection, onReadInspection, onInspectModeChange,
@@ -206,6 +206,8 @@ export default function ChartedBattlefield({
   const objectives = fieldObjectiveProgress(grid, mapPresentation[grid.id]?.objectives);
   const moveRange = chartedMoveRange(battle);
   const inspectMode = inspecting || !!pendingCastReach;
+  const turnOrderNoteId = useId();
+  const showStagedOrder = !!stagedTurnOrder && !inspectMode && canAct && !busy;
   const inspectToggle = useRef(null);
   const [inspectedPoint, setInspectedPoint] = useState(openingInspection?.point ?? null);
   const [archiveRequest, setArchiveRequest] = useState(null);
@@ -870,9 +872,11 @@ export default function ChartedBattlefield({
             </div>
             {moveControlHost ? createPortal(movementControl, moveControlHost) : movementControl}
             <button type="button" className="charted-confirm" ref={confirmMove} disabled={inspectMode || !canAct || !moveDraft || moveDraft.confirmed || busy}
+              aria-describedby={showStagedOrder ? turnOrderNoteId : undefined}
               onClick={() => { onConfirmMove?.(); setMoving(false); }}><MapGlyph kind="confirm"/>Confirm move</button>
             <button type="button" className="charted-undo" disabled={inspectMode || !canAct || !moveDraft || busy}
               onClick={undoMove}><MapGlyph kind="undo"/>Undo move</button>
+            {showStagedOrder && <MovementTurnOrderReadout projection={stagedTurnOrder} variant="staged" id={turnOrderNoteId}/>}
             {onReturnInterruptForecast && <button type="button" ref={returnForecastButton} className="charted-return-forecast"
               data-interrupt-return-forecast="" hidden={inspectMode} disabled={!canAct || busy}
               onClick={event => onReturnInterruptForecast(event.currentTarget)}>

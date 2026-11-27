@@ -248,6 +248,9 @@ leaves any actual move draft untouched.
 Use **Stage this move** on a safe comparison to leave the forecast and open
 the usual unconfirmed move preview at that destination. It replaces only
 an unconfirmed move draft and keeps the selected technique and target.
+The movement-only turn-order note stays by **Confirm move** for this draft
+and after confirmation, until you undo or act. It is recalculated from
+the current turn rather than saved with the move.
 **Confirm move** holds the new position for this turn without ending it.
 **Undo move** returns to the turn's starting position before acting.
 Undoing a forecast-staged move exposes **Return to forecast** beside the
@@ -260,3 +263,8 @@ Try the rock cover example at `?preview=combat&scenario=interrupt-cover`.
 B10 leaves the visible order unchanged, while B11 puts an additional Ren
 turn before Aya in the projection.
 Compare a snare and a safe detour at `?preview=combat&scenario=interrupt-hazard`.
+
+Standalone Combat Menu Practice is isolated from campaign saves and
+progression, including when the fight ends. Contact weapon arts such as
+Crosscut display a melee effect, while thrown weapons keep their projectile
+animation. Neither change alters technique resolution.

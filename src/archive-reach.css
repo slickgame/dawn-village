@@ -403,22 +403,58 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.archive-interrupt-reposition .archive-reposition-turn-order {
+.archive-interrupt-reposition .archive-reposition-turn-order,
+.charted-controls > .archive-reposition-turn-order[data-staged-turn-order] {
   gap: 1px 7px;
   padding: 1px 5px 1px 6px;
-  border-inline-start: 2px solid #a49165;
+  border-inline-start: 2px solid var(--move-order-edge,#a49165);
   background: linear-gradient(90deg,#64503242,transparent 82%);
 }
 .archive-reposition-turn-order > b { color: #e3c991; }
-.archive-interrupt-reposition .archive-reposition-turn-order > span {
+.archive-interrupt-reposition .archive-reposition-turn-order > span,
+.charted-controls > .archive-reposition-turn-order[data-staged-turn-order] > span {
   min-width: 0;
   overflow-wrap: anywhere;
   color: #e5ddcb;
 }
 .archive-reposition-turn-order[data-turn-order-change="changed"] {
-  border-inline-start-color: #dfbe78;
+  --move-order-edge: #dfbe78;
 }
 .archive-reposition-turn-order [data-reposition-turn-actor] { color: #ffecb7; }
+.charted-controls > .archive-reposition-turn-order[data-staged-turn-order] {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  box-sizing: border-box;
+  max-width: min(29rem,100%);
+  margin: 0;
+  padding: 4px 8px 4px 7px;
+  font: 650 11px/1.22 system-ui,sans-serif;
+}
+@media (min-width: 501px) and (max-height: 592px) {
+  .charted-controls > .archive-reposition-turn-order[data-staged-turn-order] {
+    display: block;
+    flex: 1 1 0;
+    min-width: 130px;
+  }
+  .charted-controls > .archive-reposition-turn-order[data-staged-turn-order] > b {
+    margin-inline-end: 7px;
+  }
+}
+@media (max-width: 500px), (max-width: 700px) and (min-height: 593px) {
+  .charted-controls > .archive-reposition-turn-order[data-staged-turn-order] {
+    order: 1;
+    flex-basis: 100%;
+    max-width: 100%;
+    padding-block: 3px;
+  }
+}
+@media (max-width: 500px) and (orientation: portrait) {
+  .charted-controls:has(> [data-staged-turn-order]) > .charted-confirm {
+    scroll-margin-block-start: 14px;
+  }
+}
 .archive-reposition-result > .archive-reposition-hazard {
   color: #ffddb5;
   background: #74452869;

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chartedTilesInSight, chartedVisible } from '../src/chartedBattlefield.js';
-import { createChartedMoveDraft, previewChartedMoveDraft } from '../src/chartedMoveDraft.js';
+import { createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft, validChartedMoveDraft } from '../src/chartedMoveDraft.js';
 import { getCurrentActor, getTimelineEntries } from '../src/combat.js';
 import { meterSpeed, orderGauge } from '../src/combatConditions.js';
 import { makeCombatMenuPractice } from '../src/combatMenuPractice.js';
-import { getInterruptReposition } from '../src/interruptReposition.js';
-import { createInterruptTurnOrderComparison } from '../src/interruptTurnOrder.js';
+import { getInterruptReposition, stageInterruptReposition } from '../src/interruptReposition.js';
+import { createInterruptTurnOrderComparison, getStagedInterruptTurnOrder } from '../src/interruptTurnOrder.js';
 import { getTurnOrderCastReach } from '../src/turnOrderCastReach.js';
 
 const ren = {id:'player-jonin', name:'Ren', side:'ally', alreadyBefore:true, addedTurns:1};
@@ -26,6 +26,15 @@ const beforeNextMover = battle => {
 };
 const read = battle => getTurnOrderCastReach(battle, getTimelineEntries(battle)
   .find(entry => entry.type === 'cast' && entry.actor.id === tricksterId));
+const terrain = (battle, key, feature) => ({...battle, chartedBattlefield:{...battle.chartedBattlefield,
+  tiles:{...battle.chartedBattlefield.tiles, [key]:feature}}});
+function stage(battle, key) {
+  const preview = read(battle);
+  const candidate = getInterruptReposition(battle, preview, 'wind-blade').tiles.get(key);
+  const result = stageInterruptReposition(battle, preview, 'wind-blade', candidate);
+  assert.equal(result.ok, true);
+  return {draft:{...result.draft, interruptReturn:result.returnToken}, candidate};
+}
 
 test('the route compares only recovery and detects another projected slot for an already-early fighter', () => {
   const battle = fixture();
@@ -127,4 +136,66 @@ test('unsupported, incomplete, and terminal-hazard comparisons never imply an em
   const options = getInterruptReposition(hazards, read(hazards), 'wind-blade');
   assert.equal(options.hazards.get('9,1').turnOrder, undefined);
   assert.deepEqual(options.tiles.get('10,1').turnOrder.newlyBefore, [ren]);
+});
+
+test('only a staged forecast route keeps its turn-order note both before and after confirming', () => {
+  const battle = fixture();
+  const {draft, candidate} = stage(battle, '10,1');
+  const confirmed = {...validChartedMoveDraft(battle, draft), confirmed:true};
+  const {draft:short} = stage(battle, '9,1');
+  const ordinary = createChartedMoveDraft(battle, farRoute);
+  const before = structuredClone(battle);
+  const roll = Math.random;
+  Math.random = () => assert.fail('A staged recovery note must not roll or resolve combat');
+  try {
+    assert.deepEqual(getStagedInterruptTurnOrder(battle, draft), candidate.turnOrder);
+    assert.deepEqual(getStagedInterruptTurnOrder(battle, confirmed), {actorName:'Aya Oda', newlyBefore:[ren]});
+    assert.deepEqual(getStagedInterruptTurnOrder(battle, short), {actorName:'Aya Oda', newlyBefore:[]});
+    assert.equal(getStagedInterruptTurnOrder(battle, ordinary), null);
+    assert.equal(getStagedInterruptTurnOrder(battle, null), null);
+  } finally {
+    Math.random = roll;
+  }
+  assert.deepEqual(battle, before);
+  const completed = resolveChartedMoveDraft(battle, confirmed);
+  assert.equal(completed.ready, true);
+  assert.equal(getStagedInterruptTurnOrder(completed.state, confirmed), null);
+});
+
+test('the staged movement note ignores expired casts and recomputes current public turn information', () => {
+  const battle = fixture();
+  const {draft} = stage(battle, '10,1');
+  const castEnded = replace(battle, tricksterId, actor => ({...actor, casting:null}));
+  assert.deepEqual(getStagedInterruptTurnOrder(castEnded, draft).newlyBefore, [ren]);
+  const renamed = replace(castEnded, ren.id, actor => ({...actor, name:'Ren Hayashi'}));
+  assert.deepEqual(getStagedInterruptTurnOrder(renamed, draft).newlyBefore, [{...ren,name:'Ren Hayashi'}]);
+  const changedTiming = orderGauge({...castEnded, gauge:{...castEnded.gauge,
+    readyAt:{...castEnded.gauge.readyAt,[ren.id]:castEnded.gauge.readyAt[ren.id] + 0.5}}});
+  assert.deepEqual(getStagedInterruptTurnOrder(changedTiming, draft).newlyBefore, []);
+});
+
+test('stale, changed-turn, unsealed, rerouted, or stopped drafts never keep a movement note', () => {
+  const battle = fixture();
+  const actor = getCurrentActor(battle);
+  const {draft} = stage(battle, '10,1');
+  const reassigned = createChartedMoveDraft(battle, {row:9,col:1});
+  assert.equal(getStagedInterruptTurnOrder(battle, {...reassigned, interruptReturn:draft.interruptReturn}), null);
+  assert.equal(getStagedInterruptTurnOrder(battle, {...draft, interruptReturn:JSON.parse(JSON.stringify(draft.interruptReturn))}), null);
+  const newlyStopped = terrain(battle, '10,1', 'fire');
+  assert.equal(validChartedMoveDraft(newlyStopped, draft).stopped, 'fire');
+  assert.equal(getStagedInterruptTurnOrder(newlyStopped, draft), null);
+  const newlyRerouted = terrain(battle, '9,1', 'snare');
+  const updatedDraft = validChartedMoveDraft(newlyRerouted, draft);
+  assert.notDeepEqual(updatedDraft.path, draft.path);
+  assert.equal(updatedDraft.stopped, null);
+  assert.equal(getStagedInterruptTurnOrder(newlyRerouted, draft), null);
+  assert.equal(getStagedInterruptTurnOrder(newlyRerouted, updatedDraft), null);
+
+  for (const invalid of [
+    {...battle, gauge:{...battle.gauge, clock:battle.gauge.clock + 1}},
+    {...battle, order:[ren.id, ...battle.order.filter(id => id !== ren.id)]},
+    {...battle, chartedBattlefield:{...battle.chartedBattlefield, chartedNorthRow:10}},
+    replace(battle, actor.id, unit => ({...unit, conditions:{...unit.conditions, paralysis:{remaining:1,revision:1}}})),
+    previewChartedMoveDraft(battle, draft)
+  ]) assert.equal(getStagedInterruptTurnOrder(invalid, draft), null);
 });

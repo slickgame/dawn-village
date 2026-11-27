@@ -60,7 +60,7 @@ export default function CombatMenuPreview() {
       {!area && !defenses && !reach && !field && !setupFindings && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see which barrier will take the hit.</p>}
       {interrupt && <p>On a safe comparison, choose Stage this move to preview the route on the normal map. Confirm or undo there. Staging does not choose or use a technique.</p>}
       {blockedInterrupt && <p>Safe routes show their added recovery before you stage one. Each tile traveled adds 5 points to your next-turn recovery, not to the technique’s hand signs.</p>}
-      {coverOrder && <p>Compare B10 and B11. The shorter route leaves the projected order alone, while the B11 detour gives Ren another turn before Aya returns.</p>}
+      {coverOrder && <p>Compare B10 and B11. The shorter route leaves the projected order alone, while the B11 detour gives Ren another turn before Aya returns. Stage either route to keep that note beside Confirm Move.</p>}
       {blockedInterrupt && <p>Undo a staged move, then choose Return to forecast to compare another opening without finding Wind Cutter again.</p>}
       <p>{modes.filter(([id]) => id !== (scenario || '')).map(([id, title], index) =>
         <React.Fragment key={id}>{index > 0 && ' · '}<a href={'?preview=combat' + (id ? '&scenario=' + id : '')}>{title}</a></React.Fragment>

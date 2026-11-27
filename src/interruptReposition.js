@@ -1,11 +1,11 @@
 import {
-  CHARTED_TERRAIN, chartedMoveRecovery, chartedMoves, chartedPosition, chartedSurveyedTiles, chartedTileKey, isChartedBattlefield
+  CHARTED_TERRAIN, chartedMoveRecovery, chartedMoves, chartedPosition, isChartedBattlefield
 } from './chartedBattlefield.js';
 import { castReadReport } from './advancedSensory.js';
 import { getCastInterruptForecast } from './castInterruptForecast.js';
 import { createChartedMoveDraft, previewChartedMoveDraft, validChartedMoveDraft } from './chartedMoveDraft.js';
 import { getChartedMovePreview, getCurrentActor } from './combat.js';
-import { createInterruptTurnOrderComparison } from './interruptTurnOrder.js';
+import { createInterruptTurnOrderComparison, createSurveyedInterruptPathCheck, withStagedInterruptRoute } from './interruptTurnOrder.js';
 import { getTurnOrderCastReach } from './turnOrderCastReach.js';
 
 const legacyCastKeys = new WeakMap();
@@ -42,12 +42,6 @@ function openingContext(battle, preview, techniqueId) {
   return {actor, caster, castKey, forecast, original};
 }
 
-function surveyedRoute(battle) {
-  const surveyed = chartedSurveyedTiles(battle, 'ally');
-  const north = battle.chartedBattlefield.chartedNorthRow;
-  return path => path.every(tile => tile.row >= north && surveyed.has(chartedTileKey(tile)));
-}
-
 const samePoint = (a, b) => !!a && !!b && a.row === b.row && a.col === b.col;
 
 /** Compare alternatives from the turn's committed position, with the same survey as a move draft. */
@@ -70,7 +64,7 @@ export function getInterruptReposition(battle, preview, techniqueId, {moveDraft}
   const turn = createChartedMoveDraft(battle, firstMove.to)?.turn;
   if (!turn) return {...result, reason:'This turn’s movement is unavailable.'};
 
-  const routeIsSurveyed = surveyedRoute(battle);
+  const routeIsSurveyed = createSurveyedInterruptPathCheck(battle);
   let compareTurnOrder;
   for (const [key, plan] of moves) {
     if (!routeIsSurveyed(plan.path)) continue;
@@ -113,7 +107,7 @@ export function stageInterruptReposition(battle, preview, techniqueId, candidate
   const {actor, forecast} = context;
   const draft = createChartedMoveDraft(battle, candidate.to);
   if (!draft || draft.turn !== candidate.turn || !samePoint(draft.from, candidate.from) ||
-      draft.hazard || draft.stopped || !surveyedRoute(battle)(draft.path) ||
+      draft.hazard || draft.stopped || !createSurveyedInterruptPathCheck(battle)(draft.path) ||
       !getChartedMovePreview(battle, actor.id, draft.to).legal ||
       !Array.isArray(candidate.path) || candidate.steps !== draft.path.length ||
       candidate.path.length !== draft.path.length || !draft.path.every((tile, index) => samePoint(tile, candidate.path[index]))) {
@@ -122,8 +116,9 @@ export function stageInterruptReposition(battle, preview, techniqueId, candidate
   if (forecast(previewChartedMoveDraft(battle, draft))?.status !== 'ready') {
     return fail('The move no longer puts this technique in position before release.');
   }
-  return {ok:true, draft, returnToken:{positionKey:committedPositionKey(battle, actor),
-    ownerId:context.caster.id, castKey:context.castKey, techniqueId}};
+  const returnToken = withStagedInterruptRoute(battle, draft, {positionKey:committedPositionKey(battle, actor),
+    ownerId:context.caster.id, castKey:context.castKey, techniqueId});
+  return {ok:true, draft, returnToken};
 }
 
 /** Rebuild a staged move's source forecast after Undo. Nothing from the old comparison is reused. */

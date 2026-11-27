@@ -162,14 +162,16 @@ function turnOrderChangeLabel(fighter, actorName) {
   return ' moves ahead of ' + actorName + (added > 1 ? ' (' + added + ' projected turns)' : '');
 }
 
-function RepositionTurnOrder({ projection }) {
+export function MovementTurnOrderReadout({ projection, variant = 'forecast', id }) {
   const fighters = projection?.newlyBefore;
   if (!Array.isArray(fighters)) return null;
   const actorName = projection.actorName || 'you';
   const changed = fighters.length > 0;
-  return <p className="archive-reposition-turn-order" data-reposition-turn-order=""
+  const staged = variant === 'staged';
+  return <p id={id} className="archive-reposition-turn-order"
+    data-reposition-turn-order={staged ? undefined : ''} data-staged-turn-order={staged ? '' : undefined}
     data-turn-order-change={changed ? 'changed' : 'unchanged'}
-    title="Compares ending this turn from the current tile versus after this move. Techniques and later events can change the order.">
+    title="Compares ending this turn from where you started versus after this move. Techniques and later events can change the order.">
     <b>Projected turn order · movement only</b>
     <span>{changed ? <>
       {fighters.map((fighter, index) => <React.Fragment key={fighter.id}>
@@ -220,7 +222,7 @@ function InterruptReposition({ reposition, tile, onClear, onStage }) {
             {hazard.label} · {hazard.damage} HP on landing · Stops movement and cancels the queued technique
           </span>}
         </p>
-        {ready && <RepositionTurnOrder projection={tile.turnOrder}/>}
+        {ready && <MovementTurnOrderReadout projection={tile.turnOrder}/>}
         {tile.from && tile.path?.length > 0 && <RepositionTrail tile={tile}/>}
       </div>
       {(canStage || onClear) && <div className="archive-reposition-actions">

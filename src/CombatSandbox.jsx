@@ -73,6 +73,7 @@ import {
   createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft, validChartedMoveDraft
 } from './chartedMoveDraft.js';
 import { getInterruptRepositionReturn, stageInterruptReposition } from './interruptReposition.js';
+import { getStagedInterruptTurnOrder } from './interruptTurnOrder.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
 import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
 import './mutant-cat.css';
@@ -597,6 +598,8 @@ export default function CombatSandbox({
   }, []);
   const [fieldNotice, setFieldNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
+  const stagedTurnOrder = useMemo(() => moveDraft?.interruptReturn
+    ? getStagedInterruptTurnOrder(committedBattle, moveDraft) : null, [committedBattle, moveDraft]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
   const interruptReturn = useMemo(() => interruptReturnToken
     ? getInterruptRepositionReturn(committedBattle, interruptReturnToken) : null,
@@ -1381,6 +1384,7 @@ export default function CombatSandbox({
               targetId={previewTargetId} targetOk={isValidForActiveCommand} onTarget={chooseBattleTarget}
               moves={current ? chartedMoves(committedBattle, current.id) : undefined} onMove={moveOnMap}
               moveDraft={moveDraft} moveNotice={moveNotice} onConfirmMove={confirmMoveOnMap} onUndoMove={undoMoveOnMap}
+              stagedTurnOrder={stagedTurnOrder}
               moveControlHost={moveControlHost} moveModeRevision={moveModeRevision}
               turnPortrait={canFocusBattlefield ? <ActivePortrait key={current.id} actor={current}/> : null}
               turnEquipment={currentEquipment} turnSupply={current ? supplyDisplay(current) : ''}
@@ -1653,6 +1657,7 @@ export default function CombatSandbox({
 
         {!animation.busy && battle.winner && <section aria-label="Combat result" className={`m3-outcome ${battle.winner === 'ally' ? 'victory' : 'defeat'}`}><p className="m3-eyebrow">{battle.missionEncounter ? 'Mission Combat Complete' : 'Combat Test Complete'}</p><h2>{battle.winner === 'ally' ? 'Squad Victory' : 'Squad Defeated'}</h2><p>{battle.missionEncounter
           ? 'Ending resources return to the mission. Documented wounds and diagnoses carry into the mission report.'
+          : practice ? 'This practice encounter does not change campaign saves or progression.'
           : 'Combat growth from this practice encounter is saved.'}</p><CombatGrowthSummary summary={growthSummary}/><div>{practice && <button className="secondary big" onClick={practice.onReset}>Reset Practice</button>}{!battle.missionEncounter && <button className="secondary big" onClick={replay}>Replay Encounter</button>}<button className="primary big" onClick={onClose}>{practice ? 'Exit Practice' : battle.missionEncounter ? 'Return to Mission' : 'Return to Game'}</button></div></section>}
       </main>
 
