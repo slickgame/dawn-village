@@ -1,0 +1,327 @@
+/* Parchment Practice: the approved A composition, dressed as a field archive. */
+#element-review[data-concept=c] {
+  --c-ink: #3b281f;
+  --c-faded: #70513a;
+  --c-jade: #174e43;
+  --c-red: #8b342c;
+  --c-gold: #bd9253;
+  --c-page: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/folio-page.webp');
+  --c-scroll: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/archive-scroll.webp');
+  --c-slip: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/hanging-slip.webp');
+  --c-stroke: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/brush-jade.webp');
+  --c-cloud: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/cloud-gold.webp');
+}
+#element-review[data-concept=c] .affinity-ledger {
+  padding: 30px 34px 29px;
+  gap: 7px;
+  background: var(--c-page) center / calc(100% - 30px) calc(100% - 24px) no-repeat,
+    var(--c-scroll) center / 100% 100% no-repeat;
+  box-shadow: 0 10px 22px #0a101b99;
+  scrollbar-color: #a47b49 #372637;
+}
+#element-review[data-concept=c] .affinity-ledger::after {
+  border-image: none;
+  border: 0;
+}
+#element-review[data-concept=c] .affinity-ledger::before {
+  display: none;
+}
+#element-review[data-concept=c] .ledger-title {
+  padding-left: 7px;
+}
+#element-review[data-concept=c] .ledger-title .kicker {
+  display: none;
+  color: #895637;
+}
+#element-review[data-concept=c] .ledger-title h2 {
+  display: inline-block;
+  margin-left: -7px;
+  padding: 5px 22px 7px 13px;
+  color: #ffe9b6;
+  background: var(--c-stroke) center / 100% 100% no-repeat;
+  text-shadow: 0 1px 2px #163a2d;
+}
+#element-review[data-concept=c] .participant-picker {
+  position: relative;
+  padding: 12px 18px 11px;
+  border: 0;
+  background: var(--c-slip) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 3px #150c1b80);
+  color: var(--c-ink);
+}
+#element-review[data-concept=c] .participant-picker .kicker {
+  color: #845437;
+  font-size: 9px;
+}
+#element-review[data-concept=c] .participant-summary .kicker {
+  visibility: hidden;
+}
+#element-review[data-concept=c] .participant-summary b {
+  color: var(--c-ink);
+  text-shadow: 0 1px #fff1c655;
+}
+#element-review[data-concept=c] .participant-summary small:not(.kicker) {
+  color: var(--c-faded);
+}
+#element-review[data-concept=c] .participant-change {
+  border-top-color: #9c70444a;
+}
+#element-review[data-concept=c] .participant-change > span {
+  color: #795139;
+}
+#element-review[data-concept=c] .participant-change select {
+  color: #2f4435;
+  border-color: #876c4566;
+  background: #fff2cb8c;
+  box-shadow: inset 0 1px 3px #71543b18;
+}
+#element-review[data-concept=c] .exercise-modes {
+  gap: 8px;
+  padding: 0 1px;
+}
+#element-review[data-concept=c] .exercise-modes button {
+  position: relative;
+  padding: 12px 12px 13px;
+  border: 0;
+  color: var(--c-ink);
+  background: var(--c-page) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 2px #170c1c80);
+  box-shadow: none;
+  isolation: isolate;
+}
+#element-review[data-concept=c] .exercise-modes button > img {
+  filter: drop-shadow(0 1px 1px #58391f33);
+}
+#element-review[data-concept=c] .exercise-modes button b {
+  color: var(--c-ink);
+  line-height: 1.05;
+}
+#element-review[data-concept=c] .exercise-modes button small {
+  color: #725239;
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+#element-review[data-concept=c] .exercise-modes button[aria-pressed=true] {
+  background: var(--c-page) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 2px #170c1c80);
+  box-shadow: none;
+}
+#element-review[data-concept=c] .exercise-modes button[aria-pressed=true] b {
+  margin-inline: -7px;
+  padding: 2px 7px;
+  color: #fff1ca;
+  background: var(--c-stroke) center / 100% 100% no-repeat;
+  text-shadow: 0 1px 1px #123b32;
+}
+#element-review[data-concept=c] .exercise-modes button > .glyph {
+  top: 13px;
+  right: 12px;
+  color: var(--c-red);
+  padding: 2px;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #98433599;
+  background: #f7d99eaa;
+  transform: rotate(-4deg);
+}
+#element-review[data-concept=c] .exercise-modes button:disabled {
+  opacity: .58;
+  filter: saturate(.35) drop-shadow(0 2px 2px #170c1c80);
+}
+#element-review[data-concept=c] .exercise-modes button:not(:disabled):hover {
+  filter: brightness(1.06) drop-shadow(0 4px 3px #170c1c99);
+}
+#element-review[data-concept=c] .technique-picker {
+  color: #563d2a;
+  border: 1px solid #a8814a56;
+  border-left: 3px solid #973c33;
+  background: #b78b5230;
+}
+#element-review[data-concept=c] .technique-picker .kicker {
+  color: #895637;
+}
+#element-review[data-concept=c] .forecast {
+  padding: 5px 10px 7px;
+  color: var(--c-ink);
+  background: none;
+  filter: none;
+}
+#element-review[data-concept=c] .forecast-head {
+  border-bottom-color: #8d654b55;
+}
+#element-review[data-concept=c] .forecast-head .kicker {
+  color: #8b5134;
+}
+#element-review[data-concept=c] .forecast-head h2 {
+  color: var(--c-ink);
+}
+#element-review[data-concept=c] .growth-label {
+  color: #61432e;
+}
+#element-review[data-concept=c] .growth-values > span {
+  color: #8b684b;
+}
+#element-review[data-concept=c] .growth-values > i {
+  color: #95754c;
+}
+#element-review[data-concept=c] .growth-values > b {
+  color: #254b35;
+}
+#element-review[data-concept=c] .growth-values > small {
+  color: #fff0c8;
+  padding: 6px 13px;
+  border: 0;
+  background: var(--c-stroke) center / 100% 100% no-repeat;
+  text-shadow: 0 1px 1px #123b32;
+}
+#element-review[data-concept=c] .growth-track {
+  height: 8px;
+  border-color: #936a4266;
+  background: #9c764638;
+  box-shadow: inset 0 1px 2px #6e48262b;
+}
+#element-review[data-concept=c] .single-technique > b {
+  color: #493523;
+}
+#element-review[data-concept=c] .forecast-fill {
+  background: linear-gradient(90deg,#1f7563,#5c9477);
+}
+#element-review[data-concept=c] .current-fill {
+  background: #315f50;
+}
+#element-review[data-concept=c] .growth-note {
+  color: #70513b;
+}
+#element-review[data-concept=c] .costs {
+  border-color: #98704a55;
+}
+#element-review[data-concept=c] .cost-row dt {
+  color: #593f2b;
+}
+#element-review[data-concept=c] .cost-row dd {
+  margin-inline: -4px;
+  padding-inline: 4px;
+  background: #f3ddb3d9;
+  box-shadow: 0 0 8px 4px #f3ddb3b8;
+}
+#element-review[data-concept=c] .cost-row dd > span {
+  color: #87664c;
+}
+#element-review[data-concept=c] .cost-row dd > b {
+  color: #3b2b20;
+}
+#element-review[data-concept=c] .cost-row dd > i,
+#element-review[data-concept=c] .cost-row small {
+  color: #866b4b;
+}
+#element-review[data-concept=c] .cost-row em {
+  color: #85573a;
+}
+#element-review[data-concept=c] .cost-row[data-metric=fatigue] em {
+  color: #8d4230;
+}
+#element-review[data-concept=c] .requirements {
+  color: #3c6345;
+}
+#element-review[data-concept=c] .affinity-bench {
+  padding: 17px 22px 20px;
+  border: 0;
+  background: var(--c-scroll) center / 100% 100% no-repeat;
+  box-shadow: 0 7px 15px #090f1d70;
+}
+#element-review[data-concept=c] .affinity-bench .section-label {
+  padding-inline: 4px;
+}
+#element-review[data-concept=c] .affinity-bench .kicker {
+  color: #dfbe81;
+}
+#element-review[data-concept=c] .affinity-bench .section-label > small {
+  color: #ddc697;
+}
+#element-review[data-concept=c] .nature-tabs {
+  gap: 7px;
+}
+#element-review[data-concept=c] .nature-tabs button {
+  padding: 10px 6px 12px;
+  border: 0;
+  color: #4f3525;
+  background: var(--c-page) center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px #140b1b66);
+}
+#element-review[data-concept=c] .nature-tabs button[aria-pressed=true] {
+  color: #ffefc6;
+  background: var(--c-stroke) 50% 66% / 100% 27px no-repeat,
+    var(--c-page) center / 100% 100% no-repeat;
+}
+#element-review[data-concept=c] .nature-tabs small {
+  color: #79573a;
+}
+#element-review[data-concept=c] .nature-tabs button[aria-pressed=true] b {
+  text-shadow: 0 1px 2px #143a2e;
+}
+#element-review[data-concept=c] .nature-tabs button:disabled {
+  opacity: .46;
+  filter: saturate(.2);
+}
+#element-review[data-concept=c] .element-scene {
+  box-shadow: 0 6px 20px #080c1977, 0 0 0 4px #352736;
+}
+#element-review[data-concept=c] .element-scene figcaption {
+  padding-top: 50px;
+  background: linear-gradient(0deg,#20352af2,#18372cba 45%,transparent);
+}
+#element-review[data-concept=c] .element-scene figcaption .kicker {
+  color: #e4c78f;
+}
+#element-review[data-concept=c] .scene-place {
+  border: 0;
+  padding: 9px 18px 10px;
+  color: #f6e5b9;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/tab-ink.webp') center / 100% 100% no-repeat;
+  text-shadow: 0 1px 2px #211528;
+}
+@media (min-width:1001px) and (max-height:850px) {
+  #element-review[data-concept=c] .affinity-ledger {
+    padding: 24px 29px 22px;
+    gap: 7px;
+  }
+  #element-review[data-concept=c] .participant-picker {
+    padding: 10px 15px 10px;
+  }
+  #element-review[data-concept=c] .exercise-modes button {
+    padding: 7px 10px 9px;
+    gap: 5px;
+  }
+  #element-review[data-concept=c] .exercise-modes button[aria-pressed=true] {
+    background: var(--c-page) center / 100% 100% no-repeat;
+  }
+  #element-review[data-concept=c] .forecast {
+    padding: 3px 10px 7px;
+  }
+  #element-review[data-concept=c] .affinity-bench {
+    padding: 15px 20px 18px;
+  }
+}
+@media (max-width:1000px) {
+  #element-review[data-concept=c] .affinity-ledger {
+    padding: 32px 7% 36px;
+  }
+}
+@media (max-width:560px) {
+  #element-review[data-concept=c] .affinity-ledger {
+    padding: 26px 24px 30px;
+  }
+  #element-review[data-concept=c] .participant-picker {
+    padding: 15px 16px;
+  }
+  #element-review[data-concept=c] .exercise-modes button[aria-pressed=true] {
+    background: var(--c-page) center / 100% 100% no-repeat;
+  }
+  #element-review[data-concept=c] .forecast {
+    padding: 17px 18px 22px;
+  }
+  #element-review[data-concept=c] .affinity-bench {
+    padding: 17px 18px 20px;
+  }
+}

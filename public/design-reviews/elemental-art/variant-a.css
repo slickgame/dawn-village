@@ -1,0 +1,106 @@
+#element-review[data-concept=a] .affinity-ledger {
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/archive-scroll.webp') center / 100% 100% no-repeat;
+  padding: 33px 39px 39px;
+  gap: 9px;
+  overflow: auto;
+  box-shadow: 0 7px 18px #090d1b70;
+}
+#element-review[data-concept=a] .affinity-ledger::after,
+#element-review[data-concept=a] .affinity-ledger::before { display: none; }
+#element-review[data-concept=a] .ledger-title { padding: 10px 0 1px 61px; }
+#element-review[data-concept=a] .ledger-title > .kicker { display: none; }
+#element-review[data-concept=a] .ledger-title h2 { font-size: 29px; margin-top: 1px; }
+#element-review[data-concept=a] .participant-picker {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 43%;
+  align-items: center;
+  gap: 10px;
+  min-height: 78px;
+  padding: 9px 12px;
+  border: 0;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/tab-ink.webp') center / 100% 100% no-repeat;
+}
+#element-review[data-concept=a] .participant-summary .portrait { width: 58px; height: 58px; }
+#element-review[data-concept=a] .participant-summary b { font-size: 22px; }
+#element-review[data-concept=a] .participant-affinity { display: none; }
+#element-review[data-concept=a] .participant-change {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+#element-review[data-concept=a] .participant-change select { width: 100%; background: #302736; border-color: #bda37591; }
+#element-review[data-concept=a] .exercise-modes { gap: 6px; }
+#element-review[data-concept=a] .exercise-modes button {
+  border: 0;
+  box-shadow: none;
+  min-height: 96px;
+  padding: 12px 10px 11px;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/tab-ink.webp') center / 100% 100% no-repeat;
+}
+#element-review[data-concept=a] .exercise-modes button[aria-pressed=true] {
+  background-image: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/tab-paper.webp');
+  color: #372a27;
+}
+#element-review[data-concept=a] .exercise-modes button[aria-pressed=true] small { color: #614c30; }
+#element-review[data-concept=a] .exercise-modes button[aria-pressed=true] > .glyph { color: #215c47; }
+#element-review[data-concept=a] .exercise-modes button > img { width: 28px; height: 28px; }
+#element-review[data-concept=a] .exercise-modes button b { font-size: 16px; }
+#element-review[data-concept=a] .exercise-modes button small { font-size: 10px; }
+#element-review[data-concept=a] .forecast {
+  padding: 14px 18px 17px;
+  color: #3d2b23;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/folio-page.webp') center / 100% 100% no-repeat;
+}
+#element-review[data-concept=a] .forecast-head { border-bottom: 1px solid #91674460; margin-bottom: 7px; padding-bottom: 7px; }
+#element-review[data-concept=a] .forecast-head .kicker { color: #785134; display: none; }
+#element-review[data-concept=a] .forecast-head h2 { color: #3b2924; font-size: 25px; margin: 0; }
+#element-review[data-concept=a] .growth-label { color: #62452d; }
+#element-review[data-concept=a] .growth-values { color: #3c3324; gap: 6px; }
+#element-review[data-concept=a] .growth-values > span { color: #796042; font-size: 26px; }
+#element-review[data-concept=a] .growth-values > i { color: #78603c; }
+#element-review[data-concept=a] .growth-values > b { color: #215746; font-size: 33px; }
+#element-review[data-concept=a] .growth-values > small { font-size: 11px; padding-inline: 11px; }
+#element-review[data-concept=a] .growth-track { margin-top: 6px; background: #a58a5852; }
+#element-review[data-concept=a] .growth-note { color: #6b4d32; margin-top: 6px; }
+#element-review[data-concept=a] .costs { border-color: #9d785345; margin-top: 7px; padding-block: 6px; gap: 5px; }
+#element-review[data-concept=a] .cost-row dt { color: #57412f; }
+#element-review[data-concept=a] .cost-row dd > span { color: #785e3e; }
+#element-review[data-concept=a] .cost-row dd > b { color: #3d3026; }
+#element-review[data-concept=a] .cost-row dd > i,
+#element-review[data-concept=a] .cost-row small,
+#element-review[data-concept=a] .cost-row em { color: #775635; }
+#element-review[data-concept=a] .requirements { color: #325a3f; margin-top: 6px; }
+#element-review[data-concept=a] .technique-picker {
+  padding: 6px 11px;
+  border: 0;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/tab-ink.webp') center / 100% 100% no-repeat;
+}
+#element-review[data-concept=a] .element-scene::after {
+  border-image: url('https://dawn-village-playtest.vercel.app/images/sparring/brass-frame.webp') 38 / 22px stretch;
+}
+#element-review[data-concept=a] .element-scene figcaption {
+  background: linear-gradient(0deg,#16252bf5,#183136aa 65%,transparent);
+}
+#element-review[data-concept=a] .affinity-bench {
+  padding: 12px 10px 9px;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/tab-ink.webp') center / 100% 100% no-repeat;
+}
+#element-review[data-concept=a] .nature-tabs button { background: none; }
+#element-review[data-concept=a] .nature-tabs button[aria-pressed=true] { background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/selected.webp') center / 100% 100% no-repeat; }
+@media(min-width:1001px) and (max-height:850px) {
+  #element-review[data-concept=a] .affinity-ledger { padding: 28px 34px 31px; gap: 8px; }
+  #element-review[data-concept=a] .participant-picker { min-height: 68px; padding: 7px 11px; }
+  #element-review[data-concept=a] .participant-summary .portrait { width: 46px; height: 46px; }
+  #element-review[data-concept=a] .participant-summary b { font-size: 20px; }
+  #element-review[data-concept=a] .exercise-modes button { min-height: 88px; padding-block: 10px; }
+  #element-review[data-concept=a] .exercise-modes button b { font-size: 15px; }
+  #element-review[data-concept=a] .exercise-modes button > img { width: 23px; height: 23px; }
+  #element-review[data-concept=a] .forecast { padding: 12px 15px 14px; }
+  #element-review[data-concept=a] .forecast-head h2 { font-size: 23px; }
+  #element-review[data-concept=a] .costs { gap: 4px; }
+}
+@media(max-width:1000px) {
+  #element-review[data-concept=a] .affinity-ledger { overflow: visible; padding: 38px 8% 45px; }
+}

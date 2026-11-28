@@ -1,0 +1,100 @@
+#element-review.art-review {
+  --ink-plum: #332536;
+  --paper: #efd2a0;
+  --ink-gold: #ddbb7b;
+  --cream: #ffe9b7;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/night-ink.webp') center / cover #141c2c;
+}
+#element-review.art-review::before {
+  height: 100%;
+  background: radial-gradient(ellipse at 53% 25%, #22343955, transparent 63%), linear-gradient(180deg, #10162410, #17162238);
+  mask-image: none;
+}
+#element-review.art-review::after { opacity: .88; }
+#element-review.art-review .title-row h1 { text-shadow: 0 2px 2px #080f19; }
+#element-review.art-review .title-row .kicker { letter-spacing: .13em; color: #f0d39a; }
+#element-review.art-review .top-row nav button { min-height: 30px; }
+#element-review.art-review .top-row nav button[aria-current] {
+  box-shadow: none;
+  color: #fff0cc;
+  background-image: var(--brush);
+  filter: none;
+}
+#element-review.art-review .route-rail {
+  border: 0;
+  clip-path: none;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/tab-ink.webp') center / 100% 100% no-repeat;
+  padding-inline: 21px;
+}
+#element-review.art-review .route-phase { border: 0; background: #1c2b327a; }
+#element-review.art-review .route-rail li[aria-current] { background: var(--brush) center bottom / 76% 8px no-repeat; }
+#element-review.art-review .title-row > .destination {
+  border: 0;
+  background: var(--plate) center / 100% 100% no-repeat;
+  min-height: 44px;
+  padding-inline: 18px 22px;
+}
+#element-review.art-review .affinity-layout { gap: 19px; }
+#element-review.art-review .affinity-left { gap: 11px; }
+#element-review.art-review .scene-character { filter: drop-shadow(0 4px 4px #0c27286b); }
+#element-review.art-review .scene-place {
+  top: 13px;
+  left: 14px;
+  padding: 8px 14px;
+  border: 0;
+  background: var(--plate) center / 100% 100% no-repeat;
+}
+#element-review.art-review .element-scene figcaption { padding-bottom: 20px; }
+#element-review.art-review .affinity-bench { padding: 0; border: 0; background: none; }
+#element-review.art-review .section-label { padding-inline: 11px; margin-bottom: 7px; }
+#element-review.art-review .section-label .kicker { color: #e9cc98; }
+#element-review.art-review .nature-tabs { gap: 7px; }
+#element-review.art-review .nature-tabs button {
+  border: 0;
+  min-height: 90px;
+  padding: 10px 7px;
+  background: var(--plate) center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+#element-review.art-review .nature-tabs button[aria-pressed=true] {
+  background-image: var(--brush);
+  filter: drop-shadow(0 2px 3px #081716);
+}
+#element-review.art-review .nature-tabs button:disabled { opacity: .5; }
+#element-review.art-review .nature-tabs b { font-size: 17px; }
+#element-review.art-review .nature-tabs small { font-size: 10px; }
+#element-review.art-review .participant-picker select { min-height: 30px; }
+#element-review.art-review .participant-change > span { font-size: 10px; }
+#element-review.art-review .exercise-modes button small { font-size: 10px; line-height: 1.23; }
+#element-review.art-review .growth-track { height: 7px; border: 0; background: #111a2280; }
+#element-review.art-review .growth-values > small { border: 0; background: var(--brush) center / 100% 100% no-repeat; padding: 7px 12px; color: #e4f0cb; }
+#element-review.art-review .cost-row dt { font-size: 13px; }
+#element-review.art-review .cost-row dd > b { font-size: 22px; }
+#element-review.art-review .cost-row dd > span { font-size: 19px; }
+#element-review.art-review .review-footer {
+  position: relative;
+  border: 0;
+  background: linear-gradient(90deg,#1c2a33b0,#1b26315c 68%,transparent);
+}
+#element-review.art-review .review-footer::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: -5px 0 auto;
+  height: 8px;
+  opacity: .65;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/underline.webp') center / 100% 100% no-repeat;
+}
+#element-review.art-review .footer-actions .brush { min-width: 181px; font-size: 19px; min-height: 46px; }
+#element-review.art-review .footer-actions .plate { min-width: 155px; min-height: 46px; }
+#element-review.art-review .footer-actions .secondary small { font-size: 10px; }
+@media(min-width:1001px) and (max-height:850px) {
+  #element-review.art-review .participant-picker select { min-height: 28px; }
+  #element-review.art-review .exercise-modes button { min-height: 85px; }
+  #element-review.art-review .exercise-modes button small { font-size: 10px; }
+  #element-review.art-review .nature-tabs button { min-height: 90px; }
+  #element-review.art-review .footer-actions .brush { font-size: 18px; min-width: 167px; }
+}
+@media(max-width:1000px) {
+  #element-review.art-review .affinity-layout { gap: 16px; }
+}
