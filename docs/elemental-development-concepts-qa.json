@@ -1,0 +1,59 @@
+{
+  "results": [
+    {
+      "concept": "a",
+      "passed": true,
+      "modes": [
+        "nature",
+        "known",
+        "learn"
+      ],
+      "skip_all_modes": true,
+      "stage_4_to_5_and_reset": true,
+      "fire_mastered_and_known_gates": true,
+      "lightning_disabled": true,
+      "canonical_images_decoded": true,
+      "localStorage_writes": 0,
+      "API_mutations": 0,
+      "HTTP_errors": 0,
+      "page_errors": 0
+    },
+    {
+      "concept": "b",
+      "passed": true,
+      "modes": [
+        "nature",
+        "known",
+        "learn"
+      ],
+      "skip_all_modes": true,
+      "stage_4_to_5_and_reset": true,
+      "fire_mastered_and_known_gates": true,
+      "lightning_disabled": true,
+      "canonical_images_decoded": true,
+      "localStorage_writes": 0,
+      "API_mutations": 0,
+      "HTTP_errors": 0,
+      "page_errors": 0
+    },
+    {
+      "concept": "c",
+      "passed": true,
+      "modes": [
+        "nature",
+        "known",
+        "learn"
+      ],
+      "skip_all_modes": true,
+      "stage_4_to_5_and_reset": true,
+      "fire_mastered_and_known_gates": true,
+      "lightning_disabled": true,
+      "canonical_images_decoded": true,
+      "localStorage_writes": 0,
+      "API_mutations": 0,
+      "HTTP_errors": 0,
+      "page_errors": 0
+    }
+  ],
+  "asset_fallback_used": false
+}
