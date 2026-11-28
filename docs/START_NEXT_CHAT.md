@@ -1,4 +1,4 @@
-# Dawn Village — continue after v245
+# Dawn Village — continue after v246
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -120,7 +120,15 @@ The approved [Hearth Ledger](recovery-hearth-ledger-v245.md) implements Recovery
 
 Try the actual Recovery screen without loading or writing a campaign at `/?preview=mission-preparation&step=route&activity=recovery&v=245` on the existing playtest origin. The normal route preview still starts at its original opening.
 
-The user supplied Sentry Ink (B) for refinement, retaining the original Elemental A layout. The [refined review](elemental-sentry-refinement-review.md) improves the field route, five element icons, and three larger illustration-led practice cards. Eight new transparent icons have source and optimized delivery manifests. Use `practice-refine-v3.webp` for known-jutsu practice. The user explicitly requires an intertwined anime-style hand seal; the separated-fist v2 revision is superseded. Keep clear crossing-finger boundaries, contact shadows and natural occlusion. The other seven icons and the approved layout are unchanged. See the [updated Sentry Ink preview](https://dawn-village-playtest.vercel.app/design-reviews/elemental-sentry/index.html?concept=b). This standalone sample does not load or write a campaign; gameplay remains v245. Next, integrate the refined Sentry Ink treatment into the actual Elemental activity, verify real forecasts/results and saved-state reload, show the live before and in-game after inline, and provide the updated Vercel link. Keep PR #38 draft and unmerged. Three concepts are still required before choosing a new visual direction for another screen.
+## v246 — Elemental Development Sentry Ledger
+
+The approved [Sentry Ledger](elemental-sentry-ledger-v246.md) integrates the Elemental A layout and Sentry Ink B materials into the real mission activity. It includes the 12-stage route, five illustrated nature icons, larger practice-card illustrations, canonical selected-character art, actual eligibility and truthful saved development/costs. Known-jutsu practice uses the approved intertwined `practice-refine-v3.webp`; the separated-fist v2 is superseded. +3 technique XP stays separate from its derived proficiency change. New learning only becomes combat-ready at an earned 100 points.
+
+Try the actual activity at `/?preview=mission-preparation&step=route&activity=elemental&v=246`. Choose Wind to match the reviewed Akira example and try all three exercises. This disposable route uses genuine prior study and route APIs without loading or writing a campaign. Reload resets this sample; ordinary campaign result persistence is verified separately.
+
+Actual desktop forecast/result checks cover nature, known practice, partial learning, unlock and skip at 1440×900 and 1280×800, including saved-receipt reload, repeated confirmation, next-stage continuation and preservation of an unrelated campaign. The resolver, balance and save schema are unchanged. See the [release](elemental-sentry-ledger-v246.md) for exact scope and evidence.
+
+Next, present three inline desktop concepts for Hand-sign Practice. Keep PR #38 draft and unmerged. Continue showing actual before/after images inline, updated Vercel links, and what comes next after every update.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 

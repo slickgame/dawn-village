@@ -167,3 +167,7 @@ public/images/field-dispatch/stop-folio/*.webp -filter -diff -merge -text
 # Optimized illustrated Sentry refinement icons are regular Git assets.
 public/design-reviews/elemental-sentry/assets/*.webp -filter -diff -merge -text
 
+
+# Approved Elemental Sentry icons and compact gameplay review evidence.
+public/images/element-development/sentry-v246/*.webp -filter -diff -merge -text
+docs/visual-review-v246/*.webp -filter -diff -merge -text

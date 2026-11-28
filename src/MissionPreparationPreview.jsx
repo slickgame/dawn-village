@@ -24,6 +24,7 @@ import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeStatus } fr
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { routeFieldState } from './routeFieldState.js';
 import { ensureIntegratedRun } from './trainingIntegration.js';
+import { grantStudentTechniqueProgress } from './techniqueLearning.js';
 
 const sampleSeed = 'lantern-campaign-0';
 const leaderId = 'player-jonin';
@@ -180,7 +181,31 @@ function PreparationPlaytest({ params }) {
 
 function deployedSample(contract, activity) {
   const prepared = sampleRun(null, contract);
+  // Prior study belongs only to this disposable playtest. The ordinary
+  // campaign and all exercise costs and grants still use the game rules.
+  if (activity === 'elemental') prepared.squad = prepared.squad.map(student => student.hidden?.affinity === 'Wind'
+    ? grantStudentTechniqueProgress(student, 'Wind Cutter', 100, {type:'Self Discovery', day:2, detail:'Disposable preview prior study'}).student : student);
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
+  if (activity === 'elemental') {
+    const route = routeFieldState(run)?.routeMap;
+    const target = route?.nodes.find(node => node.event === 'element' && node.stage === 4);
+    const pathTo = node => node.id === target?.id ? [node] : node.stage >= (target?.stage || 0) ? null
+      : node.next.map(id => route.nodes.find(entry => entry.id === id)).filter(Boolean).map(pathTo).find(Boolean)?.reduce((path, entry) => [...path, entry], [node]);
+    const path = target && route.nodes.filter(node => routeStatus(route, node) === 'Reachable').map(pathTo).find(Boolean);
+    if (!path) return run;
+    let next = run;
+    for (const node of path) {
+      const entered = enterRouteNode(next, node.id);
+      if (!entered.ok) return run;
+      if (node.id === target.id) return entered.run;
+      const skipped = resolveRouteNode(entered.run, {mode:['midpoint','herbSurvey'].includes(node.event) ? 'leave' : 'skip'}, node.id);
+      if (!skipped.ok) return run;
+      const dismissed = dismissRouteOutcome(skipped.run);
+      if (!dismissed.ok) return run;
+      next = dismissed.run;
+    }
+    return run;
+  }
   if (activity !== 'recovery') return run;
 
   // Enter a real reachable Recovery stop in this disposable sample. Keep the
@@ -297,6 +322,6 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={params.get('activity') === 'recovery' ? 'recovery' : null} />
+        activity={['recovery', 'elemental'].includes(params.get('activity')) ? params.get('activity') : null} />
     : <PreparationPlaytest params={params} />;
 }
