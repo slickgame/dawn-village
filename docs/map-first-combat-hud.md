@@ -215,54 +215,24 @@ potential footprint through surveyed terrain. The readout shows the remaining
 timeline steps. The forecast updates with positions and cover as the battle
 changes. Practice area aim at `?preview=combat&scenario=cast-area`.
 
-The **Interrupt forecast** compares the acting ninja’s eligible techniques
-against that same identified cast. Open it to see reach, hand-sign timing,
-and conditional interrupt chances where the combat rules support them.
-The forecast also uses a pending move’s projected tile. It leaves the
-technique selection, movement draft, and combat clock in place.
-Open `?preview=combat&scenario=interrupt` to compare an immediate attack
-with an out-of-range strike and an area technique that would resolve late.
+The **Interrupt forecast** checks the acting ninja’s techniques against an
+identified pending cast. It uses the current tile or the move the player has
+already chosen in normal Move mode. Close the readout, choose a destination,
+and reopen the same forecast to check that position. The forecast does not
+search for other destinations, mark favorable tiles, or stage a move. It does
+not change the selected command, movement draft, or combat clock.
 
-Select a technique in the forecast to trace its attack line or see the
-suggested aim and potential effect area. A short line ends at the technique’s
-range limit or known cover. Paths stop at the boundary of surveyed terrain.
-Select the same technique again or choose **Clear highlight** to remove the
-guide. The highlighted technique does not replace the selected combat command.
+The readout can show whether there is range, known cover, enough time, or a
+hit that could interrupt. It can draw the line of the technique the player
+inspects through surveyed ground. Area attacks use only the player’s selected
+aim tile. Damage and hit chance are estimates where the normal public preview
+supports them. No unseen actors, terrain, or alternate aim tiles are exposed.
+Ordinary movement previews still describe the path and known hazards for the
+destination you select. **Confirm move** and **Undo move** work as usual.
 
-For blocked or out-of-range techniques, tiles marked **Opens line** show
-where the acting ninja can reach the caster and still attempt the interrupt
-before release. Each safe tile shows the extra recovery points for taking
-that route. Movement adds five points per tile actually traveled, applied
-to the next-turn refill when your turn ends. These are neither seconds
-nor added hand-sign steps. Select a tile to trace the numbered gold movement trail
-and compare the cyan attack line and odds. **Projected turn order** shows
-which visible fighters gain a turn before the acting ninja's next turn
-because of the movement alone. It compares scheduled turns, not cast
-releases, and does not simulate hits or future decisions. The live turn
-order stays in place. All guide steps come from the
-normal movement planner and stay on surveyed tiles. A known snare or fire
-that would stop the move is marked **Stops move**. Inspect it to see its
-landing damage and why the queued interrupt would not fire. **Back to
-current tile** returns to the original line. This is a comparison only and
-leaves any actual move draft untouched.
-Use **Stage this move** on a safe comparison to leave the forecast and open
-the usual unconfirmed move preview at that destination. It replaces only
-an unconfirmed move draft and keeps the selected technique and target.
-The movement-only turn-order note stays by **Confirm move** for this draft
-and after confirmation, until you undo or act. It is recalculated from
-the current turn rather than saved with the move.
-**Confirm move** holds the new position for this turn without ending it.
-**Undo move** returns to the turn's starting position before acting.
-Undoing a forecast-staged move exposes **Return to forecast** beside the
-movement controls. It reopens the same pending cast and highlights the
-same technique from the current position. The options are recalculated and
-no comparison tile is selected. **Back to battlefield** and Escape return
-to the shortcut. Ordinary moves do not create it. The shortcut expires when
-you stage a new move, act, or the original forecast is no longer current.
-Try the rock cover example at `?preview=combat&scenario=interrupt-cover`.
-B10 leaves the visible order unchanged, while B11 puts an additional Ren
-turn before Aya in the projection.
-Compare a snare and a safe detour at `?preview=combat&scenario=interrupt-hazard`.
+Practice with `?preview=combat&scenario=interrupt-cover` or
+`?preview=combat&scenario=interrupt-hazard` to compare the same cast against
+positions you choose yourself.
 
 Standalone Combat Menu Practice is isolated from campaign saves and
 progression, including when the fight ends. Contact weapon arts such as
@@ -270,5 +240,5 @@ Crosscut display a melee effect, while thrown weapons keep their projectile
 animation. Neither change alters technique resolution.
 
 See the [Hoshino scouting and courier-extraction review](hoshino-scouting-extraction-review.md)
-for the matched campaign opener and the three subsequent encounter concepts.
-The extraction concepts are pending approval and do not change this battlefield.
+for the matched campaign opener and the three encounter concepts. Lantern Run
+was selected and is a separate authored encounter that leaves this field unchanged.

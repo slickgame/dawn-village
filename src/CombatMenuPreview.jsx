@@ -48,8 +48,7 @@ function LanternRunGuide() {
   return <details className="hud-practice-hint" data-lantern-practice="">
     <summary>Practice Guide</summary>
     <div><strong>Lantern Run · Courier Extraction</strong>
-      <p>Reach a tile next to the courier at D7. Confirm your move, then use <b>Secure courier</b>. Securing spends the acting shinobi’s action.</p>
-      <p>On the carrier’s next turns, move south along either route. Reach <b>B11</b>, confirm the move and choose <b>Extract courier</b>. You can leave with enemies still on the board.</p>
+      <p>Reach the courier near the old roadblock and choose <b>Secure courier</b> from an adjacent tile. Escort them south to the lantern exit and choose <b>Extract courier</b>.</p>
       <p>If the carrier goes down, another shinobi can recover the courier. Guard and ordinary techniques can cover the retreat. No special kit is required.</p>
       <p>This practice uses the same encounter as the contract. Reset Practice starts over without saving injuries, supplies or rewards.</p>
       <p><a href="?preview=combat">Standard practice</a></p>
@@ -70,16 +69,15 @@ export default function CombatMenuPreview() {
   const findings = scenario === 'findings';
   const castArea = scenario === 'cast-area';
   const hazardInterrupt = scenario === 'interrupt-hazard';
-  const coverOrder = scenario === 'interrupt-cover';
-  const blockedInterrupt = coverOrder || hazardInterrupt;
+  const blockedInterrupt = scenario === 'interrupt-cover' || hazardInterrupt;
   const interrupt = scenario === 'interrupt' || blockedInterrupt;
   const pendingCast = scenario === 'cast' || castArea;
   const ally = scenario === 'ally';
   const field = scenario === 'field' || inspect;
   const setupFindings = findings || ally || pendingCast || interrupt;
   const { run, battle, openingAim } = useMemo(() => lanternRun ? makeLanternRunPractice() : scouting ? makeHoshinoScoutingPractice({ withSensory }) : makeCombatMenuPractice({
-    area, defenses, reach, field, findings:setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, coverOrder
-  }), [lanternRun, scouting, withSensory, area, defenses, reach, field, setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, coverOrder, revision]);
+    area, defenses, reach, field, findings:setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt
+  }), [lanternRun, scouting, withSensory, area, defenses, reach, field, setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, revision]);
   const leader = ally && battle.combatants.find(actor => actor.side === 'ally' && actor.kind === 'jonin');
   const openingInspection = leader
     ? { point: battle.chartedBattlefield.positions[leader.id], subjectKind: 'unit', fullProfile: true }
@@ -90,7 +88,7 @@ export default function CombatMenuPreview() {
   const hint = lanternRun ? <LanternRunGuide/> : scouting ? <ScoutingGuide withSensory={withSensory}/> : <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>
-      {interrupt ? <p>Choose Range beside pending Wind Cutter in Turn Order, then select {blockedInterrupt ? 'Wind Blade to see paths around the rock' : 'Straight Punch to find a tile within reach'}. {hazardInterrupt ? 'Compare the wire snare on B10 with the safe detour to B11.' : 'Tap a marked tile to compare before moving.'}</p> : pendingCast ? <p>Choose Range beside the Trickster’s pending {castArea ? 'Vacuum Pull' : 'Wind Cutter'} in Turn Order to see {castArea ? 'its locked aim tile and potential area' : 'its locked target'}. On a small screen, open Full Order if the cast is farther up the timeline.</p> : ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
+      {interrupt ? <p>Choose Range beside the pending Wind Cutter in Turn Order, then open the Interrupt forecast to check a technique from your current position. You can also preview a normal move or select an area aim yourself before opening the forecast.</p> : pendingCast ? <p>Choose Range beside the Trickster’s pending {castArea ? 'Vacuum Pull' : 'Wind Cutter'} in Turn Order to see {castArea ? 'its locked aim tile and potential area' : 'its locked target'}. On a small screen, open Full Order if the cast is farther up the timeline.</p> : ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
         <p>Inspect the enemy on B6 and open its information icon. Then leave Inspect and use Tactics → Analyze on that enemy. Reopen its information to read Ren’s findings. Ren also knows Cast Read for interruptible enemy casts.</p></> : reach
         ? <p>Ren is previewing B7 with Straight Punch aimed at B6. Choose Move and try B8 to see the same target fall out of range. Try Wind Blade, or undo to return to B9.</p>
         : <p>Try moving Ren to B7, then confirm the move and aim a technique. Undo Move brings Ren back to the starting tile before you act.</p>}
@@ -98,10 +96,6 @@ export default function CombatMenuPreview() {
       {defenses && <p>Wind Blade starts aimed at the guarding Bruiser on B5. Tap the Trickster on B6 to see how a Barrier changes the damage estimate.</p>}
       {area && <p>Open Browse All → Ninjutsu → Gale Front, then aim at B6 to see how Guard and Agility affect the Bruiser’s forecast.</p>}
       {!area && !defenses && !reach && !field && !setupFindings && <p>Select Wind Blade and aim at B6 from Ren’s starting tile. Straight Punch shows Out of range. Aim Wind Blade at the contact on C5 to see which barrier will take the hit.</p>}
-      {interrupt && <p>On a safe comparison, choose Stage this move to preview the route on the normal map. Confirm or undo there. Staging does not choose or use a technique.</p>}
-      {blockedInterrupt && <p>Safe routes show their added recovery before you stage one. Each tile traveled adds 5 points to your next-turn recovery, not to the technique’s hand signs.</p>}
-      {coverOrder && <p>Compare B10 and B11. The shorter route leaves the projected order alone, while the B11 detour gives Ren another turn before Aya returns. Stage either route to keep that note beside Confirm Move.</p>}
-      {blockedInterrupt && <p>Undo a staged move, then choose Return to forecast to compare another opening without finding Wind Cutter again.</p>}
       <p>{modes.filter(([id]) => id !== (scenario || '')).map(([id, title], index) =>
         <React.Fragment key={id}>{index > 0 && ' · '}<a href={'?preview=combat' + (id ? '&scenario=' + id : '')}>{title}</a></React.Fragment>
       )}</p>

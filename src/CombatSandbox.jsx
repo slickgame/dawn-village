@@ -51,7 +51,7 @@ import { latestFirestormEnd } from './firestormOutcome.js';
 import { activeQueuedFusion, QUEUED_FUSION_RECIPES } from './queuedFusions.js';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { presentationMessage } from './combatPresentation.js';
-import ChartedBattlefield, { LanternRunNotes, LanternRunObjectives, MapGlyph } from './ChartedBattlefield.jsx';
+import ChartedBattlefield, { MapGlyph } from './ChartedBattlefield.jsx';
 import './map-first-combat.css';
 import MapFirstTurnOrder from './MapFirstTurnOrder.jsx';
 import { canPreviewTurnOrderCast, getTurnOrderCastReach } from './turnOrderCastReach.js';
@@ -72,8 +72,6 @@ import {
 import {
   createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft, validChartedMoveDraft
 } from './chartedMoveDraft.js';
-import { getInterruptRepositionReturn, stageInterruptReposition } from './interruptReposition.js';
-import { getStagedInterruptTurnOrder } from './interruptTurnOrder.js';
 import CombatActionBanner from './CombatActionBanner.jsx';
 import { catIntent, MUTANT_CAT_ID } from './mutantCat.js';
 import './mutant-cat.css';
@@ -589,7 +587,6 @@ export default function CombatSandbox({
   const [openingInspection, setOpeningInspection] = useState(practice?.openingInspection ?? null);
   const [inspectMode, setInspectMode] = useState(Boolean(openingInspection));
   const [castRangeView, setCastRangeView] = useState(null);
-  const [interruptReturnToken, setInterruptReturnToken] = useState(null);
   const castRangeEntry = castRangeView?.entry;
   const restoreCastFocus = useRef(null);
   const changeInspectMode = useCallback(enabled => {
@@ -598,45 +595,20 @@ export default function CombatSandbox({
   }, []);
   const [fieldNotice, setFieldNotice] = useState('');
   const moveDraft = useMemo(() => validChartedMoveDraft(committedBattle, pendingMove), [committedBattle, pendingMove]);
-  const stagedTurnOrder = useMemo(() => moveDraft?.interruptReturn
-    ? getStagedInterruptTurnOrder(committedBattle, moveDraft) : null, [committedBattle, moveDraft]);
   const battle = useMemo(() => previewChartedMoveDraft(committedBattle, moveDraft), [committedBattle, moveDraft]);
-  const interruptReturn = useMemo(() => interruptReturnToken
-    ? getInterruptRepositionReturn(committedBattle, interruptReturnToken) : null,
-  [committedBattle, interruptReturnToken]);
-  useEffect(() => {
-    if (interruptReturnToken && !interruptReturn) setInterruptReturnToken(null);
-  }, [interruptReturnToken, interruptReturn]);
-  const resumeInterruptTechnique = castRangeView?.resumeTechniqueId;
+  const chosenArea = useMemo(() => selectedActionId && chartedAreaCenter
+    ? {techniqueId:selectedActionId, aim:chartedAreaCenter} : null, [selectedActionId, chartedAreaCenter]);
   const pendingCastReach = useMemo(() => {
     if (!castRangeEntry || animation.busy) return null;
-    return resumeInterruptTechnique ? interruptReturn?.reach ?? null : getTurnOrderCastReach(battle, castRangeEntry);
-  }, [battle, castRangeEntry, animation.busy, resumeInterruptTechnique, interruptReturn]);
+    return getTurnOrderCastReach(battle, castRangeEntry, {chosenArea});
+  }, [battle, castRangeEntry, animation.busy, chosenArea]);
   const readingBattlefield = inspectMode || !!pendingCastReach;
   const closeCastRange = useCallback(() => setCastRangeView(null), []);
   const canPreviewCast = entry => !inspectMode && !animation.busy && canPreviewTurnOrderCast(battle, entry);
   const previewCast = (entry, button, restoreFocus) => {
-    if (castRangeEntry || !canPreviewCast(entry) || !getTurnOrderCastReach(battle, entry)) return false;
+    if (castRangeEntry || !canPreviewCast(entry) || !getTurnOrderCastReach(battle, entry, {chosenArea})) return false;
     restoreCastFocus.current = restoreFocus || (() => button.focus({preventScroll:true}));
     setCastRangeView({entry});
-    return true;
-  };
-  const returnToInterruptForecast = button => {
-    if (readingBattlefield || castRangeEntry || moveDraft || animation.isBusy() || castWarning) return false;
-    const next = getInterruptRepositionReturn(committedBattle, interruptReturnToken);
-    const restore = () => {
-      const control = button.isConnected && button.getClientRects().length ? button
-        : stageRef.current?.querySelector('.charted-center');
-      control?.focus({preventScroll:true});
-      control?.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
-    };
-    if (!next) {
-      setInterruptReturnToken(null);
-      requestAnimationFrame(restore);
-      return false;
-    }
-    restoreCastFocus.current = restore;
-    setCastRangeView({entry:next.entry, resumeTechniqueId:next.techniqueId});
     return true;
   };
   useLayoutEffect(() => {
@@ -795,7 +767,6 @@ export default function CombatSandbox({
   useEffect(() => { setChartedAreaCenter(null); }, [current?.id, selectedActionId]);
 
   const recordResolution = (kind, beforeState, afterState, actor, command, targetId) => {
-    setInterruptReturnToken(null);
     setTelemetry(previous => recordCombatResolution(previous || createCombatTelemetry(run, beforeState), {
       kind,
       beforeState,
@@ -993,25 +964,9 @@ export default function CombatSandbox({
     if (animation.isBusy() || castWarning || moveDraft?.confirmed) return;
     const draft = createChartedMoveDraft(committedBattle, destination);
     if (!draft) return;
-    setInterruptReturnToken(null);
     setPendingMove(draft);
     setMoveNotice('');
     if (!keepMoveTarget) clearMoveAim();
-  };
-  const stageInterruptMoveOnMap = (range, techniqueId, candidate) => {
-    if (!readingBattlefield || animation.isBusy() || castWarning) {
-      return {ok:false, reason:'Movement can’t be staged right now.'};
-    }
-    const staged = stageInterruptReposition(committedBattle, range, techniqueId, candidate, {moveDraft});
-    if (!staged.ok) return staged;
-    setInterruptReturnToken(null);
-    setPendingMove({...staged.draft, interruptReturn:staged.returnToken});
-    setMoveNotice('');
-    // A successful handoff goes to movement controls, not back to the source report or order dialog.
-    restoreCastFocus.current = null;
-    closeCastRange();
-    changeInspectMode(false);
-    return staged;
   };
   const confirmMoveOnMap = () => {
     if (animation.isBusy() || castWarning || !moveDraft || moveDraft.confirmed) return;
@@ -1029,20 +984,16 @@ export default function CombatSandbox({
     const before = prepareCommandPosition(available);
     if (!before) return;
     const result = interactChartedObject(before, current.id, point, objectId);
-    if (result.ok) setInterruptReturnToken(null);
     if (result.ok && result.turnSpent) animation.play(before, result.state);
     if (result.ok || before !== committedBattle) setBattle(result.state);
     setFieldNotice(result.message || result.reason || '');
   };
   const undoMoveOnMap = () => {
     if (animation.isBusy() || castWarning || !moveDraft) return false;
-    const token = moveDraft.interruptReturn;
-    const canReturn = !!(token && getInterruptRepositionReturn(committedBattle, token));
     setPendingMove(null);
-    setInterruptReturnToken(canReturn ? token : null);
     setMoveNotice('Move undone. Movement is available again.');
-    if (!token && !keepMoveTarget) clearMoveAim();
-    return canReturn;
+    if (!keepMoveTarget) clearMoveAim();
+    return true;
   };
 
   const commitActiveCommand = targetId => {
@@ -1212,7 +1163,6 @@ export default function CombatSandbox({
     setGrowthSummary(null);
     setWritebackDone(false);
     setCastWarning(null);
-    setInterruptReturnToken(null);
     restoreCastFocus.current = null;
     closeCastRange();
     setPendingMove(null);
@@ -1329,9 +1279,7 @@ export default function CombatSandbox({
           <div className="m3-header-actions"><span className="m3-sandbox-note">HAND SIGNS · CAST TIMELINE · INTERRUPTIONS{resumedFromCheckpoint ? ' · AUTOSAVE RESTORED' : ''}</span><button className="m3-close" onClick={onClose}>×</button></div>
         </header>
 
-        {charted ? (lanternRun ? <aside className="lantern-run-rail" aria-label="Escort and turn order">
-          <LanternRunObjectives battle={committedBattle}/>{chartedOrder}
-        </aside> : chartedOrder)
+        {charted ? chartedOrder
           : <>
         <section className="m31-turn-order m33c-timeline" aria-label="Projected action timeline">
           <span>{animation.busy ? 'Upcoming · Resolving' : 'Action Timeline'}</span>
@@ -1379,9 +1327,7 @@ export default function CombatSandbox({
               battle={battle} committedBattle={committedBattle} actors={chartedActors} currentId={displayedActorId || current?.id} busy={animation.busy}
               inspectMode={inspectMode} onReadInspection={readInspection} openingInspection={openingInspection} onInspectModeChange={changeInspectMode}
               pendingCastReach={pendingCastReach} onClosePendingCastReach={closeCastRange}
-              onStageInterruptMove={stageInterruptMoveOnMap}
-              onReturnInterruptForecast={interruptReturn && !moveDraft ? returnToInterruptForecast : undefined}
-              resumeInterruptTechnique={resumeInterruptTechnique}
+              chosenArea={chosenArea}
               onInteract={interactOnMap} fieldNotice={fieldNotice}
               coverImpact={preview?.cover || activeTechniqueAim?.blocker} coverBlocksSight={activeTechniqueAim?.kind === 'blocked'}
               coverTargetOk={id => !!selectedAction && targetIsValid(id, selectedAction.targetType, selectedAction.id)}
@@ -1390,7 +1336,6 @@ export default function CombatSandbox({
               targetId={previewTargetId} targetOk={isValidForActiveCommand} onTarget={chooseBattleTarget}
               moves={current ? chartedMoves(committedBattle, current.id) : undefined} onMove={moveOnMap}
               moveDraft={moveDraft} moveNotice={moveNotice} onConfirmMove={confirmMoveOnMap} onUndoMove={undoMoveOnMap}
-              stagedTurnOrder={stagedTurnOrder}
               moveControlHost={moveControlHost} moveModeRevision={moveModeRevision}
               turnPortrait={canFocusBattlefield ? <ActivePortrait key={current.id} actor={current}/> : null}
               turnEquipment={currentEquipment} turnSupply={current ? supplyDisplay(current) : ''}
@@ -1425,8 +1370,6 @@ export default function CombatSandbox({
             <button className="m31-log-toggle" type="button" onClick={() => setLogCollapsed(value => !value)}>{logCollapsed ? 'Show Log' : 'Collapse'}</button>
           </aside>
         </div>
-
-        {lanternRun && <LanternRunNotes/>}
 
         {!animation.busy && !battle.winner && current?.side === 'ally' && <section className="m31-command-panel" inert={readingBattlefield || undefined}>
           <aside className="m31-active-unit">

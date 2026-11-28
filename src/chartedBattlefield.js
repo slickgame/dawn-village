@@ -78,6 +78,14 @@ const LANTERN_RUN = {
   }
 };
 
+const LANTERN_RUN_EXTENDED = {
+  ...LANTERN_RUN,
+  rows: 16,
+  tiles: { ...LANTERN_RUN.tiles, '10,3': 'rock', '11,1': 'rock' },
+  spawns: { ...LANTERN_RUN.spawns,
+    ally: [{ row: 9, col: 2 }, { row: 9, col: 3 }, { row: 12, col: 3 }, { row: 11, col: 3 }] }
+};
+
 const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN]]);
 
 const otherSides = ['ally', 'enemy'];
@@ -292,9 +300,9 @@ export function refreshChartedSurvey(battle) {
 }
 
 export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, {
-  moveRange, tiles: authoredTiles, rearMist = false, objects: authoredObjects = {}, openingKeys = {}
+  moveRange, tiles: authoredTiles, rearMist = false, objects: authoredObjects = {}, openingKeys = {}, lanternLayout
 } = {}) {
-  const preset = presets.get(mapId);
+  const preset = mapId === LANTERN_RUN_BATTLEFIELD_ID && lanternLayout === 'extended' ? LANTERN_RUN_EXTENDED : presets.get(mapId);
   if (!preset) return null;
   const { spawns, fullSurvey, initialNorthRow = 0, moveRange: defaultMoveRange, ...layout } = preset;
   const openingMoveRange = moveRange === 2 || moveRange === CHARTED_MOVE_RANGE ? moveRange : defaultMoveRange;

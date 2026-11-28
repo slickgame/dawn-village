@@ -353,7 +353,7 @@ export function lanternRunContract(run, { preview = false } = {}) {
     terrain, distanceDays: 1, reward: 425, civilianRisk: 'One adult courier stranded north of the lantern line',
     expectedOpposition: 'Roadblock stragglers', publicRisk: 'Low', briefingConfidence: 'Confirmed',
     briefingNotes: [
-      'The courier was last seen at the roadblock. A covered detour and a shorter exposed route lead back to the lantern.',
+      'The courier was last seen near the old roadblock. The wardens are waiting at the lantern line to the south.',
       'Getting the courier to the lantern is the objective. Defeating all hostiles by itself does not complete the rescue.'
     ],
     requestedUtility: ['medical', 'defense', 'scouting'],

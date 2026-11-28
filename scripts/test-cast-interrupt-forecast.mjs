@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getActionPreview, getCurrentActor, getTimelineEntries } from '../src/combat.js';
+import { getActionPreview, getAvailableActions, getCurrentActor, getTimelineEntries } from '../src/combat.js';
 import { castReadInterruptChance } from '../src/advancedSensory.js';
 import { applyCondition } from '../src/combatConditions.js';
 import { interruptionChanceForCast } from '../src/handSignTimeline.js';
@@ -16,6 +16,7 @@ const wind = 'wind-blade';
 const pull = 'vacuum-pull';
 const punch = 'straight-punch';
 const row = (report, id) => report.rows.find(option => option.id === id);
+const chosenArea = { techniqueId:pull, aim:{row:5,col:1} };
 
 function setup() {
   const {battle} = makeCombatMenuPractice({interrupt:true});
@@ -41,9 +42,11 @@ test('both Cast Read entries show one-turn answers and reuse real damage and hit
     const blade = row(forecast, wind);
     assert.equal(blade.status, 'ready');
     assert.equal(blade.hitChance, allocation.hitChance);
+    assert.equal(blade.minDamage, allocation.minDamage);
+    assert.equal(blade.maxDamage, allocation.maxDamage);
     assert.equal(blade.minChance, estimate(allocation.minDamage));
     assert.equal(blade.maxChance, estimate(allocation.maxDamage));
-    assert.equal(row(forecast, pull).status, 'late');
+    assert.equal(row(forecast, pull).status, 'aim');
     assert.equal(row(forecast, punch).status, 'range');
 
     const point = battle.chartedBattlefield.positions[caster.id];
@@ -56,22 +59,32 @@ test('both Cast Read entries show one-turn answers and reuse real damage and hit
   assert.deepEqual(battle, original);
 });
 
-test('area wind-ups that tie use actual combatant order, and earlier ones suggest a scouted aim', () => {
+test('only a player-chosen area aim gets checked, and tied wind-ups use actual combatant order', () => {
   const {battle, entry, actor} = setup();
   const remaining = steps => replace(battle, casterId, unit => ({...unit, casting:{...unit.casting, remainingSteps:steps}}));
   const tied = remaining(2);
   assert.equal(tied.combatants.find(unit => unit.id === casterId || unit.id === actor.id).id, actor.id);
-  const answer = row(getTurnOrderCastReach(tied, entry).interrupt, pull);
+  const noAim = row(getTurnOrderCastReach(tied, entry).interrupt,pull);
+  assert.equal(noAim.status,'aim');
+  assert.equal(noAim.aim,undefined);
+  assert.equal(noAim.route,undefined);
+  const answer = row(getTurnOrderCastReach(tied, entry, {chosenArea}).interrupt, pull);
   assert.equal(answer.status, 'ready');
   assert.deepEqual(answer.aim, {row:5, col:1});
   const enemyFirst = state => ({...state, combatants:state.combatants.slice().reverse()});
-  assert.equal(row(getTurnOrderCastReach(enemyFirst(tied), entry).interrupt, pull).status, 'late');
-  assert.equal(row(getTurnOrderCastReach(enemyFirst(remaining(3)), entry).interrupt, pull).status, 'ready');
+  assert.equal(row(getTurnOrderCastReach(enemyFirst(tied), entry, {chosenArea}).interrupt, pull).status, 'late');
+  assert.equal(row(getTurnOrderCastReach(enemyFirst(remaining(3)), entry, {chosenArea}).interrupt, pull).status, 'ready');
+  const awayFromCaster = {techniqueId:pull,aim:{row:8,col:2}};
+  const miss = row(getTurnOrderCastReach(tied,entry,{chosenArea:awayFromCaster}).interrupt,pull);
+  assert.equal(miss.status,'unavailable');
+  assert.deepEqual(miss.route.aim,awayFromCaster.aim);
+  assert.match(miss.reason,/chosen area/);
+  assert.equal(miss.route.footprint.has('5,1'),false);
 });
 
 test('read-only technique routes distinguish a shot, a late tile aim, and limited melee reach', () => {
   const {battle, entry} = setup();
-  const forecast = getTurnOrderCastReach(battle, entry).interrupt;
+  const forecast = getTurnOrderCastReach(battle, entry, {chosenArea}).interrupt;
   const blade = row(forecast, wind);
   assert.equal(blade.route.kind, 'direct');
   assert.deepEqual(blade.route.origin, {row:8, col:2});
@@ -153,6 +166,37 @@ test('a move draft updates the read-only interruption forecast without altering 
   assert.equal(row(getTurnOrderCastReach(battle, entry).interrupt, punch).status, 'range');
   assert.deepEqual(drafted, draftSnapshot);
   assert.deepEqual(battle, origin);
+});
+
+test('forecast rows keep repertoire order and never carry alternative positions or a staged move', () => {
+  const {battle,entry,actor} = setup();
+  const forecast = getTurnOrderCastReach(battle,entry).interrupt;
+  const ids = forecast.rows.map(option => option.id);
+  assert.deepEqual(ids,getAvailableActions(actor,battle).map(action=>action.id).filter(id=>ids.includes(id)));
+  assert.deepEqual(Object.keys(forecast).sort(),['actorName','projected','rows']);
+  const punchRow = row(forecast,punch);
+  assert.equal(punchRow.status,'range');
+  assert.equal(punchRow.distance,4);
+  assert.equal(punchRow.range,1);
+  assert.equal(punchRow.route.aim,undefined);
+});
+
+test('only a player-chosen draft reports a surveyed landing hazard', () => {
+  const {battle,entry,actor} = setup();
+  const landing = {row:9,col:2};
+  const grid = battle.chartedBattlefield;
+  const snare = {...battle,chartedBattlefield:{...grid,tiles:{...grid.tiles,'9,2':'snare'}}};
+  const before = getTurnOrderCastReach(snare,entry).interrupt;
+  assert.equal(row(before,wind).status,'ready');
+  const move = createChartedMoveDraft(snare, landing);
+  assert.equal(move.stopped,'snare');
+  const draft = previewChartedMoveDraft(snare, move);
+  const after = getTurnOrderCastReach(draft,entry).interrupt;
+  assert.equal(after.projected,true);
+  assert.equal(row(after,wind).status,'stopped');
+  assert.match(row(after,wind).reason,/Wire snare.*12 landing damage/);
+  assert.equal(row(after,wind).route,undefined);
+  assert.deepEqual(snare.chartedBattlefield.positions[actor.id],{row:8,col:2});
 });
 
 test('unread, hidden, or non-allied turns do not produce an interruption report', () => {

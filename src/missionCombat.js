@@ -137,7 +137,8 @@ export function createMissionCombat(run, encounterSpec) {
     ? createChartedBattlefield(ready.combatants, encounterSpec.chartedMapId, {
       moveRange: encounterSpec.chartedMoveRange, tiles: encounterSpec.chartedTerrain,
       objects: prepareChartedObjects(encounterSpec.chartedObjects), openingKeys: run.fieldInventory?.keys,
-      rearMist: encounterSpec.kind !== 'tournament' && encounterSpec.chartedRearMist
+      rearMist: encounterSpec.kind !== 'tournament' && encounterSpec.chartedRearMist,
+      lanternLayout: encounterSpec.lanternEscort?.layout
     })
     : null;
   const charted = {

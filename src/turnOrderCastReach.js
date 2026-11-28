@@ -32,8 +32,8 @@ export function canPreviewTurnOrderCast(battle, entry) {
   return !!readablePendingCast(battle, entry);
 }
 
-export function getTurnOrderCastReach(battle, entry) {
+export function getTurnOrderCastReach(battle, entry, options) {
   const pending = readablePendingCast(battle, entry);
   if (!pending) return null;
-  return buildFieldTechniqueReach(battle, pending.caster, pending.action, pending.choice);
+  return buildFieldTechniqueReach(battle, pending.caster, pending.action, pending.choice, options);
 }

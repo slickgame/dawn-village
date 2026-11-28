@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {advanceEnemies, getCurrentActor, playerAct, playerMoveOnChart} from '../src/combat.js';
 import {canApplyCombatReport, loadCombatCheckpoint, saveCombatCheckpoint} from '../src/combatCheckpoint.js';
 import {createCombatTelemetry, finalizeCombatTelemetry} from '../src/combatGrowth.js';
+import {chartedTile, chartedTileLabel} from '../src/chartedBattlefield.js';
 import {chartedObjectInteraction, interactChartedObject} from '../src/chartedObjects.js';
 import {currentFieldNode, fieldChoicesForCurrentNode, resolveFieldChoice, startMissionField} from '../src/fieldMissionM41b.js';
 import {ensurePrototypeVisuals} from '../src/geninAssets.js';
@@ -18,6 +19,8 @@ import {applyRoutineEncounterCombatResult, beginRoutineEncounter, checkForRoutin
 
 const seed = 'lantern-campaign-0';
 const leader = 'player-jonin';
+const courier = {row:6,col:3}; // D7
+const exit = {row:14,col:1}; // B15
 const active = run => run.missions.activeMission;
 const hunter = battle => battle.combatants.filter(actor => actor.side === 'enemy' && actor.hp > 0).length;
 const fresh = () => ensureMissionState(ensurePrototypeVisuals({ seed, day: 3, squadNumber: 1, ryo: 150,
@@ -59,9 +62,18 @@ function waitForLeader(input) {
 
 function move(battle, point) {
   const result = playerMoveOnChart(battle, point, {actorId:leader});
-  assert.ok(result.ok, result.reason);
+  assert.ok(result.ok, `${chartedTileLabel(point)}: ${result.reason}`);
   assert.deepEqual(result.state.chartedBattlefield.positions[leader], point);
   return result.state;
+}
+
+function escortMoves(state, points) {
+  let battle = state;
+  for (const [index, point] of points.entries()) {
+    battle = move(waitForLeader(battle),point);
+    if (index < points.length - 1) battle = playerAct(battle,'guard');
+  }
+  return battle;
 }
 
 test('Lantern Run is a one-day optional follow-up to a filed patrol, leaving the scouting fixture intact', () => {
@@ -90,7 +102,11 @@ test('carry and save the courier through the real encounter, then file the recov
   try {
     const {run, spec} = startLanternRun(witnessedPatrol(fresh()));
     const before = advanceEnemies(createMissionCombat(run,spec));
-    const courier = {row:6,col:3}, exit = {row:10,col:1};
+    assert.equal(before.chartedBattlefield.rows,16);
+    assert.equal(before.chartedBattlefield.cols,4);
+    assert.deepEqual(before.chartedBattlefield.positions[leader],{row:9,col:2}); // C10
+    assert.equal(chartedTile(before,{row:10,col:3}),'rock'); // D11
+    assert.equal(chartedTile(before,{row:11,col:1}),'rock'); // B12
     assert.deepEqual(getLanternEscort(before).exitAt,exit);
     assert.equal(currentFieldNode(run).scenario.title,'Lantern Handoff');
     assert.equal(resolveFieldChoice(run,'lantern-handoff-baseline').ok,false);
@@ -105,9 +121,9 @@ test('carry and save the courier through the real encounter, then file the recov
     assert.equal(saveCombatCheckpoint(run,{battle,telemetry},'lantern-run-test'),true);
     battle = loadCombatCheckpoint(run,'lantern-run-test').battle;
     assert.equal(getLanternEscort(battle).carrierId,leader);
-    battle = move(waitForLeader(battle),{row:8,col:1});
-    battle = playerAct(battle,'guard');
-    battle = move(waitForLeader(battle),exit);
+    // Usual walking and Guard, with the carrier choosing a route around
+    // the western edge of the B12 rock. No route mechanic or marker is used.
+    battle = escortMoves(battle,[{row:8,col:1},{row:10,col:1},{row:12,col:0},exit]); // B9, B11, A13, B15
     const result = interactChartedObject(battle,leader,exit,LANTERN_EXIT_ID);
     assert.equal(result.ok,true);
     battle = result.state;
@@ -146,31 +162,72 @@ test('carry and save the courier through the real encounter, then file the recov
   }
 });
 
-test('ordinary gear can take the screened route without a sensory scan, weapon attack, or team combo', () => {
+test('ordinary movement and Guard can take the east side of the B12 rock without a scan, attack, or combo', () => {
   const originalRandom = Math.random;
   Math.random = rngFromSeed('lantern-run-screened-guard');
   try {
     const {run, spec} = startLanternRun(witnessedPatrol(fresh()));
     const opened = advanceEnemies(createMissionCombat(run,spec));
-    const courier = {row:6,col:3}, exit = {row:10,col:1};
-    let battle = move(waitForLeader(opened), {row:7,col:3});
+    let battle = move(waitForLeader(opened), {row:6,col:2});
     const secure = interactChartedObject(battle,leader,courier,LANTERN_COURIER_ID);
     assert.equal(secure.ok,true,secure.reason);
-    // Use D9 first so the carrier follows the screened D-column choice
-    // rather than diagonally cutting back toward the C-column road.
-    battle = move(waitForLeader(secure.state),{row:8,col:3});
-    battle = playerAct(battle,'guard');
-    battle = move(waitForLeader(battle),{row:8,col:0});
-    battle = playerAct(battle,'guard');
-    battle = move(waitForLeader(battle),{row:10,col:0});
-    battle = playerAct(battle,'guard');
-    battle = move(waitForLeader(battle),exit);
+    // Stay in the natural center lane between B12 and D11, without moving
+    // any squadmate or relying on an authored route helper.
+    battle = escortMoves(secure.state,[{row:9,col:2},{row:12,col:2},exit]); // C10, C13, B15
     const result = interactChartedObject(battle,leader,exit,LANTERN_EXIT_ID);
     assert.equal(result.ok,true,result.reason);
     assert.ok(hunter(result.state) > 0);
     assert.equal(result.state.outcomeReason,LANTERN_EXTRACTED);
     assert.deepEqual(result.state.combatants.find(x=>x.id===leader).supplies,opened.combatants.find(x=>x.id===leader).supplies);
   } finally { Math.random = originalRandom; }
+});
+
+test('legacy 4×12 Lantern Run specs and saved carrier checkpoints still extract and file at B11', () => {
+  const originalRandom = Math.random;
+  const originalStorage = globalThis.localStorage;
+  const memory = new Map();
+  Math.random = rngFromSeed('lantern-run-original-layout');
+  globalThis.localStorage = {getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)};
+  try {
+    const current = startLanternRun(witnessedPatrol(fresh()));
+    const run = JSON.parse(JSON.stringify(current.run));
+    const oldExit = {row:10,col:1}; // B11
+    const oldSpec = {...current.spec,lanternEscort:{courierAt:courier,exitAt:oldExit}};
+    active(run).routineEncounters.active.spec = oldSpec;
+    let battle = advanceEnemies(createMissionCombat(run,oldSpec));
+    assert.equal(battle.chartedBattlefield.rows,12);
+    assert.equal(battle.chartedBattlefield.cols,4);
+    assert.equal(chartedTile(battle,{row:10,col:3}),'open');
+    assert.equal(chartedTile(battle,{row:11,col:1}),'open');
+    assert.deepEqual(getLanternEscort(battle).exitAt,oldExit);
+    const telemetry = createCombatTelemetry(run,battle);
+    battle = move(waitForLeader(battle),{row:6,col:2});
+    const secured = interactChartedObject(battle,leader,courier,LANTERN_COURIER_ID);
+    assert.ok(secured.ok,secured.reason);
+    assert.ok(saveCombatCheckpoint(run,{battle:secured.state,telemetry},'legacy-lantern-run'));
+    const restored = loadCombatCheckpoint(run,'legacy-lantern-run');
+    assert.equal(restored.battle.chartedBattlefield.rows,12);
+    assert.deepEqual(getLanternEscort(restored.battle).exitAt,oldExit);
+    assert.equal(getLanternEscort(restored.battle).carrierId,leader);
+    battle = escortMoves(restored.battle,[{row:8,col:1},oldExit]); // B9, B11
+    const extracted = interactChartedObject(battle,leader,oldExit,LANTERN_EXIT_ID);
+    assert.ok(extracted.ok,extracted.reason);
+    assert.equal(extracted.state.outcomeReason,LANTERN_EXTRACTED);
+    const report = finalizeCombatTelemetry(restored.telemetry,extracted.state);
+    const returned = applyRoutineEncounterCombatResult(updateMissionResourcesFromCombatReport(run,report),report);
+    assert.equal(active(returned).objectiveState.extraction.tile,'10,1');
+    let filedRoute = continueAfterRoutineEncounter(returned);
+    filedRoute = checked(resolveFieldChoice(filedRoute,fieldChoicesForCurrentNode(filedRoute)[0].id));
+    filedRoute = checked(resolveFieldChoice(filedRoute,fieldChoicesForCurrentNode(filedRoute)[0].id));
+    const filing = finalizeMission(filedRoute);
+    assert.ok(filing.ok,filing.reason);
+    assert.equal(filing.report.reward.total,425);
+    assert.equal(filing.run.missions.lanternRunRecord.actorId,leader);
+  } finally {
+    Math.random=originalRandom;
+    if (originalStorage===undefined) delete globalThis.localStorage;
+    else globalThis.localStorage=originalStorage;
+  }
 });
 
 test('squad defeat never files a courier rescue or awards contract pay', () => {

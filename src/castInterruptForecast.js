@@ -1,5 +1,5 @@
 import {
-  chartedActionNeedsSight, chartedActionRange, chartedArea, chartedCanStrikeCover, chartedDistance,
+  CHARTED_TERRAIN, chartedActionNeedsSight, chartedActionRange, chartedCanStrikeCover, chartedDistance,
   chartedLineTiles, chartedPiercingAttack, chartedPosition, chartedShotBlocker, chartedSightBlocker,
   chartedSurveyedTiles, chartedTargetPlan, chartedTileKey, chartedTileLabel, chartedTilesInSight, chartedVisible,
   isChartedBattlefield
@@ -12,8 +12,6 @@ import { statusId } from './combatConditions.js';
 import { chartedKnownTechniqueTiles, surveyedSightMap } from './draftTechniqueReach.js';
 import { castProfileForAction, castRiderInterruptChance, interruptionChanceForCast } from './handSignTimeline.js';
 import { hidden } from './stealth.js';
-
-const rowOrder = ['ready', 'late', 'blocked', 'range', 'unavailable'];
 
 function pressureKind(action) {
   if (action.id === 'shattered-focus' || action.effect === 'water-prison') return 'contest';
@@ -88,28 +86,27 @@ function directAttempt(battle, actor, caster, action, surveyed, terrain, origin,
   return {packet, route};
 }
 
-function areaAttempt(battle, actor, caster, action, surveyed, terrain, origin, point) {
+function areaAttempt(battle, actor, caster, action, surveyed, terrain, origin, point, aim) {
   const range = chartedActionRange(action);
-  const centers = chartedArea(battle, point, action.chartedRadius)
-    .filter(center => center.row >= battle.chartedBattlefield.chartedNorthRow && chartedDistance(origin, center) <= range)
-    .sort((a, b) => chartedDistance(point, a) - chartedDistance(point, b) || chartedDistance(origin, a) - chartedDistance(origin, b));
-  if (!centers.length) return {status:'range', reason:'Caster is beyond the area’s reach'};
-
-  const publicReach = chartedKnownTechniqueTiles(battle, actor, action, surveyed);
-  const targetKey = chartedTileKey(point);
-  let hasPublicAim = false;
-  for (const aim of centers) {
-    if (!publicReach?.tiles.has(chartedTileKey(aim))) continue;
-    const footprint = chartedAreaFootprint(terrain, action, aim, surveyed)
-      .filter(tile => tile.row >= battle.chartedBattlefield.chartedNorthRow);
-    if (!footprint.some(tile => chartedTileKey(tile) === targetKey)) continue;
-    hasPublicAim = true;
-    const plan = getChartedActionPreview(battle, actor.id, action.id, aim, {forecast:true});
-    const packet = plan.legal && plan.targets?.find(target => target.id === caster.id);
-    if (packet) return {packet, aim, route:readPublicRoute(battle, terrain, action, surveyed, origin, point, aim, footprint)};
+  if (!aim) return {status:'aim', reason:'Choose this technique’s aim tile on the battlefield to inspect it'};
+  if (!Number.isInteger(aim.row) || !Number.isInteger(aim.col) ||
+      aim.row < battle.chartedBattlefield.chartedNorthRow || !surveyed.has(chartedTileKey(aim))) {
+    return {status:'unavailable', reason:'Aim tile is outside the surveyed battlefield'};
   }
-  return hasPublicAim ? {status:'unavailable', reason:'Area cannot select the caster'}
-    : {status:'blocked', reason:'No surveyed aim can reach the caster'};
+  const distance = chartedDistance(origin, aim);
+  const route = readPublicRoute(battle, terrain, action, surveyed, origin, point, aim);
+  if (distance > range) return {status:'range', reason:`${distance} tiles to the aim · ${range}-tile reach`, route};
+  const publicReach = chartedKnownTechniqueTiles(battle, actor, action, surveyed);
+  if (!publicReach?.tiles.has(chartedTileKey(aim))) {
+    return {status:'blocked', reason:route.blocker ? 'Line to chosen aim is blocked' : 'Line to chosen aim cannot be confirmed', route};
+  }
+  const footprint = chartedAreaFootprint(terrain, action, aim, surveyed)
+    .filter(tile => tile.row >= battle.chartedBattlefield.chartedNorthRow);
+  const area = readPublicRoute(battle, terrain, action, surveyed, origin, point, aim, footprint);
+  const plan = getChartedActionPreview(battle, actor.id, action.id, aim, {forecast:true});
+  const packet = plan.legal && footprint.some(tile => chartedTileKey(tile) === chartedTileKey(point))
+    && plan.targets?.find(target => target.id === caster.id);
+  return packet ? {packet, aim, route:area} : {status:'unavailable', reason:'The chosen area does not reach the caster', route:area};
 }
 
 function readInterruptChance(actor, caster, action, packet, basis) {
@@ -143,7 +140,7 @@ function readInterruptChance(actor, caster, action, packet, basis) {
 }
 
 /** Compare the active ninja’s known moves against a live, identified enemy wind-up. */
-export function getCastInterruptForecast(battle, caster, {techniqueId} = {}) {
+export function getCastInterruptForecast(battle, caster, {techniqueId, chosenArea} = {}) {
   if (!isChartedBattlefield(battle) || battle.winner || !caster || caster.side !== 'enemy' ||
       caster.hp <= 0 || hidden(caster)) return null;
   const report = castReadReport(battle, 'ally', caster);
@@ -158,24 +155,32 @@ export function getCastInterruptForecast(battle, caster, {techniqueId} = {}) {
   const surveyed = chartedSurveyedTiles(battle, actor.side);
   const terrain = surveyedSightMap(battle, surveyed);
   const projected = battle.chartedMovePreview?.actorId === actor.id;
+  const stop = projected && CHARTED_TERRAIN[battle.chartedMovePreview.stop];
   const rows = getAvailableActions(actor, battle).flatMap(action => {
     if (techniqueId != null && action.id !== techniqueId) return [];
     if (action.menu !== 'Fight' || action.targetType !== 'enemy' && !action.chartedArea) return [];
     const basis = pressureKind(action);
     if (!basis) return [];
     const delaySteps = castProfileForAction(actor, action).delaySteps;
-    const row = {id:action.id, name:action.label, basis, delaySteps, hitChance:null, minChance:null, maxChance:null};
+    const areaAim = chosenArea?.techniqueId === action.id ? chosenArea.aim : null;
+    const row = {id:action.id, name:action.label, basis, delaySteps, range:chartedActionRange(action),
+      distance:action.chartedArea ? areaAim ? chartedDistance(origin, areaAim) : null : chartedDistance(origin, point),
+      hitChance:null, minChance:null, maxChance:null};
     if (action.disabled) return [{...row, status:'unavailable', reason:action.disabledReason}];
+    if (stop) return [{...row, status:'stopped',
+      reason:`${stop.label} stops this move (${stop.damage} landing damage). No technique will follow.`}];
     const attempt = action.chartedArea
-      ? areaAttempt(battle, actor, caster, action, surveyed, terrain, origin, point)
+      ? areaAttempt(battle, actor, caster, action, surveyed, terrain, origin, point, areaAim)
       : directAttempt(battle, actor, caster, action, surveyed, terrain, origin, point);
     if (!attempt.packet) return [{...row, ...attempt}];
-    const comparison = {...row, aim:attempt.aim, route:attempt.route};
+    const {hitChance, minDamage, maxDamage} = attempt.packet;
+    const comparison = {...row, aim:attempt.aim, route:attempt.route,
+      ...(Number.isFinite(hitChance) ? {hitChance} : {}),
+      ...(Number.isFinite(maxDamage) && maxDamage > 0 ? {minDamage:minDamage ?? maxDamage,maxDamage} : {})};
     if (!canResolveFirst(battle, actor, caster, delaySteps, Number(report.remainingSteps))) {
       return [{...comparison, status:'late', reason:'Enemy cast releases first'}];
     }
     return [{...comparison, status:'ready', ...readInterruptChance(actor, caster, action, attempt.packet, basis)}];
   });
-  rows.sort((a, b) => rowOrder.indexOf(a.status) - rowOrder.indexOf(b.status) || (b.maxChance ?? -1) - (a.maxChance ?? -1));
   return {actorName:actor.name, projected, rows};
 }

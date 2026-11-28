@@ -40,6 +40,7 @@ export function previewChartedMoveDraft(battle, draft) {
       : actor),
     chartedMovePreview: {
       actorId: draft.actorId,
+      ...(draft.stopped && draft.hazard && known.has(`${draft.hazard.row},${draft.hazard.col}`) ? {stop:draft.stopped} : {}),
       sight: chartedTilesInSight(battle, 'ally'),
       contacts: new Set(battle.combatants.filter(unit => unit.side === 'enemy' &&
         chartedVisible(battle, 'ally', unit)).map(unit => unit.id))

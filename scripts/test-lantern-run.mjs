@@ -17,7 +17,9 @@ const D7 = { row:6,col:3 };
 const D8 = { row:7,col:3 };
 const D9 = { row:8,col:3 };
 const C9 = { row:8,col:2 };
-const B11 = { row:10,col:1 };
+const C12 = { row:11,col:2 };
+const C14 = { row:13,col:2 };
+const B15 = { row:14,col:1 };
 const leader = 'player-jonin';
 const enemyCount = battle => battle.combatants.filter(actor => actor.side === 'enemy' && actor.hp > 0).length;
 
@@ -50,19 +52,20 @@ function secure(battle, actor = leader, point = D7) {
   return result.state;
 }
 
-test('Lantern Run alone enables D7 pickup and B11 extraction', () => {
+test('new Lantern Run alone enables D7 pickup and B15 extraction on the extended map', () => {
   const { run,battle } = fixture();
   assert.equal(battle.chartedBattlefield.id,LANTERN_RUN_BATTLEFIELD_ID);
   assert.deepEqual(chartedPosition(battle,leader),{row:9,col:2});
-  assert.deepEqual(getLanternEscort(battle),{ courierAt:D7,exitAt:B11,status:'waiting',carrierId:null,extractedBy:null });
+  assert.equal(battle.chartedBattlefield.rows,16);
+  assert.deepEqual(getLanternEscort(battle),{ courierAt:D7,exitAt:B15,status:'waiting',carrierId:null,extractedBy:null });
   assert.deepEqual(lanternEscortObjectives(battle).map(x=>x.done),[false,false]);
   assert.equal(chartedObjectAt(battle,D7,'ally',new Set()),null);
-  assert.equal(chartedObjectAt(battle,B11).actionLabel,'Extract courier');
+  assert.equal(chartedObjectAt(battle,B15,'ally',new Set(['14,1'])).actionLabel,'Extract courier');
   const normal = lanternRoadPatrol(run);
   const normalSpec = buildRoutineEncounterSpec(normal,normal.routineEncounters.plan.find(x=>x.id.endsWith(':roadblock')));
   const hoshino = createMissionCombat(run,normalSpec);
   assert.equal(getLanternEscort(hoshino),null);
-  assert.equal(initializeLanternEscort(hoshino,{courierAt:D7,exitAt:B11}),hoshino);
+  assert.equal(initializeLanternEscort(hoshino,{courierAt:D7,exitAt:B15}),hoshino);
 });
 
 test('a secure move draft is inert and only an adjacent committed main action takes the courier', () => {
@@ -101,10 +104,14 @@ test('the courier follows confirmed movement, reloads, and extraction settles on
   const nearRoute = playerMoveOnChart(turn(carried,leader),C9);
   assert.equal(nearRoute.ok,true,nearRoute.reason);
   assert.deepEqual(getLanternEscort(nearRoute.state).courierAt,C9);
-  const next = turn(playerAct(nearRoute.state,'guard'),leader);
+  const south = playerMoveOnChart(turn(playerAct(nearRoute.state,'guard'),leader),C12);
+  assert.equal(south.ok,true,south.reason);
+  const approach = playerMoveOnChart(turn(playerAct(south.state,'guard'),leader),C14);
+  assert.equal(approach.ok,true,approach.reason);
+  const next = turn(playerAct(approach.state,'guard'),leader);
   const other = next.combatants.find(actor=>actor.side==='ally'&&actor.id!==leader);
-  const wrongActor = turn(next,other.id,B11);
-  assert.match(chartedObjectInteraction(wrongActor,other.id,B11).reason,/carrier/);
+  const wrongActor = turn(next,other.id,B15);
+  assert.match(chartedObjectInteraction(wrongActor,other.id,B15).reason,/carrier/);
 
   const saved = globalThis.localStorage;
   const rows = new Map();
@@ -114,15 +121,15 @@ test('the courier follows confirmed movement, reloads, and extraction settles on
     assert.equal(saveCombatCheckpoint(run,{battle:next},'escort'),true);
     const restored = loadCombatCheckpoint(run,'escort').battle;
     assert.deepEqual(restored.chartedBattlefield.lanternEscort,next.chartedBattlefield.lanternEscort);
-    const draft = createChartedMoveDraft(restored,B11);
+    const draft = createChartedMoveDraft(restored,B15);
     assert.ok(draft);
     const preview = previewChartedMoveDraft(restored,draft);
-    assert.deepEqual(getLanternEscort(preview).courierAt,B11);
-    assert.deepEqual(getLanternEscort(restored).courierAt,C9);
-    assert.equal(interactChartedObject(preview,leader,B11,LANTERN_EXIT_ID).ok,false);
+    assert.deepEqual(getLanternEscort(preview).courierAt,B15);
+    assert.deepEqual(getLanternEscort(restored).courierAt,C14);
+    assert.equal(interactChartedObject(preview,leader,B15,LANTERN_EXIT_ID).ok,false);
     const committed = resolveChartedMoveDraft(restored,{...draft,confirmed:true});
     assert.ok(committed.ready);
-    const result = interactChartedObject(committed.state,leader,B11,LANTERN_EXIT_ID);
+    const result = interactChartedObject(committed.state,leader,B15,LANTERN_EXIT_ID);
     assert.equal(result.ok,true,result.reason);
     assert.equal(result.turnSpent,false);
     assert.equal(result.state.winner,'ally');
@@ -131,11 +138,11 @@ test('the courier follows confirmed movement, reloads, and extraction settles on
     assert.deepEqual(result.state.gauge,committed.state.gauge);
     assert.deepEqual(lanternEscortObjectives(result.state).map(x=>x.done),[true,true]);
     assert.deepEqual(chartedFieldLoot(result.state).receipts.map(x=>[x.kind,x.actorId,x.tile]),[
-      ['courier-extraction',leader,'10,1']
+      ['courier-extraction',leader,'14,1']
     ]);
     assert.equal(getCurrentActor(result.state),null);
     assert.equal(advanceEnemies(result.state).winner,'ally');
-    assert.equal(interactChartedObject(result.state,leader,B11,LANTERN_EXIT_ID).ok,false);
+    assert.equal(interactChartedObject(result.state,leader,B15,LANTERN_EXIT_ID).ok,false);
     assert.equal(saveCombatCheckpoint(run,{battle:result.state},'escort'),false);
   } finally { globalThis.localStorage = saved; }
 });

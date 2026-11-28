@@ -147,3 +147,4 @@ public/images/silverleaf-harvest/*.webp -filter -diff -merge -text
 # Small, optimized Lantern Run UI derivatives are regular Git assets.
 public/images/battlefields/lantern-run-exit.webp -filter -diff -merge -text
 public/images/battlefields/lantern-run-filigree.webp -filter -diff -merge -text
+public/images/battlefields/lantern-run-lower-road.webp -filter -diff -merge -text

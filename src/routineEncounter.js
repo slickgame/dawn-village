@@ -208,7 +208,7 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
       subtitle: 'Hoshino Crossing · escort the courier south',
       trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
       enemyCount: 2, enemies: [lookout, guard], chartedMapId: LANTERN_RUN_BATTLEFIELD_ID,
-      lanternEscort: { courierAt: {row:6,col:3}, exitAt: {row:10,col:1} },
+      lanternEscort: { layout: 'extended', courierAt: {row:6,col:3}, exitAt: {row:14,col:1} },
       initialLog: ['A courier is stranded at the old Hoshino roadblock. Reach the courier, then escort them to the lantern.']
     };
   }

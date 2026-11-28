@@ -11,7 +11,7 @@ import { fieldInspectionSubjects, publicFieldOccupants } from './fieldInspection
 import { hidden } from './stealth.js';
 
 /** Read only what the inspected fighter and the squad's survey already expose. */
-export function getFieldArchiveReach(battle, point, subjectId, key) {
+export function getFieldArchiveReach(battle, point, subjectId, key, options) {
   if (typeof subjectId !== 'string' || typeof key !== 'string') return null;
   const subjects = fieldInspectionSubjects(battle, point).filter(subject => subject.kind === 'unit');
   const index = subjects.findIndex(subject => subject.id === subjectId);
@@ -25,11 +25,11 @@ export function getFieldArchiveReach(battle, point, subjectId, key) {
     ? getAvailableActions(caster, battle).find(action => action.id === alliedTechnique?.id)
     : archiveEnemyAction(battle, caster, source, name);
   if (!action) return null;
-  return buildFieldTechniqueReach(battle, caster, action, choice);
+  return buildFieldTechniqueReach(battle, caster, action, choice, options);
 }
 
 /** Geometry for a technique the caller has already verified the squad can read. */
-export function buildFieldTechniqueReach(battle, caster, action, { name, source }) {
+export function buildFieldTechniqueReach(battle, caster, action, { name, source }, options) {
   const surveyed = chartedSurveyedTiles(battle, 'ally');
   const reach = chartedKnownTechniqueTiles(battle, caster, action, surveyed);
   if (!reach) return null;
@@ -56,7 +56,7 @@ export function buildFieldTechniqueReach(battle, caster, action, { name, source 
 
   const report = source === 'Cast Read' && castReadReport(battle, 'ally', caster);
   const intent = report?.name && getCastReadAim(battle, caster, action, reach, surveyed, sight);
-  const interrupt = report?.name && getCastInterruptForecast(battle, caster);
+  const interrupt = report?.name && getCastInterruptForecast(battle, caster, options);
   return { ...reach, origin:{...origin}, targetIds,
     ownerId:caster.id, casterName:caster.name, techniqueName:name, source,
     ...(report?.name ? {castSteps:Number(report.remainingSteps)} : {}),

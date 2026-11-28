@@ -24,7 +24,7 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
         <p>{active.spec?.subtitle || 'Opposition appears consistent with the posted mission threat.'}</p>
         <div className="m41a-contact-callout">
           <b>{lanternRun ? 'Southbound escort' : flooded ? 'Flooded ground' : ferryLanding ? 'Dry landing' : 'Genin development opportunity'}</b>
-          <span>{lanternRun ? 'Reach the courier at D7. Secure them from an adjacent tile, then bring them to the lantern exit at B11. Clearing the opposition does not extract the courier.' : flooded ? 'Standing water fills the Mid band. Fire deals no damage to targets there.' : ferryLanding
+          <span>{lanternRun ? 'Reach the courier and bring them to the lantern exit. Clearing the opposition does not extract the courier.' : flooded ? 'Standing water fills the Mid band. Fire deals no damage to targets there.' : ferryLanding
             ? 'The high-bank landing has no flooded bands. Mina keeps the passengers clear of the fight.'
             : 'This is not a hidden mission escalation. The player Jonin remains much stronger than a fresh Genin, but routine opposition is where the students should increasingly contribute under supervision.'}</span>
         </div>
@@ -69,7 +69,7 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
       <div className="m41a-contact-mark">⚔</div>
       <p className="m41a-eyebrow">{lanternRun ? 'Hoshino Crossing · Lantern Run' : reedFootbridge ? 'Reed Footbridge' : ferryLanding ? mission.destination : 'Routine Hostile Contact'}</p>
       <h1>{lanternRun ? 'The courier is stranded at the roadblock.' : reedFootbridge ? 'A toll rope blocks the footbridge.' : ferryLanding ? 'Rope thieves block the landing.' : 'Opposition ahead matches the mission’s expected threat.'}</h1>
-      <p>{lanternRun ? 'The wardens hold the lantern line to the south. Bring the courier back through the screened detour or take the shorter exposed road.' : reedFootbridge ? active.detectedEarly
+      <p>{lanternRun ? 'The wardens hold the lantern line to the south. Get the courier back to them safely.' : reedFootbridge ? active.detectedEarly
         ? 'The squad spots a lookout behind the flood marker. The poachers are still watching the high bank, giving the squad time to prepare.'
         : 'As the squad rounds the high bank, the poachers pull their rope across the footbridge and step into the path.'
         : ferryLanding ? active.detectedEarly

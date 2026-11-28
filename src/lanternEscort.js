@@ -62,9 +62,9 @@ export function lanternEscortObjectives(battle) {
   const secured = escort.status === 'carried' || escort.status === 'extracted';
   return [
     { id: LANTERN_COURIER_ID, done: secured,
-      label: secured ? 'Courier secured' : escort.status === 'dropped' ? 'Recover the courier' : 'Reach the courier at D7' },
+      label: secured ? 'Courier secured' : escort.status === 'dropped' ? 'Recover the courier' : 'Reach the courier' },
     { id: LANTERN_EXIT_ID, done: escort.status === 'extracted',
-      label: escort.status === 'extracted' ? 'Courier extracted' : 'Escort to lantern exit B11' }
+      label: escort.status === 'extracted' ? 'Courier extracted' : 'Escort them to the lantern exit' }
   ];
 }
 
