@@ -7,7 +7,7 @@ import {previewSparring,rollSparring,sparringRelationships,SPARRING_EXERCISES} f
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {ensureIntegratedRun} from './trainingIntegration.js';
 import {fieldLearners,affinityFor,FIELD_PRACTICE_BALANCE} from './fieldPractice.js';
-import {getJoninKnownTechniqueLabels,grantStudentTechniqueProgress} from './techniqueLearning.js';
+import {getJoninKnownTechniqueLabels,grantStudentTechniqueProgress,studentProgressGrantRestriction} from './techniqueLearning.js';
 import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {techniqueByLabel} from './techniques.js';
 
@@ -47,6 +47,8 @@ export function previewPairedPractice(input,c){
   const shared=known(r,b.id).includes(c.technique);
   if(shared&&physical)return fail('This physical technique is already learned. Develop it through use or sparring.');
   if(shared&&score(r,a.id,c.technique)<=score(r,b.id,c.technique))return fail('Choose a teacher more proficient than the learner.');
+  const restriction=!shared&&studentProgressGrantRestriction(student(r,b.id),t);
+  if(restriction)return fail(restriction);
   const before=shared?score(r,b.id,c.technique):Number(development(r,b.id).techniqueProgress?.[c.technique]||0);
   const copy=structuredClone(r),d=development(copy,b.id);d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+PAIRED_INSTRUCTION_XP};
   const after=shared?score(copy,b.id,c.technique):Math.min(100,before+(t.rank==='D'?FIELD_PRACTICE_BALANCE.learning:10));

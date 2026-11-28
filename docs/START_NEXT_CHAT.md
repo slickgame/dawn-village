@@ -1,4 +1,4 @@
-# Dawn Village — continue after v243
+# Dawn Village — continue after v244
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -110,7 +110,11 @@ The approved [Willow Ford](willow-ford-crossing-v242.md) preserves the Riverbank
 
 The [exercise verdicts](chakra-exercise-verdict-v243.md) distinguish a succeeded crossing, a failed crossing that can still earn Control, a completed drill, and a skip. Saved costs and gains are unchanged. The crossing attempt does not decide whether the mission succeeds.
 
-Next, compare three desktop treatments for Squad Instruction, including mentor and learner selection, technique options, resource cost, and earned technique-learning progress or practice XP. Keep the approved Inspection Folio separate from activity setup and resolution.
+## v244 — Squad Instruction Instructor Ledger
+
+The approved [Instructor Ledger](squad-instructor-ledger-v244.md) combines A's facing teaching scene and result ledger with C's always-visible mentor and learner selectors. There is no floating symbol between the characters. Forecasts and saved receipts show each shinobi's costs and distinguish learning points, a learned technique, and practice XP with its separate proficiency change. Choices and confirmation now enforce the same existing prerequisites as the learning award, so an ineligible lesson cannot charge the participants. Valid lessons retain the same costs and progress.
+
+Next, compare three desktop treatments for Recovery. Use a deployed squad with missing HP and chakra and accumulated fatigue so the exact capped recovery and cost-free skip are visible.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 

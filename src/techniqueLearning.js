@@ -212,6 +212,11 @@ export function studentLearningRestriction(student,technique){
  return null;
 }
 
+// Use the same, narrower gates when forecasting a progress grant as when applying it.
+export function studentProgressGrantRestriction(student, technique) {
+  return hasLessonGates(technique) ? studentLearningRestriction(student, technique) : null;
+}
+
 export function canJoninTeachTechnique(jonin, techniqueLabel) {
   return getJoninKnownTechniqueLabels(jonin).includes(techniqueLabel);
 }
@@ -253,7 +258,7 @@ export function grantStudentTechniqueProgress(studentInput, techniqueLabel, amou
   if ((student.visible?.techniques || []).includes(techniqueLabel)) {
     return { student, learned: true, progress: 100, alreadyKnown: true };
   }
-  const restriction = hasLessonGates(technique) && studentLearningRestriction(student, technique);
+  const restriction = studentProgressGrantRestriction(student, technique);
   if (restriction) return { student, learned:false, progress:student.development.techniqueProgress?.[techniqueLabel]||0, error:restriction };
 
   const previous = student.development.techniqueProgress?.[techniqueLabel] || 0;
