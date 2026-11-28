@@ -11,11 +11,12 @@ import {
   missionDeploymentDraft, missionDeploymentReadiness, missionDeploymentRoster, missionDeploymentRules,
   setMissionDeploymentLeader, setMissionDeploymentSlot,
 } from './missionDeployment.js';
-import { allPackedTotals, beginPacking, PACK_SLOTS, packSize, validatePacking } from './missionPacking.js';
+import { allPackedTotals, beginPacking, clearPacking, PACK_SLOTS, packedTotals, packSize, validatePacking } from './missionPacking.js';
 import { Crest, missionScene } from './missionPresentation.jsx';
 import { missionEstimateLabel, missionSchedule } from './missionSchedule.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
 import './MissionPreparation.css';
+import './MissionSupplySlate.css';
 
 const steps = ['Choose Squad', 'Equipment & Supplies', 'Review & Deploy'];
 
@@ -123,7 +124,7 @@ function deploymentMember(shinobi, packing, leaderLabel) {
   };
 }
 
-export default function MissionPreparation({ run, canPack, onChange, onBoard, onReviewEquipment, onDeploy, onRelease, error }) {
+export default function MissionPreparation({ run, canPack, onChange, onBoard, onReviewEquipment, onDeploy, onRelease, error, initialStage = 0, boardLabel = '‹ Mission Board' }) {
   const mission = run.missions.activeMission;
   const rules = missionDeploymentRules(mission);
   const { slots, leaderId } = missionDeploymentDraft(run);
@@ -135,14 +136,18 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
   const leaderLabel = readiness.independent ? 'Acting leader' : 'Field leader';
   const schedule = useMemo(() => missionSchedule(run, mission), [run, mission]);
   const returnDate = missionEstimateLabel(schedule.earliestReturnDay, schedule.latestReturnDay, 'date');
-  const [stage, setStage] = useState(0);
+  const [stage, setStage] = useState(initialStage);
   const [pickerIndex, setPickerIndex] = useState(null);
   const [detailsId, setDetailsId] = useState(null);
   const [notice, setNotice] = useState('');
   const [packingCarrierId, setPackingCarrierId] = useState('');
-  const packingCarrier = selected.find(member => member.id === packingCarrierId);
   const root = useRef(null);
   const visibleStage = readiness.ok ? stage : 0;
+  const showSlate = visibleStage === 1;
+  const readyCount = showSlate && canPack ? packSize(packedTotals(mission.packing?.packs)) : 0;
+  const sealedCount = showSlate && canPack ? packSize(packedTotals(mission.packing?.sealedPacks)) : 0;
+  const fieldCapacity = showSlate && canPack ? selected.reduce((sum, member) =>
+    sum + (member.id === 'player-jonin' ? PACK_SLOTS.jonin : PACK_SLOTS.genin), 0) : 0;
   const packing = canPack && readiness.ok && mission.packing ? validatePacking(run) : null;
   const formReady = readiness.ok && (!packing || packing.ok);
   const squadSize = rules.min === rules.max ? rules.min : `${rules.min}–${rules.max}`;
@@ -178,18 +183,20 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
   }
 
   return (
-    <div className="mission-prep" data-review-deployment={visibleStage === 2 ? '' : undefined} ref={root}>
+    <div className={`mission-prep${showSlate ? ' supply-slate' : ''}`} data-review-deployment={visibleStage === 2 ? '' : undefined} ref={root}>
       <main className="dispatch">
         <header className="utility-bar">
           <div className="brand"><Crest /><em>Village in the Dawn</em><span className="bar-rule" /><span>Day {schedule.departureDay}</span></div>
-          <button type="button" className="quiet" onClick={onBoard}>‹ Mission Board</button>
+          {showSlate && <span className="supply-slate-label">Supply Slate</span>}
+          <button type="button" className="quiet" onClick={onBoard}>{boardLabel}</button>
         </header>
         <section className="mission-heading" aria-labelledby="mission-prep-title" style={{ '--mission-scene': `url("${missionScene(mission)}")` }}>
           <div className="mission-copy">
             <MissionRankStamp rank={mission.rank} />
             <div><p className="eyebrow">Mission Preparation</p>
               <h1 id="mission-prep-title">{mission.title}</h1>
-              <p className="mission-deck">{[mission.archetypeLabel, mission.terrain].filter(Boolean).join(' · ')}</p>
+              <p className="mission-deck">{[mission.archetypeLabel, mission.terrain].filter(Boolean).join(' · ')}
+                {showSlate && mission.destination && <span className="slate-destination"><i aria-hidden="true">◆</i> {mission.destination}</span>}</p>
             </div>
           </div>
           <dl className="mission-facts">
@@ -203,7 +210,7 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
             <button type="button" className="stage" key={label} aria-current={visibleStage === i ? 'step' : undefined}
               disabled={i === 1 && !readiness.ok || i === 2 && !formReady}
               onClick={() => changeStage(i)}>
-              <span className="stage-index">{i + 1}</span>
+              <span className="stage-index" aria-hidden="true">{showSlate && i === 0 ? '✓' : i + 1}</span>
               <span><strong>{label}</strong><small>{[`${selected.length} shinobi selected`, 'Check loadouts and packs', 'Confirm the field cell'][i]}</small></span>
               {i < 2 && <span className="stage-arrow" aria-hidden="true">›</span>}
             </button>
@@ -251,15 +258,10 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
               </ul>
             </aside>
           </div>
-        ) : visibleStage === 1 ? (
-          <section className="preparation-stage panel" aria-labelledby="preparation-step">
-            <h2 id="preparation-step">{steps[visibleStage]}</h2>
-            {onReviewEquipment && <button type="button" className="quiet" aria-haspopup="dialog"
-              onClick={() => onReviewEquipment(packingCarrier?.id ?? leader?.id ?? selected[0]?.id)}>Review Equipment</button>}
-            {canPack ? <MissionPacking run={run} onChange={onChange} selectedCarrierId={packingCarrier?.id ?? ''}
-              onSelectCarrier={setPackingCarrierId} />
-              : <p>This contract uses your equipped loadouts and standard mission supplies.</p>}
-          </section>
+        ) : showSlate ? (
+          <MissionPacking run={run} canPack={canPack} members={selected} leaderId={leaderId} leaderLabel={leaderLabel}
+            onChange={onChange} onNotice={setNotice} selectedCarrierId={packingCarrierId}
+            onSelectCarrier={setPackingCarrierId} onReviewEquipment={onReviewEquipment} />
         ) : (
           <ReviewDeployment run={run} canPack={canPack} ready={formReady} caution={reviewWarnings.length > 0}
             members={selected.map(member => deploymentMember(member, mission.packing, member.id === leaderId ? leaderLabel : ''))}
@@ -269,10 +271,18 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
             onEditSquad={() => changeStage(0)} onEditSupplies={() => changeStage(1)} />
         )}
         {(notice || error) && <p className="preparation-error" role="alert">{notice || error}</p>}
-        <footer className={`dispatch-footer${formReady ? '' : ' not-ready'}`}>
-          <p role="status"><i aria-hidden="true" />{status}</p>
+        <footer className={`dispatch-footer${showSlate ? ' slate-dispatch-footer' : ''}${formReady ? '' : ' not-ready'}`}>
+          {showSlate ? <div className="status" role="status">
+            <span className="ready-seal" aria-hidden="true">{formReady ? '✓' : '!'}</span>
+            <div><b>{canPack ? `${readyCount} / ${fieldCapacity} pack slots used` : 'Standard mission supplies'}</b>
+              <small>{formReady
+                ? canPack ? `${sealedCount > 0 ? `${sealedCount} sealed · ` : ''}Packs within capacity · Packing does not consume items.`
+                  : 'Equipped weapons and ninja tools travel with the squad.'
+                : status}</small></div>
+          </div> : <p role="status"><i aria-hidden="true" />{status}</p>}
+          {showSlate && canPack && <button type="button" className="clear" onClick={() => {setNotice(''); onChange(clearPacking(run));}}>Clear packs</button>}
           {visibleStage === 2 && <button type="button" className="quiet release-assignment" onClick={onRelease}>Release Assignment</button>}
-          <button type="button" className="primary" disabled={visibleStage === 0 ? !readiness.ok : !formReady}
+          <button type="button" className={showSlate ? 'primary continue' : 'primary'} disabled={visibleStage === 0 ? !readiness.ok : !formReady}
             onClick={visibleStage === 2 ? onDeploy : () => changeStage(visibleStage + 1)}>
             {['Continue to Equipment & Supplies', 'Continue to Review & Deploy', 'Deploy Squad'][visibleStage]} <span aria-hidden="true">›</span>
           </button>

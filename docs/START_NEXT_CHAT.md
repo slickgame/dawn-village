@@ -1,4 +1,4 @@
-# Dawn Village — continue after v235
+# Dawn Village — continue after v236
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -72,7 +72,11 @@ The approved [character information folio](mission-preparation-profile-v234.md) 
 
 [Technique browsing](mission-preparation-technique-tools-v235.md) places Filter and Sort by beside the known-technique count. The desktop list has room for up to four visible rows, with further techniques available by scrolling the left column independently. The popup and detail pane stay in place while the list scrolls. Filtering and sorting only affect the current view of the known repertoire.
 
-Next, show three inline desktop concepts for Equipment & Supplies. Use the current packing and loadout controls, selected carriers, and their real capacities. Review & Deploy follows that pass.
+## v236 — Supply Slate for Equipment & Supplies
+
+The approved [Supply Slate](supply-slate-v236.md) is the desktop-first second step of Mission Preparation. Select squad members through painted portrait seals. Their equipped weapon and projectile kit sit above a live stock ledger that preserves the existing capacity, village stock, key ring, and advanced packing rules. Contracts without custom packing use the same slate for loadout review and clearly state that mission supplies are standard issue.
+
+Try the actual controls without touching a save at `/?preview=mission-preparation`. Next, present three desktop concepts for Review & Deploy using the prepared field cell, equipped kits, ready versus sealed packs, expected return, and any readiness caveats.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 

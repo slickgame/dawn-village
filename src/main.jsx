@@ -22,14 +22,21 @@ import './m4-encounter-transitions.css';
 import './m4-combat-readability.css';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
-const combatPractice = new URLSearchParams(window.location.search).get('preview') === 'combat';
+const preview = new URLSearchParams(window.location.search).get('preview');
 
-if (combatPractice) {
+if (preview === 'combat') {
   import('./CombatMenuPreview.jsx').then(({ default: CombatMenuPreview }) => {
     root.render(<React.StrictMode><CombatMenuPreview /></React.StrictMode>);
   }).catch(() => {
     root.render(<main role="alert"><h1>Combat practice could not load</h1>
       <p>Reload this page to retry, or return to the game.</p><a href="/">Return to the game</a></main>);
+  });
+} else if (preview === 'mission-preparation') {
+  import('./MissionPreparationPreview.jsx').then(({ default: MissionPreparationPreview }) => {
+    root.render(<React.StrictMode><MissionPreparationPreview /></React.StrictMode>);
+  }).catch(() => {
+    root.render(<main role="alert"><h1>Mission preparation preview could not load</h1>
+      <p>Reload this page to retry, or return to the game.</p><a href={import.meta.env.BASE_URL}>Return to the game</a></main>);
   });
 } else {
   root.render(<React.StrictMode><App /><GeninCombatArtTest /></React.StrictMode>);

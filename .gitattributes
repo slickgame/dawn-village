@@ -148,3 +148,7 @@ public/images/silverleaf-harvest/*.webp -filter -diff -merge -text
 public/images/battlefields/lantern-run-exit.webp -filter -diff -merge -text
 public/images/battlefields/lantern-run-filigree.webp -filter -diff -merge -text
 public/images/battlefields/lantern-run-lower-road.webp -filter -diff -merge -text
+
+# The Supply Slate's optimized painted frame and item thumbnails are ordinary Git assets.
+public/images/mission-preparation/supply-slate-frame.webp -filter -diff -merge -text
+public/images/mission-preparation/supply-items/*.webp -filter -diff -merge -text
