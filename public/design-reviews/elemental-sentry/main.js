@@ -1,7 +1,7 @@
 const BASE = 'https://dawn-village-playtest.vercel.app';
 const asset = path => path.startsWith('https://') || path.startsWith('./') ? path : BASE + path;
 const natureIcons = Object.fromEntries(['Fire','Wind','Lightning','Earth','Water'].map(n => [n, './assets/element-'+n.toLowerCase()+'.webp']));
-const practiceIcons = {nature:'./assets/practice-shape-wind.webp',known:'./assets/practice-refine.webp',learn:'./assets/practice-learn.webp'};
+const practiceIcons = {nature:'./assets/practice-shape-wind.webp',known:'./assets/practice-refine-v2.webp',learn:'./assets/practice-learn.webp'};
 const fixture = await fetch('./review-fixture.json').then(response => {
   if (!response.ok) throw new Error('The comparison sample could not load.');
   return response.json();

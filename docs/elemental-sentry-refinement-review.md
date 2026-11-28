@@ -39,3 +39,7 @@ Drive archive: https://drive.google.com/drive/folders/1rajLfudKbhypBQU7kCqM1iisY
 The final review includes both desktop sizes, all exercise modes, previews/results, actual costs, route semantics, skip/continuation/reset, eligibility restrictions, image decoding and no campaign storage writes or API mutations. The public deployment must match the frozen files and assets. This is a sample UI verification, not a full gameplay regression run.
 
 Keep PR #38 draft and unmerged. Next, integrate this refined Sentry Ink treatment into the real Elemental activity with the approved A layout, verify production forecasts, saved results and reload behavior, and show the live before/in-game after inline with the updated Vercel link.
+
+## Hand anatomy correction
+
+The user identified merged fingers in the known-jutsu refinement icon. A targeted image edit replaces the interlaced center with two separately readable hands, each with one raised index, a distinct thumb and three folded fingers. The purple cuffs, jade effects, illustration style and transparency remain consistent. Independent full-size and64px visual checks found no fused fingers or extra digits. The review now uses `practice-refine-v2.webp`; the original PNG and earlier delivery asset remain available for history. No CSS, outcome fixture or gameplay behavior changes. See the updated icon manifest for the exact prompt, source hash and delivery hash.

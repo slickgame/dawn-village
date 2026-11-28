@@ -110,21 +110,28 @@
     },
     {
       "key": "practice-refine",
-      "deployed_repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine.webp",
+      "deployed_repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine-v2.webp",
       "width": 256,
       "height": 234,
-      "bytes": 23424,
-      "sha256": "fde77bbd636375b0f02141de11f13f15ff977e9abd791758870f0de058786e24",
-      "git_blob_sha": "81e9d55e3ff45e1859550661ec17463e02806d5f",
-      "source_sha256": "188d389e1696ca5acdf504c4d2510dfa90690d4f9d187739529bcd5dd2c0d62e",
-      "source_bytes": 977918,
-      "source_prompt": "Use case: stylized-concept. Asset type: one production UI icon for Dawn Village, an illustrated shinobi squad game. Create ONE isolated icon on a genuinely transparent background, centered with 8% clear margins and a bold silhouette filling the canvas. Hand-inked early anime cel shading, restrained hand-painted edge texture, crisp dark plum outlines, rich flat colors with two or three clear shade regions, small warm ivory highlights. This must look excellent at 64 pixels in a dark navy/plum and aged-brass game interface. No text, no labels, no lettering, no crest, no border, no circle badge, no background plate, no cast shadow, no glow, no checkerboard, no photorealism, no glossy 3D render, no tiny decorative clutter. Consistent upper-left light. A KNOWN JUTSU REFINEMENT icon: one close-up pair of adult shinobi hands making a precise two-finger hand seal, wrists cropped cleanly and wrapped in muted purple cloth. Two short controlled jade chakra arcs frame the gesture. Hands are the main bold form, clear five-finger anatomy where visible. No face, no character body, no scroll, no weapons. Cel-shaded warm light skin.",
+      "bytes": 25258,
+      "sha256": "ebed50deac62ea7f3efee873ecfeec31b09d5d1b1cda5eba017630e11a912006",
+      "git_blob_sha": "ee12420b74f4b7db4ac0e41f7c91bac8fe4be5cc",
+      "source_sha256": "d2e44e9d0e9b4bc776616e990d3ddc1dddea51ca41e9a5039bfbb48ad8ce1ec1",
+      "source_bytes": 1031116,
+      "source_prompt": "Edit the supplied transparent shinobi hand-seal icon. Correct the hand anatomy while preserving the existing early-anime cel-shaded illustration style, dark plum outlines, warm skin palette, purple wrist cuffs, and the two jade chakra arcs. Anatomical clarity is the priority: two distinct adult hands, each with exactly five fingers. Each hand has ONE index finger extended vertically; the middle, ring and little finger curl naturally into that SAME hand's palm, and its separate thumb rests visibly across its OWN folded fingers. Show coherent joints, clear knuckle divisions and recognizable thumb tips. Keep the two extended index fingers parallel but separated by a narrow transparent gap. Keep the two compact fists separately readable; no interlacing, crossing, fusing or morphing between hands. It is acceptable to slightly adjust the hand pose and spacing to make it physically possible. No finger may continue into the other hand. No duplicated fingertips or surplus finger stubs. Keep the icon centered, the same close crop and bold readable silhouette for a 64px game card. Keep both purple cuffs and jade arcs in their existing roles and preserve the genuinely transparent background. No words, border, badge or additional objects.",
       "transparent_background": true,
-      "method": "built-in image generation",
-      "transforms": "Delivery copy only: Lanczos resampling to maximum256px, WebP quality96; no crop, sharpening, recolor, or art retouch. Original PNG and full-resolution lossless WebP archived unchanged.",
+      "method": "built-in image edit",
+      "transforms": "256px delivery resampling and quality96 WebP only; original corrected PNG retained unchanged.",
       "delivery_alpha_decode_identical": true,
       "webp_quality": 96,
-      "alpha_quality": 100
+      "alpha_quality": 100,
+      "superseded_asset": {
+        "repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine.webp",
+        "sha256": "fde77bbd636375b0f02141de11f13f15ff977e9abd791758870f0de058786e24",
+        "git_blob_sha": "81e9d55e3ff45e1859550661ec17463e02806d5f",
+        "status": "Superseded after user identified merged fingers; retained for history."
+      },
+      "anatomy_review_passed": true
     },
     {
       "key": "practice-learn",
@@ -146,6 +153,6 @@
     }
   ],
   "source_archive": "See the Drive review folder and generation manifest for unchanged original PNGs.",
-  "delivery_total_bytes": 180450,
+  "delivery_total_bytes": 182284,
   "source_pixels_preserved_in_archive": true
 }
