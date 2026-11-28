@@ -1,4 +1,4 @@
-# Dawn Village — continue after v240
+# Dawn Village — continue after v241
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -98,7 +98,11 @@ The [approved route artwork](route-waypoint-icons-v239.md) replaces exactly thre
 
 The approved [Inspection Folio](route-stop-inspection-folio-v240.md) opens from a reachable stop in the Field Dispatch Scroll. The two-page book keeps the objective and activity illustration on the left. Its right page separates short flavor, rule-backed gameplay details, and possible onward stops from the View activity action. Back, Close, Escape, and click outside are read-only. The compact squad display stays visible on desktop.
 
-Next, compare three desktop treatments for the Chakra Control activity after View activity, including trainee and exercise selection, cost, and actual progress. Keep activity resolution separate from the route inspection and use the existing engine rules.
+## v241 — Riverbank Ledger for Chakra Control
+
+The approved [Riverbank Ledger](riverbank-ledger-v241.md) is the Chakra Control activity after View activity. It shows the scene, actual trainee, attainable drill gains and costs, and separate saved outcome. A steady or slipped crossing gets different artwork without calling reduced progress a failure. Continue onward skips without practice costs or gains. Existing engine and route rules are unchanged.
+
+Next, compare three desktop treatments for Squad Instruction, including mentor and learner selection, technique options, resource cost, and earned technique-learning progress or practice XP. Keep the approved Inspection Folio separate from activity setup and resolution.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 
