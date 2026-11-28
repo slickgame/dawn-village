@@ -168,7 +168,7 @@
 .cc-value strong i { color: #bfa779; font: 400 17px/1 var(--cc-serif); }
 .cc-value--chakra b { color: #add9d8; }
 .cc-value--fatigue b { color: #efd0a4; }
-.dv14-root .chakra-control :is(.cc-notice,.cc-error,.cc-growth-note,.cc-coach-cost,.cc-milestone,.cc-result-note) { padding-top: 7px; color: #ead4a7; font: 650 11.5px/1.25 var(--cc-ui); }
+.dv14-root .chakra-control :is(.cc-notice,.cc-error,.cc-growth-note,.cc-coach-cost,.cc-milestone) { padding-top: 7px; color: #ead4a7; font: 650 11.5px/1.25 var(--cc-ui); }
 .dv14-root .chakra-control .cc-growth-note { padding-top: 4px; color: #d7cfb6; font-size: 10.75px; }
 .cc-notice > span { color: #acd9c1; font-weight: 800; }
 .dv14-root .chakra-control .cc-error { color: #ffc6a1; }
@@ -273,11 +273,44 @@
   background: #16352fe8; border: 1px solid #b5cc8a9e; color: #eaf7c8; font: 750 12px/1 var(--cc-serif);
 }
 .cc-result-stamp .cc-glyph { width: 14px; height: 14px; }
-.chakra-control[data-treatment='slipped'] .cc-result-stamp { background: #283f4be9; border-color: #a9c6c899; color: #e6f0cf; }
-.cc-result-drill { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border: 1px solid var(--cc-line); border-radius: 2px; background: #182d36a0; }
+:is(.cc-phase,.cc-result-stamp,.cc-result-drill)[data-verdict='success'] {
+  --cc-verdict-ink: #dcf4c2; --cc-verdict-edge: #8dc6a297; --cc-verdict-fill: #183a32eb;
+}
+:is(.cc-phase,.cc-result-stamp,.cc-result-drill)[data-verdict='failure'] {
+  --cc-verdict-ink: #ffdbab; --cc-verdict-edge: #dbab788f; --cc-verdict-fill: #4a3029ed;
+}
+:is(.cc-phase,.cc-result-stamp,.cc-result-drill)[data-verdict='complete'] {
+  --cc-verdict-ink: #f1dfae; --cc-verdict-edge: #c2ac7c91; --cc-verdict-fill: #34443be9;
+}
+:is(.cc-phase,.cc-result-stamp,.cc-result-drill)[data-verdict='skipped'] {
+  --cc-verdict-ink: #d8deed; --cc-verdict-edge: #a9b2c082; --cc-verdict-fill: #353e57eb;
+}
+:is(.cc-phase,.cc-result-stamp)[data-verdict] {
+  background: var(--cc-verdict-fill); border-color: var(--cc-verdict-edge); color: var(--cc-verdict-ink);
+}
+.cc-route .cc-phase[data-verdict] > .cc-glyph { color: inherit; }
+.cc-result-drill {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 11px 12px; border: 1px solid var(--cc-verdict-edge,var(--cc-line));
+  border-left-width: 3px; border-radius: 2px; background: linear-gradient(100deg,var(--cc-verdict-fill),#152735ab 79%);
+}
+.cc-result-drill-copy { flex: 1; min-width: 0; }
 .cc-result-drill strong { color: #ffeac5; font: 750 25px/1.05 var(--cc-serif); }
-.dv14-root .chakra-control .cc-result-drill p { margin-top: 5px; font: 650 12px/1.2 var(--cc-ui); color: #dbc79e; }
+.dv14-root .chakra-control .cc-result-drill p { margin-top: 7px; font: 650 12.5px/1.3 var(--cc-ui); color: #f0dfbd; }
 .cc-result-drill .cc-drill-icon { width: 49px; height: 49px; }
+.cc-verdict-identity { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; }
+.cc-verdict-label {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px;
+  background: var(--cc-verdict-fill); border: 1px solid var(--cc-verdict-edge); border-radius: 2px;
+  color: var(--cc-verdict-ink); font: 820 10px/1.1 var(--cc-ui); letter-spacing: .08em; text-transform: uppercase;
+}
+.cc-verdict-label .cc-glyph { width: 14px; height: 14px; }
+.cc-verdict-mark {
+  display: grid; place-items: center; flex: 0 0 41px; height: 41px;
+  border: 1px solid var(--cc-verdict-edge); border-radius: 50%; color: var(--cc-verdict-ink);
+}
+.cc-verdict-progress { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 9px; }
+.cc-verdict-progress > b { color: #e0f2c5; font-weight: 800; }
+.cc-verdict-progress > span { color: #d7e1e9; }
 .chakra-control[data-phase='result'] .cc-ledger { padding-top: max(24px, 4.2vh); }
 .chakra-control[data-phase='result'] .cc-exercises { margin-bottom: 10px; }
 .chakra-control:not([data-phase='setup']) .cc-people { max-width: 620px; }
@@ -370,6 +403,10 @@
   .cc-hero-copy > b { font-size: 23px; }
   .cc-result-portrait { width: clamp(103px,41vw,182px); }
   .cc-result-stamp { padding: 5px; font-size: 10px; }
+  .cc-result-drill { gap: 8px; padding: 9px 8px; }
+  .cc-result-drill strong { font-size: 20px; }
+  .cc-result-drill .cc-drill-icon { width: 35px; height: 35px; }
+  .cc-verdict-mark { flex-basis: 34px; height: 34px; }
   .cc-crossing-hero { --cc-ground-y: 79%; --cc-body-height: 72%; }
   .cc-site-tag { top: 14px; left: 14px; padding: 5px 7px; font-size: 10px; }
   .cc-crossing-hero .cc-hero-copy p { max-width: min(270px,86%); }

@@ -10,8 +10,8 @@ import {
 } from './fundamentalPractice.js';
 import {routeFieldKey, routeFieldState} from './routeFieldState.js';
 import {
-  controlCandidateForLearner, controlExercisePreview, controlResultTreatment,
-  formatControlDelta, formatControlRange, formatControlValue,
+  controlCandidateForLearner, controlExercisePreview, controlResultTreatment, controlResultVerdict,
+  formatControlRange, formatControlValue,
 } from './chakraControlPresentation.js';
 import './chakra-control.css';
 
@@ -26,10 +26,12 @@ const drillDetails = {
   coached: {tag: 'Learner + coach', icon: 'coaching', note: 'Coach needs 70+ Control and more than the learner.'},
 };
 const treatments = {
-  steady: {label: 'Steady crossing', icon: 'check', art: 'ledger-steady-effects'},
-  slipped: {label: 'Slipped · No HP lost', icon: 'water', art: 'ledger-slip-effects'},
-  practised: {label: 'Practice completed', icon: 'check', art: 'ledger-practice-effects'},
+  steady: {art: 'ledger-steady-effects'},
+  slipped: {art: 'ledger-slip-effects'},
+  practised: {art: 'ledger-practice-effects'},
 };
+const verdictIcons = {success: 'check', failure: 'cross', complete: 'check', skipped: 'skip'};
+const verdictPhases = {success: 'Exercise succeeded', failure: 'Exercise failed', complete: 'Exercise finished', skipped: 'Exercise skipped'};
 const glyphs = {
   crest: 'M3 20h18M7 15 3 9m9 4V3m5 12 4-6',
   compass: 'M12 1.5v2m0 17v2m8.5-10.5h2m-21 0h2M16.2 7.7l-2.5 6-5.9 2.6 2.5-6z M12 3.3a8.7 8.7 0 1 1 0 17.4 8.7 8.7 0 0 1 0-17.4z',
@@ -37,8 +39,9 @@ const glyphs = {
   book: 'M3 4h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 6v14',
   team: 'M9 11c-4 0-4-6 0-6s4 6 0 6zm-6 8v-3c0-4 12-4 12 0v3zm14-8c-2 0-2-5 0-5m1 7c3 0 3 2 3 5',
   check: 'm5 12 4 4 10-10',
+  cross: 'M6 6l12 12M18 6 6 18',
+  skip: 'M5 6l8 6-8 6V6zm11 0v12',
   arrow: 'M4 12h15m-6-6 6 6-6 6',
-  water: 'M12 3c2.7 3.8 6 7 6 11a6 6 0 1 1-12 0c0-4 3.3-7.2 6-11zM9 14c0 2 1 3 3 3',
 };
 function Glyph({name}) {
   return <svg className="cc-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -67,12 +70,12 @@ function stageInfo(run, node, outcome) {
   const visitedStages = new Set((map?.nodes ?? []).filter(stop => visited.has(stop.id)).map(stop => stop.stage));
   return {completed, stages, stage, visitedStages};
 }
-function MissionHeading({run, stage, stages, completed, visitedStages, outcome, headingId, location,
+function MissionHeading({run, stage, stages, completed, visitedStages, verdict, headingId, location,
   onPause, onBingo, onWithdraw}) {
   const menu = useRef(null);
   const mission = run.missions?.activeMission;
   const day = currentCampaignDay(run);
-  const title = outcome?.skipped ? 'Practice skipped' : outcome ? 'Practice complete' : 'One More Step';
+  const title = verdict?.title ?? 'One More Step';
   const invoke = action => {
     menu.current.open = false;
     action();
@@ -102,8 +105,10 @@ function MissionHeading({run, stage, stages, completed, visitedStages, outcome, 
           aria-current={number === stage ? 'step' : undefined} data-visited={visitedStages.has(number) ? '' : undefined}>{number}</li>)}
       </ol>
       <div className="cc-route-status">
-        <span className="cc-phase"><Glyph name={outcome && !outcome.skipped ? 'check' : 'book'}/>
-          {outcome?.skipped ? 'Exercise skipped' : outcome ? 'Practice complete' : 'Practice setup'}</span>
+        <span className="cc-phase" data-verdict={verdict?.kind}>
+          <Glyph name={verdictIcons[verdict?.kind] ?? 'book'}/>
+          {verdict ? verdictPhases[verdict.kind] : 'Practice setup'}
+        </span>
         <span className="cc-stage-read"><b>Stage {stage} / {stages}</b><small>{completed} {completed === 1 ? 'stop' : 'stops'} completed</small></span>
       </div>
     </div>
@@ -145,7 +150,7 @@ function CrossingScene({pose, effect, onError}) {
   </div>;
 }
 
-function Hero({run, outcome, location, treatment, isHerb}) {
+function Hero({run, outcome, location, treatment, isHerb, verdict}) {
   const learner = traineeOf(outcome);
   const presentation = treatments[treatment];
   const portrait = outcome && learner && presentation;
@@ -168,7 +173,9 @@ function Hero({run, outcome, location, treatment, isHerb}) {
         <p>{resultFlavor(outcome, learner, treatment)}</p>
       </figcaption>
       {ford && <span className="cc-site-tag">Willow Ford</span>}
-      {portrait && <span className="cc-result-stamp"><Glyph name={presentation.icon}/>{presentation.label}</span>}
+      {portrait && verdict && <span className="cc-result-stamp" data-verdict={verdict.kind}>
+        <Glyph name={verdictIcons[verdict.kind]}/>{verdict.title}
+      </span>}
     </figure>
     <div className="cc-field-note">
       <span className="cc-waypoint"><img src={waypoint} alt="" draggable={false}/></span>
@@ -180,7 +187,7 @@ function Hero({run, outcome, location, treatment, isHerb}) {
   </div>;
 }
 
-function ControlShell({run, node, outcome, panel, roster, error, onSkip, onBegin, onContinue, ready, ...mission}) {
+function ControlShell({run, node, outcome, verdict, panel, roster, error, onSkip, onBegin, onContinue, ready, ...mission}) {
   const headingId = useId();
   const screen = useRef(null);
   const timing = stageInfo(run, node, outcome);
@@ -199,9 +206,9 @@ function ControlShell({run, node, outcome, panel, roster, error, onSkip, onBegin
     data-treatment={treatment ?? undefined} data-location={isHerb ? 'silverleaf' : 'training-grounds'}>
     <div className="cc-scene-wash" aria-hidden="true"/>
     {['nw', 'ne', 'sw', 'se'].map(corner => <span key={corner} className={`cc-foliage cc-${corner}`} aria-hidden="true"/>)}
-    <MissionHeading run={run} {...timing} {...mission} outcome={outcome} headingId={headingId} location={location}/>
+    <MissionHeading run={run} {...timing} {...mission} verdict={verdict} headingId={headingId} location={location}/>
     <div className="cc-layout">
-      <Hero run={run} outcome={outcome} treatment={treatment} location={location} isHerb={isHerb}/>
+      <Hero run={run} outcome={outcome} treatment={treatment} location={location} isHerb={isHerb} verdict={verdict}/>
       <article className="cc-ledger" aria-label={outcome ? 'Practice record' : 'Practice decisions'}>
         <div className="cc-ledger-ornament" aria-hidden="true"/>
         {panel}
@@ -399,23 +406,33 @@ export default function ChakraControl({run, onConfirm, onSkip, ...mission}) {
         : previewFundamental(run, {...selection, actorId: person.id}).reason || 'Unavailable for this drill'}/>}/>;
 }
 
+function ExerciseVerdict({exercise, verdict}) {
+  return <Panel name="exercises" title="Exercise result">
+    <div className="cc-result-drill" data-verdict={verdict.kind}>
+      {drills[exercise] ? <DrillIcon exercise={exercise}/> :
+        <span className="cc-verdict-mark"><Glyph name={verdictIcons[verdict.kind]}/></span>}
+      <div className="cc-result-drill-copy">
+        <div className="cc-verdict-identity">
+          <strong>{drills[exercise]?.title ?? 'Chakra Control'}</strong>
+          <span className="cc-verdict-label"><Glyph name={verdictIcons[verdict.kind]}/>{verdict.badge}</span>
+        </div>
+        <p>{verdict.detail}</p>
+        {(verdict.progress || verdict.continues) && <p className="cc-verdict-progress">
+          {verdict.progress && <b>{verdict.progress}</b>}
+          {verdict.continues && <span>{verdict.continues}</span>}
+        </p>}
+      </div>
+    </div>
+  </Panel>;
+}
+
 export function ChakraControlOutcome({run, outcome, onContinue, ...mission}) {
   const {exercise} = outcome;
-  const treatment = controlResultTreatment(outcome);
-  const detail = exercise === 'crossing' ? treatment === 'slipped' ? 'Slipped in the shallows · No HP lost'
-    : 'Steady crossing · No HP lost' : exercise === 'coached' ? 'Guided practice' : 'Steady footing at the bank';
-  return <ControlShell run={run} {...mission} outcome={outcome} onContinue={onContinue}
-    panel={outcome.skipped ? <Panel name="forecast" title="Drill skipped">
-      <p className="cc-notice">No progress or costs were recorded.</p>
-    </Panel> : <>
-      <Panel name="exercises" title="Exercise completed">
-        <div className="cc-result-drill">
-          <DrillIcon exercise={exercise}/>
-          <div><strong>{drills[exercise]?.title ?? 'Chakra Control'}</strong><p>{detail}</p></div>
-        </div>
-        {outcome.text && <p className="cc-result-note">{outcome.text}</p>}
-      </Panel>
-      <Forecast data={outcome} exercise={exercise} result/>
+  const verdict = controlResultVerdict(outcome);
+  return <ControlShell run={run} {...mission} outcome={outcome} verdict={verdict} onContinue={onContinue}
+    panel={<>
+      <ExerciseVerdict exercise={exercise} verdict={verdict}/>
+      {!outcome.skipped && <Forecast data={outcome} exercise={exercise} result/>}
     </>}
     roster={<RosterDock run={run} roster={outcome.skipped ? [] : outcome.costs ?? []}/>}/>;
 }

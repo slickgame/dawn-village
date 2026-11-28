@@ -32,3 +32,37 @@ export function controlResultTreatment(outcome) {
   const slipped = outcome.slipped ?? outcome.text?.includes('slips into the shallows');
   return slipped ? 'slipped' : 'steady';
 }
+
+function savedControlProgress(outcome) {
+  const change = outcome.changes?.[0];
+  if (!Number.isFinite(change?.before) || !Number.isFinite(change?.after)) return null;
+  const gain = change.after - change.before;
+  if (gain <= 0) return 'No Control gained';
+  if (formatControlValue(gain) === 0) return 'Less than 0.01 Control earned';
+  return `${formatControlDelta(gain)} Control earned`;
+}
+
+/** Report the exercise verdict separately from the mission and earned progress. */
+export function controlResultVerdict(outcome) {
+  const treatment = controlResultTreatment(outcome);
+  if (!treatment) return null;
+  if (treatment === 'skipped') return {
+    kind: 'skipped', title: 'Practice skipped', badge: 'Skipped',
+    detail: 'No progress or costs were recorded.', progress: null, continues: null,
+  };
+  const progress = savedControlProgress(outcome);
+  if (treatment === 'slipped') return {
+    kind: 'failure', title: 'Crossing failed', badge: 'Failure',
+    detail: 'Slipped in the shallows. No HP lost.', progress, continues: 'The mission continues.',
+  };
+  if (treatment === 'steady') return {
+    kind: 'success', title: 'Crossing succeeded', badge: 'Success',
+    detail: 'Held a steady step through the shallows. No HP lost.', progress, continues: null,
+  };
+  return {
+    kind: 'complete', title: 'Practice complete', badge: 'Complete', progress, continues: null,
+    detail: outcome.exercise === 'edge' ? 'Held a steady chakra flow at the water’s edge.'
+      : outcome.exercise === 'coached' ? 'Steadied the next step with a coach’s guidance.'
+        : 'The learner completed the exercise.',
+  };
+}

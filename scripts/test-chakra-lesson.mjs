@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {attributeCeiling} from '../src/attributeGrowth.js';
 import {
-  controlCandidateForLearner, controlExercisePreview, controlResultTreatment, formatControlDelta, formatControlRange,
+  controlCandidateForLearner, controlExercisePreview, controlResultTreatment, controlResultVerdict,
+  formatControlDelta, formatControlRange,
 } from '../src/chakraControlPresentation.js';
 import {ensureEquipmentState} from '../src/equipment.js';
 import {fundamentalChoices, previewFundamental} from '../src/fundamentalPractice.js';
@@ -304,4 +305,49 @@ test('forecast formatting and result treatments distinguish a possible range fro
   assert.equal(controlResultTreatment({exercise: 'crossing', slipped: false}), 'steady');
   assert.equal(controlResultTreatment({exercise: 'crossing', slipped: true}), 'slipped');
   assert.equal(controlResultTreatment({exercise: 'crossing', text: 'Sumi Aven slips into the shallows.'}), 'slipped');
+});
+
+test('crossing verdicts distinguish saved success and exercise failure from mission progress', () => {
+  const {run, sumi} = fixture();
+  const success = state(resolve(run, choice('crossing', rinId))).routeMap.outcome;
+  const slip = state(resolve(run, choice('crossing', sumi))).routeMap.outcome;
+  assert.deepEqual(controlResultVerdict(success), {
+    kind: 'success', title: 'Crossing succeeded', badge: 'Success',
+    detail: 'Held a steady step through the shallows. No HP lost.',
+    progress: '+0.2 Control earned', continues: null,
+  });
+  assert.deepEqual(controlResultVerdict(slip), {
+    kind: 'failure', title: 'Crossing failed', badge: 'Failure',
+    detail: 'Slipped in the shallows. No HP lost.',
+    progress: '+0.25 Control earned', continues: 'The mission continues.',
+  });
+
+  const legacySlip = {...slip};
+  delete legacySlip.slipped;
+  assert.deepEqual(controlResultVerdict(legacySlip), controlResultVerdict(slip));
+  assert.equal(controlResultVerdict({...legacySlip, slipped: false}).kind, 'success');
+});
+
+test('result verdicts never invent progress and keep other drills and skips distinct', () => {
+  assert.equal(controlResultVerdict(null), null);
+  const {run, sumi} = fixture();
+  for (const [exercise, coach, progress] of [['edge', undefined, '+0.5 Control earned'],
+    ['coached', rinId, '+0.75 Control earned']]) {
+    const verdict = controlResultVerdict(state(resolve(run, choice(exercise, sumi, coach))).routeMap.outcome);
+    assert.equal(verdict.kind, 'complete');
+    assert.equal(verdict.progress, progress);
+  }
+  const skip = state(resolve(run, {mode: 'skip'})).routeMap.outcome;
+  // MissionRoute supplies the view's skipped marker for a recorded generic skip.
+  assert.deepEqual(controlResultVerdict({...skip, skipped: true}), {
+    kind: 'skipped', title: 'Practice skipped', badge: 'Skipped',
+    detail: 'No progress or costs were recorded.', progress: null, continues: null,
+  });
+  assert.equal(controlResultVerdict({exercise: 'crossing', slipped: true}).progress, null);
+  assert.equal(controlResultVerdict({
+    exercise: 'crossing', slipped: true, changes: [{before: 61, after: 61}],
+  }).progress, 'No Control gained');
+  assert.equal(controlResultVerdict({
+    exercise: 'crossing', slipped: true, changes: [{before: 61, after: 61.001}],
+  }).progress, 'Less than 0.01 Control earned');
 });

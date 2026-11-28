@@ -1,4 +1,4 @@
-# Dawn Village — continue after v242
+# Dawn Village — continue after v243
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -105,6 +105,10 @@ The approved [Riverbank Ledger](riverbank-ledger-v241.md) is the Chakra Control 
 ## v242 — Willow Ford and full-body crossing results
 
 The approved [Willow Ford](willow-ford-crossing-v242.md) preserves the Riverbank Ledger while adding the selected Silverleaf crossing backdrop and 20 reusable full-body sprites. The character stands at a fixed foot anchor with a separate reflection and matching water effect. A slip remains partial progress, not a failed objective. Appearance keys resolve the nine curated Genin and player Jōnin without hard-coding campaign names.
+
+## v243 — Explicit exercise verdicts
+
+The [exercise verdicts](chakra-exercise-verdict-v243.md) distinguish a succeeded crossing, a failed crossing that can still earn Control, a completed drill, and a skip. Saved costs and gains are unchanged. The crossing attempt does not decide whether the mission succeeds.
 
 Next, compare three desktop treatments for Squad Instruction, including mentor and learner selection, technique options, resource cost, and earned technique-learning progress or practice XP. Keep the approved Inspection Folio separate from activity setup and resolution.
 
