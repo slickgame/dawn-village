@@ -1,4 +1,4 @@
-# Dawn Village — continue after v238
+# Dawn Village — continue after v239
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -88,7 +88,13 @@ Open `/?preview=mission-preparation&step=review`. Optional `state=sealed`, `stat
 
 The approved [Field Dispatch Scroll](field-dispatch-scroll-v238.md) uses the scene-first layout with gilded archive scrolls and hanging parchment choices. Opening and return-to-route screens show the current objective, reachable stops, and live squad vitals. The full atlas stays behind Open route map and the numbered stage shortcuts. Looking at a stop is read-only; View activity is the commitment. All 17 route activity types now have one unique painted icon, shared between the stop cards and atlas.
 
-Use `/?preview=mission-preparation&step=route` for the isolated Silverleaf route or add `&contract=cat` for Missing Cat Recovery. Next, review the first selected-stop detail state and its handoff to the activity screen. Use different useful comparisons for Recovery, Chakra control, and Squad instruction without changing or guessing their outcomes.
+Use `/?preview=mission-preparation&step=route` for the isolated Silverleaf route or add `&contract=cat` for Missing Cat Recovery.
+
+## v239 — Approved waypoint icon refinements
+
+The [approved route artwork](route-waypoint-icons-v239.md) replaces exactly three of the 17 distinct icons: Chakra Control uses Water Step, Recovery uses Resting Hearth, and Squad Instruction uses Mentor & Student. Opening cards and the atlas share the updated registry. The other 14 keep their v238 artwork.
+
+Next, review the first selected-stop detail state and its handoff to the activity screen. Use different useful comparisons for Recovery, Chakra control, and Squad instruction without changing or guessing their outcomes.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 
