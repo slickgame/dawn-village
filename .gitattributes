@@ -163,3 +163,7 @@ public/images/mission-preparation/dispatch-marks/*.webp -filter -diff -merge -te
 public/images/field-dispatch/*.webp -filter -diff -merge -text
 public/images/field-dispatch/nodes/*.webp -filter -diff -merge -text
 public/images/field-dispatch/stop-folio/*.webp -filter -diff -merge -text
+
+# Optimized illustrated Sentry refinement icons are regular Git assets.
+public/design-reviews/elemental-sentry/assets/*.webp -filter -diff -merge -text
+

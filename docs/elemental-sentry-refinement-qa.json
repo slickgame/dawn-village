@@ -1,0 +1,39 @@
+{
+  "engine_outcomes_preserved": true,
+  "asset_fallback_used": false,
+  "artwork_validation_passed": true,
+  "asset_count": 8,
+  "delivery_bytes": 180450,
+  "results": [
+    {
+      "case": "b-1440x900",
+      "passed": true,
+      "three_modes": true,
+      "same_A_composition": true,
+      "preview_result_bounds": true,
+      "skip_all_modes": true,
+      "Stage5_reset": true,
+      "Fire_and_Lightning_gates": true,
+      "canonical_images_decoded": true,
+      "storage_writes": 0,
+      "API_mutations": 0,
+      "HTTP_errors": 0,
+      "page_errors": 0
+    },
+    {
+      "case": "b-1280x800",
+      "passed": true,
+      "three_modes": true,
+      "same_A_composition": true,
+      "preview_result_bounds": true,
+      "skip_all_modes": true,
+      "Stage5_reset": true,
+      "Fire_and_Lightning_gates": true,
+      "canonical_images_decoded": true,
+      "storage_writes": 0,
+      "API_mutations": 0,
+      "HTTP_errors": 0,
+      "page_errors": 0
+    }
+  ]
+}
