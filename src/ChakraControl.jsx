@@ -3,6 +3,7 @@ import FieldPortrait from './FieldPortrait.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {getGeninPortrait} from './geninAssets.js';
+import {getMissionResultPose} from './missionResultPoses.js';
 import {
   CONTROL_CROSSING_SLIP_CHANCE, FUNDAMENTALS, controlTrainingScore,
   fundamentalChoices, fundamentalMembers, previewFundamental,
@@ -135,22 +136,38 @@ function ResultPortrait({run, learner, treatment}) {
   </span>;
 }
 
+function CrossingScene({pose, effect, onError}) {
+  return <div className="cc-crossing-art" aria-hidden="true">
+    <img className="cc-full-body-reflection" src={pose} width="768" height="1152" alt="" draggable={false}/>
+    <img className="cc-crossing-water cc-crossing-water-back" src={effect} alt="" draggable={false}/>
+    <img className="cc-full-body" src={pose} width="768" height="1152" alt="" draggable={false} onError={onError}/>
+    <img className="cc-crossing-water cc-crossing-water-front" src={effect} alt="" draggable={false}/>
+  </div>;
+}
+
 function Hero({run, outcome, location, treatment, isHerb}) {
   const learner = traineeOf(outcome);
   const presentation = treatments[treatment];
   const portrait = outcome && learner && presentation;
+  const crossing = treatment === 'steady' || treatment === 'slipped';
+  const ford = isHerb && crossing;
+  const pose = crossing && learner ? getMissionResultPose(run, learner.id, treatment) : null;
+  const [failedPose, setFailedPose] = useState(null);
+  const fullBody = Boolean(pose && failedPose !== pose);
+  const effect = presentation ? `${art}/${presentation.art}.webp` : null;
   return <div className="cc-scene">
-    <figure className="cc-hero">
-      <img className="cc-landscape" src={`${art}/${isHerb ? 'riverbank-ledger' : 'stillwater-crossing'}.webp`} alt="" draggable={false}/>
-      {portrait && <div className="cc-result-subject" aria-hidden="true">
+    <figure className={`cc-hero${crossing ? ' cc-crossing-hero' : ''}`} data-full-body={fullBody || undefined}>
+      <img className="cc-landscape" src={`${art}/${ford ? 'willow-ford' : isHerb ? 'riverbank-ledger' : 'stillwater-crossing'}.webp`} alt="" draggable={false}/>
+      {fullBody ? <CrossingScene pose={pose} effect={effect} onError={() => setFailedPose(pose)}/> : portrait && <div className="cc-result-subject" aria-hidden="true">
         <ResultPortrait run={run} learner={learner} treatment={treatment}/>
-        <img className="cc-result-effect" src={`${art}/${presentation.art}.webp`} alt="" draggable={false}/>
+        <img className="cc-result-effect" src={effect} alt="" draggable={false}/>
       </div>}
       <figcaption className="cc-hero-copy">
         <span className="cc-kicker"><Glyph name="compass"/> {outcome ? 'Field report' : location}</span>
         <b>{portrait ? learner.name : 'Riverbank training ground'}</b>
         <p>{resultFlavor(outcome, learner, treatment)}</p>
       </figcaption>
+      {ford && <span className="cc-site-tag">Willow Ford</span>}
       {portrait && <span className="cc-result-stamp"><Glyph name={presentation.icon}/>{presentation.label}</span>}
     </figure>
     <div className="cc-field-note">

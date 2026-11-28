@@ -231,6 +231,43 @@
 .cc-result-effect { position: absolute; z-index: 2; bottom: 0; width: 86%; max-width: 525px; height: min(37%, 139px); object-fit: contain; object-position: center bottom; filter: drop-shadow(0 2px 3px #132726bb); }
 .chakra-control[data-treatment='slipped'] .cc-result-effect { bottom: 5%; transform: translateX(2%); }
 .chakra-control[data-treatment='slipped'] .cc-result-portrait > :is(.field-portrait, .cc-face) { background: radial-gradient(ellipse at 40% 28%,#beded2,#648890 75%,#314c5b); }
+.cc-crossing-hero {
+  container-type: inline-size;
+  --cc-ground-x: 56%;
+  --cc-ground-y: 81%;
+  --cc-body-height: 79.03%;
+}
+.cc-crossing-art { display: contents; }
+.cc-crossing-hero[data-full-body]::before {
+  z-index: 3;
+  background: linear-gradient(0deg,#101b1ef2 0%,#111e2333 27%,transparent 39%,transparent 85%,#12202350 100%);
+}
+.cc-crossing-hero[data-full-body]::after { z-index: 7; }
+.cc-crossing-hero :is(.cc-hero-copy,.cc-result-stamp,.cc-site-tag) { z-index: 6; }
+.cc-crossing-hero .cc-hero-copy p { max-width: 325px; }
+.cc-site-tag {
+  position: absolute; top: 17px; left: 18px; padding: 7px 10px;
+  color: #ffe8ba; background: #132529de; border: 1px solid #b69a687d; font: 750 12px/1.1 var(--cc-serif);
+}
+.cc-crossing-art :is(.cc-full-body,.cc-full-body-reflection) {
+  position: absolute; left: var(--cc-ground-x); top: var(--cc-ground-y);
+  height: var(--cc-body-height); max-height: 96cqw; width: auto; pointer-events: none;
+}
+/* All outcome sprites share the same 1096/1152 vertical foot anchor. */
+.cc-full-body { z-index: 4; transform: translate(-50%,-95.138889%); filter: drop-shadow(0 3px 7px #0d231fa3); }
+.cc-full-body-reflection {
+  z-index: 1; transform: translate(-50%,-4.861111%) scaleY(-1); opacity: .16;
+  mask-image: linear-gradient(0deg,#000 2%,#000 6%,transparent 21%); filter: blur(.8px) saturate(.64);
+}
+.cc-crossing-water {
+  position: absolute; left: var(--cc-ground-x); top: var(--cc-ground-y); width: min(36%,244px); height: auto;
+  transform: translate(-50%,-70%); z-index: 2; opacity: .64;
+  filter: contrast(.95) saturate(.8); pointer-events: none;
+}
+.cc-crossing-water-front { z-index: 5; opacity: .42; clip-path: inset(66% 0 0); }
+.chakra-control[data-treatment='slipped'] .cc-crossing-water-back { opacity: .80; }
+.chakra-control[data-treatment='slipped'] .cc-crossing-water-front { opacity: .35; clip-path: inset(70% 0 0); }
+.chakra-control[data-treatment='slipped'] .cc-full-body-reflection { opacity: .11; }
 .cc-result-stamp {
   position: absolute; z-index: 3; top: 17px; right: 17px; display: flex; align-items: center; gap: 6px; padding: 7px 9px;
   background: #16352fe8; border: 1px solid #b5cc8a9e; color: #eaf7c8; font: 750 12px/1 var(--cc-serif);
@@ -333,6 +370,9 @@
   .cc-hero-copy > b { font-size: 23px; }
   .cc-result-portrait { width: clamp(103px,41vw,182px); }
   .cc-result-stamp { padding: 5px; font-size: 10px; }
+  .cc-crossing-hero { --cc-ground-y: 79%; --cc-body-height: 72%; }
+  .cc-site-tag { top: 14px; left: 14px; padding: 5px 7px; font-size: 10px; }
+  .cc-crossing-hero .cc-hero-copy p { max-width: min(270px,86%); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cc-result-effect { animation: cc-result-reveal 440ms ease-out both; }
