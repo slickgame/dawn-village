@@ -1,13 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import BingoBook from './BingoBook.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
+import MissionAwareCombatSandbox from './MissionAwareCombatSandbox.jsx';
+import MissionBoard from './MissionBoard.jsx';
 import MissionPreparation from './MissionPreparation.jsx';
+import { recordBingoBookAnalysis } from './bingoBook.js';
+import { applyCatCombatResult } from './catEscalation.js';
+import { acceptCat, deployCat } from './catMission.js';
+import { activeMissionCombatSpec } from './combat.js';
+import { canApplyCombatReport, matchesActiveMissionCombat } from './combatCheckpoint.js';
+import { applyCombatGrowth } from './combatGrowth.js';
+import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
+import { applyDevelopmentTelemetry } from './developmentTelemetry.js';
 import { ensureEquipmentState, equipItem } from './equipment.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
-import { acceptHerb } from './herbMission.js';
+import { acceptHerb, applyHerbCombatResult, deployHerb } from './herbMission.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
 import { beginMissionDeployment, setMissionDeploymentLeader, setMissionDeploymentSlot } from './missionDeployment.js';
 import { ensureMissionState } from './missionGeneration.js';
 import { allPackedTotals, beginPacking, changePacking, packSize, validatePacking } from './missionPacking.js';
+import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
+import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { ensureIntegratedRun } from './trainingIntegration.js';
 
 const sampleSeed = 'lantern-campaign-0';
@@ -70,7 +83,7 @@ function checked(result) {
 }
 
 /** Reconstruct the reviewed Day 3 field cell without loading any campaign data. */
-function sampleRun(state) {
+function sampleRun(state, contract = 'herb') {
   const sealed = state === 'sealed';
   const creator = freshCreator();
   const jonin = finalizeCreator({ ...creator, name: 'Rin', affinity: 'Fire',
@@ -88,7 +101,7 @@ function sampleRun(state) {
     [yuzu.id, 'tool', 'senbon-kit'], [akira.id, 'weapon', 'field-staff']]) {
     run = checked(equipItem(run, id, slot, item));
   }
-  run = beginMissionDeployment(checked(acceptHerb(run)));
+  run = beginMissionDeployment(checked(contract === 'cat' ? acceptCat(run) : acceptHerb(run)));
   [leaderId, sumi.id, yuzu.id, akira.id].forEach((id, index) => {
     run = checked(setMissionDeploymentSlot(run, index, id));
   });
@@ -120,8 +133,7 @@ function PreviewDialog({ children, label, onClose, large = false }) {
   </dialog>;
 }
 
-export default function MissionPreparationPreview() {
-  const params = new URLSearchParams(window.location.search);
+function PreparationPlaytest({ params }) {
   const initialStage = params.get('step') === 'review' ? 2 : 1;
   const state = initialStage === 2 ? params.get('state') : null;
   const [run, setRun] = useState(() => sampleRun(state));
@@ -162,4 +174,90 @@ export default function MissionPreparationPreview() {
       </>}
     </PreviewDialog>}
   </>;
+}
+
+function deployedSample(contract) {
+  const run = sampleRun(null, contract);
+  return checked(contract === 'cat' ? deployCat(run, { branching: true }) : deployHerb(run, { branching: true }));
+}
+
+function RoutePlaytest({ contract }) {
+  const [run, setRun] = useState(() => deployedSample(contract));
+  const latestRun = useRef(run);
+  const checkpoint = useRef(null);
+  const [combat, setCombat] = useState(null);
+  const [paused, setPaused] = useState(false);
+  const [bingo, setBingo] = useState(false);
+  const change = next => { latestRun.current = next; setRun(next); };
+  const exit = () => window.location.assign(import.meta.env.BASE_URL);
+
+  const keepCheckpoint = useCallback(snapshot => {
+    if (snapshot?.battle?.winner || snapshot?.battle?.chartedMovePreview ||
+        !matchesActiveMissionCombat(latestRun.current, snapshot?.battle?.missionEncounter)) return;
+    checkpoint.current = snapshot;
+  }, []);
+  const openCombat = next => {
+    const spec = activeMissionCombatSpec(next);
+    // These sample contracts use the regular non-charted mission encounters.
+    // Do not enter an unrelated battle or its campaign preference paths.
+    if (!spec || spec.chartedMapId || !['herb-v28', 'mutant-cat'].includes(spec.kind)) return;
+    change(next);
+    const saved = checkpoint.current;
+    setCombat({ run: next, checkpoint: matchesActiveMissionCombat(next, saved?.battle?.missionEncounter) ? saved : null });
+  };
+  const finishCombat = report => {
+    let next = latestRun.current;
+    if (!canApplyCombatReport(next, report)) return null;
+    const growth = applyCombatGrowth(next, report, { day: next.day });
+    next = growth.applied ? applyDevelopmentTelemetry(growth.run, report) : growth.run;
+    next = applyCombatRelationshipEvents(next, report);
+    next = recordCombatRelationshipSeeds(updateMissionResourcesFromCombatReport(next, report), report);
+    change(report.missionEncounterKind === 'mutant-cat' ? applyCatCombatResult(next, report) : applyHerbCombatResult(next, report));
+    checkpoint.current = null;
+    return growth.summary;
+  };
+  const restart = () => {
+    checkpoint.current = null;
+    setPaused(false);
+    change(deployedSample(contract));
+  };
+
+  if (!run.missions.activeMission && run.lastMissionReport?.acknowledged) return <main className="dv14-root">
+    <section className="dv14-shell" aria-label="Field route playtest complete">
+      <header className="dv14-header"><h1>Field route playtest complete</h1><button type="button" onClick={exit}>Return to game</button></header>
+      <div className="dv14-content"><p>Your sample report is complete. No campaign progress, supplies or rewards were saved.</p>
+        <button type="button" onClick={restart}>Start the sample again</button>
+      </div>
+    </section>
+  </main>;
+
+  return <>
+    {combat ? <MissionAwareCombatSandbox run={combat.run} initialCheckpoint={combat.checkpoint}
+      onClose={() => setCombat(null)} onCheckpoint={keepCheckpoint} onCombatComplete={finishCombat}
+      onAnalyze={snapshot => change(recordBingoBookAnalysis(latestRun.current, snapshot))} />
+      : <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)}
+        onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />}
+    {paused && <PreviewDialog label="Field route paused" onClose={() => setPaused(false)}>
+      {close => <>
+        <header className="picker-header"><div className="picker-heading">
+          <p className="picker-slot">Field route · Preview</p><h2>Field route paused</h2>
+          <p className="picker-description">Resume to return to your current position and supplies. Leaving this page ends the sample without changing your campaign.</p>
+        </div></header>
+        <footer className="picker-footer">
+          <button type="button" className="picker-remove" onClick={exit}>Return to game</button>
+          <button type="button" className="picker-cancel" onClick={close}>Resume field route</button>
+        </footer>
+      </>}
+    </PreviewDialog>}
+    {bingo && <PreviewDialog large label="Bingo Book" onClose={() => setBingo(false)}>
+      {close => <BingoBook run={run} onClose={close} />}
+    </PreviewDialog>}
+  </>;
+}
+
+export default function MissionPreparationPreview() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('step') === 'route'
+    ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'} />
+    : <PreparationPlaytest params={params} />;
 }

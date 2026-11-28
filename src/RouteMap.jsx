@@ -1,5 +1,6 @@
 import React,{useId,useLayoutEffect,useRef,useState} from 'react';
 import {ROUTE_EVENTS,routeStatus} from './missionRoute.js';
+import { ROUTE_WAYPOINT_ICONS } from './routeWaypointIcons.js';
 
 export function RouteIcon({event}){
  const type=event==='control'?'element':['herbSupplies','supplies','chest'].includes(event)?'loot':['relationship'].includes(event)?'talk':['rest'].includes(event)?'rest':['finale','herbFinale'].includes(event)?'flag':['midpoint','herbSurvey'].includes(event)?'search':event;
@@ -15,47 +16,28 @@ const SILVERLEAF_HARVEST_SCENE = '/images/silverleaf-harvest/silverleaf-bend.web
 const TRAINING_YARD = GUIDED_ART + 'dawn-training-yard.webp';
 const CAT_TRAINING = new Set(['control', 'element', 'hands', 'spar', 'teach', 'throwing']);
 const waypointLabel = event => event === 'midpoint' ? 'Clues & Capture Supplies' : ROUTE_EVENTS[event].category;
-const GUIDED_ICONS = {
-  aid: 'first-aid',
-  chest: 'loot',
-  finale: 'cat-finale',
-  midpoint: 'cat-survey',
-  control: 'chakra',
-  element: 'nature',
-  hands: 'hands',
-  herbFinale: 'harvest',
-  herbSupplies: 'supplies',
-  herbSurvey: 'survey',
-  key: 'key',
-  relationship: 'squad',
-  rest: 'recovery',
-  spar: 'spar',
-  supplies: 'supplies',
-  teach: 'instruction',
-  throwing: 'throwing',
-};
-
-function WaypointIcon({ event }) {
+export function WaypointIcon({ event }) {
   const [missingIcon, setMissingIcon] = useState(null);
-  const icon = GUIDED_ICONS[event];
+  const icon = ROUTE_WAYPOINT_ICONS[event];
   if (!icon || icon === missingIcon) return <RouteIcon event={event} />;
   return (
     <img
       className="dv33-waypoint-art"
-      src={`${GUIDED_ART}icons/${icon}.webp`}
+      src={`/images/field-dispatch/nodes/${icon}.webp`}
       alt=""
       draggable={false}
+      data-route-icon={event}
       onError={() => setMissingIcon(icon)}
     />
   );
 }
 
-export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdraw, onBingo, onEnter }) {
+export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdraw, onBingo, onEnter, initialStage, initialStop, embedded = false }) {
   const scroll = useRef(null);
   const map = useRef(null);
   const nodes = useRef({});
   const rows = useRef({});
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(initialStop ?? null);
   const [lines, setLines] = useState([]);
   const [visible, setVisible] = useState([]);
   const previewArrow = useId();
@@ -123,16 +105,16 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
     const observer = new ResizeObserver(measure);
     observer.observe(map.current);
     measure();
-    view(current, 'instant');
+    view(initialStage ?? current, 'instant');
     visibleRows();
     return () => observer.disconnect();
-  }, [route.nodes, current, isHerb]);
+  }, [route.nodes, current, isHerb, initialStage]);
 
   return (
     <div className="dv33-map-layout">
       <div className="dv33-map-column">
         <div className="dv33-route-toolbar">
-          <h1 className="dv33-route-plaque">Choose your route</h1>
+          {embedded ? <h3 className="dv33-route-plaque">Browse stages</h3> : <h1 className="dv33-route-plaque">Choose your route</h1>}
           <nav className="dv33-overview" aria-label="Stage overview">
           {Array.from({ length: 12 }, (_, index) => index + 1).map(stage => (
             <button
@@ -146,14 +128,14 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
           ))}
             <button className="dv33-locate" onClick={() => view(current)}><span aria-hidden="true">⇈</span> My route</button>
           </nav>
-          <details className="dv33-route-actions">
+          {!embedded && <details className="dv33-route-actions">
             <summary aria-label="Mission menu">⋯</summary>
             <div>
               <button type="button" onClick={onPause}>Pause</button>
               <button type="button" onClick={onWithdraw}>Withdraw</button>
               {onBingo && <button type="button" onClick={onBingo}>Bingo Book</button>}
             </div>
-          </details>
+          </details>}
         </div>
         <div ref={scroll} onScroll={visibleRows} className="dv33-map-scroll">
           <div ref={map} className="dv33-map">
