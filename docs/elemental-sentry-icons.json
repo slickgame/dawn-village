@@ -110,28 +110,37 @@
     },
     {
       "key": "practice-refine",
-      "deployed_repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine-v2.webp",
+      "deployed_repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine-v3.webp",
       "width": 256,
       "height": 234,
-      "bytes": 25258,
-      "sha256": "ebed50deac62ea7f3efee873ecfeec31b09d5d1b1cda5eba017630e11a912006",
-      "git_blob_sha": "ee12420b74f4b7db4ac0e41f7c91bac8fe4be5cc",
-      "source_sha256": "d2e44e9d0e9b4bc776616e990d3ddc1dddea51ca41e9a5039bfbb48ad8ce1ec1",
-      "source_bytes": 1031116,
-      "source_prompt": "Edit the supplied transparent shinobi hand-seal icon. Correct the hand anatomy while preserving the existing early-anime cel-shaded illustration style, dark plum outlines, warm skin palette, purple wrist cuffs, and the two jade chakra arcs. Anatomical clarity is the priority: two distinct adult hands, each with exactly five fingers. Each hand has ONE index finger extended vertically; the middle, ring and little finger curl naturally into that SAME hand's palm, and its separate thumb rests visibly across its OWN folded fingers. Show coherent joints, clear knuckle divisions and recognizable thumb tips. Keep the two extended index fingers parallel but separated by a narrow transparent gap. Keep the two compact fists separately readable; no interlacing, crossing, fusing or morphing between hands. It is acceptable to slightly adjust the hand pose and spacing to make it physically possible. No finger may continue into the other hand. No duplicated fingertips or surplus finger stubs. Keep the icon centered, the same close crop and bold readable silhouette for a 64px game card. Keep both purple cuffs and jade arcs in their existing roles and preserve the genuinely transparent background. No words, border, badge or additional objects.",
+      "bytes": 22394,
+      "sha256": "978dcdbefd9e59f0c66516481d27ddfd917e0d18d5db8cdca09cd14216d21a0d",
+      "git_blob_sha": "a0724c8f73d5c225d00fdf0497560f9b9cd5e766",
+      "source_sha256": "6e767c4d7987c09c05ef924b7e6962bcf65571141542c6f7be5d8454fbd19f51",
+      "source_bytes": 923829,
+      "source_prompt": "Correct the original hand-seal game icon in image 1, using image 2 as the STRICT physical finger-pose reference. Image 1 supplies ONLY the cel-shaded anime art style, warm skin colors, bold plum outlines, purple cuffs, jade chakra arcs, transparent background and icon composition. Its old fused finger anatomy must be rebuilt. Image 2 supplies ONLY the real intertwined hand arrangement: reproduce the photographed clasp, alternating over-and-under finger overlaps, contact points, palm orientation and natural occlusion. It is the Naruto-style Tiger seal: both hands form a closed two-finger/peace shape, the index and middle fingers are held upright together, and the remaining ring/little fingers interlock while the thumbs rest naturally as photographed. Some extended fingers overlap in depth; draw the visible surfaces from the photograph, not four splayed fingers and not two separate pointing fists. Make the lower fingers visibly INTERLACED as one clasped seal. Keep every visible finger's edge continuous to its own hand, with small shadow wedges and clear contour breaks where one passes over another. Correctly occlude hidden digits rather than inventing extra fingertips. Avoid mirror-symmetric pasted thumbs, duplicated nails, fused skin bridges and melting knuckles. Preserve five digits per hand anatomically. Adapt only wrist angles as needed to connect to the purple cuffs near the lower corners. Keep the two existing jade arcs around the hands. One centered isolated icon, readable at 64px, genuinely transparent alpha, no photo background, no green vest, no text, no labels, no symbols, no border, no additional objects.",
       "transparent_background": true,
       "method": "built-in image edit",
-      "transforms": "256px delivery resampling and quality96 WebP only; original corrected PNG retained unchanged.",
+      "transforms": "256px quality96 delivery copy only; corrected original PNG retained unchanged.",
       "delivery_alpha_decode_identical": true,
       "webp_quality": 96,
       "alpha_quality": 100,
       "superseded_asset": {
-        "repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine.webp",
-        "sha256": "fde77bbd636375b0f02141de11f13f15ff977e9abd791758870f0de058786e24",
-        "git_blob_sha": "81e9d55e3ff45e1859550661ec17463e02806d5f",
-        "status": "Superseded after user identified merged fingers; retained for history."
+        "repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine-v2.webp",
+        "sha256": "ebed50deac62ea7f3efee873ecfeec31b09d5d1b1cda5eba017630e11a912006",
+        "git_blob_sha": "ee12420b74f4b7db4ac0e41f7c91bac8fe4be5cc",
+        "status": "Superseded: the user requires an intertwined hand seal, not separate pointing fists.",
+        "previous_revision": {
+          "repository_path": "public/design-reviews/elemental-sentry/assets/practice-refine.webp",
+          "sha256": "fde77bbd636375b0f02141de11f13f15ff977e9abd791758870f0de058786e24",
+          "git_blob_sha": "81e9d55e3ff45e1859550661ec17463e02806d5f",
+          "status": "Superseded after user identified merged fingers; retained for history."
+        }
       },
-      "anatomy_review_passed": true
+      "anatomy_review_passed": true,
+      "interlaced_pose_required": true,
+      "pose_reference_article": "https://ameblo.jp/kendigit/entry-12578156457.html",
+      "review_notes": "Clasped hands with alternating overlap edges and contact shadows; some digits naturally occluded."
     },
     {
       "key": "practice-learn",
@@ -153,6 +162,6 @@
     }
   ],
   "source_archive": "See the Drive review folder and generation manifest for unchanged original PNGs.",
-  "delivery_total_bytes": 182284,
+  "delivery_total_bytes": 179420,
   "source_pixels_preserved_in_archive": true
 }

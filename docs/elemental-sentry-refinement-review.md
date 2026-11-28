@@ -40,6 +40,8 @@ The final review includes both desktop sizes, all exercise modes, previews/resul
 
 Keep PR #38 draft and unmerged. Next, integrate this refined Sentry Ink treatment into the real Elemental activity with the approved A layout, verify production forecasts, saved results and reload behavior, and show the live before/in-game after inline with the updated Vercel link.
 
-## Hand anatomy correction
+## Intertwined hand-seal correction
 
-The user identified merged fingers in the known-jutsu refinement icon. A targeted image edit replaces the interlaced center with two separately readable hands, each with one raised index, a distinct thumb and three folded fingers. The purple cuffs, jade effects, illustration style and transparency remain consistent. Independent full-size and64px visual checks found no fused fingers or extra digits. The review now uses `practice-refine-v2.webp`; the original PNG and earlier delivery asset remain available for history. No CSS, outcome fixture or gameplay behavior changes. See the updated icon manifest for the exact prompt, source hash and delivery hash.
+The user clarified that the fingers must remain intertwined like the anime hand signs. The separated-fist v2 revision is superseded. The active `practice-refine-v3.webp` restores a clasped seal using a real-hand Tiger-pose demonstration as the physical reference while retaining the cel-shaded style, purple cuffs, jade effects and transparency. Alternating overlap edges, crease lines and contact shadows distinguish the crossing fingers. Natural occlusion is retained rather than inventing ten visible fingertips.
+
+Full-size,64px and52px visual reviews found the clasp and over/under boundaries readable. The original and v2 files remain in history. Only the displayed icon URI and sibling asset change; CSS, layout, the outcome fixture and gameplay behavior remain unchanged. Exact prompt, source/delivery hashes and pose attribution are in the icon manifest. Pose source: https://ameblo.jp/kendigit/entry-12578156457.html .
