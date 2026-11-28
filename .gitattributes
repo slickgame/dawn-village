@@ -152,3 +152,6 @@ public/images/battlefields/lantern-run-lower-road.webp -filter -diff -merge -tex
 # The Supply Slate's optimized painted frame and item thumbnails are ordinary Git assets.
 public/images/mission-preparation/supply-slate-frame.webp -filter -diff -merge -text
 public/images/mission-preparation/supply-items/*.webp -filter -diff -merge -text
+
+# Dispatch Slate readiness brush markers are optimized regular Git assets.
+public/images/mission-preparation/dispatch-marks/*.webp -filter -diff -merge -text

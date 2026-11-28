@@ -3,7 +3,6 @@ import EquipmentManager from './EquipmentManager.jsx';
 import MissionPreparation from './MissionPreparation.jsx';
 import { ensureEquipmentState, equipItem } from './equipment.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
-import { generateSquad } from './generator.js';
 import { acceptHerb } from './herbMission.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
 import { beginMissionDeployment, setMissionDeploymentLeader, setMissionDeploymentSlot } from './missionDeployment.js';
@@ -13,10 +12,54 @@ import { ensureIntegratedRun } from './trainingIntegration.js';
 
 const sampleSeed = 'lantern-campaign-0';
 const leaderId = 'player-jonin';
+// The approved Day 3 specimen is a fixed roster. Keep its character
+// source records here rather than rerolling or overriding rendered stats.
 const sampleRoster = [
-  { name: 'Sumi Aven', gender: 'Boy', artSetId: 'nobu' },
-  { name: 'Yuzu Kaji', gender: 'Girl', artSetId: 'kiko' },
-  { name: 'Akira Ibara', gender: 'Boy', artSetId: 'ren' },
+  {
+    id: "genin-0-535659672",
+    name: "Sumi Aven",
+    age: 20,
+    gender: "Boy",
+    rank: "Genin",
+    academyRecord: "Technique exercises are among their better Academy marks. Chakra reserves appear stronger than most classmates at this stage.",
+    firstImpression: "Studies the room before settling into place.",
+    background: "Hospital Household",
+    backgroundNote: "Familiar with recovery wards and basic first-aid routines, but has no formal medical training.",
+    visualProfile: {"version": 1,"artSeed": "genin-art-0-827518","ageStage": "young-genin","portraitAsset": null,"fullBodyAsset": null,"battleAssetSet": null,"designStatus": "curated-art-set","build": "solidly built","skinTone": "warm tan","hairShape": "cropped curls","hairColor": "silver-gray","eyeColor": "brown","palette": "navy and pale gray","outfitSilhouette": "short hooded layer","headbandPlacement": "forehead","accessory": "small charm","marker": 89,"source": "curated-roster","libraryAssetId": "nobu","artSetId": "nobu","assetFolder": "Nobu"},
+    appearance: {"build": "solidly built","palette": "navy and pale gray","headband": "forehead","marker": 89},
+    visible: {"attributes": {"Vitality": "Average","Strength": "Average","Agility": "Average","Chakra": "Good","Control": "Good","Perception": "Unknown","Resolve": "Average"},"disciplines": {"Ninjutsu": "Excellent","Taijutsu": "Average","Genjutsu": "Above Average"},"affinity": "Earth","techniques": ["Clone Technique","Transformation","Substitution","Chakra Diagnostic","Wound Closure"]},
+    hidden: {"attributes": {"Vitality": 51,"Strength": 48,"Agility": 55,"Chakra": 61,"Control": 61,"Perception": 47,"Resolve": 54},"growth": {"Vitality": 71,"Strength": 82,"Agility": 60,"Chakra": 72,"Control": 99,"Perception": 76,"Resolve": 37},"disciplineAptitudes": {"Ninjutsu": 82,"Taijutsu": 46,"Genjutsu": 62},"specialtyAptitudes": {"Ninja Tools": 43,"Summoning": 55,"Medical Arts": 67,"Sensory Arts": 54,"Sealing Arts": 61,"Generalist": 65},"affinity": "Earth","coreTrait": "Cautious","secondaryTrait": "Cheerful","rareTrait": "Late Bloomer","rareTraitDescription": "Several important growth aptitudes rise more strongly after sustained field experience.","goal": "become a Jonin","fear": null,"toolFamiliarity": {"Kunai": 18,"Shuriken": 10,"Senbon": 4,"Wire": 6,"Explosive Tags": 4,"Blade": 6,"Staff": 29},"attributePotential": {"Vitality": 2,"Strength": 3,"Agility": 1,"Chakra": 2,"Control": 5,"Perception": 3,"Resolve": -1}},
+  },
+  {
+    id: "genin-1-199847748",
+    name: "Yuzu Kaji",
+    age: 19,
+    gender: "Girl",
+    rank: "Genin",
+    academyRecord: "Live sparring and movement drills are among their stronger evaluations. Speaks little during class but follows demonstrations closely.",
+    firstImpression: "Offers only a short greeting and watches carefully.",
+    background: "Civilian Household",
+    backgroundNote: "No established shinobi tradition; Academy instructors describe strong independence.",
+    visualProfile: {"version": 1,"artSeed": "genin-art-1-797979","ageStage": "young-genin","portraitAsset": null,"fullBodyAsset": null,"battleAssetSet": null,"designStatus": "curated-art-set","build": "compact and athletic","skinTone": "golden brown","hairShape": "braided","hairColor": "ash blond","eyeColor": "hazel","palette": "indigo and cream","outfitSilhouette": "long split tunic","headbandPlacement": "forehead","accessory": "none","marker": 31,"source": "curated-roster","libraryAssetId": "kiko","artSetId": "kiko","assetFolder": "Kiko"},
+    appearance: {"build": "compact and athletic","palette": "indigo and cream","headband": "forehead","marker": 31},
+    visible: {"attributes": {"Vitality": "Average","Strength": "Average","Agility": "Below Average","Chakra": "Below Average","Control": "Below Average","Perception": "Average","Resolve": "Unknown"},"disciplines": {"Ninjutsu": "Needs Work","Taijutsu": "Excellent","Genjutsu": "Needs Work"},"affinity": "Water","techniques": ["Clone Technique","Transformation","Substitution","Sweeping Kick","Driving Strike"]},
+    hidden: {"attributes": {"Vitality": 54,"Strength": 50,"Agility": 42,"Chakra": 43,"Control": 47,"Perception": 50,"Resolve": 49},"growth": {"Vitality": 57,"Strength": 73,"Agility": 87,"Chakra": 43,"Control": 49,"Perception": 60,"Resolve": 71},"disciplineAptitudes": {"Ninjutsu": 36,"Taijutsu": 72,"Genjutsu": 41},"specialtyAptitudes": {"Ninja Tools": 37,"Summoning": 70,"Medical Arts": 74,"Sensory Arts": 29,"Sealing Arts": 47,"Generalist": 37},"affinity": "Water","coreTrait": "Reserved","secondaryTrait": "Observant","rareTrait": "Late Bloomer","rareTraitDescription": "Several important growth aptitudes rise more strongly after sustained field experience.","goal": "become stronger than an older sibling","fear": null,"toolFamiliarity": {"Kunai": 7,"Shuriken": 26,"Senbon": 9,"Wire": 13,"Explosive Tags": 30,"Blade": 4,"Staff": 14},"attributePotential": {"Vitality": 1,"Strength": 2,"Agility": 4,"Chakra": -1,"Control": 0,"Perception": 1,"Resolve": 2}},
+  },
+  {
+    id: "genin-2-130085090",
+    name: "Akira Ibara",
+    age: 20,
+    gender: "Boy",
+    rank: "Genin",
+    academyRecord: "Technique exercises are among their better Academy marks. Rarely commits to a drill without taking an extra moment to read it.",
+    firstImpression: "Studies the room before settling into place.",
+    background: "Refugee Household",
+    backgroundNote: "Family settled in Dawn after leaving a neighboring region several years ago.",
+    visualProfile: {"version": 1,"artSeed": "genin-art-2-126427","ageStage": "young-genin","portraitAsset": null,"fullBodyAsset": null,"battleAssetSet": null,"designStatus": "curated-art-set","build": "tall and narrow","skinTone": "deep brown","hairShape": "cropped curls","hairColor": "deep navy","eyeColor": "gray","palette": "brown and muted gold","outfitSilhouette": "long split tunic","headbandPlacement": "upper arm","accessory": "neck scarf","marker": 168,"source": "curated-roster","libraryAssetId": "ren","artSetId": "ren","assetFolder": "Ren"},
+    appearance: {"build": "tall and narrow","palette": "brown and muted gold","headband": "upper arm","marker": 168},
+    visible: {"attributes": {"Vitality": "Below Average","Strength": "Average","Agility": "Average","Chakra": "Below Average","Control": "Average","Perception": "Average","Resolve": "Unknown"},"disciplines": {"Ninjutsu": "Excellent","Taijutsu": "Needs Work","Genjutsu": "Needs Work"},"affinity": "Wind","techniques": ["Clone Technique","Transformation","Substitution","Projected Strike","Chakra Burst"]},
+    hidden: {"attributes": {"Vitality": 43,"Strength": 56,"Agility": 49,"Chakra": 47,"Control": 50,"Perception": 53,"Resolve": 51},"growth": {"Vitality": 52,"Strength": 77,"Agility": 52,"Chakra": 35,"Control": 46,"Perception": 48,"Resolve": 79},"disciplineAptitudes": {"Ninjutsu": 78,"Taijutsu": 35,"Genjutsu": 37},"specialtyAptitudes": {"Ninja Tools": 33,"Summoning": 74,"Medical Arts": 50,"Sensory Arts": 84,"Sealing Arts": 36,"Generalist": 54},"affinity": "Wind","coreTrait": "Cautious","secondaryTrait": "Restless","rareTrait": "Fragile Constitution","rareTraitDescription": "Serious physical injuries are somewhat more likely when badly wounded.","goal": "simply become dependable","fear": "failing teammates","toolFamiliarity": {"Kunai": 4,"Shuriken": 3,"Senbon": 9,"Wire": 2,"Explosive Tags": 11,"Blade": 21,"Staff": 27},"attributePotential": {"Vitality": 0,"Strength": 3,"Agility": 0,"Chakra": -1,"Control": 0,"Perception": 0,"Resolve": 3}},
+  },
 ];
 const fullScreenDialogStyle = { inset: 0, margin: 0, border: 0, padding: 0, width: '100%', height: '100%',
   maxWidth: 'none', maxHeight: 'none', background: 'transparent' };
@@ -27,19 +70,16 @@ function checked(result) {
 }
 
 /** Reconstruct the reviewed Day 3 field cell without loading any campaign data. */
-function sampleRun() {
+function sampleRun(state) {
+  const sealed = state === 'sealed';
   const creator = freshCreator();
   const jonin = finalizeCreator({ ...creator, name: 'Rin', affinity: 'Fire',
-    primary: 'Ninjutsu', secondary: 'Genjutsu', specialty: 'Generalist',
+    primary: 'Ninjutsu', secondary: 'Genjutsu', specialty: sealed ? 'Sealing Arts' : 'Generalist',
     attributes: { ...creator.attributes, Vitality: 70, Perception: 85 },
-    selectedTechniqueIds: ['distant-voice', 'ember-shot'] });
-  // Lock the reviewed sample's public identities before the usual visual
-  // assignment runs. Roster-generation changes should not alter this preview.
-  const squad = generateSquad(sampleSeed).map((student, index) => {
-    const { name, gender, artSetId } = sampleRoster[index];
-    return { ...student, name, gender,
-      visualProfile: { ...student.visualProfile, artSetId, libraryAssetId: artSetId } };
-  });
+    selectedTechniqueIds: ['distant-voice', 'ember-shot', ...(sealed ? ['storage-seal'] : [])] });
+  const squad = structuredClone(sampleRoster);
+  if (state === 'caution') squad[1].injuries = [{ id: 'battle-wound:preview:yuzu',
+    kind: 'battle-wound', severity: 'moderate', reason: 'low-hp', recordedDay: 2 }];
   let run = ensureMissionState(ensurePrototypeVisuals(ensureEquipmentState(ensureIntegratedRun({
     seed: sampleSeed, squadNumber: 1, day: 3, ryo: 150, jonin, squad
   }))));
@@ -56,6 +96,13 @@ function sampleRun() {
   for (const [id, item] of [[leaderId, 'first-aid-kit'], [leaderId, 'chakra-ration'],
     [sumi.id, 'smoke-bomb'], [yuzu.id, 'stabilizing-salve']]) {
     run = checked(changePacking(run, id, item, 1));
+  }
+  if (sealed) run = checked(changePacking(run, leaderId, 'first-aid-kit', 1, { sealed: true }));
+  if (state === 'blocked') {
+    // Simulate a stock change after this draft was packed. Removing the
+    // unavailable First Aid Kit in Supplies clears the real readiness error.
+    run = { ...run, fieldInventory: { ...run.fieldInventory,
+      items: { ...run.fieldInventory?.items, 'first-aid-kit': 0 } } };
   }
   return run;
 }
@@ -74,13 +121,16 @@ function PreviewDialog({ children, label, onClose, large = false }) {
 }
 
 export default function MissionPreparationPreview() {
-  const [run, setRun] = useState(sampleRun);
+  const params = new URLSearchParams(window.location.search);
+  const initialStage = params.get('step') === 'review' ? 2 : 1;
+  const state = initialStage === 2 ? params.get('state') : null;
+  const [run, setRun] = useState(() => sampleRun(state));
   const [revision, setRevision] = useState(0);
   const [person, setPerson] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const onExit = () => window.location.assign(import.meta.env.BASE_URL);
   const reset = () => {
-    setRun(sampleRun());
+    setRun(sampleRun(state));
     setRevision(current => current + 1);
     setFeedback(null);
   };
@@ -92,7 +142,7 @@ export default function MissionPreparationPreview() {
   };
 
   return <>
-    <MissionPreparation key={revision} run={run} canPack initialStage={1} onChange={setRun}
+    <MissionPreparation key={revision} run={run} canPack initialStage={initialStage} onChange={setRun}
       boardLabel="‹ Return to game" onBoard={onExit} onDeploy={validateDeparture}
       onRelease={() => setFeedback({ title: 'Reset this sample?', copy: 'This restores the sample squad and its original packs without changing your campaign.', reset: true })}
       onReviewEquipment={id => setPerson(id || run.missions.activeMission.deployment?.leaderId || leaderId)} />
@@ -102,7 +152,7 @@ export default function MissionPreparationPreview() {
     {feedback && <PreviewDialog label="Mission preparation preview" onClose={() => setFeedback(null)}>
       {close => <>
         <header className="picker-header"><div className="picker-heading">
-          <p className="picker-slot">Supply Slate · Preview</p><h2>{feedback.title}</h2>
+          <p className="picker-slot">Mission Preparation · Preview</p><h2>{feedback.title}</h2>
           <p className="picker-description">{feedback.copy}</p>
         </div></header>
         <footer className="picker-footer">

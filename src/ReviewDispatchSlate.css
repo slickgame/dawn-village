@@ -1,0 +1,388 @@
+/* Review & Deploy continues the Supply Slate's painted staging language. */
+.mission-prep.dispatch-slate-review {
+  --dispatch-jade: #d3eac0;
+  --dispatch-amber: #ffc98a;
+  --dispatch-rose: #ffc0ab;
+  --manifest-gap: 13px;
+}
+
+.mission-prep.dispatch-slate-review .stage[aria-current='step'] {
+  background: var(--slate-active) center / 100% 100% no-repeat;
+}
+
+.mission-prep.dispatch-slate-review .stage[aria-current='step'] .stage-index {
+  background: #143c33;
+  border-color: #dbd5a6b3;
+  box-shadow: inset 0 0 0 2px #2423308a;
+  color: #fff3ce;
+}
+
+.mission-prep.dispatch-slate-review .stage:nth-child(2):not([aria-current='step']) .stage-index { color: #a9dabc; }
+
+.mission-prep.dispatch-slate-review .workspace.slate.dispatch-workspace { min-height: 580px; }
+.mission-prep.supply-slate.dispatch-slate-review .sentry-art { inset-block-end: 134px; }
+.mission-prep.supply-slate.dispatch-slate-review .jade-moon { inset: 26px 11% auto; }
+.mission-prep.supply-slate.dispatch-slate-review .slate-figure { top: 15px; height: 97%; }
+.mission-prep.supply-slate.dispatch-slate-review .low-leaves { width: 26%; bottom: 7px; }
+
+.mission-prep.dispatch-slate-review .squad-edge {
+  position: absolute;
+  inset: 17px 20px auto auto;
+  z-index: 2;
+}
+
+.mission-prep.dispatch-slate-review :is(.edit, .edit-squad, .edit-equipment) {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 0;
+  color: #f7dfb2;
+  background: var(--slate-plate) center / 100% 100% no-repeat;
+  font: 700 13px/1 var(--slate-serif);
+  text-shadow: 0 1px 2px #171622;
+}
+
+.mission-prep.dispatch-slate-review :is(.edit, .edit-squad, .edit-equipment):enabled:hover { filter: brightness(1.16); }
+.mission-prep.dispatch-slate-review :is(.edit, .edit-squad, .edit-equipment) :is(.glyph, svg, img) { width: 13px; height: 13px; flex: none; object-fit: contain; }
+
+.mission-prep.dispatch-slate-review .slate-portrait-ink {
+  position: absolute;
+  inset: auto 25px 17px 26px;
+  min-width: 0;
+  color: #fff0c6;
+  text-shadow: 0 2px 4px #102525;
+}
+
+.mission-prep.dispatch-slate-review .slate-portrait-ink .eyebrow { color: #e0b375; }
+.mission-prep.dispatch-slate-review .slate-portrait-ink .eyebrow i { padding-inline: 5px; font-style: normal; }
+.mission-prep.dispatch-slate-review .slate-portrait-ink h2 {
+  margin: 5px 0 4px;
+  color: #fff0c6;
+  font: 750 clamp(35px, 4vw, 57px)/.9 var(--slate-serif);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.mission-prep.dispatch-slate-review .slate-portrait-ink p { margin: 0 0 8px; color: #f4d19b; font: italic 700 16px/1.08 var(--slate-serif); }
+.mission-prep.dispatch-slate-review .slate-portrait-ink .brush { min-height: 32px; padding-inline: 12px; font-size: 17px; }
+
+.mission-prep.dispatch-slate-review .crew-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--crew-count, 3), minmax(0, 1fr));
+  gap: 4px;
+  margin: 11px 0 0;
+  padding: 7px 0 1px;
+  border-top: 1px solid #d9ae6e7d;
+  list-style: none;
+}
+
+.mission-prep.dispatch-slate-review .portrait-slate > .crew-strip { position: absolute; inset: auto 25px 17px 26px; }
+.mission-prep.dispatch-slate-review .portrait-slate:has(> .crew-strip) .slate-portrait-ink { inset-block-end: 123px; }
+.mission-prep.dispatch-slate-review .crew-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  min-width: 0;
+  padding: 5px 3px 10px;
+  color: #fff0c6;
+  background: var(--slate-plate) center / 100% 100% no-repeat;
+  text-align: center;
+}
+
+.mission-prep.dispatch-slate-review .crew-card :is(.port, .crew-portrait, .medallion) { position: relative; display: block; width: 43px; aspect-ratio: 1; flex: none; }
+.mission-prep.dispatch-slate-review .crew-card .field-portrait {
+  position: absolute;
+  inset: 7%;
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  color: #32232b;
+  background: radial-gradient(ellipse at 46% 34%, #f1daab, #d3ac70 75%, #947046);
+  font: 700 15px/1 var(--slate-serif);
+  text-shadow: none;
+}
+.mission-prep.dispatch-slate-review .crew-card .field-portrait > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 14%; }
+.mission-prep.dispatch-slate-review .crew-card .paint-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mission-prep.dispatch-slate-review .crew-card > :is(b, strong, h3) { max-width: 100%; margin: 2px 0 0; font: 700 14px/1 var(--slate-serif); overflow-wrap: anywhere; }
+.mission-prep.dispatch-slate-review .crew-card > small { margin-top: 3px; color: #ead3a5; font: 650 8px/1.14 var(--slate-sans); overflow-wrap: anywhere; }
+.mission-prep.dispatch-slate-review :is(.crew-card .resources, .crew-card .crew-resources) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px 4px;
+  margin-top: 3px;
+  color: #e3e9bc;
+  font: 730 8px/1.08 var(--slate-sans);
+  font-variant-numeric: tabular-nums;
+}
+.mission-prep.dispatch-slate-review :is(.crew-card .resources, .crew-card .crew-resources) > span { white-space: nowrap; }
+.mission-prep.dispatch-slate-review :is(.crew-card .resources, .crew-card .crew-resources) small { font-size: 7px; opacity: .88; }
+.mission-prep.dispatch-slate-review :is(.crew-card .resources, .crew-card .crew-resources) b { font-weight: 800; }
+
+/* The right slate shares the copper and jade frame with Equipment & Supplies. */
+.mission-prep.dispatch-slate-review .slate-work.dispatch-slate {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 25px 24px 24px;
+}
+
+.mission-prep.dispatch-slate-review .dispatch-title { min-height: 55px; padding: 0 2px 5px 84px; }
+.mission-prep.dispatch-slate-review .dispatch-title .eyebrow { color: #edbd7d; }
+.mission-prep.dispatch-slate-review .dispatch-title h2 {
+  margin: 5px 0 0;
+  color: #ffebc3;
+  font: 760 clamp(27px, 2.45vw, 35px)/.97 var(--slate-serif);
+  letter-spacing: -.034em;
+}
+
+.mission-prep.dispatch-slate-review .dispatch-brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(36%, 237px);
+  align-items: center;
+  gap: 8px;
+  min-height: 88px;
+  margin-top: 6px;
+  padding: 8px 11px;
+  border: 1px solid #ad8b5799;
+  background: linear-gradient(108deg, #343446ac, #153d3aa0);
+}
+
+.mission-prep.dispatch-slate-review .dispatch-brief > * { min-width: 0; }
+.mission-prep.dispatch-slate-review .dispatch-brief p {
+  max-width: 423px;
+  margin: 7px 0 0;
+  color: #e6d3ab;
+  font: 630 11px/1.21 var(--slate-sans);
+  overflow-wrap: anywhere;
+}
+
+.mission-prep.dispatch-slate-review .day-ribbon { display: flex; align-items: center; gap: 14px; color: #f4d5a1; }
+.mission-prep.dispatch-slate-review .day-ribbon > :is(.brief-depart, .brief-return, .dispatch-date) { display: block; min-width: 78px; }
+.mission-prep.dispatch-slate-review .day-ribbon :is(b, strong) { display: block; color: inherit; font: 740 22px/.97 var(--slate-serif); }
+.mission-prep.dispatch-slate-review .day-ribbon :is(small, dt) { display: block; margin-top: 4px; color: #f0cc97; font: 700 9px/1.12 var(--slate-sans); }
+.mission-prep.dispatch-slate-review .day-ribbon .brief-arrow { color: var(--slate-gold); flex: none; }
+.mission-prep.dispatch-slate-review .day-ribbon .brief-arrow :is(.glyph, svg) { width: 16px; height: 16px; }
+.mission-prep.dispatch-slate-review .day-ribbon .brief-depart > .glyph { display: none; }
+
+.mission-prep.dispatch-slate-review .approval-status {
+  --approval-ink: var(--dispatch-jade);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 45px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #a9b08c6c;
+  color: #f2e1b9;
+}
+
+.mission-prep.dispatch-slate-review .approval-status :is(.bound-check, .approval-mark) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 43px;
+  flex: none;
+  color: var(--approval-ink);
+  background: var(--slate-ring) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #1b3130a9);
+}
+.mission-prep.dispatch-slate-review .approval-status :is(.bound-check, .approval-mark):has(img) { background: none; }
+.mission-prep.dispatch-slate-review .approval-status :is(.bound-check, .approval-mark) > img {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: brightness(1.34) saturate(1.08);
+}
+.mission-prep.dispatch-slate-review .approval-status :is(.bound-check, .approval-mark) :is(.glyph, svg) { width: 20px; height: 20px; }
+.mission-prep.dispatch-slate-review .approval-status :is(strong, b) { display: block; color: var(--approval-ink); font: 730 20px/1 var(--slate-serif); }
+.mission-prep.dispatch-slate-review .approval-status small { display: block; margin-top: 3px; font: 550 10px/1.16 var(--slate-sans); overflow-wrap: anywhere; }
+.mission-prep.dispatch-slate-review .approval-status ul { margin: 4px 0 0; padding-inline-start: 12px; color: #f2e1b9; font: 550 10px/1.24 var(--slate-sans); overflow-wrap: anywhere; }
+.mission-prep.dispatch-slate-review .approval-status li + li { margin-top: 3px; }
+.mission-prep.dispatch-slate-review .approval-status:is([data-level='caution'], [data-level='warning'], [data-caution='true'], .warning, .caution) { --approval-ink: var(--dispatch-amber); }
+.mission-prep.dispatch-slate-review .approval-status:is([data-level='blocked'], [data-ready='false'], .blocked) { --approval-ink: var(--dispatch-rose); }
+.mission-prep.dispatch-slate-review .approval-status:is([data-level='caution'], [data-level='warning'], [data-caution='true'], .warning, .caution) :is(.bound-check, .approval-mark):not(:has(img)) { filter: sepia(.82) saturate(1.25); }
+.mission-prep.dispatch-slate-review .approval-status:is([data-level='blocked'], [data-ready='false'], .blocked) :is(.bound-check, .approval-mark):not(:has(img)) { filter: sepia(1) saturate(1.8) hue-rotate(324deg); }
+
+.mission-prep.dispatch-slate-review .dispatch-manifest { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin-top: 11px; overflow-y: auto; scrollbar-color: #aa936c #171e2d; }
+.mission-prep.dispatch-slate-review .dispatch-manifest > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-block-end: 6px; }
+.mission-prep.dispatch-slate-review .dispatch-manifest > header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.mission-prep.dispatch-slate-review .dispatch-manifest > header small { color: #ead3ac; font: 680 10px/1.12 var(--slate-sans); }
+.mission-prep.dispatch-slate-review .dispatch-manifest .brush { min-height: 33px; font-size: 19px; }
+.mission-prep.dispatch-slate-review .dispatch-manifest .edit:focus-visible { outline-offset: -3px; }
+
+.mission-prep.dispatch-slate-review .dispatch-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: start;
+}
+.mission-prep.dispatch-slate-review .dispatch-table col:first-child { width: 25%; }
+.mission-prep.dispatch-slate-review .dispatch-table col:nth-child(2) { width: 34.5%; }
+.mission-prep.dispatch-slate-review .dispatch-table col:nth-child(3) { width: 40.5%; }
+.mission-prep.dispatch-slate-review .dispatch-manifest.is-standard .dispatch-table col:first-child { width: 38%; }
+.mission-prep.dispatch-slate-review .dispatch-manifest.is-standard .dispatch-table col:nth-child(2) { width: 62%; }
+.mission-prep.dispatch-slate-review .manifest-labels > th {
+  height: 27px;
+  padding: 5px;
+  border-block: 1px solid #ad8b5778;
+  color: #e8bd80;
+  background: #2b252d91;
+  font: 780 9px/1.16 var(--slate-sans);
+  letter-spacing: .095em;
+  text-transform: uppercase;
+  text-align: start;
+}
+
+.mission-prep.dispatch-slate-review .manifest-row > :is(th, td) { height: 51px; padding: 4px 5px; border-bottom: 1px solid #ad8b5761; text-align: start; vertical-align: middle; }
+.mission-prep.dispatch-slate-review .manifest-row:nth-child(odd) { background: #34293758; }
+.mission-prep.dispatch-slate-review .manifest-row > * { min-width: 0; overflow-wrap: anywhere; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.carrier-name, .manifest-carrier) :is(b, strong, small) { display: block; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.carrier-name, .manifest-carrier) :is(b, strong) { color: #ffe5b4; font: 700 15px/1.06 var(--slate-serif); }
+.mission-prep.dispatch-slate-review .manifest-row :is(.carrier-name, .manifest-carrier) small { margin-top: 4px; color: #e6cea4; font: 690 9px/1.15 var(--slate-sans); }
+.mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .ready-equipment) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .manifest-ready, .ready-equipment) > span { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.mission-prep.dispatch-slate-review .manifest-row .manifest-ready > span { display: inline-flex; vertical-align: middle; width: calc(50% - 2px); padding-inline-end: 4px; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .manifest-ready, .ready-equipment) :is(img, svg) { width: 21px; height: 21px; object-fit: contain; flex: none; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .manifest-ready, .ready-equipment) img[src*='tile-'] { border-radius: 2px; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .manifest-ready, .ready-equipment) b { color: #ffe5b4; font: 700 12px/1.12 var(--slate-serif); }
+.mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .manifest-ready, .ready-equipment) small { color: #e3d6a9; font: 650 9px/1.14 var(--slate-sans); }
+.mission-prep.dispatch-slate-review .manifest-row :is(.supplies, .manifest-packs ul) { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.supplies, .manifest-packs) { color: #ead8b1; font: 650 10px/1.12 var(--slate-sans); }
+.mission-prep.dispatch-slate-review .manifest-row :is(.supplies, .manifest-packs) b { font-weight: 820; white-space: nowrap; }
+.mission-prep.dispatch-slate-review .manifest-row :is(.manifest-packs .empty, .manifest-packs[data-empty]) { color: #bfb197; }
+
+/* Sealed supplies are separately itemized and consume no ready-pack capacity. */
+.mission-prep.dispatch-slate-review .manifest-sealed {
+  display: grid;
+  grid-template-columns: minmax(0, .76fr) minmax(0, 2.35fr);
+  gap: var(--manifest-gap);
+  align-items: start;
+  min-height: 39px;
+  padding: 8px 6px;
+  border-block: 1px solid #c4aa786c;
+  color: #f0d6a8;
+  background: linear-gradient(96deg, #4a36294e, #2634359c 82%);
+}
+.mission-prep.dispatch-slate-review .manifest-sealed :is(h4, .sealed-label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 0;
+  color: #f8d6a1;
+  font: 700 13px/1.14 var(--slate-serif);
+}
+.mission-prep.dispatch-slate-review .manifest-sealed :is(h4, .sealed-label) :is(img, svg) { width: 15px; height: 15px; flex: none; object-fit: contain; }
+.mission-prep.dispatch-slate-review .manifest-sealed :is(.sealed-carriers, .sealed-entries, .sealed-supplies, ul) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; color: #eddbba; font: 650 11px/1.22 var(--slate-sans); list-style: none; }
+.mission-prep.dispatch-slate-review .manifest-sealed .sealed-carrier { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 6px; }
+.mission-prep.dispatch-slate-review .manifest-sealed .sealed-carrier > :is(b, strong) { color: #ffe6b8; font: 700 12px/1.15 var(--slate-serif); }
+.mission-prep.dispatch-slate-review .manifest-sealed :is(.sealed-entries, .sealed-supplies, ul) b { color: #fff0cc; }
+.mission-prep.dispatch-slate-review .manifest-sealed .sealed-note { color: #dcc8a8; font: 600 10px/1.24 var(--slate-sans); }
+
+.mission-prep.dispatch-slate-review .dispatch-note {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  width: 83%;
+  margin-top: 10px;
+  padding: 6px;
+  border-top: 1px solid #9b8656a6;
+  color: #e5cca2;
+  background: #15232db5;
+}
+.mission-prep.dispatch-slate-review .dispatch-note > p { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font: 625 10px/1.16 var(--slate-sans); }
+.mission-prep.dispatch-slate-review .dispatch-note > p :is(.glyph, svg) { flex: none; width: 13px; height: 13px; color: #e1b87a; }
+.mission-prep.dispatch-slate-review .dispatch-note :is(.key-none, .dispatch-keys) { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 5px; min-width: max-content; color: #e5cca2; font: 680 10px/1.16 var(--slate-sans); }
+.mission-prep.dispatch-slate-review .dispatch-note :is(.key-none, .dispatch-keys) :is(img, svg) { flex: none; width: 21px; height: 21px; object-fit: contain; }
+
+.mission-prep.dispatch-slate-review .slate-dispatch-footer.review-dispatch-footer { border-top-color: #b9a3756b; }
+.mission-prep.dispatch-slate-review .review-dispatch-footer .release-assignment {
+  min-height: 35px;
+  margin-inline: 0 38px;
+  padding: 5px 13px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #e4c8a2;
+  background: var(--slate-plate) center / 100% 100% no-repeat;
+  opacity: .89;
+  font: 700 13px/1 var(--slate-serif);
+  text-shadow: 0 1px 2px #171622;
+}
+.mission-prep.dispatch-slate-review .slate-dispatch-footer.review-dispatch-footer .continue { min-width: 250px; font-size: 23px; }
+.mission-prep.dispatch-slate-review .review-dispatch-footer .continue > span { padding-inline-start: 4px; font: inherit; font-size: .82em; }
+.mission-prep.dispatch-slate-review .slate-dispatch-footer .status:is([data-level='caution'], [data-level='warning']) .ready-seal { color: var(--dispatch-amber); background: #513c34; border-color: #c8a875; }
+.mission-prep.dispatch-slate-review .slate-dispatch-footer:is([data-level='blocked'], .not-ready) .ready-seal { color: var(--dispatch-rose); background: #492e30; border-color: #d88773; }
+
+@media (max-width: 1160px) {
+  .mission-prep.dispatch-slate-review .slate-work.dispatch-slate { padding-inline: 19px; }
+  .mission-prep.dispatch-slate-review .dispatch-title { padding-inline-start: 60px; }
+  .mission-prep.dispatch-slate-review :is(.slate-portrait-ink, .portrait-slate > .crew-strip) { inset-inline: 19px; }
+  .mission-prep.dispatch-slate-review .squad-edge { inset-inline-end: 17px; }
+  .mission-prep.dispatch-slate-review .dispatch-brief { grid-template-columns: minmax(0,1fr) min(40%,217px); }
+  .mission-prep.dispatch-slate-review .dispatch-note { width: 90%; }
+}
+
+@media (max-width: 920px) {
+  .mission-prep.dispatch-slate-review .workspace.slate.dispatch-workspace { min-height: 0; }
+  .mission-prep.dispatch-slate-review .slate-work.dispatch-slate { min-height: 540px; padding: 21px 17px 30px; }
+  .mission-prep.dispatch-slate-review .dispatch-title { min-height: 46px; padding-inline-start: 45px; }
+  .mission-prep.dispatch-slate-review .dispatch-brief { grid-template-columns: minmax(0,1fr) min(42%,194px); }
+  .mission-prep.dispatch-slate-review .day-ribbon { gap: 8px; }
+  .mission-prep.dispatch-slate-review .day-ribbon > :is(.brief-depart, .brief-return, .dispatch-date) { min-width: 56px; }
+  .mission-prep.dispatch-slate-review .day-ribbon :is(b, strong) { font-size: 19px; }
+  .mission-prep.dispatch-slate-review .approval-status :is(strong, b) { font-size: 17px; }
+  .mission-prep.dispatch-slate-review .approval-status :is(.bound-check, .approval-mark) { width: 34px; height: 34px; }
+  .mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .ready-equipment) { grid-template-columns: 1fr; }
+  .mission-prep.dispatch-slate-review .manifest-row .manifest-ready > span { display: flex; width: auto; }
+  .mission-prep.dispatch-slate-review .dispatch-note { width: 100%; }
+}
+
+@media (max-width: 720px) {
+  .mission-prep.dispatch-slate-review { --manifest-gap: 8px; }
+  .mission-prep.dispatch-slate-review .dispatch-workspace { grid-template-columns: minmax(0,1fr); }
+  .mission-prep.supply-slate.dispatch-slate-review .sentry-art { inset-block-end: 99px; }
+  .mission-prep.supply-slate.dispatch-slate-review .jade-moon { inset-inline: 16%; }
+  .mission-prep.dispatch-slate-review .slate-portrait-ink h2 { font-size: clamp(34px,8vw,49px); }
+  .mission-prep.dispatch-slate-review .slate-portrait-ink p { margin-block-end: 4px; }
+  .mission-prep.dispatch-slate-review .slate-portrait-ink .brush { min-height: 27px; font-size: 15px; }
+  .mission-prep.dispatch-slate-review .crew-card :is(.port, .crew-portrait, .medallion) { width: 34px; }
+  .mission-prep.dispatch-slate-review .crew-card > :is(b, strong, h3) { font-size: 13px; }
+  .mission-prep.dispatch-slate-review .slate-work.dispatch-slate { min-height: 0; padding: 20px 17px 29px; }
+  .mission-prep.dispatch-slate-review .dispatch-title { padding-inline-start: 30px; }
+  .mission-prep.dispatch-slate-review .dispatch-manifest { overflow: visible; }
+  .mission-prep.dispatch-slate-review .review-dispatch-footer .release-assignment { margin-inline-end: 0; }
+  .mission-prep.dispatch-slate-review .slate-dispatch-footer.review-dispatch-footer .continue { min-width: 0; font-size: 18px; }
+}
+
+@media (max-width: 470px) {
+  .mission-prep.dispatch-slate-review .dispatch-brief { grid-template-columns: 1fr; gap: 7px; padding-block: 8px; }
+  .mission-prep.dispatch-slate-review .approval-status { min-height: 34px; padding: 5px 0 0; border: 0; border-top: 1px solid #a9b08c6c; }
+  .mission-prep.dispatch-slate-review .dispatch-manifest > header { flex-wrap: wrap; }
+  .mission-prep.dispatch-slate-review .dispatch-manifest .brush { min-height: 29px; padding-inline: 8px; font-size: 17px; }
+  .mission-prep.dispatch-slate-review .manifest-labels > th { font-size: 8px; }
+  .mission-prep.dispatch-slate-review .manifest-row :is(.carrier-name, .manifest-carrier) :is(b, strong) { font-size: 13px; }
+  .mission-prep.dispatch-slate-review .manifest-row :is(.weapons, .manifest-ready, .ready-equipment) :is(img, svg) { width: 15px; height: 15px; }
+  .mission-prep.dispatch-slate-review .dispatch-note { align-items: start; flex-direction: column; }
+  .mission-prep.dispatch-slate-review .manifest-sealed { grid-template-columns: 1fr; gap: 4px; }
+}

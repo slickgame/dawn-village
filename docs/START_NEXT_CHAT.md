@@ -1,4 +1,4 @@
-# Dawn Village — continue after v236
+# Dawn Village — continue after v237
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -76,7 +76,13 @@ The approved [character information folio](mission-preparation-profile-v234.md) 
 
 The approved [Supply Slate](supply-slate-v236.md) is the desktop-first second step of Mission Preparation. Select squad members through painted portrait seals. Their equipped weapon and projectile kit sit above a live stock ledger that preserves the existing capacity, village stock, key ring, and advanced packing rules. Contracts without custom packing use the same slate for loadout review and clearly state that mission supplies are standard issue.
 
-Try the actual controls without touching a save at `/?preview=mission-preparation`. Next, present three desktop concepts for Review & Deploy using the prepared field cell, equipped kits, ready versus sealed packs, expected return, and any readiness caveats.
+Try Equipment & Supplies without touching a save at `/?preview=mission-preparation`.
+
+## v237 — Dispatch Slate for Review & Deploy
+
+The approved [Dispatch Slate](dispatch-slate-v237.md) is the desktop-first final step of Mission Preparation. It carries forward the painted Supply Slate frame. The left panel identifies the current field leader and the rest of the cell. The right slate shows departure, expected return, objective, clearance, and the equipped kit and ready consumables by carrier. The conditional Sealed Supplies row borrows from Concept B and only appears when a carrier has actual sealed stock. Ready slots, sealed contents, keys, and standard issue stay distinct.
+
+Open `/?preview=mission-preparation&step=review`. Optional `state=sealed`, `state=caution`, or `state=blocked` show verified examples without writing a campaign save. Next, review the handoff from Deploy into the active mission route and prepare three desktop directions for the route header and first field decision.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 
