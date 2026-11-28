@@ -1,4 +1,4 @@
-# Dawn Village — continue after v244
+# Dawn Village — continue after v245
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.
 
@@ -114,7 +114,13 @@ The [exercise verdicts](chakra-exercise-verdict-v243.md) distinguish a succeeded
 
 The approved [Instructor Ledger](squad-instructor-ledger-v244.md) combines A's facing teaching scene and result ledger with C's always-visible mentor and learner selectors. There is no floating symbol between the characters. Forecasts and saved receipts show each shinobi's costs and distinguish learning points, a learned technique, and practice XP with its separate proficiency change. Choices and confirmation now enforce the same existing prerequisites as the learning award, so an ineligible lesson cannot charge the participants. Valid lessons retain the same costs and progress.
 
-Recovery now has [three interactive desktop concepts awaiting approval](recovery-desktop-concepts-review.md): A — Hearth Ledger, B — Camp Folio, and C — Squad Watch. Rest, skip, capped gains, full and incapacitated states, keyboard navigation, and unrelated-save preservation passed browser QA for all three. [Vercel comparison](https://dawn-village-design-previews-eo2xnvhwq-slickgames-projects.vercel.app/) uses the existing Vercel account authentication. The live game remains v244. Next, obtain the visual choice, implement it in real Recovery, then show inline live-before and in-game-after screenshots and an updated Vercel playtest. Keep the three-concept approval rule for new visual directions.
+## v245 — Recovery Hearth Ledger
+
+The approved [Hearth Ledger](recovery-hearth-ledger-v245.md) implements Recovery Concept A in the real mission activity: the illustrated clearing, framed navy condition table, live portrait seals and jade actions. Every deployed shinobi has current, after-rest and maximum resource values, with capped totals and distinct saved rest or skip receipts. Incapacitated shinobi remain at 0 HP. The existing recovery balance, saved resources and one-commitment-per-stop rules are preserved. Squad Instruction retains its approved mentor/learner selection rail and clear space between the characters.
+
+Try the actual Recovery screen without loading or writing a campaign at `/?preview=mission-preparation&step=route&activity=recovery&v=245` on the existing playtest origin. The normal route preview still starts at its original opening.
+
+Next, compare three desktop treatments for Elemental Nature Practice. Show the chosen shinobi and affinity, eligible exercises and techniques, real costs, achievable permanent nature growth, new-technique learning and known-technique proficiency as separate outcomes. Keep the three-concept approval rule for new visual directions.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 

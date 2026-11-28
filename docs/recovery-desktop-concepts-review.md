@@ -2,7 +2,7 @@
 
 The approved Squad Instruction Instructor Ledger is complete in v244: Concept A's facing teaching scene and result ledger, Concept C's persistent mentor and learner selectors, and no floating symbol between characters.
 
-Recovery is awaiting a visual choice. The Vercel review uses the existing account authentication. [Try the three interactive concepts](https://dawn-village-design-previews-eo2xnvhwq-slickgames-projects.vercel.app/).
+Concept A — Hearth Ledger was approved on November 28, 2026. See [the v245 implementation](recovery-hearth-ledger-v245.md). The archived Vercel comparison uses the existing account authentication. [Try the three interactive concepts](https://dawn-village-design-previews-eo2xnvhwq-slickgames-projects.vercel.app/).
 
 | Concept | Layout |
 | --- | --- |
@@ -25,7 +25,7 @@ Browser QA passed for all three concepts at 1440 × 900: loaded artwork, readabl
 
 These are interactive design proposals with outcomes replayed in memory. Live Recovery gameplay and campaign saves have not changed.
 
-Next: approve A, B, C, or a specific combination; implement that direction in the live Recovery screen, verify its real route outcomes, and show an inline before/after comparison with an updated Vercel preview. Keep PR #38 draft and unmerged.
+The visual choice is complete. The implementation, actual Recovery playtest, verification and next review are recorded in the v245 handoff. Keep PR #38 draft and unmerged.
 
 
 [Archived self-contained interactive comparison](https://drive.google.com/file/d/1cZwV-3cTiSoNTHInJV7jYe19NaGmwjiX/view?usp=drivesdk).

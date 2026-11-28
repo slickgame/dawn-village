@@ -20,7 +20,9 @@ import { beginMissionDeployment, setMissionDeploymentLeader, setMissionDeploymen
 import { ensureMissionState } from './missionGeneration.js';
 import { allPackedTotals, beginPacking, changePacking, packSize, validatePacking } from './missionPacking.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
+import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeStatus } from './missionRoute.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
+import { routeFieldState } from './routeFieldState.js';
 import { ensureIntegratedRun } from './trainingIntegration.js';
 
 const sampleSeed = 'lantern-campaign-0';
@@ -176,13 +178,49 @@ function PreparationPlaytest({ params }) {
   </>;
 }
 
-function deployedSample(contract) {
-  const run = sampleRun(null, contract);
-  return checked(contract === 'cat' ? deployCat(run, { branching: true }) : deployHerb(run, { branching: true }));
+function deployedSample(contract, activity) {
+  const prepared = sampleRun(null, contract);
+  const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
+  if (activity !== 'recovery') return run;
+
+  // Enter a real reachable Recovery stop in this disposable sample. Keep the
+  // ordinary route opening if a contract has no compatible second-stage rest.
+  const route = routeFieldState(run)?.routeMap;
+  const rest = route?.nodes.find(node => node.stage === 2 && node.event === 'rest');
+  const approaches = rest && route.nodes.filter(node => node.stage === 1 && node.next.includes(rest.id)
+    && routeStatus(route, node) === 'Reachable');
+  const approach = approaches?.find(node => node.lane === 1) || approaches?.[0];
+  if (!approach) return run;
+  const entered = enterRouteNode(run, approach.id);
+  if (!entered.ok) return run;
+  const skipped = resolveRouteNode(entered.run, { mode: 'skip' }, approach.id);
+  if (!skipped.ok) return run;
+  const dismissed = dismissRouteOutcome(skipped.run);
+  if (!dismissed.ok) return run;
+
+  const next = dismissed.run;
+  const actors = routeFieldState(next).actors;
+  const students = actors.filter(actor => actor.id !== leaderId);
+  const conditions = [
+    [actors.find(actor => actor.id === leaderId), 29, 12, 12],
+    [students[0], 4, 3, 3],
+    [students[1], 0, 0, 0],
+    [students[2], 0, 39, 20, true],
+  ];
+  for (const [actor, missingHp, missingChakra, fatigue, incapacitated] of conditions) {
+    if (!actor) continue;
+    actor.hp = incapacitated ? 0 : Math.max(0, Math.min(actor.maxHp, actor.maxHp - missingHp));
+    actor.chakra = Math.max(0, Math.min(actor.maxChakra, actor.maxChakra - missingChakra));
+    const development = actor.id === leaderId ? next.jonin
+      : next.squad.find(student => student.id === actor.id)?.development;
+    if (development) development.fatigue = fatigue;
+  }
+  const recovery = enterRouteNode(next, rest.id);
+  return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract }) {
-  const [run, setRun] = useState(() => deployedSample(contract));
+function RoutePlaytest({ contract, activity }) {
+  const [run, setRun] = useState(() => deployedSample(contract, activity));
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -219,7 +257,7 @@ function RoutePlaytest({ contract }) {
   const restart = () => {
     checkpoint.current = null;
     setPaused(false);
-    change(deployedSample(contract));
+    change(deployedSample(contract, activity));
   };
 
   if (!run.missions.activeMission && run.lastMissionReport?.acknowledged) return <main className="dv14-root">
@@ -258,6 +296,7 @@ function RoutePlaytest({ contract }) {
 export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
-    ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'} />
+    ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
+        activity={params.get('activity') === 'recovery' ? 'recovery' : null} />
     : <PreparationPlaytest params={params} />;
 }
