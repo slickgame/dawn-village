@@ -2,6 +2,7 @@ import React, { useId, useRef, useState } from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import RouteMap, { WaypointIcon } from './RouteMap.jsx';
+import RouteStopInspectionFolio from './RouteStopInspectionFolio.jsx';
 import { ROUTE_EVENTS, routeStatus } from './missionRoute.js';
 import { currentCampaignDay } from './campaignCalendar.js';
 import './FieldDispatchRoute.css';
@@ -79,6 +80,7 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues, 
   const dialogId = useId();
   const menu = useRef(null);
   const dialog = useRef(null);
+  const inspectTrigger = useRef(null);
   const [selection, setSelection] = useState(null);
   const [mapStage, setMapStage] = useState(null);
   const stages = Math.max(1, ...route.nodes.map(node => node.stage));
@@ -86,7 +88,6 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues, 
   const reachable = route.nodes.filter(node => routeStatus(route, node) === 'Reachable' && ROUTE_EVENTS[node.event])
     .sort((a, b) => a.lane - b.lane);
   const inspected = reachable.find(node => node.id === selection);
-  const event = inspected && ROUTE_EVENTS[inspected.event];
   const activeDay = currentCampaignDay(run);
   // Branching Herb and Cat contracts are both local one-day assignments.
   const expectedReturn = activeDay + 1;
@@ -94,8 +95,8 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues, 
   const place = isHerb ? 'Silverleaf Stream' : 'Dawn Training Grounds';
   const scene = isHerb ? HERB_SCENE : CAT_SCENE;
   const background = ATLAS + (isHerb ? 'silverleaf-overlook.webp' : 'dawn-overlook.webp');
-  const onward = inspected ? [...new Set(inspected.next.map(id => route.nodes.find(node => node.id === id))
-    .filter(Boolean).map(node => cardLabel(node.event)).filter(Boolean))] : [];
+  const onward = inspected ? [...new Map(inspected.next.map(id => route.nodes.find(node => node.id === id))
+    .filter(node => node && cardLabel(node.event)).map(node => [node.event, node])).values()] : [];
   const closeMenu = action => {
     if (menu.current) menu.current.open = false;
     action?.();
@@ -141,23 +142,15 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues, 
           <img src={scene} className="vista-art" alt="" />
           <figcaption><span className="kicker"><Glyph name="compass" /> Field view</span><b>{place}</b></figcaption>
         </figure>
-        <section className="slate-objective" aria-label="Mission objective and stop inspection">
-          <div className="objective-order" id={inspectId} aria-live="polite">
-            {event ? <>
-              <p className="retained-objective">Current objective · {missionTitle}</p>
-              <span className="kicker">Inspect stop <i aria-hidden="true">◆</i> <strong className="route-rank">Stage {current}</strong></span>
-              <h2>{event.title}</h2><p>{event.description}</p>
-              {onward.length > 0 && <p className="onward-note"><b>Possible next stops</b> · {onward.join(' · ')}</p>}
-            </> : <>
-              <span className="kicker">Current objective <i aria-hidden="true">◆</i> <strong className="route-rank">{mission.rank || 'D'}-Rank</strong></span>
-              <h2>{missionTitle}</h2><p>{mission.objective}</p>
-            </>}
+        <section className="slate-objective" aria-label="Current objective">
+          <div className="objective-order">
+            <span className="kicker">Current objective <i aria-hidden="true">◆</i> <strong className="route-rank">{mission.rank || 'D'}-Rank</strong></span>
+            <h2>{missionTitle}</h2><p>{mission.objective}</p>
           </div>
           <div className="objective-ornament" aria-hidden="true" />
           <div className="slate-bottom">
             <FieldNotes clues={clues} isHerb={isHerb} />
             <button type="button" className="plain-plate route-open-map" onClick={() => openMap()}><Glyph name="map" /> Open route map</button>
-            {inspected && <button type="button" className="view-activity" onClick={() => onEnter(inspected.id)}>View activity <Glyph name="chevron" /></button>}
           </div>
         </section>
       </div>
@@ -168,17 +161,23 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues, 
         </header>
         <div className="choice-grid" style={{ '--route-choices': Math.max(1, reachable.length) }}>
           {reachable.map(node => <button type="button" className="choice decision-choice" key={node.id}
-            aria-label={`${cardLabel(node.event)} Reachable`} aria-controls={inspectId}
-            aria-pressed={selection === node.id} onClick={() => setSelection(selection === node.id ? null : node.id)}>
+            aria-label={`${cardLabel(node.event)} Reachable`} aria-controls={inspectId} aria-haspopup="dialog"
+            aria-pressed={selection === node.id} onClick={event => {
+              inspectTrigger.current = event.currentTarget;
+              setSelection(node.id);
+            }}>
             <span className="node-art"><WaypointIcon event={node.event} /></span>
             <span className="choice-copy"><b>{cardLabel(node.event)}</b><small>{selection === node.id ? 'Inspecting' : 'Reachable'}</small></span>
             <Glyph name="chevron" className="choice-arrow" />
           </button>)}
         </div>
       </section>
-      {error && <p role="alert" className="field-dispatch-error">{error}</p>}
+      {error && !inspected && <p role="alert" className="field-dispatch-error">{error}</p>}
     </div>
     <SquadFooter actors={actors} run={run} />
+    <RouteStopInspectionFolio id={inspectId} run={run} node={inspected} place={place} scene={scene}
+      missionTitle={missionTitle} missionObjective={mission.objective} onward={onward} Glyph={Glyph} cardLabel={cardLabel}
+      error={error} returnFocusRef={inspectTrigger} onDismiss={() => setSelection(null)} onEnter={onEnter} />
     <dialog className="field-dispatch-map" ref={dialog} aria-labelledby={dialogId} onClose={() => setMapStage(null)}>
       <div className="field-dispatch-map-head"><h2 id={dialogId}>Route map</h2>
         <button type="button" onClick={() => dialog.current.close()}><Glyph name="close" /> Close route map</button></div>

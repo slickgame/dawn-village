@@ -1,5 +1,7 @@
 import { routeFieldState } from './routeFieldState.js';
 
+export const ROUTE_RECOVERY_BALANCE = { resourceFraction: .05, fatigue: 5 };
+
 function recoveryDevelopment(run, actorId) {
   return actorId === 'player-jonin'
     ? run.jonin
@@ -11,13 +13,14 @@ function metric(resource, before, max, delta) {
 }
 
 export function previewRouteRecovery(run, resting = true) {
+  const { resourceFraction, fatigue: fatigueLimit } = ROUTE_RECOVERY_BALANCE;
   return routeFieldState(run).actors.map(actor => {
     const available = actor.hp > 0;
     const receivesRest = resting && available;
     const fatigue = Number(recoveryDevelopment(run, actor.id)?.fatigue || 0);
-    const hpGain = receivesRest ? Math.min(actor.maxHp - actor.hp, Math.ceil(actor.maxHp * .05)) : 0;
-    const chakraGain = receivesRest ? Math.min(actor.maxChakra - actor.chakra, Math.ceil(actor.maxChakra * .05)) : 0;
-    const fatigueChange = receivesRest ? -Math.min(fatigue, 5) : 0;
+    const hpGain = receivesRest ? Math.min(actor.maxHp - actor.hp, Math.ceil(actor.maxHp * resourceFraction)) : 0;
+    const chakraGain = receivesRest ? Math.min(actor.maxChakra - actor.chakra, Math.ceil(actor.maxChakra * resourceFraction)) : 0;
+    const fatigueChange = receivesRest ? -Math.min(fatigue, fatigueLimit) : 0;
     return {
       id: actor.id,
       name: actor.name,

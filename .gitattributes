@@ -159,3 +159,4 @@ public/images/mission-preparation/dispatch-marks/*.webp -filter -diff -merge -te
 # Field Dispatch's optimized painted parchment and full node icon set are ordinary Git assets.
 public/images/field-dispatch/*.webp -filter -diff -merge -text
 public/images/field-dispatch/nodes/*.webp -filter -diff -merge -text
+public/images/field-dispatch/stop-folio/*.webp -filter -diff -merge -text

@@ -11,6 +11,8 @@ import {getJoninKnownTechniqueLabels,grantStudentTechniqueProgress} from './tech
 import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {techniqueByLabel} from './techniques.js';
 
+export const PAIRED_INSTRUCTION_XP = 3;
+
 // Conservative transferable pool until the full D-rank curriculum is approved.
 export const FIELD_LESSONS=[...new Set([...STARTER_NEW_LESSONS,'Steadying Touch','Guard Recovery','Mobility Recovery','Strength Recovery','Clear Sight','Nerve Release','Burn Treatment','Healing Palm','Water Jet','Focused Gust','Static Touch','Earthen Brace','Kunai Feint','Shuriken Fan','Senbon Pin','Projected Strike','Chakra Burst','Ember Shot','Cinder Veil','Water Bullet','Flowing Guard','Wind Cutter','Gale Step','Stone Spear','Earthen Guard','Spark Needle','Flash Step','False Sound','Distracting Image'])];
 const student=(r,id)=>r.squad.find(s=>s.id===id);
@@ -46,7 +48,7 @@ export function previewPairedPractice(input,c){
   if(shared&&physical)return fail('This physical technique is already learned. Develop it through use or sparring.');
   if(shared&&score(r,a.id,c.technique)<=score(r,b.id,c.technique))return fail('Choose a teacher more proficient than the learner.');
   const before=shared?score(r,b.id,c.technique):Number(development(r,b.id).techniqueProgress?.[c.technique]||0);
-  const copy=structuredClone(r),d=development(copy,b.id);d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};
+  const copy=structuredClone(r),d=development(copy,b.id);d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+PAIRED_INSTRUCTION_XP};
   const after=shared?score(copy,b.id,c.technique):Math.min(100,before+(t.rank==='D'?FIELD_PRACTICE_BALANCE.learning:10));
   if(after<=before)return fail('No further progress is available from this lesson.');
   changes=[{id:b.id,name:b.name,label:c.technique+(shared?' proficiency':' learning'),before,after,learning:!shared,learned:!shared&&after>=100}];
@@ -74,7 +76,7 @@ export function resolvePairedPractice(input,c){
   }else if(change.learning){
    const result=grantStudentTechniqueProgress(student(run,change.id),c.technique,change.after-change.before,{type:c.actorId==='player-jonin'?'Jonin Instruction':'Peer Instruction',day:run.day,detail:'Field lesson'});
    run.squad=run.squad.map(s=>s.id===change.id?result.student:s);
-  }else d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+3};
+  }else d.techniquePracticeXp={...d.techniquePracticeXp,[c.technique]:Number(d.techniquePracticeXp?.[c.technique]||0)+PAIRED_INSTRUCTION_XP};
  }
  for(const cost of preview.costs){
   const d=development(run,cost.id),actor=routeFieldState(run).actors.find(a=>a.id===cost.id);

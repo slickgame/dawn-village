@@ -3,10 +3,11 @@ import {D_ROUTE_WEIGHTS,weightedKey} from './dRankBalance.js';
 import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
 import {handSignCandidates,HAND_EXERCISES} from './handSignFieldPractice.js';
-import {createFieldMoment,resolveFieldMoment} from './fieldRelationships.js';
+import {createFieldMoment,relationshipMembers,resolveFieldMoment} from './fieldRelationships.js';
 import {actHerb,herbKey} from './herbMission.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {pairedChoices,resolvePairedPractice} from './pairedFieldPractice.js';
+import {SPARRING_EXERCISES} from './sparringPractice.js';
 import {rngFromSeed} from './generator.js';
 import {resolveFieldPractice,fieldLearners,ELEMENT_EXERCISES,previewFieldPractice,practiceTechniques} from './fieldPractice.js';
 import {actCatSearch} from './catSearch.js';
@@ -37,19 +38,29 @@ export function routeStatus(route,node){
 }
 const bad=(run,reason)=>({ok:false,run,reason});
 const routeOf=run=>routeFieldState(run)?.routeMap;
+// An inspection may disclose that the activity is unavailable, but never
+// constructs the seeded treasure, encounter or relationship moment.
+export function routeActivityAdaptation(run,node){
+ const event=node?.event;
+ if(event==='hands'&&!Object.entries(HAND_EXERCISES).some(([kind,spec])=>handSignCandidates(run,kind).length>=spec.count))return 'No available hand-sign drill.';
+ if(event==='element'&&!availableRouteElement(run).length)return 'No eligible nature practice.';
+ if(event==='spar'&&!Object.keys(SPARRING_EXERCISES).some(exercise=>pairedChoices(run,'spar',exercise).length))return 'No eligible sparring pair.';
+ if(event==='teach'&&!pairedChoices(run,'teach').length)return 'No qualified teacher and learner match.';
+ if(Object.hasOwn(FUNDAMENTALS,event)&&!fundamentalAvailable(run,event))return event==='aid'?'No eligible treatment or lesson.':'No eligible exercise.';
+ if(event==='relationship'&&relationshipMembers(run).length<2)return 'Fewer than two students available.';
+ if(['key','chest'].includes(event)&&!routeFieldState(run)?.carriedPacks)return 'This route has no field packs.';
+ return null;
+}
 export function enterRouteNode(run,id){
  if(routeFieldState(run)?.pendingFinds?.length)return bad(run,'Collect or leave the pending find first.');
  const route=routeOf(run),node=route?.nodes.find(n=>n.id===id);
  if(!node||route.active||route.outcome||routeStatus(route,node)!=='Reachable')return bad(run,'Choose a reachable node on the next stage.');
  const next=structuredClone(run),s=routeFieldState(next);s.routeMap.active=id;
  const entered=s.routeMap.nodes.find(n=>n.id===id);
- if(node.event==='hands'&&!Object.entries(HAND_EXERCISES).some(([kind,spec])=>handSignCandidates(run,kind).length>=spec.count)||node.event==='element'&&!availableRouteElement(run).length){entered.event='rest';entered.adapted=true;}
- if(['spar','teach'].includes(node.event)&&!(node.event==='spar'?['technical','hard','coached'].some(exercise=>pairedChoices(next,'spar',exercise).length):pairedChoices(next,'teach').length)){entered.event='rest';entered.adapted=true;}
- if(FUNDAMENTALS[node.event]&&!fundamentalAvailable(run,node.event)){entered.event='rest';entered.adapted=true;}
- if(node.event==='relationship'){const moment=createFieldMoment(run,id);if(moment)s.routeMap.moment=moment;else {entered.event='rest';entered.adapted=true;}}
- if(['key','chest'].includes(node.event)){
-  if(!s.carriedPacks){entered.event='rest';entered.adapted=true;}
-  else{s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node,route.version);}
+ if(routeActivityAdaptation(run,node)){entered.event='rest';entered.adapted=true;}
+ else if(node.event==='relationship')s.routeMap.moment=createFieldMoment(run,id);
+ else if(['key','chest'].includes(node.event)){
+  s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node,route.version);
  }
  if(node.event==='finale')s.stage='deduction';
  if(node.event==='herbFinale'){s.stage='survey';return actHerb(next,'finish',null,herbKey(s));}

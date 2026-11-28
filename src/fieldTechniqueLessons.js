@@ -3,6 +3,7 @@ import {fieldLearners,affinityFor} from './fieldPractice.js';
 import {routeFieldState} from './routeFieldState.js';
 import {getJoninKnownTechniqueLabels,grantJoninTechniqueProgress,grantStudentTechniqueProgress} from './techniqueLearning.js';
 import {proficiencyScoreForActor} from './jutsuProficiency.js';
+export const HEALING_PALM_FIELD_PRACTICE_XP = 3;
 const owner=(r,id)=>id==='player-jonin'?r.jonin:r.squad.find(s=>s.id===id);
 const dev=(r,id)=>id==='player-jonin'?r.jonin:owner(r,id)?.development;
 const known=(r,id)=>id==='player-jonin'?getJoninKnownTechniqueLabels(r.jonin):owner(r,id)?.visible?.techniques||[];
@@ -25,7 +26,7 @@ export function previewTechniqueLesson(input,c){
  let after=joninLesson?.progress??Math.min(100,before+25);
  if(!learning){
   const practiceRun=structuredClone(r),progress=dev(practiceRun,a.id);
-  progress.techniquePracticeXp={...progress.techniquePracticeXp,[target]:Number(progress.techniquePracticeXp?.[target]||0)+3};
+  progress.techniquePracticeXp={...progress.techniquePracticeXp,[target]:Number(progress.techniquePracticeXp?.[target]||0)+HEALING_PALM_FIELD_PRACTICE_XP};
   after=score(practiceRun,a.id,target);
  }
  const costs=[{id:a.id,name:a.name,role:learning?'Learner':'Healer',chakraBefore:a.chakra,chakra:learning?4:10,fatigueBefore:a.fatigue,fatigue:3},{id:b.id,name:b.name,role:learning?'Teacher':'Patient',chakraBefore:b.chakra,chakra:learning?4:0,fatigueBefore:b.fatigue,fatigue:learning?3:0}];
@@ -42,7 +43,7 @@ export function resolveTechniqueLesson(input,c){
    const {student}=grantStudentTechniqueProgress(owner(r,c.actorId),p.technique,25,source);
    r.squad=r.squad.map(s=>s.id===c.actorId?student:s);
   }
- }else {const d=dev(r,c.actorId);d.techniquePracticeXp={...d.techniquePracticeXp,[p.technique]:Number(d.techniquePracticeXp?.[p.technique]||0)+3};}
+ }else {const d=dev(r,c.actorId);d.techniquePracticeXp={...d.techniquePracticeXp,[p.technique]:Number(d.techniquePracticeXp?.[p.technique]||0)+HEALING_PALM_FIELD_PRACTICE_XP};}
  const state=routeFieldState(r);if(p.healing)state.actors.find(a=>a.id===p.healing.id).hp=p.healing.after;
  const text=p.learning?`${p.costs[0].name} practices ${p.technique} under ${p.costs[1].name}’s supervision. ${p.learned?'The technique is now available in combat.':'Learning continues; the technique is not yet available in combat.'}`:`${p.costs[0].name} uses Healing Palm to ease ${p.costs[1].name}’s minor wound.`;
  for(const cost of p.costs){const d=dev(r,cost.id),a=state.actors.find(a=>a.id===cost.id);d.fatigue=cost.fatigueBefore+cost.fatigue;a.chakra-=cost.chakra;a.techniques=[...new Set([...(a.techniques||[]),...known(r,a.id)])];if(cost.role!=='Patient')d.history=[...(d.history||[]),{type:'Field Practice',day:r.day,text}];}
