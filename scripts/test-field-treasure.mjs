@@ -24,6 +24,27 @@ test('keys save once, name the real finder, survive withdrawal/filing and remain
 test('all three tiers consume exactly one matching key and preserve contents through reload',()=>{
  for(const tier of KEY_TIERS){let r=at(fresh(),'chest',tier),s=routeFieldState(r),node=s.routeMap.active,t=structuredClone(s.treasures[node]),before=JSON.stringify(r);const opened=act(reload(r),'open-chest');assert.ok(opened.ok);assert.equal(JSON.stringify(r),before);r=reload(opened.run);s=routeFieldState(r);assert.equal(keyCount(r,tier),1);for(const other of KEY_TIERS.filter(x=>x!==tier))assert.equal(keyCount(r,other),2);assert.deepEqual(s.pendingFinds[0].items,t.contents.items);assert.equal(s.treasures[node].status,'opened');assert.equal(s.treasures[node].keySpent,true);assert.equal(resolveRouteNode(r,{mode:'open-chest',actorId:'player-jonin'},node).ok,false);assert.equal(s.inventory[Object.keys(t.contents.items)[0]]||0,0);r=collect(r).run;assert.equal(routeFieldState(r).treasures[node].status,'collected');assert.equal(keyCount(r,tier),1);}
 });
+test('receipts retain the actual key balance after spending, skipping and reloading',()=>{
+  for(const herb of [false,true]){
+    const run=at(fresh(herb),'chest','Silver');
+    run.fieldInventory.keys.Silver=4;
+    const skipped=act(run,'skip');
+    assert.ok(skipped.ok);
+    const skipReceipt=routeFieldState(reload(skipped.run)).routeMap.outcome;
+    assert.deepEqual([skipReceipt.keyBefore,skipReceipt.keyAfter],[4,4]);
+
+    const opened=act(run,'open-chest',run.squad[0].id);
+    assert.ok(opened.ok);
+    for(const mode of ['collect','leave']){
+      const decided=collect(reload(opened.run),mode);
+      assert.ok(decided.ok);
+      const receipt=routeFieldState(reload(decided.run)).routeMap.outcome;
+      assert.deepEqual([receipt.keyBefore,receipt.keyAfter],[4,3]);
+      assert.equal(receipt.finder.id,run.squad[0].id);
+      assert.equal(receipt.drop.carrier?.id,mode==='collect'?'player-jonin':undefined);
+    }
+  }
+});
 test('missing or higher-tier keys never substitute; leaving unopened changes no inventory',()=>{
  let r=at(fresh(),'chest','Bronze');r.fieldInventory.keys={Silver:4,Gold:4};const before=JSON.stringify(r);assert.equal(act(r,'open-chest').ok,false);assert.equal(JSON.stringify(r),before);const left=act(r,'skip');assert.ok(left.ok);assert.deepEqual(left.run.fieldInventory,r.fieldInventory);assert.deepEqual(routeFieldState(left.run).inventory,routeFieldState(r).inventory);assert.equal(routeFieldState(left.run).pendingFinds,undefined);
 });

@@ -195,3 +195,4 @@ public/design-reviews/field-first-aid/screenshots/*.webp -filter -diff -merge -t
 
 # Optimized review scenery for the paired treasure chest and loose-key concepts.
 public/design-reviews/trail-cache/art/*.webp -filter -diff -merge -text
+public/images/wayside-cache/*.webp -filter -diff -merge -text

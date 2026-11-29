@@ -1,6 +1,8 @@
-# Current visual review — treasure chest and loose key
+# Current visual work — Wayside Cache
 
-Three interactive concepts for **A Cache for Passing Shinobi** and **Among the Discarded Supplies** are ready for selection. [Open the playable comparison](https://dawn-village-playtest.vercel.app/design-reviews/trail-cache/index.html) or read the [review notes](trail-cache-concepts.md). Once the player chooses a direction, carry it into the campaign’s treasure and packing flow. Keep draft PR #38 unmerged.
+Concept A is the approved campaign design for **A Cache for Passing Shinobi** and **Among the Discarded Supplies** on both branching D-rank contracts. See the [implementation and playtest](wayside-cache.md) and [Drive evidence](https://drive.google.com/drive/folders/1XDmxaHCPacPIbBL9CFYcmFIOknFyH5-a). The locked chest, loose key, packing decision and saved receipt all use the shrine scene and the deployed squad.
+
+Next visual review: three desktop concepts for **Between Squadmates**, the relationship stop. Keep PR #38 draft and unmerged.
 
 ---
 

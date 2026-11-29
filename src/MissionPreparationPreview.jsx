@@ -14,12 +14,14 @@ import { applyCombatGrowth } from './combatGrowth.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { applyDevelopmentTelemetry } from './developmentTelemetry.js';
 import { ensureEquipmentState, equipItem } from './equipment.js';
+import { carrierLimit } from './carriedSupplies.js';
+import { createTreasure, KEY_TIERS } from './fieldTreasure.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { acceptHerb, applyHerbCombatResult, deployHerb } from './herbMission.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
 import { beginMissionDeployment, setMissionDeploymentLeader, setMissionDeploymentSlot } from './missionDeployment.js';
 import { ensureMissionState } from './missionGeneration.js';
-import { allPackedTotals, beginPacking, changePacking, packSize, validatePacking } from './missionPacking.js';
+import { allPackedTotals, beginPacking, changePacking, packedTotals, packSize, validatePacking } from './missionPacking.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeStatus } from './missionRoute.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
@@ -180,8 +182,33 @@ function PreparationPlaytest({ params }) {
   </>;
 }
 
-function deployedSample(contract, activity, variant) {
+// Each seed yields a same-tier key and chest, including the concept's actual
+// Bronze First Aid Kit drop. Both nodes use the campaign's treasure generator.
+// Open ?preview=mission-preparation&step=route&activity=chest (or key).
+// Optional tier=Bronze|Silver|Gold, state=missing|full|ko, contract=herb|cat.
+const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-6048'};
+const waysideStops = {key:'3:1', chest:'4:1'};
+
+function prepareWaysidePacks(prepared, tier, variant) {
+  const [sumi, yuzu, akira] = prepared.squad;
+  const packs = {
+    [leaderId]: {'field-medicine':1, 'chakra-ration':2},
+    [sumi.id]: {'chakra-ration':2, 'smoke-bomb':2, 'first-aid-kit':2},
+    [yuzu.id]: {'smoke-bomb':1, 'chakra-ration':1},
+    [akira.id]: {'first-aid-kit':1, 'chakra-ration':1},
+  };
+  if (variant === 'full') {
+    for (const [id, items] of Object.entries(packs)) items['chakra-ration'] += carrierLimit(id) - packSize(items);
+  }
+  prepared.fieldInventory = { ...prepared.fieldInventory, items:packedTotals(packs),
+    keys:{Bronze:1, Silver:1, Gold:0, [tier]:variant === 'missing' ? 0 : 1} };
+  prepared.missions.activeMission.packing.packs = packs;
+}
+
+function deployedSample(contract, activity, variant, tier = 'Bronze') {
   const prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined);
+  const wayside = Object.hasOwn(waysideStops, activity);
+  if (wayside) prepareWaysidePacks(prepared, tier, variant);
   // Prior study belongs only to this disposable playtest. The ordinary
   // campaign and all exercise costs and grants still use the game rules.
   if (activity === 'elemental') prepared.squad = prepared.squad.map(student => student.hidden?.affinity === 'Wind'
@@ -196,16 +223,26 @@ function deployedSample(contract, activity, variant) {
     prepared.squad = [healer, grantStudentTechniqueProgress(yuzu, 'Healing Palm', 50, lesson).student, akira];
   }
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
-  if (activity === 'aid') {
+  if (activity === 'aid' || wayside) {
     const actors = routeFieldState(run).actors;
     const patient = actors.find(actor => actor.id === prepared.squad[2].id);
     patient.hp = Math.max(1, patient.maxHp - 29);
     if (variant === 'ko') actors.find(actor => actor.id === leaderId).hp = 0;
   }
-  if (['elemental', 'hands', 'sparring', 'aid'].includes(activity)) {
+  if (wayside || ['elemental', 'hands', 'sparring', 'aid'].includes(activity)) {
     const route = routeFieldState(run)?.routeMap;
     const event = { hands: 'hands', sparring: 'spar', elemental: 'element', aid: 'aid' }[activity];
-    const target = route?.nodes.find(node => node.event === event && (activity !== 'elemental' || node.stage === 4));
+    if (wayside) {
+      const field = routeFieldState(run);
+      field.treasures ||= {};
+      for (const [kind, id] of Object.entries(waysideStops)) {
+        const node = route.nodes.find(entry => entry.id === id);
+        node.event = kind;
+        field.treasures[id] = createTreasure(waysideSeeds[tier], node, route.version);
+      }
+    }
+    const target = wayside ? route.nodes.find(node => node.id === waysideStops[activity])
+      : route?.nodes.find(node => node.event === event && (activity !== 'elemental' || node.stage === 4));
     const pathTo = node => node.id === target?.id ? [node] : node.stage >= (target?.stage || 0) ? null
       : node.next.map(id => route.nodes.find(entry => entry.id === id)).filter(Boolean).map(pathTo).find(Boolean)?.reduce((path, entry) => [...path, entry], [node]);
     const path = target && route.nodes.filter(node => routeStatus(route, node) === 'Reachable').map(pathTo).find(Boolean);
@@ -261,8 +298,8 @@ function deployedSample(contract, activity, variant) {
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant, care }) {
-  const [run, setRun] = useState(() => deployedSample(contract, activity, variant));
+function RoutePlaytest({ contract, activity, variant, care, tier }) {
+  const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier));
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -299,7 +336,7 @@ function RoutePlaytest({ contract, activity, variant, care }) {
   const restart = () => {
     checkpoint.current = null;
     setPaused(false);
-    change(deployedSample(contract, activity, variant));
+    change(deployedSample(contract, activity, variant, tier));
   };
 
   if (!run.missions.activeMission && run.lastMissionReport?.acknowledged) return <main className="dv14-root">
@@ -341,8 +378,9 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid'].includes(params.get('activity')) ? params.get('activity') : null}
-        variant={['coached','ko'].includes(params.get('state')) ? params.get('state') : null}
+        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key'].includes(params.get('activity')) ? params.get('activity') : null}
+        variant={['coached','ko','missing','full'].includes(params.get('state')) ? params.get('state') : null}
+        tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
 }

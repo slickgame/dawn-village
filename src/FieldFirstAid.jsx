@@ -1,11 +1,10 @@
 import React, {createContext, useContext, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {campaignInjuries} from './campaignInjuries.js';
-import FieldPortrait from './FieldPortrait.jsx';
+import {FieldConditionPortrait as Portrait, fieldPortraitRoster, fieldPortraitState as healthState} from './FieldPortrait.jsx';
 import {FUNDAMENTALS, fundamentalChoices, previewFundamental} from './fundamentalPractice.js';
 import {medicalFoundations} from './fieldTechniqueLessons.js';
 import {getJoninKnownTechniqueLabels} from './techniqueLearning.js';
-import {GENIN_VISUAL_LIBRARY} from './geninAssets.js';
 import {ROUTE_STAGES} from './missionRoute.js';
 import {routeFieldKey, routeFieldState} from './routeFieldState.js';
 import './field-first-aid.css';
@@ -28,21 +27,15 @@ const number = value => Number(Number(value).toFixed(2));
 const delta = value => (value < 0 ? '−' : '+') + number(Math.abs(value));
 const geninFirst = (a, b) => Number(a.actorId === joninId) - Number(b.actorId === joninId);
 const pairKeys = ['actorId', 'partnerId'];
-const healthState = (hp, maxHp) => hp <= 0 ? 'ko' : hp < maxHp ? 'injured' : 'neutral';
 const roleMarks = {Helper:'✧', Healer:'✧', Patient:'✚', Learner:'◇', Tutor:'✦'};
 
 function fieldRoster(run) {
-  return (routeFieldState(run)?.actors ?? []).map(actor => {
+  return fieldPortraitRoster(run).map(actor => {
     const leader = actor.id === joninId;
     const owner = leader ? run.jonin : run.squad.find(member => member.id === actor.id);
     const progress = leader ? owner : owner?.development;
-    const profile = owner?.visualProfile;
-    const artId = leader ? 'rin' : profile?.artSetId || profile?.libraryAssetId;
-    const appearance = leader || Object.hasOwn(GENIN_VISUAL_LIBRARY, artId) ? artId : null;
-    const state = healthState(actor.hp, actor.maxHp);
-    return {...actor, appearance, state, rank:leader ? 'Jōnin' : owner?.rank || 'Genin',
-      fatigue:Number(progress?.fatigue || 0), practiceInjury:progress?.injury, wounds:campaignInjuries(owner)};
-  }).sort((a,b) => Number(a.id === joninId) - Number(b.id === joninId) || a.name.localeCompare(b.name));
+    return {...actor, fatigue:Number(progress?.fatigue || 0), practiceInjury:progress?.injury, wounds:campaignInjuries(owner)};
+  });
 }
 
 function condition(person) {
@@ -54,13 +47,6 @@ function condition(person) {
 function HealthBar({person}) {
   const percent = person.maxHp ? Math.max(0, Math.min(100, person.hp / person.maxHp * 100)) : 0;
   return <span className="faa-hpbar" aria-hidden="true"><i style={{width:percent + '%'}}/></span>;
-}
-
-function Portrait({run, person}) {
-  const src = person.appearance && `${art}/a2/${person.appearance}-${person.state}.webp`;
-  const [failed, setFailed] = useState(null);
-  return src && src !== failed ? <img src={src} alt="" draggable={false} onError={() => setFailed(src)}/>
-    : <FieldPortrait run={run} actorId={person.id} name={person.name}/>;
 }
 
 function MissionHeading({run, node, location, outcome, onPause, onBingo, onWithdraw}) {

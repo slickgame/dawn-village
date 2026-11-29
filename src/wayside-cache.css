@@ -1,0 +1,384 @@
+/* Wayside Cache occupies the whole mission surface, including after save and resume. */
+.dv14-root:has(.wayside-shell) {
+  padding: 0;
+  background: #15212d url('/images/ui/map-first/night-ink.webp') center/cover;
+}
+.dv14-root:has(.wayside-shell) > .dv14-shell { width: 100%; max-width: none; gap: 0; }
+.dv14-root:has(.wayside-shell) :is(.dv14-header,.dv14-field-tools) { display: none !important; }
+.dv14-root .dv14-content:has(> .wayside-shell) { display: block; padding: 0; overflow: auto; }
+.wayside-shell {
+  --wa-serif: P052, "Palatino Linotype", Palatino, Georgia, serif;
+  --wa-sans: system-ui, -apple-system, sans-serif;
+  --wa-cream: #f6e7c7;
+  width: 100%;
+  min-height: 100svh;
+  display: flow-root;
+  background: #15212d url('/images/ui/map-first/night-ink.webp') center/cover fixed;
+  color: #f3e2bf;
+  color-scheme: dark;
+  font: 500 15px/1.4 var(--wa-sans);
+}
+.wayside-shell, .wayside-shell *, .wayside-shell *::before, .wayside-shell *::after { box-sizing: border-box; }
+.wayside-shell :is(button,input,select,summary) { font: inherit; }
+.wayside-shell button { color: inherit; border-radius: 0; letter-spacing: normal; text-shadow: none; cursor: pointer; }
+.wayside-shell button:disabled { cursor: default; }
+.wayside-shell :is(button,summary,input):focus-visible { outline: 3px solid #edb65b; outline-offset: 3px; }
+.wayside-shell .wayside-mast, .wayside-shell .wayside-route {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding-inline: clamp(16px, 3.15vw, 65px);
+}
+.wayside-shell .wayside-mast {
+  min-height: 60px;
+  padding-block: 10px;
+  background: linear-gradient(90deg,#0d1722d6,#142634bd);
+  border-bottom: 1px solid #ad936449;
+}
+.wayside-shell .wayside-brand { display: flex; gap: 11px; align-items: center; }
+.wayside-shell .wayside-brand > span { color: #e2b864; font-size: 31px; line-height: 1; }
+.wayside-shell .wayside-brand small { display: block; color: #d5b685; font: 700 10px/1.1 var(--wa-sans); letter-spacing: .12em; text-transform: uppercase; }
+.wayside-shell .wayside-brand b { font: 700 23px/1.1 "Cormorant Garamond", Georgia, serif; }
+.wayside-shell .wayside-menu { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 7px; }
+.wayside-shell .wayside-menu button {
+  min-height: 30px;
+  padding: 6px 13px;
+  border: 1px solid #9b87635c;
+  border-radius: 2px;
+  background: #23323bd4;
+  color: #e4d4b5;
+  font: 700 14px/1.1 var(--wa-serif);
+}
+.wayside-shell .wayside-menu button:hover { background: #2a4144; border-color: #bd9d69; }
+.wayside-shell .wayside-route {
+  min-height: 44px;
+  padding-block: 7px;
+  background: #101c27c7;
+  border-bottom: 1px solid #89795864;
+  font: 650 12px/1.2 var(--wa-sans);
+}
+.wayside-shell .wayside-route > span { flex: none; padding: 5px 8px; border-bottom: 2px solid #bda36e; color: #ffecc4; font-size: 11px; }
+.wayside-shell .wayside-route small { color: #ccc4af; font: 600 11px/1.2 var(--wa-sans); }
+
+.wayside-shell .tc-key { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
+.wayside-shell .tc-key b { font-variant-numeric: tabular-nums; }
+.wayside-shell .tc-person { border: 1px solid #9b8c68; color: #f2e1bc; }
+.wayside-shell .tc-person img { width: 100%; object-fit: contain; object-position: bottom; background: linear-gradient(125deg,#b4ad91,#839785); }
+.wayside-shell .tc-person small { font: 600 10px/1.4 var(--wa-sans); }
+.wayside-shell .tc-person:enabled:hover, .wayside-shell .tc-actions button:enabled:hover { filter: brightness(1.12); }
+.wayside-shell .tc-person:disabled { opacity: .62; }
+.wayside-shell .wayside-actions { display: block; }
+.wayside-shell .tc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wayside-shell .tc-actions button { color: #f3e2bf; padding: 9px 16px; box-shadow: none; }
+.wayside-shell .tc-actions button:disabled { opacity: .52; filter: saturate(.5); }
+
+.wayside-shell .wayside {
+  --wa-brass: #c9a568;
+  --wa-cream: #f6e7c7;
+  --wa-mint: #b8dbbe;
+  --wa-muted: #c8c3ad;
+  --wa-serif: P052, "Palatino Linotype", Palatino, Georgia, serif;
+  --wa-sans: system-ui, -apple-system, sans-serif;
+  --wa-frame: url("/images/field-dispatch/stop-folio/picture-frame.webp");
+  display: grid;
+  grid-template-columns: minmax(0,1.29fr) minmax(0,1fr);
+  gap: clamp(10px,1.1vw,22px);
+  align-items: stretch;
+  margin: clamp(12px,1.7vh,24px) auto;
+  width: calc(100% - 2 * clamp(16px,3.15vw,65px));
+  max-width: 1880px;
+  color: var(--wa-cream);
+}
+.wayside-shell .wayside :is(h1,h2,h3,p,figure) { margin: 0; }
+.wayside-shell .wayside-scene, .wayside-shell .wayside-ledger {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  border: 1px solid #806b45;
+}
+.wayside-shell .wayside-scene::after, .wayside-shell .wayside-ledger::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  inset: 0;
+  border: 1px solid transparent;
+  border-image: var(--wa-frame) 42 / 15px stretch;
+}
+.wayside-shell .wayside-scene {
+  margin: 0;
+  min-height: clamp(530px, calc(100svh - 176px), 860px);
+  overflow: hidden;
+  background: #49524a url("/images/wayside-cache/shrine.webp") 50% 54% / cover no-repeat;
+}
+.wayside-shell .wayside-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #14242e4d 0%, transparent 20%, transparent 60%, #0d1b27ae 84%, #0d1d28fb 100%);
+}
+.wayside-shell .wayside-scene::after { border-image-width: 23px; }
+.wayside-shell .wayside-location {
+  position: absolute;
+  top: clamp(15px,1.5vw,28px);
+  left: clamp(15px,1.65vw,32px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-block: 1px solid #cfb17c95;
+  color: #f8e1ac;
+  background: #11232ddf;
+  font: 700 clamp(12px,.9vw,15px)/1.15 var(--wa-serif);
+}
+.wayside-shell .wayside-location i { font: inherit; color: var(--wa-brass); }
+.wayside-shell .wayside-object {
+  position: absolute;
+  left: 50%;
+  bottom: 27%;
+  display: block;
+  width: min(43%, 350px);
+  height: min(51%, 350px);
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateX(-50%);
+  filter: drop-shadow(-4px 7px 3px #1819108c);
+}
+.wayside-shell .wayside-scene[data-find="key"] .wayside-object {
+  width: min(30%,250px);
+  height: min(32%,240px);
+  bottom: 26.7%;
+  transform: translateX(-50%) rotate(-9deg) scaleY(.81);
+  transform-origin: center bottom;
+}
+.wayside-shell .wayside-scene figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  padding: 26px clamp(22px,2.4vw,46px) clamp(21px,2.3vw,42px);
+  text-shadow: 0 2px 6px #0e1926;
+}
+.wayside-shell .wayside .wayside-eyebrow {
+  color: #e6c380;
+  font: 750 10px/1.25 var(--wa-sans);
+  text-transform: uppercase;
+  letter-spacing: .145em;
+}
+.wayside-shell .wayside-eyebrow span { margin: 0 5px; font-size: .7em; vertical-align: 1px; }
+.wayside-shell .wayside-scene h1 {
+  margin-top: 7px;
+  max-width: 14em;
+  text-wrap: balance;
+  color: #fff0cf;
+  font: 700 clamp(34px,3.3vw,66px)/.98 var(--wa-serif);
+  letter-spacing: -.032em;
+}
+.wayside-shell .wayside .wayside-inscription {
+  margin-top: 9px;
+  color: #ece1c7;
+  font: italic 600 clamp(14px,1.15vw,20px)/1.2 var(--wa-serif);
+}
+.wayside-shell .wayside-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(19px,2.15vh,29px);
+  padding: clamp(22px,2.15vw,41px);
+  background: linear-gradient(140deg,#19323ae9 0%,#13252eed 46%,#101d29f8 100%), url("/images/squad-instruction/ledger-lacquer.webp") center / cover;
+}
+.wayside-shell .wayside-heading { position: relative; padding-bottom: clamp(15px,1.6vh,24px); border-bottom: 1px solid #a48e614d; }
+.wayside-shell .wayside-heading::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 44%;
+  height: 3px;
+  background: url("/images/ui/map-first/underline.webp") 0 50%/100% 100% no-repeat;
+}
+.wayside-shell .wayside-heading h2 {
+  margin: 5px 0 7px;
+  color: var(--wa-cream);
+  font: 700 clamp(33px,3vw,55px)/1.03 var(--wa-serif);
+  letter-spacing: -.035em;
+}
+.wayside-shell .wayside-heading > :last-child:not(h2) { color: #d6ddcd; }
+.wayside-shell .wayside-ledger h3 {
+  color: var(--wa-cream);
+  font: 700 clamp(20px,1.48vw,29px)/1.1 var(--wa-serif);
+  letter-spacing: -.015em;
+}
+.wayside-shell .wayside-ring, .wayside-shell .wayside-assignment { display: grid; gap: 12px; min-width: 0; }
+.wayside-shell .wayside .tc-ring { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(4px,.5vw,10px); }
+.wayside-shell .wayside .tc-key {
+  min-width: 0;
+  padding: clamp(5px,.7vw,11px);
+  border: 1px solid #ab926452;
+  background: linear-gradient(130deg,#293a40,#1d2c37);
+}
+.wayside-shell .wayside .tc-key[data-active=true] { border-color: #c1a377; background: linear-gradient(130deg,#47403b,#2a353a); }
+.wayside-shell .wayside .tc-key strong { color: #e6d9bc; font: 700 clamp(14px,1.05vw,20px)/1.05 var(--wa-serif); }
+.wayside-shell .wayside .tc-key b { color: #ffedc8; font: 700 clamp(18px,1.3vw,25px)/1 var(--wa-serif); }
+.wayside-shell .wayside .tc-key img { width: clamp(28px,2.9vw,55px); height:clamp(32px,3.2vw,55px); }
+.wayside-shell .wayside .tc-key img { object-fit: contain; filter: drop-shadow(1px 2px 1px #09121e82); }
+.wayside-shell .wayside .tc-people { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.wayside-shell .wayside .tc-person {
+  display: grid;
+  grid-template-columns: minmax(41px,31%) minmax(0,1fr);
+  grid-template-rows: 1fr 1fr;
+  align-items: end;
+  column-gap: clamp(6px,.75vw,13px);
+  padding: 0;
+  overflow: hidden;
+  min-width: 0;
+  text-align: start;
+  border-color: #ad946766;
+  background: linear-gradient(110deg,#203641,#1b2b35);
+}
+.wayside-shell .wayside .tc-person img { grid-row: 1 / 3; align-self: stretch; height: clamp(55px,5.3vw,78px); border-right: 1px solid #a18b6466; }
+.wayside-shell .wayside .tc-person strong { margin: 0; padding-right: 3px; font: 700 clamp(13px,1.13vw,20px)/1.1 var(--wa-serif); }
+.wayside-shell .wayside .tc-person small { align-self: start; margin-top: 3px; color: #baCABB; }
+.wayside-shell .wayside .tc-person[aria-pressed="true"] {
+  border-color: #a3c5a3;
+  background: linear-gradient(110deg,#2d5250,#213d40);
+  box-shadow: inset 3px 0 #a6c7a7;
+}
+.wayside-shell .wayside-actions { margin-top: auto; border-top: 1px solid #9b8a5e65; padding-top: clamp(13px,1.5vh,22px); }
+.wayside-shell .wayside-actions .tc-actions { justify-content: flex-end; }
+.wayside-shell .wayside-actions .tc-actions button {
+  min-height: 45px;
+  border: 0;
+  padding-inline: 19px;
+  background: transparent url("/images/ui/map-first/plate.webp") center / 100% 100% no-repeat;
+  font: 700 clamp(15px,1.15vw,20px)/1.15 var(--wa-serif);
+}
+.wayside-shell .wayside-actions .tc-actions .tc-primary {
+  min-width: 135px;
+  background-image: url("/images/ui/seal-archive/brush-jade.webp");
+}
+.wayside-shell .wayside-contents, .wayside-shell .wayside-receipt { min-width: 0; }
+.wayside-shell .wayside-receipt {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: clamp(12px,1.15vw,22px);
+  border: 1px solid #a68a565c;
+  background: linear-gradient(105deg,#294642,#1a3038);
+}
+.wayside-shell .wayside-receipt .tc-receipt strong { color: var(--wa-cream); font: 700 clamp(19px,1.55vw,29px)/1.1 var(--wa-serif); }
+.wayside-shell .wayside-receipt .tc-receipt p { margin-top: 5px; color: #d4dbca; }
+.wayside-shell .wayside-witnesses { display: flex; }
+.wayside-shell .wayside-witnesses img { width: clamp(38px,3.4vw,65px); height: auto; align-self: flex-end; object-fit: contain; }
+.wayside-shell .wayside:has(.wayside-contents) .wayside-ledger { gap: 14px; }
+@media (max-width: 1100px) {
+  .wayside-shell .wayside { grid-template-columns: minmax(0,1.03fr) minmax(0,1fr); }
+  .wayside-shell .wayside-ledger { padding: 22px; }
+}
+@media (max-width: 780px) {
+  .wayside-shell .wayside { grid-template-columns: minmax(0,1fr); }
+  .wayside-shell .wayside-scene { min-height: 0; aspect-ratio: 1.65; }
+  .wayside-shell .wayside-scene figcaption { padding: 20px; }
+  .wayside-shell .wayside-scene h1 { font-size: clamp(27px,5.2vw,40px); }
+  .wayside-shell .wayside-scene .wayside-inscription { margin-top: 4px; font-size: 14px; }
+  .wayside-shell .wayside-ledger { padding: 22px 19px; gap: 18px; }
+  .wayside-shell .wayside-actions { margin-top: 0; }
+}
+@media (max-width: 440px) {
+  .wayside-shell .wayside-scene { aspect-ratio: 1.24; }
+  .wayside-shell .wayside-scene figcaption { padding: 14px; }
+  .wayside-shell .wayside-scene h1 { max-width: 12em; }
+  .wayside-shell .wayside .wayside-eyebrow { font-size: 9px; }
+  .wayside-shell .wayside-location { top: 12px; left: 12px; font-size: 11px; }
+  .wayside-shell .wayside-object, .wayside-shell .wayside-scene[data-find="key"] .wayside-object { bottom: 31%; }
+  .wayside-shell .wayside-ledger { padding: 18px 13px; }
+  .wayside-shell .wayside .tc-people { gap: 5px; }
+  .wayside-shell .wayside .tc-key { grid-template-columns: 1fr auto; gap: 1px 4px; padding: 5px 7px; }
+  .wayside-shell .wayside .tc-key strong { grid-column: 1 / 3; grid-row: 2; font-size: 14px; }
+  .wayside-shell .wayside .tc-key b { grid-column: 2; grid-row: 1; }
+  .wayside-shell .wayside .tc-key img { width: 28px; height: 28px; }
+  .wayside-shell .wayside .wayside-witnesses { flex-direction:column; }
+}
+
+.wayside-shell .tc-pack { display: grid; gap: 6px; color: #d7ddcd; }
+.wayside-shell .tc-loot { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.wayside-shell .tc-loot span { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; }
+.wayside-shell .tc-loot img { width: 38px; height: 34px; object-fit: contain; }
+.wayside-shell .tc-pack p, .wayside-shell .tc-receipt p { margin: 2px 0; }
+.wayside-shell .tc-pack details { min-width: 0; color: #e8dec7; font-size: 13px; }
+.wayside-shell .tc-pack summary { cursor: pointer; padding: 4px 0; color: #ead6ae; font-weight: 650; }
+.wayside-shell .tc-item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid #ad946737; }
+.wayside-shell .tc-item-row input { width: 55px; text-align: center; padding: 2px; background: #132631; border: 1px solid #978661; color: #f3e2bf; }
+.wayside-shell .tc-receipt strong { display: block; }
+.wayside-shell .tc-person .field-portrait {
+  width: 100%;
+  height: clamp(55px,5.3vw,78px);
+  grid-row: 1 / 3;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(125deg,#b4ad91,#839785);
+}
+.wayside-shell .tc-person .field-portrait img { width: 100%; height: 100%; }
+.wayside-shell [role=alert] { color: #ffc8aa; }
+@media (max-width: 800px) {
+  .wayside-shell .wayside-mast { min-height: 55px; }
+  .wayside-shell .wayside-menu { gap: 4px; }
+  .wayside-shell .wayside-menu button { min-height: 32px; padding-inline: 8px; }
+  .wayside-shell .wayside-route { min-height: 34px; }
+}
+@media (max-width: 530px) {
+  .wayside-shell .wayside-mast { flex-wrap: wrap; gap: 7px; padding-block: 8px; }
+  .wayside-shell .wayside-brand { gap: 7px; }
+  .wayside-shell .wayside-brand > span { font-size: 25px; }
+  .wayside-shell .wayside-brand b { font-size: 18px; }
+  .wayside-shell .wayside-brand small { font-size: 9px; }
+  .wayside-shell .wayside-menu { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); align-items: stretch; width: 100%; }
+  .wayside-shell .wayside-menu button { min-height: 36px; padding-inline: 4px; font-size: 13px; }
+  .wayside-shell .wayside-route { font-size: 11px; }
+}
+
+.wayside-shell .wayside .tc-person[aria-pressed=true] strong { color: #f2e1bc; }
+.wayside-shell .wayside-witnesses > .field-portrait {
+  display: grid;
+  place-items: center;
+  align-self: flex-end;
+  width: clamp(38px,3.4vw,65px);
+  aspect-ratio: 62 / 68;
+  height: auto;
+  border-radius: 0;
+  border: 0;
+}
+.wayside-shell .wayside-witnesses .field-portrait img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Keep the etched lacquer behind labels and portraits in every selection state. */
+.wayside-shell :is(.tc-key,.tc-person) { position: relative; isolation: isolate; }
+.wayside-shell :is(.tc-key,.tc-person)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: url('/images/wayside-cache/card-patina.webp') center / 100% 100% no-repeat;
+  opacity: .46;
+}
+.wayside-shell :is(.tc-key[data-active=true],.tc-person[aria-pressed=true])::before { opacity: .24; }
+.wayside-shell .tc-actions .tc-primary { color: #fff2cd; }
+
+.wayside-shell .wayside-location { z-index: 2; }
+
+/* The open painting extends above the closed sprite's matching footprint by one eighth. */
+.wayside-shell .wayside-scene[data-opened=true] .wayside-object { height: min(57.375%,393.75px); }
+.wayside-shell .wayside .tc-person :is(strong,small) { overflow-wrap: anywhere; }
+
+@media (max-width: 440px) {
+  .wayside-shell .wayside-scene { aspect-ratio: 1.17; }
+  .wayside-shell .wayside-object, .wayside-shell .wayside-scene[data-find=key] .wayside-object { bottom: max(31%,112px); }
+}
+
+@media (max-width: 360px) {
+  .wayside-shell .wayside-scene { aspect-ratio: 1.05; }
+}

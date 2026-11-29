@@ -29,11 +29,12 @@ export function resolveTreasure(run,choice,node) {
   if(choice.mode==='open-chest'&&keyCount(run,treasure.tier)<1)return bad(`A ${treasure.tier} Key is required. Other tiers do not fit.`);
   const next=structuredClone(run), state=routeFieldState(next), saved=state.treasures[node.id];
   const finder=actor?{id:actor.id,name:actor.name}:null;
+  const before=keyCount(next,saved.tier);
   if(choice.mode==='skip'){
     saved.status='left-unopened';
-    return {ok:true,run:next,outcome:{kind:'treasure',tier:saved.tier,name:node.event==='key'?'Key left behind':'Chest left unopened',text:node.event==='key'?'The squad leaves the key at the training stop. Your keys are unchanged.':'The squad leaves the chest at the training stop. No key was used; its contents were not collected.'}};
+    return {ok:true,run:next,outcome:{kind:'treasure',tier:saved.tier,keyBefore:before,keyAfter:before,name:node.event==='key'?'Key left behind':'Chest left unopened',text:node.event==='key'?'The squad leaves the key at the training stop. Your keys are unchanged.':'The squad leaves the chest at the training stop. No key was used; its contents were not collected.'}};
   }
-  const before=keyCount(next,saved.tier), after=before+(node.event==='key'?1:-1);
+  const after=before+(node.event==='key'?1:-1);
   next.fieldInventory={...next.fieldInventory,keys:{...next.fieldInventory?.keys,[saved.tier]:after}};
   saved.finder=finder;
   if(node.event==='key'){
@@ -45,5 +46,5 @@ export function resolveTreasure(run,choice,node) {
   const drop={...saved.contents,keySpent:true};
   const updated=offerFieldFind(state,drop);
   next.missions.activeMission[routeFieldKey(next)]=updated;
-  return {ok:true,run:next,outcome:{kind:'loot',chestTier:saved.tier,keySpent:true,herb:!!next.missions.activeMission.herb,finder,inventoryBefore:{...state.inventory},inventoryAfter:{...updated.inventory},drop:updated.loot.at(-1),text:`${actor.name} opens the ${saved.tier} Chest. One ${saved.tier} Key was used. Choose which supplies to carry.`}};
+  return {ok:true,run:next,outcome:{kind:'loot',chestTier:saved.tier,keySpent:true,keyBefore:before,keyAfter:after,herb:!!next.missions.activeMission.herb,finder,inventoryBefore:{...state.inventory},inventoryAfter:{...updated.inventory},drop:updated.loot.at(-1),text:`${actor.name} opens the ${saved.tier} Chest. One ${saved.tier} Key was used. Choose which supplies to carry.`}};
 }

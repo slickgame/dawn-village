@@ -1,20 +1,78 @@
-import React,{useRef,useState} from 'react';
+import React, {useState} from 'react';
+import {FieldConditionPortrait} from './FieldPortrait.jsx';
+import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
+import {keyCount} from './fieldTreasure.js';
 import {routeFieldState} from './routeFieldState.js';
-import {KEY_TIERS,keyCount} from './fieldTreasure.js';
-import TreasureArt from './TreasureArt.jsx';
-import FieldPortrait from './FieldPortrait.jsx';
-import './hand-sign-practice.css';
-import './field-treasure.css';
+import {waysideActors, WaysideAssignment, WaysideRoster, WaysideShell} from './WaysideCache.jsx';
 
-export function KeyRing({run}) {
- return <div className="treasure-keyring" aria-label="Available keys">{KEY_TIERS.map(tier=><span key={tier}><TreasureArt tier={tier} compact decorative/><b>{tier} Keys</b><strong>{keyCount(run,tier)}</strong></span>)}</div>;
+export {KeyRing} from './WaysideCache.jsx';
+
+export default function FieldTreasure({run, node, onConfirm, ...controls}) {
+  const find = routeFieldState(run).treasures[node.id];
+  const chest = node.event === 'chest';
+  const count = keyCount(run, find.tier);
+  const actors = waysideActors(run);
+  const available = new Set(actors.filter(actor => actor.hp > 0).map(actor => actor.id));
+  const initialActor = run.squad.find(student => available.has(student.id))?.id ?? available.values().next().value;
+  const [chosen, setChosen] = useState(null);
+  const selected = available.has(chosen) ? chosen : initialActor;
+  const role = chest ? 'opener' : 'finder';
+  const detail = !chest ? `Adds one ${find.tier} Key to the shared ring. Uses no pack space.`
+    : count ? `Opening spends one ${find.tier} Key, even if the squad leaves the contents.`
+      : `Requires one ${find.tier} Key. Other keys on the ring cannot open this chest.`;
+  return <WaysideShell {...controls} run={run} node={node} kind={node.event} tier={find.tier} detail={detail} actions={<>
+    <button type="button" className="tc-secondary" onClick={() => onConfirm({mode:'skip'})}>{chest ? 'Leave chest' : 'Leave key'}</button>
+    <button type="button" className="tc-primary" disabled={!selected || (chest && count < 1)}
+      onClick={() => onConfirm({mode:chest ? 'open-chest' : 'take-key', actorId:selected})}>{chest ? `Use ${find.tier} Key` : 'Collect key'}</button>
+  </>}>
+    <WaysideAssignment title={chest ? 'Choose an opener' : 'Choose a finder'}>
+      <WaysideRoster {...{run, actors, role, selected}} onSelect={setChosen}/>
+      {!available.size && <p className="tc-status">The squad needs a conscious {role}.</p>}
+    </WaysideAssignment>
+  </WaysideShell>;
 }
-export function TreasureOutcome({run,outcome,onContinue}) {
- return <div className="treasure-screen treasure-result"><div className="treasure-scroll"><div className="treasure-content"><small>TRAINING GROUND · {outcome.tier.toUpperCase()}</small><h2>{outcome.name}</h2><TreasureArt tier={outcome.tier} kind={outcome.name.startsWith('Chest')?'chest':'key'}/>{outcome.finder&&<div className="field-person-name"><FieldPortrait run={run} actorId={outcome.finder.id} name={outcome.finder.name}/><h3>{outcome.finder.name}</h3></div>}<p>{outcome.text}</p>{outcome.keyAfter!==undefined&&<div className="treasure-key-gain"><span>{outcome.tier} Keys</span><b>{outcome.keyBefore} → {outcome.keyAfter}</b><strong>+1</strong></div>}<KeyRing run={run}/>{outcome.keyAfter!==undefined&&<p>Kept if the squad withdraws.</p>}</div></div><footer><button className="dv33-primary" onClick={onContinue}>Continue mission</button></footer></div>;
+
+function itemSummary(items) {
+  return Object.entries(items || {}).filter(([, amount]) => amount > 0)
+    .map(([id, amount]) => `${FIELD_ITEM_LIBRARY[id]?.label || id} ×${amount}`).join(', ');
 }
-export default function FieldTreasure({run,node,onConfirm}) {
- const state=routeFieldState(run),find=state.treasures[node.id],chest=node.event==='chest',count=keyCount(run,find.tier);
- const [id,setId]=useState(''),[query,setQuery]=useState(''),picker=useRef(null),members=state.actors.filter(a=>a.hp>0),actor=members.find(a=>a.id===id);
- return <div className="treasure-screen"><div className="treasure-scroll"><div className="treasure-content"><div className="treasure-intro"><TreasureArt tier={find.tier} kind={chest?'chest':'key'}/><div><small>TRAINING GROUND · {chest?'LOCKED CACHE':'LOOSE KEY'}</small><h2>{find.tier} {chest?'Chest':'Key'}</h2><p>{chest?'A faded mark reads “For passing shinobi.” This cache may be opened here with a matching key.':'A loose key rests among discarded training supplies. No owner or personal belongings remain at the stop.'}</p></div></div><KeyRing run={run}/><div className="treasure-decision">{chest?<div className="treasure-rule"><h3>{count?'Matching key available':`${find.tier} Key needed`}</h3><p>Opening uses one {find.tier} Key. Other key tiers do not fit. After opening, choose a carrier, swap supplies to make room, or leave the contents.</p><p className="treasure-cost">Used keys are not returned if you leave the contents. Unopened chests stay here.</p></div>:<div className="treasure-rule"><h3>Opens one {find.tier} Chest</h3><p>Keys stay available across missions until used. They are kept separately from consumable packs.</p></div>}{(!chest||count>0)&&<button className="hand-slot" aria-label={chest?'Choose opener':'Choose key finder'} onClick={()=>{setQuery('');picker.current.showModal();}}>{actor?<FieldPortrait run={run} actorId={id} name={actor.name}/>:<span className="hand-person">+</span>}<b>{actor?.name||'Select a ninja'}</b><small>{actor?'Change participant':'Choose from your deployed squad'}</small></button>}</div></div></div><footer><button onClick={()=>onConfirm({mode:'skip'})}>{chest?'Leave chest':'Leave key'}</button><button className="dv33-primary" disabled={!actor||(chest&&!count)} onClick={()=>onConfirm({mode:chest?'open-chest':'take-key',actorId:id})}>{chest?`Use ${find.tier} Key`:'Collect key'}</button></footer>
- <dialog ref={picker} className="hand-picker" aria-label={chest?'Select opener':'Select key finder'}><button className="hand-close" aria-label="Close participant list" onClick={()=>picker.current.close()}>×</button><h2>Choose a ninja</h2><label className="hand-search">Search squad<input autoFocus placeholder="Search by name" value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="hand-roster">{members.filter(a=>a.name.toLowerCase().includes(query.trim().toLowerCase())).map(a=><button key={a.id} onClick={()=>{setId(a.id);picker.current.close();}}><FieldPortrait run={run} actorId={a.id} name={a.name}/><span><b>{a.name}</b><small>HP {a.hp}/{a.maxHp}</small></span><span aria-hidden="true">›</span></button>)}</div><footer><button onClick={()=>picker.current.close()}>Back</button></footer></dialog></div>;
+
+export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
+  const {drop} = outcome;
+  const saved = routeFieldState(run)?.treasures?.[node?.id];
+  const finder = outcome.finder || saved?.finder;
+  const kind = node?.event || saved?.kind || (outcome.chestTier || drop?.chestTier || outcome.name?.startsWith('Chest') ? 'chest' : 'key');
+  const tier = outcome.chestTier || drop?.chestTier || outcome.tier || saved?.tier;
+  const opened = kind === 'chest' && !!(outcome.keySpent || drop?.keySpent || saved?.keySpent);
+  const collected = kind === 'key' && (saved?.status === 'collected' || outcome.keyAfter > outcome.keyBefore);
+  const carrier = outcome.carrier || drop?.carrier;
+  const departed = itemSummary(outcome.discarded || drop?.discarded);
+  const title = opened ? (drop?.status === 'left' ? 'Contents left behind' : 'Supplies packed')
+    : collected ? `${tier} Key collected` : outcome.name || (kind === 'chest' ? 'Chest left unopened' : 'Key left behind');
+  // Earlier saves did not record the opening balance. Describe the saved spend
+  // independently from the player's present inventory.
+  const balance = Number.isFinite(outcome.keyBefore) && Number.isFinite(outcome.keyAfter)
+    ? `${tier} keys · ${outcome.keyBefore} → ${outcome.keyAfter}`
+    : opened ? `One ${tier} Key was spent.` : `Shared ${tier} keys · ${keyCount(run, tier)}`;
+  const participants = new Set([finder?.id, carrier?.id]);
+  const witnesses = waysideActors(run).filter(actor => participants.has(actor.id));
+  const itemChanges = Object.keys({...drop?.items, ...outcome.discarded, ...drop?.discarded})
+    .filter(id => (outcome.inventoryBefore?.[id] || 0) !== (outcome.inventoryAfter?.[id] || 0));
+  return <WaysideShell {...controls} {...{run, node, kind, tier, opened, collected}} phase="result" detail={balance}
+    actions={<button type="button" className="tc-primary" onClick={onContinue}>Continue mission</button>}>
+    <div className="wayside-receipt">
+      <div className="tc-receipt"><strong>{title}</strong>
+        {opened && finder && <p>Opened by {finder.name}.</p>}
+        <p>{outcome.text}</p>
+        {opened && drop?.status === 'collected' && <p>{drop.rarity && `${drop.rarity} supplies · `}Kept if the squad withdraws.</p>}
+        {departed && <p>Left from the pack · {departed}</p>}
+        {itemChanges.length > 0 && <div className="wayside-inventory" aria-label="Changes to shared supplies">
+          {itemChanges.map(id => <p key={id}>{FIELD_ITEM_LIBRARY[id]?.label || id} · {outcome.inventoryBefore?.[id] || 0} → {outcome.inventoryAfter?.[id] || 0}</p>)}
+        </div>}
+      </div>
+      {witnesses.length > 0 && <div className="wayside-witnesses" aria-hidden="true">
+        {witnesses.map(person => <FieldConditionPortrait key={person.id} run={run} person={person}/>)}
+      </div>}
+    </div>
+  </WaysideShell>;
 }
