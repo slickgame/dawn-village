@@ -26,6 +26,7 @@ import { allPackedTotals, beginPacking, changePacking, packedTotals, packSize, v
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
 import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeStatus } from './missionRoute.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
+import { applyFieldRelationshipEvent } from './relationships.js';
 import { routeFieldState } from './routeFieldState.js';
 import { ensureIntegratedRun } from './trainingIntegration.js';
 import { grantStudentTechniqueProgress } from './techniqueLearning.js';
@@ -90,7 +91,7 @@ function checked(result) {
 }
 
 /** Reconstruct the reviewed Day 3 field cell without loading any campaign data. */
-function sampleRun(state, contract = 'herb', specialty = state === 'sealed' ? 'Sealing Arts' : 'Generalist') {
+function sampleRun(state, contract = 'herb', specialty = state === 'sealed' ? 'Sealing Arts' : 'Generalist', seed = sampleSeed) {
   const sealed = state === 'sealed';
   const creator = freshCreator();
   const jonin = finalizeCreator({ ...creator, name: 'Rin', affinity: 'Fire',
@@ -101,7 +102,7 @@ function sampleRun(state, contract = 'herb', specialty = state === 'sealed' ? 'S
   if (state === 'caution') squad[1].injuries = [{ id: 'battle-wound:preview:yuzu',
     kind: 'battle-wound', severity: 'moderate', reason: 'low-hp', recordedDay: 2 }];
   let run = ensureMissionState(ensurePrototypeVisuals(ensureEquipmentState(ensureIntegratedRun({
-    seed: sampleSeed, squadNumber: 1, day: 3, ryo: 150, jonin, squad
+    seed, squadNumber: 1, day: 3, ryo: 150, jonin, squad
   }))));
   const [sumi, yuzu, akira] = run.squad;
   for (const [id, slot, item] of [[leaderId, 'weapon', 'field-sword'], [sumi.id, 'tool', 'shuriken-pouch'],
@@ -189,6 +190,7 @@ function PreparationPlaytest({ params }) {
 // Optional tier=Bronze|Silver|Gold, state=missing|full|ko, contract=herb|cat.
 const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-6048'};
 const waysideStops = {key:'3:1', chest:'4:1'};
+const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation' };
 
 function prepareWaysidePacks(prepared, tier, variant) {
   const [sumi, yuzu, akira] = prepared.squad;
@@ -207,9 +209,23 @@ function prepareWaysidePacks(prepared, tier, variant) {
 }
 
 function deployedSample(contract, activity, variant, tier = 'Bronze') {
-  const prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined);
+  // Both generated contracts have a reachable relationship stop at stage three on this seed.
+  const seed = activity === 'reconciliation' ? 'lantern-campaign-7' : sampleSeed;
+  let prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined, seed);
   const wayside = Object.hasOwn(waysideStops, activity);
+  const featuredKind = featuredEncounters[activity];
   if (wayside) prepareWaysidePacks(prepared, tier, variant);
+  if (featuredKind === 'reconciliation') {
+    const [sumi, yuzu] = prepared.squad;
+    const incident = 'At the watch change, ' + sumi.name + ' marked the east fork clear before ' + yuzu.name + ' had finished checking it.';
+    prepared = applyFieldRelationshipEvent(prepared, [{
+      id: 'sample-watch-handoff:disagreement', type: 'field-disagreement', positive: false, trigger: 'disagreement',
+      fromId: sumi.id, fromName: sumi.name, towardId: yuzu.id, towardName: yuzu.name,
+      incident, note: 'They left the handoff with the route mark still in dispute.',
+      missionId: 'sample-watch-handoff', mission: contract === 'cat' ? 'Medicinal Herb Gathering' : 'Missing Cat Recovery',
+      day: prepared.day - 1
+    }]);
+  }
   // Prior study belongs only to this disposable playtest. The ordinary
   // campaign and all exercise costs and grants still use the game rules.
   if (activity === 'elemental') prepared.squad = prepared.squad.map(student => student.hidden?.affinity === 'Wind'
@@ -230,9 +246,9 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     patient.hp = Math.max(1, patient.maxHp - 29);
     if (variant === 'ko') actors.find(actor => actor.id === leaderId).hp = 0;
   }
-  if (wayside || ['elemental', 'hands', 'sparring', 'aid', 'relationship', 'ambition'].includes(activity)) {
+  if (wayside || featuredKind || ['elemental', 'hands', 'sparring', 'aid'].includes(activity)) {
     const route = routeFieldState(run)?.routeMap;
-    const event = { hands: 'hands', sparring: 'spar', elemental: 'element', aid: 'aid', relationship: 'relationship' }[activity];
+    const event = { hands: 'hands', sparring: 'spar', elemental: 'element', aid: 'aid' }[activity];
     if (wayside) {
       const field = routeFieldState(run);
       field.treasures ||= {};
@@ -242,19 +258,20 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
         field.treasures[id] = createTreasure(waysideSeeds[tier], node, route.version);
       }
     }
-    // Offer the featured cast on the disposable map. Enter and resolve the same
-    // node as the campaign, using the student’s existing goal and the real Jōnin.
+    // Enter through the campaign node so the sample uses the ordinary eligibility and resolution rules.
     let featuredMoment;
-    if (activity === 'relationship' || activity === 'ambition') {
+    if (featuredKind === 'reconciliation') {
+      featuredMoment = route.nodes.find(node => node.event === 'relationship');
+    } else if (featuredKind) {
       const earlyNodes = route.nodes.filter(node => node.stage < 6);
       const [sumi, yuzu] = prepared.squad;
-      featuredMoment = earlyNodes.find(node => {
+      const listener = featuredKind === 'ambition' ? leaderId : yuzu.id;
+      const matchesCast = node => {
         const moment = createFieldMoment(run, node.id);
-        if (moment?.fromId !== sumi.id) return false;
-        return activity === 'ambition'
-          ? moment.kind === 'ambition' && moment.towardId === leaderId
-          : moment.kind === 'banter' && moment.towardId === yuzu.id;
-      }) || earlyNodes.find(node => node.event === 'relationship') || earlyNodes[0];
+        return moment?.kind === featuredKind && moment.fromId === sumi.id && moment.towardId === listener;
+      };
+      const naturalStop = earlyNodes.find(node => node.event === 'relationship');
+      featuredMoment = earlyNodes.find(matchesCast) || naturalStop || earlyNodes[0];
       featuredMoment.event = 'relationship';
     }
     const target = featuredMoment || (wayside ? route.nodes.find(node => node.id === waysideStops[activity])
@@ -394,7 +411,7 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'relationship', 'ambition'].includes(params.get('activity')) ? params.get('activity') : null}
+        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />

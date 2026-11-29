@@ -1,6 +1,12 @@
-# Between Squadmates — first Jōnin–Genin encounter
+# Between Squadmates — Can We Start Again?
 
-**What I Am Working Toward** plays on both D-rank routes. It uses a deployed student’s existing goal, four mentor responses and the saved student-to-mentor relationship. [Playtests and implementation](between-squadmates-ambition.md). Next proposed encounter is reconciliation triggered by an actual prior disagreement. Keep PR #38 draft and unmerged.
+The deployed Genin can revisit their own recorded disagreement during a map check on a later D-rank mission. The Sentry Slate shows the original incident and the effects of the player’s response. [Play both routes and review the four responses](between-squadmates-reconciliation.md). The next proposed encounter is **That Was My Idea**, a credit dispute after two squadmates contributed to the same task. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — first Jōnin–Genin encounter
+
+**What I Am Working Toward** plays on both D-rank routes. It uses a deployed student’s existing goal, four mentor responses and the saved student-to-mentor relationship. [Playtests and implementation](between-squadmates-ambition.md).
 
 ---
 

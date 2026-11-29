@@ -31,4 +31,4 @@ The three paintings in the first review now use the combat portrait’s engraved
 
 [Full pairing and response catalogue](https://docs.google.com/spreadsheets/d/1SQ2Au2-1IleDopIYDNo_vrlTJ7nHJD8BrLlUhRTcKGE/edit) · [Art, references and review captures](https://drive.google.com/drive/folders/1GEnXdZ3hb2_mrNTpSsPwkgeNryCmcCpL)
 
-The selected B now presents the original peer encounters and [the Genin sharing an ambition with the deployed Jōnin](between-squadmates-ambition.md). Other catalogue situations remain available for design review.
+The selected B now presents the original peer encounters, [a Genin sharing an ambition with the deployed Jōnin](between-squadmates-ambition.md), and [two Genin revisiting their earlier disagreement](between-squadmates-reconciliation.md). Other catalogue situations remain available for design review.

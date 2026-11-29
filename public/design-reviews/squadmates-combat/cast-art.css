@@ -44,6 +44,17 @@
 .cast-actor .cast-face {
   filter: drop-shadow(1px 3px 3px #1c232b52);
 }
+.cast-route-map {
+  position: absolute;
+  z-index: 3;
+  left: 27%;
+  bottom: -2%;
+  width: 46%;
+  height: 28%;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+}
 .cast-pair-stage::after {
   content: "";
   position: absolute;

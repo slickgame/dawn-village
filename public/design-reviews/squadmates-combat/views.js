@@ -11,6 +11,10 @@ function label(text) {
   return '<div class="sm-label">'+escape(text)+'</div>';
 }
 function context(vm) {
+  if (vm.sourceLabel && vm.sourceIncident) {
+    return '<p class="sm-context sm-recalled"><span class="sm-recalled-source">'+escape(vm.sourceLabel)+'</span>'+
+      '<span>'+escape(vm.sourceIncident)+'</span></p>';
+  }
   if (!vm.context || vm.context === vm.text) return '';
   return '<p class="sm-context">'+escape(vm.context)+'</p>';
 }

@@ -215,7 +215,7 @@ test('herb finale combat retains practice costs and settled Nao stays out of new
  const base=fileHerb(r).run;base.missionContacts.nao={residence:'Dawn',brotherResidence:'Dawn',brotherHealed:true,encounterRetired:true};const next=deployHerb(acceptHerb(base).run,{branching:true}).run;assert.equal(hs(next).rank,'D');
 });
 
-import {relationshipEdge,ensureRelationshipState} from '../src/relationships.js';
+import {relationshipEdge,ensureRelationshipState,applyFieldRelationshipEvent} from '../src/relationships.js';
 function relationshipNode(r){const field=r.missions.activeMission.herb||r.missions.activeMission.cat;field.routeMap.nodes[0].event='relationship';const x=enterRouteNode(r,'1:0');assert.ok(x.ok);return x.run;}
 function legacyPeerNode(run) {
  // Saves from before student ambitions and the two-Genin encounter path remain playable.
@@ -249,6 +249,148 @@ test('competitive personality and prior trust turn disagreement into rivalry ins
 import {createFieldMoment, relationshipChoicesFor} from '../src/fieldRelationships.js';
 import {buildStudentDevelopmentRecord} from '../src/ninjaDevelopment.js';
 const momentRoute = run => (run.missions.activeMission.herb || state(run)).routeMap;
+
+function priorDisagreement(run, suffix = 'first') {
+ const [a,b] = run.squad;
+ return {id:'earlier:repeat:2:' + suffix, type:'field-disagreement', positive:false, trigger:'disagreement',
+  fromId:a.id, fromName:a.name, towardId:b.id, towardName:b.name, missionId:'earlier:repeat:2',
+  mission:'A previous patrol', day:1, incident:'They disagreed about the count at the footbridge.',
+  note:'Neither was ready to yield.'};
+}
+
+test('a real unresolved disagreement follows the same deployed students into another contract with its original account', () => {
+ const first = relationshipNode(fresh('real-quarrel-16'));
+ const quarrel = momentRoute(first).moment;
+ assert.equal(quarrel.kind,'disagreement');
+ const result = resolveRouteNode(first,{mode:'natural'},'1:0');
+ assert.ok(result.ok);
+ const source = relationshipEdge(result.run,quarrel.fromId,quarrel.towardId).openDisagreements[0];
+ assert.equal(source.incident,quarrel.text);
+ assert.equal(source.missionId,first.missions.activeMission.id);
+ assert.notEqual(createFieldMoment(result.run,'2:0').kind,'reconciliation');
+ const filed = fileCat(withdrawRoute(result.run).run).run;
+ const herb = deployHerb(acceptHerb(filed).run,{branching:true}).run;
+ const later = relationshipNode(herb);
+ const scene = momentRoute(later).moment;
+ assert.equal(scene.kind,'reconciliation');
+ assert.equal(scene.sourceMemoryId,source.id);
+ assert.deepEqual([scene.fromId,scene.towardId],[quarrel.fromId,quarrel.towardId]);
+ assert.equal(scene.sourceIncident,quarrel.text);
+ assert.match(scene.sourceLabel,/Missing Cat Recovery/);
+ const legacy = structuredClone(herb);
+ const edge = legacy.relationships.edges[quarrel.fromId + '=>' + quarrel.towardId];
+ delete edge.openDisagreements;
+ const old = edge.memories.find(entry => entry.id === source.id);
+ delete old.incident;
+ delete old.missionId;
+ assert.equal(createFieldMoment(legacy,'1:0').sourceIncident,quarrel.text);
+ legacy.missions.history=[];
+ assert.equal(createFieldMoment(legacy,'1:0').sourceIncident,old.note);
+});
+
+test('both routes apply only real directed reconciliation changes, remember gradual repair and settle only the selected incident', () => {
+ for (const base of [fresh('repair-cat'),herbRun()]) {
+  const source=priorDisagreement(base);
+  base.squad[1].hidden.coreTrait='Patient';
+  const withSource=applyFieldRelationshipEvent(base,[source]);
+  const active=relationshipNode(withSource);
+  const scene=momentRoute(active).moment;
+  assert.equal(scene.sourceMemoryId,source.id);
+  assert.deepEqual(relationshipChoicesFor(scene).map(choice=>choice.id),['space','mediate','cooperate','separate']);
+  const [a,b]=[scene.fromId,scene.towardId];
+  const before=relationshipEdge(active,a,b), reverse=relationshipEdge(active,b,a);
+  for (const mode of ['space','mediate','cooperate','separate','skip']) {
+   const result=resolveRouteNode(active,{mode},'1:0');
+   assert.ok(result.ok,result.reason);
+   const saved=ensureRelationshipState(JSON.parse(JSON.stringify(result.run)));
+   const forward=relationshipEdge(saved,a,b), back=relationshipEdge(saved,b,a), receipt=momentRoute(saved).outcome;
+   assert.equal(resolveRouteNode(saved,{mode},'1:0').ok,false);
+   assert.deepEqual(forward.memories.find(memory=>memory.id===source.id),before.memories[0]);
+   if (mode==='mediate') {
+    assert.equal(forward.friction,before.friction-2);
+    assert.equal(back.friction,reverse.friction-1);
+    assert.equal(forward.respect,before.respect+4);
+    assert.equal(forward.openDisagreements.length,0);
+    assert.equal(back.memories.at(-1).sourceMemoryId,source.id);
+   } else if (mode==='cooperate') {
+    assert.equal(forward.friction,before.friction-1);
+    assert.equal(back.friction,reverse.friction);
+    assert.ok(back.familiarity>reverse.familiarity);
+    assert.deepEqual(forward.openDisagreements[0].steps,['cooperate']);
+   } else if (mode==='space') {
+    assert.equal(forward.friction,before.friction);
+    assert.equal(back.friction,reverse.friction-1);
+   } else {
+    assert.deepEqual(forward,before);
+    assert.deepEqual(back,reverse);
+   }
+   if (!['separate','skip'].includes(mode)) assert.ok(receipt.rows.some(row=>row.includes('friction ')));
+   const done=dismissRouteOutcome(saved).run;
+   assert.notEqual(createFieldMoment(done,'2:0').sourceMemoryId,source.id);
+   const filed=(base.missions.activeMission.herb?fileHerb:fileCat)(withdrawRoute(done).run).run;
+   const repeat=(base.missions.activeMission.herb?deployCat(acceptCat(filed).run,{branching:true}):deployHerb(acceptHerb(filed).run,{branching:true})).run;
+   const newStop=relationshipNode(repeat);
+   if(mode==='mediate') assert.notEqual(momentRoute(newStop).moment.kind,'reconciliation');
+   else {
+    assert.equal(momentRoute(newStop).moment.sourceMemoryId,source.id);
+    if (mode==='space'||mode==='cooperate') {
+     const repeated=resolveRouteNode(newStop,{mode},'1:0').run;
+     assert.deepEqual(momentRoute(repeated).outcome.rows,['No relationship values changed.']);
+     assert.equal(relationshipEdge(repeated,a,b).memories.length,relationshipEdge(newStop,a,b).memories.length);
+    }
+   }
+  }
+  const declined=structuredClone(active);
+  declined.squad[1].hidden.coreTrait='Reserved';
+  const quiet=resolveRouteNode(declined,{mode:'space'},'1:0').run;
+  assert.deepEqual(relationshipEdge(quiet,a,b),before);
+  assert.deepEqual(momentRoute(quiet).outcome.rows,['No relationship values changed.']);
+  const second=priorDisagreement(active,'second');
+  const mixed=applyFieldRelationshipEvent(active,[second]);
+  const answered=resolveRouteNode(mixed,{mode:'mediate'},'1:0').run;
+  assert.deepEqual(relationshipEdge(answered,a,b).openDisagreements.map(row=>row.id),[second.id]);
+ }
+});
+
+test('reconciliation requires the actual earlier incident and currently available Genin, and survives the recent-memory limit', () => {
+ const base=fresh('repair-gates');
+ const source=priorDisagreement(base);
+ const key=source.fromId+'=>'+source.towardId;
+ const setup=applyFieldRelationshipEvent(base,[source]);
+ const current=base.missions.activeMission.id;
+ for (const change of [
+  run=>{run.squad[0].hospitalized=true;},
+  run=>{state(run).actors.find(person=>person.id===source.towardId).hp=0;},
+  run=>{state(run).actors=state(run).actors.filter(person=>person.id!==source.fromId);},
+  run=>{run.squad[1].rank='Chūnin';},
+  run=>{run.relationships.edges[key].openDisagreements=[];},
+  run=>{run.relationships.edges[key].openDisagreements[0].missionId=current;},
+  run=>{run.relationships.edges[key].openDisagreements[0].day=999;}
+ ]) {
+  const active=relationshipNode(structuredClone(setup));
+  const freshCopy=structuredClone(setup);
+  change(active);change(freshCopy);
+  const original=JSON.stringify(active);
+  assert.notEqual(createFieldMoment(freshCopy,'1:0')?.kind,'reconciliation');
+  assert.equal(resolveRouteNode(active,{mode:'mediate'},'1:0').ok,false);
+  assert.equal(JSON.stringify(active),original);
+ }
+ const unrelated=applyFieldRelationshipEvent(base,[{...source,type:'shared-pressure'}]);
+ unrelated.relationships.edges[key].friction=90;
+ assert.notEqual(createFieldMoment(unrelated,'1:0').kind,'reconciliation');
+ const oldSetup=structuredClone(setup);
+ const oldEdge=oldSetup.relationships.edges[key];
+ delete oldEdge.openDisagreements;
+ delete oldEdge.memories[0].missionId;
+ oldEdge.memories[0].id=current+':2:1:resolved';
+ assert.notEqual(createFieldMoment(oldSetup,'1:0').kind,'reconciliation');
+ oldEdge.memories[0].id=current+':repeat:2:2:1:resolved';
+ assert.equal(createFieldMoment(oldSetup,'1:0').sourceMemoryId,oldEdge.memories[0].id);
+ const many=Array.from({length:22},(_,i)=>({...source,id:'routine-'+i,type:'professional-respect',positive:true}));
+ const later=applyFieldRelationshipEvent(setup,many);
+ assert.ok(!relationshipEdge(later,source.fromId,source.towardId).memories.some(memory=>memory.id===source.id));
+ assert.equal(createFieldMoment(JSON.parse(JSON.stringify(later)),'1:0').sourceMemoryId,source.id);
+});
 
 function ambitionPair(run) {
  const field = run.missions.activeMission.herb || state(run);

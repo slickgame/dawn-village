@@ -59,6 +59,7 @@ function typeDelta(type, intensity, positive = true) {
   if (!positive) return { trust: -2 * i, respect: -1 * i, rivalry: i, friction: 4 * i, familiarity: 2 * i };
 
   const rows = {
+    'field-reconciliation': { trust: 0, respect: 0, rivalry: 0, friction: 0, familiarity: 0 },
     'rivalry-inspiration': { trust: i, respect: 2 * i, rivalry: 4 * i, friction: 0, familiarity: 2 * i },
     'field-trust': { trust: 3 * i, respect: 2 * i, rivalry: 0, friction: 0, familiarity: 2 * i },
     'protective-concern': { trust: 3 * i, respect: i, rivalry: 0, friction: 0, familiarity: 3 * i },
@@ -103,7 +104,10 @@ function memoryRow(seed, fallbackDay = null, fallbackMission = null) {
     intensity: Math.max(1, Number(seed.intensity || 1)),
     positive: seed.positive !== false,
     day: seed.day ?? fallbackDay,
-    mission: seed.mission || fallbackMission || null
+    mission: seed.mission || fallbackMission || null,
+    ...(seed.missionId && { missionId: seed.missionId }),
+    ...(seed.incident && { incident: seed.incident }),
+    ...(seed.sourceMemoryId && { sourceMemoryId: seed.sourceMemoryId })
   };
 }
 
@@ -121,11 +125,14 @@ function applySeedToState(run, stateInput, seed, fallbackDay = null, fallbackMis
     trust: clamp(edge.trust + delta.trust),
     respect: clamp(edge.respect + delta.respect),
     rivalry: clamp(edge.rivalry + delta.rivalry),
-    friction: clamp(edge.friction + delta.friction),
+    friction: clamp(edge.friction + delta.friction - (seed.repairFriction || 0)),
     familiarity: clamp(edge.familiarity + delta.familiarity),
     memories: [...(edge.memories || []), memory].slice(-MAX_MEMORIES),
     lastChangedDay: memory.day ?? edge.lastChangedDay
   };
+  if (memory.type === 'field-disagreement' && !memory.positive) {
+    nextEdge.openDisagreements = [...(edge.openDisagreements || []), memory];
+  }
 
   let edges = { ...stateInput.edges, [key]: nextEdge };
   if (/^(shared-|combat-trust|routine-cohesion)/.test(seed.type || '')) {
@@ -174,7 +181,16 @@ export function ensureRelationshipState(runInput) {
       if (from.id === toward.id) continue;
       const key = edgeKey(from.id, toward.id);
       if (!state.edges[key]) state.edges[key] = baselineEdge(from, toward);
-      else state.edges[key] = { ...state.edges[key], fromName: from.name, towardName: toward.name };
+      else {
+        const edge = { ...state.edges[key], fromName: from.name, towardName: toward.name };
+        // Keep unresolved incidents even after they scroll out of the short memory list.
+        // Existing saves can recover exactly those disagreements they still remember.
+        if (!edge.openDisagreements) {
+          const older = (edge.memories || []).filter(memory => memory.type === 'field-disagreement' && memory.positive === false);
+          if (older.length) edge.openDisagreements = older;
+        }
+        state.edges[key] = edge;
+      }
     }
   }
 

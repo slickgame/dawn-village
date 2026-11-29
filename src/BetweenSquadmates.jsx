@@ -13,6 +13,7 @@ const chapters = {
   help: { kind: 'help', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
   disagreement: { kind: 'credit', kindLabel: 'Disagreement', title: 'A Sharp Reply' },
   ambition: { kind: 'ambition', kindLabel: 'Ambition', title: 'What I Am Working Toward' },
+  reconciliation: { kind: 'reconciliation', kindLabel: 'Reconciliation', title: 'Can We Start Again?' },
 };
 
 function storyFor(run, moment) {
@@ -24,7 +25,8 @@ function storyFor(run, moment) {
     return { id, name, short: name.split(' ')[0], rank: member?.rank || 'Genin', art: member?.appearance };
   }
   const actors = [actor(moment.fromId, moment.fromName), actor(moment.towardId, moment.towardName)];
-  const story = { ...chapters[moment.kind], text: moment.text, context: moment.context, actors };
+  const story = { ...chapters[moment.kind], text: moment.text, context: moment.context, actors,
+    sourceLabel: moment.sourceLabel, sourceIncident: moment.sourceIncident };
   if (moment.kind === 'help' && actors[0].art === 'nobu' && actors[1].art === 'kiko') {
     // In the campaign's loose-strap encounter, the second participant offers the help.
     story.scene = '/design-reviews/squadmates/art/help.webp';

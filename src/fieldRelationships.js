@@ -1,7 +1,7 @@
 import {rngFromSeed} from './generator.js';
 import {fieldLearners} from './fieldPractice.js';
 import {routeFieldState} from './routeFieldState.js';
-import {relationshipEdge,applyFieldRelationshipEvent} from './relationships.js';
+import {relationshipEdge,applyFieldRelationshipEvent,ensureRelationshipState} from './relationships.js';
 import {campaignFighterUnavailable} from './hospitalCare.js';
 
 const JONIN = 'player-jonin';
@@ -55,9 +55,60 @@ function ambitionMoment(run, nodeId, speaker, mentor) {
  };
 }
 
+function earlierDisagreement(source, mission, day) {
+ if (!source.id || source.type !== 'field-disagreement' || source.positive !== false) return false;
+ const departureDay = mission.acceptedDay ?? day;
+ if (source.day > departureDay) return false;
+ // Old field memories used the complete mission ID followed by the stage, lane and resolution.
+ const missionId = source.missionId || /^(.+):\d+:\d+:resolved$/.exec(source.id)?.[1];
+ if (missionId) return missionId !== mission.id;
+ return Number.isInteger(source.day) && source.day > 0 && source.day < departureDay;
+}
+
+function reconciliationSources(run, members) {
+ const students = new Map(members.filter(person => {
+  const owner = run.squad.find(student => student.id === person.id);
+  return owner && (!owner.rank || owner.rank === 'Genin');
+ }).map(person => [person.id, person]));
+ if (students.size < 2) return [];
+ const {edges} = ensureRelationshipState(run).relationships;
+ return Object.values(edges).flatMap(edge => {
+  const from = students.get(edge.fromId), toward = students.get(edge.towardId);
+  if (!from || !toward || from.id === toward.id) return [];
+  return (edge.openDisagreements || []).filter(source => earlierDisagreement(source, run.missions.activeMission, run.day))
+   .map(source => ({from, toward, source}));
+ });
+}
+
+function reconciliationMoment(run, nodeId, {from, toward, source}) {
+ const day = source.day ? 'Day ' + source.day : '';
+ const origin = [source.mission, day].filter(Boolean).join(' · ') || 'Earlier on patrol';
+ const previous = !source.incident && (run.missions.history || []).find(report => {
+  const old = report.routeMap?.moment;
+  return old?.kind === 'disagreement' && old.id + ':resolved' === source.id &&
+   old.fromId === from.id && old.towardId === toward.id;
+ })?.routeMap.moment.text;
+ const incident = source.incident || previous || source.note || 'The two left a disagreement unresolved.';
+ const wary = ['Proud','Reserved'].includes(trait(run, toward.id));
+ return {
+  id:run.missions.activeMission.id + ':' + nodeId, kind:'reconciliation', sourceMemoryId:source.id,
+  sourceLabel:origin, sourceIncident:incident,
+  fromId:from.id, fromName:from.name, towardId:toward.id, towardName:toward.name,
+  context:origin + ' — ' + incident,
+  text:from.name + ' unfolds the route map. “Can we start this check again?” ' +
+   (wary ? toward.name + ' keeps a finger on the map and considers the offer.' : toward.name + ' pauses to hear them out.')
+ };
+}
+
 export function createFieldMoment(run,nodeId){
  const available = fieldParticipants(run);
  const members = available.filter(person => person.id !== JONIN);
+ const offered = routeFieldState(run)?.routeMap?.offeredDisagreements || [];
+ const sources = reconciliationSources(run, members).filter(({source}) => !offered.includes(source.id));
+ if (sources.length) {
+  const draw = rngFromSeed(run.missions.activeMission.id + ':reconciliation:' + nodeId);
+  return reconciliationMoment(run, nodeId, sources[Math.floor(draw() * sources.length)]);
+ }
  const {mentor, students} = ambitionCast(run, available);
  const familyRoll = rngFromSeed(run.missions.activeMission.id + ':mentor-ambition:' + nodeId);
  if (students.length && (members.length < 2 || familyRoll() < .25)) {
@@ -69,7 +120,12 @@ export function createFieldMoment(run,nodeId){
  const a=members.splice(Math.floor(random()*members.length),1)[0],b=members[Math.floor(random()*members.length)];
  const edge=relationshipEdge(run,a.id,b.id),competitive=['Competitive','Proud','Ambitious'].includes(trait(run,a.id));
  const roll=random(),kind=edge.friction>=45||competitive&&roll<.45?'disagreement':roll<.6?'banter':'help';
- const text=kind==='disagreement'?`${a.name} questions how ${b.name} handled the last task. The answer comes back sharper than expected.`:kind==='banter'?`${a.name} imitates the squad’s overly formal mission briefing. ${b.name} starts laughing and adds a line of their own.`:`${b.name} notices a strap coming loose on ${a.name}’s pack and stops to secure it before anything falls out.`;
+ const disagreements = [
+  `${a.name} wanted to double-check a faded route mark. ${b.name} thought the first reading was clear. Neither likes being rushed.`,
+  `${a.name} asks why ${b.name} called the supply count before the last pack was checked. They disagree about whose count the squad heard.`,
+  `${a.name} thought ${b.name} had taken the handoff at the trail marker. Each had waited for the other to call the next turn.`
+ ];
+ const text=kind==='disagreement'?disagreements[Math.floor(random()*disagreements.length)]:kind==='banter'?`${a.name} imitates the squad’s overly formal mission briefing. ${b.name} starts laughing and adds a line of their own.`:`${b.name} notices a strap coming loose on ${a.name}’s pack and stops to secure it before anything falls out.`;
  return {id:run.missions.activeMission.id+':'+nodeId,fromId:a.id,towardId:b.id,fromName:a.name,towardName:b.name,kind,text};
 }
 export const RELATIONSHIP_CHOICES=[{id:'guide',title:'Offer guidance',detail:'Hear both sides and suggest a way forward. They may not be receptive.'},{id:'natural',title:'Let them work it out',detail:'Give the pair room to respond naturally. Existing tension can deepen.'},{id:'space',title:'Refocus on the mission',detail:'End the exchange without forcing a resolution. No relationship change.'}];
@@ -79,17 +135,21 @@ const AMBITION_CHOICES = [
  {id:'advice', title:'Offer qualified advice', detail:'Draw on your experience leading a squad and suggest one small step.'},
  {id:'privacy', title:'Respect their privacy', detail:'Let the student leave it there. No relationship change.'}
 ];
+const RECONCILIATION_CHOICES = [
+ {id:'space', title:'Give them space', detail:'Let the two decide whether they are ready to talk.'},
+ {id:'mediate', title:'Mediate the handoff', detail:'Have each name one thing they would do differently.'},
+ {id:'cooperate', title:'Start with the shared task', detail:'Give each person a part of the route-map check.'},
+ {id:'separate', title:'Give them separate duties', detail:'Leave the disagreement for another day.'}
+];
 
 export function relationshipChoicesFor(moment) {
+ if (moment?.kind === 'reconciliation') return RECONCILIATION_CHOICES;
  return moment?.kind === 'ambition' ? AMBITION_CHOICES : RELATIONSHIP_CHOICES;
 }
 
-function applyMoment(run, moment, type, text, positive = true) {
+function momentResult(run, next, moment, text) {
  const {fromId, towardId, fromName, towardName} = moment;
  const before = [relationshipEdge(run, fromId, towardId), relationshipEdge(run, towardId, fromId)];
- const seeds = type ? [{id: moment.id + ':resolved', type, positive, intensity: 1,
-  fromId, towardId, fromName, towardName, trigger: moment.kind, note: text}] : [];
- const next = applyFieldRelationshipEvent(structuredClone(run), seeds);
  const rows = [];
  for (const edge of before) {
   const after = relationshipEdge(next, edge.fromId, edge.towardId);
@@ -101,6 +161,15 @@ function applyMoment(run, moment, type, text, positive = true) {
   }
  }
  return {ok:true, run:next, outcome:{text, rows:rows.length ? rows : ['No relationship values changed.']}};
+}
+
+function applyMoment(run, moment, type, text, positive = true) {
+ const {fromId, towardId, fromName, towardName} = moment;
+ const seeds = type ? [{id: moment.id + ':resolved', type, positive, intensity: 1,
+  fromId, towardId, fromName, towardName, trigger: moment.kind, note: text,
+  ...(type === 'field-disagreement' && {missionId:run.missions.activeMission.id,
+   ...(moment.kind === 'disagreement' && {incident:moment.text})})}] : [];
+ return momentResult(run, applyFieldRelationshipEvent(structuredClone(run), seeds), moment, text);
 }
 
 const adviceForGoal = new Map([
@@ -115,6 +184,41 @@ const adviceForGoal = new Map([
  ['prove they belong in Dawn', 'Think of a village job you would still want to do even if nobody saw you do it.'],
  ['simply become dependable', 'Choose one promise you can keep on an ordinary day. That is where people start to trust you.']
 ]);
+
+function resolveReconciliation(run, moment, mode) {
+ const match = reconciliationSources(run, relationshipMembers(run)).find(({from, toward, source}) =>
+  from.id === moment.fromId && toward.id === moment.towardId && source.id === moment.sourceMemoryId);
+ if (!match) return {ok:false, run, reason:'This pair can no longer revisit that disagreement.'};
+ const {from, toward, source} = match, a = from.name, b = toward.name;
+ const wary = ['Proud','Reserved'].includes(trait(run, toward.id));
+ const steps = source.steps || [];
+ const text = {
+  space:wary ? b + ' asks for more time. ' + a + ' folds the map and lets the matter rest.' :
+   b + ' accepts the invitation to check the map together. They leave the earlier disagreement open.',
+  mediate:a + ' explains what they meant that day. ' + b + ' explains what they heard. They agree to repeat the next handoff aloud. This particular disagreement is settled.',
+  cooperate:a + ' reads the route marks while ' + b + ' checks the landmarks. They finish the map check together. The earlier disagreement is still open.',
+  separate:a + ' checks the route while ' + b + ' takes the supply tally. They have room to work separately today.'
+ }[mode];
+ const next = structuredClone(run);
+ if (mode === 'separate' || (mode === 'space' && wary)) return momentResult(run, next, moment, text);
+ if (steps.includes(mode)) return momentResult(run, next, moment,
+  mode === 'space' ? 'The pair appreciates the time. Neither has more to say about the disagreement today.' :
+   'The pair finishes another map check together. They already know they can share this task. The disagreement is still open.');
+
+ function seed(first, second, type, repairFriction) {
+  return {id:moment.id + ':reconciliation:' + first.id, type, repairFriction, trigger:'Reconciliation',
+   fromId:first.id, fromName:first.name, towardId:second.id, towardName:second.name,
+   note:text, sourceMemoryId:source.id, missionId:run.missions.activeMission.id};
+ }
+ const seeds = mode === 'mediate' ? [seed(from,toward,'professional-respect',2), seed(toward,from,'field-reconciliation',1)] :
+  mode === 'cooperate' ? [seed(from,toward,'shared-responsibility',1)] : [seed(toward,from,'field-reconciliation',1)];
+ const repaired = applyFieldRelationshipEvent(next, seeds);
+ // Only this incident is settled by mediation. A shared task or accepted invitation is one incremental step.
+ const edge = repaired.relationships.edges[from.id + '=>' + toward.id];
+ edge.openDisagreements = mode === 'mediate' ? edge.openDisagreements.filter(entry => entry.id !== source.id) :
+  edge.openDisagreements.map(entry => entry.id === source.id ? {...entry, steps:[...steps, mode]} : entry);
+ return momentResult(run, repaired, moment, text);
+}
 
 function resolveAmbition(run, moment, mode) {
  const {mentor, students} = ambitionCast(run, fieldParticipants(run));
@@ -152,6 +256,7 @@ export function resolveFieldMoment(run,choice){
  const moment=routeFieldState(run)?.routeMap?.moment;
  if(!moment||!relationshipChoicesFor(moment).some(c=>c.id===choice.mode))return {ok:false,run,reason:'Choose a response to this squad moment.'};
  if(moment.kind==='ambition')return resolveAmbition(run,moment,choice.mode);
+ if(moment.kind==='reconciliation')return resolveReconciliation(run,moment,choice.mode);
  const members=relationshipMembers(run);if(![moment.fromId,moment.towardId].every(id=>members.some(a=>a.id===id)))return {ok:false,run,reason:'These participants are no longer available.'};
  const {fromId:a,towardId:b}=moment,edge=relationshipEdge(run,a,b);
  const competitive=['Competitive','Proud','Ambitious'].includes(trait(run,a)),reserved=['Reserved','Independent'].includes(trait(run,a));

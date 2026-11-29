@@ -58,7 +58,11 @@ export function enterRouteNode(run,id){
  const next=structuredClone(run),s=routeFieldState(next);s.routeMap.active=id;
  const entered=s.routeMap.nodes.find(n=>n.id===id);
  if(routeActivityAdaptation(run,node)){entered.event='rest';entered.adapted=true;}
- else if(node.event==='relationship')s.routeMap.moment=createFieldMoment(run,id);
+ else if(node.event==='relationship'){
+  const moment=createFieldMoment(run,id);
+  s.routeMap.moment=moment;
+  if(moment?.kind==='reconciliation')s.routeMap.offeredDisagreements=[...(s.routeMap.offeredDisagreements||[]),moment.sourceMemoryId];
+ }
  else if(['key','chest'].includes(node.event)){
   s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node,route.version);
  }
