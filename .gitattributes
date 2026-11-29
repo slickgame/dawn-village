@@ -171,3 +171,7 @@ public/design-reviews/elemental-sentry/assets/*.webp -filter -diff -merge -text
 # Approved Elemental Sentry icons and compact gameplay review evidence.
 public/images/element-development/sentry-v246/*.webp -filter -diff -merge -text
 docs/visual-review-v246/*.webp -filter -diff -merge -text
+
+# Hand-sign desktop concept artwork and full-size review images are regular Git assets.
+public/design-reviews/hand-sign-practice/assets/*.webp -filter -diff -merge -text
+public/design-reviews/hand-sign-practice/review-images/*.webp -filter -diff -merge -text

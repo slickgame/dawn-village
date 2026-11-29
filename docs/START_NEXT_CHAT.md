@@ -128,7 +128,11 @@ Try the actual activity at `/?preview=mission-preparation&step=route&activity=el
 
 Actual desktop forecast/result checks cover nature, known practice, partial learning, unlock and skip at 1440×900 and 1280×800, including saved-receipt reload, repeated confirmation, next-stage continuation and preservation of an unrelated campaign. The resolver, balance and save schema are unchanged. See the [release](elemental-sentry-ledger-v246.md) for exact scope and evidence.
 
-Next, present three inline desktop concepts for Hand-sign Practice. Keep PR #38 draft and unmerged. Continue showing actual before/after images inline, updated Vercel links, and what comes next after every update.
+The [Hand-sign Practice desktop concepts](hand-sign-practice-desktop-concepts.md) are ready for approval: A Seal Ledger, B Rainfall Folio and C Rain Pavilion. They share a new rain-shelter plate, sharp transparent drill icons and20 real exercise forecasts. Open `/design-reviews/hand-sign-practice/index.html?concept=a`. This standalone review does not load or write campaigns; the real game remains v246 and no Hand-sign direction is approved.
+
+Every inline concept or screenshot must itself be clickable for full-size viewing. Use native fullscreen where permitted, with a working hosted full-size viewer fallback. Keep images visible in chat rather than supplying only links. Continue giving updated Vercel links and the next step after each update.
+
+Next, implement the user-selected Hand-sign design and its saved outcomes only after the user chooses A, B, C or a combination. Keep PR #38 draft and unmerged.
 
 Standalone repeatable training is on hold for the first mission-led progression test. Keep saved progress, earned mentorship and discoveries, and paths to combination unlocks. Check a fresh squad’s first exam season before deciding whether to retire standalone training. See [Training, Jutsu Learning & Technique Evolution](https://docs.google.com/document/d/1X1cRn_ygkonCeKPcFwib7XUt8uD0pnNgdh-aahx_2as/edit) and [Progression, Rewards & Economy](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit).
 
