@@ -1,4 +1,10 @@
-# Current visual work — v249 Field First Aid / A2 Squad Rail
+# Current visual review — treasure chest and loose key
+
+Three interactive concepts for **A Cache for Passing Shinobi** and **Among the Discarded Supplies** are ready for selection. [Open the playable comparison](https://dawn-village-playtest.vercel.app/design-reviews/trail-cache/index.html) or read the [review notes](trail-cache-concepts.md). Once the player chooses a direction, carry it into the campaign’s treasure and packing flow. Keep draft PR #38 unmerged.
+
+---
+
+# Previous visual work — v249 Field First Aid / A2 Squad Rail
 
 The approved Creekside Station and inline portrait rail are wired into the playable mission stop. See the [implementation and playtest](field-first-aid-squad-rail-v249.md) and [Drive release evidence](https://drive.google.com/drive/folders/1YBtS_fjJAz3s3XheqAcMLIqnm5dBLjLv). Use the [bandage setup](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=aid&care=bandage) for the approved A2 comparison. Review the projected result before confirming treatment. Open Portrait states beside Squad condition to compare the deployed roster. Next proposed review is three desktop directions for the matching treasure chest and loose-key stops. Keep PR #38 draft and unmerged.
 

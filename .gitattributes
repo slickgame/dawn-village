@@ -192,3 +192,6 @@ public/design-reviews/sparring-practice/review-images/*.webp -filter -diff -merg
 
 public/design-reviews/field-first-aid/assets/*.webp -filter -diff -merge -text
 public/design-reviews/field-first-aid/screenshots/*.webp -filter -diff -merge -text
+
+# Optimized review scenery for the paired treasure chest and loose-key concepts.
+public/design-reviews/trail-cache/art/*.webp -filter -diff -merge -text
