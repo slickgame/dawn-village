@@ -1,6 +1,6 @@
 # Current visual work — v249 Field First Aid / A2 Squad Rail
 
-The approved Creekside Station and inline portrait rail are wired into the playable mission stop. See the [implementation and playtest](field-first-aid-squad-rail-v249.md) and [Drive release evidence](https://drive.google.com/drive/folders/1YBtS_fjJAz3s3XheqAcMLIqnm5dBLjLv). Compare treatment forecasts, saved results and all three portrait states. Next proposed review is three desktop directions for the matching treasure chest and loose-key stops. Keep PR #38 draft and unmerged.
+The approved Creekside Station and inline portrait rail are wired into the playable mission stop. See the [implementation and playtest](field-first-aid-squad-rail-v249.md) and [Drive release evidence](https://drive.google.com/drive/folders/1YBtS_fjJAz3s3XheqAcMLIqnm5dBLjLv). Use the [bandage setup](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=aid&care=bandage) for the approved A2 comparison. Review the projected result before confirming treatment. Open Portrait states beside Squad condition to compare the deployed roster. Next proposed review is three desktop directions for the matching treasure chest and loose-key stops. Keep PR #38 draft and unmerged.
 
 ---
 
