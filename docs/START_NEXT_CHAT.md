@@ -1,6 +1,12 @@
-# Between Squadmates — That Was My Idea
+# Between Squadmates — Anything You Can Do
 
-Two deployed Genin can revisit a field note that credits one of them for a joint finding. The scene takes its names and evidence from a completed stage-six investigation on either D-rank route. [Try both routes and read the outcomes](between-squadmates-credit.md). Next proposed encounter is **Anything You Can Do**, a friendly contest around a practice task both Genin can attempt. Keep PR #38 draft and unmerged.
+At Recovery, two deployed Genin can each complete the trail-knot drill. On the same outing, **Between Squadmates** can offer them another round. The player can let them compete, work together or pack away the cords. [Play both D-rank routes and read the outcomes](between-squadmates-contest.md). The next proposed improvement is **A Hand Without Asking**, a pack transfer between an eligible helper and a fatigued carrier. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — That Was My Idea
+
+Two deployed Genin can revisit a field note that credits one of them for a joint finding. The scene takes its names and evidence from a completed stage-six investigation on either D-rank route. [Try both routes and read the outcomes](between-squadmates-credit.md).
 
 ---
 

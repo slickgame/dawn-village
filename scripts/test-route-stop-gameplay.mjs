@@ -5,11 +5,13 @@ import { fundamentalChoices, previewFundamental } from '../src/fundamentalPracti
 import { generateSquad } from '../src/generator.js';
 import { acceptHerb, deployHerb } from '../src/herbMission.js';
 import { ensureMissionState } from '../src/missionGeneration.js';
-import { enterRouteNode, ROUTE_EVENTS, routeActivityAdaptation } from '../src/missionRoute.js';
+import { enterRouteNode, resolveRouteNode, ROUTE_EVENTS, routeActivityAdaptation } from '../src/missionRoute.js';
 import { pairedChoices, PAIRED_INSTRUCTION_XP, previewPairedPractice } from '../src/pairedFieldPractice.js';
+import { ensureRelationshipState } from '../src/relationships.js';
 import { routeFieldState } from '../src/routeFieldState.js';
 import { previewRouteRecovery } from '../src/routeRecovery.js';
 import { getRouteStopGameplay } from '../src/routeStopGameplay.js';
+import { trailKnotDrillId, trailKnotPartners } from '../src/trailKnotDrills.js';
 import { ensureIntegratedRun } from '../src/trainingIntegration.js';
 
 const leaderId = 'player-jonin';
@@ -74,6 +76,74 @@ test('recovery shows actual capped squad gains and excludes unconscious shinobi'
   assert.match(inspect(run, 'rest'),
     new RegExp('\\+' + hp.delta + ' HP · \\+' + chakra.delta + ' chakra · −' + Math.abs(fatigue.delta) + ' fatigue total'));
   assert.deepEqual(run, before);
+});
+
+test('both routes record the actual trail-knot partners only after they complete a Recovery drill', () => {
+  for (const contract of ['cat', 'herb']) {
+    const before = fieldRun(contract);
+    const node = stop(before, 'rest');
+    assert.match(inspect(before, 'rest'), /Two Genin can also practice trail knots/);
+    const opened = enterRouteNode(before, node.id);
+    assert.ok(opened.ok, opened.reason);
+    const run = opened.run;
+    const [first, second] = trailKnotPartners(run);
+    actor(run, first.id).hp -= 4;
+    const snapshot = structuredClone(run);
+    const complete = (state, choice) => resolveRouteNode(state, choice, node.id);
+    const drill = { mode: 'trail-knots', fromId: first.id, towardId: second.id };
+    for (const invalid of [{...drill, towardId: first.id}, {...drill, fromId: leaderId}, {...drill, towardId: 'absent'}]) {
+      assert.equal(complete(run, invalid).ok, false);
+    }
+    const skipped = complete(run, {mode: 'skip'});
+    const rested = complete(run, {mode: 'rest'});
+    assert.ok(skipped.ok && rested.ok);
+    assert.equal(skipped.run.relationships?.trailKnotDrills?.length || 0, 0);
+    assert.equal(rested.run.relationships?.trailKnotDrills?.length || 0, 0);
+
+    const result = complete(run, drill);
+    assert.ok(result.ok, result.reason);
+    assert.deepEqual(run, snapshot);
+    const field = routeFieldState(result.run);
+    const receipt = field.routeMap.outcome.trailKnotDrill;
+    assert.equal(receipt.id, trailKnotDrillId(run.missions.activeMission.id, node.id));
+    assert.deepEqual([receipt.fromId, receipt.towardId, receipt.fromName, receipt.towardName],
+      [first.id, second.id, first.name, second.name]);
+    assert.deepEqual(result.run.relationships.trailKnotDrills, [receipt]);
+    assert.deepEqual(result.run.relationships.edges, ensureRelationshipState(rested.run).relationships.edges);
+    assert.deepEqual(field.routeMap.outcome.recovery, routeFieldState(rested.run).routeMap.outcome.recovery);
+    assert.deepEqual(result.run.squad, rested.run.squad);
+    const entry = field.log.at(-1);
+    const line = typeof entry === 'string' ? entry : entry.text;
+    assert.ok(line.includes(first.name) && line.includes(second.name) && line.includes('three marked knots'));
+    assert.equal(complete(result.run, drill).ok, false);
+  }
+});
+
+test('trail-knot practice checks each Genin’s deployment, availability and rank at confirmation', () => {
+  const before = fieldRun();
+  const node = stop(before, 'rest');
+  const opened = enterRouteNode(before, node.id);
+  const [first, second] = trailKnotPartners(opened.run);
+  for (const exclude of [
+    (run, member) => { actor(run, member.id).hp = 0; },
+    (run, member) => { member.development.injury = true; },
+    (run, member) => { member.hospitalized = true; },
+    (run, member) => { member.dead = true; },
+    (run, member) => { member.rank = 'Chūnin'; },
+    (run, member) => { routeFieldState(run).actors = routeFieldState(run).actors.filter(a => a.id !== member.id); },
+  ]) {
+    const run = structuredClone(opened.run);
+    exclude(run, run.squad.find(person => person.id === second.id));
+    const snapshot = structuredClone(run);
+    assert.ok(!trailKnotPartners(run).some(person => person.id === second.id));
+    const result = resolveRouteNode(run, {mode:'trail-knots', fromId:first.id, towardId:second.id}, node.id);
+    assert.equal(result.ok, false);
+    assert.deepEqual(run, snapshot);
+  }
+  for (const actor of routeFieldState(before).actors) {
+    if (actor.id !== first.id) actor.hp = 0;
+  }
+  assert.doesNotMatch(inspect(before, 'rest'), /trail knots/);
 });
 
 test('Chakra Control shows capped permanent gain, actual costs and only eligible crossing risk', () => {

@@ -117,15 +117,16 @@ function banter(a,b,pairIndex) {
 }
 
 const drills = [
-  ['a trail-knot drill','tie the three marked knots','a clean finish'],
-  ['a route-memory drill','recall the last four trail marks','an accurate route'],
-  ['a packing drill','secure the practice rolls','a pack that stays balanced']
+  ['a trail-knot drill','tie the three marked knots','a clean finish','trailKnot'],
+  ['a route-memory drill','recall the last four trail marks','an accurate route','contest'],
+  ['a packing drill','secure the practice rolls','a pack that stays balanced','contest']
 ];
 function contest(a,b,pairIndex) {
-  const [drill,task,finish]=drills[pairIndex%drills.length];
+  const [drill,task,finish,sceneKind]=drills[pairIndex%drills.length];
   const mentor=a.id==='jonin'||b.id==='jonin';
   const wary=b.trait==='Cautious'||b.trait==='Reserved';
   return {
+    sceneKind,
     context:'Both completed '+drill+' at the last stop and have time for one more round.',
     text:a.short+' offers a friendly contest to '+task+'. '+(mentor?'The Jōnin proposes the same starting conditions for both.':b.short+' asks what will count as '+finish+'.'),
     responses:[
@@ -253,7 +254,7 @@ export function getEncounter(fromId,toId,encounterId) {
   const scene=scenes[encounterId](from,to,pairIndex);
   const outcomes=Object.fromEntries(scene.responses.map(({id,text,effects,field})=>
     [id,{text,changes:changedRows(effects,encounterId),field}]));
-  return {from,to,type:encounterId,title:definition.title,text:scene.text,context:scene.context,
+  return {from,to,type:encounterId,sceneKind:scene.sceneKind || encounterId,title:definition.title,text:scene.text,context:scene.context,
     reads:[read(from,to,encounterId),read(to,from,encounterId)],
     choices:scene.responses.map(({id,title,detail})=>({id,title,detail})),outcomes};
 }

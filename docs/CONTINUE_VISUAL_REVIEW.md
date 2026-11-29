@@ -1,6 +1,12 @@
-# Between Squadmates — That Was My Idea
+# Between Squadmates — Anything You Can Do
 
-Review the two findings in the original field record, then compare the single-name attribution with the corrected record in the Sentry Slate. The playable samples use Sumi and Yuzu. [Play both routes and compare the artwork](between-squadmates-credit.md). The next proposed encounter is **Anything You Can Do**. Keep PR #38 draft and unmerged.
+Start at Recovery to choose who practices, or open the Sentry Slate to see Sumi and Yuzu ask for another round. Compare the saved result after a race with the one after a shared finish. [Open the practice, encounters and reference art](between-squadmates-contest.md). The next proposed improvement is **A Hand Without Asking**, a pack transfer between an eligible helper and a fatigued carrier. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — That Was My Idea
+
+Review the two findings in the original field record, then compare the single-name attribution with the corrected record in the Sentry Slate. The playable samples use Sumi and Yuzu. [Play both routes and compare the artwork](between-squadmates-credit.md).
 
 ---
 

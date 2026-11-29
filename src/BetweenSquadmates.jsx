@@ -12,6 +12,7 @@ const chapters = {
   banter: { kind: 'banter', kindLabel: 'Inside joke', title: 'You Had to Be There' },
   help: { kind: 'help', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
   disagreement: { kind: 'disagreement', kindLabel: 'Disagreement', title: 'A Sharp Reply' },
+  contest: { kind: 'contest', sceneKind: 'trailKnot', kindLabel: 'Friendly contest', title: 'Anything You Can Do' },
   credit: { kind: 'credit', kindLabel: 'Credit dispute', title: 'That Was My Idea' },
   ambition: { kind: 'ambition', kindLabel: 'Ambition', title: 'What I Am Working Toward' },
   reconciliation: { kind: 'reconciliation', kindLabel: 'Reconciliation', title: 'Can We Start Again?' },

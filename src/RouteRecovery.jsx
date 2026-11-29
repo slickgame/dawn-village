@@ -1,9 +1,10 @@
-import React, {useId, useLayoutEffect, useRef} from 'react';
+import React, {useId, useLayoutEffect, useRef, useState} from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {routeFieldState} from './routeFieldState.js';
 import {previewRouteRecovery, ROUTE_RECOVERY_BALANCE} from './routeRecovery.js';
+import {trailKnotPartners} from './trailKnotDrills.js';
 import './route-recovery.css';
 
 const hearth = '/images/route-recovery/resting-hearth-v245.webp';
@@ -36,6 +37,36 @@ function RecoveryMetric({metric, name}) {
     </span>
     <small className={`metric-delta${delta === 0 ? ' is-zero' : ''}`} aria-hidden="true">{delta === 0 ? '—' : signed(delta)}</small>
   </span>;
+}
+
+function TrailKnotPractice({run, outcome, onComplete}) {
+  const [selected, setSelected] = useState([]);
+  if (outcome) {
+    const drill = outcome.trailKnotDrill;
+    return drill ? <div className="recovery-drill-note" role="status">
+      <Glyph name="check"/><span><strong>Trail-knot drill completed</strong>
+        <small>{drill.fromName} and {drill.towardName} each tied all three marked knots.</small></span>
+    </div> : null;
+  }
+  const partners = trailKnotPartners(run);
+  if (partners.length < 2 || !onComplete) return null;
+  const ids = selected.filter(id => partners.some(partner => partner.id === id));
+  const toggle = id => setSelected(ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]);
+  return <details className="recovery-drill">
+    <summary>Practice trail knots <small>Optional pair drill</small></summary>
+    <p>Choose two Genin. Each will tie three marked knots and check the other’s cord while the squad rests.</p>
+    <div className="recovery-drill-partners" role="group" aria-label="Trail-knot partners">
+      {partners.map(person => <button type="button" key={person.id} aria-pressed={ids.includes(person.id)}
+        disabled={ids.length === 2 && !ids.includes(person.id)} onClick={() => toggle(person.id)}>
+        <FieldPortrait run={run} actorId={person.id} name={person.name}/>{person.name}
+        {ids.includes(person.id) && <Glyph name="check"/>}
+      </button>)}
+    </div>
+    <div className="recovery-drill-submit"><small aria-live="polite">{ids.length} of 2 selected</small>
+      <button type="button" className="brush-btn" disabled={ids.length !== 2}
+        onClick={() => onComplete(ids[0], ids[1])}>Complete drill and rest <Glyph name="arrow"/></button>
+    </div>
+  </details>;
 }
 
 function RecoveryHeader({run, stage, outcome, titleId, title, location, onPause, onWithdraw, onBingo}) {
@@ -84,7 +115,7 @@ function RecoveryHeader({run, stage, outcome, titleId, title, location, onPause,
 }
 
 export default function RouteRecovery({
-  run, isHerb, adapted, stage, outcome, onRest, onSkip, onContinue, onPause, onWithdraw, onBingo, error,
+  run, isHerb, adapted, stage, outcome, onRest, onDrill, onSkip, onContinue, onPause, onWithdraw, onBingo, error,
 }) {
   const root = useRef(null);
   const titleId = useId();
@@ -121,6 +152,7 @@ export default function RouteRecovery({
         </figure>
         <div className="camp-note-a"><img src={hearth} alt="" draggable={false}/>
           <div><p className="kicker">Field note</p><h2>A brief stop, not a full recovery</h2><p>{rules}</p></div></div>
+        <TrailKnotPractice run={run} outcome={outcome} onComplete={onDrill}/>
       </div>
       <section className="ledger-a brass recovery-report" aria-labelledby={ledgerId}>
         <div className="a-ledger-title"><p className="kicker">Squad condition</p><h2 id={ledgerId} aria-live="polite">{reportTitle}</h2>

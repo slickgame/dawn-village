@@ -1,4 +1,5 @@
 import { restRouteSquad } from './routeRecovery.js';
+import {completeTrailKnotDrill} from './trailKnotDrills.js';
 import {D_ROUTE_WEIGHTS,weightedKey} from './dRankBalance.js';
 import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
@@ -133,11 +134,19 @@ export function resolveRouteNode(run,choice,expectedNode){
   result.routeMap.investigation=result.log.slice(s.log.length).map(e=>e.text).join(' ');
   return {ok:true,run:x.run};
  }
- const next=structuredClone(run),s=routeFieldState(next);
  if(node.event==='rest'){
+  if (choice.mode === 'trail-knots') {
+   const result = completeTrailKnotDrill(structuredClone(run), node, choice);
+   if (!result.ok) return bad(run, result.reason);
+   const recovery = restRouteSquad(result.run);
+   return finish(result.run,{kind:'recovery',recovery,trailKnotDrill:structuredClone(result.drill),text:result.text});
+  }
+  if (choice.mode !== 'rest') return bad(run,'Choose recovery or a trail-knot drill for two Genin.');
+  const next=structuredClone(run);
   const recovery=restRouteSquad(next);
   return finish(next,{kind:'recovery',text:'The squad rests in the shade, checks their supplies and gets ready to move on.',recovery});
  }
+ const next=structuredClone(run),s=routeFieldState(next);
  if(['supplies','herbSupplies'].includes(node.event)){
   if(choice.mode!=='search')return bad(run,'Choose search or continue onward.');
   const finder=fieldLearners(next).find(a=>a.id===choice.actorId);if(!finder)return bad(run,'Choose an available ninja to search.');

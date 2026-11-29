@@ -7,6 +7,7 @@ const genin = new Set(['kaori', 'kiko', 'kohana', 'minori', 'nobu', 'ren', 'sade
 const setting = {
   banter: { place: 'the autumn route', image: art+'banter-setting.webp', expressions: ['confident','happy'], still: scenes+'banter.webp', action: 'gestures as the other squadmate laughs' },
   contest: { place: 'the training ground', image: art+'contest-setting.webp', expressions: ['confident','confident'] },
+  trailKnot: { place: 'the training ground with two separate practice cords', image: art+'contest-setting.webp', expressions: ['confident','confident'], still: art+'contest-nobu-kiko.webp', action: 'glances at the other squadmate as they each check a loop in their own cord', prop: art+'contest-trail-cords.webp' },
   disagreement: { place: 'the practice clearing', image: '/images/squad-instruction/silverleaf-practice-clearing.webp', expressions: ['angry','neutral'], still: scenes+'disagreement.webp', action: 'holds out a hand as the other squadmate listens with crossed arms' },
   credit: { place: 'the writing counter in the trail shelter', image: '/images/hand-sign-practice/v247/rain-shelter.webp', expressions: ['angry','neutral'], still: art+'credit-nobu-kiko.webp', action: 'points to an earlier finding while the other squadmate holds a brush above the field note', prop: art+'credit-field-note.webp' },
   help: { place: 'the creekside shelter', image: portraits+'silverleaf-medic-shelter.webp', expressions: ['neutral','happy'] },

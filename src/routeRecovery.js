@@ -37,12 +37,17 @@ export function previewRouteRecovery(run, resting = true) {
 export function restRouteSquad(run) {
   const recovery = previewRouteRecovery(run);
   const actors = routeFieldState(run).actors;
+  const fatigueById = new Map();
   recovery.forEach(({ id, available, metrics: [hp, chakra, fatigue] }, index) => {
     if (!available) return;
     actors[index].hp = hp.after;
     actors[index].chakra = chakra.after;
-    const development = recoveryDevelopment(run, id);
-    if (development) development.fatigue = fatigue.after;
+    fatigueById.set(id, fatigue.after);
   });
+  // A freshly deployed actor can reference its original campaign owner until the first reload.
+  // Replace owners to leave the deployment snapshot identical on either side of that reload.
+  if (run.jonin && fatigueById.has('player-jonin')) run.jonin = { ...run.jonin, fatigue: fatigueById.get('player-jonin') };
+  run.squad = run.squad.map(owner => owner.development && fatigueById.has(owner.id)
+    ? { ...owner, development: { ...owner.development, fatigue: fatigueById.get(owner.id) } } : owner);
   return recovery;
 }

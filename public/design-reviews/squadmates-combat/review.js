@@ -37,7 +37,7 @@ function draw() {
     };
   }
   screen.innerHTML = renderView(design, {
-    actors: [data.from, data.to], title: data.title, kind, kindLabel: byKind.get(kind).label,
+    actors: [data.from, data.to], title: data.title, kind, sceneKind: data.sceneKind, kindLabel: byKind.get(kind).label,
     text: data.text, context: data.context, choices: data.choices, reads: data.reads,
     perspective: reading, selected: chosen, outcome
   });

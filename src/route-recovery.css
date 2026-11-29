@@ -884,3 +884,49 @@
   .dv14-root .dv33.dv33-recovery .brush-btn { gap: 5px; font-size: 15px; }
   .dv14-root .dv33.dv33-recovery .skip-btn { font-size: 12px; }
 }
+
+.dv14-root .dv33.dv33-recovery :is(.recovery-drill, .recovery-drill-note) {
+  padding: 10px 14px;
+  border: 1px solid #8e7955;
+  background: linear-gradient(105deg, #1e3b3eec, #192a35ef), url('/images/route-recovery/style/field-cloth.webp') center / cover;
+  color: var(--cream);
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill summary {
+  cursor: pointer; font: 700 19px/1.4 var(--serif);
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill summary small {
+  margin-left: .6em; white-space: nowrap; color: #e0c69a; font: 600 12px/1.4 system-ui, sans-serif;
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill p,
+.dv14-root .dv33.dv33-recovery .recovery-drill-note small {
+  display: block; margin-top: 5px; color: #e7d9bd; font: 500 13px/1.45 system-ui, sans-serif;
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill-partners {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px;
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill-partners button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 3px 8px 3px 4px;
+  border: 1px solid #94826c; background: #1d2a34; color: var(--cream); font: 700 15px/1.2 var(--serif);
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill-partners button[aria-pressed="true"] {
+  border-color: #aadaad; background: #294b45;
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill-partners .field-portrait {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; overflow: hidden;
+  border: 1px solid #bda479; border-radius: 50%; background: #b2a782; color: #182329;
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill-partners img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 15%;
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill-submit,
+.dv14-root .dv33.dv33-recovery .recovery-drill-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.dv14-root .dv33.dv33-recovery .recovery-drill-submit { justify-content: space-between; }
+.dv14-root .dv33.dv33-recovery .recovery-drill button:disabled { opacity: .55; cursor: default; }
+.dv14-root .dv33.dv33-recovery .recovery-drill-note strong { font: 700 20px/1.1 var(--serif); }
+@media (min-width: 1001px) {
+  .dv14-root .dv33.dv33-recovery:has(.recovery-drill[open]) {
+    height: auto; grid-template-rows: auto minmax(560px, 1fr) auto;
+  }
+}

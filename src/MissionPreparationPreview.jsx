@@ -190,12 +190,14 @@ function PreparationPlaytest({ params }) {
 // Optional tier=Bronze|Silver|Gold, state=missing|full|ko, contract=herb|cat.
 const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-6048'};
 const waysideStops = {key:'3:1', chest:'4:1'};
-const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit' };
+const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit', contest: 'contest' };
 // These expeditions yield two successful checks at stage six and a reachable squad moment afterward.
 const creditSamples = {
   herb: {seed: 'lantern-credit-1', checks: ['leaves', 'soil']},
   cat: {seed: 'lantern-credit-12', checks: ['witness', 'prints']},
 };
+// Each route opens at a clearing linked directly to a squad moment.
+const contestSeeds = { herb: 'lantern-contest-22', cat: 'lantern-contest-57' };
 
 function prepareWaysidePacks(prepared, tier, variant) {
   const [sumi, yuzu, akira] = prepared.squad;
@@ -214,7 +216,7 @@ function prepareWaysidePacks(prepared, tier, variant) {
 }
 
 function deployedSample(contract, activity, variant, tier = 'Bronze') {
-  const seed = {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed}[activity] || sampleSeed;
+  const seed = {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed, contest: contestSeeds[contract]}[activity] || sampleSeed;
   let prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined, seed);
   const wayside = Object.hasOwn(waysideStops, activity);
   const featuredKind = featuredEncounters[activity];
@@ -264,7 +266,11 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     }
     // Enter through the campaign node so the sample uses the ordinary eligibility and resolution rules.
     let featuredMoment;
-    if (featuredKind === 'credit') {
+    const drillSite = featuredKind === 'contest' && route.nodes.find(node => node.stage === 1 && node.event === 'rest');
+    if (featuredKind === 'contest') {
+      featuredMoment = variant === 'drill' ? drillSite
+        : route.nodes.find(node => drillSite?.next?.includes(node.id) && node.event === 'relationship');
+    } else if (featuredKind === 'credit') {
       featuredMoment = route.nodes.find(node => node.stage > 6 && node.event === 'relationship');
     } else if (featuredKind === 'reconciliation') {
       featuredMoment = route.nodes.find(node => node.event === 'relationship');
@@ -284,7 +290,8 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
       : route?.nodes.find(node => node.event === event && (activity !== 'elemental' || node.stage === 4)));
     const pathTo = node => node.id === target?.id ? [node] : node.stage >= (target?.stage || 0) ? null
       : node.next.map(id => route.nodes.find(entry => entry.id === id)).filter(Boolean).map(pathTo).find(Boolean)?.reduce((path, entry) => [...path, entry], [node]);
-    const path = target && route.nodes.filter(node => routeStatus(route, node) === 'Reachable').map(pathTo).find(Boolean);
+    const starts = drillSite ? [drillSite] : route.nodes.filter(node => routeStatus(route, node) === 'Reachable');
+    const path = target && starts.map(pathTo).find(Boolean);
     if (!path) return run;
     let next = run;
     for (const node of path) {
@@ -297,9 +304,12 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
           atStop = checked(resolveRouteNode(atStop, {mode, actorId: prepared.squad[index].id}, node.id));
         }
       }
-      const skipped = resolveRouteNode(atStop, {mode:['midpoint','herbSurvey'].includes(node.event) ? 'leave' : 'skip'}, node.id);
-      if (!skipped.ok) return run;
-      const dismissed = dismissRouteOutcome(skipped.run);
+      const choice = node.id === drillSite?.id
+        ? {mode: 'trail-knots', fromId: prepared.squad[0].id, towardId: prepared.squad[1].id}
+        : {mode:['midpoint','herbSurvey'].includes(node.event) ? 'leave' : 'skip'};
+      const resolved = resolveRouteNode(atStop, choice, node.id);
+      if (!resolved.ok) return run;
+      const dismissed = dismissRouteOutcome(resolved.run);
       if (!dismissed.ok) return run;
       next = dismissed.run;
     }
@@ -424,7 +434,7 @@ export default function MissionPreparationPreview() {
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
         activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
-        variant={['coached','ko','missing','full'].includes(params.get('state')) ? params.get('state') : null}
+        variant={['coached','ko','missing','full','drill'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;

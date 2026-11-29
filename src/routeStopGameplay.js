@@ -8,6 +8,7 @@ import { availableRouteElement, routeActivityAdaptation } from './missionRoute.j
 import { PAIRED_INSTRUCTION_XP, pairedChoices, previewPairedPractice } from './pairedFieldPractice.js';
 import { routeFieldState } from './routeFieldState.js';
 import { ROUTE_RECOVERY_BALANCE, previewRouteRecovery } from './routeRecovery.js';
+import { trailKnotPartners } from './trailKnotDrills.js';
 
 const row = (label, value) => ({ label, value });
 const number = value => String(Math.round(value * 1000) / 1000);
@@ -32,15 +33,18 @@ function recoveryRows(run, adaptation) {
     totals.chakra > 0 && '+' + totals.chakra + ' chakra',
     totals.fatigue < 0 && '−' + Math.abs(totals.fatigue) + ' fatigue',
   ].filter(Boolean);
+  const squadGains = gains.length ? gains.join(' · ') + ' total.' : 'No recovery needed right now.';
+  const practice = trailKnotPartners(run).length >= 2 ? ' Two Genin can also practice trail knots together.' : '';
+  const squad = row('This squad', squadGains + practice);
   if (adaptation) return [
     row('Recovery instead', adaptation),
     row('Rest benefits', 'Up to ' + percent(resourceFraction) + ' max HP and chakra, rounded up, and −' + fatigue + ' fatigue per conscious shinobi.'),
-    row('This squad', gains.length ? gains.join(' · ') + ' total.' : 'No recovery needed right now.'),
+    squad,
   ];
   return [
     row('HP & chakra', 'Conscious shinobi recover up to ' + percent(resourceFraction) + ' of each maximum, rounded up.'),
     row('Fatigue', 'Up to ' + fatigue + ' less per conscious shinobi.'),
-    row('This squad', gains.length ? gains.join(' · ') + ' total.' : 'No recovery needed right now.'),
+    squad,
   ];
 }
 

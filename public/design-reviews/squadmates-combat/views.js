@@ -27,7 +27,7 @@ function scene(vm) {
   const [from,to] = vm.actors;
   const description = vm.sceneAlt || from.name+' and '+to.name;
   return '<figure class="sm-scene" aria-label="'+escape(description)+'">'+
-    (vm.scene ? '<img class="sm-still" src="'+escape(vm.scene)+'" alt="">' : renderPairScene(from,to,vm.kind))+
+    (vm.scene ? '<img class="sm-still" src="'+escape(vm.scene)+'" alt="">' : renderPairScene(from,to,vm.sceneKind || vm.kind))+
     '</figure>';
 }
 function title(vm, tag='h2') {

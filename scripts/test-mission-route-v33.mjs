@@ -273,6 +273,145 @@ function discussNewNote(signed) {
  return result.run;
 }
 
+function enterContestTestStop(run, event) {
+ const route = momentRoute(run);
+ const node = route.nodes.find(item => routeStatus(route, item) === 'Reachable');
+ node.event = event;
+ const result = enterRouteNode(run, node.id);
+ assert.ok(result.ok, result.reason);
+ return result.run;
+}
+
+function completeContestTestStop(run, choice) {
+ const result = resolveRouteNode(run, choice, momentRoute(run).active);
+ assert.ok(result.ok, result.reason);
+ return result.run;
+}
+
+test('both routes record a real paired drill and apply each friendly contest response exactly once', () => {
+ for (const run of [fresh('contest-cat'), herbRun('D','contest-herb')]) {
+  const [a,b,c] = run.squad.map(student => student.id);
+  run.squad[0].development.fatigue = 13;
+  run.squad[1].development.fatigue = 9;
+  const camp = enterContestTestStop(run, 'rest');
+  const practice = {mode:'trail-knots', fromId:a, towardId:b};
+  const original = JSON.stringify(camp);
+  for (const wrong of [{...practice,towardId:a}, {...practice,fromId:'player-jonin'}, {...practice,towardId:'missing'}]) {
+   assert.equal(resolveRouteNode(camp, wrong, momentRoute(camp).active).ok, false);
+  }
+  for (const mode of ['rest','skip']) {
+   const rested = completeContestTestStop(camp, {mode});
+   assert.equal(rested.relationships?.trailKnotDrills, undefined);
+   assert.notEqual(createFieldMoment(rested, '2:0').kind, 'contest');
+  }
+  const practiced = completeContestTestStop(camp, practice);
+  assert.equal(JSON.stringify(camp), original);
+  assert.deepEqual(completeContestTestStop(JSON.parse(original), practice), practiced);
+  const source = practiced.relationships.trailKnotDrills[0];
+  assert.deepEqual(momentRoute(practiced).outcome.trailKnotDrill, source);
+  assert.deepEqual([source.fromId,source.towardId], [a,b]);
+  assert.equal(resolveRouteNode(practiced, practice, '1:0').ok, false);
+  const invitation = enterContestTestStop(dismissRouteOutcome(practiced).run, 'relationship');
+  const moment = momentRoute(invitation).moment;
+  assert.equal(moment.kind, 'contest');
+  assert.deepEqual([moment.sourceDrillId,moment.fromId,moment.towardId], [source.id,a,b]);
+  assert.ok(moment.sourceLabel.includes(source.mission));
+  assert.deepEqual(relationshipChoicesFor(moment).map(choice => choice.id), ['match','team','decline']);
+  const before = JSON.stringify(invitation);
+  for (const mode of ['match','team','decline']) {
+   const saved = completeContestTestStop(invitation, {mode});
+   assert.equal(JSON.stringify(invitation), before);
+   assert.deepEqual(completeContestTestStop(JSON.parse(before), {mode}), saved);
+   assert.equal(resolveRouteNode(saved, {mode}, momentRoute(invitation).active).ok, false);
+   assert.equal(saved.relationships.trailKnotDrills[0].response, mode);
+   assert.equal(saved.relationships.trailKnotDrills[0].id, source.id);
+   assert.notEqual(createFieldMoment(saved, '3:0').kind, 'contest');
+   const rows = momentRoute(saved).outcome.rows;
+   for (const id of [a,b,c]) {
+    const old = invitation.squad.find(member => member.id === id);
+    const actual = saved.squad.find(member => member.id === id);
+    const cost = mode !== 'decline' && id !== c ? 1 : 0;
+    assert.equal(actual.development.fatigue, old.development.fatigue + cost);
+    if (cost) assert.ok(rows.some(row => row.includes(actual.name) && row.includes('Fatigue ' + old.development.fatigue + ' → ' + actual.development.fatigue)));
+   }
+   const af = relationshipEdge(saved,a,b), bf = relationshipEdge(saved,b,a);
+   if (mode === 'match') {
+    assert.deepEqual(af, relationshipEdge(invitation,a,b));
+    assert.equal(bf.memories.at(-1).type, 'rivalry-inspiration');
+    assert.equal(bf.memories.at(-1).sourceMemoryId, source.id);
+    assert.ok(bf.rivalry > relationshipEdge(invitation,b,a).rivalry);
+   } else if (mode === 'team') {
+    assert.equal(af.memories.at(-1).type, 'shared-responsibility');
+    assert.equal(af.memories.at(-1).sourceMemoryId, source.id);
+    assert.equal(bf.memories.at(-1).sourceMemoryId, source.id);
+    assert.ok(af.trust > relationshipEdge(invitation,a,b).trust);
+    assert.ok(bf.trust > relationshipEdge(invitation,b,a).trust);
+   } else {
+    assert.deepEqual(af, relationshipEdge(invitation,a,b));
+    assert.deepEqual(bf, relationshipEdge(invitation,b,a));
+    assert.deepEqual(rows, ['No relationship values changed.']);
+   }
+   const ended = withdrawRoute(saved).run;
+   const filed = ended.missions.activeMission.herb ? fileHerb(ended) : fileCat(ended);
+   assert.ok(filed.ok, filed.reason);
+   assert.deepEqual(filed.run.relationships.trailKnotDrills, saved.relationships.trailKnotDrills);
+  }
+ }
+});
+
+test('a friendly round rechecks the source, the deployment and both Genin at confirmation', () => {
+ const base = fresh('contest-gates');
+ const [a,b] = base.squad.map(member => member.id);
+ const camp = enterContestTestStop(base, 'rest');
+ const done = completeContestTestStop(camp, {mode:'trail-knots',fromId:a,towardId:b});
+ const invitation = enterContestTestStop(dismissRouteOutcome(done).run, 'relationship');
+ const drill = run => run.relationships.trailKnotDrills[0];
+ for (const change of [
+  run => { drill(run).response = 'decline'; },
+  run => { drill(run).id += '-other'; },
+  run => { drill(run).task = 'packing'; },
+  run => { drill(run).day += 1; },
+  run => { momentRoute(run).visited = []; },
+  run => { drill(run).fromId = b; },
+  run => { state(run).actors = state(run).actors.filter(actor => actor.id !== a); },
+  run => { state(run).actors.find(actor => actor.id === b).hp = 0; },
+  run => { run.squad[0].hospitalized = true; },
+  run => { run.squad[1].rank = 'Chūnin'; },
+  run => { run.squad[1].development.fatigue = 100; }
+ ]) {
+  const run = structuredClone(invitation);
+  change(run);
+  const before = JSON.stringify(run);
+  assert.equal(resolveRouteNode(run, {mode:'match'}, momentRoute(run).active).ok, false);
+  assert.notEqual(createFieldMoment(run, '3:0')?.kind, 'contest');
+  assert.equal(JSON.stringify(run), before);
+ }
+});
+
+test('the latest eligible drill leads this outing, passing defers it, and filing requires fresh practice', () => {
+ const run = fresh('contest-callbacks');
+ const [a,b,c] = run.squad.map(member => member.id);
+ const first = completeContestTestStop(enterContestTestStop(run,'rest'), {mode:'trail-knots',fromId:a,towardId:b});
+ const secondCamp = enterContestTestStop(dismissRouteOutcome(first).run, 'rest');
+ const second = completeContestTestStop(secondCamp, {mode:'trail-knots',fromId:c,towardId:b});
+ const [older,newer] = second.relationships.trailKnotDrills;
+ const invited = enterContestTestStop(dismissRouteOutcome(second).run, 'relationship');
+ assert.equal(momentRoute(invited).moment.sourceDrillId, newer.id);
+ const passed = completeContestTestStop(invited,{mode:'skip'});
+ assert.equal(passed.relationships.trailKnotDrills[1].response, undefined);
+ const again = enterContestTestStop(dismissRouteOutcome(passed).run, 'relationship');
+ assert.equal(momentRoute(again).moment.sourceDrillId,newer.id);
+ const declined = completeContestTestStop(again,{mode:'decline'});
+ assert.equal(createFieldMoment(declined,'5:0').sourceDrillId,older.id);
+ const filed = fileCat(withdrawRoute(declined).run).run;
+ const herb = deployHerb(acceptHerb(filed).run,{branching:true}).run;
+ assert.notEqual(createFieldMoment(herb, '1:0').kind, 'contest');
+ const newDrill = completeContestTestStop(enterContestTestStop(herb,'rest'), {mode:'trail-knots',fromId:a,towardId:b});
+ const newMoment = createFieldMoment(newDrill, '2:0');
+ assert.equal(newMoment.kind,'contest');
+ assert.notEqual(newMoment.sourceDrillId,older.id);
+});
+
 test('the signed investigation records actual investigators and gates credit disputes by the saved byline on both contracts', () => {
  for (const kind of ['cat','herb']) {
   const missed = kind === 'cat' ? 'field-credit-qa-cat-5' : 'field-credit-qa-herb-0';
