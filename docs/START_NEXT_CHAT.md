@@ -1,4 +1,12 @@
-# Current visual work — v248 Sparring desktop concepts
+# Current visual work — v248 Sparring / Riverside Ledger
+
+The user approved Concept A and requested a new Jōnin-coached illustration. The production implementation is in [Sparring / Riverside Ledger v248](sparring-riverside-ledger-v248.md). Try the [disposable Sparring activity](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&v=248) or [qualified coach sample](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&state=coached&v=248). Exact hosted verification is in the [Drive release archive](https://drive.google.com/drive/folders/1GtIZtpA7pUVCrQuNzuKZgabCCPtF2dTh); confirm it before claiming hosted delivery.
+
+Preserve the approved scene, clear space between shinobi, inline selectors, three distinct icons, twelve-stage route, real forecasts and saved receipts. No gameplay or balance changes. Keep PR #38 draft and unmerged. Show inline before/after with each image clickable full-size, the Vercel link and the next step. Next proposed screen: Field First Aid. Compare three desktop directions before integrating a choice.
+
+---
+
+# Historical review — v248 Sparring desktop concepts before approval
 
 Three static desktop concepts refine A Friendly Bout: A Riverside Ledger, B Bout Folio and C Duel Pavilion. The new presentation choice is pending; the user has not approved a v248 direction. Read [the review note](sparring-practice-v248-concepts.md). Review: https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/ . Exact publication and hosted verification are recorded in the [concept archive](https://drive.google.com/drive/folders/12TUFuA4br4-qz0di2lGz_5Wz7ofHHKiD).
 

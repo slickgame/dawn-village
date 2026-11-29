@@ -125,6 +125,7 @@ public/images/squad-instruction/*.webp -filter -diff -merge -text
 
 # A Friendly Bout uses optimized WebP backdrop, pose and decorative artwork.
 public/images/sparring/*.webp -filter -diff -merge -text
+public/images/sparring/v248/*.webp -filter -diff -merge -text
 
 # Field Instruction uses dedicated transparent WebP poses.
 public/images/squad-instruction/field-signs/*.webp -filter -diff -merge -text

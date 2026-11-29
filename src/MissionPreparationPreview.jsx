@@ -179,17 +179,20 @@ function PreparationPlaytest({ params }) {
   </>;
 }
 
-function deployedSample(contract, activity) {
+function deployedSample(contract, activity, variant) {
   const prepared = sampleRun(null, contract);
   // Prior study belongs only to this disposable playtest. The ordinary
   // campaign and all exercise costs and grants still use the game rules.
   if (activity === 'elemental') prepared.squad = prepared.squad.map(student => student.hidden?.affinity === 'Wind'
     ? grantStudentTechniqueProgress(student, 'Wind Cutter', 100, {type:'Self Discovery', day:2, detail:'Disposable preview prior study'}).student : student);
+  if (activity === 'sparring' && variant === 'coached') prepared.jonin = {...prepared.jonin,
+    proficiencies:{...prepared.jonin.proficiencies,Taijutsu:75}};
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
-  if (activity === 'elemental' || activity === 'hands') {
+  if (['elemental', 'hands', 'sparring'].includes(activity)) {
     const route = routeFieldState(run)?.routeMap;
     const target = activity === 'hands' ? route?.nodes.find(node => node.event === 'hands')
-      : route?.nodes.find(node => node.event === 'element' && node.stage === 4);
+      : activity === 'sparring' ? route?.nodes.find(node => node.event === 'spar')
+        : route?.nodes.find(node => node.event === 'element' && node.stage === 4);
     const pathTo = node => node.id === target?.id ? [node] : node.stage >= (target?.stage || 0) ? null
       : node.next.map(id => route.nodes.find(entry => entry.id === id)).filter(Boolean).map(pathTo).find(Boolean)?.reduce((path, entry) => [...path, entry], [node]);
     const path = target && route.nodes.filter(node => routeStatus(route, node) === 'Reachable').map(pathTo).find(Boolean);
@@ -245,8 +248,8 @@ function deployedSample(contract, activity) {
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity }) {
-  const [run, setRun] = useState(() => deployedSample(contract, activity));
+function RoutePlaytest({ contract, activity, variant }) {
+  const [run, setRun] = useState(() => deployedSample(contract, activity, variant));
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -283,7 +286,7 @@ function RoutePlaytest({ contract, activity }) {
   const restart = () => {
     checkpoint.current = null;
     setPaused(false);
-    change(deployedSample(contract, activity));
+    change(deployedSample(contract, activity, variant));
   };
 
   if (!run.missions.activeMission && run.lastMissionReport?.acknowledged) return <main className="dv14-root">
@@ -323,6 +326,7 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'elemental', 'hands'].includes(params.get('activity')) ? params.get('activity') : null} />
+        activity={['recovery', 'elemental', 'hands', 'sparring'].includes(params.get('activity')) ? params.get('activity') : null}
+        variant={params.get('state') === 'coached' ? 'coached' : null} />
     : <PreparationPlaytest params={params} />;
 }

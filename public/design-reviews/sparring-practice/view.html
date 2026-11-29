@@ -15,12 +15,12 @@
 </main>
 <script>
 (()=>{
-  const views={a:{title:'A · Riverside Ledger',file:'v248-a.webp',page:'a-ledger.html'},b:{title:'B · Bout Folio',file:'v248-b.webp',page:'b-folio.html'},c:{title:'C · Duel Pavilion',file:'v248-c.webp',page:'c-pavilion.html'},before:{title:'Before · Current game',file:'v248-before.webp'}};
+  const views={a:{title:'A · Riverside Ledger',file:'v248-a.webp',page:'a-ledger.html'},b:{title:'B · Bout Folio',file:'v248-b.webp',page:'b-folio.html'},c:{title:'C · Duel Pavilion',file:'v248-c.webp',page:'c-pavilion.html'},before:{title:'Before · v247 Sparring',file:'v248-before.webp'},after:{title:'After · In-game Riverside Ledger',file:'v248-in-game.webp',playtest:true},coached:{title:'In game · Jōnin-coached practice',file:'v248-coached-in-game.webp',playtest:true,coached:true},result:{title:'After · Saved Sparring result',file:'v248-result.webp',playtest:true}};
   const requested=new URLSearchParams(location.search).get('image'),key=Object.hasOwn(views,requested)?requested:'a',view=views[key];
   const image=document.getElementById('image'),link=document.getElementById('image-link'),original=document.getElementById('original'),interactive=document.getElementById('interactive'),viewer=document.getElementById('viewer'),button=document.getElementById('fullscreen');
   document.getElementById('title').textContent=view.title;document.title='Dawn Village — '+view.title;
   image.src='./review-images/'+view.file;image.alt=view.title+' — A Friendly Bout';link.href=image.src;original.href=image.src;link.setAttribute('aria-label','Enlarge '+view.title);
-  if(view.page)interactive.href='./'+view.page;else interactive.hidden=true;
+  if(view.playtest){interactive.href='/?preview=mission-preparation&step=route&activity=sparring&v=248'+(view.coached?'&state=coached':'');interactive.textContent='Play in game'}else if(view.page)interactive.href='./'+view.page;else interactive.hidden=true;
   const available=()=>document.fullscreenEnabled&&viewer.requestFullscreen;
   if(!available())button.hidden=true;
   async function toggle(){try{if(document.fullscreenElement===viewer)await document.exitFullscreen();else await viewer.requestFullscreen()}catch{button.hidden=true;original.focus()}}

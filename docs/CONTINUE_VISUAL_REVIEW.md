@@ -1,4 +1,12 @@
-# Current visual review pointer — v248 Sparring concepts
+# Current visual work — v248 Sparring / Riverside Ledger
+
+The user approved Concept A and requested a new Jōnin-coached illustration. The production implementation is in [Sparring / Riverside Ledger v248](sparring-riverside-ledger-v248.md). Try the [disposable Sparring activity](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&v=248) or [qualified coach sample](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&state=coached&v=248). Exact hosted verification is in the [Drive release archive](https://drive.google.com/drive/folders/1GtIZtpA7pUVCrQuNzuKZgabCCPtF2dTh); confirm it before claiming hosted delivery.
+
+Preserve the approved scene, clear space between shinobi, inline selectors, three distinct icons, twelve-stage route, real forecasts and saved receipts. No gameplay or balance changes. Keep PR #38 draft and unmerged. Show inline before/after with each image clickable full-size, the Vercel link and the next step. Next proposed screen: Field First Aid. Compare three desktop directions before integrating a choice.
+
+---
+
+# Historical review — v248 Sparring concepts before approval
 
 A Friendly Bout has three static desktop refinements: A Riverside Ledger, B Bout Folio and C Duel Pavilion. See [the review note](sparring-practice-v248-concepts.md) and [current handoff](START_NEXT_CHAT.md). New choice pending; actual gameplay remains approved v247, with the older approved Riverside Bout direction retained. No balance, resolver, campaign or original-art changes. Keep PR #38 draft and unmerged.
 
