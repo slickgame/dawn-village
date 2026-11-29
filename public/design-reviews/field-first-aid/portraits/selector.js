@@ -12,7 +12,7 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const person = id => api.roster.find(member => member.id === id);
   const titleRole = slot => api.roles[slot];
-  const health = member => member.hp <= 0 ? 'Knocked out' : member.hp < member.maxHp ? 'Wounded' : 'Full health';
+  const health = member => member.hp <= 0 ? 'Knocked out' : member.hp < member.maxHp ? 'Hurt' : 'Full health';
   const healthKey = member => member.hp <= 0 ? 'out' : member.hp < member.maxHp ? 'hurt' : 'well';
   const available = (slot, candidate, pair) => api.candidates(slot, pair[1 - slot]).includes(candidate);
   const byId = (root, attribute, value) => Array.from(root.querySelectorAll('[' + attribute + ']')).find(el => el.getAttribute(attribute) === String(value));
