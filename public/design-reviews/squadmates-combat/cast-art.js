@@ -1,0 +1,45 @@
+const portraits = '/images/field-first-aid/a2/';
+const scenes = '/design-reviews/squadmates/art/';
+const art = '/design-reviews/squadmates-combat/cast-art/';
+
+// The game stores appearance IDs independently of squad names.
+const genin = new Set(['kaori', 'kiko', 'kohana', 'minori', 'nobu', 'ren', 'sade', 'sora', 'toma']);
+const setting = {
+  banter: { place: 'the autumn route', image: art+'banter-setting.webp', expressions: ['confident','happy'], still: 'banter', action: 'gestures as the other squadmate laughs' },
+  contest: { place: 'the training ground', image: art+'contest-setting.webp', expressions: ['confident','confident'] },
+  credit: { place: 'the practice clearing', image: '/images/squad-instruction/silverleaf-practice-clearing.webp', expressions: ['angry','neutral'], still: 'disagreement', action: 'holds out a hand as the other squadmate listens with crossed arms' },
+  help: { place: 'the creekside shelter', image: portraits+'silverleaf-medic-shelter.webp', expressions: ['neutral','happy'] },
+  ambition: { place: 'the trail overlook', image: art+'ambition-setting.webp', expressions: ['confident','neutral'] },
+  reconciliation: { place: 'a quiet stretch of the route', image: art+'reconciliation-setting.webp', expressions: ['neutral','happy'] }
+};
+
+function appearance(person) {
+  if (person.id === 'jonin' || person.art === 'rin') return 'rin';
+  return genin.has(person.art) ? person.art : person.id;
+}
+function escapeLabel(value) {
+  return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
+}
+
+export function renderCastPortrait(person, kind = 'help', role = 'from') {
+  const key = appearance(person);
+  if (key !== 'rin' && !genin.has(key)) return '';
+  const mood = (setting[kind] || setting.help).expressions[role === 'to' ? 1 : 0];
+  const src = key === 'rin' || mood === 'neutral' ? portraits+key+'-neutral.webp' : art+key+'-'+mood+'.webp';
+  return '<img class="cast-face" src="'+src+'" alt="" draggable="false">';
+}
+
+export function renderPairScene(from, to, kind = 'help') {
+  const scene = setting[kind] || setting.help;
+  // The painted exchanges depict this particular pair on the sunset route.
+  if (scene.still && appearance(from) === 'nobu' && appearance(to) === 'kiko') {
+    const description = escapeLabel(from.name+' and '+to.name+' on a maple-lined trail at sunset. '+from.short+' '+scene.action+'.');
+    return '<div class="cast-pair-scene cast-pair-feature" role="img" aria-label="'+description+'">'+
+      '<img class="cast-still" src="'+scenes+scene.still+'.webp" alt="" draggable="false"></div>';
+  }
+  const title = escapeLabel(from.name+' and '+to.name+' at '+scene.place);
+  return '<div class="cast-pair-scene cast-pair-stage" role="img" aria-label="'+title+'">'+
+    '<img class="cast-setting" src="'+scene.image+'" alt="" draggable="false">'+
+    '<span class="cast-actor cast-first">'+renderCastPortrait(from, kind)+'</span>'+
+    '<span class="cast-actor cast-last">'+renderCastPortrait(to, kind, 'to')+'</span></div>';
+}

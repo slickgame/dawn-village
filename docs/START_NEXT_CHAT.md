@@ -1,4 +1,10 @@
-# Current visual review — Between Squadmates
+# Current visual review — Between Squadmates in the combat UI style
+
+The user chose A’s two-character staging. Three revised desktop concepts include the corrected Dawn protector, nine Genin and the Jōnin, and all six planned encounter types. [Play the new review](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html) · [Pairing catalogue, design notes and next step](between-squadmates-combat-concepts.md). Choose a treatment before campaign integration. Keep PR #38 draft.
+
+---
+
+# Previous visual review — Between Squadmates
 
 [Play the three concepts](https://dawn-village-playtest.vercel.app/design-reviews/squadmates/index.html) or read the [review notes](between-squadmates-concepts.md). Select a direction before integrating the relationship stop into both mission routes. Keep PR #38 draft.
 

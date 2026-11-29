@@ -1,0 +1,100 @@
+:root {
+  color-scheme: dark;
+  --gold: #e5c394;
+  --ivory: #fff0d1;
+  --sans: system-ui, -apple-system, sans-serif;
+  --serif: P052, "Palatino Linotype", Palatino, Georgia, serif;
+  background: #142030 url('/images/ui/map-first/night-ink.webp') center / cover fixed;
+  color: var(--ivory);
+  font: 500 15px/1.45 var(--sans);
+}
+* {box-sizing: border-box}
+body {margin: 0; min-height: 100svh}
+button, select {font: inherit; color: inherit}
+button {cursor: pointer}
+button:disabled {cursor: default}
+button:focus-visible, select:focus-visible {outline: 3px solid #f2c477; outline-offset: 3px}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0;
+  margin: -1px; clip-path: inset(50%); white-space: nowrap;
+}
+.review-bar, .review-tools {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 8px clamp(16px, 2.7vw, 61px);
+  border-bottom: 1px solid #bca07359;
+}
+.review-bar {min-height: 54px; background: #101a27ec}
+.review-brand {display: flex; align-items: center; gap: 10px}
+.review-brand b, .review-brand small, #pair-dialog h2 {display: block; margin: 0}
+.review-brand b {font: 700 20px/1.05 var(--serif)}
+.review-brand small, .picker-header small {color: var(--gold); font: 700 9px/1.45 var(--sans); text-transform: uppercase; letter-spacing: .14em}
+.review-sun {color: #eab453; line-height: 1; font-size: 33px}
+.review-bar nav, .pair-controls {display: flex; gap: 6px; flex-wrap: wrap}
+.review-bar nav button, #swap, #choose-pair, .picker-footer button {
+  padding: 7px 13px; border: 0; background: transparent url('/images/ui/map-first/plate.webp') center / 100% 100%;
+  color: var(--ivory); font: 700 15px/1.25 var(--serif);
+}
+.review-bar nav button[aria-pressed=true], #apply-pair {
+  background: transparent url('/images/ui/seal-archive/brush-jade.webp') center / 100% 100%;
+}
+.review-tools {padding-block: 4px; min-height: 37px; background: #101b26dc}
+.review-tools label {color: #ded3bb; font: 650 12px var(--sans)}
+.review-tools select {
+  padding: 3px 5px; margin-left: 6px; font: 600 13px var(--sans);
+  background: #1a2b34; border: 1px solid #b49a7880;
+}
+#choose-pair, #swap {background: none; padding: 4px 8px; font-size: 14px}
+#choose-pair b {font-weight: 700}
+#choose-pair span, #swap span {font: 600 11px/1.5 var(--sans); color: #d0c3ab; margin-left: 7px}
+#choose-pair:hover, #swap:hover {background: #273743}
+#choose-pair span {text-decoration: underline; text-underline-offset: 2px}
+#screen {width: min(94.6%,1710px); margin: clamp(11px,1.7vh,24px) auto 22px}
+#pair-dialog {
+  width: min(784px, 95vw); max-height: 92svh; overflow: auto;
+  border: 1px solid #bb9768; border-radius: 3px; padding: clamp(16px,2vw,32px);
+  background: #211f2b url('/images/route-recovery/style/field-cloth.webp') center / cover;
+  color: var(--ivory); box-shadow: 0 15px 70px #060914bc;
+}
+#pair-dialog::backdrop {background: #070d19c9}
+.picker-header, .picker-footer {display: flex; align-items: center; justify-content: space-between; gap: 12px}
+#pair-dialog h2 {font: 700 clamp(26px,3vw,41px)/1.13 var(--serif)}
+#close-pair {
+  width: 38px; height: 38px; padding: 0; line-height: 1; border: 1px solid #ba9b6b;
+  background: #282733; border-radius: 50%; color: #eccc91; font: 700 28px/1 var(--serif);
+}
+#roles {display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0}
+#roles button {
+  text-align: left; padding: 8px 13px; background: #212435;
+  border: 1px solid #8d795b; color: var(--ivory);
+}
+#roles button[aria-pressed=true] {background: #234846; border-color: #b8d4b0}
+#roles small, #people small {font: 650 11px var(--sans); color: #d4c7a9; display: block}
+#roles b {font: 700 19px var(--serif)}
+#people {display: grid; grid-template-columns: 1fr 1fr; gap: 6px}
+#people button {
+  display: flex; align-items: center; gap: 12px; text-align: left; padding: 0 7px 0 0;
+  background: linear-gradient(125deg,#303644,#1d2a32); border: 1px solid #9d88664d;
+}
+#people button[aria-pressed=true] {border-color: #accfac; background: #294b4b}
+#people button:disabled {opacity: .55}
+#people strong {color: var(--ivory); font: 700 clamp(15px,1.55vw,21px)/1.1 var(--serif)}
+.picker-portrait {
+  height: clamp(42px,6.8vh,69px); aspect-ratio: 1.12; display: block;
+  background: linear-gradient(115deg,#b7a982,#718979); overflow: hidden;
+}
+.picker-portrait .cast-face {width: 100%; height: 100%; object-fit: contain; object-position: center bottom}
+.picker-footer {justify-content: end; margin-top: 15px}
+@media(max-width: 720px) {
+  .review-bar, .review-tools {flex-wrap: wrap; gap: 5px; padding-inline: 12px}
+  .review-bar nav {gap: 3px}
+  .review-bar nav button {font-size: 13px; padding: 7px}
+  #screen {width: 95.5%}
+  .review-tools {padding-block: 6px}
+}
+@media(max-width: 425px) {
+  #people {gap: 4px}
+  #people button {gap: 6px}
+  .picker-portrait {width: 38px; aspect-ratio: auto}
+  #roles b {font-size: 16px}
+  #pair-dialog {padding: 13px}
+}

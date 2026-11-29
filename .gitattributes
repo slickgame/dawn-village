@@ -199,3 +199,4 @@ public/images/wayside-cache/*.webp -filter -diff -merge -text
 
 # Optimized squad relationship review illustrations render directly from Git.
 public/design-reviews/squadmates/art/*.webp -filter -diff -merge -text
+public/design-reviews/squadmates-combat/cast-art/*.webp -filter -diff -merge -text

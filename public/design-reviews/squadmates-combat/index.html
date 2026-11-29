@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Between Squadmates · Mission design review</title>
+  <link rel="stylesheet" href="./review-shell.css">
+  <link rel="stylesheet" href="./cast-art.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./review.js"></script>
+</head>
+<body>
+  <header class="review-bar">
+    <div class="review-brand"><span class="review-sun" aria-hidden="true">☀</span><div><small>Village in the Dawn</small><b>Mission design review</b></div></div>
+    <nav aria-label="Desktop concept">
+      <button type="button" data-design="a">A · Trailside Field Folio</button>
+      <button type="button" data-design="b">B · Sentry Slate</button>
+      <button type="button" data-design="c">C · Vermilion Scroll</button>
+    </nav>
+  </header>
+  <section class="review-tools" aria-label="Encounter settings">
+    <label for="encounter">Encounter <select id="encounter"></select></label>
+    <div class="pair-controls">
+      <button type="button" id="choose-pair" aria-haspopup="dialog"><b id="pair-label"></b><span>Change pair</span></button>
+      <button type="button" id="swap" aria-label="Swap initiator and respondent" title="Swap initiator and respondent">⇄ <span>Swap roles</span></button>
+    </div>
+  </section>
+  <main id="screen"></main>
+  <dialog id="pair-dialog" aria-labelledby="pair-title">
+    <div class="picker-header"><div><small>Encounter cast</small><h2 id="pair-title">Choose squadmates</h2></div><button type="button" id="close-pair" aria-label="Close character picker">×</button></div>
+    <div id="roles" role="group" aria-label="Role to assign"></div>
+    <div id="people" role="group" aria-label="Roster"></div>
+    <div class="picker-footer"><button type="button" id="cancel-pair">Cancel</button><button type="button" id="apply-pair">Use this pair →</button></div>
+  </dialog>
+  <div id="status" role="status" aria-live="polite" class="sr-only"></div>
+</body>
+</html>

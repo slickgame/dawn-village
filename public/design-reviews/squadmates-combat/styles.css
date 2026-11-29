@@ -1,0 +1,299 @@
+.sm-design {
+  --sm-gold: #d4ab63;
+  --sm-cream: #fff0ce;
+  --sm-ink: #302623;
+  --sm-line: #bea16a80;
+  --sm-serif: P052, "Palatino Linotype", Palatino, Georgia, serif;
+  --sm-sans: system-ui, -apple-system, sans-serif;
+  color: var(--sm-cream);
+  font: 500 15px/1.45 var(--sm-sans);
+  max-width: 1760px;
+  width: 100%;
+  margin: 0 auto;
+}
+.sm-design *, .sm-design *::before, .sm-design *::after {box-sizing: border-box}
+.sm-design :is(h1,h2,h3,h4,p,figure,ul) {margin: 0}
+.sm-design :is(h1,h2,h3,h4) {font-family: var(--sm-serif); line-height: 1.05}
+.sm-design button {font: inherit; cursor: pointer; color: inherit}
+.sm-design button:disabled {cursor: default}
+.sm-design button:focus-visible {outline: 3px solid #e4ad5a; outline-offset: 3px}
+.sm-design :is(h2:focus) {outline: none}
+.sm-chapter {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 clamp(12px, 1.7vh, 21px);
+}
+.sm-design .sm-chapter h1 {
+  font-size: clamp(38px, 3.5vw, 65px);
+  letter-spacing: -.045em;
+  font-weight: 700;
+  color: var(--sm-cream);
+}
+.sm-label {
+  color: var(--sm-gold);
+  font: 750 10px/1.35 var(--sm-sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.sm-chapter-name {
+  font: 700 clamp(13px, .98vw, 17px)/1.15 var(--sm-serif);
+  color: #d7c4a4;
+  border-bottom: 1px solid var(--sm-line);
+  padding: 0 3px 5px;
+  white-space: nowrap;
+}
+.sm-chapter-name i, .sm-book-names i {color: #d0a062; font: 8px var(--sm-sans); margin: 0 5px; vertical-align: middle}
+.sm-design .sm-incident-title {font-size: clamp(29px, 2.8vw, 52px); letter-spacing: -.035em}
+.sm-body {font: 500 clamp(16px, 1.11vw, 21px)/1.45 var(--sm-serif)}
+.sm-context {font: italic 500 clamp(13px, .98vw, 16px)/1.4 var(--sm-serif); opacity: .9}
+.sm-design .sm-body, .sm-design .sm-context {margin-top: 8px}
+.sm-design .sm-scene {width: 100%; height: 100%; position: relative; overflow: hidden}
+.sm-scene .cast-still {object-position: 50% 13%}
+.sm-scene .sm-still {width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block}
+.sm-decision-heading,.sm-result h2 {font-size: clamp(26px, 2.15vw, 41px); letter-spacing: -.025em}
+.sm-options {display: grid; gap: 10px; margin-top: 13px}
+.sm-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  text-align: start;
+  border: 0;
+  padding: 13px 17px;
+  background: none;
+}
+.sm-choice:hover:not(:disabled), .sm-primary:hover:not(:disabled) {filter: brightness(1.10)}
+.sm-action-copy {display: block; min-width: 0}
+.sm-action-copy strong {display: block; font: 700 clamp(18px, 1.38vw, 27px)/1.12 var(--sm-serif)}
+.sm-action-copy small {
+  display: block;
+  color: inherit;
+  margin-top: 4px;
+  font: 500 clamp(12px,.91vw,16px)/1.37 var(--sm-sans);
+}
+.sm-choice-tail {font: 700 clamp(19px,1.38vw,27px)/1 var(--sm-serif)}
+.sm-primary {
+  border: 0;
+  min-height: 44px;
+  padding: 9px 22px;
+  color: #fff2d1;
+  background: transparent url('/images/ui/seal-archive/brush-jade.webp') center/100% 100% no-repeat;
+}
+.sm-design .sm-primary {color: #fff2d1; font: 700 clamp(17px,1.32vw,25px)/1.2 var(--sm-serif)}
+.sm-primary i {font-style: normal; margin-left: 8px}
+.sm-primary:disabled {filter: saturate(.1); opacity: .58}
+.sm-design .sm-result h2 {margin-top: 3px}
+.sm-design .sm-reaction {margin-top: 10px; font: 500 clamp(15px, 1.07vw, 19px)/1.42 var(--sm-serif)}
+.sm-delta-list {display: grid; gap: 10px; margin: 12px 0}
+.sm-delta-group h4,.sm-field-effects h4 {font-size: clamp(15px,1.07vw,20px)}
+.sm-delta,.sm-field-effects li {font: 600 12px/1.36 var(--sm-sans)}
+.sm-delta {display: inline-block; white-space: nowrap; margin: 4px 4px 0 0; padding: 3px 7px; border: 1px solid var(--sm-line)}
+.sm-delta span {text-transform: capitalize}
+.sm-delta b {margin-left: 3px; font-variant-numeric: tabular-nums}
+.sm-field-effects {margin: 10px 0}
+.sm-field-effects ul {padding-left: 17px; margin-top: 4px}
+.sm-identity {display: inline-flex; align-items: center; gap: 10px; color: inherit; text-align: left}
+.sm-ring {
+  display: block;
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(circle, #d7bb7c 0, #d8b878 52%, #715637 58%, transparent 61%);
+  width: 60px;
+  aspect-ratio: 1;
+}
+.sm-ring .cast-face {position: absolute; width: 82%; height: 82%; bottom: 9%; left: 9%; border-radius: 50%; object-fit: contain; object-position: bottom; display: block}
+.sm-ring::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: url('/images/ui/seal-archive/jade-ring.webp') center/100% 100% no-repeat;
+  pointer-events: none;
+}
+.sm-name {display:block;min-width:0}
+.sm-name strong,.sm-name small {display:block}
+.sm-name strong {font: 700 clamp(18px, 1.38vw, 26px)/1.05 var(--sm-serif)}
+.sm-name small {font: italic 600 clamp(12px,.95vw,16px)/1.25 var(--sm-serif); color: #e0bc78; margin-top: 3px}
+
+/* The combat inspection book has a central red binding, two clipped paper pages and a dark indigo cover. */
+.sm-book {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: clamp(60px,6.7vw,118px);
+  color: var(--sm-ink);
+  padding: clamp(46px,4.3vw,80px) clamp(55px,5.6vw,102px) clamp(52px,4.5vw,84px);
+}
+.sm-book::before {
+  position:absolute;inset:0;z-index:-1;content:"";pointer-events:none;
+  background: url('/images/field-dispatch/stop-folio/book.webp') center/100% 100% no-repeat;
+  filter: drop-shadow(0 8px 10px #070a15b0);
+}
+.sm-leaf {display: flex;flex-direction: column;min-width: 0}
+.sm-book .sm-label {color: #874530}
+.sm-book-names {
+  align-self: flex-end; margin: 0 2px 10px 0; padding: 2px 8px;
+  color: #442c20; border-bottom: 1px solid #ab8357;
+  background: #f1d8ac; font: 700 clamp(15px,1.18vw,22px)/1.22 var(--sm-serif);
+}
+.sm-book-names i {color: #946737}
+.sm-print {position: relative; padding: 4px; min-width: 0; background: #e4c895; border: 1px solid #a87b44; box-shadow: 0 2px 3px #62442440}
+.sm-print::after {
+  content: "";position: absolute;inset: 0;pointer-events: none;
+  border: 1px solid transparent;border-image: url('/images/field-dispatch/stop-folio/picture-frame.webp') 40 / 11px stretch;
+}
+.sm-print .sm-scene {height: clamp(208px,24.5vh,340px)}
+.sm-print-caption {margin-top: clamp(13px,2vh,25px);padding: 0 3px 7px}
+.sm-print-caption .sm-label {margin-bottom: 4px}
+.sm-folio .sm-decision-heading {
+  display: inline-block;
+  padding: 5px 40px 8px 14px;
+  background: url('/images/ui/seal-archive/brush-jade.webp') center / 100% 100% no-repeat;
+  color: #fff2d1;
+  margin: 1px 0 clamp(5px,1vh,12px);
+}
+.sm-folio .sm-choice {
+  padding: clamp(13px,1.4vw,23px) clamp(26px,2.7vw,48px) clamp(15px,1.45vw,25px) max(30px,5.8%);
+  color: #fff1cf;
+  background: transparent url('/images/ui/seal-archive/tab-ink.webp') center/100% 100% no-repeat;
+}
+.sm-folio .sm-choice-tail {color: #e3ba75}
+.sm-folio .sm-action-copy small {color: #eddbc0}
+.sm-folio .sm-result .sm-delta {background: #fcdfab60; border-color: #a57947a3}
+.sm-folio .sm-result .sm-primary {margin-top: 4px}
+
+/* Sentry Slate moves the three decisions into a portrait-format command panel. */
+.sm-slate-grid {display: grid;grid-template-columns: minmax(0,1.33fr) minmax(0,1fr);gap: clamp(12px,1.12vw,23px)}
+.sm-observation,.sm-command-panel {min-width:0;position:relative;isolation:isolate}
+.sm-observation {
+  display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid #9d794d;background:linear-gradient(130deg,#182d34f5,#16202cf4),url('/images/ui/map-first/night-ink.webp') center/cover;
+}
+.sm-observe-art {position:relative}
+.sm-observe-art .sm-scene {height:clamp(235px,36vh,455px)}
+.sm-sightline {position:absolute;display:block;width:28px;height:28px;pointer-events:none;border:2px solid #edce90;opacity:.85}
+.sm-sightline.sm-nw {top:11px;left:11px;border-right:0;border-bottom:0}
+.sm-sightline.sm-se {right:11px;bottom:11px;border-left:0;border-top:0}
+.sm-observe-story {padding:clamp(16px,1.6vw,32px) clamp(20px,2vw,37px);border-top:3px double var(--sm-line)}
+.sm-observe-story .sm-label {margin-bottom:4px}
+.sm-team {display:flex;flex-wrap:wrap;gap:15px 30px;margin-top:auto;padding:10px clamp(20px,2vw,37px);border-top:1px solid #bb966248;background:#12232bad}
+.sm-team .sm-ring {width:clamp(43px,4vw,66px)}
+.sm-command-panel {
+  padding: clamp(34px,3.1vw,58px) clamp(32px,2.8vw,56px);
+  background: transparent url('/images/mission-preparation/supply-slate-frame.webp') center/100% 100% no-repeat;
+}
+.sm-command-panel .sm-decision {min-height:100%;display:flex;flex-direction:column;align-items:stretch}
+.sm-command-panel .sm-decision-heading {padding-bottom: 10px;border-bottom:1px solid var(--sm-line)}
+.sm-command-panel .sm-options {gap:10px;margin-top:16px}
+.sm-slate .sm-choice {background:transparent url('/images/ui/map-first/plate.webp') center/100% 100% no-repeat;padding:clamp(17px,1.6vw,26px) clamp(17px,1.5vw,26px)}
+.sm-slate .sm-choice[aria-pressed=true] {background-image:url('/images/ui/map-first/selected.webp')}
+.sm-slate .sm-choice[aria-pressed=true] .sm-choice-tail {color:#b5fad8}
+.sm-slate .sm-choice-tail {color:#d8b47d}
+.sm-slate .sm-confirm {margin-top:auto;align-self:end}
+.sm-command-panel .sm-options + .sm-primary {margin-top:clamp(15px,3vh,40px)}
+.sm-slate .sm-result .sm-primary {margin-top:12px}
+
+/* Vermilion Scroll keeps the illustrated exchange and hangs the three response slips beneath it. */
+.sm-scroll-hero {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);min-height:0;border:1px solid #a785566b;background:#14232b}
+.sm-scroll-paint,.sm-scroll-story {min-width:0}
+.sm-scroll-paint .sm-scene {height:clamp(188px,25.6vh,315px)}
+.sm-scroll-story {
+  display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(17px,1.7vw,33px);
+  border-left:2px solid #b897638f;
+  background:linear-gradient(120deg,#1b2537ef,#231e2bf0),url('/images/ui/map-first/plate.webp') center/cover;
+}
+.sm-scroll-story .sm-label {margin-bottom:4px}
+.sm-scroll-story .sm-incident-title {font-size:clamp(25px,2.05vw,38px)}
+.sm-scroll-base {position:relative;margin:clamp(10px,1vh,16px) 0 0;isolation:isolate;padding:clamp(19px,2vw,37px) clamp(36px,4.8vw,88px) clamp(27px,2.3vw,43px)}
+.sm-scroll-base::before {
+  content:"";inset:0;position:absolute;z-index:-1;pointer-events:none;
+  border: 1px solid transparent;
+  border-image: url('/images/ui/sensory-seal/scroll.webp') 93 225 56 fill / 45px clamp(75px,11vw,188px) 30px stretch;
+  filter: drop-shadow(0 5px 6px #080a1580);
+}
+.sm-scroll-rail {display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr) minmax(0,.95fr);align-items:center;gap:12px}
+.sm-scroll .sm-identity {border:0;padding:0;background:transparent;min-width:0}
+.sm-scroll .sm-identity:last-child {flex-direction:row-reverse;justify-self:end;text-align:right}
+.sm-scroll .sm-ring {width:clamp(69px,7.3vw,133px)}
+.sm-scroll .sm-select-person[aria-pressed=true] .sm-name strong {color:#fce2a2;text-decoration:underline;text-decoration-color:#c49c61;text-underline-offset:6px}
+.sm-scroll .sm-select-person:hover .sm-ring {filter:brightness(1.1)}
+.sm-scroll .sm-select-person .sm-name small {margin-top:7px}
+.sm-perspective {padding:1px 12px;border-inline:1px solid #b69b645f;text-align:center}
+.sm-perspective .sm-label {
+  display: inline-block; margin-top: 10px; padding: 2px 7px;
+  color: #f2d49b; background: #302431;
+}
+.sm-perspective h3 {font-size:clamp(19px,1.55vw,30px);margin:4px 0}
+.sm-perspective p {font:500 clamp(12px,1vw,16px)/1.3 var(--sm-sans);color:#f7e8d2}
+.sm-bands {display:flex;justify-content:center;gap:4px 10px;flex-wrap:wrap;margin-top:5px;color:#e4cd9f;font:650 clamp(11px,.8vw,14px)/1.27 var(--sm-sans)}
+.sm-scroll .sm-decision {border-top:1px solid #b99a6370;margin-top:10px;padding-top:9px}
+.sm-scroll .sm-decision-heading {font-size:clamp(21px,1.42vw,28px)}
+.sm-scroll .sm-options {grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
+.sm-scroll .sm-options:has(> :nth-child(4)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+.sm-scroll .sm-choice {
+  align-items:center;gap:6px;
+  color:#392723;padding:clamp(22px,1.7vw,29px) clamp(12px,1.28vw,23px) clamp(16px,1.32vw,23px);
+  background:transparent url('/images/ui/seal-archive/hanging-slip.webp') center/100% 100% no-repeat;
+}
+.sm-scroll .sm-action-copy strong {font-size:clamp(16px,1.28vw,25px)}
+.sm-scroll .sm-action-copy small {font-size:clamp(12px,.84vw,15px);color:#493526}
+.sm-response-mark {width:clamp(24px,2.15vw,42px);height:clamp(26px,2.3vw,45px);object-fit:contain;flex:none}
+.sm-scroll .sm-choice-tail {color:#764029}
+.sm-scroll .sm-result {border-top:1px solid #b99a6370;margin-top:12px;padding-top:11px}
+.sm-scroll .sm-delta-list {display:flex;gap:10px 25px;flex-wrap:wrap}
+.sm-scroll .sm-result h2 {font-size:clamp(22px,1.8vw,34px)}
+@media(max-width:1000px) {
+  .sm-book {gap:7vw;padding:46px 5vw 49px}
+  .sm-command-panel {padding:29px 25px}
+  .sm-scroll-base {padding-inline:5.2vw}
+  .sm-scroll .sm-choice {padding:20px 12px 17px}
+  .sm-scroll .sm-response-mark {width:22px;height:23px}
+  .sm-scroll .sm-choice-tail {display:none}
+  .sm-scroll .sm-options:has(> :nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) {
+  .sm-chapter {margin-bottom:9px}
+  .sm-design .sm-chapter h1 {font-size:clamp(31px,7.5vw,42px)}
+  .sm-chapter-name {display:none}
+  .sm-book,.sm-slate-grid,.sm-scroll-hero {grid-template-columns:1fr}
+  .sm-book {gap:17px;color:#402b25;padding:28px clamp(18px,6.2vw,43px) 39px}
+  .sm-book::before {background-image:url('/images/ui/seal-archive/folio-page.webp')}
+  .sm-print .sm-scene,.sm-observe-art .sm-scene,.sm-scroll-paint .sm-scene {height:auto;aspect-ratio:2.18}
+  .sm-book-names {align-self:start;margin:0 0 6px}
+  .sm-print-caption {margin-top:12px;padding-bottom:0}
+  .sm-folio .sm-choice {padding:14px 30px 15px max(24px,5.8%)}
+  .sm-slate-grid {gap:10px}
+  .sm-command-panel {padding:27px 22px}
+  .sm-slate .sm-choice {padding:16px}
+  .sm-slate .sm-team {gap:8px 16px;padding:8px 12px}
+  .sm-slate .sm-name strong {font-size:16px}
+  .sm-team .sm-ring {width:39px}
+  .sm-scroll-story {border-left:0;border-top:1px solid var(--sm-line)}
+  .sm-scroll-base {padding:20px 6.8% 27px}
+  .sm-scroll-base::before {
+    border-image: none;
+    background: url('/images/ui/seal-archive/archive-scroll.webp') center/100% 100% no-repeat;
+  }
+  .sm-scroll-rail {grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:6px;align-items:center}
+  .sm-scroll .sm-identity {justify-self:start;flex-direction:column;gap:0;text-align:center;width:100%}
+  .sm-scroll .sm-identity:last-child {grid-column:2;grid-row:1;flex-direction:column;justify-self:end;text-align:center}
+  .sm-scroll .sm-name small {font-size:12px}
+  .sm-scroll .sm-name strong {font-size:16px}
+  .sm-scroll .sm-ring {width:64px}
+  .sm-perspective {grid-column:1/-1;border:0;padding-top:5px}
+  .sm-scroll .sm-options,.sm-scroll .sm-options:has(> :nth-child(4)) {grid-template-columns:1fr}
+  .sm-scroll .sm-choice {gap:10px;padding:20px 18px 15px}
+  .sm-scroll .sm-response-mark {width:29px;height:32px}
+  .sm-scroll .sm-choice-tail {display:block}
+  .sm-design .sm-options {gap:6px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .sm-design :is(.sm-choice,.sm-primary,.sm-ring) {transition:filter .13s ease}
+}

@@ -1,5 +1,7 @@
 # Between Squadmates
 
+The user selected A’s paired illustration. All three paintings now carry the corrected Dawn mark. The [combat-style follow-up review](between-squadmates-combat-concepts.md) includes all ten roster appearances.
+
 [Play the three desktop concepts](https://dawn-village-playtest.vercel.app/design-reviews/squadmates/index.html). Each uses Sumi Aven and Yuzu Kaji at stage four. Choose Banter, Practical help or Disagreement to compare the same exchange in all three designs. Switching concepts keeps the outcome on screen. Try another response restarts the choice.
 
 | Concept | Interaction |
