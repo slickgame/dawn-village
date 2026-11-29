@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { LEGACY_CAMPAIGN_KEY, readCampaign, saveCampaign } from '../src/campaignSaves.js';
 import { fundamentalChoices, previewFundamental } from '../src/fundamentalPractice.js';
 import { generateSquad } from '../src/generator.js';
 import { acceptHerb, deployHerb } from '../src/herbMission.js';
 import { ensureMissionState } from '../src/missionGeneration.js';
-import { enterRouteNode, resolveRouteNode } from '../src/missionRoute.js';
+import { dismissRouteOutcome, enterRouteNode, resolveRouteNode } from '../src/missionRoute.js';
 import { routeFieldState } from '../src/routeFieldState.js';
 import { ensureIntegratedRun } from '../src/trainingIntegration.js';
 
@@ -76,6 +77,42 @@ test('Medical Ren can use Healing Palm and skip leaves the squad resources untou
   assert.deepEqual(skipped.run.jonin, run.jonin);
   assert.deepEqual(routeFieldState(skipped.run).actors, routeFieldState(run).actors);
   assert.deepEqual(routeFieldState(skipped.run).inventory, routeFieldState(run).inventory);
+});
+
+test('the patient rail can show an ineligible teammate without allowing treatment', () => {
+  const run = atFirstAid();
+  const [patient] = run.squad;
+  const actor = fieldActor(run, patient.id);
+  for (const hp of [0, actor.maxHp, actor.maxHp - 39]) {
+    actor.hp = hp;
+    for (const exercise of ['bandage', 'medical']) {
+      const choice = techniqueChoice(exercise, joninId, patient.id);
+      assert.ok(!fundamentalChoices(run, 'aid', exercise).some(pair => pair.partnerId === patient.id));
+      assert.equal(resolveRouteNode(run, choice, nodeId).ok, false);
+    }
+  }
+  assert.equal(routeFieldState(run).inventory['first-aid-kit'], 2);
+});
+
+test('a campaign can reopen the care receipt and continue without charging the kit again', () => {
+  const run = atFirstAid();
+  const choice = techniqueChoice('bandage', joninId, run.squad[0].id);
+  const result = resolveRouteNode(run, choice, nodeId);
+  assert.ok(result.ok, result.reason);
+  const records = new Map([[LEGACY_CAMPAIGN_KEY, JSON.stringify({screen: 'squad', run})]]);
+  const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+  assert.ok(saveCampaign('legacy', {run: result.run}, storage));
+  const restored = readCampaign('legacy', storage).run;
+  const state = routeFieldState(restored);
+  assert.deepEqual(state.routeMap.outcome, routeFieldState(result.run).routeMap.outcome);
+  assert.equal(state.routeMap.outcome.exercise, 'bandage');
+  assert.equal(state.inventory['first-aid-kit'], 1);
+  assert.equal(resolveRouteNode(restored, choice, nodeId).ok, false);
+  const onward = dismissRouteOutcome(restored);
+  assert.ok(onward.ok, onward.reason);
+  assert.deepEqual(routeFieldState(onward.run).routeMap.visited, [nodeId]);
+  assert.equal(routeFieldState(onward.run).routeMap.outcome, null);
+  assert.equal(routeFieldState(onward.run).inventory['first-aid-kit'], 1);
 });
 
 test('an eligible Jōnin can complete a lesson, record the tutor, and retain the unlock on reload', () => {

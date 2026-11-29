@@ -1,4 +1,10 @@
-# Current visual work — v248 Sparring / Riverside Ledger
+# Current visual work — v249 Field First Aid / A2 Squad Rail
+
+The approved Creekside Station and inline portrait rail are wired into the playable mission stop. See the [implementation and playtest](field-first-aid-squad-rail-v249.md) and [Drive release evidence](https://drive.google.com/drive/folders/1YBtS_fjJAz3s3XheqAcMLIqnm5dBLjLv). Compare treatment forecasts, saved results and all three portrait states. Next proposed review is three desktop directions for the matching treasure chest and loose-key stops. Keep PR #38 draft and unmerged.
+
+---
+
+# Historical visual work — v248 Sparring / Riverside Ledger
 
 The user approved Concept A and requested a new Jōnin-coached illustration. The production implementation is in [Sparring / Riverside Ledger v248](sparring-riverside-ledger-v248.md). Try the [disposable Sparring activity](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&v=248) or [qualified coach sample](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&state=coached&v=248). Exact hosted verification is in the [Drive release archive](https://drive.google.com/drive/folders/1GtIZtpA7pUVCrQuNzuKZgabCCPtF2dTh); confirm it before claiming hosted delivery.
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import BingoBook from './BingoBook.jsx';
 import EquipmentManager from './EquipmentManager.jsx';
+import { FieldFirstAidPreviewCare } from './FieldFirstAid.jsx';
 import MissionAwareCombatSandbox from './MissionAwareCombatSandbox.jsx';
 import MissionBoard from './MissionBoard.jsx';
 import MissionPreparation from './MissionPreparation.jsx';
@@ -86,11 +87,11 @@ function checked(result) {
 }
 
 /** Reconstruct the reviewed Day 3 field cell without loading any campaign data. */
-function sampleRun(state, contract = 'herb') {
+function sampleRun(state, contract = 'herb', specialty = state === 'sealed' ? 'Sealing Arts' : 'Generalist') {
   const sealed = state === 'sealed';
   const creator = freshCreator();
   const jonin = finalizeCreator({ ...creator, name: 'Rin', affinity: 'Fire',
-    primary: 'Ninjutsu', secondary: 'Genjutsu', specialty: sealed ? 'Sealing Arts' : 'Generalist',
+    primary: 'Ninjutsu', secondary: 'Genjutsu', specialty,
     attributes: { ...creator.attributes, Vitality: 70, Perception: 85 },
     selectedTechniqueIds: ['distant-voice', 'ember-shot', ...(sealed ? ['storage-seal'] : [])] });
   const squad = structuredClone(sampleRoster);
@@ -180,19 +181,31 @@ function PreparationPlaytest({ params }) {
 }
 
 function deployedSample(contract, activity, variant) {
-  const prepared = sampleRun(null, contract);
+  const prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined);
   // Prior study belongs only to this disposable playtest. The ordinary
   // campaign and all exercise costs and grants still use the game rules.
   if (activity === 'elemental') prepared.squad = prepared.squad.map(student => student.hidden?.affinity === 'Wind'
     ? grantStudentTechniqueProgress(student, 'Wind Cutter', 100, {type:'Self Discovery', day:2, detail:'Disposable preview prior study'}).student : student);
   if (activity === 'sparring' && variant === 'coached') prepared.jonin = {...prepared.jonin,
     proficiencies:{...prepared.jonin.proficiencies,Taijutsu:75}};
+  if (activity === 'aid') {
+    const [sumi, yuzu, akira] = prepared.squad;
+    const lesson = { type: 'Peer Instruction', sourceName: prepared.jonin.name, day: 2 };
+    const healer = grantStudentTechniqueProgress(sumi, 'Healing Palm', 100, lesson).student;
+    healer.development.techniqueUsage = { ...healer.development.techniqueUsage, 'Healing Palm': 3 };
+    prepared.squad = [healer, grantStudentTechniqueProgress(yuzu, 'Healing Palm', 50, lesson).student, akira];
+  }
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
-  if (['elemental', 'hands', 'sparring'].includes(activity)) {
+  if (activity === 'aid') {
+    const actors = routeFieldState(run).actors;
+    const patient = actors.find(actor => actor.id === prepared.squad[2].id);
+    patient.hp = Math.max(1, patient.maxHp - 29);
+    if (variant === 'ko') actors.find(actor => actor.id === leaderId).hp = 0;
+  }
+  if (['elemental', 'hands', 'sparring', 'aid'].includes(activity)) {
     const route = routeFieldState(run)?.routeMap;
-    const target = activity === 'hands' ? route?.nodes.find(node => node.event === 'hands')
-      : activity === 'sparring' ? route?.nodes.find(node => node.event === 'spar')
-        : route?.nodes.find(node => node.event === 'element' && node.stage === 4);
+    const event = { hands: 'hands', sparring: 'spar', elemental: 'element', aid: 'aid' }[activity];
+    const target = route?.nodes.find(node => node.event === event && (activity !== 'elemental' || node.stage === 4));
     const pathTo = node => node.id === target?.id ? [node] : node.stage >= (target?.stage || 0) ? null
       : node.next.map(id => route.nodes.find(entry => entry.id === id)).filter(Boolean).map(pathTo).find(Boolean)?.reduce((path, entry) => [...path, entry], [node]);
     const path = target && route.nodes.filter(node => routeStatus(route, node) === 'Reachable').map(pathTo).find(Boolean);
@@ -248,7 +261,7 @@ function deployedSample(contract, activity, variant) {
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant }) {
+function RoutePlaytest({ contract, activity, variant, care }) {
   const [run, setRun] = useState(() => deployedSample(contract, activity, variant));
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
@@ -302,8 +315,10 @@ function RoutePlaytest({ contract, activity, variant }) {
     {combat ? <MissionAwareCombatSandbox run={combat.run} initialCheckpoint={combat.checkpoint}
       onClose={() => setCombat(null)} onCheckpoint={keepCheckpoint} onCombatComplete={finishCombat}
       onAnalyze={snapshot => change(recordBingoBookAnalysis(latestRun.current, snapshot))} />
-      : <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)}
-        onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />}
+      : <FieldFirstAidPreviewCare.Provider value={activity === 'aid' ? care : null}>
+          <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)}
+            onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />
+        </FieldFirstAidPreviewCare.Provider>}
     {paused && <PreviewDialog label="Field route paused" onClose={() => setPaused(false)}>
       {close => <>
         <header className="picker-header"><div className="picker-heading">
@@ -326,7 +341,8 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'elemental', 'hands', 'sparring'].includes(params.get('activity')) ? params.get('activity') : null}
-        variant={params.get('state') === 'coached' ? 'coached' : null} />
+        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid'].includes(params.get('activity')) ? params.get('activity') : null}
+        variant={['coached','ko'].includes(params.get('state')) ? params.get('state') : null}
+        care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
 }

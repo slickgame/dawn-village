@@ -1,6 +1,6 @@
 # Field First Aid desktop review · v249 concepts
 
-Status: awaiting a design choice. The playable game remains v248. The draft PR stays unmerged.
+The user selected Creekside Station and then its A2 Squad Rail refinement. The [playable implementation and release record](field-first-aid-squad-rail-v249.md) supersede this concept comparison.
 
 [Interactive concept preview](https://dawn-village-playtest.vercel.app/design-reviews/field-first-aid/index.html)
 
