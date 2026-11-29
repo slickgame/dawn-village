@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111c25">
+  <title>Condition portraits · Field First Aid</title>
+  <link rel="stylesheet" href="./conditions.css">
+  <script src="./gallery.js" defer></script>
+</head>
+<body>
+  <a href="#compare" class="skip-link">Skip to portrait comparison</a>
+  <main>
+    <header class="masthead">
+      <div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 26h26M6 23a10 10 0 0 1 20 0M2 18l4 1M5 10l4 4M13 6l1 5M21 6l-2 5M28 11l-4 4M30 18l-4 1" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg> Village in the Dawn</div>
+      <a class="back" href="./index.html"><span aria-hidden="true">←</span> Field First Aid</a>
+    </header>
+    <div class="title-block"><p class="eyebrow">Creekside Station</p><h1>Condition portraits</h1></div>
+    <div class="gallery">
+      <aside class="roster" aria-labelledby="roster-title">
+        <div class="section-heading"><h2 id="roster-title">Appearances</h2><span>10</span></div>
+        <div class="choices" id="choices" role="radiogroup" aria-labelledby="roster-title"></div>
+      </aside>
+      <section class="comparison" id="compare" aria-labelledby="character" tabindex="-1">
+        <header class="character-heading">
+          <div><p class="eyebrow" id="rank"></p><h2 id="character"></h2></div>
+          <p class="appearance" id="appearance"></p>
+        </header>
+        <div class="portraits" id="portraits"></div>
+        <section class="details" aria-labelledby="details-title">
+          <header><h3 id="details-title">Other condition cues</h3></header>
+          <dl>
+            <div><dt>Fatigue</dt><dd>Show the current value beside the portrait.</dd></div>
+            <div><dt>Lasting injury</dt><dd>Show the recorded severity. During a hospital stay, add the discharge day.</dd></div>
+            <div><dt>Combat effects</dt><dd>Use a named icon and remaining turns where the effect has a duration.</dd></div>
+          </dl>
+        </section>
+      </section>
+    </div>
+    <p class="sr-only" id="selection-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <noscript><p>Enable JavaScript to compare the ten appearances.</p></noscript>
+  </main>
+</body>
+</html>
