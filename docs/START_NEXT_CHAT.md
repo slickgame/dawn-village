@@ -1,4 +1,10 @@
-# Current visual work — Wayside Cache
+# Current visual review — Between Squadmates
+
+[Play the three concepts](https://dawn-village-playtest.vercel.app/design-reviews/squadmates/index.html) or read the [review notes](between-squadmates-concepts.md). Select a direction before integrating the relationship stop into both mission routes. Keep PR #38 draft.
+
+---
+
+# Previous visual work — Wayside Cache
 
 Concept A is the approved campaign design for **A Cache for Passing Shinobi** and **Among the Discarded Supplies** on both branching D-rank contracts. See the [implementation and playtest](wayside-cache.md) and [Drive evidence](https://drive.google.com/drive/folders/1XDmxaHCPacPIbBL9CFYcmFIOknFyH5-a). The locked chest, loose key, packing decision and saved receipt all use the shrine scene and the deployed squad.
 
