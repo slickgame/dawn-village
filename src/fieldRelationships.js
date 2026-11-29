@@ -3,6 +3,8 @@ import {fieldLearners} from './fieldPractice.js';
 import {routeFieldState} from './routeFieldState.js';
 import {relationshipEdge,applyFieldRelationshipEvent,ensureRelationshipState} from './relationships.js';
 import {campaignFighterUnavailable} from './hospitalCare.js';
+import {fieldCreditAttribution} from './fieldCreditNotes.js';
+import {currentCampaignDay} from './campaignCalendar.js';
 
 const JONIN = 'player-jonin';
 const GOAL_KEY = 'ambition';
@@ -65,11 +67,43 @@ function earlierDisagreement(source, mission, day) {
  return Number.isInteger(source.day) && source.day > 0 && source.day < departureDay;
 }
 
-function reconciliationSources(run, members) {
- const students = new Map(members.filter(person => {
+function availableGenin(run, members) {
+ return new Map(members.filter(person => {
   const owner = run.squad.find(student => student.id === person.id);
   return owner && (!owner.rank || owner.rank === 'Genin');
  }).map(person => [person.id, person]));
+}
+
+function pendingCreditNotes(run, students) {
+ const notes = run.relationships?.fieldCreditNotes || [];
+ return notes.filter(note =>
+  note?.id && note.missionId && Number.isInteger(note.day) && note.day > 0 && note.day <= currentCampaignDay(run) && !note.response &&
+  note.fromId !== note.towardId && students.has(note.fromId) && students.has(note.towardId) &&
+  note.creditedIds?.length === 1 && note.creditedIds[0] === note.towardId &&
+  [note.fromId, note.towardId].every(id => note.findings?.some(finding => finding.actorId === id && finding.action && finding.text)) &&
+  note.fromContribution && note.towardContribution && note.writtenText
+ );
+}
+
+function creditAccount(note) {
+ return [note.fromContribution, note.towardContribution, note.writtenText].join(' ');
+}
+
+function creditMoment(run, nodeId, students, note) {
+ const from = students.get(note.fromId), toward = students.get(note.towardId);
+ const sourceLabel = [note.mission, 'Day ' + note.day].join(' · ');
+ const sourceIncident = creditAccount(note);
+ return {
+  id:run.missions.activeMission.id + ':' + nodeId, kind:'credit', sourceNoteId:note.id,
+  fromId:from.id, fromName:from.name, towardId:toward.id, towardName:toward.name,
+  sourceLabel, sourceIncident, sourceContributions:[note.fromContribution, note.towardContribution],
+  sourceByline:note.writtenText, context:sourceLabel + ' — ' + sourceIncident,
+  text:from.name + ' puts a finger on the field note. “That was my finding. Where’s my name?” ' +
+   toward.name + ' reads the entry again.'
+ };
+}
+
+function reconciliationSources(run, students) {
  if (students.size < 2) return [];
  const {edges} = ensureRelationshipState(run).relationships;
  return Object.values(edges).flatMap(edge => {
@@ -103,12 +137,16 @@ function reconciliationMoment(run, nodeId, {from, toward, source}) {
 export function createFieldMoment(run,nodeId){
  const available = fieldParticipants(run);
  const members = available.filter(person => person.id !== JONIN);
+ const peers = availableGenin(run, members);
  const offered = routeFieldState(run)?.routeMap?.offeredDisagreements || [];
- const sources = reconciliationSources(run, members).filter(({source}) => !offered.includes(source.id));
+ const sources = reconciliationSources(run, peers).filter(({source}) => !offered.includes(source.id));
  if (sources.length) {
   const draw = rngFromSeed(run.missions.activeMission.id + ':reconciliation:' + nodeId);
   return reconciliationMoment(run, nodeId, sources[Math.floor(draw() * sources.length)]);
  }
+ const offeredNotes = routeFieldState(run)?.routeMap?.offeredCreditNotes || [];
+ const nextNote = pendingCreditNotes(run, peers).find(note => !offeredNotes.includes(note.id));
+ if (nextNote) return creditMoment(run, nodeId, peers, nextNote);
  const {mentor, students} = ambitionCast(run, available);
  const familyRoll = rngFromSeed(run.missions.activeMission.id + ':mentor-ambition:' + nodeId);
  if (students.length && (members.length < 2 || familyRoll() < .25)) {
@@ -141,8 +179,14 @@ const RECONCILIATION_CHOICES = [
  {id:'cooperate', title:'Start with the shared task', detail:'Give each person a part of the route-map check.'},
  {id:'separate', title:'Give them separate duties', detail:'Leave the disagreement for another day.'}
 ];
+const CREDIT_CHOICES = [
+ {id:'both', title:'Recognize both contributions', detail:'Correct the field note and name both contributors.'},
+ {id:'explain', title:'Ask for the full account', detail:'Ask the credited squadmate to explain what each person did.'},
+ {id:'pass', title:'Let the moment pass', detail:'Hear the objection and leave the field note as written.'}
+];
 
 export function relationshipChoicesFor(moment) {
+ if (moment?.kind === 'credit') return CREDIT_CHOICES;
  if (moment?.kind === 'reconciliation') return RECONCILIATION_CHOICES;
  return moment?.kind === 'ambition' ? AMBITION_CHOICES : RELATIONSHIP_CHOICES;
 }
@@ -186,7 +230,7 @@ const adviceForGoal = new Map([
 ]);
 
 function resolveReconciliation(run, moment, mode) {
- const match = reconciliationSources(run, relationshipMembers(run)).find(({from, toward, source}) =>
+ const match = reconciliationSources(run, availableGenin(run, relationshipMembers(run))).find(({from, toward, source}) =>
   from.id === moment.fromId && toward.id === moment.towardId && source.id === moment.sourceMemoryId);
  if (!match) return {ok:false, run, reason:'This pair can no longer revisit that disagreement.'};
  const {from, toward, source} = match, a = from.name, b = toward.name;
@@ -195,7 +239,9 @@ function resolveReconciliation(run, moment, mode) {
  const text = {
   space:wary ? b + ' asks for more time. ' + a + ' folds the map and lets the matter rest.' :
    b + ' accepts the invitation to check the map together. They leave the earlier disagreement open.',
-  mediate:a + ' explains what they meant that day. ' + b + ' explains what they heard. They agree to repeat the next handoff aloud. This particular disagreement is settled.',
+  mediate:source.trigger === 'credit'
+   ? a + ' explains why the missing name mattered. ' + b + ' acknowledges their part. They agree to check both names before filing the next note. This particular disagreement is settled.'
+   : a + ' explains what they meant that day. ' + b + ' explains what they heard. They agree to repeat the next handoff aloud. This particular disagreement is settled.',
   cooperate:a + ' reads the route marks while ' + b + ' checks the landmarks. They finish the map check together. The earlier disagreement is still open.',
   separate:a + ' checks the route while ' + b + ' takes the supply tally. They have room to work separately today.'
  }[mode];
@@ -218,6 +264,37 @@ function resolveReconciliation(run, moment, mode) {
  edge.openDisagreements = mode === 'mediate' ? edge.openDisagreements.filter(entry => entry.id !== source.id) :
   edge.openDisagreements.map(entry => entry.id === source.id ? {...entry, steps:[...steps, mode]} : entry);
  return momentResult(run, repaired, moment, text);
+}
+
+function resolveCredit(run, moment, mode) {
+ const peers = availableGenin(run, relationshipMembers(run));
+ const note = pendingCreditNotes(run, peers).find(entry =>
+  entry.id === moment.sourceNoteId && entry.fromId === moment.fromId && entry.towardId === moment.towardId);
+ if (!note) return {ok:false, run, reason:'This pair can no longer discuss that field note.'};
+ const from = peers.get(note.fromId), toward = peers.get(note.towardId);
+ const offended = mode === 'pass' && trait(run, from.id) === 'Proud';
+ const corrected = mode === 'both' ? fieldCreditAttribution(note, [from.name, toward.name]) : null;
+ const originalPatrol = note.mission !== run.missions.activeMission.title || note.day !== currentCampaignDay(run)
+  ? note.mission + ', Day ' + note.day + '. ' : '';
+ const text = {
+  both:toward.name + ' adds ' + from.name + '’s missing contribution to the record. ' + corrected,
+  explain:toward.name + ' gives the full account aloud. ' + note.fromContribution + ' ' +
+   note.towardContribution + ' ' + from.name + ' hears their part acknowledged. The written note still carries one name.',
+  pass:offended ? from.name + ' folds the field note and hands it back to ' + toward.name + ' without a word. The missing credit still stings.' :
+   from.name + ' rejoins the patrol. The note still credits only ' + toward.name + '.'
+ }[mode];
+ const seeds = mode === 'pass' && !offended ? [] : [{
+  id:moment.id + ':resolved', type:offended ? 'field-disagreement' : 'professional-respect', positive:!offended,
+  repairFriction:mode === 'both' ? 2 : 0, fromId:from.id, fromName:from.name,
+  towardId:toward.id, towardName:toward.name, trigger:'credit', note:text,
+  missionId:run.missions.activeMission.id, sourceMemoryId:note.id,
+  ...(offended && {incident:originalPatrol + creditAccount(note)})
+ }];
+ const next = applyFieldRelationshipEvent(structuredClone(run), seeds);
+ next.relationships.fieldCreditNotes = next.relationships.fieldCreditNotes.map(entry => entry.id === note.id
+  ? {...entry, response:mode, ...(corrected && {originalWrittenText:entry.writtenText,
+    writtenText:corrected, creditedIds:[from.id, toward.id]})} : entry);
+ return momentResult(run, next, moment, text);
 }
 
 function resolveAmbition(run, moment, mode) {
@@ -256,6 +333,7 @@ export function resolveFieldMoment(run,choice){
  const moment=routeFieldState(run)?.routeMap?.moment;
  if(!moment||!relationshipChoicesFor(moment).some(c=>c.id===choice.mode))return {ok:false,run,reason:'Choose a response to this squad moment.'};
  if(moment.kind==='ambition')return resolveAmbition(run,moment,choice.mode);
+ if(moment.kind==='credit')return resolveCredit(run,moment,choice.mode);
  if(moment.kind==='reconciliation')return resolveReconciliation(run,moment,choice.mode);
  const members=relationshipMembers(run);if(![moment.fromId,moment.towardId].every(id=>members.some(a=>a.id===id)))return {ok:false,run,reason:'These participants are no longer available.'};
  const {fromId:a,towardId:b}=moment,edge=relationshipEdge(run,a,b);

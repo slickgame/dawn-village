@@ -44,7 +44,7 @@
 .cast-actor .cast-face {
   filter: drop-shadow(1px 3px 3px #1c232b52);
 }
-.cast-route-map {
+.cast-task-prop {
   position: absolute;
   z-index: 3;
   left: 27%;

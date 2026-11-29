@@ -1,6 +1,12 @@
-# Between Squadmates — Can We Start Again?
+# Between Squadmates — That Was My Idea
 
-Review the Sentry Slate’s paired map-check illustration, the participants’ saved account of their earlier disagreement and the receipt for each response. [Play both routes](between-squadmates-reconciliation.md). The next proposed encounter is **That Was My Idea**, a credit dispute grounded in an actual shared task. Keep PR #38 draft and unmerged.
+Review the two findings in the original field record, then compare the single-name attribution with the corrected record in the Sentry Slate. The playable samples use Sumi and Yuzu. [Play both routes and compare the artwork](between-squadmates-credit.md). The next proposed encounter is **Anything You Can Do**. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — Can We Start Again?
+
+Review the Sentry Slate’s paired map-check illustration, the participants’ saved account of their earlier disagreement and the receipt for each response. [Play both routes](between-squadmates-reconciliation.md).
 
 ---
 

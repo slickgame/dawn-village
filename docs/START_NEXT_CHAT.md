@@ -1,6 +1,12 @@
-# Between Squadmates — Can We Start Again?
+# Between Squadmates — That Was My Idea
 
-The deployed Genin can revisit their own recorded disagreement during a map check on a later D-rank mission. The Sentry Slate shows the original incident and the effects of the player’s response. [Play both routes and review the four responses](between-squadmates-reconciliation.md). The next proposed encounter is **That Was My Idea**, a credit dispute after two squadmates contributed to the same task. Keep PR #38 draft and unmerged.
+Two deployed Genin can revisit a field note that credits one of them for a joint finding. The scene takes its names and evidence from a completed stage-six investigation on either D-rank route. [Try both routes and read the outcomes](between-squadmates-credit.md). Next proposed encounter is **Anything You Can Do**, a friendly contest around a practice task both Genin can attempt. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — Can We Start Again?
+
+The deployed Genin can revisit their own recorded disagreement during a map check on a later D-rank mission. The Sentry Slate shows the original incident and the effects of the player’s response. [Play both routes and review the four responses](between-squadmates-reconciliation.md).
 
 ---
 

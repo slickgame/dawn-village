@@ -33,6 +33,10 @@ function Memory({ memory }) {
 function RelationshipCard({ run, row }) {
   const target = relationshipParticipants(run).find(person => person.id === row.towardId);
   if (!target) return null;
+  const fieldNotes = (run.relationships?.fieldCreditNotes || []).filter(note =>
+    (note.fromId === row.fromId && note.towardId === row.towardId) ||
+    (note.fromId === row.towardId && note.towardId === row.fromId)
+  ).reverse();
   return (
     <article className="m42a-card">
       <header className="m42a-card-head">
@@ -54,6 +58,17 @@ function RelationshipCard({ run, row }) {
           ? <div className="m42a-memory-list">{row.memories.slice().reverse().slice(0, 4).map(memory => <Memory key={memory.id} memory={memory}/>)}</div>
           : <p className="m42a-empty">No major shared event has changed this relationship yet. The pair is still learning how the other behaves in the field.</p>}
       </section>
+      {fieldNotes.length > 0 && <details className="m42a-memory-section">
+        <summary>Shared field notes ({fieldNotes.length})</summary>
+        <div className="m42a-memory-list">{fieldNotes.map(note =>
+          <article key={note.id} className="m42a-memory">
+            <header><b>{note.mission}</b><span>Day {note.day}</span></header>
+            <p>{note.fromContribution} {note.towardContribution}</p>
+            <p>{note.writtenText}</p>
+            {note.response === 'explain' && <small>Both contributions were acknowledged aloud.</small>}
+          </article>
+        )}</div>
+      </details>}
     </article>
   );
 }

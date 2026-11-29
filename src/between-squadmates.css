@@ -39,6 +39,15 @@
 .sm-mission .sm-recalled-source::before {
   content: ''; flex: 0 0 6px; height: 6px; border: 1px solid currentColor; transform: rotate(45deg);
 }
+.sm-mission .sm-field-byline {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 3px 8px;
+  border-inline-start: 2px solid #9e613f;
+  background: #ac815129;
+  color: #532f24;
+  font-weight: 650;
+}
 @media(max-width: 600px) {
   .sm-mission .sm-mission-mast button,.sm-mission .sm-mission-quiet {min-height: 44px;}
 }

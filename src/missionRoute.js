@@ -12,6 +12,7 @@ import {rngFromSeed} from './generator.js';
 import {resolveFieldPractice,fieldLearners,ELEMENT_EXERCISES,previewFieldPractice,practiceTechniques} from './fieldPractice.js';
 import {actCatSearch} from './catSearch.js';
 import {grantFieldDrop} from './missionRewards.js';
+import {finishJointFieldNote} from './fieldCreditNotes.js';
 
 export const ROUTE_STAGES=12;
 export const ROUTE_EVENTS={...Object.fromEntries(Object.entries(FUNDAMENTALS).map(([id,f])=>[id,{title:f.title,category:{throwing:'Throwing practice',control:'Chakra control',aid:'First aid'}[id],description:f.intro}])),chest:{title:'A Cache for Passing Shinobi',category:'Treasure chest',description:'A marked training cache offers supplies to anyone with its matching key. Open it here or leave it untouched.'},key:{title:'Among the Discarded Supplies',category:'Loose key',description:'A key remains among abandoned practice-ground supplies. Collect it for a matching chest or leave it here.'},relationship:{title:'Between Squadmates',category:'Squad moment',description:'A small exchange offers a chance to understand how the team gets along.'},herbSurvey:{title:'Trace the Silverleaf',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'A Moment of Instruction',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
@@ -62,6 +63,7 @@ export function enterRouteNode(run,id){
   const moment=createFieldMoment(run,id);
   s.routeMap.moment=moment;
   if(moment?.kind==='reconciliation')s.routeMap.offeredDisagreements=[...(s.routeMap.offeredDisagreements||[]),moment.sourceMemoryId];
+  if(moment?.kind==='credit')s.routeMap.offeredCreditNotes=[...(s.routeMap.offeredCreditNotes||[]),moment.sourceNoteId];
  }
  else if(['key','chest'].includes(node.event)){
   s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node,route.version);
@@ -72,6 +74,10 @@ export function enterRouteNode(run,id){
 }
 export function availableRouteElement(run){return Object.keys(ELEMENT_EXERCISES).filter(element=>fieldLearners(run,element).some(a=>['nature','learn'].some(mode=>previewFieldPractice(run,{mode,element,actorId:a.id}).ok)||practiceTechniques(run,a.id,element).some(t=>previewFieldPractice(run,{mode:'known',element,actorId:a.id,technique:t.label}).ok)));}
 function finish(run,outcome){const s=routeFieldState(run),r=s.routeMap;r.visited.push(r.active);r.active=null;r.outcome=outcome;s.step++;routeLog(run,s,outcome.text);return {ok:true,run};}
+function finishInvestigation(run,outcome){
+ const {run:updated,note}=finishJointFieldNote(run);
+ return finish(updated,note?{...outcome,text:outcome.text+' '+note.writtenText,fieldCreditNote:structuredClone(note)}:outcome);
+}
 export function resolveRouteNode(run,choice,expectedNode){
  if(routeFieldState(run)?.pendingFinds?.length)return bad(run,'Collect or leave the pending find first.');
  const r=routeOf(run),node=r?.nodes.find(n=>n.id===r.active);
@@ -101,7 +107,7 @@ export function resolveRouteNode(run,choice,expectedNode){
    const text=routeFieldState(run).identified
     ?'The squad records its findings. Silverleaf is verified for the final harvest.'
     :'The squad records its findings and packs the clinic chart for verification at the final patch.';
-   return finish(structuredClone(run),{kind:'herbSurvey',surveyChecks:structuredClone(r.surveyChecks??{}),text});
+   return finishInvestigation(structuredClone(run),{kind:'herbSurvey',surveyChecks:structuredClone(r.surveyChecks??{}),text});
   }
   if(!['leaves','soil','tracks'].includes(choice.mode))return bad(run,'Choose a survey activity.');
   const input=structuredClone(run),s=routeFieldState(input);s.stage='survey';const minutes=s.minutes;
@@ -119,7 +125,7 @@ export function resolveRouteNode(run,choice,expectedNode){
  }
  if(node.event==='midpoint'){
   const s=routeFieldState(run);
-  if(choice.mode==='leave'){const next=structuredClone(run);routeFieldState(next).fish=true;return finish(next,{text:'The shopkeeper lends the squad a little fish and describes the cat’s feeding call. The recorded clues remain available for the final search.'});}
+  if(choice.mode==='leave'){const next=structuredClone(run);routeFieldState(next).fish=true;return finishInvestigation(next,{text:'The shopkeeper lends the squad a little fish and describes the cat’s feeding call. The recorded clues remain available for the final search.'});}
   if(!['witness','prints','survey'].includes(choice.mode))return bad(run,'Choose an investigation.');
   const input=structuredClone(run);routeFieldState(input).stage='search';
   const x=actCatSearch(input,choice.mode,choice.actorId,`search:${s.step}`);if(!x.ok)return bad(run,x.reason);

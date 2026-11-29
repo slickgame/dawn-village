@@ -141,6 +141,7 @@ function Picker({dialog, title, modifier = '', children}) {
 export default function SilverleafSurvey({run, node, outcome, onCheck, onRecord, onContinue, onPause, onBingo, onWithdraw, missionOptions, error}) {
   const state = routeFieldState(run);
   const report = Boolean(outcome);
+  const reportSummary = outcome?.fieldCreditNote?.writtenText || 'The clinic chart and survey notes travel with the squad to the final patch.';
   const stage = node?.stage ?? state.routeMap.visited.length + (report ? 0 : 1);
   const roster = fieldLearners(run);
   const [selection, setSelection] = useState(null);
@@ -182,7 +183,7 @@ export default function SilverleafSurvey({run, node, outcome, onCheck, onRecord,
         <div className="hero-copy">
           <span className="hero-tag"><b aria-hidden="true">✧</b> {report ? 'Field report' : 'Dawn Clinic · Field survey'}</span>
           <h1 tabIndex={-1} ref={reportHeading}>{report ? 'Survey Complete' : 'Trace the Silverleaf'}</h1>
-          <p>{report ? 'The clinic chart and survey notes travel with the squad to the final patch.' : 'Survey the riverbank and carry your findings into the final harvest.'}</p>
+          <p>{report ? reportSummary : 'Survey the riverbank and carry your findings into the final harvest.'}</p>
         </div>
       </section>
       <CheckCards observations={observations} report={report} selected={selected}

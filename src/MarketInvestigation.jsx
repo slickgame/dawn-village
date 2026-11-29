@@ -163,6 +163,7 @@ export default function MarketInvestigation({
   const investigator = candidates.find(actor => actor.id === investigatorId);
   const canCheck = Boolean(selected && investigator);
   const title = report ? plan.clues.length ? 'Notes Secured' : 'The Squad Moves On' : 'Follow the Market Trail';
+  const filedByline = report && state.routeMap.outcome?.fieldCreditNote?.writtenText;
   const summary = report
     ? plan.clues.length ? 'The squad packs away the clue notebook and takes the shopkeeper’s lure.'
       : 'The squad leaves with the shopkeeper’s lure. The location is still uncertain.'
@@ -187,7 +188,7 @@ export default function MarketInvestigation({
         <div className="hero-copy">
           <span className="ribbon"><span aria-hidden="true">◇</span> {mission.rank}-rank · {report ? 'Field record' : mission.title}</span>
           <h1 ref={titleRef} className="scene-title" tabIndex={-1}>{title}</h1>
-          <p className="scene-intro">{summary}</p>
+          <p className="scene-intro">{filedByline || summary}</p>
         </div>
         <span className="scene-caption">Dawn Market · {report ? 'Investigation complete' : 'Fish stalls'}</span>
       </section>

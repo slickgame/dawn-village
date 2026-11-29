@@ -116,8 +116,8 @@ test('unavailable teaching changes to recovery without changing older saved rout
 
 import {acceptHerb,deployHerb,actHerb,herbKey,herbReport,fileHerb,applyHerbCombatResult} from '../src/herbMission.js';
 const hs=r=>r.missions.activeMission.herb;
-function herbRun(rank='D'){
- const base=ensureMissionState(ensureIntegratedRun({seed:'herb-route',day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad('herb-route')}));
+function herbRun(rank='D',seed='herb-route'){
+ const base=ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)}));
  const r=deployHerb(acceptHerb(base).run,{branching:true}).run;hs(r).rank=rank;return r;
 }
 function herbEnter(r){const route=hs(r).routeMap,n=route.nodes.find(n=>routeStatus(route,n)==='Reachable');const x=enterRouteNode(r,n.id);assert.ok(x.ok,x.reason);return x.run;}
@@ -249,6 +249,123 @@ test('competitive personality and prior trust turn disagreement into rivalry ins
 import {createFieldMoment, relationshipChoicesFor} from '../src/fieldRelationships.js';
 import {buildStudentDevelopmentRecord} from '../src/ninjaDevelopment.js';
 const momentRoute = run => (run.missions.activeMission.herb || state(run)).routeMap;
+
+function signInvestigation(kind, seed, investigators) {
+ const herb = kind === 'herb';
+ let run = herb ? herbMid(herbRun('D',seed)) : toMid(fresh(seed));
+ const modes = herb ? ['leaves','soil'] : ['witness','prints'];
+ investigators.forEach((index,i) => {
+  const result=resolveRouteNode(run,{mode:modes[i],actorId:run.squad[index].id},'6:0');
+  assert.ok(result.ok,result.reason);
+  run=result.run;
+ });
+ const signed=resolveRouteNode(run,{mode:'leave'},'6:0');
+ assert.ok(signed.ok,signed.reason);
+ return signed.run;
+}
+
+function discussNewNote(signed) {
+ const run=dismissRouteOutcome(signed).run;
+ const stage=momentRoute(run).nodes.find(node=>routeStatus(momentRoute(run),node)==='Reachable');
+ stage.event='relationship';
+ const result=enterRouteNode(run,stage.id);
+ assert.ok(result.ok,result.reason);
+ return result.run;
+}
+
+test('the signed investigation records actual investigators and gates credit disputes by the saved byline on both contracts', () => {
+ for (const kind of ['cat','herb']) {
+  const missed = kind === 'cat' ? 'field-credit-qa-cat-5' : 'field-credit-qa-herb-0';
+  const shared = 'field-credit-qa-'+kind+'-1';
+  const signed=signInvestigation(kind,missed,[0,1]);
+  const [note]=signed.relationships.fieldCreditNotes;
+  assert.equal(note.findings.length,2);
+  assert.deepEqual(note.findings.map(x=>x.actorId),[note.fromId,note.towardId]);
+  assert.deepEqual(note.creditedIds,[note.towardId]);
+  assert.deepEqual(momentRoute(signed).outcome.fieldCreditNote,note);
+  assert.ok(momentRoute(signed).outcome.text.includes(note.writtenText));
+  const active=discussNewNote(signed), map=momentRoute(active);
+  assert.equal(map.moment.kind,'credit');
+  assert.equal(map.moment.sourceNoteId,note.id);
+  assert.deepEqual(map.moment.sourceContributions,[note.fromContribution,note.towardContribution]);
+  assert.equal(map.moment.sourceByline,note.writtenText);
+  const expected=['both','explain','pass'];
+  assert.deepEqual(relationshipChoicesFor(map.moment).map(item=>item.id),expected);
+  for(const mode of expected){
+   const result=resolveRouteNode(active,{mode},map.active);
+   assert.ok(result.ok,result.reason);
+   const saved=ensureRelationshipState(JSON.parse(JSON.stringify(result.run)));
+   const record=saved.relationships.fieldCreditNotes[0],receipt=momentRoute(saved).outcome;
+   assert.equal(record.response,mode);
+   assert.equal(receipt.response,mode);
+   assert.deepEqual(record.findings,note.findings);
+   assert.deepEqual(relationshipEdge(saved,note.towardId,note.fromId),relationshipEdge(active,note.towardId,note.fromId));
+   const before=relationshipEdge(active,note.fromId,note.towardId),after=relationshipEdge(saved,note.fromId,note.towardId);
+   if(mode==='both'){
+    assert.deepEqual(record.creditedIds,[note.fromId,note.towardId]);
+    assert.equal(record.originalWrittenText,note.writtenText);
+    assert.ok(record.writtenText.includes(note.fromName) && record.writtenText.includes(note.towardName));
+    assert.ok(receipt.text.includes(record.writtenText));
+    assert.equal(after.respect,before.respect+4);assert.equal(after.friction,before.friction-2);
+   }else{
+    assert.deepEqual(record.creditedIds,note.creditedIds);assert.equal(record.writtenText,note.writtenText);
+    if(mode==='explain'){assert.equal(after.respect,before.respect+4);assert.equal(after.friction,before.friction);}
+    else assert.deepEqual(after,before);
+   }
+   assert.deepEqual(momentRoute(signed).outcome.fieldCreditNote,note);
+   assert.equal(resolveRouteNode(saved,{mode},map.active).ok,false);
+   assert.notEqual(createFieldMoment(saved,'9:0').kind,'credit');
+  }
+  const fair=signInvestigation(kind,shared,[0,1]);
+  assert.equal(fair.relationships.fieldCreditNotes[0].creditedIds.length,2);
+  assert.notEqual(momentRoute(discussNewNote(fair)).moment.kind,'credit');
+  assert.equal(signInvestigation(kind,missed,[0,0]).relationships?.fieldCreditNotes,undefined);
+ }
+});
+
+test('a Proud student remembers the precise omitted work on a later mission, while skipping leaves the original note unanswered', () => {
+ const signed=signInvestigation('cat','field-credit-qa-cat-8',[1,0]);
+ const active=discussNewNote(signed), moment=momentRoute(active).moment;
+ assert.equal(active.squad.find(s=>s.id===moment.fromId).hidden.coreTrait,'Proud');
+ for(const mode of ['pass','skip']){
+  const result=resolveRouteNode(active,{mode},momentRoute(active).active);assert.ok(result.ok,result.reason);
+  const note=result.run.relationships.fieldCreditNotes[0];
+  assert.equal(note.response,mode==='pass'?'pass':undefined);
+  assert.notEqual(createFieldMoment(result.run,'10:0').kind,'credit');
+  const filed=fileCat(withdrawRoute(dismissRouteOutcome(result.run).run).run).run;
+  const returned=relationshipNode(deployHerb(acceptHerb(filed).run,{branching:true}).run);
+  const callback=momentRoute(returned).moment;
+  assert.deepEqual([callback.fromId,callback.towardId],[note.fromId,note.towardId]);
+  if(mode==='skip'){assert.equal(callback.kind,'credit');assert.equal(callback.sourceNoteId,note.id);continue;}
+  const edge=relationshipEdge(returned,note.fromId,note.towardId),dispute=edge.openDisagreements[0];
+  assert.equal(dispute.sourceMemoryId,note.id);assert.equal(dispute.positive,false);
+  assert.equal(callback.kind,'reconciliation');assert.equal(callback.sourceMemoryId,dispute.id);
+  assert.ok(callback.sourceIncident.includes(note.fromContribution) && callback.sourceIncident.includes(note.writtenText));
+  const closure=resolveRouteNode(returned,{mode:'mediate'},'1:0');
+  assert.ok(closure.ok,closure.reason);assert.match(momentRoute(closure.run).outcome.text,/missing name/);
+  assert.equal(relationshipEdge(closure.run,note.fromId,note.towardId).openDisagreements.length,0);
+  assert.deepEqual(closure.run.relationships.fieldCreditNotes[0],note);
+ }
+});
+
+test('the credit response rechecks the original note and both available deployed Genin at confirmation', () => {
+ const signed=signInvestigation('cat','field-credit-qa-cat-5',[0,1]);
+ for(const change of [
+  run=>{run.relationships.fieldCreditNotes=[];},
+  run=>{run.relationships.fieldCreditNotes[0].findings.pop();},
+  run=>{run.relationships.fieldCreditNotes[0].creditedIds.push(run.squad[0].id);},
+  run=>{run.squad[0].hospitalized=true;},
+  run=>{state(run).actors.find(a=>a.id===run.squad[1].id).hp=0;},
+  run=>{run.squad[0].rank='Chūnin';}
+ ]){
+  const run=discussNewNote(signed);change(run);
+  const serialized=JSON.stringify(run);
+  assert.equal(resolveRouteNode(run,{mode:'both'},momentRoute(run).active).ok,false);
+  assert.equal(JSON.stringify(run),serialized);
+  const beforeDraw=structuredClone(signed);change(beforeDraw);
+  assert.notEqual(createFieldMoment(beforeDraw,'8:0')?.kind,'credit');
+ }
+});
 
 function priorDisagreement(run, suffix = 'first') {
  const [a,b] = run.squad;

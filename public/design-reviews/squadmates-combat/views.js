@@ -12,8 +12,10 @@ function label(text) {
 }
 function context(vm) {
   if (vm.sourceLabel && vm.sourceIncident) {
+    const splitNote = vm.sourceContributions?.length && vm.sourceByline;
     return '<p class="sm-context sm-recalled"><span class="sm-recalled-source">'+escape(vm.sourceLabel)+'</span>'+
-      '<span>'+escape(vm.sourceIncident)+'</span></p>';
+      '<span>'+escape(splitNote ? vm.sourceContributions.join(' ') : vm.sourceIncident)+'</span>'+
+      (splitNote ? '<span class="sm-field-byline">'+escape(vm.sourceByline)+'</span>' : '')+'</p>';
   }
   if (!vm.context || vm.context === vm.text) return '';
   return '<p class="sm-context">'+escape(vm.context)+'</p>';

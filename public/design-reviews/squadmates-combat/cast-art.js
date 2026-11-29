@@ -7,10 +7,11 @@ const genin = new Set(['kaori', 'kiko', 'kohana', 'minori', 'nobu', 'ren', 'sade
 const setting = {
   banter: { place: 'the autumn route', image: art+'banter-setting.webp', expressions: ['confident','happy'], still: scenes+'banter.webp', action: 'gestures as the other squadmate laughs' },
   contest: { place: 'the training ground', image: art+'contest-setting.webp', expressions: ['confident','confident'] },
-  credit: { place: 'the practice clearing', image: '/images/squad-instruction/silverleaf-practice-clearing.webp', expressions: ['angry','neutral'], still: scenes+'disagreement.webp', action: 'holds out a hand as the other squadmate listens with crossed arms' },
+  disagreement: { place: 'the practice clearing', image: '/images/squad-instruction/silverleaf-practice-clearing.webp', expressions: ['angry','neutral'], still: scenes+'disagreement.webp', action: 'holds out a hand as the other squadmate listens with crossed arms' },
+  credit: { place: 'the writing counter in the trail shelter', image: '/images/hand-sign-practice/v247/rain-shelter.webp', expressions: ['angry','neutral'], still: art+'credit-nobu-kiko.webp', action: 'points to an earlier finding while the other squadmate holds a brush above the field note', prop: art+'credit-field-note.webp' },
   help: { place: 'the creekside shelter', image: portraits+'silverleaf-medic-shelter.webp', expressions: ['neutral','happy'] },
   ambition: { place: 'the trail overlook', image: art+'ambition-setting.webp', expressions: ['confident','neutral'] },
-  reconciliation: { place: 'the lantern bridge, checking a route map together', image: art+'reconciliation-setting.webp', expressions: ['neutral','neutral'], still: art+'reconciliation-nobu-kiko.webp', action: 'holds out a route map while the other squadmate points to a bend in the river' }
+  reconciliation: { place: 'the lantern bridge, checking a route map together', image: art+'reconciliation-setting.webp', expressions: ['neutral','neutral'], still: art+'reconciliation-nobu-kiko.webp', action: 'holds out a route map while the other squadmate points to a bend in the river', prop: art+'reconciliation-map.webp' }
 };
 
 function appearance(person) {
@@ -37,9 +38,9 @@ export function renderPairScene(from, to, kind = 'help') {
     return '<div class="cast-pair-scene cast-pair-feature" role="img" aria-label="'+description+'">'+
       '<img class="cast-still" src="'+art+'ambition-'+speaker+'-rin.webp" alt="" draggable="false"></div>';
   }
-  // The painted exchanges depict this particular pair on the sunset route.
+  // Each painted exchange depicts this specific pair in this order.
   if (scene.still && appearance(from) === 'nobu' && appearance(to) === 'kiko') {
-    const description = escapeLabel(from.name+' and '+to.name+' on the sunset route. '+from.short+' '+scene.action+'.');
+    const description = escapeLabel(from.name+' and '+to.name+'. '+from.short+' '+scene.action+'.');
     return '<div class="cast-pair-scene cast-pair-feature" role="img" aria-label="'+description+'">'+
       '<img class="cast-still" src="'+scene.still+'" alt="" draggable="false"></div>';
   }
@@ -48,5 +49,5 @@ export function renderPairScene(from, to, kind = 'help') {
     '<img class="cast-setting" src="'+scene.image+'" alt="" draggable="false">'+
     '<span class="cast-actor cast-first">'+renderCastPortrait(from, kind)+'</span>'+
     '<span class="cast-actor cast-last">'+renderCastPortrait(to, kind, 'to')+'</span>'+
-    (kind === 'reconciliation' ? '<img class="cast-route-map" src="'+art+'reconciliation-map.webp" alt="" draggable="false">' : '')+'</div>';
+    (scene.prop ? '<img class="cast-task-prop" src="'+scene.prop+'" alt="" draggable="false">' : '')+'</div>';
 }

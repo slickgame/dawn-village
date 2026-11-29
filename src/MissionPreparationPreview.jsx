@@ -190,7 +190,12 @@ function PreparationPlaytest({ params }) {
 // Optional tier=Bronze|Silver|Gold, state=missing|full|ko, contract=herb|cat.
 const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-6048'};
 const waysideStops = {key:'3:1', chest:'4:1'};
-const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation' };
+const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit' };
+// These expeditions yield two successful checks at stage six and a reachable squad moment afterward.
+const creditSamples = {
+  herb: {seed: 'lantern-credit-1', checks: ['leaves', 'soil']},
+  cat: {seed: 'lantern-credit-12', checks: ['witness', 'prints']},
+};
 
 function prepareWaysidePacks(prepared, tier, variant) {
   const [sumi, yuzu, akira] = prepared.squad;
@@ -209,8 +214,7 @@ function prepareWaysidePacks(prepared, tier, variant) {
 }
 
 function deployedSample(contract, activity, variant, tier = 'Bronze') {
-  // Both generated contracts have a reachable relationship stop at stage three on this seed.
-  const seed = activity === 'reconciliation' ? 'lantern-campaign-7' : sampleSeed;
+  const seed = {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed}[activity] || sampleSeed;
   let prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined, seed);
   const wayside = Object.hasOwn(waysideStops, activity);
   const featuredKind = featuredEncounters[activity];
@@ -260,7 +264,9 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     }
     // Enter through the campaign node so the sample uses the ordinary eligibility and resolution rules.
     let featuredMoment;
-    if (featuredKind === 'reconciliation') {
+    if (featuredKind === 'credit') {
+      featuredMoment = route.nodes.find(node => node.stage > 6 && node.event === 'relationship');
+    } else if (featuredKind === 'reconciliation') {
       featuredMoment = route.nodes.find(node => node.event === 'relationship');
     } else if (featuredKind) {
       const earlyNodes = route.nodes.filter(node => node.stage < 6);
@@ -285,7 +291,13 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
       const entered = enterRouteNode(next, node.id);
       if (!entered.ok) return run;
       if (node.id === target.id) return entered.run;
-      const skipped = resolveRouteNode(entered.run, {mode:['midpoint','herbSurvey'].includes(node.event) ? 'leave' : 'skip'}, node.id);
+      let atStop = entered.run;
+      if (featuredKind === 'credit' && node.stage === 6) {
+        for (const [index, mode] of creditSamples[contract].checks.entries()) {
+          atStop = checked(resolveRouteNode(atStop, {mode, actorId: prepared.squad[index].id}, node.id));
+        }
+      }
+      const skipped = resolveRouteNode(atStop, {mode:['midpoint','herbSurvey'].includes(node.event) ? 'leave' : 'skip'}, node.id);
       if (!skipped.ok) return run;
       const dismissed = dismissRouteOutcome(skipped.run);
       if (!dismissed.ok) return run;
