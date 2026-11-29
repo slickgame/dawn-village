@@ -1,4 +1,10 @@
-# Between Squadmates — Anything You Can Do
+# Between Squadmates — ordered encounter paintings
+
+All three encounters now use a distinct illustration for each initiator and respondent. The design review includes all nine Genin and the Jōnin in either role. Ordinary campaigns currently select two eligible Genin. [Review all 270 paintings](between-squadmates-ordered-art.md). The next campaign step is to support mentor–student participation in both directions on the two D-rank routes.
+
+---
+
+# Earlier work — Anything You Can Do
 
 At Recovery, two deployed Genin can each complete the trail-knot drill. On the same outing, **Between Squadmates** can offer them another round. The player can let them compete, work together or pack away the cords. [Play both D-rank routes and read the outcomes](between-squadmates-contest.md). The next proposed improvement is **A Hand Without Asking**, a pack transfer between an eligible helper and a fatigued carrier. Keep PR #38 draft and unmerged.
 

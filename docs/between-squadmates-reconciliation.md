@@ -8,7 +8,7 @@ Two Genin check the same route map during a quiet stop. One offers the map and t
 
 An eligible relationship stop can bring back a disagreement from a previous deployment when both students are present and available. The game checks their availability again when the player confirms a response. Each incident can come up once per deployment. Passing by or assigning separate duties leaves it available on a future outing.
 
-Both direct playtests enter a naturally generated stage-three stop with a disposable squad. Sumi marked the east fork clear before Yuzu had finished checking it. Their illustration shows Sumi holding out the map and Yuzu pointing to the bend in the river. Other pairings use the participants’ own appearances and the illustrated route map at the lantern bridge.
+Both direct playtests enter a naturally generated stage-three stop with a disposable squad. Sumi marked the east fork clear before Yuzu had finished checking it. Their illustration shows Sumi holding out the map and Yuzu pointing to the bend in the river. Each pair and role order now has a [dedicated map-check painting](between-squadmates-ordered-art.md).
 
 | Response | What the squadmates do |
 | --- | --- |

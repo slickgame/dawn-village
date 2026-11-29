@@ -118,15 +118,16 @@ function banter(a,b,pairIndex) {
 
 const drills = [
   ['a trail-knot drill','tie the three marked knots','a clean finish','trailKnot'],
-  ['a route-memory drill','recall the last four trail marks','an accurate route','contest'],
-  ['a packing drill','secure the practice rolls','a pack that stays balanced','contest']
+  ['a route-memory drill','recall the last four trail marks','an accurate route','contestMemory'],
+  ['a packing drill','secure the practice rolls','a pack that stays balanced','contestPacking']
 ];
-function contest(a,b,pairIndex) {
-  const [drill,task,finish,sceneKind]=drills[pairIndex%drills.length];
+function contest(a,b,pairIndex,practice) {
+  const sample = drills[pairIndex%drills.length];
+  const [drill,task,finish,sceneKind] = practice === 'trail-knots' ? drills[0] : sample;
   const mentor=a.id==='jonin'||b.id==='jonin';
   const wary=b.trait==='Cautious'||b.trait==='Reserved';
   return {
-    sceneKind,
+    sceneKind, hasAlternateDrill:sample !== drills[0],
     context:'Both completed '+drill+' at the last stop and have time for one more round.',
     text:a.short+' offers a friendly contest to '+task+'. '+(mentor?'The Jōnin proposes the same starting conditions for both.':b.short+' asks what will count as '+finish+'.'),
     responses:[
@@ -247,14 +248,14 @@ const scenes={banter,contest,credit,help,ambition,reconciliation};
 
 // from is the initiator, to is the respondent. A relationship change can run in
 // either direction, or toward the supervising Jōnin when they enter a student exchange.
-export function getEncounter(fromId,toId,encounterId) {
+export function getEncounter(fromId,toId,encounterId,practice) {
   const from=byId.get(fromId),to=byId.get(toId),definition=byKind.get(encounterId);
   if (!from||!to||from===to||!definition) throw new RangeError('Choose two different roster members and a listed encounter.');
   const pairIndex=roster.indexOf(from)*7+roster.indexOf(to)*3;
-  const scene=scenes[encounterId](from,to,pairIndex);
+  const scene=scenes[encounterId](from,to,pairIndex,practice);
   const outcomes=Object.fromEntries(scene.responses.map(({id,text,effects,field})=>
     [id,{text,changes:changedRows(effects,encounterId),field}]));
-  return {from,to,type:encounterId,sceneKind:scene.sceneKind || encounterId,title:definition.title,text:scene.text,context:scene.context,
+  return {from,to,type:encounterId,sceneKind:scene.sceneKind || encounterId,hasAlternateDrill:!!scene.hasAlternateDrill,title:definition.title,text:scene.text,context:scene.context,
     reads:[read(from,to,encounterId),read(to,from,encounterId)],
     choices:scene.responses.map(({id,title,detail})=>({id,title,detail})),outcomes};
 }

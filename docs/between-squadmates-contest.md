@@ -19,6 +19,6 @@ Both playtests open the invitation at stage two, immediately after stage-one pra
 
 When several pairs have practiced, the most recent unanswered drill takes priority if both participants are still available. **Pass by** leaves the opportunity open for a later stop that mission. Confirming a response settles that drill once. A later mission needs its own practice. The source and any confirmed answer stay in the campaign record when the squad returns.
 
-The direct playtests use disposable squads. The same Recovery and Between Squadmates stops are available on ordinary deployments. Sumi and Yuzu have a dedicated painting. Other pairings use the actual participants’ character art.
+The direct playtests use disposable squads. The same Recovery and Between Squadmates stops are available on ordinary deployments. Each ordered pairing has its own [encounter painting](between-squadmates-ordered-art.md).
 
 [Pairing and response catalogue](https://docs.google.com/spreadsheets/d/1SQ2Au2-1IleDopIYDNo_vrlTJ7nHJD8BrLlUhRTcKGE/edit) · [Artwork and saved-game captures](https://drive.google.com/drive/folders/1bRhk6Fm0E2uLKMsE-baj_CrgvXZ-RBHF)

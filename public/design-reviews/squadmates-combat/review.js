@@ -8,6 +8,8 @@ const params = new URLSearchParams(location.search);
 const screen = document.querySelector('#screen');
 const dialog = document.querySelector('#pair-dialog');
 const select = document.querySelector('#encounter');
+const trailKnots = document.querySelector('#trail-knots');
+trailKnots.checked = params.get('drill') === 'trail-knots';
 const pairButton = document.querySelector('#choose-pair');
 const status = document.querySelector('#status');
 
@@ -25,7 +27,7 @@ let role = 'from';
 for (const type of encounters) select.add(new Option(type.label, type.id));
 
 function draw() {
-  const data = getEncounter(first, second, kind);
+  const data = getEncounter(first, second, kind, trailKnots.checked ? 'trail-knots' : undefined);
   let outcome = null;
   if (resultId) {
     const saved = data.outcomes[resultId];
@@ -45,12 +47,15 @@ function draw() {
     button.setAttribute('aria-pressed', String(button.dataset.design === design));
   });
   select.value = kind;
+  document.querySelector('#practice-setting').hidden = !data.hasAlternateDrill;
   document.querySelector('#pair-label').textContent = data.from.name + ' → ' + data.to.name;
   pairButton.setAttribute('aria-label','Change pair. Initiator '+data.from.name+', respondent '+data.to.name);
   const url = new URL(location.href);
   for (const [key, value] of Object.entries({concept:design, from:first, to:second, encounter:kind})) {
     url.searchParams.set(key, value);
   }
+  if (data.hasAlternateDrill && trailKnots.checked) url.searchParams.set('drill','trail-knots');
+  else url.searchParams.delete('drill');
   history.replaceState(null, '', url);
 }
 
@@ -81,6 +86,7 @@ select.addEventListener('change', () => {
   kind = select.value;
   reset();
 });
+trailKnots.addEventListener('change', reset);
 document.querySelector('#swap').addEventListener('click', () => {
   [first, second] = [second, first];
   reset();

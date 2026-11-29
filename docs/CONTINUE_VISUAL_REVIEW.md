@@ -1,4 +1,10 @@
-# Between Squadmates — Anything You Can Do
+# Between Squadmates — ordered encounter paintings
+
+Use **Change pair** and **Swap roles** in the Sentry Slate to compare the two paintings for each pair. [Open six examples and the full cast sheets](between-squadmates-ordered-art.md).
+
+---
+
+# Earlier work — Anything You Can Do
 
 Start at Recovery to choose who practices, or open the Sentry Slate to see Sumi and Yuzu ask for another round. Compare the saved result after a race with the one after a shared finish. [Open the practice, encounters and reference art](between-squadmates-contest.md). The next proposed improvement is **A Hand Without Asking**, a pack transfer between an eligible helper and a fatigued carrier. Keep PR #38 draft and unmerged.
 

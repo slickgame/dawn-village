@@ -192,6 +192,7 @@
 .sm-scroll-hero {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);min-height:0;border:1px solid #a785566b;background:#14232b}
 .sm-scroll-paint,.sm-scroll-story {min-width:0}
 .sm-scroll-paint .sm-scene {height:clamp(188px,25.6vh,315px)}
+.sm-scroll-paint .sm-scene:has(.cast-pair-ordered) {height:auto;aspect-ratio:2.55}
 .sm-scroll-story {
   display:flex;flex-direction:column;justify-content:center;
   padding:clamp(17px,1.7vw,33px);

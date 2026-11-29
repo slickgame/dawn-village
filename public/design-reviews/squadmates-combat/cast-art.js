@@ -4,6 +4,15 @@ const art = '/design-reviews/squadmates-combat/cast-art/';
 
 // The game stores appearance IDs independently of squad names.
 const genin = new Set(['kaori', 'kiko', 'kohana', 'minori', 'nobu', 'ren', 'sade', 'sora', 'toma']);
+const contestArt = { directory: 'contest', action: 'offers a friendly challenge to' };
+const orderedEncounters = {
+  credit: { directory: 'credit', action: 'raises a question about the field note with' },
+  reconciliation: { directory: 'reconciliation', action: 'asks to check the route map again with' },
+  contest: contestArt,
+  trailKnot: contestArt,
+  contestMemory: { directory: 'contest-memory', action: 'starts a trail-marker memory challenge with', initiators: ['kiko', 'toma', 'sora'] },
+  contestPacking: { directory: 'contest-packing', action: 'offers to practice balancing the packs with', initiators: ['ren', 'kaori', 'kohana'] }
+};
 const setting = {
   banter: { place: 'the autumn route', image: art+'banter-setting.webp', expressions: ['confident','happy'], still: scenes+'banter.webp', action: 'gestures as the other squadmate laughs' },
   contest: { place: 'the training ground', image: art+'contest-setting.webp', expressions: ['confident','confident'] },
@@ -34,13 +43,25 @@ export function renderCastPortrait(person, kind = 'help', role = 'from') {
 export function renderPairScene(from, to, kind = 'help') {
   const scene = setting[kind] || setting.help;
   const speaker = appearance(from);
-  if (kind === 'ambition' && appearance(to) === 'rin' && genin.has(speaker)) {
+  const listener = appearance(to);
+  let painting = Object.hasOwn(orderedEncounters, kind) ? orderedEncounters[kind] : null;
+  if (painting?.initiators && !painting.initiators.includes(speaker)) painting = contestArt;
+  if (painting && speaker !== listener &&
+      (genin.has(speaker) || speaker === 'rin') && (genin.has(listener) || listener === 'rin')) {
+    const src = speaker === 'nobu' && listener === 'kiko'
+      ? art + painting.directory + '-nobu-kiko.webp'
+      : '/design-reviews/squadmates-combat/ordered-art/' + painting.directory + '/' + speaker + '-' + listener + '.webp';
+    const description = escapeLabel(from.name + ' ' + painting.action + ' ' + to.name + '.');
+    return '<div class="cast-pair-scene cast-pair-feature cast-pair-ordered" role="img" aria-label="'+description+'">'+
+      '<img class="cast-still" src="'+src+'" alt="" draggable="false"></div>';
+  }
+  if (kind === 'ambition' && listener === 'rin' && genin.has(speaker)) {
     const description = escapeLabel(from.name+' talking quietly with '+to.name+' at the trail overlook.');
     return '<div class="cast-pair-scene cast-pair-feature" role="img" aria-label="'+description+'">'+
       '<img class="cast-still" src="'+art+'ambition-'+speaker+'-rin.webp" alt="" draggable="false"></div>';
   }
   // Each painted exchange depicts this specific pair in this order.
-  if (scene.still && appearance(from) === 'nobu' && appearance(to) === 'kiko') {
+  if (scene.still && speaker === 'nobu' && listener === 'kiko') {
     const description = escapeLabel(from.name+' and '+to.name+'. '+from.short+' '+scene.action+'.');
     return '<div class="cast-pair-scene cast-pair-feature" role="img" aria-label="'+description+'">'+
       '<img class="cast-still" src="'+scene.still+'" alt="" draggable="false"></div>';
