@@ -183,3 +183,7 @@ public/images/hand-sign-practice/v247/poses/*.webp -filter -diff -merge -text
 
 # Clickable full-size v247 evidence images are regular Git assets.
 public/design-reviews/hand-sign-v247-evidence/review-images/*.webp -filter -diff -merge -text
+
+# Static Sparring desktop concept art and clickable review evidence are regular Git assets.
+public/design-reviews/sparring-practice/assets/*.webp -filter -diff -merge -text
+public/design-reviews/sparring-practice/review-images/*.webp -filter -diff -merge -text

@@ -1,3 +1,13 @@
+# Current visual work — v248 Sparring desktop concepts
+
+Three static desktop concepts refine A Friendly Bout: A Riverside Ledger, B Bout Folio and C Duel Pavilion. The new presentation choice is pending; the user has not approved a v248 direction. Read [the review note](sparring-practice-v248-concepts.md). Review: https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/ . Exact publication and hosted verification are recorded in the [concept archive](https://drive.google.com/drive/folders/12TUFuA4br4-qz0di2lGz_5Wz7ofHHKiD).
+
+The actual game remains approved v247 at 0875b6480ffb19fdca3a5686b2a73936ada4cfac. The earlier Riverside Bout Concept A was already approved; this review refines that illustrated route activity. Three distinct exercise icons and three optional guard variants are isolated to the static review. Preserve all real Sparring mechanics, original art, saves and the twelve-stage route. No new mechanics or balance changes. Keep PR #38 draft and unmerged.
+
+Show all three desktop concepts inline, make each image itself open fullscreen/full-size, provide updated Vercel links and state what comes next. Next: obtain the user’s new presentation choice, then integrate it against the real Sparring resolver and compare hosted before, after and saved-result images. Historical handoff follows intact.
+
+---
+
 # Current visual work — v247 Hand-sign Practice
 
 The user approved combining Hand-sign concepts A and C. v247 implements A’s scene-and-ledger composition with C’s visible, separate participant selection cards, visible drill selection, no floating center icon, three distinct drill illustrations, the approved shelter and ten corrected shared field hand-sign poses. Hand-sign Practice, Elemental Development and Squad Instruction resolve the same versioned appearance assets. Original poses and rear combat frames remain unchanged.

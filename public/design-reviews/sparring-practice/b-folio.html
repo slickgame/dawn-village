@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>A Friendly Bout — Bout Folio</title>
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./b-folio.css">
+</head>
+<body>
+  <main class="sparring-review variant-b" aria-label="Bout Folio desktop concept"></main>
+  <script src="./scenario.js"></script>
+  <script src="./common.js"></script>
+  <script>
+    (() => {
+    const ui = window.SparringReview;
+    const review = document.querySelector('.sparring-review');
+    review.innerHTML = `${ui.header('b')}
+      <section class="bout-book" aria-label="Open sparring fieldbook">
+        <section class="bout-page bout-left" aria-labelledby="folio-page-title">
+          <header class="folio-page-title"><p class="folio-kicker">Field records · Sparring</p><h2 id="folio-page-title">The practice bout</h2><small>Bout folio</small></header>
+          <section class="folio-pair" aria-label="Choose the sparring pair">${ui.participants()}</section>
+          <section class="folio-exercises" aria-label="Choose an exercise">${ui.exercises()}</section>
+        </section>
+        <section class="bout-page bout-right" aria-label="Sparring scene and development forecast">
+          <section class="folio-scene" aria-label="The selected pair">${ui.scene()}</section>
+          <section class="folio-forecast" aria-label="Per-person development and costs">${ui.forecast()}</section>
+        </section>
+      </section>
+      ${ui.footer()}`;
+    ui.init(review);
+    })();
+  </script>
+</body>
+</html>

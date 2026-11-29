@@ -1,3 +1,11 @@
+# Current visual review pointer — v248 Sparring concepts
+
+A Friendly Bout has three static desktop refinements: A Riverside Ledger, B Bout Folio and C Duel Pavilion. See [the review note](sparring-practice-v248-concepts.md) and [current handoff](START_NEXT_CHAT.md). New choice pending; actual gameplay remains approved v247, with the older approved Riverside Bout direction retained. No balance, resolver, campaign or original-art changes. Keep PR #38 draft and unmerged.
+
+Review: https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/ . Exact publication and hosted verification are recorded in the [concept archive](https://drive.google.com/drive/folders/12TUFuA4br4-qz0di2lGz_5Wz7ofHHKiD). Every chat image stays inline and clickable for fullscreen/full-size. Include current Vercel links and the next step. Wait for the user’s concept selection before integrating a new Sparring presentation. Historical records below remain intact.
+
+---
+
 # Current visual review pointer — v247
 
 v247 implements the approved Hand-sign Practice A+C direction: A’s scene-and-ledger composition with C’s visible, separate participant selection cards. See [the release note](hand-sign-practice-v247.md) and [current handoff](START_NEXT_CHAT.md). Ten shared field poses and three distinct drill icons are corrected; saved results and existing mechanics are preserved. Local suite/browser/transform/build checks pass. Exact deployment and hosted verification are recorded in the [Drive release archive](https://drive.google.com/drive/folders/10lEKf-O50L-otnJaBjsiVctuN-X50K9Z); confirm there before claiming delivery. Keep PR #38 draft and unmerged.

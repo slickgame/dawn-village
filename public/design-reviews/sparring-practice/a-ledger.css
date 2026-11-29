@@ -1,0 +1,102 @@
+.sparring-review.variant-a .ledger-workspace{display:grid;grid-template-columns:1.04fr .96fr;gap:18px;min-height:0;}
+.variant-a .ledger-scene{display:grid;grid-template-rows:minmax(0,1fr) 66px;gap:14px;min-height:0;}
+.variant-a .ledger-panel{display:flex;flex-direction:column;gap:13px;min-height:0;padding:20px 23px;background:linear-gradient(135deg,#11232dd9,#101e2bda),url('/images/squad-instruction/ledger-lacquer.webp') center/cover;}
+.variant-a .ledger-heading h2{font:750 29px/1 var(--serif);margin-top:5px;letter-spacing:-.025em;}
+.variant-a .exercise-card{min-height:140px;padding:9px 7px;gap:5px;}
+.variant-a .exercise-card .drill-art{width:72px;height:57px;}
+.variant-a .exercise-card .drill-copy b{font-size:17px;}
+.variant-a .exercise-card .drill-copy>small{font-size:10px;margin-top:4px;}
+.variant-a .exercise-card .drill-forecast{font-size:10px;margin-top:5px;}
+.variant-a .participant-slots{grid-template-columns:repeat(2,minmax(0,1fr));}
+.variant-a .participant-slot{padding:8px;grid-template-columns:36px minmax(0,1fr);gap:5px 8px;background:url('/images/ui/map-first/turn-card.webp') center/100% 100% no-repeat;border:0;}
+.variant-a .participant-portrait{width:36px;height:36px;}
+.variant-a .participant-copy b{font-size:17px;}
+.variant-a .participant-copy small:last-child{font-size:9px;}
+.variant-a .participant-slot select{font-size:11px;padding:5px 7px;background:#242432;}
+.variant-a .practice-forecast{flex:1;}
+.variant-a .forecast-heading{padding-bottom:7px;margin-bottom:7px;}
+.variant-a .forecast-heading h2{font-size:27px;}
+.variant-a .forecast-name b{font-size:16px;}
+.variant-a .forecast-name small{font-size:9px;}
+.variant-a .forecast-metrics dd{margin-top:3px;gap:6px;}
+.variant-a .forecast-metrics dd>span{font-size:24px;}
+.variant-a .forecast-metrics dd>b{font-size:31px;}
+.variant-a .metric-fatigue dd>span{font-size:21px;}
+.variant-a .metric-fatigue dd>b{font-size:26px;}
+.variant-a .forecast-person+.forecast-person{margin-top:7px;padding-top:7px;}
+.variant-a .hp-record{margin-top:5px;}
+.variant-a .practice-safety{margin-top:7px;padding-top:6px;}
+.variant-a .practice-note{padding:10px 15px;}
+.variant-a .practice-note .note-mark{color:#e3c57d;font:32px/1 var(--serif);}
+@media(max-height:830px) and (min-width:1001px){
+ .sparring-review.variant-a .ledger-workspace{gap:16px;}
+ .variant-a .ledger-panel{padding:15px 19px;gap:10px;}
+ .variant-a .ledger-heading h2{font-size:26px;}
+ .variant-a .exercise-section>.kicker{display:none;}
+ .variant-a .exercise-card{min-height:120px;gap:4px;padding:8px 5px;}
+ .variant-a .exercise-card .drill-art{height:48px;width:66px;}
+ .variant-a .exercise-card .drill-copy b{font-size:16px;}
+ .variant-a .exercise-card .drill-copy>small{display:none;}
+ .variant-a .coached-reason{margin-top:5px;font-size:9px;line-height:1.3;}
+ .variant-a .participants-heading{margin-bottom:4px;}
+ .variant-a .participant-slot{padding:7px 8px;}
+ .variant-a .participant-copy>small:first-child{display:none;}
+ .variant-a .participant-copy b{font-size:16px;}
+ .variant-a .forecast-heading h2{font-size:24px;}
+ .variant-a .forecast-heading{padding-bottom:6px;margin-bottom:6px;}
+ .variant-a .forecast-metrics dd>b{font-size:27px;}
+ .variant-a .forecast-metrics dd>span{font-size:22px;}
+ .variant-a .metric-fatigue dd>b{font-size:23px;}
+ .variant-a .forecast-metrics dt{font-size:10px;}
+ .variant-a .hp-record{font-size:9px;margin-top:4px;}
+ .variant-a .forecast-person+.forecast-person{padding-top:6px;margin-top:6px;}
+ .variant-a .practice-safety{font-size:10px;margin-top:5px;padding-top:5px;}
+ .variant-a .chakra-note{font-size:9px;margin-top:3px;}
+ .variant-a .ledger-scene{grid-template-rows:minmax(0,1fr) 58px;gap:11px;}
+ .variant-a .practice-note p{font-size:11px;}
+}
+@media(max-width:1000px){.sparring-review.variant-a .ledger-workspace{grid-template-columns:1fr;}.variant-a .ledger-scene{min-height:440px;}.variant-a .ledger-panel{min-height:600px;}}
+
+/* Keep the full two-person receipt within the desktop ledger. */
+.variant-a .ledger-panel{gap:10px;}
+.variant-a .ledger-heading>.kicker,.variant-a .exercise-section>.kicker{display:none;}
+.variant-a .ledger-heading h2{margin-top:0;}
+.variant-a .exercise-card .drill-art{width:90px;height:68px;}
+.variant-a .exercise-card .drill-copy>small{display:none;}
+.variant-a .participant-copy>small:first-child{display:none;}
+.variant-a .exercise-card{min-height:140px;}
+@media(max-height:830px) and (min-width:1001px){
+ .variant-a .ledger-panel{gap:8px;padding-top:16px;padding-bottom:16px;}
+ .variant-a .exercise-card{min-height:116px;padding:7px 5px;}
+ .variant-a .exercise-card .drill-art{width:76px;height:50px;}
+ .variant-a .exercise-card .drill-copy b{font-size:15px;}
+ .variant-a .exercise-card .drill-forecast{font-size:9px;}
+ .variant-a .participant-slots{gap:8px;}
+ .variant-a .participant-slot{padding:6px 7px;grid-template-columns:32px minmax(0,1fr);}
+ .variant-a .participant-portrait{width:32px;height:32px;}
+ .variant-a .participant-copy small:last-child{font-size:9px;}
+ .variant-a .participant-slot select{padding:4px 6px;font-size:10px;}
+ .variant-a .forecast-name{margin-bottom:3px;}
+ .variant-a .forecast-name b{font-size:15px;}
+ .variant-a .forecast-heading h2{font-size:23px;}
+ .variant-a .forecast-metrics dd>b{font-size:25px;}
+ .variant-a .forecast-metrics dd>span{font-size:20px;}
+ .variant-a .metric-fatigue dd>b{font-size:22px;}
+ .variant-a .hp-record{line-height:1.25;}
+ .variant-a .practice-safety{font-size:9px;}
+}
+
+@media(min-height:831px) and (min-width:1001px){
+ .variant-a .ledger-panel{gap:8px;padding-top:21px;padding-bottom:20px;}
+ .variant-a .exercise-card{padding:8px 6px;gap:4px;}
+ .variant-a .exercise-card .drill-art{height:62px;width:88px;}
+ .variant-a .exercise-card .drill-copy b{font-size:16px;}
+ .variant-a .exercise-card .drill-forecast{font-size:9px;line-height:1.3;}
+ .variant-a .forecast-person+.forecast-person{margin-top:6px;padding-top:6px;}
+ .variant-a .practice-safety{margin-top:6px;padding-top:5px;}
+}
+@media(min-height:831px) and (min-width:1001px){
+ .variant-a .ledger-panel{gap:6px;padding-top:19px;}
+ .variant-a .ledger-heading h2{font-size:27px;}
+ .variant-a .practice-safety{margin-top:5px;padding-top:4px;}
+}

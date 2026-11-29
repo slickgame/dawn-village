@@ -1,0 +1,169 @@
+/* Bout Folio is a review surface; all selectable state and values come from the shared scenario. */
+.sparring-review.variant-b {
+  --folio-ink: #452f25;
+  --folio-secondary: #79583d;
+  --folio-jade: #365b3e;
+  --folio-line: #97704c4d;
+  --folio-serif: 'P052','Palatino Linotype',Palatino,Georgia,serif;
+}
+.sparring-review.variant-b .bout-book {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 65px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 35px 68px 47px 74px;
+  background: url('/images/field-dispatch/stop-folio/book.webp') center/100% 100% no-repeat;
+  filter: drop-shadow(0 12px 16px #030a17a1);
+  color: var(--folio-ink);
+}
+.sparring-review.variant-b .bout-page { min-width: 0; min-height: 0; }
+.sparring-review.variant-b .bout-left { display: grid; grid-template-rows: 58px auto minmax(0,1fr); gap: 14px; }
+.sparring-review.variant-b .bout-right { display: grid; grid-template-rows: minmax(190px,1fr) auto; gap: 13px; }
+.sparring-review.variant-b .bout-book :is(h2,h3,h4,p,figure,dl,dd) { margin: 0; }
+.sparring-review.variant-b .folio-kicker { color: #7c5735; font: 800 10px/1.2 system-ui,sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.sparring-review.variant-b .folio-page-title { margin-left: 151px; padding-top: 3px; }
+.sparring-review.variant-b .folio-page-title h2 { margin-top: 5px; color: var(--folio-ink); font: 750 31px/1 var(--folio-serif); letter-spacing: -.03em; }
+.sparring-review.variant-b .folio-page-title > small { display: block; margin-top: 4px; color: #8b6846; font: 650 10px/1 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-section-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.sparring-review.variant-b .folio-section-heading > span { flex: 1; height: 1px; background: linear-gradient(90deg,#9a754d60,transparent); }
+.sparring-review.variant-b .folio-pair { min-width: 0; }
+.sparring-review.variant-b .folio-pair .participant-slots { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.sparring-review.variant-b .folio-pair .participant-slot {
+  display: grid;
+  grid-template-columns: 37px minmax(0,1fr);
+  align-items: center;
+  gap: 6px 7px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #9b77545e;
+  border-radius: 1px;
+  color: var(--folio-ink);
+  background: #dbc09224;
+  box-shadow: none;
+}
+.sparring-review.variant-b .folio-pair .participant-slot :is(b,strong,h3) { display: block; color: var(--folio-ink); font: 750 18px/1.05 var(--folio-serif); }
+.sparring-review.variant-b .folio-pair .participant-slot :is(p,small,label) { color: var(--folio-secondary); font: 650 10px/1.2 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-pair :is(.participant-portrait,.portrait) { position: relative; width: 37px; height: 37px; }
+.sparring-review.variant-b .folio-pair :is(.participant-portrait,.portrait) > img:first-child { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: cover; object-position: center 14%; border-radius: 50%; }
+.sparring-review.variant-b .folio-pair .portrait-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sparring-review.variant-b .folio-pair select { grid-column: 1/-1; width: 100%; min-width: 0; min-height: 32px; padding: 6px 8px; color: #4a3225; border: 1px solid #9b775775; border-radius: 0; background: #f4dfb67a; font: 700 14px/1.1 var(--folio-serif); }
+.sparring-review.variant-b .folio-pair option { color: #4a3225; background: #f2dbb3; }
+.sparring-review.variant-b .folio-exercises { min-width: 0; padding-top: 9px; border-top: 1px solid var(--folio-line); }
+.sparring-review.variant-b .folio-exercises .exercise-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
+.sparring-review.variant-b .folio-exercises .exercise-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 45px minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 9px 12px;
+  border: 1px solid #9d79575c;
+  border-radius: 1px;
+  color: #5b402d;
+  background: linear-gradient(110deg,#f5e4bf7a,#d5b88c13);
+  box-shadow: none;
+  text-align: left;
+}
+.sparring-review.variant-b .folio-exercises .exercise-card[aria-pressed=true] { color: #31503a; border-color: #6a855d9e; background: linear-gradient(110deg,#7c9b5a30,#d8dbae3d); box-shadow: inset 3px 0 #6a855d; }
+.sparring-review.variant-b .folio-exercises .exercise-card > :is(img,svg) { display: block; width: 45px; height: 45px; object-fit: contain; overflow: hidden; pointer-events: none; }
+.sparring-review.variant-b .folio-exercises .exercise-card :is(b,strong,h3) { display: block; color: inherit; font: 750 19px/1.05 var(--folio-serif); }
+.sparring-review.variant-b .folio-exercises .exercise-card :is(p,small) { display: block; margin-top: 4px; color: #76563c; font: 650 10px/1.25 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-exercises .exercise-card:disabled { opacity: .65; filter: saturate(.4); }
+.sparring-review.variant-b .folio-exercises .exercise-card:disabled :is(p,small) { color: #725d4b; }
+.sparring-review.variant-b .folio-scene { min-width: 0; min-height: 0; position: relative; isolation: isolate; overflow: hidden; box-shadow: 0 3px 10px #533d2d40; }
+.sparring-review.variant-b .folio-scene > .bout-scene { position: relative; width: 100%; height: 100%; min-height: 0; margin: 0; overflow: hidden; }
+.sparring-review.variant-b .folio-scene::after { position: absolute; content: ''; inset: 0; z-index: 5; border: 1px solid transparent; border-image: url('/images/sparring/brass-frame.webp') 42/22px stretch; pointer-events: none; }
+.sparring-review.variant-b .folio-scene .scene-landscape { width: 100%; height: 100%; object-fit: cover; }
+.sparring-review.variant-b .folio-scene :is(figcaption,.scene-caption) { color: #fff0cd; }
+.sparring-review.variant-b .folio-scene :is(figcaption,.scene-caption) :is(h2,h3,b,strong) { color: #fff0cd; font-family: var(--folio-serif); }
+.sparring-review.variant-b .folio-forecast { min-width: 0; color: var(--folio-ink); }
+.sparring-review.variant-b .folio-forecast .practice-forecast { min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.sparring-review.variant-b .folio-forecast :is(h2,h3,h4,b,strong) { color: var(--folio-ink); }
+.sparring-review.variant-b .folio-forecast :is(h2,h3) { font: 750 25px/1 var(--folio-serif); letter-spacing: -.02em; }
+.sparring-review.variant-b .folio-forecast :is(p,small,label,dt,.kicker) { color: var(--folio-secondary); }
+.sparring-review.variant-b .folio-forecast :is(.forecast-heading,.forecast-head) { padding-bottom: 7px; margin-bottom: 8px; border-color: var(--folio-line); }
+.sparring-review.variant-b .folio-forecast :is(.forecast-person,.forecast-row,.stat-card,.forecast-metrics,.stat,.risk-note) { color: var(--folio-ink); border-color: var(--folio-line); background: none; box-shadow: none; }
+.sparring-review.variant-b .folio-forecast :is(.gain,.gain-value,.after,.delta) { color: var(--folio-jade); }
+.sparring-review.variant-b .folio-forecast :is(.stat-note,.forecast-note,.risk-note,.no-chakra) { color: #755332; border-color: var(--folio-line); background: none; }
+.sparring-review.variant-b .folio-forecast :is(.risk,.hp-risk) { color: #8d532d; }
+@media (max-width:1300px) and (min-width:1001px) {
+  .sparring-review.variant-b .bout-book { gap: 54px; padding-inline: 60px; }
+  .sparring-review.variant-b .folio-page-title { margin-left: 127px; }
+  .sparring-review.variant-b .folio-page-title h2 { font-size: 28px; }
+}
+@media (max-height:830px) and (min-width:1001px) {
+  .sparring-review.variant-b .bout-book { padding-top: 29px; padding-bottom: 39px; }
+  .sparring-review.variant-b .bout-left { grid-template-rows: 50px auto minmax(0,1fr); gap: 10px; }
+  .sparring-review.variant-b .bout-right { grid-template-rows: minmax(150px,1fr) auto; gap: 9px; }
+  .sparring-review.variant-b .folio-page-title h2 { font-size: 27px; }
+  .sparring-review.variant-b .folio-section-heading { margin-bottom: 6px; }
+  .sparring-review.variant-b .folio-pair .participant-slot { grid-template-columns: 33px minmax(0,1fr); padding: 6px 7px; gap: 5px 6px; }
+  .sparring-review.variant-b .folio-pair :is(.participant-portrait,.portrait) { width: 33px; height: 33px; }
+  .sparring-review.variant-b .folio-pair .participant-slot :is(b,strong,h3) { font-size: 17px; }
+  .sparring-review.variant-b .folio-pair select { min-height: 30px; padding: 5px 7px; font-size: 13px; }
+  .sparring-review.variant-b .folio-exercises { padding-top: 7px; }
+  .sparring-review.variant-b .folio-exercises .exercise-card { min-height: 58px; padding: 6px 9px; gap: 8px; grid-template-columns: 39px minmax(0,1fr); }
+  .sparring-review.variant-b .folio-exercises .exercise-card > :is(img,svg) { width: 39px; height: 39px; }
+  .sparring-review.variant-b .folio-exercises .exercise-card :is(b,strong,h3) { font-size: 18px; }
+  .sparring-review.variant-b .folio-forecast :is(h2,h3) { font-size: 23px; }
+}
+@media (max-width:1000px) {
+  .sparring-review.variant-b .bout-book { height: auto; min-height: 690px; gap: 42px; padding: 35px 48px 46px; }
+  .sparring-review.variant-b .folio-page-title { margin-left: 101px; }
+  .sparring-review.variant-b .folio-page-title h2 { font-size: 26px; }
+}
+@media (max-width:720px) {
+  .sparring-review.variant-b .bout-book { grid-template-columns: 1fr; gap: 23px; padding: 24px 26px 30px; border: 5px solid #30323c; background: linear-gradient(110deg,#f1ddb6,#e9cb9a); box-shadow: inset 0 0 0 2px #b29465; }
+  .sparring-review.variant-b .bout-left { grid-template-rows: auto auto auto; gap: 15px; }
+  .sparring-review.variant-b .folio-page-title { margin-left: 0; }
+  .sparring-review.variant-b .folio-page-title h2 { font-size: 31px; }
+  .sparring-review.variant-b .folio-page-title > small { display: none; }
+  .sparring-review.variant-b .bout-right { grid-template-rows: minmax(240px,65vw) auto; padding-top: 19px; border-top: 2px solid var(--folio-line); }
+}
+
+/* Shared controls keep their native behavior while taking the book's paper palette. */
+.sparring-review.variant-b .bout-book .kicker { color: #7b5737; }
+.sparring-review.variant-b .folio-pair .participants-heading { margin-bottom: 8px; }
+.sparring-review.variant-b .folio-pair .participants-heading > small { color: #815f3f; }
+.sparring-review.variant-b .folio-pair .participant-copy > small:first-child { margin-top: 0; color: #795c40; font: 800 8px/1.2 system-ui,sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.sparring-review.variant-b .folio-pair .participant-copy > small:last-child { margin-top: 3px; font-size: 9px; }
+.sparring-review.variant-b .folio-exercises .exercise-section > .kicker { margin-bottom: 7px; }
+.sparring-review.variant-b .folio-exercises .drill-forecast { display: block; margin-top: 4px; color: #42613e; font: 750 10px/1.25 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-exercises .coached-reason { margin-top: 7px; padding: 5px 8px; border-left: 2px solid #9b774d67; background: #b5955d0d; color: #77583f; font: 650 10px/1.3 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-scene .bout-scene.brass::after { display: none; }
+.sparring-review.variant-b .folio-scene .scene-landscape { position: absolute; inset: 0; }
+.sparring-review.variant-b .folio-scene figcaption { position: absolute; inset: auto 0 0; z-index: 3; padding: 30px 14px 13px; background: linear-gradient(0deg,#14212af2,#19323980 65%,transparent); text-shadow: 0 1px 3px #0a1721; }
+.sparring-review.variant-b .folio-scene figcaption .kicker { color: #e5c58f; font-size: 9px; }
+.sparring-review.variant-b .folio-scene figcaption h2 { margin-top: 4px; color: #fff0cd; font: 750 27px/1.02 var(--folio-serif); }
+.sparring-review.variant-b .folio-scene figcaption > p:last-child { margin-top: 5px; color: #e9d8b8; font: 650 11px/1.25 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-forecast .forecast-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 7px; margin-bottom: 7px; border-bottom: 1px solid var(--folio-line); }
+.sparring-review.variant-b .folio-forecast .forecast-heading h2 { margin: 0; color: #493224; font: 750 25px/1 var(--folio-serif); }
+.sparring-review.variant-b .folio-forecast .forecast-person { padding: 5px 0; color: var(--folio-ink); border-color: var(--folio-line); }
+.sparring-review.variant-b .folio-forecast .forecast-person + .forecast-person { margin-top: 5px; padding-top: 7px; }
+.sparring-review.variant-b .folio-forecast .forecast-name { margin-bottom: 5px; }
+.sparring-review.variant-b .folio-forecast .forecast-name b { color: #4a3324; font: 750 16px/1 var(--folio-serif); }
+.sparring-review.variant-b .folio-forecast .forecast-name small { color: #815f40; font: 650 10px/1.2 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-forecast .forecast-metrics { gap: 12px; }
+.sparring-review.variant-b .folio-forecast .forecast-metrics dt { color: #785338; font: 700 10px/1.25 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-forecast .forecast-metrics dd { gap: 6px; margin-top: 3px; }
+.sparring-review.variant-b .folio-forecast .forecast-metrics dd > span { color: #855e3c; font: 750 18px/1 var(--folio-serif); }
+.sparring-review.variant-b .folio-forecast .forecast-metrics dd > i { color: #8e6b44; font: 650 12px/1 var(--folio-serif); }
+.sparring-review.variant-b .folio-forecast .forecast-metrics dd > b { color: #345a3d; font: 750 22px/1 var(--folio-serif); }
+.sparring-review.variant-b .folio-forecast .forecast-metrics dd > small { color: #42613d; font: 750 10px/1 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-forecast .hp-record { margin-top: 5px; color: #805731; font: 650 10px/1.3 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-forecast .practice-safety { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--folio-line); color: #775332; font: 750 10px/1.3 system-ui,sans-serif; }
+.sparring-review.variant-b .folio-forecast .chakra-note { margin-top: 4px; color: #41613e; font: 750 10px/1.3 system-ui,sans-serif; }
+@media (min-width:1001px) and (max-height:830px) {
+  .sparring-review.variant-b .folio-pair .participants-heading { margin-bottom: 6px; }
+  .sparring-review.variant-b .folio-exercises .exercise-section > .kicker { margin-bottom: 6px; }
+  .sparring-review.variant-b .folio-forecast .forecast-heading h2 { font-size: 23px; }
+  .sparring-review.variant-b .folio-forecast .forecast-person { padding-block: 4px; }
+  .sparring-review.variant-b .folio-forecast .forecast-person + .forecast-person { padding-top: 6px; margin-top: 4px; }
+  .sparring-review.variant-b .folio-forecast .hp-record { margin-top: 4px; }
+}
+.sparring-review.variant-b .folio-exercises .exercise-card[aria-pressed=true]::after { color: #496b43; }
