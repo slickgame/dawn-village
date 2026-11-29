@@ -23,6 +23,12 @@ Open the disposable Silverleaf Stream stop at stage 2. It uses the same componen
 
 The [Drive release archive](https://drive.google.com/drive/folders/1YBtS_fjJAz3s3XheqAcMLIqnm5dBLjLv) holds the selected concept, source artwork, in-game comparison, test results and deployment record. The [approved A2 reference](https://github.com/slickgame/dawn-village/blob/3f299062683fa89db0df2b2bebef1e2d802a4b56/public/design-reviews/field-first-aid/portraits/screenshots/A2-Squad-Rail.webp) is preserved with the original concept selector work.
 
+## Verification
+
+Playable source [ba54c816](https://github.com/slickgame/dawn-village/commit/ba54c816d9e0dc01c9f8cac5d62fe3756c7f59a0) passed the Vercel Git LFS check and the 532-module build. The public playtest served the same JavaScript and CSS as the immutable release. All 77 mission-route and nine treatment/save checks passed. Browser checks covered both the disposable stop and reopening a saved campaign receipt, including resource costs being charged once. The 1560×900 setup was compared with the approved A2 reference. Additional checks covered desktop layouts at 1440×900 and 1280×800 and phone layouts at 390 and 320 pixels wide.
+
+Two older throwing and tool-progression checks also failed on the preceding source, 50219ba9, with the same results. The [Drive verification record](https://drive.google.com/drive/folders/1YBtS_fjJAz3s3XheqAcMLIqnm5dBLjLv) preserves the release evidence.
+
 ## Next visual review
 
-Present three desktop concepts for the paired treasure chest and loose-key stops, **A Cache for Passing Shinobi** and **Among the Discarded Supplies**. Reuse the six canonical bronze, silver and gold illustrations. Show who carries the matching key, what opening the chest spends and what actually goes into the squad’s packs. Keep draft PR #38 unmerged.
+Present three desktop concepts for the paired treasure chest and loose-key stops, **A Cache for Passing Shinobi** and **Among the Discarded Supplies**. Reuse the six canonical bronze, silver and gold illustrations. Show how many matching keys are on the shared key ring, which shinobi opens the chest and who packs the contents. Keep draft PR #38 unmerged.
