@@ -45,6 +45,7 @@
       catch {button.hidden=true;document.getElementById('original').focus();}
     });
     document.addEventListener('fullscreenchange',()=>{button.textContent=document.fullscreenElement?'Exit full screen':'Full screen';});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.fullscreenElement===viewer){event.preventDefault();document.exitFullscreen().catch(()=>{});}});
   </script>
 </body>
 </html>
