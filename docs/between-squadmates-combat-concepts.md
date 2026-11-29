@@ -1,5 +1,7 @@
 # Between Squadmates · combat-style desktop concepts
 
+B was selected. The [Sentry Slate refinement](between-squadmates-sentry-slate.md) includes the playable stop and the updated review.
+
 The first review established Concept A’s illustrated two-character staging. This follow-up offers three interfaces for the same encounters.
 
 | Design | Response and result |
@@ -29,4 +31,4 @@ The three paintings in the first review now use the combat portrait’s engraved
 
 [Full pairing and response catalogue](https://docs.google.com/spreadsheets/d/1SQ2Au2-1IleDopIYDNo_vrlTJ7nHJD8BrLlUhRTcKGE/edit) · [Art, references and review captures](https://drive.google.com/drive/folders/1GEnXdZ3hb2_mrNTpSsPwkgeNryCmcCpL)
 
-After a direction is selected, wire it into both branching D-rank routes, bind casts to saved identities and verify that each eligible event records its outcome once across reloads.
+The selected B now presents the existing campaign encounter families. The remaining design work covers eligibility for the additional situations and Jōnin exchanges in the catalogue.

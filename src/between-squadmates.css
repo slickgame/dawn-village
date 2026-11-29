@@ -1,0 +1,48 @@
+.dv14-root:has(.sm-mission) {padding: 0; background: #152030;}
+.dv14-root:has(.sm-mission) > .dv14-shell {width: 100%; max-width: none; gap: 0;}
+.dv14-root:has(.sm-mission) :is(.dv14-header, .dv14-field-tools) {display: none !important;}
+.dv14-root .dv14-content:has(> .sm-mission) {display: block; padding: 0; overflow: auto;}
+.sm-mission {
+  min-height: 100svh; box-sizing: border-box; padding: 0 clamp(12px, 3vw, 54px) clamp(20px, 3vh, 38px);
+  color: #fff1d6; background: #152030 url('/images/ui/map-first/night-ink.webp') center / cover;
+}
+.sm-mission-mast {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 9px 20px; padding: 10px 0; margin: 0 auto clamp(12px, 2vh, 24px);
+  max-width: 1760px; border-bottom: 1px solid #9d815b88;
+}
+.sm-mission-identity, .sm-mission-mast nav {display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px;}
+.sm-mission-identity > span {color: #e9ae53; font-size: 27px;}
+.sm-mission-identity b, .sm-mission-identity small {display: block;}
+.sm-mission-identity small {font: 700 10px/1.4 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .09em; color: #edcb8e;}
+.sm-mission-identity b {font: 650 17px/1.2 Georgia,serif;}
+.sm-mission .sm-mission-mast button {
+  color: #f6e5c2; font: 650 13px/1.2 Georgia,serif; min-height: 36px; padding: 6px 14px;
+  border: 0; border-radius: 0; background: transparent url('/images/ui/map-first/plate.webp') center/100% 100% no-repeat;
+}
+.sm-mission .sm-mission-story {display: contents;}
+.sm-mission .sm-mission-solo {grid-template-columns: minmax(0, 48rem); justify-content: center;}
+.sm-mission .sm-mission-actions {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px;}
+.sm-mission .sm-mission-actions .sm-confirm {margin-top: 0;}
+.sm-mission .sm-mission-quiet {color: #e2ceb0; background: transparent; border: 0; padding: 8px; text-decoration: underline; font: 600 15px Georgia,serif;}
+.sm-mission .sm-mission-rows {list-style: none; padding: 0; margin: 15px 0;}
+.sm-mission .sm-mission-rows li {padding: 8px 0; border-block-start: 1px solid #b89c6e66; color: #f6e5c2; font: 500 15px/1.5 system-ui,sans-serif;}
+.sm-mission .sm-mission-error {margin-top: 8px; color: #ffd2b5;}
+@media(max-width: 600px) {
+  .sm-mission .sm-mission-mast button,.sm-mission .sm-mission-quiet {min-height: 44px;}
+}
+
+.sm-mission .sm-slate button {box-shadow: none; border: 0; border-radius: 0; letter-spacing: normal;}
+.sm-mission .sm-slate .sm-choice {color: var(--sm-cream);}
+.sm-mission .sm-slate .sm-choice:disabled, .sm-mission .sm-slate .sm-confirm:disabled {cursor: default;}
+.sm-mission .sm-command-panel :is(.sm-decision-heading, .sm-result h2) {
+  color: var(--sm-cream); font: 700 clamp(26px, 2.15vw, 41px)/1.05 var(--sm-serif); letter-spacing: -.025em;
+}
+.sm-mission .sm-command-panel .sm-primary {
+  background: transparent url('/images/ui/seal-archive/brush-jade.webp') center/100% 100% no-repeat;
+  padding: 9px 22px;
+}
+.sm-mission .sm-command-panel .sm-choice {
+  background: transparent url('/images/ui/map-first/plate.webp') center/100% 100% no-repeat;
+}
+.sm-mission .sm-command-panel .sm-choice[aria-pressed=true] {background-image: url('/images/ui/map-first/selected.webp');}

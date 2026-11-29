@@ -16,6 +16,7 @@ import { applyDevelopmentTelemetry } from './developmentTelemetry.js';
 import { ensureEquipmentState, equipItem } from './equipment.js';
 import { carrierLimit } from './carriedSupplies.js';
 import { createTreasure, KEY_TIERS } from './fieldTreasure.js';
+import { createFieldMoment } from './fieldRelationships.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { acceptHerb, applyHerbCombatResult, deployHerb } from './herbMission.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
@@ -229,9 +230,9 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     patient.hp = Math.max(1, patient.maxHp - 29);
     if (variant === 'ko') actors.find(actor => actor.id === leaderId).hp = 0;
   }
-  if (wayside || ['elemental', 'hands', 'sparring', 'aid'].includes(activity)) {
+  if (wayside || ['elemental', 'hands', 'sparring', 'aid', 'relationship'].includes(activity)) {
     const route = routeFieldState(run)?.routeMap;
-    const event = { hands: 'hands', sparring: 'spar', elemental: 'element', aid: 'aid' }[activity];
+    const event = { hands: 'hands', sparring: 'spar', elemental: 'element', aid: 'aid', relationship: 'relationship' }[activity];
     if (wayside) {
       const field = routeFieldState(run);
       field.treasures ||= {};
@@ -241,8 +242,20 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
         field.treasures[id] = createTreasure(waysideSeeds[tier], node, route.version);
       }
     }
-    const target = wayside ? route.nodes.find(node => node.id === waysideStops[activity])
-      : route?.nodes.find(node => node.event === event && (activity !== 'elemental' || node.stage === 4));
+    // The focused sample opens the painted pair where this contract's actual seed
+    // produces their banter. Only the disposable map offers this stop on demand.
+    let featuredMoment;
+    if (activity === 'relationship') {
+      const earlyNodes = route.nodes.filter(node => node.stage < 6);
+      const [sumi, yuzu] = prepared.squad;
+      featuredMoment = earlyNodes.find(node => {
+        const moment = createFieldMoment(run, node.id);
+        return moment?.kind === 'banter' && moment.fromId === sumi.id && moment.towardId === yuzu.id;
+      }) || earlyNodes.find(node => node.event === 'relationship') || earlyNodes[0];
+      featuredMoment.event = 'relationship';
+    }
+    const target = featuredMoment || (wayside ? route.nodes.find(node => node.id === waysideStops[activity])
+      : route?.nodes.find(node => node.event === event && (activity !== 'elemental' || node.stage === 4)));
     const pathTo = node => node.id === target?.id ? [node] : node.stage >= (target?.stage || 0) ? null
       : node.next.map(id => route.nodes.find(entry => entry.id === id)).filter(Boolean).map(pathTo).find(Boolean)?.reduce((path, entry) => [...path, entry], [node]);
     const path = target && route.nodes.filter(node => routeStatus(route, node) === 'Reachable').map(pathTo).find(Boolean);
@@ -378,7 +391,7 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key'].includes(params.get('activity')) ? params.get('activity') : null}
+        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'relationship'].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />

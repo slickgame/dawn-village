@@ -1,4 +1,10 @@
-# Current visual review — Between Squadmates in the combat UI style
+# Between Squadmates — selected Sentry Slate
+
+B is selected. Its refined story panel is shared by the [full-cast concept review and the playable D-rank stop](between-squadmates-sentry-slate.md). Review the scene, selection and saved result before expanding the eligible encounters in campaign. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier review — Between Squadmates in the combat UI style
 
 The user chose A’s two-character staging. Three revised desktop concepts include the corrected Dawn protector, nine Genin and the Jōnin, and all six planned encounter types. [Play the new review](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html) · [Pairing catalogue, design notes and next step](between-squadmates-combat-concepts.md). Choose a treatment before campaign integration. Keep PR #38 draft.
 

@@ -19,7 +19,8 @@ function names(actors) {
 }
 function scene(vm) {
   const [from,to] = vm.actors;
-  return '<figure class="sm-scene" aria-label="'+escape(from.name+' and '+to.name)+'">'+
+  const description = vm.sceneAlt || from.name+' and '+to.name;
+  return '<figure class="sm-scene" aria-label="'+escape(description)+'">'+
     (vm.scene ? '<img class="sm-still" src="'+escape(vm.scene)+'" alt="">' : renderPairScene(from,to,vm.kind))+
     '</figure>';
 }
@@ -82,12 +83,25 @@ function fieldFolio(vm) {
     (vm.outcome?result(vm):choices(vm,'folio'))+'</section></div></article>';
 }
 
+export function renderSentryChapter(vm) {
+  return '<header class="sm-chapter sm-sentry-heading"><div class="sm-sentry-heading-inner">'+
+    '<img class="sm-sentry-crest" src="'+archive+'ally-maker.webp" alt="">'+
+    '<div>'+label('Field route · Squad moment')+'<h1>Between <em>Squadmates</em></h1></div></div>'+
+    (vm.stage?'<span class="sm-chapter-name">Stage '+escape(vm.stage)+' of 12</span>':'')+'</header>';
+}
+
+export function renderSentryStory(vm) {
+  // Keep narration in roman type and set only the speaker’s words in italic.
+  const exchange = escape(vm.text).replace(/“([^”]+)”/g, '<em>“$1”</em>');
+  return '<section class="sm-observation" aria-label="Encounter scene"><div class="sm-observe-art">'+scene(vm)+'</div>'+
+    '<div class="sm-observe-story"><div class="sm-story-type">'+label(vm.kindLabel)+'</div>'+
+    '<h2 class="sm-incident-title">'+escape(vm.title)+'</h2>'+context(vm)+'<p class="sm-body">'+exchange+'</p></div>'+
+    '<div class="sm-team" role="group" aria-label="Participants">'+vm.actors.map(a=>portrait(a,vm)).join('')+'</div></section>';
+}
+
 function sentrySlate(vm) {
-  return '<article class="sm-design sm-slate">'+chapter(vm)+
-    '<div class="sm-slate-grid"><section class="sm-observation"><div class="sm-observe-art">'+scene(vm)+
-    '<span class="sm-sightline sm-nw" aria-hidden="true"></span><span class="sm-sightline sm-se" aria-hidden="true"></span></div>'+
-    '<div class="sm-observe-story">'+title(vm)+context(vm)+'<p class="sm-body">'+escape(vm.text)+'</p></div>'+
-    '<div class="sm-team">'+vm.actors.map(a=>portrait(a,vm)).join('')+'</div></section>'+
+  return '<article class="sm-design sm-slate">'+renderSentryChapter(vm)+
+    '<div class="sm-slate-grid">'+renderSentryStory(vm)+
     '<aside class="sm-command-panel">'+(vm.outcome?result(vm):choices(vm,'slate'))+'</aside></div></article>';
 }
 
