@@ -186,9 +186,10 @@ function deployedSample(contract, activity) {
   if (activity === 'elemental') prepared.squad = prepared.squad.map(student => student.hidden?.affinity === 'Wind'
     ? grantStudentTechniqueProgress(student, 'Wind Cutter', 100, {type:'Self Discovery', day:2, detail:'Disposable preview prior study'}).student : student);
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
-  if (activity === 'elemental') {
+  if (activity === 'elemental' || activity === 'hands') {
     const route = routeFieldState(run)?.routeMap;
-    const target = route?.nodes.find(node => node.event === 'element' && node.stage === 4);
+    const target = activity === 'hands' ? route?.nodes.find(node => node.event === 'hands')
+      : route?.nodes.find(node => node.event === 'element' && node.stage === 4);
     const pathTo = node => node.id === target?.id ? [node] : node.stage >= (target?.stage || 0) ? null
       : node.next.map(id => route.nodes.find(entry => entry.id === id)).filter(Boolean).map(pathTo).find(Boolean)?.reduce((path, entry) => [...path, entry], [node]);
     const path = target && route.nodes.filter(node => routeStatus(route, node) === 'Reachable').map(pathTo).find(Boolean);
@@ -322,6 +323,6 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'elemental'].includes(params.get('activity')) ? params.get('activity') : null} />
+        activity={['recovery', 'elemental', 'hands'].includes(params.get('activity')) ? params.get('activity') : null} />
     : <PreparationPlaytest params={params} />;
 }

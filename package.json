@@ -17,7 +17,7 @@
     "test:combat-animation": "node --test scripts/test-combat-animation.mjs",
     "test:integration": "node --test scripts/test-integration.mjs",
     "test:integration-ui": "node scripts/check-integration-ui.mjs",
-    "test:mission-routes": "node --test scripts/test-mission-route-v33.mjs scripts/test-route-stop-gameplay.mjs scripts/test-chakra-lesson.mjs scripts/test-mission-result-poses.mjs scripts/test-squad-instruction-presentation.mjs scripts/test-element-practice-presentation.mjs"
+    "test:mission-routes": "node --test scripts/test-mission-route-v33.mjs scripts/test-route-stop-gameplay.mjs scripts/test-chakra-lesson.mjs scripts/test-mission-result-poses.mjs scripts/test-squad-instruction-presentation.mjs scripts/test-element-practice-presentation.mjs scripts/test-hand-sign-presentation.mjs scripts/test-field-sign-art.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",

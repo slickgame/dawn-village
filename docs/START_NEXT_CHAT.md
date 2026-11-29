@@ -1,3 +1,15 @@
+# Current visual work — v247 Hand-sign Practice
+
+The user approved combining Hand-sign concepts A and C. v247 implements A’s scene-and-ledger composition with C’s visible, separate participant selection cards, visible drill selection, no floating center icon, three distinct drill illustrations, the approved shelter and ten corrected shared field hand-sign poses. Hand-sign Practice, Elemental Development and Squad Instruction resolve the same versioned appearance assets. Original poses and rear combat frames remain unchanged.
+
+Read [the v247 release note](hand-sign-practice-v247.md). Local validation passed 77 suite tests, 18 browser cases and four transform checks, plus build/LFS checks. Exact deployment and hosted verification are recorded in the [Drive release archive](https://drive.google.com/drive/folders/10lEKf-O50L-otnJaBjsiVctuN-X50K9Z); confirm there before claiming delivery. Preview: https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=hands&v=247. PR #38 stays draft and unmerged. No new gameplay mechanics or balance changes.
+
+Every chat image must appear inline and itself open fullscreen or full-size. Include the current Vercel link and say what is next after each update. A new screen direction still requires three desktop concepts for approval; the A/C Hand-sign choice is already approved and must not be asked again. Next: three Sparring / A Friendly Bout desktop concepts, starting from its existing presentation and preserving mechanics.
+
+Historical handoff follows. Older Hand-sign concept instructions below are superseded by the approval above.
+
+---
+
 # Dawn Village — continue after v246
 
 Repository slickgame/dawn-village, branch feature/mission-routes-v33, draft PR #38. Keep the pull request in draft.

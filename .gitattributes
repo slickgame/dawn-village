@@ -175,3 +175,11 @@ docs/visual-review-v246/*.webp -filter -diff -merge -text
 # Hand-sign desktop concept artwork and full-size review images are regular Git assets.
 public/design-reviews/hand-sign-practice/assets/*.webp -filter -diff -merge -text
 public/design-reviews/hand-sign-practice/review-images/*.webp -filter -diff -merge -text
+
+# Approved Hand-sign Practice v247 scenery, drill icons and shared field poses.
+public/images/hand-sign-practice/v247/*.webp -filter -diff -merge -text
+public/images/hand-sign-practice/v247/icons/*.webp -filter -diff -merge -text
+public/images/hand-sign-practice/v247/poses/*.webp -filter -diff -merge -text
+
+# Clickable full-size v247 evidence images are regular Git assets.
+public/design-reviews/hand-sign-v247-evidence/review-images/*.webp -filter -diff -merge -text

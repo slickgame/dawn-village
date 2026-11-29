@@ -1,0 +1,1210 @@
+/* Approved Hand-sign Seal Ledger. Host rules apply only while this activity is open. */
+.dv14-root:has(.hand-seal-ledger) { padding: 0; background: #142132; }
+.dv14-root:has(.hand-seal-ledger) > .dv14-shell { width: 100%; max-width: none; gap: 0; }
+.dv14-root:has(.hand-seal-ledger) :is(.dv14-header, .dv14-field-tools) { display: none !important; }
+.dv14-root .dv14-content:has(> .hand-seal-ledger) { padding: 0; overflow: auto; }
+
+.hand-seal-ledger.stage { width: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; font: 16px/normal system-ui,sans-serif; }
+.hand-seal-ledger.stage button { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; transform: none; background-color: transparent; font: inherit; }
+.hand-seal-ledger.stage button:disabled { cursor: not-allowed; }
+.hand-seal-ledger.stage [hidden] { display: none !important; }
+.hand-seal-ledger.stage h1:focus { outline: none; }
+
+
+/* Approved field frame */
+.hand-seal-ledger.stage {
+  color-scheme: dark;
+  font-family: system-ui,sans-serif;
+  background: #142132;
+  color: #ffebc4;
+}
+.hand-seal-ledger.stage, .hand-seal-ledger.stage * {
+  box-sizing: border-box;
+}
+.hand-seal-ledger.stage {
+  margin: 0;
+}
+.hand-seal-ledger.stage button,
+.hand-seal-ledger.stage select {
+  font: inherit;
+}
+.hand-seal-ledger.stage button {
+  cursor: pointer;
+}
+.hand-seal-ledger.stage button:focus-visible,
+.hand-seal-ledger.stage select:focus-visible,
+.hand-seal-ledger.stage a:focus-visible {
+  outline: 2px solid #c3e1b6;
+  outline-offset: 3px;
+}
+.hand-seal-ledger.stage {
+  --serif: 'P052','Palatino Linotype',Palatino,Georgia,serif;
+  --cream: #ffebc4;
+  --muted: #ddcbae;
+  --jade: #cee2b8;
+  --gold: #d6b27a;
+  --line: #b3955c66;
+  --plate: url('/images/ui/map-first/plate.webp');
+  --brush: url('/images/ui/seal-archive/brush-jade.webp');
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 137px minmax(0,1fr) 64px;
+  gap: 14px;
+  min-height: 790px;
+  height: 100dvh;
+  padding: 14px 3% 16px;
+  background: linear-gradient(180deg,#17233785,#14203240 60%,#18233466),url('/images/ui/map-first/night-ink.webp') center/cover;
+  color: var(--cream);
+}
+.hand-seal-ledger.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('/images/ui/map-first/foliage-nw.webp') left top/250px auto no-repeat,url('/images/ui/map-first/foliage-ne.webp') right top/235px auto no-repeat,url('/images/ui/map-first/foliage-se.webp') right bottom/235px auto no-repeat;
+  opacity: .85;
+}
+.hand-seal-ledger.stage p,
+.hand-seal-ledger.stage h1,
+.hand-seal-ledger.stage h2,
+.hand-seal-ledger.stage h3,
+.hand-seal-ledger.stage figure,
+.hand-seal-ledger.stage ol,
+.hand-seal-ledger.stage dl,
+.hand-seal-ledger.stage dd {
+  margin: 0;
+}
+.hand-seal-ledger.stage img {
+  display: block;
+  max-width: 100%;
+}
+.hand-seal-ledger.stage button {
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+}
+.hand-seal-ledger.stage .glyph {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  vertical-align: middle;
+}
+.hand-seal-ledger.stage .kicker {
+  font: 800 10px/1.2 system-ui,sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #e5b979;
+}
+.hand-seal-ledger.stage .plate {
+  background: var(--plate) center/100% 100% no-repeat;
+  padding: 7px 13px;
+  color: #f3dbaf;
+  font: 700 13px/1.1 var(--serif);
+  text-shadow: 0 1px 2px #101b2a;
+}
+.hand-seal-ledger.stage .brush {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 174px;
+  padding: 8px 20px;
+  color: #ffedc4;
+  background: var(--brush) center/100% 100% no-repeat;
+  font: 750 18px/1 var(--serif);
+  text-shadow: 0 1px 2px #0d2724;
+}
+.hand-seal-ledger.stage .brush:hover {
+  filter: brightness(1.15);
+}
+.hand-seal-ledger.stage .brass {
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 5px 20px #070f1c70;
+}
+.hand-seal-ledger.stage .brass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-image: url('/images/field-dispatch/stop-folio/picture-frame.webp') 42/24px stretch;
+}
+.hand-seal-ledger.stage .review-header {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: 29px 60px 40px;
+  gap: 4px;
+  min-width: 0;
+}
+.hand-seal-ledger.stage .top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.hand-seal-ledger.stage .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: #eed7a7;
+  font: 700 14px/1 var(--serif);
+  letter-spacing: .04em;
+}
+.hand-seal-ledger.stage .brand .glyph {
+  width: 15px;
+  height: 15px;
+  color: #e3b77b;
+}
+.hand-seal-ledger.stage .brand i {
+  width: 5px;
+  height: 5px;
+  background: #d5ac70;
+  transform: rotate(45deg);
+  margin-inline: 2px;
+}
+.hand-seal-ledger.stage .concept-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hand-seal-ledger.stage .concept-tabs button {
+  background: var(--plate) center/100% 100% no-repeat;
+  padding: 7px 13px;
+  min-height: 29px;
+  color: #f4ddb0;
+  font: 700 13px/1.1 var(--serif);
+}
+.hand-seal-ledger.stage .concept-tabs button b {
+  color: #efd197;
+}
+.hand-seal-ledger.stage .concept-tabs button[aria-current] {
+  background: var(--brush) center/100% 100% no-repeat;
+  filter: brightness(1.1);
+}
+.hand-seal-ledger.stage .title-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.hand-seal-ledger.stage .rank {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: url('/images/mission-briefing/rank-wax-v231.webp') center/contain no-repeat;
+  filter: grayscale(1) sepia(.6) saturate(2) hue-rotate(175deg);
+  color: #d2e4ed;
+}
+.hand-seal-ledger.stage .rank b {
+  font: 750 25px/.95 var(--serif);
+}
+.hand-seal-ledger.stage .rank small {
+  font: 800 7px/1 system-ui;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+.hand-seal-ledger.stage .screen-title h1 {
+  position: relative;
+  isolation: isolate;
+  color: var(--cream);
+  font: 760 clamp(34px,3.55vw,52px)/.97 var(--serif);
+  letter-spacing: -.035em;
+  text-shadow: 0 3px 7px #0a1823;
+}
+.hand-seal-ledger.stage .screen-title h1::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  right: -20px;
+  bottom: -7px;
+  height: 16px;
+  z-index: -1;
+  background: url('/images/ui/map-first/underline.webp') center/100% 100% no-repeat;
+}
+.hand-seal-ledger.stage .destination {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+}
+.hand-seal-ledger.stage .destination b {
+  display: block;
+  font: 750 19px/1 var(--serif);
+}
+.hand-seal-ledger.stage .destination small {
+  display: block;
+  margin-top: 4px;
+  font: 650 10px/1 system-ui;
+  color: #e4c99f;
+}
+.hand-seal-ledger.stage .route-rail {
+  display: grid;
+  grid-template-columns: 128px minmax(120px,1fr) max-content 110px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  min-height: 40px;
+  border: 1px solid #a18458;
+  background: linear-gradient(100deg,#202d3ee8,#242332e8);
+  clip-path: polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+}
+.hand-seal-ledger.stage .route-rail>span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 13px/1 var(--serif);
+}
+.hand-seal-ledger.stage .route-rail ol {
+  display: grid;
+  grid-template-columns: repeat(12,1fr);
+  align-items: center;
+  justify-items: center;
+  height: 37px;
+  list-style: none;
+  padding: 0;
+  position: relative;
+  isolation: isolate;
+}
+.hand-seal-ledger.stage .route-rail ol::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 50%;
+  height: 1px;
+  background: #9f8d66;
+  z-index: -1;
+}
+.hand-seal-ledger.stage .route-rail li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid #9c8155;
+  border-radius: 50%;
+  background: radial-gradient(#293a43,#182531);
+  box-shadow: 0 0 0 3px #1a2630;
+  color: #e0c79c;
+  font: 750 12px/1 var(--serif);
+}
+.hand-seal-ledger.stage .route-rail li.visited {
+  background: radial-gradient(#567363,#344a46);
+  color: #f1e2c2;
+}
+.hand-seal-ledger.stage .route-rail li>.glyph {
+  position: absolute;
+  right: -5px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  background: #223b35;
+  border: 1px solid #93af8d;
+  border-radius: 50%;
+  padding: 1px;
+  color: #c9dfb4;
+}
+.hand-seal-ledger.stage .route-rail li[aria-current] {
+  width: 34px;
+  height: 34px;
+  color: #f5f8db;
+  border-color: #bbd6af;
+  background: radial-gradient(#408575,#285950);
+  box-shadow: 0 0 0 3px #1b493e,0 0 0 4px #7f9d7f,0 0 9px #c0e9ad30;
+  font-size: 16px;
+}
+.hand-seal-ledger.stage .route-phase {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #8f825266;
+  font: 700 12px/1 var(--serif);
+}
+.hand-seal-ledger.stage .stage-read {
+  border-left: 1px solid #a58a5d77;
+  padding-left: 10px;
+}
+.hand-seal-ledger.stage .stage-read b,
+.hand-seal-ledger.stage .stage-read small {
+  display: block;
+}
+.hand-seal-ledger.stage .stage-read b {
+  font: 750 15px/1 var(--serif);
+}
+.hand-seal-ledger.stage .stage-read small {
+  margin-top: 3px;
+  font: 500 9px/1 system-ui;
+  color: #d7c4a2;
+}
+.hand-seal-ledger.stage .practice-scene {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #243b40;
+}
+.hand-seal-ledger.stage .scene-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.hand-seal-ledger.stage .scene-character {
+  position: absolute;
+  left: 50%;
+  top: 5%;
+  width: 79%;
+  height: 110%;
+  object-fit: contain;
+  object-position: center top;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 8px 8px #0a202765);
+}
+.hand-seal-ledger.stage .is-paired .scene-character {
+  left: 30%;
+  width: 58%;
+  height: 106%;
+}
+.hand-seal-ledger.stage .is-paired .scene-character.partner {
+  left: 72%;
+  width: 55%;
+  transform: translateX(-50%) scaleX(-1);
+}
+.hand-seal-ledger.stage .scene-place {
+  position: absolute;
+  left: 15px;
+  top: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #172c30de;
+  border: 1px solid #bba16b70;
+}
+.hand-seal-ledger.stage .scene-caption {
+  position: absolute;
+  inset: auto 4px 4px;
+  z-index: 2;
+  padding: 48px 19px 18px;
+  background: linear-gradient(0deg,#101d27f4,#182d3a88 65%,transparent);
+  text-shadow: 0 1px 3px #0b191a;
+}
+.hand-seal-ledger.stage .scene-caption h2 {
+  font: 750 33px/1.04 var(--serif);
+  letter-spacing: -.025em;
+  margin-top: 5px;
+}
+.hand-seal-ledger.stage .scene-caption>p:last-child {
+  color: #ebdcc0;
+  font: 650 13px/1.3 system-ui;
+  margin-top: 7px;
+}
+.hand-seal-ledger.stage .drill-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+}
+.hand-seal-ledger.stage .drill-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 138px;
+  padding: 12px 10px;
+  background: url('/images/ui/map-first/turn-card.webp') center/100% 100% no-repeat;
+  text-align: center;
+}
+.hand-seal-ledger.stage .drill-card[aria-pressed=true] {
+  background: url('/images/ui/map-first/selected.webp') center/100% 100% no-repeat;
+}
+.hand-seal-ledger.stage .drill-art {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 60px;
+  object-fit: contain;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hand-seal-ledger.stage .drill-copy {
+  display: block;
+  min-width: 0;
+}
+.hand-seal-ledger.stage .drill-copy b {
+  display: block;
+  font: 750 19px/1.05 var(--serif);
+}
+.hand-seal-ledger.stage .drill-copy>small {
+  display: block;
+  margin-top: 5px;
+  color: #dccbab;
+  font: 650 11px/1.2 system-ui;
+}
+.hand-seal-ledger.stage .drill-forecast {
+  display: block;
+  margin-top: 7px;
+  font: 650 11px/1.25 system-ui;
+  color: #c9dcb8;
+}
+.hand-seal-ledger.stage .drill-forecast i {
+  font-style: normal;
+  color: #b39864;
+  margin-inline: 3px;
+}
+.hand-seal-ledger.stage .drill-selected {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: #cce4b9;
+}
+.hand-seal-ledger.stage .drill-selected .glyph {
+  width: 13px;
+  height: 13px;
+}
+.hand-seal-ledger.stage .participants-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.hand-seal-ledger.stage .participants-heading>small {
+  font: 650 10px/1 system-ui;
+  color: #d5c5aa;
+}
+.hand-seal-ledger.stage .participant-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  gap: 10px;
+}
+.hand-seal-ledger.stage .participant-slot {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 43px minmax(0,1fr);
+  column-gap: 8px;
+  row-gap: 7px;
+  align-items: center;
+  padding: 9px 10px;
+  background: linear-gradient(95deg,#234342c2,#28303b60);
+  border: 1px solid #8f956e66;
+}
+.hand-seal-ledger.stage .participant-portrait {
+  position: relative;
+  width: 43px;
+  height: 43px;
+  grid-row: 1;
+}
+.hand-seal-ledger.stage .participant-portrait>img:first-child {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  object-fit: cover;
+  object-position: center 15%;
+  border-radius: 50%;
+}
+.hand-seal-ledger.stage .participant-portrait .portrait-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hand-seal-ledger.stage .participant-copy b {
+  display: block;
+  font: 750 20px/1 var(--serif);
+}
+.hand-seal-ledger.stage .participant-copy small {
+  display: block;
+  color: #d9cfb0;
+  font: 650 10px/1.25 system-ui;
+  margin-top: 5px;
+}
+.hand-seal-ledger.stage .participant-slot select {
+  grid-column: 1/-1;
+  width: 100%;
+  min-width: 0;
+  background: #1e2d3a;
+  color: #f3e4c4;
+  border: 1px solid #9b8e6770;
+  padding: 6px 7px;
+  font: 650 12px/1.1 system-ui;
+}
+.hand-seal-ledger.stage .practice-forecast {
+  min-width: 0;
+}
+.hand-seal-ledger.stage .forecast-heading {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.hand-seal-ledger.stage .forecast-heading h2 {
+  font: 750 27px/1 var(--serif);
+  letter-spacing: -.025em;
+  margin-top: 4px;
+}
+.hand-seal-ledger.stage .forecast-person + .forecast-person {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+.hand-seal-ledger.stage .forecast-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.hand-seal-ledger.stage .forecast-name b {
+  color: #ecd9af;
+  font: 750 16px/1 var(--serif);
+}
+.hand-seal-ledger.stage .forecast-name small {
+  color: #c6c9ad;
+  font: 650 10px/1.2 system-ui;
+}
+.hand-seal-ledger.stage .forecast-metrics {
+  display: grid;
+  grid-template-columns: minmax(0,1.25fr) minmax(0,1fr);
+  gap: 14px;
+}
+.hand-seal-ledger.stage .forecast-metrics>div {
+  min-width: 0;
+}
+.hand-seal-ledger.stage .forecast-metrics dt {
+  color: #dcccaa;
+  font: 650 11px/1.2 system-ui;
+}
+.hand-seal-ledger.stage .forecast-metrics dd {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.hand-seal-ledger.stage .forecast-metrics dd>span {
+  font: 750 27px/1 var(--serif);
+  color: #cfbd96;
+}
+.hand-seal-ledger.stage .forecast-metrics dd>i {
+  font: 500 18px/1 var(--serif);
+  font-style: normal;
+  color: #c0a677;
+}
+.hand-seal-ledger.stage .forecast-metrics dd>b {
+  font: 750 35px/1 var(--serif);
+  color: #e8edc7;
+}
+.hand-seal-ledger.stage .forecast-metrics dd>small {
+  margin-left: auto;
+  font: 750 11px/1 system-ui;
+  color: #cee1b8;
+}
+.hand-seal-ledger.stage .metric-fatigue dd>span {
+  font-size: 21px;
+}
+.hand-seal-ledger.stage .metric-fatigue dd>b {
+  font-size: 27px;
+  color: #ecd3a9;
+}
+.hand-seal-ledger.stage .metric-fatigue dd>small {
+  color: #dabb8c;
+}
+.hand-seal-ledger.stage .no-chakra {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 9px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  font: 650 11px/1.2 system-ui;
+  color: #cce2bd;
+}
+.hand-seal-ledger.stage .no-chakra .glyph {
+  width: 12px;
+  height: 12px;
+}
+.hand-seal-ledger.stage .no-chakra span {
+  margin-left: auto;
+  font-size: 10px;
+  color: #d8ccb0;
+}
+.hand-seal-ledger.stage .practice-note {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 15px;
+  background: url('/images/ui/map-first/tray.webp') center/100% 100% no-repeat;
+}
+.hand-seal-ledger.stage .practice-note p {
+  color: #e2d4b7;
+  font: 650 12px/1.4 system-ui;
+}
+.hand-seal-ledger.stage .note-mark .glyph {
+  width: 26px;
+  height: 26px;
+  color: #d8bd82;
+}
+.hand-seal-ledger.stage .review-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border-top: 2px solid #4d8d80a6;
+  padding: 7px 3px 0;
+  background: linear-gradient(90deg,#142b3390,transparent);
+  min-width: 0;
+}
+.hand-seal-ledger.stage .footer-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.hand-seal-ledger.stage .footer-summary>.drill-art {
+  width: 44px;
+  height: 44px;
+}
+.hand-seal-ledger.stage .footer-summary>span {
+  min-width: 0;
+}
+.hand-seal-ledger.stage .footer-summary b {
+  display: block;
+  margin-top: 3px;
+  font: 750 16px/1.1 var(--serif);
+  color: #e8e5bc;
+}
+.hand-seal-ledger.stage .footer-summary span>small:last-child {
+  display: block;
+  font: 650 10px/1 system-ui;
+  color: #bacfad;
+  margin-top: 4px;
+}
+.hand-seal-ledger.stage .footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex: none;
+}
+.hand-seal-ledger.stage .footer-actions>button {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.hand-seal-ledger.stage .secondary small {
+  display: block;
+  font: 650 9px/1.1 system-ui;
+  color: #d9c49c;
+  margin-top: 3px;
+}
+@media(max-width:1300px) {
+.hand-seal-ledger.stage {
+  gap: 12px;
+  padding-inline: 3%;
+}
+.hand-seal-ledger.stage .drill-card {
+  padding-inline: 7px;
+}
+.hand-seal-ledger.stage .drill-copy b {
+  font-size: 18px;
+}
+.hand-seal-ledger.stage .drill-copy>small,
+.hand-seal-ledger.stage .drill-forecast {
+  font-size: 10px;
+}
+.hand-seal-ledger.stage .forecast-metrics dd>span {
+  font-size: 24px;
+}
+.hand-seal-ledger.stage .forecast-metrics dd>b {
+  font-size: 31px;
+}
+.hand-seal-ledger.stage .footer-summary b {
+  font-size: 14px;
+}
+}
+@media(max-width:1000px) {
+.hand-seal-ledger.stage {
+  height: auto;
+  min-height: 100dvh;
+  grid-template-rows: auto 1fr auto;
+  padding: 12px 16px;
+}
+.hand-seal-ledger.stage .review-header {
+  grid-template-rows: auto auto auto;
+  gap: 12px;
+}
+.hand-seal-ledger.stage .top-row {
+  flex-wrap: wrap;
+}
+.hand-seal-ledger.stage .route-rail {
+  grid-template-columns: 86px minmax(120px,1fr) 93px;
+}
+.hand-seal-ledger.stage .route-phase {
+  display: none;
+}
+.hand-seal-ledger.stage .route-rail li {
+  width: 21px;
+  height: 21px;
+  font-size: 10px;
+}
+.hand-seal-ledger.stage .route-rail li[aria-current] {
+  width: 27px;
+  height: 27px;
+  font-size: 13px;
+}
+.hand-seal-ledger.stage .review-footer {
+  flex-wrap: wrap;
+}
+.hand-seal-ledger.stage .footer-actions {
+  margin-left: auto;
+}
+}
+@media(max-width:650px) {
+.hand-seal-ledger.stage .destination {
+  display: none;
+}
+.hand-seal-ledger.stage .concept-tabs {
+  width: 100%;
+  gap: 3px;
+}
+.hand-seal-ledger.stage .concept-tabs button {
+  flex: 1;
+  font-size: 11px;
+  padding-inline: 6px;
+}
+.hand-seal-ledger.stage .route-rail {
+  grid-template-columns: minmax(120px,1fr) 85px;
+  padding-inline: 7px;
+  gap: 7px;
+}
+.hand-seal-ledger.stage .route-rail>span:first-child {
+  display: none;
+}
+.hand-seal-ledger.stage .drill-grid {
+  grid-template-columns: 1fr;
+}
+.hand-seal-ledger.stage .drill-card {
+  flex-direction: row;
+  text-align: left;
+  justify-content: start;
+  min-height: 100px;
+  gap: 15px;
+  padding: 15px;
+}
+.hand-seal-ledger.stage .participant-slots {
+  grid-template-columns: 1fr;
+}
+}
+
+/* Seal Ledger composition */
+.hand-seal-ledger.stage .ledger-workspace {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1.08fr) minmax(0,1fr);
+  gap: 18px;
+}
+.hand-seal-ledger.stage .ledger-scene {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0,1fr) auto;
+  gap: 12px;
+}
+.hand-seal-ledger.stage .scene-frame {
+  min-height: 0;
+}
+.hand-seal-ledger.stage .ledger-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: #162231 url('/images/squad-instruction/ledger-lacquer.webp') center/cover;
+}
+.hand-seal-ledger.stage .ledger-panel::after {
+  border-image: url('/images/sparring/brass-frame.webp') 60/30px stretch;
+}
+.hand-seal-ledger.stage .ledger-heading h2 {
+  font: 750 31px/1.03 var(--serif);
+  margin-top: 4px;
+}
+.hand-seal-ledger.stage .drill-grid {
+  gap: 10px;
+}
+.hand-seal-ledger.stage .drill-card {
+  min-height: 146px;
+}
+.hand-seal-ledger.stage .practice-forecast {
+  margin-top: 0;
+}
+.hand-seal-ledger.stage .scene-note .practice-note {
+  min-height: 66px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .ledger-panel {
+  gap: 10px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .ledger-heading {
+  display: none;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .drill-card {
+  min-height: 126px;
+  gap: 4px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .drill-art {
+  width: 54px;
+  height: 50px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .participant-slot {
+  padding: 7px;
+  row-gap: 5px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-heading {
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-person+.forecast-person {
+  padding-top: 6px;
+  margin-top: 6px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-metrics dd {
+  margin-top: 2px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-metrics dd>b {
+  font-size: 29px;
+}
+@media(max-height:830px) and (min-width:1001px) {
+.hand-seal-ledger.stage .ledger-panel {
+  gap: 10px;
+  padding: 16px;
+}
+.hand-seal-ledger.stage .ledger-heading h2 {
+  font-size: 27px;
+}
+.hand-seal-ledger.stage .drill-card {
+  min-height: 128px;
+  gap: 5px;
+}
+.hand-seal-ledger.stage .drill-art {
+  width: 53px;
+  height: 49px;
+}
+.hand-seal-ledger.stage .participant-slot {
+  padding: 7px;
+  row-gap: 5px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .drill-card {
+  min-height: 112px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .drill-card .drill-copy>small {
+  display: none;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-heading h2 {
+  font-size: 24px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-name small {
+  display: none;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-name {
+  margin-bottom: 3px;
+}
+.hand-seal-ledger.stage[data-exercise=pair] .forecast-metrics dd>b {
+  font-size: 26px;
+}
+}
+@media(max-width:1000px) {
+.hand-seal-ledger.stage .ledger-workspace {
+  grid-template-columns: 1fr;
+}
+.hand-seal-ledger.stage .scene-frame {
+  height: 470px;
+}
+.hand-seal-ledger.stage .ledger-panel {
+  min-height: 570px;
+}
+}
+
+/* Canonical field-kit materials and visible participant selection. */
+.hand-seal-ledger.stage {
+  --hand-night-ink: url('/images/ui/map-first/night-ink.webp');
+  --hand-ledger-cloth: url('/images/squad-instruction/ledger-lacquer.webp');
+  --hand-shelter: url('/images/hand-sign-practice/v247/rain-shelter.webp');
+  --hand-brass-frame: url('/images/sparring/brass-frame.webp');
+  color-scheme: dark;
+  background: linear-gradient(180deg,#17233785,#14203240 60%,#18233466),var(--hand-night-ink) center/cover #142132;
+}
+.hand-seal-ledger.stage .practice-scene { background: var(--hand-shelter) center/cover #243b40; }
+.hand-seal-ledger.stage .ledger-panel {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ac9063 #172632;
+  background: #162231 var(--hand-ledger-cloth) center/cover;
+}
+.hand-seal-ledger.stage .ledger-panel::after { border-image: var(--hand-brass-frame) 60/30px stretch; }
+.hand-seal-ledger.stage .ledger-panel > :is(.ledger-heading,.drill-grid,.participants,.practice-forecast,.recorded-line) { flex-shrink: 0; }
+.hand-seal-ledger.stage .participants {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.hand-seal-ledger.stage .participants-heading {
+  min-height: 23px;
+  padding: 4px 8px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid #b4915d40;
+  background: #30243766;
+}
+.hand-seal-ledger.stage .participant-slots { grid-template-columns: minmax(0,1fr); gap: 9px; }
+.hand-seal-ledger.stage .participant-slot {
+  grid-template-columns: 37px minmax(0,1fr) 44%;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 0;
+  background: var(--plate) center/100% 100% no-repeat;
+}
+.hand-seal-ledger.stage .participant-portrait { width: 37px; height: 37px; }
+.hand-seal-ledger.stage .participant-copy b { font: 750 18px/1.05 var(--serif); color: #ffebc4; }
+.hand-seal-ledger.stage .participant-copy small { margin-top: 4px; color: #ddc59a; font: 650 10px/1.2 system-ui,sans-serif; }
+.hand-seal-ledger.stage .participant-slot select {
+  grid-column: auto;
+  min-height: 32px;
+  padding: 6px 22px 6px 8px;
+  border: 1px solid #b7956266;
+  border-radius: 0;
+  color: #ffebc4;
+  background: #211f2e;
+  font: 650 12px/1.15 system-ui,sans-serif;
+}
+.hand-seal-ledger.stage .participant-slot option { color: #ffebc4; background: #211f2e; }
+.hand-seal-ledger.stage[data-exercise=pair] .participant-slots { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.hand-seal-ledger.stage[data-exercise=pair] .participant-slot { grid-template-columns: 37px minmax(0,1fr); padding: 8px 9px; gap: 6px 7px; }
+.hand-seal-ledger.stage[data-exercise=pair] .participant-slot select { grid-column: 1/-1; }
+.hand-seal-ledger.stage[data-exercise=pair] .participant-copy b { font-size: 17px; }
+.hand-seal-ledger.stage .participant-slot:not(:has(select)) { grid-template-columns: 37px minmax(0,1fr); }
+.hand-seal-ledger.stage .participant-portrait > .field-portrait {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: #2f4b46;
+}
+.hand-seal-ledger.stage .participant-portrait .field-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 15%;
+}
+.hand-seal-ledger.stage .participant-portrait .field-portrait > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #f3e2bd;
+  font: 750 17px/1 var(--serif);
+}
+.hand-seal-ledger.stage .forecast-metrics:has(> :nth-child(3)) { grid-template-columns: minmax(0,1.25fr) repeat(2,minmax(0,1fr)); gap: 10px; }
+.hand-seal-ledger.stage .forecast-metrics:has(> :nth-child(3)) dd { gap: 5px; }
+.hand-seal-ledger.stage .metric-chakra dd > b { color: #c8e0ce; font-size: 27px; }
+.hand-seal-ledger.stage .metric-chakra dd > span { font-size: 21px; }
+.hand-seal-ledger.stage .metric-chakra dd > small { color: #bed6bd; }
+.hand-seal-ledger.stage svg.glyph { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hand-seal-ledger.stage .scene-caption > .kicker { font: 800 10px/1.2 system-ui,sans-serif; }
+.hand-seal-ledger.stage .review-footer { margin: 0; flex-wrap: nowrap; }
+.hand-seal-ledger.stage .footer-actions > button { box-shadow: none; }
+.hand-seal-ledger.stage .footer-actions > .primary .glyph { width: 15px; height: 15px; }
+.hand-seal-ledger.stage .footer-actions > .primary:disabled { opacity: .5; }
+.hand-seal-ledger.stage .top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.hand-seal-ledger.stage .top-actions > .plate { white-space: nowrap; }
+.hand-seal-ledger.stage .mission-menu { position: relative; z-index: 30; margin-left: auto; }
+.hand-seal-ledger.stage .mission-menu > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 77px;
+  min-height: 29px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0;
+  color: #f6e2bd;
+  background: var(--plate) center/100% 100% no-repeat;
+  font: 700 13px/1 var(--serif);
+  list-style: none;
+  cursor: pointer;
+}
+.hand-seal-ledger.stage .mission-menu > summary::-webkit-details-marker { display: none; }
+.hand-seal-ledger.stage .mission-menu > div {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 168px;
+  padding: 8px;
+  border: 1px solid #ad8c5f;
+  background: #172332 var(--hand-ledger-cloth) center/cover;
+  box-shadow: 0 6px 20px #070d1cb3;
+}
+.hand-seal-ledger.stage .mission-menu > div > button {
+  min-height: 38px;
+  padding: 8px 12px;
+  color: #f3dfb8;
+  background: var(--plate) center/100% 100% no-repeat;
+  text-align: left;
+  font: 700 15px/1 var(--serif);
+}
+.hand-seal-ledger.stage .recorded-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 15px;
+  color: #ffedc8;
+  background: url('/images/ui/map-first/selected.webp') center/100% 100% no-repeat;
+}
+.hand-seal-ledger.stage .recorded-line > img { width: 58px; height: 58px; object-fit: contain; flex: none; }
+.hand-seal-ledger.stage .recorded-line b { display: block; color: #fff0cc; font: 750 23px/1.05 var(--serif); }
+.hand-seal-ledger.stage .recorded-line small { display: block; margin-bottom: 4px; color: #cbdab5; font: 750 10px/1.2 system-ui,sans-serif; }
+.hand-seal-ledger.stage .recorded-line > .glyph { width: 22px; height: 22px; margin-left: auto; color: #cce4b7; }
+.hand-seal-ledger.stage .return-note { color: #d7c39d; font: 650 11px/1.3 system-ui,sans-serif; }
+.hand-seal-ledger.stage .practice-error { margin: 0; padding: 7px 10px; border: 1px solid #c68f6b80; color: #ffe0c0; background: #4b263450; font: 650 12px/1.3 system-ui,sans-serif; }
+.hand-seal-ledger.stage .skipped-record { padding: 20px 4px; }
+.hand-seal-ledger.stage .skipped-record h2 { margin: 8px 0 14px; color: #ffebc4; font: 750 31px/1.05 var(--serif); }
+.hand-seal-ledger.stage .skipped-record > p:not(.kicker) { margin-block: 12px; color: #e1cfad; font: 650 14px/1.4 system-ui,sans-serif; }
+@media (min-width:1001px) and (max-height:830px) {
+  .hand-seal-ledger.stage .participants-heading { min-height: 21px; padding-block: 3px; margin-bottom: 6px; }
+  .hand-seal-ledger.stage .participant-slot { padding: 7px 9px; }
+  .hand-seal-ledger.stage .participant-copy b { font-size: 17px; }
+  .hand-seal-ledger.stage[data-exercise=pair] .participant-slot { padding: 7px 8px; }
+  .hand-seal-ledger.stage .recorded-line { padding: 10px 12px; }
+  .hand-seal-ledger.stage .recorded-line > img { width: 48px; height: 48px; }
+  .hand-seal-ledger.stage .recorded-line b { font-size: 21px; }
+  .hand-seal-ledger.stage .metric-chakra dd > b { font-size: 24px; }
+  .hand-seal-ledger.stage .metric-chakra dd > span { font-size: 20px; }
+}
+@media (max-width:1000px) {
+  .hand-seal-ledger.stage .review-footer { flex-wrap: wrap; }
+}
+@media (max-width:650px) {
+  .hand-seal-ledger.stage .top-actions > .plate { display: none; }
+  .hand-seal-ledger.stage .participant-slot { grid-template-columns: 37px minmax(0,1fr); }
+  .hand-seal-ledger.stage .participant-slot select { grid-column: 1/-1; }
+  .hand-seal-ledger.stage[data-exercise=pair] .participant-slots { grid-template-columns: minmax(0,1fr); }
+  .hand-seal-ledger.stage .forecast-metrics:has(> :nth-child(3)) { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .hand-seal-ledger.stage .forecast-metrics > .metric-chakra { grid-column: 1/-1; }
+}
+
+.hand-seal-ledger.stage .drill-card:disabled { opacity: .45; filter: saturate(.35); cursor: not-allowed; }
+.hand-seal-ledger.stage .footer-actions > .secondary {
+  min-height: 42px;
+  padding: 7px 13px;
+  color: #f3dbaf;
+  background: var(--plate) center/100% 100% no-repeat;
+  text-shadow: 0 1px 2px #101b2a;
+  font: 700 13px/1.1 var(--serif);
+}
+.hand-seal-ledger.stage .footer-actions > .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 174px;
+  min-height: 42px;
+  padding: 8px 20px;
+  color: #ffedc4;
+  background: var(--brush) center/100% 100% no-repeat;
+  text-shadow: 0 1px 2px #0d2724;
+  font: 750 18px/1 var(--serif);
+}
+
+/* Per-person costs and actual shared-practice receipts. */
+.hand-seal-ledger.stage .participant-chakra {
+  margin-top: 5px;
+  color: #bfd1b0;
+  font: 650 10px/1.25 system-ui,sans-serif;
+}
+.hand-seal-ledger.stage .practice-forecast:has(.participant-chakra) > .no-chakra { display: none; }
+.hand-seal-ledger.stage .practice-empty,
+.hand-seal-ledger.stage .practice-availability {
+  margin: 0;
+  color: #dbc69f;
+  font: 650 12px/1.35 system-ui,sans-serif;
+}
+.hand-seal-ledger.stage .practice-empty { padding-block: 6px; }
+.hand-seal-ledger.stage .practice-availability { padding: 8px 10px; border-left: 2px solid #d5b47a; background: #b3955c13; }
+.hand-seal-ledger.stage .participant-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #bfa4768c;
+  border-radius: 50%;
+  color: #e7d0a4;
+  background: #233a3d;
+  font: 600 24px/1 var(--serif);
+}
+.hand-seal-ledger.stage .rapport-record {
+  max-height: 140px;
+  overflow: auto;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #7c9c7060;
+  background: linear-gradient(110deg,#25453f7a,#28343b4d);
+  scrollbar-width: thin;
+  scrollbar-color: #8eae83 #1e3236;
+}
+.hand-seal-ledger.stage .rapport-record h3 { margin: 4px 0 7px; color: #e6edc4; font: 750 23px/1 var(--serif); }
+.hand-seal-ledger.stage .rapport-record p:not(.kicker) { margin: 0; color: #d4dfbd; font: 600 11px/1.35 system-ui,sans-serif; }
+.hand-seal-ledger.stage .rapport-record > div { margin-top: 7px; padding-top: 6px; border-top: 1px solid #9eb48938; }
+.hand-seal-ledger.stage .rapport-record > div > b { display: block; margin-bottom: 3px; color: #f1e6bf; font: 750 15px/1.1 var(--serif); }
+.hand-seal-ledger.stage[data-exercise=pair] .footer-summary span > small:last-child { display: none; }
+@media (min-width:1001px) and (max-height:830px) {
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .ledger-panel { gap: 8px; }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .ledger-panel:has(.rapport-record) .participants-heading { display: none; }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px 12px;
+  }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) > .forecast-heading,
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) > .rapport-record { grid-column: 1/-1; margin: 0; }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) > .forecast-person { margin: 0; padding: 0; border: 0; }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) .forecast-metrics { gap: 7px; }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) .forecast-metrics dd { gap: 4px; }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) .forecast-metrics dd > span { font-size: 21px; }
+  .hand-seal-ledger.stage[data-exercise=pair][data-phase=result] .practice-forecast:has(.rapport-record) .forecast-metrics dd > b { font-size: 25px; }
+  .hand-seal-ledger.stage .rapport-record { max-height: 106px; padding: 8px 10px; }
+  .hand-seal-ledger.stage .rapport-record h3 { font-size: 21px; }
+}
+
+/* The mission shell's generic selected-button ink must not darken jade drill titles. */
+.hand-seal-ledger.stage .drill-card[aria-pressed=true],
+.hand-seal-ledger.stage .drill-card[aria-pressed=true] .drill-copy b { color: #ffebc4; }
+
+.hand-seal-ledger.stage .drill-card[data-exercise=pair] > .drill-art { width: 112px; height: 60px; }
+
+.hand-seal-ledger.stage .is-paired .scene-character.partner { transform: translateX(-50%); }
+.hand-seal-ledger.stage .is-paired .scene-character.partner[data-pose=field-sign] { transform: translateX(-50%) scaleX(-1); }
+.hand-seal-ledger.stage .rapport-record:focus-visible { outline: 2px solid #c3e1b6; outline-offset: 2px; }

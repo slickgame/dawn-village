@@ -3,7 +3,7 @@ import FieldPortrait from './FieldPortrait.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {fieldLearners} from './fieldPractice.js';
-import {getGeninAsset, PROTOTYPE_VISUAL_ORDER} from './geninAssets.js';
+import {fieldSignArtFor} from './fieldSignArt.js';
 import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {PAIRED_INSTRUCTION_XP, pairedChoices, previewPairedPractice} from './pairedFieldPractice.js';
 import {routeFieldKey, routeFieldState} from './routeFieldState.js';
@@ -14,7 +14,6 @@ import './squad-instruction.css';
 
 const art = '/images/squad-instruction';
 const joninId = 'player-jonin';
-const joninPortrait = new URL('../Jonin/Player_Jonin_Game_Ready_Assets/portraits/jonin_portrait_neutral.png', import.meta.url).href;
 const jadeRing = '/images/ui/seal-archive/jade-ring.webp';
 const emptySelection = {actorId:'', partnerId:'', technique:''};
 const glyphs = {
@@ -62,13 +61,9 @@ function transferSkill(run, person, technique) {
 
 function RoleArt({run, person, role}) {
   if (!person) return null;
-  const student = run.squad.find(entry => entry.id === person.id);
-  const isJonin = person.id === joninId;
-  const neutral = isJonin ? joninPortrait : student && getGeninAsset(student);
-  const artId = isJonin ? 'jonin' : student?.visualProfile?.artSetId || student?.visualProfile?.libraryAssetId;
-  const sign = isJonin || PROTOTYPE_VISUAL_ORDER.includes(artId) ? `${art}/field-signs/${artId}.webp` : null;
+  const {pose:sign, sources} = fieldSignArtFor(run, person.id);
   return <div className={`si-figure si-${role}`} data-actor-id={person.id} aria-hidden="true">
-    <ImageLayer key={sign || neutral} className="si-character" sources={[sign, neutral]} pose={sign ? 'field-sign' : null}/>
+    <ImageLayer key={sources.join('|')} className="si-character" sources={sources} pose={sign ? 'field-sign' : null}/>
   </div>;
 }
 

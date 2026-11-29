@@ -2,7 +2,7 @@ import React, {useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {ELEMENT_EXERCISES, FIELD_PRACTICE_BALANCE, affinityFor, fieldLearners, previewFieldPractice, practiceTechniques} from './fieldPractice.js';
 import {elementPracticePresentation} from './elementPracticePresentation.js';
-import {getGeninAsset, PROTOTYPE_VISUAL_ORDER} from './geninAssets.js';
+import {fieldSignArtFor} from './fieldSignArt.js';
 import FieldPortrait from './FieldPortrait.jsx';
 import {ROUTE_STAGES} from './missionRoute.js';
 import {routeFieldKey, routeFieldState} from './routeFieldState.js';
@@ -13,7 +13,6 @@ const icons = `${art}/sentry-v246`;
 const natures = Object.keys(ELEMENT_EXERCISES);
 const modes = ['nature', 'known', 'learn'];
 const joninId = 'player-jonin';
-const joninPortrait = new URL('../Jonin/Player_Jonin_Game_Ready_Assets/portraits/jonin_portrait_neutral.png', import.meta.url).href;
 const glyphs = {
   crest:'M3 20h18M7 15 3 9m9 4V3m5 12 4-6',
   compass:'M12 1.5v2m0 17v2m8.5-10.5h2m-21 0h2M16.2 7.7l-2.5 6-5.9 2.5 2.5-6z M12 3.3a8.7 8.7 0 1 1 0 17.4 8.7 8.7 0 0 1 0-17.4z',
@@ -56,12 +55,8 @@ function ImageLayer({sources, ...attributes}) {
 
 function CharacterArt({run, actor}) {
   if (!actor) return null;
-  const student = run.squad.find(entry => entry.id === actor.id);
-  const isJonin = actor.id === joninId;
-  const artId = isJonin ? 'jonin' : student?.visualProfile?.artSetId || student?.visualProfile?.libraryAssetId;
-  const sign = isJonin || PROTOTYPE_VISUAL_ORDER.includes(artId) ? `/images/squad-instruction/field-signs/${artId}.webp` : null;
-  const neutral = isJonin ? joninPortrait : student && getGeninAsset(student);
-  return <ImageLayer key={actor.id} className="scene-character" sources={[sign, neutral]} data-actor-id={actor.id}/>;
+  const art = fieldSignArtFor(run, actor.id);
+  return <ImageLayer key={art.sources.join('|')} className="scene-character" sources={art.sources} data-actor-id={actor.id}/>;
 }
 
 function Portrait({run, actor}) {
