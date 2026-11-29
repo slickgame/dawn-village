@@ -217,9 +217,14 @@ test('herb finale combat retains practice costs and settled Nao stays out of new
 
 import {relationshipEdge,ensureRelationshipState} from '../src/relationships.js';
 function relationshipNode(r){const field=r.missions.activeMission.herb||r.missions.activeMission.cat;field.routeMap.nodes[0].event='relationship';const x=enterRouteNode(r,'1:0');assert.ok(x.ok);return x.run;}
+function legacyPeerNode(run) {
+ // Saves from before student ambitions and the two-Genin encounter path remain playable.
+ for(const student of run.squad)delete student.hidden.goal;
+ return relationshipNode(run);
+}
 test('relationship participants and response persist across reload; gains survive withdrawal without duplicate memories',()=>{
  for(let r of [fresh('social'),herbRun()]){
-  r=relationshipNode(r);const field=r.missions.activeMission.herb||state(r),m=field.routeMap.moment;
+  r=legacyPeerNode(r);const field=r.missions.activeMission.herb||state(r),m=field.routeMap.moment;
   m.kind='help';const original=JSON.stringify(r),before=relationshipEdge(r,m.fromId,m.towardId);
   const x=resolveRouteNode(r,{mode:'natural'},'1:0');assert.ok(x.ok);assert.equal(JSON.stringify(r),original);
   assert.deepEqual(resolveRouteNode(JSON.parse(original),{mode:'natural'},'1:0'),x);
@@ -229,16 +234,152 @@ test('relationship participants and response persist across reload; gains surviv
  }
 });
 test('relationship moments reject invalid responses and unavailable pairs; refocusing makes no changes',()=>{
- let r=relationshipNode(fresh('space')),m=state(r).routeMap.moment;
+ let r=legacyPeerNode(fresh('space')),m=state(r).routeMap.moment;
  assert.equal(resolveRouteNode(r,{mode:'fake'},'1:0').ok,false);
  const before=relationshipEdge(r,m.fromId,m.towardId);const x=resolveRouteNode(r,{mode:'space'},'1:0');assert.deepEqual(relationshipEdge(x.run,m.fromId,m.towardId),before);
  state(r).actors.find(a=>a.id===m.fromId).hp=0;assert.equal(resolveRouteNode(r,{mode:'guide'},'1:0').ok,false);
- const alone=fresh();state(alone).actors=state(alone).actors.filter(a=>a.id==='player-jonin'||a.id===alone.squad[0].id);const adapted=relationshipNode(alone);assert.equal(state(adapted).routeMap.nodes[0].event,'rest');
+ const alone=fresh();state(alone).actors=state(alone).actors.filter(a=>a.id==='player-jonin'||a.id===alone.squad[0].id);const adapted=legacyPeerNode(alone);assert.equal(state(adapted).routeMap.nodes[0].event,'rest');
 });
 test('competitive personality and prior trust turn disagreement into rivalry instead of forced friendship',()=>{
- let r=relationshipNode(fresh('rivalry')),m=state(r).routeMap.moment;m.kind='disagreement';r.squad.find(s=>s.id===m.fromId).hidden.coreTrait='Competitive';r=ensureRelationshipState(r);
+ let r=legacyPeerNode(fresh('rivalry')),m=state(r).routeMap.moment;m.kind='disagreement';r.squad.find(s=>s.id===m.fromId).hidden.coreTrait='Competitive';r=ensureRelationshipState(r);
  const edge=Object.values(r.relationships.edges).find(e=>e.fromId===m.fromId&&e.towardId===m.towardId);edge.trust=60;
  const x=resolveRouteNode(r,{mode:'natural'},'1:0');assert.ok(x.ok);assert.ok(relationshipEdge(x.run,m.fromId,m.towardId).rivalry>edge.rivalry);assert.match((state(x.run).routeMap.outcome.text),/challenges/);
+});
+
+import {createFieldMoment, relationshipChoicesFor} from '../src/fieldRelationships.js';
+import {buildStudentDevelopmentRecord} from '../src/ninjaDevelopment.js';
+const momentRoute = run => (run.missions.activeMission.herb || state(run)).routeMap;
+
+function ambitionPair(run) {
+ const field = run.missions.activeMission.herb || state(run);
+ const student = run.squad[0];
+ field.actors = field.actors.filter(person => person.id === student.id || person.id === 'player-jonin');
+ student.hidden.goal = 'protect their family';
+ student.development.discoveries = {...student.development.discoveries, previous:{status:'Confirmed', label:'Earlier insight', read:'Curious'}};
+ return run;
+}
+
+test('both D-rank routes resolve every ambition reply once, with the existing goal and directional memory', () => {
+ for (const initial of [fresh('ambition-cat'), herbRun()]) {
+  const run = ambitionPair(initial);
+  const student = run.squad[0];
+  const field = run.missions.activeMission.herb || state(run);
+  field.actors.find(person => person.id === 'player-jonin').name = 'Mika';
+  const active = relationshipNode(run);
+  const moment = momentRoute(active).moment;
+  assert.equal(moment.kind,'ambition');
+  assert.equal(moment.fromId,student.id);
+  assert.equal(moment.towardId,'player-jonin');
+  assert.equal(moment.goal,student.hidden.goal);
+  assert.match(moment.text,/I want to protect my family/);
+  assert.match(moment.text,/Mika/);
+  assert.deepEqual(relationshipChoicesFor(moment).map(choice=>choice.id),['listen','support','advice','privacy']);
+  assert.equal(active.squad[0].development.discoveries.ambition,undefined);
+  assert.equal(resolveRouteNode(active,{mode:'guide'},'1:0').ok,false);
+
+  for (const {id} of relationshipChoicesFor(moment)) {
+   const before = relationshipEdge(active,student.id,'player-jonin');
+   const reverse = relationshipEdge(active,'player-jonin',student.id);
+   const resolved = resolveRouteNode(active,{mode:id},'1:0');
+   assert.ok(resolved.ok,resolved.reason);
+   assert.deepEqual(resolveRouteNode(JSON.parse(JSON.stringify(active)),{mode:id},'1:0'),resolved);
+   const saved = ensureRelationshipState(JSON.parse(JSON.stringify(resolved.run)));
+   const outcome = momentRoute(saved).outcome;
+   const after = relationshipEdge(saved,student.id,'player-jonin');
+   assert.equal(outcome.response,id);
+   const discovery=saved.squad[0].development.discoveries.ambition;
+   assert.equal(discovery.read,'protect their family');
+   assert.equal(discovery.response,id);
+   const record=buildStudentDevelopmentRecord(saved,saved.squad[0]);
+   assert.ok(record.discoveries.some(entry=>entry.label==='Personal ambition' && entry.read==='protect their family'));
+   assert.deepEqual(saved.squad[0].development.discoveries.previous,student.development.discoveries.previous);
+   assert.deepEqual(relationshipEdge(saved,'player-jonin',student.id),reverse);
+   if(id==='privacy') {
+    assert.deepEqual(after,before);
+    assert.deepEqual(outcome.rows,['No relationship values changed.']);
+   } else {
+    const respectGain=id==='support'?4:3;
+    assert.equal(after.trust-before.trust,id==='support'?1:3);
+    assert.equal(after.respect-before.respect,respectGain);
+    assert.equal(after.familiarity-before.familiarity,2);
+    assert.equal(after.memories.length,before.memories.length+1);
+    assert.equal(outcome.rows.length,1);
+    assert.ok(outcome.rows[0].startsWith(student.name+' toward Mika: '));
+   }
+   assert.equal(resolveRouteNode(saved,{mode:id},'1:0').ok,false);
+   const fieldDone = dismissRouteOutcome(saved).run;
+   assert.equal(createFieldMoment(fieldDone,'2:0'),null);
+   const filed = (saved.missions.activeMission.herb ? fileHerb : fileCat)(withdrawRoute(fieldDone).run);
+   assert.ok(filed.ok);
+   assert.equal(filed.run.squad[0].development.discoveries.ambition.read,student.hidden.goal);
+   fieldDone.squad[0].hidden.goal='join the medical corps';
+   assert.equal(createFieldMoment(fieldDone,'2:0').goal,'join the medical corps');
+   const nextNode=momentRoute(fieldDone).nodes.find(node=>routeStatus(momentRoute(fieldDone),node)==='Reachable');
+   nextNode.event='relationship';
+   const secondConversation=enterRouteNode(fieldDone,nextNode.id).run;
+   const secondResult=resolveRouteNode(secondConversation,{mode:'privacy'},nextNode.id).run;
+   const newInsight=secondResult.squad[0].development.discoveries.ambition;
+   assert.equal(newInsight.read,'join the medical corps');
+   assert.equal(newInsight.previous[0].response,id);
+   secondResult.squad[0].hidden.goal='protect their family';
+   assert.equal(createFieldMoment(secondResult,'3:0'),null);
+  }
+  const passed = resolveRouteNode(active,{mode:'skip'},'1:0').run;
+  assert.equal(passed.squad[0].development.discoveries.ambition,undefined);
+  assert.equal(createFieldMoment(dismissRouteOutcome(passed).run,'2:0').kind,'ambition');
+ }
+});
+
+test('ambition checks the actual mentor, conscious student and saved goal at selection and confirmation', () => {
+ const full=fresh('ambition-availability'), original=JSON.stringify(full);
+ const families=new Set(Array.from({length:48},(_,i)=>createFieldMoment(full,String(i)).kind));
+ assert.ok(families.has('ambition') && families.size>1);
+ assert.equal(JSON.stringify(full),original);
+ function removeActor(run,id) { state(run).actors=state(run).actors.filter(person=>person.id!==id); }
+ const changes=[
+  run=>removeActor(run,'player-jonin'), run=>removeActor(run,run.squad[0].id),
+  run=>{state(run).actors.find(a=>a.id==='player-jonin').hp=0;},
+  run=>{state(run).actors.find(a=>a.id===run.squad[0].id).hp=0;},
+  run=>{run.squad[0].hospitalized=true;}, run=>{run.jonin.deceased=true;},
+  run=>{run.squad[0].development.injury={severity:'moderate'};},
+  run=>{run.squad[0].hidden.goal='';}
+ ];
+ for(const change of changes) {
+  const before=ambitionPair(fresh('absence'));
+  const active=relationshipNode(structuredClone(before));
+  change(before);
+  assert.equal(createFieldMoment(before,'1:0'),null);
+  assert.equal(relationshipNode(before).missions.activeMission.cat.routeMap.nodes[0].event,'rest');
+  change(active);
+  const original=JSON.stringify(active);
+  assert.equal(resolveRouteNode(active,{mode:'listen'},'1:0').ok,false);
+  assert.equal(JSON.stringify(active),original);
+ }
+ const changed=relationshipNode(ambitionPair(fresh('changed-goal')));
+ changed.squad[0].hidden.goal='lead a squad someday';
+ assert.equal(resolveRouteNode(changed,{mode:'support'},'1:0').ok,false);
+});
+
+test('each generated ambition receives advice about that goal, and custom goals use an open question', () => {
+ const goals = ['earn recognition in Dawn', 'protect their family', 'become a Jonin', 'invent a personal technique',
+  'travel beyond the northern valleys', 'become stronger than an older sibling', 'join the medical corps',
+  'lead a squad someday', 'prove they belong in Dawn', 'simply become dependable', 'look after the old footbridge'];
+ const base=ambitionPair(fresh('specific-advice'));
+ const replies=new Set();
+ for (const goal of goals) {
+  const fixture=structuredClone(base);
+  fixture.squad[0].hidden.goal=goal;
+  const active=relationshipNode(fixture);
+  const result=resolveRouteNode(active,{mode:'advice'},'1:0');
+  assert.ok(result.ok);
+  const outcome=momentRoute(result.run).outcome;
+  if(goal==='become a Jonin')assert.match(outcome.text,/brief our next patrol/);
+  if(goal==='join the medical corps')assert.match(outcome.text,/village clinic/);
+  if(goal==='look after the old footbridge')assert.match(outcome.text,/one small part of that goal/);
+  assert.deepEqual(result.run.squad[0].visible.techniques,fixture.squad[0].visible.techniques);
+  replies.add(outcome.text);
+ }
+ assert.equal(replies.size,goals.length);
 });
 
 test('faster hand signs preview honest ranges and resolve deterministically, atomically and once',()=>{

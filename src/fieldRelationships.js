@@ -2,10 +2,69 @@ import {rngFromSeed} from './generator.js';
 import {fieldLearners} from './fieldPractice.js';
 import {routeFieldState} from './routeFieldState.js';
 import {relationshipEdge,applyFieldRelationshipEvent} from './relationships.js';
-export const relationshipMembers=run=>fieldLearners(run).filter(a=>a.id!=='player-jonin');
+import {campaignFighterUnavailable} from './hospitalCare.js';
+
+const JONIN = 'player-jonin';
+const GOAL_KEY = 'ambition';
+
+function fieldParticipants(run) {
+ return fieldLearners(run).filter(person => !campaignFighterUnavailable(
+  person.id === JONIN ? run.jonin : run.squad.find(member => member.id === person.id)
+ ));
+}
+export const relationshipMembers = run => fieldParticipants(run).filter(person => person.id !== JONIN);
 const trait=(run,id)=>{const s=run.squad.find(s=>s.id===id);return s?.hidden?.coreTrait||s?.coreTrait||s?.visible?.coreTrait;};
+
+function savedGoal(student) {
+ return typeof student?.hidden?.goal === 'string' ? student.hidden.goal.trim() : '';
+}
+
+function ambitionCast(run, available) {
+ const mentor = available.find(person => person.id === JONIN);
+ const students = mentor ? available.filter(person => {
+  const student = run.squad.find(member => member.id === person.id);
+  const goal = savedGoal(student);
+  const known = student?.development?.discoveries?.[GOAL_KEY];
+  const heard = known?.status === 'Confirmed' && [known, ...(known.previous || [])].some(
+   entry => entry.read === goal && (!entry.towardId || entry.towardId === mentor.id)
+  );
+  return goal && (!student.rank || student.rank === 'Genin') && !heard;
+ }) : [];
+ return {mentor, students};
+}
+
+export function hasFieldMomentPair(run) {
+ const available = fieldParticipants(run);
+ return available.filter(person => person.id !== JONIN).length >= 2 || ambitionCast(run, available).students.length > 0;
+}
+
+function ambitionMoment(run, nodeId, speaker, mentor) {
+ const student = run.squad.find(member => member.id === speaker.id);
+ const goal = savedGoal(student);
+ // Generated goals are infinitive phrases written in third person on the character sheet.
+ const spoken = goal.replace(/\btheir family\b/g, 'my family').replace(/\bthey belong\b/g, 'I belong').replace('than an older sibling', 'than my older sibling').replace(/\bJonin\b/g, 'Jōnin');
+ const infinitive = /^(earn|protect|become|invent|travel|join|lead|prove|simply become)\b/.test(spoken);
+ const text = infinitive
+  ? '“I want to ' + spoken.replace(/^simply become /, 'become ').replace(/[.!?]+$/, '') + ',” ' + speaker.name + ' tells ' + mentor.name + '.'
+  : speaker.name + ' shares a personal goal with ' + mentor.name + '. “' + spoken.charAt(0).toUpperCase() + spoken.slice(1) + (/[.!?]$/.test(spoken) ? '' : '.') + '”';
+ return {
+  id: run.missions.activeMission.id + ':' + nodeId, kind: 'ambition',
+  fromId: speaker.id, fromName: speaker.name, towardId: mentor.id, towardName: mentor.name, goal,
+  context: 'During a break in the patrol, ' + speaker.name + ' speaks quietly enough for only ' + mentor.name + ' to hear.',
+  text
+ };
+}
+
 export function createFieldMoment(run,nodeId){
- const members=relationshipMembers(run);if(members.length<2)return null;
+ const available = fieldParticipants(run);
+ const members = available.filter(person => person.id !== JONIN);
+ const {mentor, students} = ambitionCast(run, available);
+ const familyRoll = rngFromSeed(run.missions.activeMission.id + ':mentor-ambition:' + nodeId);
+ if (students.length && (members.length < 2 || familyRoll() < .25)) {
+  const speaker = students[Math.floor(familyRoll() * students.length)];
+  return ambitionMoment(run, nodeId, speaker, mentor);
+ }
+ if(members.length<2)return null;
  const random=rngFromSeed(run.missions.activeMission.id+':relationships:'+nodeId);
  const a=members.splice(Math.floor(random()*members.length),1)[0],b=members[Math.floor(random()*members.length)];
  const edge=relationshipEdge(run,a.id,b.id),competitive=['Competitive','Proud','Ambitious'].includes(trait(run,a.id));
@@ -14,11 +73,87 @@ export function createFieldMoment(run,nodeId){
  return {id:run.missions.activeMission.id+':'+nodeId,fromId:a.id,towardId:b.id,fromName:a.name,towardName:b.name,kind,text};
 }
 export const RELATIONSHIP_CHOICES=[{id:'guide',title:'Offer guidance',detail:'Hear both sides and suggest a way forward. They may not be receptive.'},{id:'natural',title:'Let them work it out',detail:'Give the pair room to respond naturally. Existing tension can deepen.'},{id:'space',title:'Refocus on the mission',detail:'End the exchange without forcing a resolution. No relationship change.'}];
+const AMBITION_CHOICES = [
+ {id:'listen', title:'Hear them out', detail:'Let the student decide how much of the story to tell.'},
+ {id:'support', title:'Offer a little support', detail:'Ask what kind of help the student would welcome.'},
+ {id:'advice', title:'Offer qualified advice', detail:'Draw on your experience leading a squad and suggest one small step.'},
+ {id:'privacy', title:'Respect their privacy', detail:'Let the student leave it there. No relationship change.'}
+];
+
+export function relationshipChoicesFor(moment) {
+ return moment?.kind === 'ambition' ? AMBITION_CHOICES : RELATIONSHIP_CHOICES;
+}
+
+function applyMoment(run, moment, type, text, positive = true) {
+ const {fromId, towardId, fromName, towardName} = moment;
+ const before = [relationshipEdge(run, fromId, towardId), relationshipEdge(run, towardId, fromId)];
+ const seeds = type ? [{id: moment.id + ':resolved', type, positive, intensity: 1,
+  fromId, towardId, fromName, towardName, trigger: moment.kind, note: text}] : [];
+ const next = applyFieldRelationshipEvent(structuredClone(run), seeds);
+ const rows = [];
+ for (const edge of before) {
+  const after = relationshipEdge(next, edge.fromId, edge.towardId);
+  const changes = ['trust','respect','rivalry','friction','familiarity']
+   .filter(key => after[key] !== edge[key]).map(key => `${key} ${edge[key]} → ${after[key]}`);
+  if (changes.length) {
+   const direction = edge.fromId === fromId ? fromName + ' toward ' + towardName : towardName + ' toward ' + fromName;
+   rows.push(direction + ': ' + changes.join(' · '));
+  }
+ }
+ return {ok:true, run:next, outcome:{text, rows:rows.length ? rows : ['No relationship values changed.']}};
+}
+
+const adviceForGoal = new Map([
+ ['earn recognition in Dawn', 'Name one job in the village you want people to be able to count on you for.'],
+ ['protect their family', 'Ask your family what would make them feel safer. Their answer might surprise you.'],
+ ['become a Jonin', 'How would you brief our next patrol? Start with what everyone needs to know before we leave.'],
+ ['invent a personal technique', 'Write down the problem you want it to solve before you think about hand signs.'],
+ ['travel beyond the northern valleys', 'Pick one pass on your map. What would you want to know before taking a squad through it?'],
+ ['become stronger than an older sibling', 'Pick one thing you could do better next week. Your own last attempt gives you a fair comparison.'],
+ ['join the medical corps', 'Ask someone at the village clinic what they wish they had learned first.'],
+ ['lead a squad someday', 'Think about today’s briefing. Which instruction would you have given first, and why?'],
+ ['prove they belong in Dawn', 'Think of a village job you would still want to do even if nobody saw you do it.'],
+ ['simply become dependable', 'Choose one promise you can keep on an ordinary day. That is where people start to trust you.']
+]);
+
+function resolveAmbition(run, moment, mode) {
+ const {mentor, students} = ambitionCast(run, fieldParticipants(run));
+ const speaker = students.find(person => person.id === moment.fromId);
+ const student = run.squad.find(member => member.id === moment.fromId);
+ if (!speaker || mentor?.id !== moment.towardId || savedGoal(student) !== moment.goal)
+  return {ok:false, run, reason:'This ambition conversation is no longer available.'};
+
+ const a = speaker.name, b = mentor.name;
+ const quiet = ['Cautious','Reserved'].includes(trait(run, speaker.id));
+ const responses = {
+  listen: ['mentor-confidence', b + ' waits through the pause. ' + a + ' goes on to explain why the goal matters. It feels easier to talk to their teacher.'],
+  support: ['professional-respect', b + ' asks, “What would help?” ' + (quiet ?
+   a + ' asks to talk privately again after the mission. ' + b + ' agrees.' :
+   a + ' asks for feedback on a practice attempt. ' + b + ' lets the student choose what to show.')],
+  advice: ['mentor-confidence', b + ' says, “' + (adviceForGoal.get(moment.goal) || 'What is one small part of that goal you could work on this week?') + '” ' + a + ' considers the suggestion.'],
+  privacy: [null, b + ' lets the subject rest. ' + a + ' can decide when to bring it up again.']
+ };
+ const [type, text] = responses[mode];
+ const result = applyMoment(run, moment, type, text);
+ // Update the campaign record, preserving the original deployed actor snapshot.
+ result.run.squad = result.run.squad.map(owner => {
+  if (owner.id !== speaker.id) return owner;
+  const discovery = {label:'Personal ambition', status:'Confirmed', read:moment.goal, response:mode, towardId:moment.towardId};
+  const prior = owner.development?.discoveries?.[GOAL_KEY];
+  if (prior?.status === 'Confirmed') {
+   discovery.previous = [...(prior.previous || []), {read:prior.read, response:prior.response, towardId:prior.towardId || JONIN}];
+  }
+  return {...owner, development:{...owner.development, discoveries:{...owner.development?.discoveries, [GOAL_KEY]:discovery}}};
+ });
+ return result;
+}
+
 export function resolveFieldMoment(run,choice){
  const moment=routeFieldState(run)?.routeMap?.moment;
- if(!moment||!RELATIONSHIP_CHOICES.some(c=>c.id===choice.mode))return {ok:false,run,reason:'Choose a response to this squad moment.'};
+ if(!moment||!relationshipChoicesFor(moment).some(c=>c.id===choice.mode))return {ok:false,run,reason:'Choose a response to this squad moment.'};
+ if(moment.kind==='ambition')return resolveAmbition(run,moment,choice.mode);
  const members=relationshipMembers(run);if(![moment.fromId,moment.towardId].every(id=>members.some(a=>a.id===id)))return {ok:false,run,reason:'These participants are no longer available.'};
- const {fromId:a,towardId:b}=moment,edge=relationshipEdge(run,a,b),other=relationshipEdge(run,b,a);
+ const {fromId:a,towardId:b}=moment,edge=relationshipEdge(run,a,b);
  const competitive=['Competitive','Proud','Ambitious'].includes(trait(run,a)),reserved=['Reserved','Independent'].includes(trait(run,a));
  const mentor=relationshipEdge(run,a,'player-jonin');
  const chance=Math.max(.1,Math.min(.9,.6+(mentor.trust-50)*.004-edge.friction*.004+(trait(run,a)==='Patient'?.1:0)-(reserved?.12:0)));
@@ -33,11 +168,5 @@ export function resolveFieldMoment(run,choice){
  else if(competitive&&edge.trust>=45){type='rivalry-inspiration';text=`${moment.fromName} challenges ${moment.towardName} to do better on the next task. There is an edge to it, but also respect.`;}
  else if(roll<.35||trait(run,a)==='Patient'){type='professional-respect';text=`${moment.fromName} lets ${moment.towardName} finish explaining. They still disagree, but understand the decision better.`;}
  else {type='field-disagreement';positive=false;text=`Neither backs down. ${moment.fromName} carries more resentment toward ${moment.towardName} into the next part of the mission.`;}
- const seeds=type?[{id:moment.id+':resolved',type,positive,intensity:1,fromId:a,towardId:b,fromName:moment.fromName,towardName:moment.towardName,trigger:moment.kind,note:text}]:[];
- const next=applyFieldRelationshipEvent(structuredClone(run),seeds),rows=[];
- for(const [from,to,before] of [[a,b,edge],[b,a,other]]){
-  const after=relationshipEdge(next,from,to),changes=['trust','respect','rivalry','friction','familiarity'].filter(k=>after[k]!==before[k]).map(k=>`${k} ${before[k]} → ${after[k]}`);
-  if(changes.length)rows.push(`${members.find(x=>x.id===from).name} toward ${members.find(x=>x.id===to).name}: ${changes.join(' · ')}`);
- }
- return {ok:true,run:next,outcome:{text,rows:rows.length?rows:['No relationship values changed.']}};
+ return applyMoment(run,moment,type,text,positive);
 }

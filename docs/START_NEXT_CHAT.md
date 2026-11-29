@@ -1,4 +1,10 @@
-# Between Squadmates — selected Sentry Slate
+# Between Squadmates — first Jōnin–Genin encounter
+
+**What I Am Working Toward** plays on both D-rank routes. It uses a deployed student’s existing goal, four mentor responses and the saved student-to-mentor relationship. [Playtests and implementation](between-squadmates-ambition.md). Next proposed encounter is reconciliation triggered by an actual prior disagreement. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier visual work — selected Sentry Slate
 
 B is selected. Its refined story panel is shared by the [full-cast concept review and the playable D-rank stop](between-squadmates-sentry-slate.md). Review the scene, selection and saved result before expanding the eligible encounters in campaign. Keep PR #38 draft and unmerged.
 

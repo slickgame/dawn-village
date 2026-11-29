@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { renderSentryChapter, renderSentryStory } from '../public/design-reviews/squadmates-combat/views.js';
 import { fieldPortraitRoster } from './FieldPortrait.jsx';
-import { RELATIONSHIP_CHOICES } from './fieldRelationships.js';
+import { relationshipChoicesFor } from './fieldRelationships.js';
 import { currentCampaignDay } from './campaignCalendar.js';
 import { routeFieldState } from './routeFieldState.js';
 import '../public/design-reviews/squadmates-combat/cast-art.css';
@@ -12,6 +12,7 @@ const chapters = {
   banter: { kind: 'banter', kindLabel: 'Inside joke', title: 'You Had to Be There' },
   help: { kind: 'help', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
   disagreement: { kind: 'credit', kindLabel: 'Disagreement', title: 'A Sharp Reply' },
+  ambition: { kind: 'ambition', kindLabel: 'Ambition', title: 'What I Am Working Toward' },
 };
 
 function storyFor(run, moment) {
@@ -23,7 +24,7 @@ function storyFor(run, moment) {
     return { id, name, short: name.split(' ')[0], rank: member?.rank || 'Genin', art: member?.appearance };
   }
   const actors = [actor(moment.fromId, moment.fromName), actor(moment.towardId, moment.towardName)];
-  const story = { ...chapters[moment.kind], text: moment.text, actors };
+  const story = { ...chapters[moment.kind], text: moment.text, context: moment.context, actors };
   if (moment.kind === 'help' && actors[0].art === 'nobu' && actors[1].art === 'kiko') {
     // In the campaign's loose-strap encounter, the second participant offers the help.
     story.scene = '/design-reviews/squadmates/art/help.webp';
@@ -35,7 +36,9 @@ function storyFor(run, moment) {
 export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSkip, onContinue,
   onPause, onBingo, onWithdraw, error }) {
   const field = routeFieldState(run);
-  const story = storyFor(run, field.routeMap.moment);
+  const moment = field.routeMap.moment;
+  const story = storyFor(run, moment);
+  const choices = relationshipChoicesFor(moment);
   const [selected, select] = useState(null);
   const receipt = useRef(null);
   const submitted = useRef(false);
@@ -47,9 +50,9 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
     submitted.current = true;
     if (!action()) submitted.current = false;
   }
-  const response = outcome && RELATIONSHIP_CHOICES.find(choice => choice.id === outcome.response);
+  const response = outcome && choices.find(choice => choice.id === outcome.response);
   const heading = response?.title || (outcome?.skipped ? 'The squad moves on' : 'Exchange recorded');
-  return <section className="sm-mission" aria-label="Between Squadmates">
+  return <section className="sm-mission" aria-label="Between Squadmates" data-encounter={moment?.kind}>
     <header className="sm-mission-mast">
       <div className="sm-mission-identity"><span aria-hidden="true">☀</span><div><small>Village in the Dawn · Day {currentCampaignDay(run)}</small>
         <b>{run.missions.activeMission.title}</b></div></div>
@@ -78,7 +81,7 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
           </section> : <section className="sm-decision" aria-label="Respond to the encounter">
             <h2 className="sm-decision-heading">Your response</h2>
             <div className="sm-options" role="group" aria-label="Choose a response">
-              {RELATIONSHIP_CHOICES.map(choice => <button key={choice.id} type="button"
+              {choices.map(choice => <button key={choice.id} type="button"
                 className="sm-choice" aria-pressed={selected === choice.id} disabled={!story}
                 onClick={() => select(choice.id)}>
                 <span className="sm-action-copy"><strong>{choice.title}</strong><small>{choice.detail}</small></span>

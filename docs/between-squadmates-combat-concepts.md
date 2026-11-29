@@ -31,4 +31,4 @@ The three paintings in the first review now use the combat portrait’s engraved
 
 [Full pairing and response catalogue](https://docs.google.com/spreadsheets/d/1SQ2Au2-1IleDopIYDNo_vrlTJ7nHJD8BrLlUhRTcKGE/edit) · [Art, references and review captures](https://drive.google.com/drive/folders/1GEnXdZ3hb2_mrNTpSsPwkgeNryCmcCpL)
 
-The selected B now presents the existing campaign encounter families. The remaining design work covers eligibility for the additional situations and Jōnin exchanges in the catalogue.
+The selected B now presents the original peer encounters and [the Genin sharing an ambition with the deployed Jōnin](between-squadmates-ambition.md). Other catalogue situations remain available for design review.

@@ -230,7 +230,7 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     patient.hp = Math.max(1, patient.maxHp - 29);
     if (variant === 'ko') actors.find(actor => actor.id === leaderId).hp = 0;
   }
-  if (wayside || ['elemental', 'hands', 'sparring', 'aid', 'relationship'].includes(activity)) {
+  if (wayside || ['elemental', 'hands', 'sparring', 'aid', 'relationship', 'ambition'].includes(activity)) {
     const route = routeFieldState(run)?.routeMap;
     const event = { hands: 'hands', sparring: 'spar', elemental: 'element', aid: 'aid', relationship: 'relationship' }[activity];
     if (wayside) {
@@ -242,15 +242,18 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
         field.treasures[id] = createTreasure(waysideSeeds[tier], node, route.version);
       }
     }
-    // The focused sample opens the painted pair where this contract's actual seed
-    // produces their banter. Only the disposable map offers this stop on demand.
+    // Offer the featured cast on the disposable map. Enter and resolve the same
+    // node as the campaign, using the student’s existing goal and the real Jōnin.
     let featuredMoment;
-    if (activity === 'relationship') {
+    if (activity === 'relationship' || activity === 'ambition') {
       const earlyNodes = route.nodes.filter(node => node.stage < 6);
       const [sumi, yuzu] = prepared.squad;
       featuredMoment = earlyNodes.find(node => {
         const moment = createFieldMoment(run, node.id);
-        return moment?.kind === 'banter' && moment.fromId === sumi.id && moment.towardId === yuzu.id;
+        if (moment?.fromId !== sumi.id) return false;
+        return activity === 'ambition'
+          ? moment.kind === 'ambition' && moment.towardId === leaderId
+          : moment.kind === 'banter' && moment.towardId === yuzu.id;
       }) || earlyNodes.find(node => node.event === 'relationship') || earlyNodes[0];
       featuredMoment.event = 'relationship';
     }
@@ -391,7 +394,7 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'relationship'].includes(params.get('activity')) ? params.get('activity') : null}
+        activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'relationship', 'ambition'].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />

@@ -128,9 +128,9 @@ export default function NinjaDevelopment({ run, onClose, initialStudentId = null
           </article>
 
           <article className="m33e-panel">
-            <header><div><p className="m33e-eyebrow">Discovered Aptitudes</p><h2>What the Jonin Actually Knows</h2></div></header>
-            {record.discoveries.length ? <div className="m33e-discovery-list">{record.discoveries.map((row, index) => <div key={`${row.label}-${index}`} className={row.status.toLowerCase()}><span>{row.label}</span><b>{row.status}: {row.read}</b></div>)}</div> : <Empty>No aptitude assessments have reached Suspected or Confirmed status yet.</Empty>}
-            <p className="m33e-note">This section intentionally reflects only discovered reads. Hidden generation values are never displayed here.</p>
+            <header><div><p className="m33e-eyebrow">Student insights</p><h2>What the Jōnin Knows</h2></div></header>
+            {record.discoveries.length ? <div className="m33e-discovery-list">{record.discoveries.map((row, index) => <div key={`${row.label}-${index}`} className={row.status.toLowerCase()}><span>{row.label}</span><b>{row.status}: {row.read}</b></div>)}</div> : <Empty>No insights have been recorded for this student yet.</Empty>}
+            <p className="m33e-note">A student’s ambition appears here after they share it with their Jōnin.</p>
           </article>
         </section>
 

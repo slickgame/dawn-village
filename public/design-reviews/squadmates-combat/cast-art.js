@@ -31,6 +31,12 @@ export function renderCastPortrait(person, kind = 'help', role = 'from') {
 
 export function renderPairScene(from, to, kind = 'help') {
   const scene = setting[kind] || setting.help;
+  const speaker = appearance(from);
+  if (kind === 'ambition' && appearance(to) === 'rin' && genin.has(speaker)) {
+    const description = escapeLabel(from.name+' talking quietly with '+to.name+' at the trail overlook.');
+    return '<div class="cast-pair-scene cast-pair-feature" role="img" aria-label="'+description+'">'+
+      '<img class="cast-still" src="'+art+'ambition-'+speaker+'-rin.webp" alt="" draggable="false"></div>';
+  }
   // The painted exchanges depict this particular pair on the sunset route.
   if (scene.still && appearance(from) === 'nobu' && appearance(to) === 'kiko') {
     const description = escapeLabel(from.name+' and '+to.name+' on a maple-lined trail at sunset. '+from.short+' '+scene.action+'.');

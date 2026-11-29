@@ -3,7 +3,7 @@ import {D_ROUTE_WEIGHTS,weightedKey} from './dRankBalance.js';
 import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
 import {handSignCandidates,HAND_EXERCISES} from './handSignFieldPractice.js';
-import {createFieldMoment,relationshipMembers,resolveFieldMoment} from './fieldRelationships.js';
+import {createFieldMoment,hasFieldMomentPair,resolveFieldMoment} from './fieldRelationships.js';
 import {actHerb,herbKey} from './herbMission.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {pairedChoices,resolvePairedPractice} from './pairedFieldPractice.js';
@@ -47,7 +47,7 @@ export function routeActivityAdaptation(run,node){
  if(event==='spar'&&!Object.keys(SPARRING_EXERCISES).some(exercise=>pairedChoices(run,'spar',exercise).length))return 'No eligible sparring pair.';
  if(event==='teach'&&!pairedChoices(run,'teach').length)return 'No qualified teacher and learner match.';
  if(Object.hasOwn(FUNDAMENTALS,event)&&!fundamentalAvailable(run,event))return event==='aid'?'No eligible treatment or lesson.':'No eligible exercise.';
- if(event==='relationship'&&relationshipMembers(run).length<2)return 'Fewer than two students available.';
+ if(event==='relationship'&&!hasFieldMomentPair(run))return 'No eligible pair for a squad moment.';
  if(['key','chest'].includes(event)&&!routeFieldState(run)?.carriedPacks)return 'This route has no field packs.';
  return null;
 }
