@@ -1,6 +1,12 @@
-# Between Squadmates — ordered encounter paintings
+# Can We Start Again? with the deployed Jōnin
 
-All three encounters now use a distinct illustration for each initiator and respondent. The design review includes all nine Genin and the Jōnin in either role. Ordinary campaigns currently select two eligible Genin. [Review all 270 paintings](between-squadmates-ordered-art.md). The next campaign step is to support mentor–student participation in both directions on the two D-rank routes.
+On either D-rank route the Jōnin or a Genin can reopen a map check after a disagreement on an earlier patrol. Their saved incident determines who takes the first step. [Play both role orders on each route](between-squadmates-reconciliation.md). The next mentor encounter is **That Was My Idea**, starting with how the field note records each participant’s contribution. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — ordered encounter paintings
+
+All three encounters now use a distinct illustration for each initiator and respondent. The design review includes all nine Genin and the Jōnin in either role. At the time of the art release, the campaign selected two Genin for these encounters. [Review all 270 paintings](between-squadmates-ordered-art.md).
 
 ---
 

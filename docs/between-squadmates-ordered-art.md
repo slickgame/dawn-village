@@ -12,6 +12,6 @@ The campaign contest uses trail knots. The review also includes 27 route-memory 
 
 Use **Change pair** to pick two different participants and **Swap roles** to compare what each person does. The game uses each squadmate’s saved appearance, so a generated or renamed character keeps the correct painting.
 
-On ordinary D-rank missions these three encounters take their roles from two deployed Genin and their saved history. All 18 Jōnin–Genin directions per encounter are available in the design review.
+On both D-rank missions, [Can We Start Again?](between-squadmates-reconciliation.md) supports all 18 Jōnin–Genin role orders and the existing Genin pairs. **That Was My Idea** and **Anything You Can Do** select two Genin in the campaign. Their Jōnin pairings are available in the design review.
 
 [Paintings and full cast sheets on Drive](https://drive.google.com/drive/folders/1jsRnJ_N3K5XmJVqdSIJ3Lggjvvp23-hF)

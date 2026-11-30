@@ -222,11 +222,15 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
   const featuredKind = featuredEncounters[activity];
   if (wayside) prepareWaysidePacks(prepared, tier, variant);
   if (featuredKind === 'reconciliation') {
-    const [sumi, yuzu] = prepared.squad;
-    const incident = 'At the watch change, ' + sumi.name + ' marked the east fork clear before ' + yuzu.name + ' had finished checking it.';
+    const [sumi, yuzu, akira] = prepared.squad;
+    const mentor = {id: leaderId, name: prepared.jonin.name};
+    let from = sumi, toward = yuzu;
+    if (variant === 'mentor-first') [from, toward] = [mentor, akira];
+    if (variant === 'student-first') [from, toward] = [akira, mentor];
+    const incident = 'At the watch change, ' + from.name + ' marked the east fork clear before ' + toward.name + ' had finished checking it.';
     prepared = applyFieldRelationshipEvent(prepared, [{
       id: 'sample-watch-handoff:disagreement', type: 'field-disagreement', positive: false, trigger: 'disagreement',
-      fromId: sumi.id, fromName: sumi.name, towardId: yuzu.id, towardName: yuzu.name,
+      fromId: from.id, fromName: from.name, towardId: toward.id, towardName: toward.name,
       incident, note: 'They left the handoff with the route mark still in dispute.',
       missionId: 'sample-watch-handoff', mission: contract === 'cat' ? 'Medicinal Herb Gathering' : 'Missing Cat Recovery',
       day: prepared.day - 1
@@ -434,7 +438,7 @@ export default function MissionPreparationPreview() {
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
         activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
-        variant={['coached','ko','missing','full','drill'].includes(params.get('state')) ? params.get('state') : null}
+        variant={['coached','ko','missing','full','drill','mentor-first','student-first'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;

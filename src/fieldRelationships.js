@@ -16,7 +16,8 @@ function fieldParticipants(run) {
  ));
 }
 export const relationshipMembers = run => fieldParticipants(run).filter(person => person.id !== JONIN);
-const trait=(run,id)=>{const s=run.squad.find(s=>s.id===id);return s?.hidden?.coreTrait||s?.coreTrait||s?.visible?.coreTrait;};
+const trait=(run,id)=>{const s=id===JONIN?run.jonin:run.squad.find(s=>s.id===id);return s?.hidden?.coreTrait||s?.coreTrait||s?.visible?.coreTrait;};
+const includesMentor = moment => moment?.fromId === JONIN || moment?.towardId === JONIN;
 
 function savedGoal(student) {
  return typeof student?.hidden?.goal === 'string' ? student.hidden.goal.trim() : '';
@@ -38,7 +39,8 @@ function ambitionCast(run, available) {
 
 export function hasFieldMomentPair(run) {
  const available = fieldParticipants(run);
- return available.filter(person => person.id !== JONIN).length >= 2 || ambitionCast(run, available).students.length > 0;
+ return available.filter(person => person.id !== JONIN).length >= 2 ||
+  ambitionCast(run, available).students.length > 0 || unofferedDisagreements(run, available).length > 0;
 }
 
 function ambitionMoment(run, nodeId, speaker, mentor) {
@@ -133,15 +135,28 @@ function contestMoment(run, nodeId, students, drill) {
  };
 }
 
-function reconciliationSources(run, students) {
- if (students.size < 2) return [];
+function mapCheckPartners(run, available) {
+ const partners = availableGenin(run, available);
+ const mentor = available.find(person => person.id === JONIN);
+ if (mentor) partners.set(mentor.id, mentor);
+ return partners;
+}
+
+function reconciliationSources(run, available) {
+ const partners = mapCheckPartners(run, available);
+ if (partners.size < 2) return [];
  const {edges} = ensureRelationshipState(run).relationships;
  return Object.values(edges).flatMap(edge => {
-  const from = students.get(edge.fromId), toward = students.get(edge.towardId);
+  const from = partners.get(edge.fromId), toward = partners.get(edge.towardId);
   if (!from || !toward || from.id === toward.id) return [];
   return (edge.openDisagreements || []).filter(source => earlierDisagreement(source, run.missions.activeMission, run.day))
    .map(source => ({from, toward, source}));
  });
+}
+
+function unofferedDisagreements(run, available) {
+ const offered = routeFieldState(run)?.routeMap?.offeredDisagreements || [];
+ return reconciliationSources(run, available).filter(({source}) => !offered.includes(source.id));
 }
 
 function reconciliationMoment(run, nodeId, {from, toward, source}) {
@@ -170,8 +185,7 @@ export function createFieldMoment(run,nodeId){
  const peers = availableGenin(run, members);
  const freshDrill = pendingContestDrills(run, peers).at(-1);
  if (freshDrill) return contestMoment(run, nodeId, peers, freshDrill);
- const offered = routeFieldState(run)?.routeMap?.offeredDisagreements || [];
- const sources = reconciliationSources(run, peers).filter(({source}) => !offered.includes(source.id));
+ const sources = unofferedDisagreements(run, available);
  if (sources.length) {
   const draw = rngFromSeed(run.missions.activeMission.id + ':reconciliation:' + nodeId);
   return reconciliationMoment(run, nodeId, sources[Math.floor(draw() * sources.length)]);
@@ -190,6 +204,19 @@ export function createFieldMoment(run,nodeId){
  const a=members.splice(Math.floor(random()*members.length),1)[0],b=members[Math.floor(random()*members.length)];
  const edge=relationshipEdge(run,a.id,b.id),competitive=['Competitive','Proud','Ambitious'].includes(trait(run,a.id));
  const roll=random(),kind=edge.friction>=45||competitive&&roll<.45?'disagreement':roll<.6?'banter':'help';
+ if (kind !== 'disagreement' && mentor && peers.size) {
+  const draw = rngFromSeed(run.missions.activeMission.id + ':mentor-handoff:' + nodeId);
+  if (draw() < .2) {
+   const student = Array.from(peers.values())[Math.floor(draw() * peers.size)];
+   const [from, toward] = draw() < .5 ? [student, mentor] : [mentor, student];
+   return {
+    id:run.missions.activeMission.id + ':' + nodeId, kind:'disagreement',
+    fromId:from.id, fromName:from.name, towardId:toward.id, towardName:toward.name,
+    text:from.name + ' stops at the fork. “I thought you were checking the trail mark.” ' +
+     toward.name + ' looks back at the sign. “I thought you were.” Neither had called out the handoff.'
+   };
+  }
+ }
  const disagreements = [
   `${a.name} wanted to double-check a faded route mark. ${b.name} thought the first reading was clear. Neither likes being rushed.`,
   `${a.name} asks why ${b.name} called the supply count before the last pack was checked. They disagree about whose count the squad heard.`,
@@ -225,6 +252,23 @@ const CONTEST_CHOICES = [
 export function relationshipChoicesFor(moment) {
  if (moment?.kind === 'contest') return CONTEST_CHOICES;
  if (moment?.kind === 'credit') return CREDIT_CHOICES;
+ if (includesMentor(moment)) {
+  if (moment.kind === 'disagreement') return [
+   {id:'guide', title:'Hear their side', detail:'Ask what your student understood before agreeing on the next handoff.'},
+   {id:'natural', title:'Hold your ground', detail:'Stand by your reading of the handoff. The disagreement will stay open.'},
+   {id:'space', title:'Move on for now', detail:'Check the sign and keep the patrol moving.'}
+  ];
+  if (moment.kind === 'reconciliation') {
+   const studentFirst = moment.towardId === JONIN;
+   return [
+    {id:'space', title:studentFirst ? 'Hear them out' : 'Give them time',
+     detail:studentFirst ? 'Listen to what your student wants to say about the map check.' : 'Let your student decide whether to take up the conversation.'},
+    {id:'mediate', title:'Talk through the handoff', detail:'Share what each of you understood and agree on the next call.'},
+    {id:'cooperate', title:'Check the map together', detail:'Read the route marks and landmarks together before moving on.'},
+    {id:'separate', title:'Leave it for another day', detail:'Take separate tasks and leave the earlier disagreement open.'}
+   ];
+  }
+ }
  if (moment?.kind === 'reconciliation') return RECONCILIATION_CHOICES;
  return moment?.kind === 'ambition' ? AMBITION_CHOICES : RELATIONSHIP_CHOICES;
 }
@@ -268,11 +312,12 @@ const adviceForGoal = new Map([
 ]);
 
 function resolveReconciliation(run, moment, mode) {
- const match = reconciliationSources(run, availableGenin(run, relationshipMembers(run))).find(({from, toward, source}) =>
+ const match = reconciliationSources(run, fieldParticipants(run)).find(({from, toward, source}) =>
   from.id === moment.fromId && toward.id === moment.towardId && source.id === moment.sourceMemoryId);
  if (!match) return {ok:false, run, reason:'This pair can no longer revisit that disagreement.'};
  const {from, toward, source} = match, a = from.name, b = toward.name;
- const wary = ['Proud','Reserved'].includes(trait(run, toward.id));
+ // The player's decision to hear their student out takes precedence over the mentor's own trait.
+ const wary = toward.id !== JONIN && ['Proud','Reserved'].includes(trait(run, toward.id));
  const steps = source.steps || [];
  const text = {
   space:wary ? b + ' asks for more time. ' + a + ' folds the map and lets the matter rest.' :
@@ -412,6 +457,21 @@ export function resolveFieldMoment(run,choice){
  if(moment.kind==='contest')return resolveContest(run,moment,choice.mode);
  if(moment.kind==='credit')return resolveCredit(run,moment,choice.mode);
  if(moment.kind==='reconciliation')return resolveReconciliation(run,moment,choice.mode);
+ if (moment.kind === 'disagreement' && includesMentor(moment)) {
+  const partners = mapCheckPartners(run, fieldParticipants(run));
+  const {fromId, towardId, fromName, towardName} = moment;
+  if (fromId === towardId || !partners.has(fromId) || !partners.has(towardId))
+   return {ok:false, run, reason:'These participants are no longer available.'};
+  const student = fromId === JONIN ? towardName : fromName;
+  const mentor = fromId === JONIN ? fromName : towardName;
+  if (choice.mode === 'space') return applyMoment(run, moment, null,
+   mentor + ' checks the sign with ' + student + ' and calls the squad forward.');
+  if (choice.mode === 'guide') return applyMoment(run, moment, 'professional-respect',
+   student + ' explains where the signal was lost. ' + mentor + ' listens. They agree to call out the next handoff.');
+  return applyMoment(run, moment, 'field-disagreement',
+   mentor + ' stands by the original instruction. ' + student + ' remembers it differently. ' +
+   fromName + ' leaves the conversation frustrated with ' + towardName + '.', false);
+ }
  const members=relationshipMembers(run);if(![moment.fromId,moment.towardId].every(id=>members.some(a=>a.id===id)))return {ok:false,run,reason:'These participants are no longer available.'};
  const {fromId:a,towardId:b}=moment,edge=relationshipEdge(run,a,b);
  const competitive=['Competitive','Proud','Ambitious'].includes(trait(run,a)),reserved=['Reserved','Independent'].includes(trait(run,a));

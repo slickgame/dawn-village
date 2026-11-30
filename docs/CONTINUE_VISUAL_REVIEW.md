@@ -1,4 +1,10 @@
-# Between Squadmates — ordered encounter paintings
+# Can We Start Again? with the deployed Jōnin
+
+Compare Rin offering the route map to Akira with Akira approaching Rin. Confirm a response and reopen the campaign receipt to check the painting, names and relationship changes. [Open either role order on either D-rank route](between-squadmates-reconciliation.md).
+
+---
+
+# Earlier work — ordered encounter paintings
 
 Use **Change pair** and **Swap roles** in the Sentry Slate to compare the two paintings for each pair. [Open six examples and the full cast sheets](between-squadmates-ordered-art.md).
 

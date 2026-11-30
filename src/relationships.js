@@ -10,7 +10,7 @@ function clamp(value, min = 0, max = 100) {
 
 function participantRows(run) {
   return [
-    { id: JONIN_ID, name: 'Player Jonin', kind: 'jonin', coreTrait: run?.jonin?.coreTrait || null },
+    { id: JONIN_ID, name: run?.jonin?.name || 'Player Jonin', kind: 'jonin', coreTrait: run?.jonin?.coreTrait || null },
     ...(run?.squad || []).map(student => ({
       id: student.id,
       name: student.name,
@@ -216,7 +216,7 @@ function leadershipSeeds(run, report) {
       fromId: student.id,
       fromName: student.name,
       towardId: JONIN_ID,
-      towardName: 'Player Jonin',
+      towardName: run.jonin?.name || 'Player Jonin',
       intensity,
       positive: true,
       trigger: success ? 'Mission completed under Jonin leadership' : responsibleRetreat ? 'Jonin protected the squad from under-briefed danger' : 'Mission adversity',
@@ -233,7 +233,7 @@ function leadershipSeeds(run, report) {
       id: `relationship-${report.id}-jonin-to-${student.id}`,
       type: seedType,
       fromId: JONIN_ID,
-      fromName: 'Player Jonin',
+      fromName: run.jonin?.name || 'Player Jonin',
       towardId: student.id,
       towardName: student.name,
       intensity: contributionCount >= 2 ? 2 : 1,

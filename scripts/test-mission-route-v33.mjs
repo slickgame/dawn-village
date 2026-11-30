@@ -648,6 +648,149 @@ test('reconciliation requires the actual earlier incident and currently availabl
  assert.equal(createFieldMoment(JSON.parse(JSON.stringify(later)),'1:0').sourceMemoryId,source.id);
 });
 
+test('a real mentor handoff dispute returns on the other D-rank route in its original direction', () => {
+ const routes = [
+  {contract:'cat',seed:'mentor-organic-13',start:'1:1',mentorFirst:true, path:['1:0','2:0','3:0','4:1']},
+  {contract:'cat',seed:'mentor-organic-55',start:'1:2',mentorFirst:false,path:['1:2']},
+  {contract:'herb',seed:'mentor-organic-19',start:'1:1',mentorFirst:false,path:['1:0','2:1']},
+  {contract:'herb',seed:'mentor-organic-50',start:'1:1',mentorFirst:true,path:['1:0','2:0','3:0','4:1']}
+ ];
+ for (const {contract,seed,start,mentorFirst,path} of routes) {
+  const prior = contract === 'cat' ? fresh(seed) : herbRun('D',seed);
+  const entered = enterRouteNode(prior,start);
+  assert.ok(entered.ok,entered.reason);
+  const active = entered.run, scene = momentRoute(active).moment;
+  assert.equal(scene.kind,'disagreement');
+  assert.equal(mentorFirst ? scene.fromId : scene.towardId,'player-jonin');
+  for (const mode of ['guide','space']) {
+   const settled = resolveRouteNode(active,{mode},start);
+   assert.ok(settled.ok,settled.reason);
+   assert.equal(relationshipEdge(settled.run,scene.fromId,scene.towardId).openDisagreements?.length || 0,0);
+  }
+  const refused = resolveRouteNode(active,{mode:'natural'},start);
+  assert.ok(refused.ok,refused.reason);
+  const [source] = relationshipEdge(refused.run,scene.fromId,scene.towardId).openDisagreements;
+  assert.equal(source.missionId,active.missions.activeMission.id);
+  assert.equal(source.incident,scene.text);
+  assert.notEqual(createFieldMoment(refused.run,'3:0')?.sourceMemoryId,source.id);
+  const filed = (contract === 'cat' ? fileCat : fileHerb)(withdrawRoute(refused.run).run);
+  assert.ok(filed.ok,filed.reason);
+  const loaded = JSON.parse(JSON.stringify(filed.run));
+  const next = contract === 'cat' ? deployHerb(acceptHerb(loaded).run,{branching:true}) : deployCat(acceptCat(loaded).run,{branching:true});
+  assert.ok(next.ok,next.reason);
+  let run = next.run;
+  for (const node of path) {
+   const arrived = enterRouteNode(run,node);
+   assert.ok(arrived.ok,arrived.reason);
+   run = arrived.run;
+   if (node === path.at(-1)) break;
+   const passed = resolveRouteNode(run,{mode:'skip'},node);
+   assert.ok(passed.ok,passed.reason);
+   run = dismissRouteOutcome(passed.run).run;
+  }
+  const later = momentRoute(run).moment;
+  assert.equal(later.kind,'reconciliation');
+  assert.deepEqual([later.fromId,later.towardId,later.sourceMemoryId,later.sourceIncident],
+                   [scene.fromId,scene.towardId,source.id,scene.text]);
+  const talked = resolveRouteNode(run,{mode:'mediate'},path.at(-1));
+  assert.ok(talked.ok,talked.reason);
+  assert.equal(relationshipEdge(talked.run,later.fromId,later.towardId).openDisagreements.length,0);
+  assert.equal(resolveRouteNode(talked.run,{mode:'mediate'},path.at(-1)).ok,false);
+ }
+});
+
+function mentorReconciliationFixture(base, mentorFirst) {
+ const field = base.missions.activeMission.herb || state(base);
+ const student = base.squad[0], mentor = field.actors.find(actor => actor.id === 'player-jonin');
+ base.jonin.name = mentor.name = 'Mika';
+ base.jonin.coreTrait = student.hidden.coreTrait = 'Patient';
+ // A single deployed student can revisit the incident even without an ambition to share.
+ field.actors = field.actors.filter(actor => actor.id === student.id || actor.id === mentor.id);
+ delete student.hidden.goal;
+ const [from,toward] = mentorFirst ? [mentor,student] : [student,mentor];
+ const incident = {...priorDisagreement(base), fromId:from.id, fromName:from.name, towardId:toward.id, towardName:toward.name};
+ return {run:applyFieldRelationshipEvent(base,[incident]), incident};
+}
+
+test('Jōnin and Genin can each initiate a saved reconciliation on either D-rank route', () => {
+ for (const contract of ['cat','herb']) {
+  for (const mentorFirst of [false,true]) {
+   const base = contract === 'cat' ? fresh('mentor-repair-cat') : herbRun('D','mentor-repair-herb');
+   const {run,incident} = mentorReconciliationFixture(base,mentorFirst);
+   const active = relationshipNode(run);
+   const scene = momentRoute(active).moment;
+   const {fromId,towardId} = incident;
+   assert.equal(scene.kind,'reconciliation');
+   assert.deepEqual([scene.fromId,scene.towardId,scene.fromName,scene.towardName],
+                    [fromId,towardId,incident.fromName,incident.towardName]);
+   assert.equal(scene.sourceMemoryId,incident.id);
+   assert.equal(scene.sourceIncident,incident.incident);
+   assert.deepEqual(relationshipChoicesFor(scene).map(choice => choice.id),['space','mediate','cooperate','separate']);
+   const forward = relationshipEdge(active,fromId,towardId), reverse = relationshipEdge(active,towardId,fromId);
+   for (const mode of ['space','mediate','cooperate','separate','skip']) {
+    const result = resolveRouteNode(active,{mode},'1:0');
+    assert.ok(result.ok,result.reason);
+    assert.deepEqual(resolveRouteNode(JSON.parse(JSON.stringify(active)),{mode},'1:0'),result);
+    const saved = ensureRelationshipState(JSON.parse(JSON.stringify(result.run)));
+    const after = relationshipEdge(saved,fromId,towardId), back = relationshipEdge(saved,towardId,fromId);
+    if (mode === 'mediate') {
+     assert.equal(after.respect,forward.respect+4);
+     assert.equal(after.friction,forward.friction-2);
+     assert.equal(back.friction,reverse.friction-1);
+     assert.equal(after.openDisagreements.length,0);
+     assert.equal(back.memories.at(-1).sourceMemoryId,incident.id);
+    } else if (mode === 'cooperate') {
+     assert.equal(after.friction,forward.friction-1);
+     assert.deepEqual(after.openDisagreements[0].steps,['cooperate']);
+    } else if (mode === 'space') {
+     assert.equal(back.friction,reverse.friction-1);
+     assert.deepEqual(after.openDisagreements[0].steps,['space']);
+    } else {
+     assert.deepEqual(after,forward);
+     assert.deepEqual(back,reverse);
+    }
+    assert.equal(resolveRouteNode(saved,{mode},'1:0').ok,false);
+    assert.notEqual(createFieldMoment(dismissRouteOutcome(saved).run,'2:0')?.sourceMemoryId,incident.id);
+    const filed = (contract === 'cat' ? fileCat : fileHerb)(withdrawRoute(saved).run);
+    assert.ok(filed.ok,filed.reason);
+    assert.deepEqual(filed.run.lastMissionReport.routeMap.outcome,momentRoute(saved).outcome);
+    const ledger = relationshipEdge(filed.run,fromId,towardId);
+    assert.deepEqual(ledger.openDisagreements,after.openDisagreements);
+    assert.equal(mentorFirst ? ledger.fromName : ledger.towardName,'Mika');
+   }
+  }
+ }
+});
+
+test('mentor reconciliation rechecks both deployed participants and the original directed incident before resolving', () => {
+ for (const mentorFirst of [true,false]) {
+  const {run,incident} = mentorReconciliationFixture(fresh('mentor-repair-gates'),mentorFirst);
+  const edge = held => held.relationships.edges[incident.fromId+'=>'+incident.towardId];
+  const studentId = run.squad[0].id;
+  for (const invalidate of [
+   held => { state(held).actors = state(held).actors.filter(actor => actor.id !== 'player-jonin'); },
+   held => { state(held).actors.find(actor => actor.id === studentId).hp = 0; },
+   held => { held.jonin.hospitalized = true; },
+   held => { state(held).actors = state(held).actors.filter(actor => actor.id !== studentId); },
+   held => { held.squad[0].rank = 'Chūnin'; },
+   held => { edge(held).openDisagreements = []; },
+   held => { edge(held).openDisagreements[0].missionId = held.missions.activeMission.id; },
+   held => { edge(held).openDisagreements[0].day = 999; }
+  ]) {
+   const active = relationshipNode(structuredClone(run)), candidate = structuredClone(run);
+   invalidate(active); invalidate(candidate);
+   const before = JSON.stringify(active);
+   assert.notEqual(createFieldMoment(candidate,'1:0')?.kind,'reconciliation');
+   assert.equal(resolveRouteNode(active,{mode:'mediate'},'1:0').ok,false);
+   assert.equal(JSON.stringify(active),before);
+  }
+  const stale = relationshipNode(structuredClone(run));
+  const scene = momentRoute(stale).moment;
+  [scene.fromId,scene.towardId] = [scene.towardId,scene.fromId];
+  assert.equal(resolveRouteNode(stale,{mode:'mediate'},'1:0').ok,false);
+ }
+});
+
 function ambitionPair(run) {
  const field = run.missions.activeMission.herb || state(run);
  const student = run.squad[0];

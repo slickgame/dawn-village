@@ -57,6 +57,12 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
   }
   const response = outcome && choices.find(choice => choice.id === outcome.response);
   const heading = response?.title || (outcome?.skipped ? 'The squad moves on' : 'Exchange recorded');
+  let decisionHeading = 'Your response';
+  if (story?.kind === 'reconciliation') {
+    const [initiator, listener] = story.actors;
+    if (initiator.id === 'player-jonin') decisionHeading = 'Your approach to ' + listener.short;
+    if (listener.id === 'player-jonin') decisionHeading = 'Your reply to ' + initiator.short;
+  }
   return <section className="sm-mission" aria-label="Between Squadmates" data-encounter={moment?.kind}>
     <header className="sm-mission-mast">
       <div className="sm-mission-identity"><span aria-hidden="true">☀</span><div><small>Village in the Dawn · Day {currentCampaignDay(run)}</small>
@@ -84,7 +90,7 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
               if (event.detail < 2) onContinue();
             }}>Continue mission <i aria-hidden="true">→</i></button>
           </section> : <section className="sm-decision" aria-label="Respond to the encounter">
-            <h2 className="sm-decision-heading">Your response</h2>
+            <h2 className="sm-decision-heading">{decisionHeading}</h2>
             <div className="sm-options" role="group" aria-label="Choose a response">
               {choices.map(choice => <button key={choice.id} type="button"
                 className="sm-choice" aria-pressed={selected === choice.id} disabled={!story}
