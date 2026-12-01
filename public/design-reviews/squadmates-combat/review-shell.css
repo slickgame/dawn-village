@@ -98,3 +98,8 @@ button:focus-visible, select:focus-visible {outline: 3px solid #f2c477; outline-
   #roles b {font-size: 16px}
   #pair-dialog {padding: 13px}
 }
+.review-bar nav[hidden] {display:none}
+#screen .sm-campaign-painting {max-width:1060px}
+#screen .sm-campaign-painting .sm-scene {height:auto;aspect-ratio:auto}
+.sm-campaign-painting .cast-pair-scene {height:auto}
+.sm-campaign-painting .cast-still {position:static;display:block;height:auto}

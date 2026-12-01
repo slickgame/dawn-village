@@ -1,4 +1,10 @@
-# Can We Start Again? with the deployed Jōnin
+# Between Squadmates — complete scene paintings
+
+All 477 playable role combinations and all 540 catalogue entries now show the pair performing the encounter. The alternate contest drills, loose straps and disagreements bring the full set to 756 distinct paintings. [Explore the paintings and their role orders](between-squadmates-ordered-art.md). Next, connect mentor–student credit disputes to each participant’s actual contribution on both D-rank routes. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — Can We Start Again? with the deployed Jōnin
 
 On either D-rank route the Jōnin or a Genin can reopen a map check after a disagreement on an earlier patrol. Their saved incident determines who takes the first step. [Play both role orders on each route](between-squadmates-reconciliation.md). The next mentor encounter is **That Was My Idea**, starting with how the field note records each participant’s contribution. Keep PR #38 draft and unmerged.
 

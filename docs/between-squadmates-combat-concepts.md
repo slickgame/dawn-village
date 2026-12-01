@@ -27,7 +27,7 @@ Nine Genin appearances produce 36 peer pairs. The player’s Jōnin adds nine me
 
 The review uses existing directional relationship-memory effects alongside proposed encounter-specific effects, including gradual friction repair, fatigue and pack transfers. Each result identifies the affected members and the changed values. Some choices preserve the relationship as it stands. The samples run independently of the campaign save.
 
-The folio, slate and scroll use [dedicated two-character paintings](between-squadmates-ordered-art.md) for every role order in **Can We Start Again?**, **That Was My Idea** and **Anything You Can Do**. Switching roles changes which character leads the action. The scroll also uses portrait medallions for the relationship perspectives.
+The folio, slate and scroll use [dedicated two-character paintings](between-squadmates-ordered-art.md) for every role order in all six encounter types. The encounter menu also offers the campaign disagreement and loose-strap repair paintings. Switching roles changes which character leads the action. The scroll also uses portrait medallions for the relationship perspectives.
 
 [Full pairing and response catalogue](https://docs.google.com/spreadsheets/d/1SQ2Au2-1IleDopIYDNo_vrlTJ7nHJD8BrLlUhRTcKGE/edit) · [Art, references and review captures](https://drive.google.com/drive/folders/1GEnXdZ3hb2_mrNTpSsPwkgeNryCmcCpL)
 

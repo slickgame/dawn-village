@@ -10,7 +10,7 @@ import './between-squadmates.css';
 
 const chapters = {
   banter: { kind: 'banter', kindLabel: 'Inside joke', title: 'You Had to Be There' },
-  help: { kind: 'help', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
+  help: { kind: 'help', sceneKind: 'strap', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
   disagreement: { kind: 'disagreement', kindLabel: 'Disagreement', title: 'A Sharp Reply' },
   contest: { kind: 'contest', sceneKind: 'trailKnot', kindLabel: 'Friendly contest', title: 'Anything You Can Do' },
   credit: { kind: 'credit', kindLabel: 'Credit dispute', title: 'That Was My Idea' },
@@ -27,15 +27,9 @@ function storyFor(run, moment) {
     return { id, name, short: name.split(' ')[0], rank: member?.rank || 'Genin', art: member?.appearance };
   }
   const actors = [actor(moment.fromId, moment.fromName), actor(moment.towardId, moment.towardName)];
-  const story = { ...chapters[moment.kind], text: moment.text, context: moment.context, actors,
+  return { ...chapters[moment.kind], text: moment.text, context: moment.context, actors,
     sourceLabel: moment.sourceLabel, sourceIncident: moment.sourceIncident,
     sourceContributions: moment.sourceContributions, sourceByline: moment.sourceByline };
-  if (moment.kind === 'help' && actors[0].art === 'nobu' && actors[1].art === 'kiko') {
-    // In the campaign's loose-strap encounter, the second participant offers the help.
-    story.scene = '/design-reviews/squadmates/art/help.webp';
-    story.sceneAlt = actors[1].name + ' secures a loose strap on ' + actors[0].name + '’s pack.';
-  }
-  return story;
 }
 
 export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSkip, onContinue,
