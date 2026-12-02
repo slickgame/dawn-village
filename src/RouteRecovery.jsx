@@ -54,12 +54,14 @@ function TrailKnotPractice({run, outcome, onComplete}) {
   const toggle = id => setSelected(ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]);
   return <details className="recovery-drill">
     <summary>Practice trail knots <small>Optional pair drill</small></summary>
-    <p>Choose two Genin. Each will tie three marked knots and check the other’s cord while the squad rests.</p>
+    <p>Choose two Genin or the Jōnin and a Genin. The first person you pick will invite the other to another round later on this patrol.</p>
     <div className="recovery-drill-partners" role="group" aria-label="Trail-knot partners">
       {partners.map(person => <button type="button" key={person.id} aria-pressed={ids.includes(person.id)}
         disabled={ids.length === 2 && !ids.includes(person.id)} onClick={() => toggle(person.id)}>
         <FieldPortrait run={run} actorId={person.id} name={person.name}/>{person.name}
-        {ids.includes(person.id) && <Glyph name="check"/>}
+        {ids.includes(person.id) && <span className="recovery-drill-order" title={ids[0] === person.id ? 'Invites' : 'Partner'}>
+          {ids.indexOf(person.id) + 1}
+        </span>}
       </button>)}
     </div>
     <div className="recovery-drill-submit"><small aria-live="polite">{ids.length} of 2 selected</small>

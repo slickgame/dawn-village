@@ -1,8 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateSquad} from '../src/generator.js';
+import {GENIN_ART_POOL} from '../src/geninRoster.js';
 import {ensureIntegratedRun} from '../src/trainingIntegration.js';
 import {ensureMissionState} from '../src/missionGeneration.js';
+import {beginMissionDeployment, setMissionDeploymentLeader, setMissionDeploymentSlot} from '../src/missionDeployment.js';
+import {trailKnotPartners} from '../src/trailKnotDrills.js';
 import {acceptCat,deployCat,fileCat,catReport} from '../src/catMission.js';
 import {createMissionRoute,routeStatus,enterRouteNode,resolveRouteNode,dismissRouteOutcome,withdrawRoute} from '../src/missionRoute.js';
 import {previewFieldPractice,resolveFieldPractice,fieldLearners} from '../src/fieldPractice.js';
@@ -301,7 +304,7 @@ test('both routes record a real paired drill and apply each friendly contest res
   const camp = enterContestTestStop(run, 'rest');
   const practice = {mode:'trail-knots', fromId:a, towardId:b};
   const original = JSON.stringify(camp);
-  for (const wrong of [{...practice,towardId:a}, {...practice,fromId:'player-jonin'}, {...practice,towardId:'missing'}]) {
+  for (const wrong of [{...practice,towardId:a}, {...practice,fromId:mentorId,towardId:mentorId}, {...practice,towardId:'missing'}]) {
    assert.equal(resolveRouteNode(camp, wrong, momentRoute(camp).active).ok, false);
   }
   for (const mode of ['rest','skip']) {
@@ -415,6 +418,168 @@ test('the latest eligible drill leads this outing, passing defers it, and filing
  const newMoment = createFieldMoment(newDrill, '2:0');
  assert.equal(newMoment.kind,'contest');
  assert.notEqual(newMoment.sourceDrillId,older.id);
+});
+
+function deployKnotPair(kind, {id: artSetId, gender} = GENIN_ART_POOL[0]) {
+ const seed = 'mentor-contest-' + kind + '-' + artSetId;
+ const squad = generateSquad(seed);
+ const student = squad[0];
+ student.gender = gender;
+ student.visualProfile.artSetId = artSetId;
+ delete student.hidden.goal; // Isolate the contest from an existing ambition encounter.
+ const base = ensureMissionState(ensureIntegratedRun({seed,day:1,squad,
+  jonin:{name:'Mika Tsuru',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu',fatigue:13}
+ }));
+ base.squad[0].development.fatigue = 9;
+ const accepted = (kind === 'cat' ? acceptCat : acceptHerb)(base);
+ assert.ok(accepted.ok,accepted.reason);
+ let draft = beginMissionDeployment(accepted.run);
+ for (const [index,id] of [mentorId,student.id].entries()) {
+  const slot = setMissionDeploymentSlot(draft,index,id);
+  assert.ok(slot.ok,slot.reason);
+  draft = slot.run;
+ }
+ const leader = setMissionDeploymentLeader(draft,mentorId);
+ assert.ok(leader.ok,leader.reason);
+ const deployed = (kind === 'cat' ? deployCat : deployHerb)(leader.run,{branching:true});
+ assert.ok(deployed.ok,deployed.reason);
+ assert.deepEqual(fieldOf(deployed.run).actors.map(actor => actor.id),[mentorId,student.id]);
+ return deployed.run;
+}
+
+for (const kind of ['cat','herb']) test(`${kind}: all nine Genin can practice and settle trail knots with the deployed Jōnin in both role orders`, () => {
+ for (const appearance of GENIN_ART_POOL) for (const mentorFirst of [false,true]) {
+  const run = deployKnotPair(kind,appearance);
+  assert.equal(run.squad[0].visualProfile.artSetId,appearance.id);
+  assert.deepEqual(new Set(trailKnotPartners(run).map(actor => actor.id)),new Set([mentorId,run.squad[0].id]));
+  assert.equal(hasFieldMomentPair(run),false);
+  const [student, reserve] = run.squad;
+  const ids = mentorFirst ? [mentorId, student.id] : [student.id, mentorId];
+  const names = mentorFirst ? [run.jonin.name, student.name] : [student.name, run.jonin.name];
+  const camp = enterContestTestStop(run,'rest');
+  const practice = {mode:'trail-knots',fromId:ids[0],towardId:ids[1]};
+  const ordinary = completeContestTestStop(camp,{mode:'rest'});
+  assert.equal(hasFieldMomentPair(ordinary),false);
+  assert.equal(resolveRouteNode(camp,{...practice,towardId:reserve.id},momentRoute(camp).active).ok,false);
+  const practiced = completeContestTestStop(camp,practice);
+  const [source] = practiced.relationships.trailKnotDrills;
+  assert.deepEqual([source.fromId,source.towardId],ids);
+  assert.deepEqual([source.fromName,source.towardName],names);
+  assert.deepEqual(momentRoute(practiced).outcome.trailKnotDrill,source);
+  assert.deepEqual(momentRoute(practiced).outcome.recovery,momentRoute(ordinary).outcome.recovery);
+  assert.deepEqual(practiced.squad,ordinary.squad);
+  assert.deepEqual(practiced.jonin,ordinary.jonin);
+  assert.deepEqual(practiced.relationships.edges,ensureRelationshipState(ordinary).relationships.edges);
+
+  const restored = ensureRelationshipState(JSON.parse(JSON.stringify(practiced)));
+  assert.equal(hasFieldMomentPair(restored),true);
+  const invitation = enterContestTestStop(dismissRouteOutcome(restored).run,'relationship');
+  const {active,moment} = momentRoute(invitation);
+  assert.equal(moment.kind,'contest');
+  assert.equal(moment.sourceDrillId,source.id);
+  assert.deepEqual([moment.fromId,moment.towardId],ids);
+  assert.deepEqual([moment.fromName,moment.towardName],names);
+  assert.ok(moment.sourceLabel.includes(source.mission));
+  assert.ok(names.every(name => moment.sourceIncident.includes(name)));
+  assert.deepEqual(relationshipChoicesFor(moment).map(choice => choice.id),['match','team','decline']);
+
+  const before = JSON.stringify(invitation);
+  const forwardEdge = relationshipEdge(invitation,...ids);
+  const reverseIds = [...ids].reverse();
+  const reverseEdge = relationshipEdge(invitation,...reverseIds);
+  for (const mode of ['match','team','decline']) {
+   const saved = completeContestTestStop(invitation,{mode});
+   const receipt = momentRoute(saved).outcome;
+   const [resolvedDrill] = saved.relationships.trailKnotDrills;
+   assert.equal(JSON.stringify(invitation),before);
+   assert.deepEqual(completeContestTestStop(JSON.parse(before),{mode}),saved);
+   assert.deepEqual(resolvedDrill,{...source,response:mode});
+   assert.equal(resolveRouteNode(saved,{mode},active).ok,false);
+   assert.equal(hasFieldMomentPair(saved),false);
+   const fatigueCost = Number(mode !== 'decline');
+   assert.equal(saved.jonin.fatigue,invitation.jonin.fatigue+fatigueCost);
+   assert.equal(saved.squad[0].development.fatigue,invitation.squad[0].development.fatigue+fatigueCost);
+   assert.deepEqual(saved.squad.slice(1),invitation.squad.slice(1));
+   const forward = relationshipEdge(saved,...ids);
+   const reverse = relationshipEdge(saved,...reverseIds);
+   if (fatigueCost) {
+    for (const owner of [invitation.jonin,invitation.squad[0]]) {
+     const fatigue = owner.development?.fatigue ?? owner.fatigue;
+     assert.ok(receipt.rows.includes(`${owner.name} · Fatigue ${fatigue} → ${fatigue+1}`));
+    }
+   }
+   if (mode === 'match') {
+    assert.deepEqual(forward,forwardEdge);
+    assert.equal(reverse.memories.at(-1).type,'rivalry-inspiration');
+    assert.equal(reverse.memories.at(-1).sourceMemoryId,source.id);
+    assert.ok(reverse.rivalry > reverseEdge.rivalry);
+   } else if (mode === 'team') {
+    for (const [edge,original] of [[forward,forwardEdge],[reverse,reverseEdge]]) {
+     assert.equal(edge.memories.at(-1).type,'shared-responsibility');
+     assert.equal(edge.memories.at(-1).sourceMemoryId,source.id);
+     assert.ok(edge.trust > original.trust);
+    }
+   } else {
+    assert.deepEqual(forward,forwardEdge);
+    assert.deepEqual(reverse,reverseEdge);
+    assert.deepEqual(receipt.rows,['No relationship values changed.']);
+   }
+   const filed = (kind === 'cat' ? fileCat : fileHerb)(withdrawRoute(saved).run);
+   assert.ok(filed.ok,filed.reason);
+   assert.deepEqual(filed.run.relationships.trailKnotDrills,[resolvedDrill]);
+   for (const [direction,edge] of [[ids,forward],[reverseIds,reverse]]) {
+    assert.deepEqual(relationshipEdge(filed.run,...direction),edge);
+   }
+  }
+ }
+});
+
+test('a mentor contest rechecks both available participants and the original Recovery at offer and confirmation', () => {
+ for (const kind of ['cat','herb']) {
+  const run = deployKnotPair(kind);
+  const first = enterContestTestStop(run,'rest');
+  const studentId = run.squad[0].id;
+  const practice = {mode:'trail-knots',fromId:mentorId,towardId:studentId};
+  const loseMentor = [
+   save => { fieldOf(save).actors = fieldOf(save).actors.filter(actor => actor.id !== mentorId); },
+   save => { fieldOf(save).actors.find(actor => actor.id === mentorId).hp = 0; },
+   save => { save.jonin.hospitalized = true; },
+   save => { save.jonin.injury = true; },
+   save => { save.jonin.dead = true; }
+  ];
+  for (const invalidate of loseMentor) {
+   const save = structuredClone(first);
+   invalidate(save);
+   assert.ok(!trailKnotPartners(save).some(actor => actor.id === mentorId));
+   assert.equal(resolveRouteNode(save,practice,momentRoute(save).active).ok,false);
+  }
+  const practiced = completeContestTestStop(first,practice);
+  const ready = dismissRouteOutcome(practiced).run;
+  const opened = enterContestTestStop(structuredClone(ready),'relationship');
+  assert.equal(momentRoute(opened).moment.kind,'contest');
+
+  const passed = completeContestTestStop(opened,{mode:'skip'});
+  assert.equal(passed.relationships.trailKnotDrills[0].response,undefined);
+  assert.equal(enterContestTestStop(dismissRouteOutcome(passed).run,'relationship')
+   .missions.activeMission[kind].routeMap.moment.sourceDrillId,practiced.relationships.trailKnotDrills[0].id);
+
+  for (const invalidate of [...loseMentor,
+   save => { save.squad[0].rank = 'Chūnin'; },
+   save => { save.jonin.fatigue = 100; },
+   save => { save.relationships.trailKnotDrills[0].missionId += '-previous'; },
+   save => { momentRoute(save).nodes[0].event = 'supplies'; }
+  ]) {
+   const pending = structuredClone(ready), active = structuredClone(opened);
+   invalidate(pending);
+   invalidate(active);
+   assert.equal(hasFieldMomentPair(pending),false);
+   assert.notEqual(createFieldMoment(pending,'2:0')?.kind,'contest');
+   const snapshot = structuredClone(active);
+   const result = resolveRouteNode(active,{mode:'match'},momentRoute(active).active);
+   assert.equal(result.ok,false);
+   assert.deepEqual(active,snapshot);
+  }
+ }
 });
 
 test('the signed investigation records actual investigators and gates credit disputes by the saved byline on both contracts', () => {

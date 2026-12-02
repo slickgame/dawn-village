@@ -34,7 +34,7 @@ function recoveryRows(run, adaptation) {
     totals.fatigue < 0 && '−' + Math.abs(totals.fatigue) + ' fatigue',
   ].filter(Boolean);
   const squadGains = gains.length ? gains.join(' · ') + ' total.' : 'No recovery needed right now.';
-  const practice = trailKnotPartners(run).length >= 2 ? ' Two Genin can also practice trail knots together.' : '';
+  const practice = trailKnotPartners(run).length >= 2 ? ' Two deployed shinobi can also practice trail knots together.' : '';
   const squad = row('This squad', squadGains + practice);
   if (adaptation) return [
     row('Recovery instead', adaptation),

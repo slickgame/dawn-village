@@ -1,4 +1,10 @@
-# That Was My Idea with the deployed Jōnin
+# Anything You Can Do with the deployed Jōnin
+
+On both D-rank routes, complete a trail-knot drill during Recovery with the deployed Jōnin and any available Genin. The first shinobi picked invites the other at a later Between Squadmates stop that outing. Each role order uses its existing distinct painting. All 513 playable role orders now have dedicated scene paintings. [Play both role orders on both routes](between-squadmates-contest.md). Next, give **A Hand Without Asking** a conditional pack handoff based on field fatigue and spare carry capacity. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — That Was My Idea with the deployed Jōnin
 
 Both D-rank investigations now support credit notes between the deployed Jōnin and any Genin in either role. Stage six supplies the verified findings and the byline. The overlooked investigator raises the issue, and the filed note is visible later in Squad Relationships. [Play both role orders on both routes](between-squadmates-credit.md). The campaign now has 495 painted role orders. Next, bring **Anything You Can Do** to mentor–student pairings using recorded trail-knot practice. Keep PR #38 draft and unmerged.
 

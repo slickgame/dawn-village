@@ -82,16 +82,16 @@ test('both routes record the actual trail-knot partners only after they complete
   for (const contract of ['cat', 'herb']) {
     const before = fieldRun(contract);
     const node = stop(before, 'rest');
-    assert.match(inspect(before, 'rest'), /Two Genin can also practice trail knots/);
+    assert.match(inspect(before, 'rest'), /Two deployed shinobi can also practice trail knots/);
     const opened = enterRouteNode(before, node.id);
     assert.ok(opened.ok, opened.reason);
     const run = opened.run;
-    const [first, second] = trailKnotPartners(run);
+    const [first, second] = trailKnotPartners(run).filter(person => person.id !== leaderId);
     actor(run, first.id).hp -= 4;
     const snapshot = structuredClone(run);
     const complete = (state, choice) => resolveRouteNode(state, choice, node.id);
     const drill = { mode: 'trail-knots', fromId: first.id, towardId: second.id };
-    for (const invalid of [{...drill, towardId: first.id}, {...drill, fromId: leaderId}, {...drill, towardId: 'absent'}]) {
+    for (const invalid of [{...drill, towardId: first.id}, { ...drill, fromId: leaderId, towardId: leaderId }, {...drill, towardId: 'absent'}]) {
       assert.equal(complete(run, invalid).ok, false);
     }
     const skipped = complete(run, {mode: 'skip'});
@@ -123,7 +123,7 @@ test('trail-knot practice checks each Genin’s deployment, availability and ran
   const before = fieldRun();
   const node = stop(before, 'rest');
   const opened = enterRouteNode(before, node.id);
-  const [first, second] = trailKnotPartners(opened.run);
+  const [first, second] = trailKnotPartners(opened.run).filter(person => person.id !== leaderId);
   for (const exclude of [
     (run, member) => { actor(run, member.id).hp = 0; },
     (run, member) => { member.development.injury = true; },

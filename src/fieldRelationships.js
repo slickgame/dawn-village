@@ -5,7 +5,7 @@ import {relationshipEdge,applyFieldRelationshipEvent,ensureRelationshipState} fr
 import {campaignFighterUnavailable} from './hospitalCare.js';
 import {fieldCreditAttribution} from './fieldCreditNotes.js';
 import {currentCampaignDay} from './campaignCalendar.js';
-import {trailKnotDrillId} from './trailKnotDrills.js';
+import {trailKnotDrillId,trailKnotPartners} from './trailKnotDrills.js';
 
 const JONIN = 'player-jonin';
 const GOAL_KEY = 'ambition';
@@ -40,6 +40,7 @@ function ambitionCast(run, available) {
 export function hasFieldMomentPair(run) {
  const available = fieldParticipants(run);
  return available.filter(person => person.id !== JONIN).length >= 2 ||
+  pendingContestDrills(run, contestPartners(run)).length > 0 ||
   unofferedCreditNotes(run, mapCheckPartners(run, available)).length > 0 ||
   ambitionCast(run, available).students.length > 0 || unofferedDisagreements(run, available).length > 0;
 }
@@ -120,32 +121,40 @@ function creditMoment(run, nodeId, partners, note) {
  };
 }
 
-function pendingContestDrills(run, students) {
- const mission = run.missions.activeMission;
+const contestPartners = run => new Map(trailKnotPartners(run).map(person => [person.id, person]));
+
+function pendingContestDrills(run, partners) {
+ const mission = run.missions?.activeMission;
  const route = routeFieldState(run)?.routeMap;
  const drills = run.relationships?.trailKnotDrills;
- if (!Array.isArray(drills)) return [];
+ if (!mission || !Array.isArray(drills)) return [];
  return drills.filter(drill => {
   if (drill?.task !== 'trail-knots' || drill.response || !drill.nodeId || drill.missionId !== mission.id ||
    drill.id !== trailKnotDrillId(drill.missionId, drill.nodeId) ||
    !Number.isInteger(drill.day) || drill.day < 1 || drill.day > currentCampaignDay(run)) return false;
-  const from = students.get(drill.fromId), toward = students.get(drill.towardId);
+  const from = partners.get(drill.fromId), toward = partners.get(drill.towardId);
   if (!from || !toward || from.id === toward.id || from.fatigue + 1 > 100 || toward.fatigue + 1 > 100) return false;
   return route?.visited?.includes(drill.nodeId) &&
    route.nodes?.some(node => node.id === drill.nodeId && node.stage === drill.stage && node.event === 'rest');
  });
 }
 
-function contestMoment(run, nodeId, students, drill) {
- const from = students.get(drill.fromId), toward = students.get(drill.towardId);
+function contestMoment(run, nodeId, partners, drill) {
+ const from = partners.get(drill.fromId), toward = partners.get(drill.towardId);
  const sourceLabel = drill.mission + ' · Day ' + drill.day + ' · Stage ' + drill.stage;
  const sourceIncident = from.name + ' and ' + toward.name + ' each tied the three marked knots at the sheltered clearing.';
+ const text = from.id === JONIN
+  ? 'You hold out a length of cord to ' + toward.name + '. “Want another run? Three knots, same marks.” ' +
+   toward.name + ' takes the cord. “Only if we pull on every knot this time.”'
+  : toward.id === JONIN
+  ? from.name + ' holds out a length of cord to you. “Think I can beat your time? Same three knots, same marks.”'
+  : from.name + ' offers ' + toward.name + ' a length of cord. “Three knots again? Same length, same marks.” ' +
+   toward.name + ' turns the cord over. “Only if each knot holds when we pull.”';
  return {
   id:run.missions.activeMission.id + ':' + nodeId, kind:'contest', sourceDrillId:drill.id,
   fromId:from.id, fromName:from.name, towardId:toward.id, towardName:toward.name,
   sourceLabel, sourceIncident, context:sourceLabel + ' — ' + sourceIncident,
-  text:from.name + ' offers ' + toward.name + ' a length of cord. “Three knots again? Same length, same marks.” ' +
-   toward.name + ' turns the cord over. “Only if each knot holds when we pull.”'
+  text
  };
 }
 
@@ -197,8 +206,9 @@ export function createFieldMoment(run,nodeId){
  const available = fieldParticipants(run);
  const members = available.filter(person => person.id !== JONIN);
  const peers = availableGenin(run, members);
- const freshDrill = pendingContestDrills(run, peers).at(-1);
- if (freshDrill) return contestMoment(run, nodeId, peers, freshDrill);
+ const drillPartners = contestPartners(run);
+ const freshDrill = pendingContestDrills(run, drillPartners).at(-1);
+ if (freshDrill) return contestMoment(run, nodeId, drillPartners, freshDrill);
  const sources = unofferedDisagreements(run, available);
  if (sources.length) {
   const draw = rngFromSeed(run.missions.activeMission.id + ':reconciliation:' + nodeId);
@@ -272,9 +282,12 @@ const CONTEST_CHOICES = [
  {id:'team', title:'Try it together', detail:'Trade turns and work toward one clean finish. Each gains 1 fatigue.'},
  {id:'decline', title:'Decline the round', detail:'Save the squad’s energy for the next leg.'}
 ];
-
 export function relationshipChoicesFor(moment) {
- if (moment?.kind === 'contest') return CONTEST_CHOICES;
+ if (moment?.kind === 'contest') return includesMentor(moment) ? [
+  {id:'match', title:moment.fromId === JONIN ? 'Start a friendly race' : 'Take the challenge',
+   detail:'Race to finish three knots that hold. Each gains 1 fatigue.'},
+  ...CONTEST_CHOICES.slice(1)
+ ] : CONTEST_CHOICES;
  if (moment?.kind === 'credit') {
   if (moment.fromId === JONIN) return MENTOR_CREDIT_CHOICES;
   if (moment.towardId === JONIN) return STUDENT_CREDIT_CHOICES;
@@ -421,19 +434,29 @@ function resolveCredit(run, moment, mode) {
 }
 
 function resolveContest(run, moment, mode) {
- const peers = availableGenin(run, relationshipMembers(run));
- const drill = pendingContestDrills(run, peers).find(entry => entry.id === moment.sourceDrillId &&
+ const partners = contestPartners(run);
+ const drill = pendingContestDrills(run, partners).find(entry => entry.id === moment.sourceDrillId &&
   entry.fromId === moment.fromId && entry.towardId === moment.towardId);
  if (!drill) return {ok:false, run, reason:'This pair can no longer repeat the saved trail-knot drill.'};
- const from = peers.get(drill.fromId), toward = peers.get(drill.towardId);
+ const from = partners.get(drill.fromId), toward = partners.get(drill.towardId);
  const wary = ['Cautious','Reserved'].includes(trait(run, toward.id));
- const text = {
+ const line = {
   match:toward.name + ' agrees to the rules. Both sets of knots hold when pulled. ' + from.name +
    ' finished a breath ahead and asks to see how ' + toward.name + ' made that last loop.',
   team:(wary ? toward.name + ' checks the marks before they begin. ' : toward.name + ' starts the count. ') +
    from.name + ' ties the first knot and hands the cord over. They trade turns until all three hold.',
   decline:from.name + ' coils the cord. “Another day?” ' + toward.name + ' nods and takes a place on the trail.'
- }[mode];
+ };
+ if (from.id === JONIN) {
+  line.match = toward.name + ' agrees to the rules. Your last knot holds a breath before theirs. You ask them to show you how they made that last loop.';
+  line.team = toward.name + ' checks the marks. You tie the first knot and pass the cord back. You take turns until all three knots hold.';
+  line.decline = 'You coil the cord. “Let’s save it for another day.” ' + toward.name + ' nods and returns to the trail.';
+ } else if (toward.id === JONIN) {
+  line.match = 'You agree to the rules. Both sets of knots hold, and ' + from.name + ' finishes a breath ahead. They ask you to show them that last loop.';
+  line.team = 'You call the count. ' + from.name + ' ties the first knot and hands you the cord. You take turns until all three knots hold.';
+  line.decline = 'You suggest saving the rematch for another day. ' + from.name + ' coils the cord and returns to the trail.';
+ }
+ const text = line[mode];
  const practice = mode !== 'decline';
  const [first, second] = mode === 'match' ? [toward, from] : [from, toward];
  const seeds = practice ? [{
@@ -447,13 +470,13 @@ function resolveContest(run, moment, mode) {
  const result = momentResult(run, next, moment, text);
  if (practice) {
   // Field actors may still share the deployment snapshot with the campaign roster before a reload.
-  next.squad = next.squad.map(owner => {
-   if (owner.id !== from.id && owner.id !== toward.id) return owner;
-   const actor = peers.get(owner.id);
+  for (const actor of [from, toward]) {
    const fatigue = actor.fatigue + 1;
    result.outcome.rows.push(actor.name + ' · Fatigue ' + actor.fatigue + ' → ' + fatigue);
-   return {...owner, development:{...owner.development, fatigue}};
-  });
+   if (actor.id === JONIN) next.jonin = {...next.jonin, fatigue};
+   else next.squad = next.squad.map(owner => owner.id === actor.id
+    ? {...owner, development:{...owner.development, fatigue}} : owner);
+  }
  }
  return result;
 }

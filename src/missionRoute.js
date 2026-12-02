@@ -141,7 +141,7 @@ export function resolveRouteNode(run,choice,expectedNode){
    const recovery = restRouteSquad(result.run);
    return finish(result.run,{kind:'recovery',recovery,trailKnotDrill:structuredClone(result.drill),text:result.text});
   }
-  if (choice.mode !== 'rest') return bad(run,'Choose recovery or a trail-knot drill for two Genin.');
+  if (choice.mode !== 'rest') return bad(run,'Choose recovery or a trail-knot drill for two deployed shinobi.');
   const next=structuredClone(run);
   const recovery=restRouteSquad(next);
   return finish(next,{kind:'recovery',text:'The squad rests in the shade, checks their supplies and gets ready to move on.',recovery});

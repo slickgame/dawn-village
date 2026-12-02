@@ -911,6 +911,11 @@
 .dv14-root .dv33.dv33-recovery .recovery-drill-partners button[aria-pressed="true"] {
   border-color: #aadaad; background: #294b45;
 }
+.dv14-root .dv33.dv33-recovery .recovery-drill-order {
+  display: inline-grid; place-items: center; min-width: 20px; min-height: 20px;
+  border: 1px solid #bca471; border-radius: 50%; background: #e7d7ab; color: #253431;
+  font: 700 12px/1 system-ui, sans-serif;
+}
 .dv14-root .dv33.dv33-recovery .recovery-drill-partners .field-portrait {
   display: grid; place-items: center; flex: none; width: 30px; height: 30px; overflow: hidden;
   border: 1px solid #bda479; border-radius: 50%; background: #b2a782; color: #182329;

@@ -1,4 +1,10 @@
-# That Was My Idea with the deployed Jōnin
+# Anything You Can Do with the deployed Jōnin
+
+[Try the Recovery picker and four direct encounters](between-squadmates-contest.md). Pick the Jōnin first to see them offer the cord, then reverse the order to see the Genin issue the challenge. Compare a race and a shared finish. Each result should record both participants' fatigue and preserve the correct role painting.
+
+---
+
+# Earlier work — That Was My Idea with the deployed Jōnin
 
 [Try all four role and route examples](between-squadmates-credit.md). Compare the two findings and the original attribution. Correct the note in one sample and acknowledge the findings aloud in another. The filed attribution in the receipt should reflect the choice.
 

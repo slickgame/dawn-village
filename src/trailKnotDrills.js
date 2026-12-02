@@ -8,8 +8,9 @@ export const trailKnotDrillId = (missionId, nodeId) => missionId + ':trail-knots
 
 export function trailKnotPartners(run) {
   return fieldLearners(run).filter(actor => {
-    const member = run.squad.find(person => person.id === actor.id);
-    return member && (!member.rank || member.rank === 'Genin') && !campaignFighterUnavailable(member);
+    const isJonin = actor.id === 'player-jonin';
+    const member = isJonin ? run.jonin : run.squad.find(person => person.id === actor.id);
+    return member && (isJonin || !member.rank || member.rank === 'Genin') && !campaignFighterUnavailable(member);
   });
 }
 
@@ -26,7 +27,7 @@ export function completeTrailKnotDrill(run, node, choice) {
   const first = partners.find(actor => actor.id === choice.fromId);
   const second = partners.find(actor => actor.id === choice.towardId);
   if (!first || !second || first.id === second.id) {
-    return { ok: false, run, reason: 'Choose two different, available Genin in the deployed squad.' };
+    return { ok: false, run, reason: 'Choose two different, available shinobi from the deployed squad.' };
   }
 
   const mission = run.missions.activeMission;

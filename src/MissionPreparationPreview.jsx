@@ -311,8 +311,11 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
           atStop = checked(resolveRouteNode(atStop, {mode, actorId: investigators[index]}, node.id));
         }
       }
+      const [first, second] = prepared.squad;
+      const drillPair = variant === 'mentor-first' ? [leaderId, first.id]
+        : variant === 'student-first' ? [first.id, leaderId] : [first.id, second.id];
       const choice = node.id === drillSite?.id
-        ? {mode: 'trail-knots', fromId: prepared.squad[0].id, towardId: prepared.squad[1].id}
+        ? {mode: 'trail-knots', fromId: drillPair[0], towardId: drillPair[1]}
         : {mode:['midpoint','herbSurvey'].includes(node.event) ? 'leave' : 'skip'};
       const resolved = resolveRouteNode(atStop, choice, node.id);
       if (!resolved.ok) return run;
