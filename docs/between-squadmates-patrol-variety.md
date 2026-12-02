@@ -27,3 +27,12 @@ All saved response IDs, relationship calculations, and ordered paintings are unc
 The mission-route suite exercises both contracts, including a passed or confirmed ambition, reload, a later patrol, two Genin with the same unchanged goal, and older saved conversations. The strap coverage checks both outcomes of giving advice, natural help, and moving on without changing supplies or fatigue. All 115 mission-route tests and the production build passed.
 
 Use the [pacing audit commands](between-squadmates-route-pacing-audit.md#run-it-again) to repeat the same 768-patrol sample. When reading a raw trace from the earlier build with the current summarizer, add `--legacy-help-title` to count a strap repair and a real handoff as the same title, as the player saw them then.
+
+| Measure | Balanced, earlier → current | Story-seeking, earlier → current |
+| --- | ---: | ---: |
+| Patrols with more than one ambition conversation | 1 → 0 | 4 → 0 |
+| Patrols with a repeated visible scene title | 13 → 8 | 41 → 28 |
+| Total squadmate scenes | 298 → 298 | 686 → 686 |
+| Witnessed jokes | 71 → 71 | 168 → 168 |
+
+Each of the 768 paired reruns followed its original stage sequence and reached the same mission outcome. Five duplicate ambition openings were replaced by other eligible scenes. One of those replacement scenes was a disagreement that enabled a genuine reconciliation on that campaign's next patrol.

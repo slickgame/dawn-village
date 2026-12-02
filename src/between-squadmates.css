@@ -97,16 +97,16 @@
 }
 .sm-mission .sm-command-panel .sm-choice[aria-pressed=true] {background-image: url('/images/ui/map-first/selected.webp');}
 
-.sm-mission:is([data-encounter="handoff"],[data-callback="witnessed"]) .sm-command-panel .sm-choice[aria-pressed="true"] {
+.sm-mission:is([data-encounter="help"],[data-encounter="handoff"],[data-callback="witnessed"]) .sm-command-panel .sm-choice[aria-pressed="true"] {
   border: 1px solid #a8c2a2;
   border-left: 3px solid #cbb17e;
   background: linear-gradient(110deg, #26463f, #192f35);
   box-shadow: inset 0 0 0 2px #111f2788;
   color: #fff1d6;
 }
-.sm-mission:is([data-encounter="handoff"],[data-callback="witnessed"]) .sm-choice[aria-pressed="true"] .sm-action-copy strong {color: #fff1d6;}
-.sm-mission:is([data-encounter="handoff"],[data-callback="witnessed"]) .sm-choice[aria-pressed="true"] .sm-action-copy small {color: #f1dfbb;}
-.sm-mission:is([data-encounter="handoff"],[data-callback="witnessed"]) .sm-choice:focus-visible {
+.sm-mission:is([data-encounter="help"],[data-encounter="handoff"],[data-callback="witnessed"]) .sm-choice[aria-pressed="true"] .sm-action-copy strong {color: #fff1d6;}
+.sm-mission:is([data-encounter="help"],[data-encounter="handoff"],[data-callback="witnessed"]) .sm-choice[aria-pressed="true"] .sm-action-copy small {color: #f1dfbb;}
+.sm-mission:is([data-encounter="help"],[data-encounter="handoff"],[data-callback="witnessed"]) .sm-choice:focus-visible {
   outline: 2px solid #ebca8f;
   outline-offset: 2px;
 }
