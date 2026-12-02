@@ -1,4 +1,10 @@
-# You Had to Be There from a witnessed incident
+# Between Squadmates tested on ordinary D-rank routes
+
+Both D-rank contracts succeeded and were filed through the live New Game flow. Cat repeated the same ambition line at stages 2 and 4. Herb used the handoff title for both a real transfer and a loose strap. A paired 768-patrol run also separates generated availability, chosen paths and competing ready stories. [Read the pacing audit and reproduce it](between-squadmates-route-pacing-audit.md). Next, avoid repeated ambition conversations within a patrol and give the loose-strap repair its own practical-help title and choices. Don't increase the overall relationship-node weight yet. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — You Had to Be There from a witnessed incident
 
 On both D-rank routes, the first completed authored Recovery can record a harmless incident and the available deployed shinobi who witnessed it. Later that patrol, two of those witnesses can share the joke. A saved receipt ties the callback and its response to the source. All 621 eligible campaign role orders have dedicated paintings. [Start at Recovery or play either mentor role](between-squadmates-witnessed-joke.md). Next, play both routes end to end without fixtures and tune how often each Between Squadmates story comes up. Keep PR #38 draft and unmerged.
 

@@ -1,4 +1,10 @@
-# You Had to Be There from a witnessed incident
+# Between Squadmates ordinary-route playtest
+
+[Read the live patrol trace and pacing audit](between-squadmates-route-pacing-audit.md). The figures come from the normal title-screen build and production route APIs. Nothing about the approved visual treatment or gameplay has changed in this audit.
+
+---
+
+# Earlier work — You Had to Be There from a witnessed incident
 
 [Try both Recovery sources and six callbacks](between-squadmates-witnessed-joke.md). At Recovery choose Rest together to see what the squad actually witnessed. At Between Squadmates compare the saved day and stage with the source, then try a private callback or share the context with the squad. Mobile and desktop should show the same source and painting.
 
