@@ -3,6 +3,7 @@ import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import MissionAttributeGains from './MissionAttributeGains.jsx';
 import MissionPayout from './MissionPayout.jsx';
 import {FieldFinds} from './MissionRewards.jsx';
+import { FiledPackHandoff } from './PackHandoffLedger.jsx';
 import {HarvestEvidenceRow, HarvestIcon, HarvestPanel, HarvestShell} from './SilverleafHarvest.jsx';
 
 const formatRyo = amount => `${Number(amount ?? 0).toLocaleString()} ryō`;
@@ -74,6 +75,7 @@ function ReportDetails({report}) {
       {report.reward && <MissionPayout report={report}/>}
       <CampaignMedicalReport report={report}/>
       <MissionAttributeGains report={report}/>
+      <FiledPackHandoff report={report}/>
       <FieldFinds state={report}/>
       {Boolean(report.log?.length) && <details>
         <summary>Mission journal · {report.log.length} entries</summary>

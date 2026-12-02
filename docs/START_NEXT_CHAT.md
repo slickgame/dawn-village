@@ -1,4 +1,10 @@
-# Anything You Can Do with the deployed Jōnin
+# A Hand Without Asking in both D-rank routes
+
+Between Squadmates can now offer a real Chakra Ration handoff when an available carrier has at least six fatigue and an available helper can take both rations in ordinary pack slots. Both Genin and the deployed Jōnin can help or carry. The selected response reassigns zero, one, or two rations and files the result without consuming anything. All 603 campaign role orders have dedicated paintings. [Play the pack handoff with each cast](between-squadmates-pack-handoff.md). Next, connect **You Had to Be There** to a harmless incident both participants actually witnessed. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — Anything You Can Do with the deployed Jōnin
 
 On both D-rank routes, complete a trail-knot drill during Recovery with the deployed Jōnin and any available Genin. The first shinobi picked invites the other at a later Between Squadmates stop that outing. Each role order uses its existing distinct painting. All 513 playable role orders now have dedicated scene paintings. [Play both role orders on both routes](between-squadmates-contest.md). Next, give **A Hand Without Asking** a conditional pack handoff based on field fatigue and spare carry capacity. Keep PR #38 draft and unmerged.
 

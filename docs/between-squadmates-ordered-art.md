@@ -11,14 +11,14 @@ Each of the six catalogue encounters has 90 ordered pairings. The nine Genin app
 | That Was My Idea | [Akira raises the missing credit with Rin](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=credit&from=ren&to=jonin) | [Rin raises it with Akira](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=credit&from=jonin&to=ren) |
 | Anything You Can Do | [Naori challenges Kenta](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=contest&from=kohana&to=kaori) | [Kenta challenges Naori](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=contest&from=kaori&to=kohana) |
 
-The 540 catalogue entries, 54 alternate trail-knot drills, 90 campaign disagreements and 72 loose-strap repairs account for **756 distinct paintings**. These cover all 513 role orders currently eligible in the campaign. A campaign scene and its matching catalogue entry share their painting.
+The 540 catalogue entries, 54 alternate trail-knot drills, 90 campaign disagreements and 72 loose-strap repairs account for **756 distinct paintings**. These cover all 603 role orders currently eligible in the campaign. A campaign scene and its matching catalogue entry share their painting.
 
 | Campaign painting | Who does what | Role-swap example |
 | --- | --- | --- |
 | A Sharp Reply | The first squadmate challenges the other’s recollection of the handoff. A Genin or the Jōnin can speak first. | [Akira questions Rin](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=disagreement&from=ren&to=jonin) · [Rin questions Akira](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=disagreement&from=jonin&to=ren) |
 | A Hand Without Asking · Loose strap | The first Genin wears the pack. The second Genin repairs its strap. | [Yuzu fixes Naori’s strap](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=strap&from=kohana&to=kiko) · [Naori fixes Yuzu’s strap](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=strap&from=kiko&to=kohana) |
 
-The catalogue version of **A Hand Without Asking** shows the first squadmate volunteering to carry the second squadmate’s rations. Select **Campaign paintings** in the encounter menu to browse the strap repair or the disagreement. Small portrait medallions identify the two participants beneath the scene.
+The [pack handoff](between-squadmates-pack-handoff.md) uses the catalogue’s ration painting for all 90 ordered pairings. The first squadmate offers to carry the second squadmate’s rations. The separate loose-strap scene still uses its Genin paintings. Select **Campaign paintings** in the encounter menu to browse the strap repair or the disagreement. Small portrait medallions identify the two participants beneath the scene.
 
 The campaign contest uses trail knots. The review also includes 27 route-memory and 27 packing setups. Those 54 setups have additional paintings showing the marked tiles or travel packs. Select **Use trail-knot drill** in the review to see the same pair practice the campaign task.
 

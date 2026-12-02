@@ -6,6 +6,7 @@ import {campaignFighterUnavailable} from './hospitalCare.js';
 import {fieldCreditAttribution} from './fieldCreditNotes.js';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {trailKnotDrillId,trailKnotPartners} from './trailKnotDrills.js';
+import {fieldPackHandoffCandidates,resolveFieldPackHandoff} from './fieldPackHandoff.js';
 
 const JONIN = 'player-jonin';
 const GOAL_KEY = 'ambition';
@@ -42,7 +43,27 @@ export function hasFieldMomentPair(run) {
  return available.filter(person => person.id !== JONIN).length >= 2 ||
   pendingContestDrills(run, contestPartners(run)).length > 0 ||
   unofferedCreditNotes(run, mapCheckPartners(run, available)).length > 0 ||
-  ambitionCast(run, available).students.length > 0 || unofferedDisagreements(run, available).length > 0;
+  ambitionCast(run, available).students.length > 0 || unofferedDisagreements(run, available).length > 0 ||
+  Boolean(unofferedPackHandoff(run));
+}
+
+function unofferedPackHandoff(run) {
+ const route = routeFieldState(run)?.routeMap;
+ return route && !route.packHandoffOffered && !route.packHandoff
+  ? fieldPackHandoffCandidates(run)[0] : null;
+}
+
+function packHandoffMoment(run, nodeId, offer) {
+ const text = offer.helperId === JONIN
+  ? 'You see ' + offer.carrierName + ' shift their pack again. “I have room for the rations if you want a lighter pack.”'
+  : offer.carrierId === JONIN
+  ? offer.helperName + ' notices you readjust your pack. “I can carry the rations for a stretch, if you want.”'
+  : offer.helperName + ' notices ' + offer.carrierName + ' readjust their pack. “I have room for the rations. Want me to take them for a stretch?”';
+ return {
+  id:run.missions.activeMission.id + ':' + nodeId, kind:'handoff', offer, text,
+  fromId:offer.helperId, fromName:offer.helperName, towardId:offer.carrierId, towardName:offer.carrierName,
+  context:offer.carrierName + ' has ' + offer.carrierFatigue + ' fatigue and is carrying two chakra rations.'
+ };
 }
 
 function ambitionMoment(run, nodeId, speaker, mentor) {
@@ -217,6 +238,8 @@ export function createFieldMoment(run,nodeId){
  const creditPartners = mapCheckPartners(run, available);
  const nextNote = unofferedCreditNotes(run, creditPartners)[0];
  if (nextNote) return creditMoment(run, nodeId, creditPartners, nextNote);
+ const offer = unofferedPackHandoff(run);
+ if (offer) return packHandoffMoment(run, nodeId, offer);
  const {mentor, students} = ambitionCast(run, available);
  const familyRoll = rngFromSeed(run.missions.activeMission.id + ':mentor-ambition:' + nodeId);
  if (students.length && (members.length < 2 || familyRoll() < .25)) {
@@ -283,6 +306,13 @@ const CONTEST_CHOICES = [
  {id:'decline', title:'Decline the round', detail:'Save the squad’s energy for the next leg.'}
 ];
 export function relationshipChoicesFor(moment) {
+ if (moment?.kind === 'handoff') return [
+  {id:'accept', title:'Accept the offer', detail:'Move both chakra rations into the helper’s ordinary pack.'},
+  {id:'share', title:'Split the load', detail:'Move one ration and leave one with the carrier.'},
+  {id:'ask', title:moment.towardId === JONIN ? 'Take a moment to decide' : 'Let the carrier decide',
+   detail:'Give the carrier room to hand over one ration or keep both.'},
+  {id:'keep', title:'Keep the packs as they are', detail:'Pause to adjust the straps. No items move.'}
+ ];
  if (moment?.kind === 'contest') return includesMentor(moment) ? [
   {id:'match', title:moment.fromId === JONIN ? 'Start a friendly race' : 'Take the challenge',
    detail:'Race to finish three knots that hold. Each gains 1 fatigue.'},
@@ -513,12 +543,36 @@ function resolveAmbition(run, moment, mode) {
  return result;
 }
 
+function resolvePackHandoff(run, moment, mode) {
+ const route = routeFieldState(run)?.routeMap;
+ const node = route?.nodes.find(entry => entry.id === route.active);
+ if (!node || route.packHandoff || !moment.offer ||
+  moment.fromId !== moment.offer.helperId || moment.towardId !== moment.offer.carrierId) {
+  return {ok:false,run,reason:'This pack handoff is no longer available.'};
+ }
+ const resolved = resolveFieldPackHandoff(run, moment.offer, mode);
+ if (!resolved.ok) return resolved;
+ const {transfer, text, relationshipType} = resolved;
+ const seeds = relationshipType ? [{
+  id:moment.id + ':resolved', type:relationshipType, trigger:'Pack handoff', note:text,
+  fromId:transfer.carrierId, fromName:transfer.carrierName, towardId:transfer.helperId, towardName:transfer.helperName,
+  missionId:run.missions.activeMission.id
+ }] : [];
+ const next = applyFieldRelationshipEvent(resolved.run, seeds);
+ const packHandoff = {...transfer, response:mode, nodeId:node.id, stage:node.stage};
+ routeFieldState(next).routeMap.packHandoff = packHandoff;
+ const result = momentResult(run, next, moment, text);
+ result.outcome.packHandoff = {...packHandoff};
+ return result;
+}
+
 export function resolveFieldMoment(run,choice){
  const moment=routeFieldState(run)?.routeMap?.moment;
  if(!moment||!relationshipChoicesFor(moment).some(c=>c.id===choice.mode))return {ok:false,run,reason:'Choose a response to this squad moment.'};
  if(moment.kind==='ambition')return resolveAmbition(run,moment,choice.mode);
  if(moment.kind==='contest')return resolveContest(run,moment,choice.mode);
  if(moment.kind==='credit')return resolveCredit(run,moment,choice.mode);
+ if(moment.kind==='handoff')return resolvePackHandoff(run,moment,choice.mode);
  if(moment.kind==='reconciliation')return resolveReconciliation(run,moment,choice.mode);
  if (moment.kind === 'disagreement' && includesMentor(moment)) {
   const partners = mapCheckPartners(run, fieldParticipants(run));

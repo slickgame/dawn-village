@@ -2,6 +2,7 @@ import React from 'react';
 import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import MissionAttributeGains from './MissionAttributeGains.jsx';
 import { FieldFinds } from './MissionRewards.jsx';
+import { FiledPackHandoff } from './PackHandoffLedger.jsx';
 import { CAT_LOCATIONS } from './catSearch.js';
 import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
 import CatFinaleFrame, {
@@ -91,6 +92,7 @@ function FieldRecord({ report, actors }) {
   return <details className="case-details">
     <summary>Field record</summary>
     <div className="report-supplement">
+      <FiledPackHandoff report={report} />
       <FieldFinds state={report} />
       {report.foundScrolls?.length > 0 && <section>
         <h3>Scrolls kept</h3>

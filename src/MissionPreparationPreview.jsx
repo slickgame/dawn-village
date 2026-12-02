@@ -190,7 +190,7 @@ function PreparationPlaytest({ params }) {
 // Optional tier=Bronze|Silver|Gold, state=missing|full|ko, contract=herb|cat.
 const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-6048'};
 const waysideStops = {key:'3:1', chest:'4:1'};
-const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit', contest: 'contest' };
+const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit', contest: 'contest', handoff: 'handoff' };
 // These expeditions yield two successful checks at stage six and a reachable squad moment afterward.
 const creditSamples = {
   herb: {seed: 'lantern-credit-1', checks: ['leaves', 'soil']},
@@ -198,6 +198,31 @@ const creditSamples = {
 };
 // Each route opens at a clearing linked directly to a squad moment.
 const contestSeeds = { herb: 'lantern-contest-22', cat: 'lantern-contest-57' };
+// Both contracts naturally put a squad moment in the opening stage.
+const packHandoffSeed = 'lantern-pack-90';
+
+function prepareHandoffSquad(prepared, variant) {
+  const [sumi, yuzu] = prepared.squad;
+  const helperId = variant === 'mentor-first' ? leaderId : variant === 'student-first' ? sumi.id : yuzu.id;
+  const carrierId = variant === 'student-first' ? leaderId : sumi.id;
+  let next = prepared;
+  const keep = new Set([helperId, carrierId]);
+  prepared.missions.activeMission.deployment.slots.forEach((id, index) => {
+    if (id && !keep.has(id)) next = checked(setMissionDeploymentSlot(next, index, null));
+  });
+  const captain = keep.has(leaderId) ? leaderId : carrierId;
+  next = checked(setMissionDeploymentLeader(next, captain));
+  const ration = 'chakra-ration';
+  const packs = next.missions.activeMission.packing.packs;
+  if (packs[helperId]?.[ration]) next = checked(changePacking(next, helperId, ration, -1));
+  for (let count = packs[carrierId]?.[ration] || 0; count < 2; count += 1) {
+    next = checked(changePacking(next, carrierId, ration, 1));
+  }
+  // The briefing is disposable. The worn carrier enters the field with patrol fatigue.
+  if (carrierId === leaderId) return { ...next, jonin: { ...next.jonin, fatigue: 12 } };
+  return { ...next, squad: next.squad.map(student => student.id === carrierId
+    ? { ...student, development: { ...student.development, fatigue: 12 } } : student) };
+}
 
 function prepareWaysidePacks(prepared, tier, variant) {
   const [sumi, yuzu, akira] = prepared.squad;
@@ -216,11 +241,13 @@ function prepareWaysidePacks(prepared, tier, variant) {
 }
 
 function deployedSample(contract, activity, variant, tier = 'Bronze') {
-  const seed = {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed, contest: contestSeeds[contract]}[activity] || sampleSeed;
+  const seed = {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed, contest: contestSeeds[contract],
+    handoff: packHandoffSeed}[activity] || sampleSeed;
   let prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined, seed);
   const wayside = Object.hasOwn(waysideStops, activity);
   const featuredKind = featuredEncounters[activity];
   if (wayside) prepareWaysidePacks(prepared, tier, variant);
+  if (featuredKind === 'handoff') prepared = prepareHandoffSquad(prepared, variant);
   if (featuredKind === 'reconciliation') {
     const [sumi, yuzu, akira] = prepared.squad;
     const mentor = {id: leaderId, name: prepared.jonin.name};
@@ -250,6 +277,11 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     prepared.squad = [healer, grantStudentTechniqueProgress(yuzu, 'Healing Palm', 50, lesson).student, akira];
   }
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
+  if (featuredKind === 'handoff') {
+    const route = routeFieldState(run).routeMap;
+    const stop = route.nodes.find(node => node.event === 'relationship' && routeStatus(route, node) === 'Reachable');
+    return stop ? checked(enterRouteNode(run, stop.id)) : run;
+  }
   if (activity === 'aid' || wayside) {
     const actors = routeFieldState(run).actors;
     const patient = actors.find(actor => actor.id === prepared.squad[2].id);

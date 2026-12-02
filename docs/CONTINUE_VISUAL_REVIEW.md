@@ -1,4 +1,10 @@
-# Anything You Can Do with the deployed Jōnin
+# A Hand Without Asking in both D-rank routes
+
+[Try the Genin and Jōnin pack handoff examples](between-squadmates-pack-handoff.md). Compare **Accept the offer** with **Split the load** and read the pack loads before confirming. Verify the saved field receipt and the copy in the mission report. The ineligible loose-strap scene remains separate.
+
+---
+
+# Earlier work — Anything You Can Do with the deployed Jōnin
 
 [Try the Recovery picker and four direct encounters](between-squadmates-contest.md). Pick the Jōnin first to see them offer the cord, then reverse the order to see the Genin issue the challenge. Compare a race and a shared finish. Each result should record both participants' fatigue and preserve the correct role painting.
 

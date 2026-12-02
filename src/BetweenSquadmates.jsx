@@ -4,6 +4,7 @@ import { fieldPortraitRoster } from './FieldPortrait.jsx';
 import { relationshipChoicesFor } from './fieldRelationships.js';
 import { currentCampaignDay } from './campaignCalendar.js';
 import { routeFieldState } from './routeFieldState.js';
+import { PackHandoffLedger } from './PackHandoffLedger.jsx';
 import '../public/design-reviews/squadmates-combat/cast-art.css';
 import '../public/design-reviews/squadmates-combat/styles.css';
 import './between-squadmates.css';
@@ -11,6 +12,7 @@ import './between-squadmates.css';
 const chapters = {
   banter: { kind: 'banter', kindLabel: 'Inside joke', title: 'You Had to Be There' },
   help: { kind: 'help', sceneKind: 'strap', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
+  handoff: { kind: 'handoff', sceneKind: 'help', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
   disagreement: { kind: 'disagreement', kindLabel: 'Disagreement', title: 'A Sharp Reply' },
   contest: { kind: 'contest', sceneKind: 'trailKnot', kindLabel: 'Friendly contest', title: 'Anything You Can Do' },
   credit: { kind: 'credit', kindLabel: 'Credit dispute', title: 'That Was My Idea' },
@@ -41,6 +43,7 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
   const filedAttribution = outcome && mentorCredit
     ? run.relationships?.fieldCreditNotes?.find(note => note.id === moment.sourceNoteId)?.writtenText
     : null;
+  const packOffer = moment?.kind === 'handoff' ? moment.offer : null;
   const choices = relationshipChoicesFor(moment);
   const [selected, select] = useState(null);
   const receipt = useRef(null);
@@ -67,6 +70,9 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
       ? 'How do you raise the omission?'
       : 'How do you answer ' + initiator.short + '?';
   }
+  if (packOffer) {
+    decisionHeading = packOffer.carrierId === 'player-jonin' ? 'How much will you hand over?' : 'How should they share the load?';
+  }
   return <section className="sm-mission" aria-label="Between Squadmates" data-encounter={moment?.kind}>
     <header className="sm-mission-mast">
       <div className="sm-mission-identity"><span aria-hidden="true">☀</span><div><small>Village in the Dawn · Day {currentCampaignDay(run)}</small>
@@ -87,6 +93,7 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
             <div className="sm-label">Field record</div>
             <h2 ref={receipt} tabIndex={-1}>{heading}</h2>
             <p className="sm-reaction">{outcome.text}</p>
+            {outcome.packHandoff && <PackHandoffLedger record={outcome.packHandoff}/>}
             {filedAttribution && <div className="sm-filed-attribution">
               <h3>Filed attribution</h3>
               <p>{filedAttribution}</p>
@@ -99,6 +106,7 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
             }}>Continue mission <i aria-hidden="true">→</i></button>
           </section> : <section className="sm-decision" aria-label="Respond to the encounter">
             <h2 className="sm-decision-heading">{decisionHeading}</h2>
+            {packOffer && <PackHandoffLedger offer={packOffer} selected={selected}/>}
             <div className="sm-options" role="group" aria-label="Choose a response">
               {choices.map(choice => <button key={choice.id} type="button"
                 className="sm-choice" aria-pressed={selected === choice.id} disabled={!story}

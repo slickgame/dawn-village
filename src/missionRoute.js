@@ -65,6 +65,7 @@ export function enterRouteNode(run,id){
   s.routeMap.moment=moment;
   if(moment?.kind==='reconciliation')s.routeMap.offeredDisagreements=[...(s.routeMap.offeredDisagreements||[]),moment.sourceMemoryId];
   if(moment?.kind==='credit')s.routeMap.offeredCreditNotes=[...(s.routeMap.offeredCreditNotes||[]),moment.sourceNoteId];
+  if(moment?.kind==='handoff')s.routeMap.packHandoffOffered=true;
  }
  else if(['key','chest'].includes(node.event)){
   s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node,route.version);
