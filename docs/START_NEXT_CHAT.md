@@ -1,4 +1,10 @@
-# More variety within a patrol
+# Witnessed joke and trail-knot priority compared
+
+[Three policies were tested](between-squadmates-callback-priority.md) across the same 768 patrols. The recommendation is C: a valid older joke takes the place of a newer contest only if no later squadmate stop is connected. This recovered 79 jokes while filed outcomes, total squadmate scenes, credit, and reconciliation counts stayed the same. It displaced 79 contests. This choice is not implemented in the live rules. Next, if selected, implement C narrowly on both D-rank routes and verify witnesses, older drills, Pass by, reload and filing. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — More variety within a patrol
 
 **What I Am Working Toward** opens at most once per patrol. Opening it counts even if the player passes by, and unspoken goals remain available on later missions. **A Loose Strap** has its own practical responses and remains separate from the real ration handoff. [Review the changes and the replay](between-squadmates-patrol-variety.md). Next, compare age-aware ordering for an older witnessed joke when a newer trail-knot contest is also ready. Do not raise overall squadmate-node frequency or bypass a story's prerequisites. Keep PR #38 draft and unmerged.
 

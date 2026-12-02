@@ -1,4 +1,10 @@
-# More variety within a patrol
+# Witnessed joke and trail-knot priority compared
+
+[Read the callback priority comparison](between-squadmates-callback-priority.md). The current and candidate screenshots use the same naturally generated Cat and Herb stops with existing paintings and ordinary action receipts. The candidate is an isolated test of the older joke winning at the last connected stop, not a shipped change or a redesign.
+
+---
+
+# Earlier work — More variety within a patrol
 
 Compare the old Cat stage-four repeat with the new patrol outcome, and the old stage-ten Herb strap response with **A Loose Strap**. The paintings, other event eligibility, and the real pack-handoff choices remain intact. [Read the comparisons](between-squadmates-patrol-variety.md).
 
