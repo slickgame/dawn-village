@@ -1,4 +1,10 @@
-# Between Squadmates ordinary-route playtest
+# More variety within a patrol
+
+Compare the old Cat stage-four repeat with the new patrol outcome, and the old stage-ten Herb strap response with **A Loose Strap**. The paintings, other event eligibility, and the real pack-handoff choices remain intact. [Read the comparisons](between-squadmates-patrol-variety.md).
+
+---
+
+# Earlier work — Between Squadmates ordinary-route playtest
 
 [Read the live patrol trace and pacing audit](between-squadmates-route-pacing-audit.md). The figures come from the normal title-screen build and production route APIs. Nothing about the approved visual treatment or gameplay has changed in this audit.
 

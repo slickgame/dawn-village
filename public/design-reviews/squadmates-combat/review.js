@@ -6,7 +6,7 @@ const byId = new Map(roster.map(person => [person.id, person]));
 const campaignArt = [
   {id:'disagreement', label:'A Sharp Reply', kindLabel:'Disagreement', text:(a,b)=>
     a.name+' questions the last trail-marker handoff. '+b.name+' remembers the call differently.'},
-  {id:'strap', label:'A Hand Without Asking · Loose strap', title:'A Hand Without Asking', kindLabel:'Practical help', text:(a,b)=>
+  {id:'strap', label:'A Loose Strap', kindLabel:'Practical help', text:(a,b)=>
     b.name+' notices a strap coming loose on '+a.name+'’s pack and stops to secure it before anything falls out.'}
 ];
 const byKind = new Map([...encounters, ...campaignArt].map(type => [type.id, type]));

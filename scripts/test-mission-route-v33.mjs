@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {generateSquad} from '../src/generator.js';
+import {readFileSync} from 'node:fs';
+import {generateSquad,rngFromSeed} from '../src/generator.js';
 import {GENIN_ART_POOL} from '../src/geninRoster.js';
 import {ensureIntegratedRun} from '../src/trainingIntegration.js';
 import {ensureMissionState} from '../src/missionGeneration.js';
@@ -242,6 +243,62 @@ test('relationship moments reject invalid responses and unavailable pairs; refoc
  const before=relationshipEdge(r,m.fromId,m.towardId);const x=resolveRouteNode(r,{mode:'space'},'1:0');assert.deepEqual(relationshipEdge(x.run,m.fromId,m.towardId),before);
  state(r).actors.find(a=>a.id===m.fromId).hp=0;assert.equal(resolveRouteNode(r,{mode:'guide'},'1:0').ok,false);
  const alone=fresh();state(alone).actors=state(alone).actors.filter(a=>a.id==='player-jonin'||a.id===alone.squad[0].id);const adapted=legacyPeerNode(alone);assert.equal(state(adapted).routeMap.nodes[0].event,'rest');
+});
+test('loose strap uses practical options with its original seeded guide results and never transfers rations',()=>{
+ const scene=readFileSync(new URL('../src/BetweenSquadmates.jsx',import.meta.url),'utf8');
+ assert.match(scene,/help:\s*\{[^\n]*sceneKind: 'strap'[^\n]*title: 'A Loose Strap'/);
+ assert.match(scene,/handoff:\s*\{[^\n]*sceneKind: 'help'[^\n]*title: 'A Hand Without Asking'/);
+ for(const herb of [false,true]){
+  const guideCases=new Set();
+  for(let i=0;i<30 && guideCases.size<2;i++){
+   const seed='strap-practical-'+i;
+   const active=legacyPeerNode(herb?herbRun('D',seed):fresh(seed));
+   const field=fieldOf(active),m=field.routeMap.moment;
+   if(m?.kind!=='help')continue;
+   const student=active.squad.find(s=>s.id===m.fromId);
+   student.hidden.coreTrait='Curious';
+   student.visible.coreTrait='Curious';
+   student.coreTrait='Curious';
+   field.inventory={...field.inventory,'chakra-ration':2};
+   field.carriedPacks={[m.fromId]:{'chakra-ration':2},[m.towardId]:{}};
+   const opts=relationshipChoicesFor(m);
+   assert.deepEqual(opts.map(c=>[c.id,c.title]),[['guide','Show a sturdier knot'],['natural','Let them finish'],['space','Call the squad onward']]);
+   assert.doesNotMatch(opts.map(c=>c.title+' '+c.detail).join(' '),/hear both sides|resolve|tension|handoff/i);
+   const before=relationshipEdge(active,m.fromId,m.towardId),reverse=relationshipEdge(active,m.towardId,m.fromId);
+   const mentor=relationshipEdge(active,m.fromId,mentorId);
+   const expectedGuide=rngFromSeed(m.id+':response')()<Math.max(.1,Math.min(.9,.6+(mentor.trust-50)*.004-before.friction*.004));
+   guideCases.add(expectedGuide);
+   const original=JSON.stringify(active);
+   for(const [mode,expected,copy] of [
+    ['guide',expectedGuide?'professional-respect':null,expectedGuide?/sturdier knot/i:/usual knot/i],
+    ['natural','protective-trust',/finishes fastening the strap/i],
+    ['space',null,/cinches the strap/i]
+   ]){
+    const reply=resolveRouteNode(JSON.parse(original),{mode},'1:0');
+    assert.ok(reply.ok,reply.reason);
+    const now=fieldOf(reply.run),result=now.routeMap.outcome;
+    assert.match(result.text,copy);
+    assert.doesNotMatch(result.text,/tension|conversation unfinished|does not take the suggestion|took over the rations/i);
+    assert.equal(result.response,mode);
+    assert.equal(now.routeMap.packHandoff,undefined);
+    assert.deepEqual(now.carriedPacks,field.carriedPacks);
+    assert.deepEqual(now.inventory,field.inventory);
+    assert.deepEqual(now.actors,field.actors);
+    assert.deepEqual(reply.run.squad.map(s=>s.development.fatigue),active.squad.map(s=>s.development.fatigue));
+    const after=relationshipEdge(reply.run,m.fromId,m.towardId);
+    if(expected){
+     assert.equal(after.memories.length,before.memories.length+1);
+     assert.equal(after.memories.at(-1).type,expected);
+     const delta=['trust','respect','familiarity','friction','rivalry'].map(k=>after[k]-before[k]);
+     assert.deepEqual(delta,expected==='professional-respect'?[1,4,2,0,0]:[4,2,2,0,0]);
+    }else assert.deepEqual(after,before);
+    assert.deepEqual(relationshipEdge(reply.run,m.towardId,m.fromId),reverse);
+    assert.equal(resolveRouteNode(reply.run,{mode},'1:0').ok,false);
+   }
+   assert.equal(JSON.stringify(active),original);
+  }
+  assert.deepEqual([...guideCases].sort(),[false,true]);
+ }
 });
 test('competitive personality and prior trust turn disagreement into rivalry instead of forced friendship',()=>{
  let r=legacyPeerNode(fresh('rivalry')),m=state(r).routeMap.moment;m.kind='disagreement';r.squad.find(s=>s.id===m.fromId).hidden.coreTrait='Competitive';r=ensureRelationshipState(r);
@@ -1091,6 +1148,14 @@ function ambitionPair(run) {
  return run;
 }
 
+function repeatPatrol(run, herb) {
+ const accepted = (herb ? acceptHerb : acceptCat)(run);
+ assert.ok(accepted.ok,accepted.reason);
+ const deployed = (herb ? deployHerb : deployCat)(accepted.run,{branching:true});
+ assert.ok(deployed.ok,deployed.reason);
+ return deployed.run;
+}
+
 test('both D-rank routes resolve every ambition reply once, with the existing goal and directional memory', () => {
  for (const initial of [fresh('ambition-cat'), herbRun()]) {
   const run = ambitionPair(initial);
@@ -1145,11 +1210,13 @@ test('both D-rank routes resolve every ambition reply once, with the existing go
    assert.ok(filed.ok);
    assert.equal(filed.run.squad[0].development.discoveries.ambition.read,student.hidden.goal);
    fieldDone.squad[0].hidden.goal='join the medical corps';
-   assert.equal(createFieldMoment(fieldDone,'2:0').goal,'join the medical corps');
-   const nextNode=momentRoute(fieldDone).nodes.find(node=>routeStatus(momentRoute(fieldDone),node)==='Reachable');
-   nextNode.event='relationship';
-   const secondConversation=enterRouteNode(fieldDone,nextNode.id).run;
-   const secondResult=resolveRouteNode(secondConversation,{mode:'privacy'},nextNode.id).run;
+   assert.equal(createFieldMoment(fieldDone,'2:0'),null);
+   const nextPatrol=repeatPatrol(filed.run,Boolean(saved.missions.activeMission.herb));
+   fieldOf(nextPatrol).actors=fieldOf(nextPatrol).actors.filter(actor=>[student.id,mentorId].includes(actor.id));
+   nextPatrol.squad[0].hidden.goal='join the medical corps';
+   const secondConversation=relationshipNode(nextPatrol);
+   assert.equal(momentRoute(secondConversation).moment.goal,'join the medical corps');
+   const secondResult=resolveRouteNode(secondConversation,{mode:'privacy'},'1:0').run;
    const newInsight=secondResult.squad[0].development.discoveries.ambition;
    assert.equal(newInsight.read,'join the medical corps');
    assert.equal(newInsight.previous[0].response,id);
@@ -1158,7 +1225,76 @@ test('both D-rank routes resolve every ambition reply once, with the existing go
   }
   const passed = resolveRouteNode(active,{mode:'skip'},'1:0').run;
   assert.equal(passed.squad[0].development.discoveries.ambition,undefined);
-  assert.equal(createFieldMoment(dismissRouteOutcome(passed).run,'2:0').kind,'ambition');
+  assert.equal(createFieldMoment(dismissRouteOutcome(passed).run,'2:0'),null);
+ }
+});
+
+test('the first opened ambition consumes the patrol slot across reload and Pass by without rewriting shared goals',()=>{
+ for(const [herb,seed,secondNodeId] of [[false,'repeat-ambition-45','2:1'],[true,'repeat-ambition-24','2:0']]){
+  const unopened=herb?herbRun('D',seed):fresh(seed), goals='travel beyond the northern valleys';
+  const genin=unopened.squad.slice(0,2);
+  const missionId=unopened.missions.activeMission.id;
+  fieldOf(unopened).actors=fieldOf(unopened).actors.filter(a=>[mentorId,...genin.map(s=>s.id)].includes(a.id));
+  for(const student of genin) student.hidden.goal=goals;
+  momentRoute(unopened).nodes.find(n=>n.id===secondNodeId).event='relationship';
+  assert.equal(createFieldMoment(unopened,'1:0').kind,'ambition');
+  const originalOther= createFieldMoment(unopened,secondNodeId);
+  assert.equal(originalOther.kind,'ambition');
+  assert.notEqual(originalOther.fromId,createFieldMoment(unopened,'1:0').fromId,'fixed seeds would otherwise deal both students the same line');
+
+  const entered=relationshipNode(unopened);
+  const saved=ensureIntegratedRun(JSON.parse(JSON.stringify(entered)));
+  const first=momentRoute(saved).moment.fromId,other=originalOther.fromId;
+  assert.equal(momentRoute(unopened).ambitionOfferedAt,undefined);
+  assert.equal(momentRoute(saved).ambitionOfferedAt,'1:0');
+  assert.notEqual(createFieldMoment(saved,secondNodeId).kind,'ambition');
+  for(const mode of ['listen','skip']){
+   const reply=resolveRouteNode(saved,{mode},'1:0');
+   assert.ok(reply.ok,reply.reason);
+   const continued=dismissRouteOutcome(ensureIntegratedRun(JSON.parse(JSON.stringify(reply.run)))).run;
+   assert.equal(momentRoute(continued).ambitionOfferedAt,'1:0');
+   assert.deepEqual(continued.squad.slice(0,2).map(s=>s.hidden.goal),[goals,goals]);
+   const otherDiscovery=continued.squad.find(s=>s.id===other).development.discoveries?.ambition;
+   assert.equal(otherDiscovery,undefined);
+   if(mode==='skip') assert.equal(continued.squad.find(s=>s.id===first).development.discoveries?.ambition,undefined);
+   const alternate=enterRouteNode(continued,secondNodeId);
+   assert.ok(alternate.ok,alternate.reason);
+   assert.ok(['help','disagreement'].includes(momentRoute(alternate.run).moment.kind));
+
+   const filed=(herb?fileHerb:fileCat)(withdrawRoute(continued).run);
+   assert.ok(filed.ok,filed.reason);
+   assert.equal(filed.run.lastMissionReport.routeMap.ambitionOfferedAt,'1:0');
+   const nextPatrol=repeatPatrol(filed.run,herb);
+   assert.notEqual(nextPatrol.missions.activeMission.id,missionId);
+   assert.equal(momentRoute(nextPatrol).ambitionOfferedAt,undefined);
+   fieldOf(nextPatrol).actors=fieldOf(nextPatrol).actors.filter(a=>[mentorId,other].includes(a.id));
+   const later=relationshipNode(nextPatrol);
+   assert.equal(momentRoute(later).moment.kind,'ambition');
+   assert.equal(momentRoute(later).moment.fromId,other);
+   assert.equal(momentRoute(later).moment.goal,goals);
+  }
+ }
+});
+
+test('an older save can finish its open ambition and recover the patrol cap from the saved scene or memory',()=>{
+ for(const base of [fresh('legacy-ambition-cap'),herbRun('D','legacy-ambition-cap')]){
+  const entered=relationshipNode(ambitionPair(base));
+  const nextId=momentRoute(entered).nodes[0].next[0];
+  momentRoute(entered).nodes.find(node=>node.id===nextId).event='relationship';
+  delete momentRoute(entered).ambitionOfferedAt;
+  for(const mode of ['privacy','skip','listen']){
+   const reply=resolveRouteNode(ensureIntegratedRun(JSON.parse(JSON.stringify(entered))),{mode},'1:0');
+   assert.ok(reply.ok,reply.reason);
+   const continued=dismissRouteOutcome(reply.run).run;
+   if(mode==='listen')delete momentRoute(continued).moment; // The older scene may have been replaced since filing its memory.
+   assert.equal(createFieldMoment(continued,nextId),null);
+   const resumed=enterRouteNode(continued,nextId);
+   assert.ok(resumed.ok,resumed.reason);
+   const next=momentRoute(resumed.run).nodes.find(node=>node.id===nextId);
+   assert.equal(next.event,'rest');
+   assert.equal(next.adapted,true);
+   assert.equal(momentRoute(resumed.run).ambitionOfferedAt,'1:0');
+  }
  }
 });
 

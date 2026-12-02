@@ -39,12 +39,30 @@ function ambitionCast(run, available) {
  return {mentor, students};
 }
 
+export function patrolAmbitionOfferedAt(run) {
+ const mission = run.missions?.activeMission;
+ const route = routeFieldState(run)?.routeMap;
+ if (!route || !mission) return null;
+ if (route.ambitionOfferedAt) return route.ambitionOfferedAt;
+ const visited = route.visited || [];
+ // Older in-flight patrols did not store an offer marker. Recover it when
+ // the current scene or a saved relationship memory still proves the offer.
+ if (route.moment?.kind === 'ambition') {
+  const recorded = [route.active, ...visited].find(id => id && route.moment.id === mission.id + ':' + id);
+  if (recorded) return recorded;
+ }
+ const ambitionMemories = new Set(Object.values(run.relationships?.edges || {}).flatMap(edge =>
+  (edge.memories || []).filter(memory => memory.trigger === 'ambition').map(memory => memory.id)));
+ return visited.find(id => ambitionMemories.has(mission.id + ':' + id + ':resolved')) || null;
+}
+
 export function hasFieldMomentPair(run, nodeId) {
  const available = fieldParticipants(run);
  return available.filter(person => person.id !== JONIN).length >= 2 ||
   pendingContestDrills(run, contestPartners(run)).length > 0 ||
   unofferedCreditNotes(run, mapCheckPartners(run, available)).length > 0 ||
-  ambitionCast(run, available).students.length > 0 || unofferedDisagreements(run, available).length > 0 ||
+  (!patrolAmbitionOfferedAt(run) && ambitionCast(run, available).students.length > 0) ||
+  unofferedDisagreements(run, available).length > 0 ||
   Boolean(unofferedPackHandoff(run)) || Boolean(readRouteCallback(run,nodeId));
 }
 
@@ -270,7 +288,7 @@ export function createFieldMoment(run,nodeId){
  if (callback) return callbackMoment(run,nodeId,callback);
  const {mentor, students} = ambitionCast(run, available);
  const familyRoll = rngFromSeed(run.missions.activeMission.id + ':mentor-ambition:' + nodeId);
- if (students.length && (members.length < 2 || familyRoll() < .25)) {
+ if (!patrolAmbitionOfferedAt(run) && students.length && (members.length < 2 || familyRoll() < .25)) {
   const speaker = students[Math.floor(familyRoll() * students.length)];
   return ambitionMoment(run, nodeId, speaker, mentor);
  }
@@ -301,6 +319,11 @@ export function createFieldMoment(run,nodeId){
  return {id:run.missions.activeMission.id+':'+nodeId,fromId:a.id,towardId:b.id,fromName:a.name,towardName:b.name,kind,text};
 }
 export const RELATIONSHIP_CHOICES=[{id:'guide',title:'Offer guidance',detail:'Hear both sides and suggest a way forward. They may not be receptive.'},{id:'natural',title:'Let them work it out',detail:'Give the pair room to respond naturally. Existing tension can deepen.'},{id:'space',title:'Refocus on the mission',detail:'End the exchange without forcing a resolution. No relationship change.'}];
+const LOOSE_STRAP_CHOICES = [
+ {id:'guide', title:'Show a sturdier knot', detail:'Suggest a firmer way to tie off the strap.'},
+ {id:'natural', title:'Let them finish', detail:'Give the helper a moment to secure the pack.'},
+ {id:'space', title:'Call the squad onward', detail:'Keep moving once the strap is secure. No relationship change.'}
+];
 const AMBITION_CHOICES = [
  {id:'listen', title:'Hear them out', detail:'Let the student decide how much of the story to tell.'},
  {id:'support', title:'Offer a little support', detail:'Ask what kind of help the student would welcome.'},
@@ -334,6 +357,7 @@ const CONTEST_CHOICES = [
  {id:'decline', title:'Decline the round', detail:'Save the squad’s energy for the next leg.'}
 ];
 export function relationshipChoicesFor(moment) {
+ if (moment?.kind === 'help') return LOOSE_STRAP_CHOICES;
  if (moment?.kind === 'banter' && moment.sourceIncidentId) {
   const mentor = includesMentor(moment);
   return [
@@ -678,13 +702,26 @@ export function resolveFieldMoment(run,choice){
  const mentor=relationshipEdge(run,a,'player-jonin');
  const chance=Math.max(.1,Math.min(.9,.6+(mentor.trust-50)*.004-edge.friction*.004+(trait(run,a)==='Patient'?.1:0)-(reserved?.12:0)));
  const roll=rngFromSeed(moment.id+':response')();
+ if (moment.kind === 'help') {
+  const {fromName:wearer,towardName:helper} = moment;
+  if (choice.mode === 'space') return applyMoment(run, moment, null,
+   helper + ' cinches the strap, then you call the squad onward. No relationship change.');
+  if (choice.mode === 'natural') return applyMoment(run, moment, 'protective-trust',
+   helper + ' finishes fastening the strap. ' + wearer + ' thanks ' + helper +
+   ' for catching it before anything fell out. It is a small reason to rely on them next time.');
+  if (roll < chance) return applyMoment(run, moment, 'professional-respect',
+   wearer + ' holds the strap steady while ' + helper + ' tries the sturdier knot. ' +
+   wearer + ' checks the fit and acknowledges the careful work.');
+  return applyMoment(run, moment, null,
+   helper + ' cinches the strap with their usual knot. ' + wearer +
+   ' gives it a tug and decides it will hold. They move on without changing it. No relationship change.');
+ }
  let type=null,positive=true,text;
  if(choice.mode==='space')text=`The squad moves on. ${moment.fromName} and ${moment.towardName} leave the conversation unfinished. No relationship change.`;
  else if(choice.mode==='guide'){
   if(roll<chance){type='professional-respect';text=`${moment.fromName} listens to your suggestion and acknowledges ${moment.towardName}’s part in the task. The exchange ends more respectfully.`;}
   else text=`${moment.fromName} hears you out but does not take the suggestion on board. ${edge.friction>=45?'The earlier tension is still unresolved.':mentor.trust<45?'Your advice has not yet earned their confidence.':'They would rather settle this in their own way.'} No relationship change.`;
- }else if(moment.kind==='help'){type='protective-trust';text=`${moment.fromName} thanks ${moment.towardName} for catching the loose strap. It is a small reason to rely on them next time.`;}
- else if(moment.kind==='banter'&&edge.friction<45){type='routine-cohesion';text=`The joke keeps going for a few steps. ${moment.fromName} and ${moment.towardName} now have something to laugh about together.`;}
+ }else if(moment.kind==='banter'&&edge.friction<45){type='routine-cohesion';text=`The joke keeps going for a few steps. ${moment.fromName} and ${moment.towardName} now have something to laugh about together.`;}
  else if(competitive&&edge.trust>=45){type='rivalry-inspiration';text=`${moment.fromName} challenges ${moment.towardName} to do better on the next task. There is an edge to it, but also respect.`;}
  else if(roll<.35||trait(run,a)==='Patient'){type='professional-respect';text=`${moment.fromName} lets ${moment.towardName} finish explaining. They still disagree, but understand the decision better.`;}
  else {type='field-disagreement';positive=false;text=`Neither backs down. ${moment.fromName} carries more resentment toward ${moment.towardName} into the next part of the mission.`;}

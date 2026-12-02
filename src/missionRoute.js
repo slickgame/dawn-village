@@ -4,7 +4,7 @@ import {D_ROUTE_WEIGHTS,weightedKey} from './dRankBalance.js';
 import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
 import {handSignCandidates,HAND_EXERCISES} from './handSignFieldPractice.js';
-import {createFieldMoment,hasFieldMomentPair,resolveFieldMoment} from './fieldRelationships.js';
+import {createFieldMoment,hasFieldMomentPair,patrolAmbitionOfferedAt,resolveFieldMoment} from './fieldRelationships.js';
 import {actHerb,herbKey} from './herbMission.js';
 import {routeFieldState,routeFieldKey,routeLog} from './routeFieldState.js';
 import {pairedChoices,resolvePairedPractice} from './pairedFieldPractice.js';
@@ -60,6 +60,8 @@ export function enterRouteNode(run,id){
  if(!node||route.active||route.outcome||routeStatus(route,node)!=='Reachable')return bad(run,'Choose a reachable node on the next stage.');
  const next=structuredClone(run),s=routeFieldState(next);s.routeMap.active=id;
  const entered=s.routeMap.nodes.find(n=>n.id===id);
+ const previousAmbition=patrolAmbitionOfferedAt(run);
+ if(previousAmbition&&!s.routeMap.ambitionOfferedAt)s.routeMap.ambitionOfferedAt=previousAmbition;
  if(routeActivityAdaptation(run,node)){entered.event='rest';entered.adapted=true;}
  else if(node.event==='relationship'){
   const moment=createFieldMoment(run,id);
@@ -67,6 +69,7 @@ export function enterRouteNode(run,id){
   if(moment?.kind==='reconciliation')s.routeMap.offeredDisagreements=[...(s.routeMap.offeredDisagreements||[]),moment.sourceMemoryId];
   if(moment?.kind==='credit')s.routeMap.offeredCreditNotes=[...(s.routeMap.offeredCreditNotes||[]),moment.sourceNoteId];
   if(moment?.kind==='handoff')s.routeMap.packHandoffOffered=true;
+  if(moment?.kind==='ambition')s.routeMap.ambitionOfferedAt=id;
   if(moment?.kind==='banter'&&moment.sourceIncidentId)
    s.routeMap.sharedIncident={...s.routeMap.sharedIncident,offeredAt:id};
  }

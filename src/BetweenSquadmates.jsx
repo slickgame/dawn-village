@@ -11,7 +11,7 @@ import './between-squadmates.css';
 
 const chapters = {
   banter: { kind: 'banter', kindLabel: 'Inside joke', title: 'You Had to Be There' },
-  help: { kind: 'help', sceneKind: 'strap', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
+  help: { kind: 'help', sceneKind: 'strap', kindLabel: 'Practical help', title: 'A Loose Strap' },
   handoff: { kind: 'handoff', sceneKind: 'help', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
   disagreement: { kind: 'disagreement', kindLabel: 'Disagreement', title: 'A Sharp Reply' },
   contest: { kind: 'contest', sceneKind: 'trailKnot', kindLabel: 'Friendly contest', title: 'Anything You Can Do' },

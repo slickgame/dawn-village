@@ -1,4 +1,10 @@
-# Between Squadmates tested on ordinary D-rank routes
+# More variety within a patrol
+
+**What I Am Working Toward** opens at most once per patrol. Opening it counts even if the player passes by, and unspoken goals remain available on later missions. **A Loose Strap** has its own practical responses and remains separate from the real ration handoff. [Review the changes and the replay](between-squadmates-patrol-variety.md). Next, compare age-aware ordering for an older witnessed joke when a newer trail-knot contest is also ready. Do not raise overall squadmate-node frequency or bypass a story's prerequisites. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — Between Squadmates tested on ordinary D-rank routes
 
 Both D-rank contracts succeeded and were filed through the live New Game flow. Cat repeated the same ambition line at stages 2 and 4. Herb used the handoff title for both a real transfer and a loose strap. A paired 768-patrol run also separates generated availability, chosen paths and competing ready stories. [Read the pacing audit and reproduce it](between-squadmates-route-pacing-audit.md). Next, avoid repeated ambition conversations within a patrol and give the loose-strap repair its own practical-help title and choices. Don't increase the overall relationship-node weight yet. Keep PR #38 draft and unmerged.
 
