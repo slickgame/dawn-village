@@ -1,4 +1,10 @@
-# Witnessed joke and trail-knot priority compared
+# Older witnessed jokes at the last connected stop
+
+C is implemented for both D-rank routes. A validated joke takes the place of a validated newer trail-knot contest only at a squadmate stop with no connected later stop. Earlier stops and older drills keep their priority. No save migration, changes to encounter frequency, or new art. [Read the shipped behavior and verification](between-squadmates-callback-priority-c.md). Next, run a longer campaign with a rotating deployed squad to check that returning and absent witnesses, competing ready stories, and filed receipts work together over multiple patrols. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — Witnessed joke and trail-knot priority compared
 
 [Three policies were tested](between-squadmates-callback-priority.md) across the same 768 patrols. The recommendation is C: a valid older joke takes the place of a newer contest only if no later squadmate stop is connected. This recovered 79 jokes while filed outcomes, total squadmate scenes, credit, and reconciliation counts stayed the same. It displaced 79 contests. This choice is not implemented in the live rules. Next, if selected, implement C narrowly on both D-rank routes and verify witnesses, older drills, Pass by, reload and filing. Keep PR #38 draft and unmerged.
 

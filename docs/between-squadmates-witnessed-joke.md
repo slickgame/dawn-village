@@ -16,6 +16,6 @@ At a later **Between Squadmates** stop on that patrol, two recorded witnesses wh
 | Bring the squad in | Available if another squadmate is there. The storyteller explains the reference first. If the listener is Reserved and asks to keep it private, the squad respects that and no relationship values change. |
 | Pass by | Close the opportunity without modifying relationships. |
 
-The source and response stay in the route record after saving and filing the mission. Each incident gets at most one callback. Other authored encounters still take priority if their own conditions are met. Older saves that already opened the generic banter keep their existing scene and choices.
+The source and response stay in the route record after saving and filing the mission. Each incident gets at most one callback. Other authored encounters still take priority when ready, except that an [older joke can take the last connected squadmate stop](between-squadmates-callback-priority-c.md) before a newer knot contest. Older saves that already opened the generic banter keep their existing scene and choices.
 
 [Between Squadmates planning catalogue](https://docs.google.com/spreadsheets/d/1SQ2Au2-1IleDopIYDNo_vrlTJ7nHJD8BrLlUhRTcKGE/edit)

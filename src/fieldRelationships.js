@@ -7,7 +7,7 @@ import {fieldCreditAttribution} from './fieldCreditNotes.js';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {trailKnotDrillId,trailKnotPartners} from './trailKnotDrills.js';
 import {fieldPackHandoffCandidates,resolveFieldPackHandoff} from './fieldPackHandoff.js';
-import {commitRouteCallback,readRouteCallback} from './sharedRouteIncident.js';
+import {commitRouteCallback,readLastConnectedCallback,readRouteCallback} from './sharedRouteIncident.js';
 
 const JONIN = 'player-jonin';
 const GOAL_KEY = 'ambition';
@@ -273,7 +273,10 @@ export function createFieldMoment(run,nodeId){
  const peers = availableGenin(run, members);
  const drillPartners = contestPartners(run);
  const freshDrill = pendingContestDrills(run, drillPartners).at(-1);
- if (freshDrill) return contestMoment(run, nodeId, drillPartners, freshDrill);
+ if (freshDrill) {
+  const lastCallback = readLastConnectedCallback(run, nodeId, freshDrill.stage);
+  return lastCallback ? callbackMoment(run,nodeId,lastCallback) : contestMoment(run,nodeId,drillPartners,freshDrill);
+ }
  const sources = unofferedDisagreements(run, available);
  if (sources.length) {
   const draw = rngFromSeed(run.missions.activeMission.id + ':reconciliation:' + nodeId);

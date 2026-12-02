@@ -1,4 +1,10 @@
-# Witnessed joke and trail-knot priority compared
+# Older witnessed jokes at the last connected stop
+
+[Read the implementation notes](between-squadmates-callback-priority-c.md). The same Cat and Herb test stops now open the witnessed joke in the live build if the knot drill is newer and there is no connected later squadmate stop. The same artwork and existing receipts are used. An earlier connected stop still starts the contest.
+
+---
+
+# Earlier work — Witnessed joke and trail-knot priority compared
 
 [Read the callback priority comparison](between-squadmates-callback-priority.md). The current and candidate screenshots use the same naturally generated Cat and Herb stops with existing paintings and ordinary action receipts. The candidate is an isolated test of the older joke winning at the last connected stop, not a shipped change or a redesign.
 

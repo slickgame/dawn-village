@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { acceptCat, deployCat, fileCat } from '../src/catMission.js';
-import { acceptHerb, deployHerb, fileHerb } from '../src/herbMission.js';
+import { acceptCat, actCat, catKey, deployCat, fileCat } from '../src/catMission.js';
+import { acceptHerb, actHerb, deployHerb, fileHerb, herbKey } from '../src/herbMission.js';
+import { CAT_LOCATIONS, SEARCH_APPROACHES } from '../src/catSearch.js';
+import { decideFieldFind } from '../src/carriedSupplies.js';
+import { checkPreview } from '../src/fieldChecks.js';
+import { fieldLearners } from '../src/fieldPractice.js';
 import { generateSquad } from '../src/generator.js';
 import { ensureIntegratedRun } from '../src/trainingIntegration.js';
 import { ensureMissionState } from '../src/missionGeneration.js';
 import { beginMissionDeployment, setMissionDeploymentSlot, setMissionDeploymentLeader } from '../src/missionDeployment.js';
+import { beginPacking, changePacking } from '../src/missionPacking.js';
 import { routeFieldState } from '../src/routeFieldState.js';
 import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeActivityAdaptation, routeStatus, withdrawRoute } from '../src/missionRoute.js';
 import { createFieldMoment, hasFieldMomentPair, relationshipChoicesFor } from '../src/fieldRelationships.js';
 import { relationshipEdge } from '../src/relationships.js';
+import { readRouteCallback } from '../src/sharedRouteIncident.js';
 
 const MENTOR = 'player-jonin';
 const engines = {
@@ -43,11 +49,12 @@ function checked(result) {
   return result.run;
 }
 
-function deploy(kind, campaign, team) {
+function deploy(kind, campaign, team, { packed = false } = {}) {
   const engine = engines[kind];
   let run = beginMissionDeployment(checked(engine.accept(campaign)));
   for (const [slot, id] of team.entries()) run = checked(setMissionDeploymentSlot(run, slot, id));
   run = checked(setMissionDeploymentLeader(run, team.includes(MENTOR) ? MENTOR : team[0]));
+  if (packed) run = checked(changePacking(beginPacking(run), MENTOR, 'first-aid-kit', 1));
   run = checked(engine.deploy(run, { branching: true }));
   assert.deepEqual(routeFieldState(run).actors.map(actor => actor.id), team);
   return run;
@@ -334,3 +341,247 @@ test('fresh unrelated stops do not invent banter, and old active banter remains 
     assert.equal(relationshipEdge(resumed, a.id, b.id).memories.at(-1).type, 'routine-cohesion');
   }
 });
+
+// These seeds produce the complete authored paths in the packed (v45) route.
+// No route event or edge is replaced in the priority fixtures.
+const priorityPaths = {
+  cat: {
+    last: [591, '1:2', '2:1', '3:2'],
+    disconnected: [3014, '1:1', '2:1', '3:0'],
+    indirect: [78, '1:2', '2:1', '3:0'],
+    pass: [522, '1:1', '2:2', '3:1', '4:0', '5:1']
+  },
+  herb: {
+    last: [160, '1:1', '2:1', '3:1'],
+    disconnected: [1291, '1:1', '2:2', '3:2'],
+    indirect: [47, '1:1', '2:1', '3:0'],
+    pass: [740, '1:0', '2:1', '3:0', '4:1', '5:0']
+  }
+};
+const drillsOf = run => run.relationships.trailKnotDrills;
+const nodeOf = (run, id) => map(run).nodes.find(node => node.id === id);
+const openId = (run, id) => checked(enterRouteNode(run, id));
+
+function priorityReady(kind, path, { drillFirst = false, twoWitnesses = false } = {}) {
+  const [seed, firstId, secondId, stopId] = path;
+  const campaign = createCampaign(`priority-natural-${seed}`);
+  const team = [MENTOR, ...campaign.squad.map(student => student.id)];
+  let run = deploy(kind, campaign, team, { packed: true });
+  assert.equal(map(run).version, 45);
+  const drill = { fromId: team[2], towardId: team[3] };
+  for (const [index, id] of [firstId, secondId].entries()) {
+    const node = nodeOf(run, id);
+    assert.equal(node.event, 'rest');
+    assert.equal(node.adapted, undefined);
+    const isDrill = index === (drillFirst ? 0 : 1);
+    run = openId(run, id);
+    if (!isDrill && twoWitnesses) {
+      for (const person of routeFieldState(run).actors.slice(2)) person.hp = 0;
+    }
+    run = confirm(run, isDrill ? 'trail-knots' : 'rest', isDrill ? drill : {});
+    if (!isDrill && twoWitnesses) {
+      assert.deepEqual(sourceOf(run).witnessIds, team.slice(0, 2).toSorted());
+      for (const person of routeFieldState(run).actors.slice(2)) person.hp = person.maxHp;
+    }
+    run = checked(dismissRouteOutcome(run));
+  }
+  assert.equal(nodeOf(run, stopId).event, 'relationship');
+  assert.equal(routeStatus(map(run), nodeOf(run, stopId)), 'Reachable');
+  assert.equal(sourceOf(run).nodeId, drillFirst ? secondId : firstId);
+  assert.equal(drillsOf(run).length, 1);
+  assert.equal(drillsOf(run)[0].nodeId, drillFirst ? firstId : secondId);
+  assert.equal(readRouteCallback(run, stopId)?.source.id, sourceOf(run).id);
+  return run;
+}
+
+function linkedRelationshipIds(run, id) {
+  const reached = new Set();
+  const pending = [...nodeOf(run, id).next];
+  while (pending.length) {
+    const next = pending.shift();
+    if (reached.has(next)) continue;
+    reached.add(next);
+    pending.push(...nodeOf(run, next).next);
+  }
+  return map(run).nodes.filter(node => node.event === 'relationship' && reached.has(node.id)).map(node => node.id);
+}
+
+function assertPriorityCandidates(run, id) {
+  const noDrill = clone(run);
+  noDrill.relationships.trailKnotDrills = [];
+  assert.equal(createFieldMoment(noDrill, id)?.sourceIncidentId, sourceOf(run).id);
+  const noJoke = clone(run);
+  delete map(noJoke).sharedIncident;
+  assert.equal(createFieldMoment(noJoke, id)?.sourceDrillId, drillsOf(run)[0].id);
+}
+
+function leavePendingFinds(run) {
+  for (const find of routeFieldState(run).pendingFinds || []) {
+    run = checked(decideFieldFind(run, { findId: find.id, mode: 'leave' }));
+  }
+  return run;
+}
+
+function finishPriorityPatrol(run, kind) {
+  while (routeFieldState(run).stage === 'route') {
+    const next = reach(run);
+    assert.notEqual(next.event, 'relationship', 'No subsequent squadmate stop lies on the filing path');
+    run = leavePendingFinds(openId(run, next.id));
+    if (next.stage === 12) break;
+    if (next.event === 'midpoint' || next.event === 'herbSurvey') {
+      const checks = kind === 'cat'
+        ? SEARCH_APPROACHES.map(approach => [approach.id, approach.skill])
+        : [['leaves', 'Field Medicine'], ['soil', 'Survival'], ['tracks', 'Reconnaissance']];
+      for (const [mode, skill] of checks) {
+        const best = fieldLearners(run).sort((a, b) => checkPreview(b, skill).capability - checkPreview(a, skill).capability)[0];
+        run = leavePendingFinds(confirm(run, mode, { actorId: best.id }));
+      }
+      run = confirm(run, 'leave');
+    } else {
+      run = leavePendingFinds(confirm(run, 'skip'));
+    }
+    if (map(run).outcome) run = checked(dismissRouteOutcome(run));
+  }
+  if (kind === 'cat') {
+    const field = routeFieldState(run);
+    const found = CAT_LOCATIONS.find(location => field.searchPlan.clues.length &&
+      field.searchPlan.clues.every(clue => location.facts.some(fact => clue.text.includes(fact))));
+    assert.ok(found, 'Evidence names the actual recovery location');
+    const actor = fieldLearners(run).find(person => person.id !== MENTOR);
+    run = checked(actCat(run, 'location:' + found.id, actor.id, catKey(field)));
+    run = checked(actCat(run, 'lure', actor.id, catKey(routeFieldState(run))));
+  } else {
+    const act = mode => { run = checked(actHerb(run, mode, null, herbKey(routeFieldState(run)))); };
+    if (routeFieldState(run).stage === 'claimant') {
+      act('listen');
+      act('share');
+    }
+    if (routeFieldState(run).stage === 'harvest') {
+      if (!routeFieldState(run).identified) act('chart');
+      act('pluck');
+    }
+  }
+  run = leavePendingFinds(run);
+  assert.equal(routeFieldState(run).stage, 'return');
+  return checked(engines[kind].file(run));
+}
+
+for (const [kind, paths] of Object.entries(priorityPaths)) {
+  test(`${kind}: a last connected squad moment offers the older witnessed joke without spending the drill`, () => {
+    const ready = priorityReady(kind, paths.last);
+    const id = paths.last[3];
+    assert.ok(sourceOf(ready).stage < drillsOf(ready)[0].stage);
+    assert.deepEqual(linkedRelationshipIds(ready, id), []);
+    assertPriorityCandidates(ready, id);
+
+    const opened = openId(ready, id);
+    assert.equal(map(opened).moment.kind, 'banter');
+    assert.equal(map(opened).moment.sourceIncidentId, sourceOf(ready).id);
+    assert.deepEqual(sourceOf(opened), { ...sourceOf(ready), offeredAt: id });
+    assert.deepEqual(drillsOf(opened), drillsOf(ready));
+    assert.deepEqual(openId(clone(ready), id), opened);
+    assert.equal(sourceOf(ready).offeredAt, undefined);
+    for (const response of ['pair', 'skip']) {
+      const saved = confirm(clone(opened), response);
+      const source = sourceOf(saved);
+      assert.equal(source.response, response);
+      assert.deepEqual(map(saved).outcome.callback, {
+        id: source.id, response, fromId: source.fromId, towardId: source.towardId
+      });
+      assert.deepEqual(drillsOf(saved), drillsOf(ready), 'The unselected contest is not consumed');
+      if (response === 'skip') assert.deepEqual(saved.relationships, ready.relationships);
+      const filed = finishPriorityPatrol(checked(dismissRouteOutcome(clone(saved))), kind);
+      const report = filed.lastMissionReport;
+      assert.equal(report.finalized, true);
+      assert.equal(report.outcome, 'Success');
+      assert.equal(report.routeMap.visited.length, 12);
+      assert.deepEqual(report.routeMap.sharedIncident, source);
+      assert.deepEqual(filed.missions.history.find(entry => entry.missionId === source.missionId).routeMap.sharedIncident, source);
+      assert.deepEqual(drillsOf(filed), drillsOf(ready));
+    }
+  });
+
+  test(`${kind}: priority follows all connected branches, not proximity or the lane eventually chosen`, () => {
+    const disconnected = priorityReady(kind, paths.disconnected);
+    const disconnectedId = paths.disconnected[3];
+    assert.deepEqual(linkedRelationshipIds(disconnected, disconnectedId), []);
+    assert.equal(map(disconnected).nodes.filter(node => node.event === 'relationship' &&
+      node.stage > nodeOf(disconnected, disconnectedId).stage).length, 1);
+    assertPriorityCandidates(disconnected, disconnectedId);
+    assert.equal(map(openId(disconnected, disconnectedId)).moment.sourceIncidentId, sourceOf(disconnected).id);
+
+    const indirect = priorityReady(kind, paths.indirect);
+    const indirectId = paths.indirect[3];
+    const [laterId] = linkedRelationshipIds(indirect, indirectId);
+    assert.ok(laterId);
+    assert.ok(!nodeOf(indirect, indirectId).next.includes(laterId), 'The later moment needs more than one edge');
+    assertPriorityCandidates(indirect, indirectId);
+    const later = map(openId(indirect, indirectId)).moment;
+    assert.equal(later.sourceDrillId, drillsOf(indirect)[0].id);
+
+    const ready = priorityReady(kind, paths.pass);
+    const [, , , firstId, followId, finalId] = paths.pass;
+    const opened = openId(ready, firstId);
+    const firstDrill = drillsOf(ready)[0];
+    assert.ok(nodeOf(ready, firstId).next.includes(followId));
+    assert.ok(nodeOf(ready, firstId).next.some(id => nodeOf(ready, id).event !== 'relationship'));
+    assert.equal(map(opened).moment.sourceDrillId, firstDrill.id);
+    const passed = confirm(opened, 'skip');
+    assert.deepEqual(drillsOf(passed), [firstDrill]);
+    assert.deepEqual(sourceOf(passed), sourceOf(ready));
+
+    const next = checked(dismissRouteOutcome(passed));
+    const alternate = openId(next, nodeOf(next, firstId).next.find(id => id !== followId));
+    assert.deepEqual(sourceOf(alternate), sourceOf(ready), 'Taking the alternate lane does not retroactively offer the joke');
+    const follow = openId(next, followId);
+    assert.equal(map(follow).moment.sourceDrillId, firstDrill.id);
+    const teamed = confirm(follow, 'team');
+    assert.deepEqual(drillsOf(teamed), [{ ...firstDrill, response: 'team' }]);
+    const callback = openId(checked(dismissRouteOutcome(teamed)), finalId);
+    assert.equal(map(callback).moment.sourceIncidentId, sourceOf(ready).id);
+    assert.equal(sourceOf(callback).offeredAt, finalId);
+  });
+
+  test(`${kind}: older drills, missing witnesses, fatigue, and saved open contests keep their normal behavior`, () => {
+    const lastId = paths.last[3];
+    const reversed = priorityReady(kind, paths.last, { drillFirst: true });
+    assert.ok(drillsOf(reversed)[0].stage < sourceOf(reversed).stage);
+    assertPriorityCandidates(reversed, lastId);
+    assert.equal(map(openId(reversed, lastId)).moment.sourceDrillId, drillsOf(reversed)[0].id);
+
+    const ready = priorityReady(kind, paths.last, { twoWitnesses: true });
+    const absentWitness = clone(ready);
+    routeFieldState(absentWitness).actors.find(actor => actor.id === MENTOR).hp = 0;
+    const corruptSource = clone(ready);
+    sourceOf(corruptSource).id += '-stale';
+    for (const candidate of [absentWitness, corruptSource]) {
+      assert.equal(readRouteCallback(candidate, lastId), null);
+      const opened = openId(candidate, lastId);
+      assert.equal(map(opened).moment.sourceDrillId, drillsOf(ready)[0].id);
+      assert.deepEqual(sourceOf(opened), sourceOf(candidate));
+    }
+    const activeCallback = openId(ready, lastId);
+    routeFieldState(activeCallback).actors.find(actor => actor.id === MENTOR).hp = 0;
+    const snapshot = clone(activeCallback);
+    const stale = resolveRouteNode(activeCallback, { mode: 'pair' }, lastId);
+    assert.equal(stale.ok, false);
+    assert.deepEqual(stale.run, snapshot);
+    assert.deepEqual(activeCallback, snapshot);
+
+    const fatigued = priorityReady(kind, paths.indirect);
+    const earlierId = paths.indirect[3];
+    const drill = drillsOf(fatigued)[0];
+    owner(fatigued, drill.fromId).development.fatigue = 100;
+    assert.equal(map(openId(fatigued, earlierId)).moment.sourceIncidentId, sourceOf(fatigued).id,
+      'An ineligible drill does not compete, even when another relationship stop is connected');
+
+    // Reconstruct the exact persisted pre-policy moment using the natural contest cast.
+    const withoutIncident = clone(ready);
+    delete map(withoutIncident).sharedIncident;
+    const legacyOpen = openId(withoutIncident, lastId);
+    map(legacyOpen).sharedIncident = clone(sourceOf(ready));
+    const resumed = confirm(clone(legacyOpen), 'team');
+    assert.deepEqual(drillsOf(resumed), [{ ...drillsOf(ready)[0], response: 'team' }]);
+    assert.deepEqual(sourceOf(resumed), sourceOf(ready), 'An already-open contest is not redrawn on reload');
+  });
+}

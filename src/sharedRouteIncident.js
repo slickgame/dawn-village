@@ -75,6 +75,30 @@ export function readRouteCallback(run, nodeId, opened = false) {
  return {source,authored,witnesses,available};
 }
 
+// Break a live contest/joke tie only when this is the last connected squad
+// moment. Any downstream branch counts, regardless of future cast or choices.
+export function readLastConnectedCallback(run, nodeId, drillStage) {
+ if (!Number.isInteger(drillStage)) return null;
+ const callback = readRouteCallback(run, nodeId);
+ if (!callback || callback.source.stage >= drillStage) return null;
+
+ const route = routeFieldState(run).routeMap;
+ const nodes = new Map(route.nodes.map(node => [node.id, node]));
+ const current = nodes.get(nodeId);
+ const pending = [...(current.next || [])];
+ const visited = new Set([nodeId]);
+ while (pending.length) {
+  const id = pending.pop();
+  if (visited.has(id)) continue;
+  visited.add(id);
+  const node = nodes.get(id);
+  if (!node) continue;
+  if (node.stage > current.stage && node.event === 'relationship') return null;
+  pending.push(...(node.next || []));
+ }
+ return callback;
+}
+
 export function commitRouteCallback(run, nodeId, mode) {
  const route = routeFieldState(run)?.routeMap;
  const source = route?.sharedIncident;

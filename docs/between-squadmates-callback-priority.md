@@ -1,5 +1,7 @@
 # When a witnessed joke and a contest are both ready
 
+> This is the pre-release comparison. C was selected and is now the [campaign rule on both D-rank routes](between-squadmates-callback-priority-c.md).
+
 Recommendation: **C · Older joke at the last connected squadmate stop**. It recovered 79 of the 90 additional jokes seen under strict oldest-first, without reducing the total number of credit or reconciliation scenes. It still trades away 79 contest scenes in this sample. This is a scheduling comparison, not a campaign rules change.
 
 The [ordinary-patrol audit](between-squadmates-route-pacing-audit.md) found that an unfinished trail-knot drill could repeatedly get the next squadmate stop before a ready joke. The [approved planning rules, section 12](https://drive.google.com/open?id=1lHsQ8Td8vk3H_e7hSN8sxMMtHEFkn-bz) require a real shared incident for the joke and an actual eligible drill for the contest. All three policies keep those prerequisites.
@@ -45,4 +47,4 @@ node scripts/patrol-pacing/priority-audit.mjs 96
 
 The script prints the output location and writes JSON tapes and a paired summary. It copies the engine to a temporary directory for the comparison and does not edit the product source. The ordinary 115 mission-route tests passed on the unchanged campaign build.
 
-If C is selected, implement it only for the collision between a valid older joke and a valid newer contest. Verify earlier stops stay unchanged and keep the existing witness, fatigue, Pass by, reload, and mission-filing behavior on both D-rank routes.
+For the adopted rule and live behavior, see [the implementation notes](between-squadmates-callback-priority-c.md).

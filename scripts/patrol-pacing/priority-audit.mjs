@@ -27,7 +27,12 @@ function prepare(directory) {
   writeFileSync(join(directory,'package.json'),'{"type":"module"}\n');
   const logic = join(directory,'src','fieldRelationships.js');
   let source = readFileSync(logic,'utf8');
-  source = replaceOnce(source,' if (freshDrill) return contestMoment(run, nodeId, drillPartners, freshDrill);',`
+  const previousOrder = ' if (freshDrill) return contestMoment(run, nodeId, drillPartners, freshDrill);';
+  const shippedOrder = ` if (freshDrill) {
+  const lastCallback = readLastConnectedCallback(run, nodeId, freshDrill.stage);
+  return lastCallback ? callbackMoment(run,nodeId,lastCallback) : contestMoment(run,nodeId,drillPartners,freshDrill);
+ }`;
+  source = replaceOnce(source,source.includes(shippedOrder) ? shippedOrder : previousOrder,`
  if (freshDrill) {
   const candidate = comparePriorityReplay(run,nodeId,freshDrill);
   const order = process.env.DAWN_PRIORITY_VARIANT || 'baseline';
