@@ -1,21 +1,29 @@
 # That Was My Idea
 
-During **Missing Cat Recovery**, two Genin can establish different clues to the cat’s whereabouts. During **Medicinal Herb Gathering**, they can confirm different observations in the Silverleaf survey. If the field note gives only one of them credit for the joint result, the other can speak up at a later **Between Squadmates** stop.
+The deployed Jōnin and any of the nine Genin can each make a verified finding during stage six of either D-rank route. **Missing Cat Recovery** records clues about the cat’s whereabouts. **Medicinal Herb Gathering** records observations from the Silverleaf survey. The two Genin version also remains available.
 
-[Play Missing Cat Recovery](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit&contract=cat) · [Play Medicinal Herb Gathering](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit)
+| Playtest route | Genin raises the omission | Jōnin raises the omission |
+| --- | --- | --- |
+| Missing Cat Recovery | [Sumi speaks to Rin](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit&contract=cat&state=student-first) | [Rin speaks to Sumi](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit&contract=cat&state=mentor-first) |
+| Medicinal Herb Gathering | [Sumi speaks to Rin](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit&contract=herb&state=student-first) | [Rin speaks to Sumi](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit&contract=herb&state=mentor-first) |
 
-In the Missing Cat playtest, Sumi gets the shopkeeper’s account and Yuzu traces the prints. Their conversation takes place at stage seven. On Silverleaf, Sumi identifies the leaves and Yuzu confirms the growing patch. They open the note at stage eight.
+
+These disposable playtests start at the encounter. Missing Cat Recovery opens it at stage seven. Medicinal Herb Gathering opens it at stage eight.
 
 ## The field note
 
-The stage-six record preserves each verified finding and its investigator. When exactly two Genin did the work, a seeded one-in-three chance gives the last contributor sole credit for the joint result. A note that credits both names closes the matter at the source. The dispute uses the saved findings and requires both contributors to be available at the stop and when a response is confirmed.
+Stage six records each verified finding alongside the deployed investigator who made it. When exactly two eligible investigators contribute, a seeded one-in-three roll can give the last contributor sole credit. A shared byline closes the matter at stage six. The overlooked investigator raises the issue when the squad reaches an eligible **Between Squadmates** stop. Both contributors must be available to discuss the note and to confirm a response.
+
+The Sentry Slate shows the original findings, the investigator responsible for each and the original attribution. The field receipt displays the attribution that was actually saved.
 
 | Response | What carries forward |
 | --- | --- |
-| Recognize both contributions | The note credits both students. The overlooked Genin gains professional respect for their squadmate and friction eases. |
-| Ask for the full account | The credited Genin acknowledges the other’s finding aloud. The exchange builds respect. The written attribution still names one student. |
-| Let the moment pass | The original attribution stands. If the overlooked Genin has the Proud trait, the omission can become a recorded disagreement for a later [Can We Start Again?](between-squadmates-reconciliation.md). |
+| Correct the note | The note credits both investigators. The overlooked investigator gains respect for the other contributor and friction eases. |
+| Acknowledge both findings aloud | The overlooked investigator gains respect. The original written attribution stays in place. |
+| Leave the note as written | The attribution is unchanged. A Proud Genin whose contribution was left out can carry the grievance into a later [Can We Start Again?](between-squadmates-reconciliation.md). |
 
-Selecting **Pass by** leaves the opportunity open for another deployment. Each confirmed response records how the pair handled this particular note. In the village, open **Squad → Relationships**, select either contributor and expand **Shared field notes** on their partner’s card to read the current attribution. The direct playtests use disposable squads.
+Selecting **Pass by** leaves the note available for another deployment. Each confirmed response is recorded once. In the village, open **Squad → Relationships** and expand **Shared field notes** on either contributor’s relationship card to read the current attribution.
+
+[Genin-only Cat playtest](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit&contract=cat) · [Genin-only Herb playtest](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=credit&contract=herb)
 
 [Pairing and response catalogue](https://docs.google.com/spreadsheets/d/1SQ2Au2-1IleDopIYDNo_vrlTJ7nHJD8BrLlUhRTcKGE/edit) · [Artwork, release notes and saved-game captures](https://drive.google.com/drive/folders/1TM7IyBHub4drIiTzBVgTAzMylqfJzbb5)

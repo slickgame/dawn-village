@@ -18,7 +18,7 @@ const chapters = {
   reconciliation: { kind: 'reconciliation', kindLabel: 'Reconciliation', title: 'Can We Start Again?' },
 };
 
-function storyFor(run, moment) {
+function storyFor(run, moment, mentorCredit) {
   if (!moment || !chapters[moment.kind]) return null;
   const roster = fieldPortraitRoster(run);
   function actor(id, savedName) {
@@ -29,14 +29,18 @@ function storyFor(run, moment) {
   const actors = [actor(moment.fromId, moment.fromName), actor(moment.towardId, moment.towardName)];
   return { ...chapters[moment.kind], text: moment.text, context: moment.context, actors,
     sourceLabel: moment.sourceLabel, sourceIncident: moment.sourceIncident,
-    sourceContributions: moment.sourceContributions, sourceByline: moment.sourceByline };
+    sourceContributions: moment.sourceContributions, sourceByline: moment.sourceByline, mentorCredit };
 }
 
 export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSkip, onContinue,
   onPause, onBingo, onWithdraw, error }) {
   const field = routeFieldState(run);
   const moment = field.routeMap.moment;
-  const story = storyFor(run, moment);
+  const mentorCredit = moment?.kind === 'credit' && [moment.fromId, moment.towardId].includes('player-jonin');
+  const story = storyFor(run, moment, mentorCredit);
+  const filedAttribution = outcome && mentorCredit
+    ? run.relationships?.fieldCreditNotes?.find(note => note.id === moment.sourceNoteId)?.writtenText
+    : null;
   const choices = relationshipChoicesFor(moment);
   const [selected, select] = useState(null);
   const receipt = useRef(null);
@@ -56,6 +60,12 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
     const [initiator, listener] = story.actors;
     if (initiator.id === 'player-jonin') decisionHeading = 'Your approach to ' + listener.short;
     if (listener.id === 'player-jonin') decisionHeading = 'Your reply to ' + initiator.short;
+  }
+  if (mentorCredit) {
+    const [initiator] = story.actors;
+    decisionHeading = initiator.id === 'player-jonin'
+      ? 'How do you raise the omission?'
+      : 'How do you answer ' + initiator.short + '?';
   }
   return <section className="sm-mission" aria-label="Between Squadmates" data-encounter={moment?.kind}>
     <header className="sm-mission-mast">
@@ -77,6 +87,10 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
             <div className="sm-label">Field record</div>
             <h2 ref={receipt} tabIndex={-1}>{heading}</h2>
             <p className="sm-reaction">{outcome.text}</p>
+            {filedAttribution && <div className="sm-filed-attribution">
+              <h3>Filed attribution</h3>
+              <p>{filedAttribution}</p>
+            </div>}
             {outcome.rows?.length > 0 && <ul className="sm-mission-rows" aria-label="Relationship changes">
               {outcome.rows.map(row => <li key={row}>{row}</li>)}
             </ul>}

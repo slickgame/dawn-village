@@ -246,16 +246,21 @@ test('competitive personality and prior trust turn disagreement into rivalry ins
  const x=resolveRouteNode(r,{mode:'natural'},'1:0');assert.ok(x.ok);assert.ok(relationshipEdge(x.run,m.fromId,m.towardId).rivalry>edge.rivalry);assert.match((state(x.run).routeMap.outcome.text),/challenges/);
 });
 
-import {createFieldMoment, relationshipChoicesFor} from '../src/fieldRelationships.js';
+import {createFieldMoment, hasFieldMomentPair, relationshipChoicesFor} from '../src/fieldRelationships.js';
 import {buildStudentDevelopmentRecord} from '../src/ninjaDevelopment.js';
 const momentRoute = run => (run.missions.activeMission.herb || state(run)).routeMap;
 
-function signInvestigation(kind, seed, investigators) {
+const mentorId = 'player-jonin';
+const fieldOf = run => run.missions.activeMission.herb || state(run);
+
+function signInvestigation(kind, seed, investigators, prepare = () => {}) {
  const herb = kind === 'herb';
  let run = herb ? herbMid(herbRun('D',seed)) : toMid(fresh(seed));
- const modes = herb ? ['leaves','soil'] : ['witness','prints'];
- investigators.forEach((index,i) => {
-  const result=resolveRouteNode(run,{mode:modes[i],actorId:run.squad[index].id},'6:0');
+ const modes = herb ? ['leaves','soil','tracks'] : ['witness','prints','survey'];
+ prepare(run);
+ investigators.forEach((investigator,i) => {
+  const actorId = investigator === mentorId ? mentorId : run.squad[investigator].id;
+  const result=resolveRouteNode(run,{mode:modes[i],actorId},'6:0');
   assert.ok(result.ok,result.reason);
   run=result.run;
  });
@@ -459,6 +464,127 @@ test('the signed investigation records actual investigators and gates credit dis
   assert.equal(fair.relationships.fieldCreditNotes[0].creditedIds.length,2);
   assert.notEqual(momentRoute(discussNewNote(fair)).moment.kind,'credit');
   assert.equal(signInvestigation(kind,missed,[0,0]).relationships?.fieldCreditNotes,undefined);
+ }
+});
+
+const creditSeeds = {cat:'field-credit-qa-cat-5', herb:'field-credit-qa-herb-0'};
+function focusMentorInvestigation(run) {
+ const student = run.squad[0];
+ const mentor = fieldOf(run).actors.find(actor => actor.id === mentorId);
+ run.jonin.name = mentor.name = 'Mika Tsuru';
+ run.jonin.coreTrait = 'Proud';
+ student.hidden.coreTrait = 'Patient';
+ delete student.hidden.goal;
+ fieldOf(run).actors = fieldOf(run).actors.filter(actor => actor.id === mentor.id || actor.id === student.id);
+ for (const actor of fieldOf(run).actors) {
+  for (const stat of ['Perception','Control','Resolve','Agility']) actor.stats[stat] = 100;
+ }
+}
+
+test('both D-rank investigation logs can produce a playable credit dispute in either mentor/student direction', () => {
+ for (const kind of ['cat','herb']) {
+  for (const mentorFirst of [false,true]) {
+   const order = mentorFirst ? [mentorId,0] : [0,mentorId];
+   const signed = signInvestigation(kind,creditSeeds[kind],order,focusMentorInvestigation);
+   const [note] = signed.relationships.fieldCreditNotes;
+   const expectedIds = order.map(member => member === mentorId ? mentorId : signed.squad[member].id);
+   const expectedNames = order.map(member => member === mentorId ? signed.jonin.name : signed.squad[member].name);
+   const expectedActions = kind === 'cat' ? ['witness','prints'] : ['leaves','soil'];
+   assert.deepEqual([note.fromId,note.towardId],expectedIds);
+   assert.deepEqual([note.fromName,note.towardName],expectedNames);
+   assert.deepEqual(note.findings.map(check => [check.actorId,check.action]),
+    expectedIds.map((id,i) => [id,expectedActions[i]]));
+   assert.deepEqual(note.creditedIds,[note.towardId]);
+   assert.ok(note.writtenText.includes(note.towardName) && !note.writtenText.includes(note.fromName));
+   assert.deepEqual(momentRoute(signed).outcome.fieldCreditNote,note);
+
+   const quiet = structuredClone(signed);
+   quiet.relationships.fieldCreditNotes = [];
+   assert.equal(hasFieldMomentPair(quiet),false);
+   assert.equal(hasFieldMomentPair(signed),true);
+   const active = discussNewNote(signed);
+   const map = momentRoute(active);
+   const scene = map.moment;
+   assert.equal(scene.kind,'credit');
+   assert.deepEqual([scene.fromId,scene.towardId],[note.fromId,note.towardId]);
+   assert.deepEqual([scene.fromName,scene.towardName],expectedNames);
+   assert.equal(scene.sourceNoteId,note.id);
+   assert.deepEqual(scene.sourceContributions,[note.fromContribution,note.towardContribution]);
+   assert.equal(scene.sourceByline,note.writtenText);
+   assert.deepEqual(relationshipChoicesFor(scene).map(choice => choice.id),['both','explain','pass']);
+
+   const before = relationshipEdge(active,note.fromId,note.towardId);
+   const reverse = relationshipEdge(active,note.towardId,note.fromId);
+   const snapshot = JSON.stringify(active);
+   for (const mode of ['both','explain','pass','skip']) {
+    const reply = resolveRouteNode(active,{mode},map.active);
+    assert.ok(reply.ok,reply.reason);
+    assert.equal(JSON.stringify(active),snapshot);
+    assert.deepEqual(resolveRouteNode(JSON.parse(snapshot),{mode},map.active),reply);
+    const saved = ensureRelationshipState(JSON.parse(JSON.stringify(reply.run)));
+    const updated = saved.relationships.fieldCreditNotes[0];
+    const receipt = momentRoute(saved).outcome;
+    assert.deepEqual(updated.findings,note.findings);
+    assert.equal(updated.response,mode === 'skip' ? undefined : mode);
+    assert.deepEqual(updated.creditedIds,mode === 'both' ? expectedIds : note.creditedIds);
+    assert.deepEqual(receipt,momentRoute(reply.run).outcome);
+    assert.deepEqual(relationshipEdge(saved,note.towardId,note.fromId),reverse);
+    const after = relationshipEdge(saved,note.fromId,note.towardId);
+    if (mode === 'both') {
+     assert.equal(updated.originalWrittenText,note.writtenText);
+     assert.ok(expectedNames.every(name => updated.writtenText.includes(name)));
+     assert.equal(updated.writtenText,note.heading + ' · All verified findings credited to ' + expectedNames.join(' and ') + '.');
+     assert.equal(after.respect,before.respect+4);
+     assert.equal(after.friction,before.friction-2);
+    } else {
+     assert.equal(updated.writtenText,note.writtenText);
+     if (mode === 'explain') {
+      assert.equal(after.respect,before.respect+4);
+      assert.equal(after.friction,before.friction);
+     } else assert.deepEqual(after,before);
+    }
+    assert.equal(resolveRouteNode(saved,{mode},map.active).ok,false);
+    assert.deepEqual(signed.relationships.fieldCreditNotes[0],note);
+    const filed = (kind === 'cat' ? fileCat : fileHerb)(withdrawRoute(saved).run);
+    assert.ok(filed.ok,filed.reason);
+    const [held] = filed.run.relationships.fieldCreditNotes;
+    assert.deepEqual(held,updated);
+    assert.deepEqual(relationshipEdge(filed.run,note.fromId,note.towardId),after);
+   }
+  }
+ }
+});
+
+test('mentor credit checks deployment, rank, the two actual contributors and the saved byline at confirmation', () => {
+ for (const kind of ['cat','herb']) {
+  const signed = signInvestigation(kind,creditSeeds[kind],[0,mentorId],focusMentorInvestigation);
+  const original = signed.relationships.fieldCreditNotes[0];
+  const note = run => run.relationships.fieldCreditNotes[0];
+  const studentId = signed.squad[0].id;
+  for (const invalidate of [
+   run => { fieldOf(run).actors = fieldOf(run).actors.filter(actor => actor.id !== mentorId); },
+   run => { fieldOf(run).actors.find(actor => actor.id === studentId).hp = 0; },
+   run => { run.jonin.hospitalized = true; },
+   run => { run.squad[0].rank = 'Chūnin'; },
+   run => { note(run).creditedIds.push(studentId); },
+   run => { delete note(run).findings; },
+   run => { note(run).findings[1].actorId = run.squad[1].id; },
+   run => { note(run).findings.push({...note(run).findings[0],actorId:run.squad[1].id}); }
+  ]) {
+   const active = discussNewNote(signed), beforeDraw = structuredClone(signed);
+   invalidate(active);
+   invalidate(beforeDraw);
+   const untouched = JSON.stringify(active);
+   assert.equal(resolveRouteNode(active,{mode:'both'},momentRoute(active).active).ok,false);
+   assert.equal(JSON.stringify(active),untouched);
+   assert.equal(hasFieldMomentPair(beforeDraw),false);
+   assert.notEqual(createFieldMoment(beforeDraw,'8:0')?.sourceNoteId,original.id);
+  }
+  const shared = signInvestigation(kind,'field-credit-qa-'+kind+'-1',[0,mentorId],focusMentorInvestigation);
+  assert.equal(shared.relationships.fieldCreditNotes[0].creditedIds.length,2);
+  assert.equal(hasFieldMomentPair(shared),false);
+  const alone = signInvestigation(kind,creditSeeds[kind],[mentorId,mentorId],focusMentorInvestigation);
+  assert.equal(alone.relationships?.fieldCreditNotes,undefined);
  }
 });
 

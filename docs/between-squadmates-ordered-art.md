@@ -11,7 +11,7 @@ Each of the six catalogue encounters has 90 ordered pairings. The nine Genin app
 | That Was My Idea | [Akira raises the missing credit with Rin](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=credit&from=ren&to=jonin) | [Rin raises it with Akira](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=credit&from=jonin&to=ren) |
 | Anything You Can Do | [Naori challenges Kenta](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=contest&from=kohana&to=kaori) | [Kenta challenges Naori](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=contest&from=kaori&to=kohana) |
 
-The 540 catalogue entries, 54 alternate trail-knot drills, 90 campaign disagreements and 72 loose-strap repairs account for **756 distinct paintings**. These cover all 477 role orders currently eligible in the campaign. A campaign scene and its matching catalogue entry share their painting.
+The 540 catalogue entries, 54 alternate trail-knot drills, 90 campaign disagreements and 72 loose-strap repairs account for **756 distinct paintings**. These cover all 495 role orders currently eligible in the campaign. A campaign scene and its matching catalogue entry share their painting.
 
 | Campaign painting | Who does what | Role-swap example |
 | --- | --- | --- |
@@ -24,6 +24,6 @@ The campaign contest uses trail knots. The review also includes 27 route-memory 
 
 Use **Change pair** to pick two different participants and **Swap roles** to compare what each person does. The game uses each squadmate’s saved appearance, so a generated or renamed character keeps the correct painting.
 
-On both D-rank missions, [Can We Start Again?](between-squadmates-reconciliation.md) supports all 18 Jōnin–Genin role orders and the existing Genin pairs. **That Was My Idea** and **Anything You Can Do** select two Genin in the campaign. Their Jōnin pairings are available in the design review.
+On both D-rank missions, [Can We Start Again?](between-squadmates-reconciliation.md) and [That Was My Idea](between-squadmates-credit.md) each support all 18 Jōnin–Genin role orders and the existing Genin pairs. **Anything You Can Do** selects two Genin in the campaign. Its Jōnin pairings are available in the design review.
 
 [New full-resolution masters and contact sheets](https://drive.google.com/drive/folders/1481ze7P3Avhht2burpqjvFBzUFnRtKor) · [Earlier paintings and full cast sheets](https://drive.google.com/drive/folders/1jsRnJ_N3K5XmJVqdSIJ3Lggjvvp23-hF)

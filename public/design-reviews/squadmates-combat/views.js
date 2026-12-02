@@ -13,6 +13,12 @@ function label(text) {
 function context(vm) {
   if (vm.sourceLabel && vm.sourceIncident) {
     const splitNote = vm.sourceContributions?.length && vm.sourceByline;
+    if (vm.mentorCredit && splitNote) {
+      return '<section class="sm-context sm-recalled sm-credit-record" aria-label="Investigation record">'+
+        '<div class="sm-recalled-source">'+escape(vm.sourceLabel)+'</div>'+
+        '<ul role="list" class="sm-credit-findings">'+vm.sourceContributions.map(finding=>'<li>'+escape(finding)+'</li>').join('')+'</ul>'+
+        '<p class="sm-field-byline"><strong>Original attribution</strong><span>'+escape(vm.sourceByline)+'</span></p></section>';
+    }
     return '<p class="sm-context sm-recalled"><span class="sm-recalled-source">'+escape(vm.sourceLabel)+'</span>'+
       '<span>'+escape(splitNote ? vm.sourceContributions.join(' ') : vm.sourceIncident)+'</span>'+
       (splitNote ? '<span class="sm-field-byline">'+escape(vm.sourceByline)+'</span>' : '')+'</p>';

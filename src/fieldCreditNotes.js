@@ -12,6 +12,7 @@ const contributions = {
   soil: 'marked the damp shelf where the silverleaf grows',
   tracks: 'read the footprints around the patch'
 };
+const JONIN = 'player-jonin';
 
 // Keep each successful finding attached to the actor who actually made it.
 // Old surveys without the named checks cannot establish who did the work.
@@ -55,9 +56,14 @@ export function finishJointFieldNote(run) {
 
   const ids = [...new Set(findings.map(item => item.actorId))];
   if (ids.length !== 2) return unchanged;
-  const pair = ids.map(personId => (run.squad || []).find(person => person.id === personId));
-  if (!pair.every(person => person && (!person.rank || person.rank === 'Genin') &&
-    field.actors.some(actor => actor.id === person.id))) return unchanged;
+  const pair = ids.map(personId => {
+    const deployed = field.actors.find(actor => actor.id === personId);
+    if (!deployed) return null;
+    if (personId === JONIN) return run.jonin && deployed;
+    const student = run.squad?.find(person => person.id === personId);
+    return student && (!student.rank || student.rank === 'Genin') ? deployed : null;
+  });
+  if (pair.some(person => !person)) return unchanged;
 
   const last = findings.at(-1).actorId;
   const reporter = pair.find(person => person.id === last);

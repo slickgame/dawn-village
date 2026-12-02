@@ -62,7 +62,7 @@ test('every ordered catalogue scene, alternate drill and campaign-only painting 
         alternateDrills++;
       }
       if (encounter.id === 'help') continue; // The campaign uses a strap repair in place of the ration exchange.
-      if (encounter.id === 'ambition' ? second.art !== 'rin' : mentor && encounter.id !== 'reconciliation') continue;
+      if (encounter.id === 'ambition' ? second.art !== 'rin' : mentor && !['credit','reconciliation'].includes(encounter.id)) continue;
       assert.equal(paintingPath(fieldFirst, fieldSecond, fieldKind), fieldPath);
       campaign++;
     }
@@ -73,7 +73,7 @@ test('every ordered catalogue scene, alternate drill and campaign-only painting 
       campaign++;
     }
   }
-  assert.deepEqual([catalogue, alternateDrills, campaign], [540, 54, 477]);
+  assert.deepEqual([catalogue, alternateDrills, campaign], [540, 54, 495]);
   assert.equal(paths.size, 756);
   const hashes = new Set();
   for (const path of paths) {

@@ -48,6 +48,36 @@
   color: #532f24;
   font-weight: 650;
 }
+.sm-mission .sm-credit-record {
+  padding-block: 8px;
+  border-block: 1px solid #743e2d52;
+}
+.sm-mission .sm-credit-findings {
+  display: grid;
+  gap: 2px;
+  padding-inline-start: 1rem;
+  margin: 0;
+}
+.sm-mission .sm-credit-record .sm-field-byline {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.sm-mission .sm-credit-record strong, .sm-mission .sm-filed-attribution h3 {
+  font: 700 11px/1.4 var(--sm-sans);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.sm-mission .sm-filed-attribution {
+  padding: 9px 12px;
+  margin-block: 12px 2px;
+  border-inline-start: 2px solid #d2b37f;
+  background: #d2b37f19;
+  color: #f6e5c2;
+}
+.sm-mission .sm-filed-attribution h3, .sm-mission .sm-filed-attribution p {margin: 0;}
+.sm-mission .sm-filed-attribution p {margin-block-start: 2px;}
 @media(max-width: 600px) {
   .sm-mission .sm-mission-mast button,.sm-mission .sm-mission-quiet {min-height: 44px;}
 }

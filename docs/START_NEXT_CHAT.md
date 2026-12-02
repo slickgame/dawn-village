@@ -1,4 +1,10 @@
-# Between Squadmates — complete scene paintings
+# That Was My Idea with the deployed Jōnin
+
+Both D-rank investigations now support credit notes between the deployed Jōnin and any Genin in either role. Stage six supplies the verified findings and the byline. The overlooked investigator raises the issue, and the filed note is visible later in Squad Relationships. [Play both role orders on both routes](between-squadmates-credit.md). The campaign now has 495 painted role orders. Next, bring **Anything You Can Do** to mentor–student pairings using recorded trail-knot practice. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — complete Between Squadmates paintings
 
 All 477 playable role combinations and all 540 catalogue entries now show the pair performing the encounter. The alternate contest drills, loose straps and disagreements bring the full set to 756 distinct paintings. [Explore the paintings and their role orders](between-squadmates-ordered-art.md). Next, connect mentor–student credit disputes to each participant’s actual contribution on both D-rank routes. Keep PR #38 draft and unmerged.
 

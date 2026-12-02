@@ -304,8 +304,11 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
       if (node.id === target.id) return entered.run;
       let atStop = entered.run;
       if (featuredKind === 'credit' && node.stage === 6) {
+        const [first, second] = prepared.squad;
+        const investigators = variant === 'mentor-first' ? [leaderId, first.id]
+          : variant === 'student-first' ? [first.id, leaderId] : [first.id, second.id];
         for (const [index, mode] of creditSamples[contract].checks.entries()) {
-          atStop = checked(resolveRouteNode(atStop, {mode, actorId: prepared.squad[index].id}, node.id));
+          atStop = checked(resolveRouteNode(atStop, {mode, actorId: investigators[index]}, node.id));
         }
       }
       const choice = node.id === drillSite?.id

@@ -1,4 +1,10 @@
-# Between Squadmates — complete scene paintings
+# That Was My Idea with the deployed Jōnin
+
+[Try all four role and route examples](between-squadmates-credit.md). Compare the two findings and the original attribution. Correct the note in one sample and acknowledge the findings aloud in another. The filed attribution in the receipt should reflect the choice.
+
+---
+
+# Earlier work — complete Between Squadmates paintings
 
 Compare a [ration handoff](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=help&from=kohana&to=kiko) with a [strap repair](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=strap&from=kohana&to=kiko) involving the same two people. Swap roles to see who offers to carry the rations and who repairs the strap. [Full cast and paintings](between-squadmates-ordered-art.md).
 

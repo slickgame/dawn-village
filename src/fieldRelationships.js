@@ -40,6 +40,7 @@ function ambitionCast(run, available) {
 export function hasFieldMomentPair(run) {
  const available = fieldParticipants(run);
  return available.filter(person => person.id !== JONIN).length >= 2 ||
+  unofferedCreditNotes(run, mapCheckPartners(run, available)).length > 0 ||
   ambitionCast(run, available).students.length > 0 || unofferedDisagreements(run, available).length > 0;
 }
 
@@ -77,32 +78,45 @@ function availableGenin(run, members) {
  }).map(person => [person.id, person]));
 }
 
-function pendingCreditNotes(run, students) {
- const notes = run.relationships?.fieldCreditNotes || [];
- return notes.filter(note =>
-  note?.id && note.missionId && Number.isInteger(note.day) && note.day > 0 && note.day <= currentCampaignDay(run) && !note.response &&
-  note.fromId !== note.towardId && students.has(note.fromId) && students.has(note.towardId) &&
-  note.creditedIds?.length === 1 && note.creditedIds[0] === note.towardId &&
-  [note.fromId, note.towardId].every(id => note.findings?.some(finding => finding.actorId === id && finding.action && finding.text)) &&
-  note.fromContribution && note.towardContribution && note.writtenText
- );
+function pendingCreditNotes(run, partners) {
+ const notes = run.relationships?.fieldCreditNotes;
+ if (!Array.isArray(notes)) return [];
+ return notes.filter(note => {
+  if (!note?.id || !note.missionId || !Number.isInteger(note.day) || note.day < 1 ||
+   note.day > currentCampaignDay(run) || note.response || note.fromId === note.towardId ||
+   !partners.has(note.fromId) || !partners.has(note.towardId) ||
+   !Array.isArray(note.creditedIds) || note.creditedIds.length !== 1 || note.creditedIds[0] !== note.towardId ||
+   !note.fromContribution || !note.towardContribution || !note.writtenText || !Array.isArray(note.findings)) return false;
+  const cast = new Set([note.fromId, note.towardId]);
+  return note.findings.every(finding => cast.has(finding?.actorId) && finding.action && finding.text) &&
+   new Set(note.findings.map(finding => finding.actorId)).size === cast.size &&
+   new Set(note.findings.map(finding => finding.action)).size === note.findings.length;
+ });
+}
+
+function unofferedCreditNotes(run, partners) {
+ const offered = routeFieldState(run)?.routeMap?.offeredCreditNotes || [];
+ return pendingCreditNotes(run, partners).filter(note => !offered.includes(note.id));
 }
 
 function creditAccount(note) {
  return [note.fromContribution, note.towardContribution, note.writtenText].join(' ');
 }
 
-function creditMoment(run, nodeId, students, note) {
- const from = students.get(note.fromId), toward = students.get(note.towardId);
- const sourceLabel = [note.mission, 'Day ' + note.day].join(' · ');
+function creditMoment(run, nodeId, partners, note) {
+ const from = partners.get(note.fromId), toward = partners.get(note.towardId);
+ const sourceLabel = [note.mission, 'Day ' + note.day, ...(includesMentor(note) ? ['Stage 6'] : [])].join(' · ');
  const sourceIncident = creditAccount(note);
+ const text = from.id === JONIN
+  ? 'You open the field note beside ' + toward.name + '. Your finding is there, but the note gives ' + toward.name + ' sole credit.'
+  : from.name + ' puts a finger on the field note. “That was my finding. Where’s my name?” ' +
+   (toward.id === JONIN ? 'You read the entry again.' : toward.name + ' reads the entry again.');
  return {
   id:run.missions.activeMission.id + ':' + nodeId, kind:'credit', sourceNoteId:note.id,
   fromId:from.id, fromName:from.name, towardId:toward.id, towardName:toward.name,
   sourceLabel, sourceIncident, sourceContributions:[note.fromContribution, note.towardContribution],
   sourceByline:note.writtenText, context:sourceLabel + ' — ' + sourceIncident,
-  text:from.name + ' puts a finger on the field note. “That was my finding. Where’s my name?” ' +
-   toward.name + ' reads the entry again.'
+  text
  };
 }
 
@@ -190,9 +204,9 @@ export function createFieldMoment(run,nodeId){
   const draw = rngFromSeed(run.missions.activeMission.id + ':reconciliation:' + nodeId);
   return reconciliationMoment(run, nodeId, sources[Math.floor(draw() * sources.length)]);
  }
- const offeredNotes = routeFieldState(run)?.routeMap?.offeredCreditNotes || [];
- const nextNote = pendingCreditNotes(run, peers).find(note => !offeredNotes.includes(note.id));
- if (nextNote) return creditMoment(run, nodeId, peers, nextNote);
+ const creditPartners = mapCheckPartners(run, available);
+ const nextNote = unofferedCreditNotes(run, creditPartners)[0];
+ if (nextNote) return creditMoment(run, nodeId, creditPartners, nextNote);
  const {mentor, students} = ambitionCast(run, available);
  const familyRoll = rngFromSeed(run.missions.activeMission.id + ':mentor-ambition:' + nodeId);
  if (students.length && (members.length < 2 || familyRoll() < .25)) {
@@ -243,6 +257,16 @@ const CREDIT_CHOICES = [
  {id:'explain', title:'Ask for the full account', detail:'Ask the credited squadmate to explain what each person did.'},
  {id:'pass', title:'Let the moment pass', detail:'Hear the objection and leave the field note as written.'}
 ];
+const MENTOR_CREDIT_CHOICES = [
+ {id:'both', title:'Correct the field note', detail:'Add your name beside your student’s and credit both findings.'},
+ {id:'explain', title:'Ask for their account', detail:'Ask your student to say how each finding helped. Leave the written attribution as it is.'},
+ {id:'pass', title:'Let the note stand', detail:'Leave your student’s name as the only one on the note and move on.'}
+];
+const STUDENT_CREDIT_CHOICES = [
+ {id:'both', title:'Add their name to the note', detail:'Correct the written record to credit your student’s finding alongside your own.'},
+ {id:'explain', title:'Acknowledge the finding aloud', detail:'Name what your student did and leave the written attribution as it is.'},
+ {id:'pass', title:'Leave the note as written', detail:'Keep the original attribution and return to the patrol.'}
+];
 const CONTEST_CHOICES = [
  {id:'match', title:'Allow a friendly round', detail:'Agree on the rules and run one attempt. Each gains 1 fatigue.'},
  {id:'team', title:'Try it together', detail:'Trade turns and work toward one clean finish. Each gains 1 fatigue.'},
@@ -251,7 +275,11 @@ const CONTEST_CHOICES = [
 
 export function relationshipChoicesFor(moment) {
  if (moment?.kind === 'contest') return CONTEST_CHOICES;
- if (moment?.kind === 'credit') return CREDIT_CHOICES;
+ if (moment?.kind === 'credit') {
+  if (moment.fromId === JONIN) return MENTOR_CREDIT_CHOICES;
+  if (moment.towardId === JONIN) return STUDENT_CREDIT_CHOICES;
+  return CREDIT_CHOICES;
+ }
  if (includesMentor(moment)) {
   if (moment.kind === 'disagreement') return [
    {id:'guide', title:'Hear their side', detail:'Ask what your student understood before agreeing on the next handoff.'},
@@ -350,22 +378,34 @@ function resolveReconciliation(run, moment, mode) {
 }
 
 function resolveCredit(run, moment, mode) {
- const peers = availableGenin(run, relationshipMembers(run));
- const note = pendingCreditNotes(run, peers).find(entry =>
+ const partners = mapCheckPartners(run, fieldParticipants(run));
+ const note = pendingCreditNotes(run, partners).find(entry =>
   entry.id === moment.sourceNoteId && entry.fromId === moment.fromId && entry.towardId === moment.towardId);
  if (!note) return {ok:false, run, reason:'This pair can no longer discuss that field note.'};
- const from = peers.get(note.fromId), toward = peers.get(note.towardId);
- const offended = mode === 'pass' && trait(run, from.id) === 'Proud';
+ const from = partners.get(note.fromId), toward = partners.get(note.towardId);
+ const offended = mode === 'pass' && from.id !== JONIN && trait(run, from.id) === 'Proud';
  const corrected = mode === 'both' ? fieldCreditAttribution(note, [from.name, toward.name]) : null;
  const originalPatrol = note.mission !== run.missions.activeMission.title || note.day !== currentCampaignDay(run)
   ? note.mission + ', Day ' + note.day + '. ' : '';
- const text = {
+ const outcomeText = {
   both:toward.name + ' adds ' + from.name + '’s missing contribution to the record. ' + corrected,
   explain:toward.name + ' gives the full account aloud. ' + note.fromContribution + ' ' +
    note.towardContribution + ' ' + from.name + ' hears their part acknowledged. The written note still carries one name.',
   pass:offended ? from.name + ' folds the field note and hands it back to ' + toward.name + ' without a word. The missing credit still stings.' :
    from.name + ' rejoins the patrol. The note still credits only ' + toward.name + '.'
- }[mode];
+ };
+ if (from.id === JONIN) {
+  outcomeText.both = 'You add your name alongside ' + toward.name + '’s and record what each of you found.';
+  outcomeText.pass = 'You let ' + toward.name + '’s name stand alone on the field note and call the squad forward.';
+ }
+ if (toward.id === JONIN) {
+  outcomeText.both = 'You add ' + from.name + '’s name beside your own and record what each of you found.';
+  outcomeText.explain = 'You read both findings aloud. ' + note.fromContribution + ' ' +
+   note.towardContribution + ' The written note still carries your name alone.';
+  outcomeText.pass = offended ? 'You leave the note as written. ' + from.name +
+   ' hands it back without a word. The missing credit still stings.' : 'You leave the note as written and the squad moves on.';
+ }
+ const text = outcomeText[mode];
  const seeds = mode === 'pass' && !offended ? [] : [{
   id:moment.id + ':resolved', type:offended ? 'field-disagreement' : 'professional-respect', positive:!offended,
   repairFriction:mode === 'both' ? 2 : 0, fromId:from.id, fromName:from.name,
