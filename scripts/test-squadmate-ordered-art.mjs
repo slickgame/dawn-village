@@ -61,7 +61,7 @@ test('every ordered catalogue scene, alternate drill and campaign-only painting 
         add(fieldPath);
         alternateDrills++;
       }
-      if (encounter.id === 'ambition' ? second.art !== 'rin' : mentor && !['contest','credit','reconciliation','help'].includes(encounter.id)) continue;
+      if (encounter.id === 'ambition' ? second.art !== 'rin' : mentor && !['banter','contest','credit','reconciliation','help'].includes(encounter.id)) continue;
       assert.equal(paintingPath(fieldFirst, fieldSecond, fieldKind), fieldPath);
       campaign++;
     }
@@ -72,7 +72,7 @@ test('every ordered catalogue scene, alternate drill and campaign-only painting 
       campaign++;
     }
   }
-  assert.deepEqual([catalogue, alternateDrills, campaign], [540, 54, 603]);
+  assert.deepEqual([catalogue, alternateDrills, campaign], [540, 54, 621]);
   assert.equal(paths.size, 756);
   const hashes = new Set();
   for (const path of paths) {

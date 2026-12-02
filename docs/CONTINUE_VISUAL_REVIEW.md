@@ -1,4 +1,10 @@
-# A Hand Without Asking in both D-rank routes
+# You Had to Be There from a witnessed incident
+
+[Try both Recovery sources and six callbacks](between-squadmates-witnessed-joke.md). At Recovery choose Rest together to see what the squad actually witnessed. At Between Squadmates compare the saved day and stage with the source, then try a private callback or share the context with the squad. Mobile and desktop should show the same source and painting.
+
+---
+
+# Earlier work — A Hand Without Asking in both D-rank routes
 
 [Try the Genin and Jōnin pack handoff examples](between-squadmates-pack-handoff.md). Compare **Accept the offer** with **Split the load** and read the pack loads before confirming. Verify the saved field receipt and the copy in the mission report. The ineligible loose-strap scene remains separate.
 

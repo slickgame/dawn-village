@@ -1,4 +1,10 @@
-# A Hand Without Asking in both D-rank routes
+# You Had to Be There from a witnessed incident
+
+On both D-rank routes, the first completed authored Recovery can record a harmless incident and the available deployed shinobi who witnessed it. Later that patrol, two of those witnesses can share the joke. A saved receipt ties the callback and its response to the source. All 621 eligible campaign role orders have dedicated paintings. [Start at Recovery or play either mentor role](between-squadmates-witnessed-joke.md). Next, play both routes end to end without fixtures and tune how often each Between Squadmates story comes up. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — A Hand Without Asking in both D-rank routes
 
 Between Squadmates can now offer a real Chakra Ration handoff when an available carrier has at least six fatigue and an available helper can take both rations in ordinary pack slots. Both Genin and the deployed Jōnin can help or carry. The selected response reassigns zero, one, or two rations and files the result without consuming anything. All 603 campaign role orders have dedicated paintings. [Play the pack handoff with each cast](between-squadmates-pack-handoff.md). Next, connect **You Had to Be There** to a harmless incident both participants actually witnessed. Keep PR #38 draft and unmerged.
 

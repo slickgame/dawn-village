@@ -11,7 +11,7 @@ Each of the six catalogue encounters has 90 ordered pairings. The nine Genin app
 | That Was My Idea | [Akira raises the missing credit with Rin](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=credit&from=ren&to=jonin) | [Rin raises it with Akira](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=credit&from=jonin&to=ren) |
 | Anything You Can Do | [Naori challenges Kenta](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=contest&from=kohana&to=kaori) | [Kenta challenges Naori](https://dawn-village-playtest.vercel.app/design-reviews/squadmates-combat/index.html?concept=b&encounter=contest&from=kaori&to=kohana) |
 
-The 540 catalogue entries, 54 alternate trail-knot drills, 90 campaign disagreements and 72 loose-strap repairs account for **756 distinct paintings**. These cover all 603 role orders currently eligible in the campaign. A campaign scene and its matching catalogue entry share their painting.
+The 540 catalogue entries, 54 alternate trail-knot drills, 90 campaign disagreements and 72 loose-strap repairs account for **756 distinct paintings**. These cover all 621 role orders currently eligible in the campaign. A campaign scene and its matching catalogue entry share their painting.
 
 | Campaign painting | Who does what | Role-swap example |
 | --- | --- | --- |
@@ -25,5 +25,7 @@ The campaign contest uses trail knots. The review also includes 27 route-memory 
 Use **Change pair** to pick two different participants and **Swap roles** to compare what each person does. The game uses each squadmate’s saved appearance, so a generated or renamed character keeps the correct painting.
 
 On both D-rank missions, [Can We Start Again?](between-squadmates-reconciliation.md), [That Was My Idea](between-squadmates-credit.md) and [Anything You Can Do](between-squadmates-contest.md) each support all 18 Jōnin–Genin role orders as well as the existing Genin pairs.
+
+[You Had to Be There](between-squadmates-witnessed-joke.md) now draws from actual Recovery witnesses. It can use any of the 90 ordered banter paintings, including either Jōnin–Genin role order.
 
 [New full-resolution masters and contact sheets](https://drive.google.com/drive/folders/1481ze7P3Avhht2burpqjvFBzUFnRtKor) · [Earlier paintings and full cast sheets](https://drive.google.com/drive/folders/1jsRnJ_N3K5XmJVqdSIJ3Lggjvvp23-hF)

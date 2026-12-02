@@ -190,7 +190,7 @@ function PreparationPlaytest({ params }) {
 // Optional tier=Bronze|Silver|Gold, state=missing|full|ko, contract=herb|cat.
 const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-6048'};
 const waysideStops = {key:'3:1', chest:'4:1'};
-const featuredEncounters = { relationship: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit', contest: 'contest', handoff: 'handoff' };
+const featuredEncounters = { relationship: 'banter', banter: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit', contest: 'contest', handoff: 'handoff' };
 // These expeditions yield two successful checks at stage six and a reachable squad moment afterward.
 const creditSamples = {
   herb: {seed: 'lantern-credit-1', checks: ['leaves', 'soil']},
@@ -200,6 +200,20 @@ const creditSamples = {
 const contestSeeds = { herb: 'lantern-contest-22', cat: 'lantern-contest-57' };
 // Both contracts naturally put a squad moment in the opening stage.
 const packHandoffSeed = 'lantern-pack-90';
+// These route seeds connect a first-stage clearing to a second-stage squad
+// moment. The live route resolver records the incident and chooses its cast.
+const callbackSamples = {
+  cat: {
+    peer: ['lantern-callback-248', '1:2', '2:1'],
+    'mentor-first': ['lantern-callback-55', '1:1', '2:1'],
+    'student-first': ['lantern-callback-1606', '1:1', '2:0']
+  },
+  herb: {
+    peer: ['lantern-callback-315', '1:2', '2:2'],
+    'mentor-first': ['lantern-callback-489', '1:1', '2:2'],
+    'student-first': ['lantern-callback-53', '1:1', '2:1']
+  }
+};
 
 function prepareHandoffSquad(prepared, variant) {
   const [sumi, yuzu] = prepared.squad;
@@ -241,11 +255,12 @@ function prepareWaysidePacks(prepared, tier, variant) {
 }
 
 function deployedSample(contract, activity, variant, tier = 'Bronze') {
-  const seed = {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed, contest: contestSeeds[contract],
-    handoff: packHandoffSeed}[activity] || sampleSeed;
+  const featuredKind = featuredEncounters[activity];
+  const callback = featuredKind === 'banter' && (callbackSamples[contract][variant] || callbackSamples[contract].peer);
+  const seed = callback ? callback[0] : {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed,
+    contest: contestSeeds[contract], handoff: packHandoffSeed}[activity] || sampleSeed;
   let prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined, seed);
   const wayside = Object.hasOwn(waysideStops, activity);
-  const featuredKind = featuredEncounters[activity];
   if (wayside) prepareWaysidePacks(prepared, tier, variant);
   if (featuredKind === 'handoff') prepared = prepareHandoffSquad(prepared, variant);
   if (featuredKind === 'reconciliation') {
@@ -277,6 +292,13 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     prepared.squad = [healer, grantStudentTechniqueProgress(yuzu, 'Healing Palm', 50, lesson).student, akira];
   }
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
+  if (callback) {
+    const [, clearingId, exchangeId] = callback;
+    const clearing = checked(enterRouteNode(run, clearingId));
+    if (variant === 'source') return clearing;
+    const rested = checked(resolveRouteNode(clearing, {mode:'rest'}, clearingId));
+    return checked(enterRouteNode(checked(dismissRouteOutcome(rested)), exchangeId));
+  }
   if (featuredKind === 'handoff') {
     const route = routeFieldState(run).routeMap;
     const stop = route.nodes.find(node => node.event === 'relationship' && routeStatus(route, node) === 'Reachable');
@@ -476,7 +498,7 @@ export default function MissionPreparationPreview() {
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
         activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
-        variant={['coached','ko','missing','full','drill','mentor-first','student-first'].includes(params.get('state')) ? params.get('state') : null}
+        variant={['coached','ko','missing','full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;

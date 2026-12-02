@@ -5,6 +5,7 @@ import {currentCampaignDay} from './campaignCalendar.js';
 import {routeFieldState} from './routeFieldState.js';
 import {previewRouteRecovery, ROUTE_RECOVERY_BALANCE} from './routeRecovery.js';
 import {trailKnotPartners} from './trailKnotDrills.js';
+import {routeIncidentDetails} from './sharedRouteIncident.js';
 import './route-recovery.css';
 
 const hearth = '/images/route-recovery/resting-hearth-v245.webp';
@@ -135,6 +136,7 @@ export default function RouteRecovery({
   }, {hp:0, chakra:0, fatigue:0});
   const {resourceFraction, fatigue} = ROUTE_RECOVERY_BALANCE;
   const rules = `Conscious shinobi regain up to ${number(resourceFraction * 100)}% of max HP and chakra, rounded up, and shed up to ${fatigue} fatigue.`;
+  const incident = routeIncidentDetails(outcome?.sharedIncident?.kind);
   useLayoutEffect(() => { root.current?.closest('.dv14-content')?.scrollTo(0, 0); }, [phase]);
 
   return <section ref={root} className="dv33 dv33-recovery" data-recovery-phase={phase}
@@ -152,8 +154,12 @@ export default function RouteRecovery({
             ? 'No eligible practice is available. The squad can catch its breath here instead.'
             : 'A shaded bank offers the squad a place to catch its breath.'}</p></figcaption>
         </figure>
-        <div className="camp-note-a"><img src={hearth} alt="" draggable={false}/>
-          <div><p className="kicker">Field note</p><h2>A brief stop, not a full recovery</h2><p>{rules}</p></div></div>
+        <div className={'camp-note-a' + (incident ? ' recovery-incident' : '')}
+          role={incident ? 'region' : undefined} aria-label={incident ? 'Shared incident' : undefined}>
+          <img src={hearth} alt="" draggable={false}/>
+          <div><p className="kicker">{incident ? 'Seen at the clearing' : 'Field note'}</p>
+            <h2>{incident?.title ?? 'A brief stop, not a full recovery'}</h2><p>{incident?.text ?? rules}</p></div>
+        </div>
         <TrailKnotPractice run={run} outcome={outcome} onComplete={onDrill}/>
       </div>
       <section className="ledger-a brass recovery-report" aria-labelledby={ledgerId}>

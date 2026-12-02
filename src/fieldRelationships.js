@@ -7,6 +7,7 @@ import {fieldCreditAttribution} from './fieldCreditNotes.js';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {trailKnotDrillId,trailKnotPartners} from './trailKnotDrills.js';
 import {fieldPackHandoffCandidates,resolveFieldPackHandoff} from './fieldPackHandoff.js';
+import {commitRouteCallback,readRouteCallback} from './sharedRouteIncident.js';
 
 const JONIN = 'player-jonin';
 const GOAL_KEY = 'ambition';
@@ -38,13 +39,13 @@ function ambitionCast(run, available) {
  return {mentor, students};
 }
 
-export function hasFieldMomentPair(run) {
+export function hasFieldMomentPair(run, nodeId) {
  const available = fieldParticipants(run);
  return available.filter(person => person.id !== JONIN).length >= 2 ||
   pendingContestDrills(run, contestPartners(run)).length > 0 ||
   unofferedCreditNotes(run, mapCheckPartners(run, available)).length > 0 ||
   ambitionCast(run, available).students.length > 0 || unofferedDisagreements(run, available).length > 0 ||
-  Boolean(unofferedPackHandoff(run));
+  Boolean(unofferedPackHandoff(run)) || Boolean(readRouteCallback(run,nodeId));
 }
 
 function unofferedPackHandoff(run) {
@@ -63,6 +64,31 @@ function packHandoffMoment(run, nodeId, offer) {
   id:run.missions.activeMission.id + ':' + nodeId, kind:'handoff', offer, text,
   fromId:offer.helperId, fromName:offer.helperName, towardId:offer.carrierId, towardName:offer.carrierName,
   context:offer.carrierName + ' has ' + offer.carrierFatigue + ' fatigue and is carrying two chakra rations.'
+ };
+}
+
+function callbackPermissions(witnesses, available, fromId, towardId) {
+ return {
+  canJoin:witnesses.some(actor => actor.id === JONIN),
+  canInvite:available.some(actor => actor.id !== fromId && actor.id !== towardId),
+ };
+}
+
+function callbackMoment(run, nodeId, {source,authored,witnesses,available}) {
+ const pool = [...witnesses];
+ const draw = rngFromSeed(source.missionId + ':callback:' + nodeId);
+ const from = pool.splice(Math.floor(draw()*pool.length),1)[0];
+ const toward = pool[Math.floor(draw()*pool.length)];
+ const quiet = trait(run,toward.id) === 'Reserved';
+ const speaker = from.id === JONIN ? 'You quietly call it ' : from.name + ' quietly calls it ';
+ const reaction = toward.id === JONIN ? 'You recognize the reference.'
+  : toward.name + (quiet ? ' hides a grin behind one hand.' : ' catches the reference and laughs.');
+ return {
+  id:source.missionId + ':' + nodeId, kind:'banter', sourceIncidentId:source.id,
+  sourceLabel:'Recovery · Day ' + source.day + ' · Stage ' + source.stage + ' · ' + authored.title,
+  sourceIncident:authored.text, text:speaker + '“' + authored.punchline + '.” ' + reaction,
+  fromId:from.id, fromName:from.name, towardId:toward.id, towardName:toward.name,
+  ...callbackPermissions(witnesses,available,from.id,toward.id),
  };
 }
 
@@ -240,6 +266,8 @@ export function createFieldMoment(run,nodeId){
  if (nextNote) return creditMoment(run, nodeId, creditPartners, nextNote);
  const offer = unofferedPackHandoff(run);
  if (offer) return packHandoffMoment(run, nodeId, offer);
+ const callback = readRouteCallback(run,nodeId);
+ if (callback) return callbackMoment(run,nodeId,callback);
  const {mentor, students} = ambitionCast(run, available);
  const familyRoll = rngFromSeed(run.missions.activeMission.id + ':mentor-ambition:' + nodeId);
  if (students.length && (members.length < 2 || familyRoll() < .25)) {
@@ -250,7 +278,7 @@ export function createFieldMoment(run,nodeId){
  const random=rngFromSeed(run.missions.activeMission.id+':relationships:'+nodeId);
  const a=members.splice(Math.floor(random()*members.length),1)[0],b=members[Math.floor(random()*members.length)];
  const edge=relationshipEdge(run,a.id,b.id),competitive=['Competitive','Proud','Ambitious'].includes(trait(run,a.id));
- const roll=random(),kind=edge.friction>=45||competitive&&roll<.45?'disagreement':roll<.6?'banter':'help';
+ const roll=random(),kind=edge.friction>=45||competitive&&roll<.45?'disagreement':'help';
  if (kind !== 'disagreement' && mentor && peers.size) {
   const draw = rngFromSeed(run.missions.activeMission.id + ':mentor-handoff:' + nodeId);
   if (draw() < .2) {
@@ -269,7 +297,7 @@ export function createFieldMoment(run,nodeId){
   `${a.name} asks why ${b.name} called the supply count before the last pack was checked. They disagree about whose count the squad heard.`,
   `${a.name} thought ${b.name} had taken the handoff at the trail marker. Each had waited for the other to call the next turn.`
  ];
- const text=kind==='disagreement'?disagreements[Math.floor(random()*disagreements.length)]:kind==='banter'?`${a.name} imitates the squad’s overly formal mission briefing. ${b.name} starts laughing and adds a line of their own.`:`${b.name} notices a strap coming loose on ${a.name}’s pack and stops to secure it before anything falls out.`;
+ const text=kind==='disagreement'?disagreements[Math.floor(random()*disagreements.length)]:`${b.name} notices a strap coming loose on ${a.name}’s pack and stops to secure it before anything falls out.`;
  return {id:run.missions.activeMission.id+':'+nodeId,fromId:a.id,towardId:b.id,fromName:a.name,towardName:b.name,kind,text};
 }
 export const RELATIONSHIP_CHOICES=[{id:'guide',title:'Offer guidance',detail:'Hear both sides and suggest a way forward. They may not be receptive.'},{id:'natural',title:'Let them work it out',detail:'Give the pair room to respond naturally. Existing tension can deepen.'},{id:'space',title:'Refocus on the mission',detail:'End the exchange without forcing a resolution. No relationship change.'}];
@@ -306,6 +334,16 @@ const CONTEST_CHOICES = [
  {id:'decline', title:'Decline the round', detail:'Save the squad’s energy for the next leg.'}
 ];
 export function relationshipChoicesFor(moment) {
+ if (moment?.kind === 'banter' && moment.sourceIncidentId) {
+  const mentor = includesMentor(moment);
+  return [
+   {id:'pair', title:mentor ? 'Keep it between you' : 'Let them enjoy it', detail:'Give the joke a moment of its own.'},
+   ...(moment.canJoin ? [{id:'join', title:mentor ? 'Trade another line' : 'Join the joke',
+    detail:mentor ? 'Answer the callback in kind.' : 'Add a line to the story you saw together.'}] : []),
+   ...(moment.canInvite ? [{id:'invite', title:'Bring the squad in',
+    detail:'Give the others the context before sharing.'}] : [])
+  ];
+ }
  if (moment?.kind === 'handoff') return [
   {id:'accept', title:'Accept the offer', detail:'Move both chakra rations into the helper’s ordinary pack.'},
   {id:'share', title:'Split the load', detail:'Move one ration and leave one with the carrier.'},
@@ -566,6 +604,50 @@ function resolvePackHandoff(run, moment, mode) {
  return result;
 }
 
+function resolveWitnessedBanter(run,moment,mode) {
+ const nodeId = routeFieldState(run)?.routeMap?.active;
+ const callback = readRouteCallback(run,nodeId,true);
+ const from = callback?.witnesses.find(actor => actor.id === moment.fromId);
+ const toward = callback?.witnesses.find(actor => actor.id === moment.towardId);
+ const bad = reason => ({ok:false,run,reason});
+ if (callback?.source.id !== moment.sourceIncidentId || !from || !toward || from.id === toward.id)
+  return bad('Both witnesses need to be here to share the joke.');
+ const {canJoin,canInvite} = callbackPermissions(callback.witnesses,callback.available,from.id,toward.id);
+ const mentor = callback.witnesses.find(actor => actor.id === JONIN);
+ const student = from.id === JONIN ? toward : from;
+ let a = from, b = toward, type = 'routine-cohesion', text;
+ if (mode === 'pair') text = 'The two share a quiet laugh before catching up with the patrol.';
+ if (mode === 'join') {
+  if (!canJoin) return bad('The Jōnin is no longer here to join the joke.');
+  [a,b] = [student,mentor];
+  type = 'mentor-trust';
+  text = includesMentor(moment)
+   ? 'You trade another line with ' + student.name + ' and let them have the last word.'
+   : 'You ask whether the incident belongs in the report. ' + from.name + ' laughs, and ' + toward.name + ' lets the silence do the rest.';
+ }
+ if (mode === 'invite') {
+  if (!canInvite) return bad('There is no other available squadmate to bring into the story.');
+  if (trait(run,toward.id) === 'Reserved') {
+   type = null;
+   text = toward.id === JONIN ? 'You ask to keep the story between the two of you. The patrol moves on.'
+    : toward.name + ' asks to keep the story between them. The squad lets it rest.';
+  } else text = (from.id === JONIN ? 'You explain' : from.name + ' explains') +
+   ' what happened at the clearing so nobody is left guessing. The joke makes one more trip around the squad.';
+ }
+ const seeds = type ? [{
+  id:callback.source.id + ':retold', type, trigger:'Inside joke', note:text, sourceMemoryId:callback.source.id,
+  fromId:a.id, fromName:a.name, towardId:b.id, towardName:b.name, missionId:callback.source.missionId
+ }] : [];
+ const cloned = structuredClone(run);
+ const next = seeds.length ? applyFieldRelationshipEvent(cloned,seeds) : cloned;
+ const receipt = commitRouteCallback(next,nodeId,mode);
+ if (!receipt) return bad('This callback has already been recorded.');
+ const result = momentResult(run,next,mode === 'join' ?
+  {...moment,fromId:a.id,fromName:a.name,towardId:b.id,towardName:b.name} : moment,text);
+ result.outcome.callback = receipt;
+ return result;
+}
+
 export function resolveFieldMoment(run,choice){
  const moment=routeFieldState(run)?.routeMap?.moment;
  if(!moment||!relationshipChoicesFor(moment).some(c=>c.id===choice.mode))return {ok:false,run,reason:'Choose a response to this squad moment.'};
@@ -573,6 +655,7 @@ export function resolveFieldMoment(run,choice){
  if(moment.kind==='contest')return resolveContest(run,moment,choice.mode);
  if(moment.kind==='credit')return resolveCredit(run,moment,choice.mode);
  if(moment.kind==='handoff')return resolvePackHandoff(run,moment,choice.mode);
+ if(moment.kind==='banter'&&moment.sourceIncidentId)return resolveWitnessedBanter(run,moment,choice.mode);
  if(moment.kind==='reconciliation')return resolveReconciliation(run,moment,choice.mode);
  if (moment.kind === 'disagreement' && includesMentor(moment)) {
   const partners = mapCheckPartners(run, fieldParticipants(run));

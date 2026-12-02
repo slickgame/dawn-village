@@ -73,7 +73,9 @@ export default function BetweenSquadmates({ run, node, outcome, onConfirm, onSki
   if (packOffer) {
     decisionHeading = packOffer.carrierId === 'player-jonin' ? 'How much will you hand over?' : 'How should they share the load?';
   }
-  return <section className="sm-mission" aria-label="Between Squadmates" data-encounter={moment?.kind}>
+  const witnessedCallback = moment?.kind === 'banter' && moment.sourceIncidentId;
+  return <section className="sm-mission" aria-label="Between Squadmates" data-encounter={moment?.kind}
+    data-callback={witnessedCallback ? 'witnessed' : undefined}>
     <header className="sm-mission-mast">
       <div className="sm-mission-identity"><span aria-hidden="true">☀</span><div><small>Village in the Dawn · Day {currentCampaignDay(run)}</small>
         <b>{run.missions.activeMission.title}</b></div></div>

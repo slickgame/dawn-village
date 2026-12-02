@@ -14,6 +14,7 @@ import {resolveFieldPractice,fieldLearners,ELEMENT_EXERCISES,previewFieldPractic
 import {actCatSearch} from './catSearch.js';
 import {grantFieldDrop} from './missionRewards.js';
 import {finishJointFieldNote} from './fieldCreditNotes.js';
+import {commitRouteCallback,recordRecoveryIncident,routeIncidentDetails} from './sharedRouteIncident.js';
 
 export const ROUTE_STAGES=12;
 export const ROUTE_EVENTS={...Object.fromEntries(Object.entries(FUNDAMENTALS).map(([id,f])=>[id,{title:f.title,category:{throwing:'Throwing practice',control:'Chakra control',aid:'First aid'}[id],description:f.intro}])),chest:{title:'A Cache for Passing Shinobi',category:'Treasure chest',description:'A marked training cache offers supplies to anyone with its matching key. Open it here or leave it untouched.'},key:{title:'Among the Discarded Supplies',category:'Loose key',description:'A key remains among abandoned practice-ground supplies. Collect it for a matching chest or leave it here.'},relationship:{title:'Between Squadmates',category:'Squad moment',description:'A small exchange offers a chance to understand how the team gets along.'},herbSurvey:{title:'Trace the Silverleaf',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'A Moment of Instruction',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
@@ -49,7 +50,7 @@ export function routeActivityAdaptation(run,node){
  if(event==='spar'&&!Object.keys(SPARRING_EXERCISES).some(exercise=>pairedChoices(run,'spar',exercise).length))return 'No eligible sparring pair.';
  if(event==='teach'&&!pairedChoices(run,'teach').length)return 'No qualified teacher and learner match.';
  if(Object.hasOwn(FUNDAMENTALS,event)&&!fundamentalAvailable(run,event))return event==='aid'?'No eligible treatment or lesson.':'No eligible exercise.';
- if(event==='relationship'&&!hasFieldMomentPair(run))return 'No eligible pair for a squad moment.';
+ if(event==='relationship'&&!hasFieldMomentPair(run,node.id))return 'No eligible pair for a squad moment.';
  if(['key','chest'].includes(event)&&!routeFieldState(run)?.carriedPacks)return 'This route has no field packs.';
  return null;
 }
@@ -66,6 +67,8 @@ export function enterRouteNode(run,id){
   if(moment?.kind==='reconciliation')s.routeMap.offeredDisagreements=[...(s.routeMap.offeredDisagreements||[]),moment.sourceMemoryId];
   if(moment?.kind==='credit')s.routeMap.offeredCreditNotes=[...(s.routeMap.offeredCreditNotes||[]),moment.sourceNoteId];
   if(moment?.kind==='handoff')s.routeMap.packHandoffOffered=true;
+  if(moment?.kind==='banter'&&moment.sourceIncidentId)
+   s.routeMap.sharedIncident={...s.routeMap.sharedIncident,offeredAt:id};
  }
  else if(['key','chest'].includes(node.event)){
   s.treasures||={};s.treasures[id]||=createTreasure(next.missions.activeMission.id,node,route.version);
@@ -86,7 +89,10 @@ export function resolveRouteNode(run,choice,expectedNode){
  if(!node||r.active!==expectedNode||r.outcome||['finale','herbFinale'].includes(node.event))return bad(run,'This route decision has already changed.');
  if(['chest','key'].includes(node.event)){const result=resolveTreasure(run,choice,node);return result.ok?finish(result.run,result.outcome):result;}
  if(node.event==='relationship'){
-  if(choice.mode==='skip')return finish(structuredClone(run),{kind:'relationship',skipped:true,text:'The squad leaves the exchange behind and continues along the route.'});
+  if(choice.mode==='skip'){
+   const next=structuredClone(run),callback=commitRouteCallback(next,node.id,'skip');
+   return finish(next,{kind:'relationship',skipped:true,text:'The squad leaves the exchange behind and continues along the route.',...(callback&&{callback})});
+  }
   const result=resolveFieldMoment(run,choice);
   return result.ok?finish(result.run,{...result.outcome,kind:'relationship',response:choice.mode}):result;
  }
@@ -145,7 +151,10 @@ export function resolveRouteNode(run,choice,expectedNode){
   if (choice.mode !== 'rest') return bad(run,'Choose recovery or a trail-knot drill for two deployed shinobi.');
   const next=structuredClone(run);
   const recovery=restRouteSquad(next);
-  return finish(next,{kind:'recovery',text:'The squad rests in the shade, checks their supplies and gets ready to move on.',recovery});
+  const sharedIncident=recordRecoveryIncident(next,node);
+  const incident=routeIncidentDetails(sharedIncident?.kind);
+  return finish(next,{kind:'recovery',text:'The squad rests in the shade, checks their supplies and gets ready to move on.'+
+   (incident?' '+incident.text:''),recovery,...(sharedIncident&&{sharedIncident:structuredClone(sharedIncident)})});
  }
  const next=structuredClone(run),s=routeFieldState(next);
  if(['supplies','herbSupplies'].includes(node.event)){
