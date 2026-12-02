@@ -9,7 +9,7 @@ import { beginMissionDeployment, setMissionDeploymentSlot, setMissionDeploymentL
 import { routeFieldState } from '../src/routeFieldState.js';
 import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeActivityAdaptation, routeStatus, withdrawRoute } from '../src/missionRoute.js';
 import { createFieldMoment, hasFieldMomentPair, relationshipChoicesFor } from '../src/fieldRelationships.js';
-import { ensureRelationshipState, relationshipEdge } from '../src/relationships.js';
+import { relationshipEdge } from '../src/relationships.js';
 
 const MENTOR = 'player-jonin';
 const engines = {
@@ -271,7 +271,7 @@ test('callback choices require the actual cast, and a Reserved listener may keep
     const live = openCallback(rest), moment = map(live).moment;
     setTrait(owner(live, moment.towardId), 'Reserved');
     const reply = confirm(live, 'invite');
-    assert.deepEqual(reply.relationships, ensureRelationshipState(live).relationships);
+    assert.deepEqual(reply.relationships, live.relationships);
     assert.equal(sourceOf(reply).response, 'invite');
     assert.equal(map(reply).outcome.callback.response, 'invite');
 
