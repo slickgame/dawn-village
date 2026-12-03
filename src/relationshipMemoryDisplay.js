@@ -46,3 +46,14 @@ export function readPairMemories(forward, reverse, appliedMemoryIds = []) {
     entries.find(({ record }) => !record.isReport)?.record || null;
   return { featured, history: entries.map(({ record }) => record).filter(record => record !== featured) };
 }
+
+// Group only the history rows, keeping the featured encounter separate and
+// preserving the reader's chronological order and both original directions.
+export function groupPairHistory(history) {
+  const shelves = { encounters: [], reports: [], other: [] };
+  for (const record of history) {
+    const shelf = record.encounterKind ? 'encounters' : record.isReport ? 'reports' : 'other';
+    shelves[shelf].push(record);
+  }
+  return shelves;
+}

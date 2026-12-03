@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readPairMemories } from '../src/relationshipMemoryDisplay.js';
+import { groupPairHistory, readPairMemories } from '../src/relationshipMemoryDisplay.js';
 import { appendRelationshipMemory } from '../src/relationshipMemoryRetention.js';
 import test from 'node:test';
 import { applyCombatRelationshipEvents } from '../src/combatRelationshipPersistence.js';
@@ -443,4 +443,38 @@ test('original field and combat records are not reapplied after the global ID wi
   assert.equal(edge(reloaded, mentor, TO).memories[0].id, combatId);
   assert.deepEqual(applyFieldRelationshipEvent(reloaded, [named]), reloaded);
   assert.deepEqual(applyCombatRelationshipEvents(reloaded, combat), reloaded);
+});
+
+test('archive shelves group displayed history without duplicating the featured encounter or dropping other records', () => {
+  const featured = matrixMemory('field-new', 15, 'reconciliation');
+  const encounter = matrixMemory('field-old', 11, 'disagreement', {
+    appliedDelta: { trust: -2, respect: -1, friction: 4 }
+  });
+  const leadReport = matrixMemory('lead-report', 16, 'Completed mission assignment');
+  const studentReport = matrixMemory('student-report', 16, 'Mission completed under Jonin leadership');
+  const other = matrixMemory('combat', 13, 'Combat reaction');
+  const from = matrixMemoryEdge('Asha Vara', 'Ren', [encounter, other, studentReport]);
+  const toward = matrixMemoryEdge('Ren', 'Asha Vara', [featured, leadReport]);
+  const order = [encounter.id, other.id, featured.id, leadReport.id, studentReport.id];
+  const projection = readPairMemories(from, toward, order);
+  assert.equal(projection.featured.id, featured.id);
+  assert.deepEqual(projection, readPairMemories(toward, from, order));
+
+  const shelves = groupPairHistory(Object.freeze(projection.history));
+  assert.deepEqual(shelves.encounters.map(row => row.id), [encounter.id]);
+  assert.deepEqual(shelves.reports.map(row => row.id), [studentReport.id, leadReport.id]);
+  assert.deepEqual(shelves.other.map(row => row.id), [other.id]);
+  assert.deepEqual(shelves.encounters[0].appliedDelta, encounter.appliedDelta);
+  assert.equal(shelves.encounters[0].fromName, 'Asha Vara');
+  assert.equal(shelves.encounters[0].towardName, 'Ren');
+  assert.equal(Object.hasOwn(shelves.other[0], 'appliedDelta'), false, 'legacy unknown effects stay unknown');
+  const all = Object.values(shelves).flat();
+  assert.equal(all.length, projection.history.length);
+  for (const record of projection.history) assert.equal(all.filter(row => row === record).length, 1);
+});
+
+test('archive grouping handles report-only history and the empty pair without inferring field encounters', () => {
+  const report = { title: 'Completed mission assignment', isReport: true, encounterKind: null };
+  assert.deepEqual(groupPairHistory([report]), { encounters: [], reports: [report], other: [] });
+  assert.deepEqual(groupPairHistory([]), { encounters: [], reports: [], other: [] });
 });

@@ -32,6 +32,8 @@ export default function SquadBonds({ run: runInput, onClose, initialView = 'rela
   useEffect(() => {
     if (!jump || view !== 'relationships') return;
     const card = document.getElementById(pairId);
+    const details = card?.querySelector('.rm-pair-scroll');
+    if (details) details.scrollTop = 0;
     card?.focus({ preventScroll:true });
     card?.scrollIntoView({ block:'nearest' });
   }, [pairId, jump, view]);

@@ -3,6 +3,7 @@ import { getGeninAsset } from './geninAssets.js';
 import { getJoninPortrait } from './joninAssets.js';
 import { OVERALL_RELATIONSHIP_PATTERNS, RELATIONSHIP_LEVELS, relationshipRead } from './relationships.js';
 import { readPairMemories } from './relationshipMemoryDisplay.js';
+import PairHistoryArchive from './PairHistoryArchive.jsx';
 
 const axes = ['respect', 'trust', 'rivalry', 'friction', 'familiarity', 'overall'];
 const labels = { respect: 'Respect', trust: 'Trust', rivalry: 'Rivalry', friction: 'Friction', familiarity: 'Familiarity', overall: 'Overall' };
@@ -78,13 +79,14 @@ function Memory({ memory, axis, featured = false }) {
 function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId }) {
   if (!from || !toward || !forward || !reverse) return null;
   const { featured, history } = readPairMemories(forward, reverse, run.relationships?.appliedMemoryIds);
+  const unorderedPair = JSON.stringify([from.id, toward.id].sort());
   const notes = (run.relationships?.fieldCreditNotes || []).filter(note =>
     (note.fromId === from.id && note.towardId === toward.id) || (note.fromId === toward.id && note.towardId === from.id)
   ).slice().reverse();
 
   return <aside className="rm-pair" aria-label="Selected pair record" tabIndex={-1} id={pairId}>
     <div className="rm-pair-bar"><span>Selected pair</span><button type="button" onClick={() => onPick(toward.id, from.id)}>Reverse read</button></div>
-    <div className="rm-pair-scroll" key={JSON.stringify([from.id, toward.id])} role="region" aria-label="Selected pair details" tabIndex={0}>
+    <div className="rm-pair-scroll" key={unorderedPair} role="region" aria-label="Selected pair details" tabIndex={0}>
       <div className="rm-pair-portraits"><Portrait run={run} person={from} /><Portrait run={run} person={toward} /></div>
       <h2>{from.name} &amp; {toward.name}</h2>
       <p className="rm-pair-summary">{forward.read.overall}</p>
@@ -100,10 +102,7 @@ function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId }) {
       {featured ? <Memory memory={featured} axis={axis} featured /> : <div className="rm-memory rm-missing">
         {history.length ? 'No field encounter recorded yet. Filed reports are in Pair history.' : 'No major memory has been recorded for this pair yet.'}
       </div>}
-      {history.length > 0 && <details className="rm-pair-details">
-        <summary>Pair history ({history.length})</summary>
-        {history.map(memory => <Memory key={`${memory.id}-${memory.fromName}`} memory={memory} axis={axis} />)}
-      </details>}
+      {history.length > 0 && <PairHistoryArchive history={history} axis={axis} Memory={Memory} />}
       {notes.length > 0 && <details className="rm-pair-details">
         <summary>Shared field notes ({notes.length})</summary>
         {notes.map(note => <article key={note.id} className="rm-memory">
