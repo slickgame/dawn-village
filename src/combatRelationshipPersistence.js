@@ -1,4 +1,4 @@
-import { ensureRelationshipState } from './relationships.js';
+import { appliedMemoryDelta, ensureRelationshipState } from './relationships.js';
 
 const MAX_MEMORIES = 18;
 const MAX_APPLIED = 120;
@@ -30,6 +30,13 @@ function applyEvent(stateInput, event, report) {
   if (!edge) return stateInput;
 
   const delta = deltaFor(event.type);
+  const nextScores = {
+    trust: clamp(edge.trust + delta.trust),
+    respect: clamp(edge.respect + delta.respect),
+    rivalry: clamp(edge.rivalry + delta.rivalry),
+    friction: clamp(edge.friction + delta.friction),
+    familiarity: clamp(edge.familiarity + delta.familiarity)
+  };
   const memory = {
     id: memoryId,
     type: event.type,
@@ -38,16 +45,13 @@ function applyEvent(stateInput, event, report) {
     intensity: 1,
     positive: event.type !== 'relationship-overreach',
     day: report.completedDay ?? report.day ?? null,
-    mission: report.missionTitle || report.missionId || null
+    mission: report.missionTitle || report.missionId || null,
+    appliedDelta: appliedMemoryDelta(edge, nextScores)
   };
 
   const nextEdge = {
     ...edge,
-    trust: clamp(edge.trust + delta.trust),
-    respect: clamp(edge.respect + delta.respect),
-    rivalry: clamp(edge.rivalry + delta.rivalry),
-    friction: clamp(edge.friction + delta.friction),
-    familiarity: clamp(edge.familiarity + delta.familiarity),
+    ...nextScores,
     memories: [...(edge.memories || []), memory].slice(-MAX_MEMORIES),
     lastChangedDay: memory.day ?? edge.lastChangedDay
   };

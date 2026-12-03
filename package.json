@@ -16,6 +16,7 @@
     "test:combat-growth": "node scripts/test-combat-growth-progress.mjs",
     "test:combat-animation": "node --test scripts/test-combat-animation.mjs",
     "test:integration": "node --test scripts/test-integration.mjs",
+    "test:relationship-matrix": "node --test scripts/test-relationship-matrix.mjs",
     "test:story-ledger": "node --test scripts/test-story-ledger.mjs",
     "test:integration-ui": "node scripts/check-integration-ui.mjs",
     "test:mission-routes": "node --test scripts/test-mission-route-v33.mjs scripts/test-route-stop-gameplay.mjs scripts/test-chakra-lesson.mjs scripts/test-mission-result-poses.mjs scripts/test-squad-instruction-presentation.mjs scripts/test-element-practice-presentation.mjs scripts/test-hand-sign-presentation.mjs scripts/test-field-sign-art.mjs scripts/test-squadmate-ordered-art.mjs scripts/test-field-pack-handoff.mjs scripts/test-field-joke-callback.mjs"

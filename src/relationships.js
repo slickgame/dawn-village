@@ -4,6 +4,36 @@ const JONIN_ID = 'player-jonin';
 const MAX_MEMORIES = 18;
 const MAX_APPLIED = 120;
 
+// Each upper bound is exclusive. The same definitions drive both the
+// classifier and the complete key, even for levels no squad pair has reached.
+const RELATIONSHIP_BANDS = {
+  trust: [[20, 'Guarded'], [35, 'Unproven'], [50, 'Developing'], [65, 'Trusted'], [80, 'Strong trust'], [101, 'Deep trust']],
+  respect: [[20, 'Dismissive'], [35, 'Unproven'], [50, 'Growing'], [65, 'Respected'], [80, 'High regard'], [101, 'Exceptional regard']],
+  rivalry: [[15, 'None'], [30, 'Spark'], [45, 'Noticeable'], [65, 'Strong'], [101, 'Intense']],
+  friction: [[15, 'Easy'], [30, 'Minor'], [50, 'Strained'], [70, 'Volatile'], [101, 'Severe']],
+  familiarity: [[20, 'New'], [40, 'Learning each other'], [60, 'Familiar'], [80, 'Seasoned'], [101, 'Instinctive']]
+};
+
+export const RELATIONSHIP_LEVELS = Object.freeze(Object.fromEntries(
+  Object.entries(RELATIONSHIP_BANDS).map(([dimension, bands]) => [dimension, Object.freeze(bands.map(([, label]) => label))])
+));
+
+// Overall is a set of patterns, not a single low-to-high score. The first
+// match takes precedence when several patterns describe the same pair.
+const OVERALL_RULES = [
+  ['Strained relationship', edge => edge.friction >= 55],
+  ['Fierce competitive trust', edge => edge.rivalry >= 55 && edge.trust >= 50],
+  ['Deeply trusted', edge => edge.trust >= 75],
+  ['Strong professional bond', edge => edge.respect >= 70 && edge.trust >= 50],
+  ['Competitive relationship', edge => edge.rivalry >= 40],
+  ['Growing trust', edge => edge.trust >= 50],
+  ['Growing respect', edge => edge.respect >= 50],
+  ['Familiar teammates', edge => edge.familiarity >= 40],
+  ['Unproven teammates', () => true]
+];
+
+export const OVERALL_RELATIONSHIP_PATTERNS = Object.freeze(OVERALL_RULES.map(([label]) => label));
+
 function clamp(value, min = 0, max = 100) {
   return Math.max(min, Math.min(max, Number(value || 0)));
 }
@@ -111,6 +141,14 @@ function memoryRow(seed, fallbackDay = null, fallbackMission = null) {
   };
 }
 
+// Shared by field, report, and combat writers. Derive the recorded effect
+// from saved scores, not the requested change before modifiers and bounds.
+export function appliedMemoryDelta(before, after) {
+  return Object.fromEntries(Object.keys(RELATIONSHIP_BANDS)
+    .filter(dimension => Number.isFinite(before[dimension]) && Number.isFinite(after[dimension]))
+    .map(dimension => [dimension, after[dimension] - before[dimension]]));
+}
+
 function applySeedToState(run, stateInput, seed, fallbackDay = null, fallbackMission = null) {
   if (!seed?.id || !seed.fromId || !seed.towardId || seed.fromId === seed.towardId) return stateInput;
   if ((stateInput.appliedMemoryIds || []).includes(seed.id)) return stateInput;
@@ -119,14 +157,17 @@ function applySeedToState(run, stateInput, seed, fallbackDay = null, fallbackMis
   if (!edge) return stateInput;
 
   const delta = traitAdjustedDelta(run, seed, typeDelta(seed.type, seed.intensity, seed.positive !== false));
-  const memory = memoryRow(seed, fallbackDay, fallbackMission);
-  const nextEdge = {
-    ...edge,
+  const nextScores = {
     trust: clamp(edge.trust + delta.trust),
     respect: clamp(edge.respect + delta.respect),
     rivalry: clamp(edge.rivalry + delta.rivalry),
     friction: clamp(edge.friction + delta.friction - (seed.repairFriction || 0)),
-    familiarity: clamp(edge.familiarity + delta.familiarity),
+    familiarity: clamp(edge.familiarity + delta.familiarity)
+  };
+  const memory = { ...memoryRow(seed, fallbackDay, fallbackMission), appliedDelta: appliedMemoryDelta(edge, nextScores) };
+  const nextEdge = {
+    ...edge,
+    ...nextScores,
     memories: [...(edge.memories || []), memory].slice(-MAX_MEMORIES),
     lastChangedDay: memory.day ?? edge.lastChangedDay
   };
@@ -139,13 +180,22 @@ function applySeedToState(run, stateInput, seed, fallbackDay = null, fallbackMis
     const reverseKey = edgeKey(seed.towardId, seed.fromId);
     const reverse = edges[reverseKey];
     if (reverse) {
-      edges[reverseKey] = {
+      const nextReverse = {
         ...reverse,
         trust: clamp(reverse.trust + Math.max(1, Math.round(delta.trust * 0.35))),
         respect: clamp(reverse.respect + Math.max(0, Math.round(delta.respect * 0.3))),
         familiarity: clamp(reverse.familiarity + Math.max(1, Number(seed.intensity || 1))),
-        memories: [...(reverse.memories || []), { ...memory, id: `${memory.id}:shared`, note: `Shared experience with ${seed.fromName || edge.fromName}: ${memory.note}` }].slice(-MAX_MEMORIES),
         lastChangedDay: memory.day ?? reverse.lastChangedDay
+      };
+      const reverseMemory = {
+        ...memory,
+        id: `${memory.id}:shared`,
+        note: `Shared experience with ${seed.fromName || edge.fromName}: ${memory.note}`,
+        appliedDelta: appliedMemoryDelta(reverse, nextReverse)
+      };
+      edges[reverseKey] = {
+        ...nextReverse,
+        memories: [...(reverse.memories || []), reverseMemory].slice(-MAX_MEMORIES)
       };
     }
   }
@@ -268,23 +318,11 @@ function band(value, rows) {
 
 export function relationshipRead(edge) {
   if (!edge) return null;
-  const trust = band(edge.trust, [[20, 'Guarded'], [35, 'Unproven'], [50, 'Developing'], [65, 'Trusted'], [80, 'Strong trust'], [101, 'Deep trust']]);
-  const respect = band(edge.respect, [[20, 'Dismissive'], [35, 'Unproven'], [50, 'Growing'], [65, 'Respected'], [80, 'High regard'], [101, 'Exceptional regard']]);
-  const rivalry = band(edge.rivalry, [[15, 'None'], [30, 'Spark'], [45, 'Noticeable'], [65, 'Strong'], [101, 'Intense']]);
-  const friction = band(edge.friction, [[15, 'Easy'], [30, 'Minor'], [50, 'Strained'], [70, 'Volatile'], [101, 'Severe']]);
-  const familiarity = band(edge.familiarity, [[20, 'New'], [40, 'Learning each other'], [60, 'Familiar'], [80, 'Seasoned'], [101, 'Instinctive']]);
-
-  let overall = 'Unproven teammates';
-  if (edge.friction >= 55) overall = 'Strained relationship';
-  else if (edge.rivalry >= 55 && edge.trust >= 50) overall = 'Fierce competitive trust';
-  else if (edge.trust >= 75) overall = 'Deeply trusted';
-  else if (edge.respect >= 70 && edge.trust >= 50) overall = 'Strong professional bond';
-  else if (edge.rivalry >= 40) overall = 'Competitive relationship';
-  else if (edge.trust >= 50) overall = 'Growing trust';
-  else if (edge.respect >= 50) overall = 'Growing respect';
-  else if (edge.familiarity >= 40) overall = 'Familiar teammates';
-
-  return { overall, trust, respect, rivalry, friction, familiarity };
+  const [overall] = OVERALL_RULES.find(([, matches]) => matches(edge));
+  const dimensions = Object.fromEntries(
+    Object.entries(RELATIONSHIP_BANDS).map(([dimension, bands]) => [dimension, band(edge[dimension], bands)])
+  );
+  return { overall, ...dimensions };
 }
 
 export function relationshipParticipants(runInput) {

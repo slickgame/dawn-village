@@ -1,3 +1,11 @@
+# Relationship Matrix — Silk Relic Scroll in Squad
+
+The approved Silk Relic Scroll is integrated in **Squad → Relationships**. Review [the read-only relationship sample](https://dawn-village-playtest.vercel.app/?preview=relationships) and [the long-content stress case](https://dawn-village-playtest.vercel.app/?preview=relationships&stress=1). All reading keys use the existing full catalog. Overall shows combined patterns, not ranks. New memories show actual changes after caps; older unknown effects stay unrecorded. [Implementation and verification](relationship-matrix-silk-relic.md).
+
+Next, verify the matrix with a naturally grown campaign save and review how often the most useful older memories are exposed. Preserve Story Ledger C, scheduling and the draft PR.
+
+---
+
 # Story Ledger in Squad → Relationships
 
 Use **Stories** to browse open disagreements and unanswered field credit, or switch to **Archive** for recorded outcomes. The separate **Relationships** tab retains directional bond cards, and **View relationship** opens the record’s original pair direction when both shinobi are still on the roster. [Review the ledger and art treatment](relationship-story-ledger.md) or [open the read-only demo](https://dawn-village-playtest.vercel.app/?preview=story-ledger).

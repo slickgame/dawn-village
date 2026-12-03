@@ -201,3 +201,6 @@ public/images/wayside-cache/*.webp -filter -diff -merge -text
 public/design-reviews/squadmates/art/*.webp -filter -diff -merge -text
 public/design-reviews/squadmates-combat/cast-art/*.webp -filter -diff -merge -text
 public/design-reviews/squadmates-combat/ordered-art/*/*.webp -filter -diff -merge -text
+
+# The approved Relationships mirror uses an optimized direct-blob scroll backdrop.
+public/images/ui/dawn-relationship-silk.webp -filter -diff -merge -text

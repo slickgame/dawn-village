@@ -1,3 +1,9 @@
+# Silk Relic Scroll Relationship Matrix
+
+Use the [desktop sample](https://dawn-village-playtest.vercel.app/?preview=relationships) to confirm the full key sits below the scroll and selected pairs use the quiet vellum inset. Then open the [long-name and memory stress fixture](https://dawn-village-playtest.vercel.app/?preview=relationships&stress=1), switch to Overall, and check the nine combined patterns. On phones the key follows the matrix before the pair panel. [Read the feature notes](relationship-matrix-silk-relic.md).
+
+---
+
 # Story Ledger C in the game
 
 Open [the Story Ledger demo](https://dawn-village-playtest.vercel.app/?preview=story-ledger) and compare the disagreement with field credit. Confirm the canonical Dawn crest at the top, no mark between the characters in the featured ledger banner, the two-column desktop layout, and the **View relationship** jump to the saved pair’s direction. Try **Person**, **Type** and **Archive**, and confirm that the small-screen view stacks the list above the record. [Read the implementation scope and next UI pass](relationship-story-ledger.md).
