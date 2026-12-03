@@ -5,19 +5,20 @@ import { relationshipChoicesFor } from './fieldRelationships.js';
 import { currentCampaignDay } from './campaignCalendar.js';
 import { routeFieldState } from './routeFieldState.js';
 import { PackHandoffLedger } from './PackHandoffLedger.jsx';
+import { FIELD_ENCOUNTER_TITLES } from './fieldEncounterTitles.js';
 import '../public/design-reviews/squadmates-combat/cast-art.css';
 import '../public/design-reviews/squadmates-combat/styles.css';
 import './between-squadmates.css';
 
 const chapters = {
-  banter: { kind: 'banter', kindLabel: 'Inside joke', title: 'You Had to Be There' },
-  help: { kind: 'help', sceneKind: 'strap', kindLabel: 'Practical help', title: 'A Loose Strap' },
-  handoff: { kind: 'handoff', sceneKind: 'help', kindLabel: 'Practical help', title: 'A Hand Without Asking' },
-  disagreement: { kind: 'disagreement', kindLabel: 'Disagreement', title: 'A Sharp Reply' },
-  contest: { kind: 'contest', sceneKind: 'trailKnot', kindLabel: 'Friendly contest', title: 'Anything You Can Do' },
-  credit: { kind: 'credit', kindLabel: 'Credit dispute', title: 'That Was My Idea' },
-  ambition: { kind: 'ambition', kindLabel: 'Ambition', title: 'What I Am Working Toward' },
-  reconciliation: { kind: 'reconciliation', kindLabel: 'Reconciliation', title: 'Can We Start Again?' },
+  banter: { kind: 'banter', kindLabel: 'Inside joke' },
+  help: { kind: 'help', sceneKind: 'strap', kindLabel: 'Practical help' },
+  handoff: { kind: 'handoff', sceneKind: 'help', kindLabel: 'Practical help' },
+  disagreement: { kind: 'disagreement', kindLabel: 'Disagreement' },
+  contest: { kind: 'contest', sceneKind: 'trailKnot', kindLabel: 'Friendly contest' },
+  credit: { kind: 'credit', kindLabel: 'Credit dispute' },
+  ambition: { kind: 'ambition', kindLabel: 'Ambition' },
+  reconciliation: { kind: 'reconciliation', kindLabel: 'Reconciliation' },
 };
 
 function storyFor(run, moment, mentorCredit) {
@@ -29,7 +30,7 @@ function storyFor(run, moment, mentorCredit) {
     return { id, name, short: name.split(' ')[0], rank: member?.rank || 'Genin', art: member?.appearance };
   }
   const actors = [actor(moment.fromId, moment.fromName), actor(moment.towardId, moment.towardName)];
-  return { ...chapters[moment.kind], text: moment.text, context: moment.context, actors,
+  return { ...chapters[moment.kind], title: FIELD_ENCOUNTER_TITLES[moment.kind], text: moment.text, context: moment.context, actors,
     sourceLabel: moment.sourceLabel, sourceIncident: moment.sourceIncident,
     sourceContributions: moment.sourceContributions, sourceByline: moment.sourceByline, mentorCredit };
 }

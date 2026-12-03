@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readPairMemories } from '../src/relationshipMemoryDisplay.js';
 import test from 'node:test';
 import { applyCombatRelationshipEvents } from '../src/combatRelationshipPersistence.js';
 import {
@@ -135,4 +136,165 @@ test('combat reaction memories record applied changes in order and retain report
   assert.deepEqual(edge(after, TO, FROM).memories, []);
   assert.deepEqual(applyCombatRelationshipEvents(after, report), after);
   assert.deepEqual(ensureRelationshipState(JSON.parse(JSON.stringify(after))), after);
+});
+
+const matrixMemory = (id, day, trigger, extra = {}) => ({
+  id, day, trigger, mission: 'Field Patrol', note: `Memory ${id}`, ...extra
+});
+
+const matrixMemoryEdge = (fromName, towardName, memories) => ({ fromName, towardName, memories });
+
+function freezeMatrixMemoryInput(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(freezeMatrixMemoryInput);
+  }
+  return value;
+}
+
+test('the latest named field encounter leads the pair record without dropping newer reports', () => {
+  const olderNamed = matrixMemory('herb:2:0:resolved', 3, 'ambition', {
+    type: 'professional-respect', mission: 'Medicinal Herb Gathering'
+  });
+  const latestNamed = matrixMemory('cat:6:1:resolved', 4, 'disagreement', {
+    type: 'field-disagreement', positive: false, mission: 'Missing Cat Recovery',
+    appliedDelta: { trust: -2, respect: -1, rivalry: 1, friction: 4, familiarity: 2 }
+  });
+  const firstReport = matrixMemory('relationship-report-cat-student-to-jonin', 5, 'Mission completed under Jonin leadership', {
+    type: 'mentor-trust', mission: 'Missing Cat Recovery'
+  });
+  const latestReport = matrixMemory('relationship-report-herb-jonin-to-student', 6, 'Useful field contribution', {
+    type: 'professional-respect', mission: 'Medicinal Herb Gathering'
+  });
+  const forward = freezeMatrixMemoryInput(matrixMemoryEdge('Mina Sol', 'Kaede', [olderNamed, firstReport]));
+  const reverse = freezeMatrixMemoryInput(matrixMemoryEdge('Kaede', 'Mina Sol', [latestNamed, latestReport]));
+  const before = structuredClone({ forward, reverse });
+  const view = readPairMemories(forward, reverse);
+  assert.deepEqual(view.featured, {
+    ...latestNamed, title: 'A Sharp Reply', encounterKind: 'disagreement',
+    fromName: 'Kaede', towardName: 'Mina Sol', isReport: false
+  });
+  assert.deepEqual(view.history.map(record => [record.id, record.title, record.encounterKind, record.fromName, record.towardName, record.isReport]), [
+    [latestReport.id, 'Useful field contribution', null, 'Kaede', 'Mina Sol', true],
+    [firstReport.id, 'Mission completed under Jonin leadership', null, 'Mina Sol', 'Kaede', true],
+    [olderNamed.id, 'What I Am Working Toward', 'ambition', 'Mina Sol', 'Kaede', false]
+  ]);
+  assert.equal(Object.hasOwn(view.history.at(-1), 'appliedDelta'), false);
+  assert.deepEqual(readPairMemories(reverse, forward), view);
+  assert.deepEqual({ forward, reverse }, before);
+});
+
+test('readable named encounters use the corresponding scene titles and keep authored labels', () => {
+  const titles = [
+    ['ambition', 'ambition', 'What I Am Working Toward'],
+    ['help', 'help', 'A Loose Strap'],
+    ['disagreement', 'disagreement', 'A Sharp Reply'],
+    ['credit', 'credit', 'That Was My Idea'],
+    ['banter', 'banter', 'You Had to Be There'],
+    ['Inside joke', 'banter', 'You Had to Be There'],
+    ['handoff', 'handoff', 'A Hand Without Asking'],
+    ['Pack handoff', 'handoff', 'A Hand Without Asking'],
+    ['contest', 'contest', 'Anything You Can Do'],
+    ['Friendly contest', 'contest', 'Anything You Can Do'],
+    ['reconciliation', 'reconciliation', 'Can We Start Again?'],
+    ['Reconciliation', 'reconciliation', 'Can We Start Again?']
+  ];
+  const pair = records => [
+    matrixMemoryEdge('Mina Sol', 'Naori Kade', records),
+    matrixMemoryEdge('Naori Kade', 'Mina Sol', [])
+  ];
+  for (const [trigger, kind, title] of titles) {
+    const row = matrixMemory('saved-encounter', 4, trigger);
+    const view = readPairMemories(...pair([row]));
+    assert.equal(view.featured.title, title, trigger);
+    assert.equal(view.featured.encounterKind, kind, trigger);
+    assert.deepEqual(view.history, [], trigger);
+  }
+  const authored = matrixMemory('authored-encounter', 4, 'ambition', { label: 'A Promise at the River Gate' });
+  const view = readPairMemories(...pair([authored]));
+  assert.equal(view.featured.title, 'A Promise at the River Gate');
+  assert.equal(view.featured.encounterKind, 'ambition');
+});
+
+test('same-day scene choice uses global recorded application order when available', () => {
+  const first = matrixMemory('z-patrol:10:0:resolved', 4, 'ambition');
+  const latest = matrixMemory('a-patrol:2:0:resolved', 4, 'help');
+  const forward = matrixMemoryEdge('Mina Sol', 'Naori Kade', [first]);
+  const reverse = matrixMemoryEdge('Naori Kade', 'Mina Sol', [latest]);
+  const applied = Object.freeze([first.id, latest.id]);
+  const display = readPairMemories(forward, reverse, applied);
+  assert.equal(display.featured.id, latest.id);
+  assert.equal(display.featured.fromName, 'Naori Kade');
+  assert.equal(display.history[0].id, first.id);
+  assert.deepEqual(readPairMemories(reverse, forward, applied), display);
+});
+
+test('a shared encounter features the original perspective before its reciprocal memory', () => {
+  const source = matrixMemory('same-day:6:1:resolved', 4, 'Inside joke', {
+    appliedDelta: { trust: 2, respect: 1 }
+  });
+  const shared = matrixMemory(source.id + ':shared', 4, 'Inside joke', {
+    appliedDelta: { trust: 1, respect: 0 }
+  });
+  const report = matrixMemory('same-day-report', 4, 'Completed mission assignment');
+  const forward = matrixMemoryEdge('Mina Sol', 'Naori Kade', [source, report]);
+  const reverse = matrixMemoryEdge('Naori Kade', 'Mina Sol', [shared]);
+  const result = readPairMemories(reverse, forward, [source.id, report.id]);
+  assert.equal(result.featured.id, source.id);
+  assert.equal(result.featured.fromName, 'Mina Sol');
+  assert.deepEqual(result.history.map(memory => memory.id), [report.id, shared.id]);
+  assert.equal(result.history.at(-1).fromName, 'Naori Kade');
+  assert.deepEqual(result.history.at(-1).appliedDelta, { trust: 1, respect: 0 });
+});
+
+test('legacy memory arrays preserve same-edge chronology and deterministic cross-edge ties', () => {
+  const earlyStage = matrixMemory('legacy:2:0:resolved', 4, 'ambition');
+  const lateStage = matrixMemory('legacy:10:0:resolved', 4, 'help');
+  const forward = matrixMemoryEdge('Mina Sol', 'Naori Kade', [earlyStage, lateStage]);
+  const reverse = matrixMemoryEdge('Naori Kade', 'Mina Sol', []);
+  const legacyDisplay = readPairMemories(forward, reverse);
+  assert.equal(legacyDisplay.featured.id, lateStage.id);
+  assert.equal(legacyDisplay.history[0].id, earlyStage.id);
+  const tie = matrixMemoryEdge('Naori Kade', 'Mina Sol', [matrixMemory('legacy:10:1:resolved', 4, 'credit')]);
+  assert.deepEqual(readPairMemories(forward, tie), readPairMemories(tie, forward));
+});
+
+test('pairs with no named field encounter still expose their most recent saved memory', () => {
+  const moreRecent = matrixMemory('later', 6, 'Trusted teammate creates an opening', { type: 'trusted-opening' });
+  const past = matrixMemory('old', 4, 'Completed mission assignment', { type: 'mentor-confidence' });
+  const empty = matrixMemoryEdge('Naori Kade', 'Mina Sol', []);
+  const view = readPairMemories(matrixMemoryEdge('Mina Sol', 'Naori Kade', [past, moreRecent]), empty);
+  assert.equal(view.featured.title, moreRecent.trigger);
+  assert.equal(view.featured.encounterKind, null);
+  assert.equal(view.featured.isReport, false);
+  assert.equal(view.history[0].isReport, true);
+  assert.equal(view.history[0].id, past.id);
+  assert.equal(view.history[0].title, past.trigger);
+  const noMemories = readPairMemories(matrixMemoryEdge('Mina Sol', 'Naori Kade', []), empty);
+  assert.ok(!noMemories.featured);
+  assert.deepEqual(noMemories.history, []);
+});
+
+test('routine-only pairs retain all six leadership report variants in history', () => {
+  const reportTitles = [
+    'Mission completed under Jonin leadership',
+    'Jonin protected the squad from under-briefed danger',
+    'Mission adversity',
+    'Useful field contribution',
+    'Completed mission assignment',
+    'Shared mission adversity'
+  ];
+  // Known field encounters also use some of these types. The authored report
+  // trigger, not the result type, distinguishes a routine completion record.
+  const reportTypes = [
+    'mentor-trust', 'mentor-trust', 'shared-adversity', 'professional-respect', 'mentor-confidence', 'shared-adversity'
+  ];
+  const reports = reportTitles.map((trigger, i) => matrixMemory('routine-' + i, i + 1, trigger, { type: reportTypes[i] }));
+  const view = readPairMemories(
+    matrixMemoryEdge('Mina Sol', 'Kaede', reports.slice(0, 3)),
+    matrixMemoryEdge('Kaede', 'Mina Sol', reports.slice(3))
+  );
+  assert.equal(view.featured, null);
+  assert.deepEqual(view.history.map(record => record.title), reportTitles.slice().reverse());
+  assert.ok(view.history.every(record => record.isReport && record.encounterKind === null));
 });

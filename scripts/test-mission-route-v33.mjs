@@ -13,6 +13,7 @@ import {previewFieldPractice,resolveFieldPractice,fieldLearners} from '../src/fi
 import {actCatSearch,CAT_LOCATIONS} from '../src/catSearch.js';
 import {beginCatContainment} from '../src/catEscalation.js';
 import {resolveCheck} from '../src/fieldChecks.js';
+import {FIELD_ENCOUNTER_TITLES} from '../src/fieldEncounterTitles.js';
 const fresh=(seed='route33')=>deployCat(acceptCat(ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)}))).run,{branching:true}).run;
 const state=r=>r.missions.activeMission.cat;
 function enter(r,event){const s=state(r),n=s.routeMap.nodes.find(n=>routeStatus(s.routeMap,n)==='Reachable'&&(!event||n.event===event));assert.ok(n);const x=enterRouteNode(r,n.id);assert.ok(x.ok);return x.run;}
@@ -245,9 +246,11 @@ test('relationship moments reject invalid responses and unavailable pairs; refoc
  const alone=fresh();state(alone).actors=state(alone).actors.filter(a=>a.id==='player-jonin'||a.id===alone.squad[0].id);const adapted=legacyPeerNode(alone);assert.equal(state(adapted).routeMap.nodes[0].event,'rest');
 });
 test('loose strap uses practical options with its original seeded guide results and never transfers rations',()=>{
+ assert.equal(FIELD_ENCOUNTER_TITLES.help, 'A Loose Strap');
+ assert.equal(FIELD_ENCOUNTER_TITLES.handoff, 'A Hand Without Asking');
  const scene=readFileSync(new URL('../src/BetweenSquadmates.jsx',import.meta.url),'utf8');
- assert.match(scene,/help:\s*\{[^\n]*sceneKind: 'strap'[^\n]*title: 'A Loose Strap'/);
- assert.match(scene,/handoff:\s*\{[^\n]*sceneKind: 'help'[^\n]*title: 'A Hand Without Asking'/);
+ assert.match(scene,/help:\s*\{[^\n]*sceneKind: 'strap'/);
+ assert.match(scene,/handoff:\s*\{[^\n]*sceneKind: 'help'/);
  for(const herb of [false,true]){
   const guideCases=new Set();
   for(let i=0;i<30 && guideCases.size<2;i++){

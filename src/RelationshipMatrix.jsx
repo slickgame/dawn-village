@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 import { getGeninAsset } from './geninAssets.js';
 import { getJoninPortrait } from './joninAssets.js';
 import { OVERALL_RELATIONSHIP_PATTERNS, RELATIONSHIP_LEVELS, relationshipRead } from './relationships.js';
+import { readPairMemories } from './relationshipMemoryDisplay.js';
 
 const axes = ['respect', 'trust', 'rivalry', 'friction', 'familiarity', 'overall'];
 const labels = { respect: 'Respect', trust: 'Trust', rivalry: 'Rivalry', friction: 'Friction', familiarity: 'Familiarity', overall: 'Overall' };
@@ -47,15 +48,18 @@ function Value({ axis, value, className = 'rm-tag' }) {
   const key = tone(axis, value);
   return <span className={className} data-tone={key}><Icon kind={key} /><span>{value}</span></span>;
 }
-function Memory({ memory, axis, recent = false }) {
+function Memory({ memory, axis, featured = false }) {
   const delta = memory.appliedDelta;
   const recorded = delta && statAxes.some(key => Number.isFinite(delta[key]));
+  const category = memory.isReport ? 'Mission report' : memory.encounterKind
+    ? (featured ? 'Latest field encounter' : 'Field encounter')
+    : (featured ? 'Recent pair memory' : 'Pair memory');
   return <article className="rm-memory">
     <header>
-      <span className="rm-kicker">{recent ? 'Recent pair memory' : 'Pair memory'}</span>
+      <span className="rm-kicker">{category}</span>
       <small>{[memory.day == null ? 'Earlier mission' : `Day ${memory.day}`, memory.mission, `${memory.fromName} → ${memory.towardName}`].filter(Boolean).join(' · ')}</small>
     </header>
-    <h3>{memory.label || memory.trigger}</h3>
+    <h3>{memory.title}</h3>
     <p>{memory.note}</p>
     <div className="rm-effects">
       <span className="rm-kicker">Relationship effect</span>
@@ -73,9 +77,7 @@ function Memory({ memory, axis, recent = false }) {
 }
 function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId }) {
   if (!from || !toward || !forward || !reverse) return null;
-  const memories = [forward, reverse].flatMap(edge => (edge.memories || []).slice().reverse().map(memory => ({
-    ...memory, fromName: edge.fromName, towardName: edge.towardName
-  }))).sort((a, b) => (b.day ?? -1) - (a.day ?? -1) || String(a.id).localeCompare(String(b.id)));
+  const { featured, history } = readPairMemories(forward, reverse, run.relationships?.appliedMemoryIds);
   const notes = (run.relationships?.fieldCreditNotes || []).filter(note =>
     (note.fromId === from.id && note.towardId === toward.id) || (note.fromId === toward.id && note.towardId === from.id)
   ).slice().reverse();
@@ -95,10 +97,12 @@ function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId }) {
       <dl className="rm-axis-summary" aria-label={`Current standing from ${from.name} toward ${toward.name}`}>
         {statAxes.map(key => <div key={key}><dt>{labels[key]}</dt><dd>{forward.read[key]}</dd></div>)}
       </dl>
-      {memories.length ? <Memory memory={memories[0]} axis={axis} recent /> : <div className="rm-memory rm-missing">No major memory has been recorded for this pair yet.</div>}
-      {memories.length > 1 && <details className="rm-pair-details">
-        <summary>Earlier memories ({memories.length - 1})</summary>
-        {memories.slice(1).map(memory => <Memory key={`${memory.id}-${memory.fromName}`} memory={memory} axis={axis} />)}
+      {featured ? <Memory memory={featured} axis={axis} featured /> : <div className="rm-memory rm-missing">
+        {history.length ? 'No field encounter recorded yet. Filed reports are in Pair history.' : 'No major memory has been recorded for this pair yet.'}
+      </div>}
+      {history.length > 0 && <details className="rm-pair-details">
+        <summary>Pair history ({history.length})</summary>
+        {history.map(memory => <Memory key={`${memory.id}-${memory.fromName}`} memory={memory} axis={axis} />)}
       </details>}
       {notes.length > 0 && <details className="rm-pair-details">
         <summary>Shared field notes ({notes.length})</summary>
