@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
+import {fieldPackItem} from './cacheEquipment.js';
 import {keyCount} from './fieldTreasure.js';
 import {routeFieldState} from './routeFieldState.js';
 import {waysideActors, WaysideAssignment, WaysideRoster, WaysideShell} from './WaysideCache.jsx';
@@ -34,7 +35,7 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
 
 function itemSummary(items) {
   return Object.entries(items || {}).filter(([, amount]) => amount > 0)
-    .map(([id, amount]) => `${FIELD_ITEM_LIBRARY[id]?.label || id} ×${amount}`).join(', ');
+    .map(([id, amount]) => `${fieldPackItem(id)?.label || id} ×${amount}`).join(', ');
 }
 
 export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
@@ -46,8 +47,9 @@ export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
   const opened = kind === 'chest' && !!(outcome.keySpent || drop?.keySpent || saved?.keySpent);
   const collected = kind === 'key' && (saved?.status === 'collected' || outcome.keyAfter > outcome.keyBefore);
   const carrier = outcome.carrier || drop?.carrier;
+  const includesGear = Object.keys(drop?.equipment || {}).length > 0;
   const departed = itemSummary(outcome.discarded || drop?.discarded);
-  const title = opened ? (drop?.status === 'left' ? 'Contents left behind' : 'Supplies packed')
+  const title = opened ? (drop?.status === 'left' ? 'Contents left behind' : includesGear ? 'Cache contents packed' : 'Supplies packed')
     : collected ? `${tier} Key collected` : outcome.name || (kind === 'chest' ? 'Chest left unopened' : 'Key left behind');
   // Earlier saves did not record the opening balance. Describe the saved spend
   // independently from the player's present inventory.
@@ -64,7 +66,7 @@ export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
       <div className="tc-receipt"><strong>{title}</strong>
         {opened && finder && <p>Opened by {finder.name}.</p>}
         <p>{outcome.text}</p>
-        {opened && drop?.status === 'collected' && <p>{drop.rarity && `${drop.rarity} supplies · `}Kept if the squad withdraws.</p>}
+        {opened && drop?.status === 'collected' && <p>{includesGear ? 'Equipment goes to the Dawn Armory when the report is filed. ' : drop.rarity ? `${drop.rarity} supplies · ` : ''}Kept if the squad withdraws.</p>}
         {departed && <p>Left from the pack · {departed}</p>}
         {itemChanges.length > 0 && <div className="wayside-inventory" aria-label="Changes to shared supplies">
           {itemChanges.map(id => <p key={id}>{FIELD_ITEM_LIBRARY[id]?.label || id} · {outcome.inventoryBefore?.[id] || 0} → {outcome.inventoryAfter?.[id] || 0}</p>)}

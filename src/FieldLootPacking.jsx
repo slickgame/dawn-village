@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
 import {WaysideAssignment, WaysideRoster, WaysideShell, waysideActors} from './WaysideCache.jsx';
-import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
+import {carriedFindPack, fieldPackItem, findPackItems} from './cacheEquipment.js';
 import {carriedCount, carrierLimit, reconcileCarriedSupplies, decideFieldFind} from './carriedSupplies.js';
 import './field-loot-packing.css';
 const chestItemArt = {
@@ -13,14 +13,16 @@ const chestItemArt = {
   'field-medicine': '/images/wayside-cache/field-medicine.webp',
   'concentrated-ration': '/images/wayside-cache/concentrated-ration.webp',
 };
-const itemLabel = id => FIELD_ITEM_LIBRARY[id]?.label || id;
+const itemLabel = id => fieldPackItem(id)?.label || id;
 
 export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBook}) {
   const raw = run.missions.activeMission.herb || run.missions.activeMission.cat;
   const state = reconcileCarriedSupplies(raw);
   const find = state.pendingFinds[0];
-  const needed = carriedCount(find.items);
-  const freeSpace = id => carrierLimit(id) - carriedCount(state.carriedPacks[id]);
+  const contents = findPackItems(find);
+  const includesGear = Object.keys(find.equipment || {}).length > 0;
+  const needed = carriedCount(contents);
+  const freeSpace = id => carrierLimit(id) - carriedCount(carriedFindPack(state,id));
   const [actorId, setActor] = useState(() => {
     if (!find.chestTier) return '';
     const available = waysideActors(run).filter(actor => actor.hp > 0);
@@ -29,7 +31,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
   const [discard, setDiscard] = useState({});
   const [error, setError] = useState('');
   const actor = state.actors.find(actor => actor.id === actorId && actor.hp > 0);
-  const pack = state.carriedPacks[actorId] || {};
+  const pack = carriedFindPack(state,actorId);
   const freed = carriedCount(discard);
   const room = actor ? freeSpace(actorId) : 0;
   const ready = !!actor && room + freed >= needed;
@@ -54,22 +56,26 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
       .map(([id, count]) => `${itemLabel(id)} ×${count}`).join(', ');
     const actions = <>
       <button type="button" className="tc-secondary" onClick={() => decide('leave')}>Leave contents</button>
-      <button type="button" className="tc-primary" disabled={!ready} onClick={() => decide('collect')}>{freed ? 'Swap and collect' : 'Collect supplies'}</button>
+      <button type="button" className="tc-primary" disabled={!ready} onClick={() => decide('collect')}>{freed ? 'Swap and collect' : includesGear ? 'Pack contents' : 'Collect supplies'}</button>
     </>;
     return <WaysideShell run={run} node={node} kind="chest" tier={find.chestTier} phase="packing" detail={detail}
       onPause={onClose} onBingo={onOpenBingoBook} error={error} actions={actions}>
       <div className="wayside-contents" role="group" aria-label="Chest contents"><div className="tc-pack">
-        <div className="tc-loot" role="list" aria-label="Revealed contents">{Object.entries(find.items).filter(([, n]) => n > 0).map(([id,n]) =>
-          <span key={id} role="listitem" title={FIELD_ITEM_LIBRARY[id]?.description}>
-            {chestItemArt[id] && <img src={chestItemArt[id]} alt="" />} {itemLabel(id)} ×{n}
-          </span>)}</div>
+        <div className="tc-loot" role="list" aria-label="Revealed contents">{Object.entries(contents).filter(([, n]) => n > 0).map(([id,n]) => {
+          const item = fieldPackItem(id);
+          const art = item?.equipment ? item.art : chestItemArt[id];
+          return <span key={id} role="listitem" title={item?.description}>
+            {art && <img src={art} alt="" />} {itemLabel(id)} ×{n}
+          </span>;
+        })}</div>
+        {includesGear && <p><strong>Equipment · 1 pack slot.</strong> File the mission report to add the boots to the Dawn Armory.</p>}
         {actor && <>
           <p aria-live="polite">{shortfall ? `Make room for ${shortfall} more ${shortfall === 1 ? 'unit' : 'units'}, or choose another carrier.`
-            : freed ? `Collecting these supplies will leave ${swaps} behind.`
+            : freed ? `Collecting this find will leave ${swaps} behind.`
             : `${room} of ${carrierLimit(actorId)} spaces free in ${actor.name.split(' ')[0]}’s pack.`}</p>
           {!!sealed && <p>{sealed} sealed {sealed === 1 ? 'supply remains' : 'supplies remain'} in mission inventory. New finds use ordinary pack space.</p>}
           {!!carriedItems.length && <details key={actorId} open={needed > room || undefined}>
-            <summary>Manage carried supplies</summary>
+            <summary>Manage pack space</summary>
             {carriedItems.map(([id,count]) => <label key={id} className="tc-item-row">
               <span>{itemLabel(id)} ×{count}</span>
               <span>Leave <input type="number" aria-label={`Number of ${itemLabel(id)} to leave`} min="0" max={count} step="1" value={discard[id] || 0}
@@ -87,5 +93,5 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
         onSelect={id => { if (actorId !== id) { setActor(id); setDiscard({}); setError(''); } }} /></WaysideAssignment>
     </WaysideShell>;
   }
- return <section className="field-loot-packing"><header><small>FIELD SUPPLIES · {find.rarity}</small><h2>Choose who carries the find</h2><p>Collect these supplies, make room by leaving selected items, or leave the find here.</p></header><div className="field-loot-scroll"><div className="field-find-items">{Object.entries(find.items).map(([id,n])=><article key={id}><h3>{FIELD_ITEM_LIBRARY[id]?.label||id} <span>×{n}</span></h3><p>{FIELD_ITEM_LIBRARY[id]?.description}</p></article>)}</div><div className="field-carriers" aria-label="Choose carrier">{state.actors.filter(a=>a.hp>0).map(a=>{const available=carrierLimit(a.id)-carriedCount(state.carriedPacks[a.id]);return <button key={a.id} aria-pressed={a.id===actorId} onClick={()=>{setActor(a.id);setDiscard({});setError('');}}><FieldPortrait run={run} actorId={a.id} name={a.name}/><span><b>{a.name}</b><small>{available>=needed?'Room for this find':'Make room in this pack'}</small></span></button>;})}</div>{!actor&&<p>Select an available ninja.</p>}{actor&&<section className="field-pack-choice"><h3>{actor.name}’s supplies</h3>{carriedCount(state.sealedPacks?.[actor.id])>0&&<p>{carriedCount(state.sealedPacks[actor.id])} sealed supplies remain available in mission inventory. New finds use ordinary pack space; sealing is prepared before departure.</p>}{room+freed<needed&&<p className="field-loot-cost">Make room for {needed-room-freed} consumable{needed-room-freed===1?'':'s'}, or choose another ninja.</p>}{Object.entries(pack).filter(([,n])=>n>0).map(([id,n])=><div className="field-discard" key={id}><span>{FIELD_ITEM_LIBRARY[id]?.label||id} ×{n}</span><label>Leave <input aria-label={`Leave ${FIELD_ITEM_LIBRARY[id]?.label||id}`} type="number" min="0" max={n} step="1" value={discard[id]||0} onChange={e=>setDiscard({...discard,[id]:Math.max(0,Math.min(n,Math.trunc(Number(e.target.value)||0)))})}/></label></div>)}{!carriedCount(pack)&&<p>This pack is empty.</p>}{freed>0&&<p className="field-loot-cost">You will leave {Object.entries(discard).filter(([,n])=>n>0).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`).join(', ')} here. These items will be removed from carried supplies.</p>}</section>}</div>{error&&<p role="alert">{error}</p>}<footer><button onClick={onClose}>Pause</button><button onClick={()=>decide('leave')}>Leave find</button><button className="field-loot-primary" disabled={!ready} onClick={()=>decide('collect')}>{freed?'Swap and collect':'Collect supplies'}</button></footer></section>;
+ return <section className="field-loot-packing"><header><small>FIELD SUPPLIES · {find.rarity}</small><h2>Choose who carries the find</h2><p>Collect these supplies, make room by leaving selected items, or leave the find here.</p></header><div className="field-loot-scroll"><div className="field-find-items">{Object.entries(contents).map(([id,n])=><article key={id}><h3>{itemLabel(id)} <span>×{n}</span></h3><p>{fieldPackItem(id)?.description}</p></article>)}</div><div className="field-carriers" aria-label="Choose carrier">{state.actors.filter(a=>a.hp>0).map(a=>{const available=carrierLimit(a.id)-carriedCount(carriedFindPack(state,a.id));return <button key={a.id} aria-pressed={a.id===actorId} onClick={()=>{setActor(a.id);setDiscard({});setError('');}}><FieldPortrait run={run} actorId={a.id} name={a.name}/><span><b>{a.name}</b><small>{available>=needed?'Room for this find':'Make room in this pack'}</small></span></button>;})}</div>{!actor&&<p>Select an available ninja.</p>}{actor&&<section className="field-pack-choice"><h3>{actor.name}’s pack</h3>{carriedCount(state.sealedPacks?.[actor.id])>0&&<p>{carriedCount(state.sealedPacks[actor.id])} sealed supplies remain available in mission inventory. New finds use ordinary pack space; sealing is prepared before departure.</p>}{room+freed<needed&&<p className="field-loot-cost">Make room for {needed-room-freed} pack slot{needed-room-freed===1?'':'s'}, or choose another ninja.</p>}{Object.entries(pack).filter(([,n])=>n>0).map(([id,n])=><div className="field-discard" key={id}><span>{itemLabel(id)} ×{n}</span><label>Leave <input aria-label={`Leave ${itemLabel(id)}`} type="number" min="0" max={n} step="1" value={discard[id]||0} onChange={e=>setDiscard({...discard,[id]:Math.max(0,Math.min(n,Math.trunc(Number(e.target.value)||0)))})}/></label></div>)}{!carriedCount(pack)&&<p>This pack is empty.</p>}{freed>0&&<p className="field-loot-cost">You will leave {Object.entries(discard).filter(([,n])=>n>0).map(([id,n])=>`${itemLabel(id)} ×${n}`).join(', ')} here. These items will be removed from the pack.</p>}</section>}</div>{error&&<p role="alert">{error}</p>}<footer><button onClick={onClose}>Pause</button><button onClick={()=>decide('leave')}>Leave find</button><button className="field-loot-primary" disabled={!ready} onClick={()=>decide('collect')}>{freed?'Swap and collect':'Collect supplies'}</button></footer></section>;
 }

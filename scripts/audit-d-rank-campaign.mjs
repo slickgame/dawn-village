@@ -43,9 +43,10 @@ for(const strategy of ['random','loot-seeking'])for(const loadout of ['light','f
     const choices=route.nodes.filter(n=>n.stage===stage&&(!prev||prev.next.includes(n.id)));
     const value=n=>n.event==='chest'&&Object.values(keys).some(v=>v>0)?5:({key:4,supplies:3}[n.event]||1);
     const node=strategy==='random'?choices[Math.floor(rng()*choices.length)]:choices.slice().sort((a,b)=>value(b)-value(a))[0];prev=node;
-    if(node.event==='key'){keys[createTreasure(seed,node,route.version).tier]++;t.keys++;}
+    if(node.event==='key'){keys[createTreasure(seed,node,45).tier]++;t.keys++;}
     if(node.event==='chest'){
-     const treasure=createTreasure(seed,node,route.version);if(keys[treasure.tier]){keys[treasure.tier]--;t.opened++;offer({id:seed+node.id,items:treasure.contents.items,label:'Chest'});}else t.locked++;
+     // Reproduce the original consumable-only baseline. Version 46 adds armory cargo.
+     const treasure=createTreasure(seed,node,45);if(keys[treasure.tier]){keys[treasure.tier]--;t.opened++;offer({id:seed+node.id,items:treasure.contents.items,label:'Chest'});}else t.locked++;
     }
     if(node.event==='supplies')offer(rollDrop(seed,'route:'+node.id,'field'));
     if(stage===6)for(let j=0;j<3;j++)offer(rollDrop(seed,'midpoint:'+j,'field'));

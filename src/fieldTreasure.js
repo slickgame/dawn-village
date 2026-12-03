@@ -3,6 +3,8 @@ import {rngFromSeed} from './generator.js';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
 import {offerFieldFind} from './carriedSupplies.js';
 import {routeFieldState,routeFieldKey} from './routeFieldState.js';
+import {CACHE_EQUIPMENT_ROUTE_VERSION,SILVER_CACHE_EQUIPMENT_CHANCE,SILVER_CACHE_EQUIPMENT_ID} from './cacheEquipment.js';
+import {equipmentById} from './equipment.js';
 
 export const KEY_TIERS = ['Bronze', 'Silver', 'Gold'];
 // Draft review calibration, not final tier distributions. Existing usable recovery items only.
@@ -17,8 +19,13 @@ export function createTreasure(missionId,node,version=42) {
   const tier=version>=45?weightedKey(TREASURE_TIER_WEIGHTS,roll):roll<.7?'Bronze':roll<.95?'Silver':'Gold', pool=CHEST_POOLS[tier];
   const item=pool.items[Math.floor(rng()*pool.items.length)], count=tier==='Gold'?3:1;
   const items=version>=45?weightedChoice(CHEST_TABLES[tier],rng()).items:{[item]:count};
+  const gear=node.event==='chest'&&tier==='Silver'&&version>=CACHE_EQUIPMENT_ROUTE_VERSION
+    && rngFromSeed(`${missionId}:cache-equipment-v46:${node.id}`)()<SILVER_CACHE_EQUIPMENT_CHANCE;
+  const labels=Object.entries(items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`);
+  if(gear)labels.push(`${equipmentById(SILVER_CACHE_EQUIPMENT_ID).label} ×1`);
   return {id:`${missionId}:treasure:${node.id}`,nodeId:node.id,kind:node.event,tier,status:'unopened',
-    ...(node.event==='chest'?{contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,items:{...items},label:Object.entries(items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`).join(' · '),chestTier:tier,chestNodeId:node.id}}:{})};
+    ...(node.event==='chest'?{contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,items:{...items},
+      ...(gear?{equipment:{[SILVER_CACHE_EQUIPMENT_ID]:1}}:{}),label:labels.join(' · '),chestTier:tier,chestNodeId:node.id}}:{})};
 }
 export function resolveTreasure(run,choice,node) {
   const old=routeFieldState(run), treasure=old?.treasures?.[node.id], bad=reason=>({ok:false,run,reason});
@@ -46,5 +53,5 @@ export function resolveTreasure(run,choice,node) {
   const drop={...saved.contents,keySpent:true};
   const updated=offerFieldFind(state,drop);
   next.missions.activeMission[routeFieldKey(next)]=updated;
-  return {ok:true,run:next,outcome:{kind:'loot',chestTier:saved.tier,keySpent:true,keyBefore:before,keyAfter:after,herb:!!next.missions.activeMission.herb,finder,inventoryBefore:{...state.inventory},inventoryAfter:{...updated.inventory},drop:updated.loot.at(-1),text:`${actor.name} opens the ${saved.tier} Chest. One ${saved.tier} Key was used. Choose which supplies to carry.`}};
+  return {ok:true,run:next,outcome:{kind:'loot',chestTier:saved.tier,keySpent:true,keyBefore:before,keyAfter:after,herb:!!next.missions.activeMission.herb,finder,inventoryBefore:{...state.inventory},inventoryAfter:{...updated.inventory},drop:updated.loot.at(-1),text:`${actor.name} opens the ${saved.tier} Chest. One ${saved.tier} Key was used. Choose whether to carry the contents.`}};
 }

@@ -1,5 +1,5 @@
 import {campaignInjuries} from './campaignInjuries.js';
-import {carriedCount, carrierLimit, reconcileCarriedSupplies} from './carriedSupplies.js';
+import {carriedCount, carriedFindPack, carrierLimit, reconcileCarriedSupplies} from './carriedSupplies.js';
 import {itemById} from './fieldInventory.js';
 import {fieldLearners} from './fieldPractice.js';
 import {campaignFighterUnavailable} from './hospitalCare.js';
@@ -36,7 +36,7 @@ function handoffParticipants(run, field) {
    own.injury || campaignInjuries(own).length || actor.medicalEvidence?.injury ||
    !Number.isFinite(actor.fatigue) || actor.fatigue < 0 || actor.fatigue > 100) return [];
   const pack = field.carriedPacks[actor.id] ?? {};
-  const capacity = carrierLimit(actor.id), load = carriedCount(pack);
+  const capacity = carrierLimit(actor.id), load = carriedCount(carriedFindPack(field, actor.id));
   if (load > capacity) return [];
   return [{id:actor.id, name:actor.name, fatigue:actor.fatigue, load, capacity,
    itemCount:pack[PACK_HANDOFF_RULES.itemId] || 0}];

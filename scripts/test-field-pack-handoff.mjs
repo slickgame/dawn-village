@@ -31,6 +31,14 @@ const fatigue = (run, id) => development(run, id).fatigue;
 const nextNode = run => map(run).nodes.find(node => routeStatus(map(run), node) === 'Reachable');
 const report = run => run.lastMissionReport;
 
+test('cache gear takes up an ordinary slot when offering to carry rations', () => {
+ const {run, helperId, carrierId} = fixture('cat');
+ const canOffer = () => fieldPackHandoffCandidates(run).some(p => p.helperId === helperId && p.carrierId === carrierId);
+ assert.equal(canOffer(), true);
+ field(run).carriedCacheGear = {[helperId]:{'trail-boots':1}};
+ assert.equal(canOffer(), false);
+});
+
 function fixture(kind, {
  roles = 'mentor-helps', carrierFatigue = 6, helperFatigue = 0, helperSlots = 2, carrierRations = 2,
  carrierKits = 1, sealedRations = 1, carrierTrait = 'Patient', helperTrait = 'Protective', legacy = false,

@@ -2,6 +2,8 @@
 
 Continuation of draft PR #38. Gameplay source remains the verified version-45 pass. No odds, caps, inventory rules or screens changed in this audit.
 
+Post-audit update: [Wayside Cache equipment](wayside-cache-equipment.md) is available on version-46 routes. The original audit remains a version-45 consumable baseline.
+
 ## Method and limits
 
 Run `node scripts/audit-d-rank-campaign.mjs`. It executes 100 independent 20-mission campaigns for each of 12 policies, using identical route seeds across policies. Unlike the earlier 5,000-mission uninterrupted key-bank model, each campaign begins with zero keys. It uses the production route/drop generator and carrying, collection, consumption-reconciliation, return and attribute helpers. Assertions check pack limits, pooled-versus-carrier quantities, saved pending decisions, rejection of duplicate collection and total item conservation.
