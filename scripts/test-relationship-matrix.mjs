@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { readPairMemories } from '../src/relationshipMemoryDisplay.js';
+import { appendRelationshipMemory } from '../src/relationshipMemoryRetention.js';
 import test from 'node:test';
 import { applyCombatRelationshipEvents } from '../src/combatRelationshipPersistence.js';
 import {
   OVERALL_RELATIONSHIP_PATTERNS,
   RELATIONSHIP_LEVELS,
   applyFieldRelationshipEvent,
+  applyMissionRelationshipReport,
   ensureRelationshipState,
   relationshipRead
 } from '../src/relationships.js';
@@ -297,4 +299,148 @@ test('routine-only pairs retain all six leadership report variants in history', 
   assert.equal(view.featured, null);
   assert.deepEqual(view.history.map(record => record.title), reportTitles.slice().reverse());
   assert.ok(view.history.every(record => record.isReport && record.encounterKind === null));
+});
+
+test('bounded retention preserves exactly the latest 18 rows and the latest 18 older named encounters', () => {
+  const named = Array.from({ length: 30 }, (_, i) =>
+    Object.freeze({ id: `named-${i}`, trigger: i % 2 ? 'Inside joke' : 'ambition' }));
+  const recent = Array.from({ length: 20 }, (_, i) =>
+    Object.freeze({ id: `recent-${i}`, trigger: 'Completed mission assignment' }));
+  const timeline = named.flatMap((row, i) => [
+    row, Object.freeze({ id: `routine-${i}`, trigger: 'Completed mission assignment' })
+  ]).concat(recent);
+
+  let saved = [];
+  for (const row of timeline) {
+    const before = Object.freeze(saved);
+    const oldIds = before.map(memory => memory.id);
+    saved = appendRelationshipMemory(before, row);
+    assert.deepEqual(before.map(memory => memory.id), oldIds);
+    assert.ok(saved.length <= 36, 'each write must be bounded');
+  }
+  assert.equal(saved.length, 36);
+  const expected = [...named.slice(12), ...recent.slice(2)];
+  saved.forEach((row, i) => assert.strictEqual(row, expected[i], `original identity at ${i}`));
+  assert.equal(new Set(saved.map(row => row.id)).size, 36);
+});
+
+test('an ambition remains featured after long-campaign leadership reports and a save reload', () => {
+  const mentor = 'player-jonin';
+  const opening = applyFieldRelationshipEvent(fixture(), [seed({
+    id: 'long-patrol:4:0:resolved',
+    towardId: mentor,
+    trigger: 'ambition',
+    type: 'professional-respect'
+  })]);
+  const original = edge(opening, FROM, mentor).memories[0];
+  const reports = Array.from({ length: 24 }, (_, i) => ({
+    id: `history-patrol-${i}`,
+    title: 'Quiet Lantern Patrol',
+    outcome: 'Success',
+    completedDay: 5 + i,
+    actors: [{ id: FROM }, { id: mentor }]
+  }));
+  const filed = reports.reduce((run, report) =>
+    applyMissionRelationshipReport({ ...run, day: report.completedDay }, report), opening);
+  const reloaded = ensureRelationshipState(JSON.parse(JSON.stringify(filed)));
+  const forward = edge(reloaded, FROM, mentor);
+  const reverse = edge(reloaded, mentor, FROM);
+  assert.deepEqual(forward.memories[0], original);
+  assert.deepEqual(forward.memories.slice(1).map(row => row.id),
+    reports.slice(-18).map(report => `relationship-${report.id}-${FROM}-to-jonin`));
+  assert.equal(reverse.memories.length, 18, 'routine-only direction keeps the old budget');
+  const pair = readPairMemories(forward, reverse, reloaded.relationships.appliedMemoryIds);
+  assert.deepEqual(pair.featured.appliedDelta, original.appliedDelta);
+  assert.equal(pair.featured.title, 'What I Am Working Toward');
+  assert.equal(pair.featured.fromName, forward.fromName);
+  assert.ok(pair.history.every(memory => memory.isReport));
+  assert.deepEqual(readPairMemories(reverse, forward, reloaded.relationships.appliedMemoryIds), pair);
+});
+
+test('combat reactions cannot erase an older field encounter or its reciprocal direction', () => {
+  let run = applyFieldRelationshipEvent(fixture(), [seed({
+    id: 'long-patrol:shared-story',
+    type: 'routine-cohesion',
+    trigger: 'Inside joke'
+  })]);
+  const direct = edge(run).memories[0];
+  const mirrored = edge(run, TO, FROM).memories[0];
+  assert.equal(mirrored.id, direct.id + ':shared');
+  assert.notDeepEqual(mirrored.appliedDelta, direct.appliedDelta);
+  for (let i = 0; i < 22; i++) {
+    run = applyCombatRelationshipEvents(run, {
+      id: `long-training-${i}`,
+      missionEncounterId: 'training-ring',
+      completedDay: 5 + i,
+      relationshipEvents: [
+        seed({ id: 'trusted-from', type: 'trusted-cover' }),
+        seed({ id: 'trusted-to', fromId: TO, towardId: FROM, type: 'trusted-cover' })
+      ]
+    });
+  }
+  const reloaded = ensureRelationshipState(JSON.parse(JSON.stringify(run)));
+  const forward = edge(reloaded), reverse = edge(reloaded, TO, FROM);
+  assert.deepEqual(forward.memories[0], direct);
+  assert.deepEqual(reverse.memories[0], mirrored);
+  assert.equal(forward.memories.length, 19);
+  assert.equal(reverse.memories.length, 19);
+  assert.equal(forward.memories.at(-1).id, 'm42b:long-training-21:trusted-from');
+  assert.equal(reverse.memories.at(-1).id, 'm42b:long-training-21:trusted-to');
+  const pair = readPairMemories(forward, reverse, reloaded.relationships.appliedMemoryIds);
+  assert.equal(pair.featured.id, direct.id);
+  assert.equal(pair.featured.title, 'You Had to Be There');
+  const reciprocal = pair.history.find(row => row.id === mirrored.id);
+  assert.equal(reciprocal.fromName, reverse.fromName);
+  assert.equal(reciprocal.towardName, reverse.towardName);
+  assert.deepEqual(reciprocal.appliedDelta, mirrored.appliedDelta);
+});
+
+test('an older named legacy record keeps unknown effects unknown', () => {
+  const legacy = Object.freeze({
+    id: 'way-back-contest',
+    day: 1,
+    trigger: 'Friendly contest',
+    note: 'A saved field encounter from before effect tracking.'
+  });
+  const recent = Array.from({ length: 19 }, (_, i) => ({
+    id: `later-report-${i}`, day: i + 2, trigger: 'Completed mission assignment'
+  }));
+  const forward = matrixMemoryEdge('Mina Sol', 'Naori Kade',
+    recent.reduce((rows, memory) => appendRelationshipMemory(rows, memory), [legacy]));
+  const reverse = matrixMemoryEdge('Naori Kade', 'Mina Sol', []);
+  const persisted = JSON.parse(JSON.stringify(forward));
+  const display = readPairMemories(persisted, reverse);
+  assert.deepEqual(persisted.memories[0], legacy);
+  assert.equal(display.featured.title, 'Anything You Can Do');
+  assert.equal(Object.hasOwn(display.featured, 'appliedDelta'), false);
+  assert.equal(display.history.length, 18);
+});
+
+test('original field and combat records are not reapplied after the global ID window rolls over', () => {
+  const mentor = 'player-jonin';
+  const named = seed({
+    id: 'long-campaign:7:0:resolved', towardId: mentor,
+    type: 'professional-respect', trigger: 'ambition'
+  });
+  const combat = {
+    id: 'earlier-drill', missionEncounterId: 'lantern-yard',
+    relationshipEvents: [seed({
+      id: 'old-cover', fromId: mentor, towardId: TO, type: 'trusted-cover'
+    })]
+  };
+  const combatId = 'm42b:earlier-drill:old-cover';
+  let busy = applyCombatRelationshipEvents(applyFieldRelationshipEvent(fixture(), [named]), combat);
+  busy = applyFieldRelationshipEvent(busy, Array.from({ length: 20 }, (_, i) =>
+    seed({ id: `later-test-training-${i}`, towardId: mentor, type: 'professional-respect' })));
+  busy = applyFieldRelationshipEvent(busy, Array.from({ length: 125 }, (_, i) =>
+    seed({ id: `unrelated-training-${i}` })));
+  const reloaded = ensureRelationshipState(JSON.parse(JSON.stringify(busy)));
+  assert.equal(reloaded.relationships.appliedMemoryIds.length, 120);
+  assert.equal(reloaded.relationships.appliedMemoryIds.includes(named.id), false);
+  assert.equal(reloaded.relationships.appliedMemoryIds.includes(combatId), false);
+  assert.equal(edge(reloaded, FROM, mentor).memories[0].id, named.id);
+  assert.equal(edge(reloaded, FROM, mentor).memories.length, 19);
+  assert.equal(edge(reloaded, mentor, TO).memories[0].id, combatId);
+  assert.deepEqual(applyFieldRelationshipEvent(reloaded, [named]), reloaded);
+  assert.deepEqual(applyCombatRelationshipEvents(reloaded, combat), reloaded);
 });

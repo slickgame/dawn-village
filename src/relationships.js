@@ -1,7 +1,7 @@
 import { campaignFighterUnavailable } from './hospitalCare.js';
+import { appendRelationshipMemory } from './relationshipMemoryRetention.js';
 
 const JONIN_ID = 'player-jonin';
-const MAX_MEMORIES = 18;
 const MAX_APPLIED = 120;
 
 // Each upper bound is exclusive. The same definitions drive both the
@@ -154,7 +154,9 @@ function applySeedToState(run, stateInput, seed, fallbackDay = null, fallbackMis
   if ((stateInput.appliedMemoryIds || []).includes(seed.id)) return stateInput;
   const key = edgeKey(seed.fromId, seed.towardId);
   const edge = stateInput.edges?.[key];
-  if (!edge) return stateInput;
+  // A retained encounter remains proof of application after the rolling
+  // global ID window has moved on.
+  if (!edge || edge.memories?.some(memory => memory.id === seed.id)) return stateInput;
 
   const delta = traitAdjustedDelta(run, seed, typeDelta(seed.type, seed.intensity, seed.positive !== false));
   const nextScores = {
@@ -168,7 +170,7 @@ function applySeedToState(run, stateInput, seed, fallbackDay = null, fallbackMis
   const nextEdge = {
     ...edge,
     ...nextScores,
-    memories: [...(edge.memories || []), memory].slice(-MAX_MEMORIES),
+    memories: appendRelationshipMemory(edge.memories, memory),
     lastChangedDay: memory.day ?? edge.lastChangedDay
   };
   if (memory.type === 'field-disagreement' && !memory.positive) {
@@ -195,7 +197,7 @@ function applySeedToState(run, stateInput, seed, fallbackDay = null, fallbackMis
       };
       edges[reverseKey] = {
         ...nextReverse,
-        memories: [...(reverse.memories || []), reverseMemory].slice(-MAX_MEMORIES)
+        memories: appendRelationshipMemory(reverse.memories, reverseMemory)
       };
     }
   }

@@ -1,6 +1,6 @@
 import { appliedMemoryDelta, ensureRelationshipState } from './relationships.js';
+import { appendRelationshipMemory } from './relationshipMemoryRetention.js';
 
-const MAX_MEMORIES = 18;
 const MAX_APPLIED = 120;
 
 function clamp(value, min = 0, max = 100) {
@@ -27,7 +27,7 @@ function applyEvent(stateInput, event, report) {
   if ((stateInput.appliedMemoryIds || []).includes(memoryId)) return stateInput;
   const key = edgeKey(event.fromId, event.towardId);
   const edge = stateInput.edges?.[key];
-  if (!edge) return stateInput;
+  if (!edge || edge.memories?.some(memory => memory.id === memoryId)) return stateInput;
 
   const delta = deltaFor(event.type);
   const nextScores = {
@@ -52,7 +52,7 @@ function applyEvent(stateInput, event, report) {
   const nextEdge = {
     ...edge,
     ...nextScores,
-    memories: [...(edge.memories || []), memory].slice(-MAX_MEMORIES),
+    memories: appendRelationshipMemory(edge.memories, memory),
     lastChangedDay: memory.day ?? edge.lastChangedDay
   };
 
