@@ -1,4 +1,10 @@
-# Older witnessed jokes at the last connected stop
+# Story Ledger C in the game
+
+Open [the Story Ledger demo](https://dawn-village-playtest.vercel.app/?preview=story-ledger) and compare the disagreement with field credit. Confirm the canonical Dawn crest at the top, no mark between the characters in the featured ledger banner, the two-column desktop layout, and the **View relationship** jump to the saved pair’s direction. Try **Person**, **Type** and **Archive**, and confirm that the small-screen view stacks the list above the record. [Read the implementation scope and next UI pass](relationship-story-ledger.md).
+
+---
+
+# Earlier work — Older witnessed jokes at the last connected stop
 
 [Read the implementation notes](between-squadmates-callback-priority-c.md). The same Cat and Herb test stops now open the witnessed joke in the live build if the knot drill is newer and there is no connected later squadmate stop. The same artwork and existing receipts are used. An earlier connected stop still starts the contest.
 

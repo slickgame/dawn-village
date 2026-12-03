@@ -1,4 +1,12 @@
-# Older witnessed jokes at the last connected stop
+# Story Ledger in Squad → Relationships
+
+Use **Stories** to browse open disagreements and unanswered field credit, or switch to **Archive** for recorded outcomes. The separate **Relationships** tab retains directional bond cards, and **View relationship** opens the record’s original pair direction when both shinobi are still on the roster. [Review the ledger and art treatment](relationship-story-ledger.md) or [open the read-only demo](https://dawn-village-playtest.vercel.app/?preview=story-ledger).
+
+Next, review the overall Relationships tab independently of the ledger. Compare roster and pair navigation, how to read both directions of a bond, and the hierarchy of memories and field notes. Keep approved Story Ledger C and the last-connected patrol scheduling policy unchanged. Keep PR #38 draft and unmerged.
+
+---
+
+# Earlier work — Older witnessed jokes at the last connected stop
 
 C is implemented for both D-rank routes. A validated joke takes the place of a validated newer trail-knot contest only at a squadmate stop with no connected later stop. Earlier stops and older drills keep their priority. No save migration, changes to encounter frequency, or new art. [Read the shipped behavior and verification](between-squadmates-callback-priority-c.md). Next, run a longer campaign with a rotating deployed squad to check that returning and absent witnesses, competing ready stories, and filed receipts work together over multiple patrols. Keep PR #38 draft and unmerged.
 
