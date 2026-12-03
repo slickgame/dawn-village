@@ -1,8 +1,7 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { renderPairScene } from '../public/design-reviews/squadmates-combat/cast-art.js';
 import { getGeninAsset, GENIN_VISUAL_LIBRARY } from './geninAssets.js';
 import { relationshipParticipants } from './relationships.js';
-import { storyLedger } from './storyLedger.js';
 import '../public/design-reviews/squadmates-combat/cast-art.css';
 
 const typeNames = { disagreement: 'Disagreement', credit: 'Field credit' };
@@ -66,11 +65,11 @@ function StoryHero({ run, record }) {
   </header>;
 }
 
-function StoryDetail({ run, record, onViewRelationship, dossierId }) {
+function StoryDetail({ run, record, onViewRelationship, dossierId, dossierRef }) {
   const credit = record.kind === 'credit';
   const hasFindings = credit && record.findings?.length > 0;
   const recordedOutcome = record.outcome && record.outcome !== record.incident ? record.outcome : '';
-  return <article className="sl-dossier" id={dossierId} aria-label={`${typeNames[record.kind]} record`}>
+  return <article className="sl-dossier" id={dossierId} ref={dossierRef} tabIndex={-1} aria-label={`${typeNames[record.kind]} record`}>
     <StoryHero key={record.id} run={run} record={record}/>
     <div className="sl-detail">
       <div className="sl-detail-head">
@@ -112,13 +111,13 @@ function StoryDetail({ run, record, onViewRelationship, dossierId }) {
   </article>;
 }
 
-export default function StoryLedger({ run, onViewRelationship }) {
+export default function StoryLedger({ run, ledger, initialTarget, onViewRelationship }) {
   const [person, setPerson] = useState('all');
   const [type, setType] = useState('all');
-  const [group, setGroup] = useState('open');
-  const [selected, setSelected] = useState(null);
+  const [group, setGroup] = useState(initialTarget?.group || 'open');
+  const [selected, setSelected] = useState(initialTarget?.id || null);
   const dossierId = useId();
-  const ledger = useMemo(() => storyLedger(run), [run]);
+  const dossierRef = useRef(null);
   const people = useMemo(() => {
     const saved = new Map(relationshipParticipants(run).map(member => [member.id, member.name]));
     [...ledger.open, ...ledger.archive].forEach(record => {
@@ -131,6 +130,15 @@ export default function StoryLedger({ run, onViewRelationship }) {
   const records = ledger[group].filter(record => (type === 'all' || record.kind === type) &&
     (personFilter === 'all' || personFilter === record.fromId || personFilter === record.towardId));
   const record = records.find(row => row.id === selected) || records[0];
+  useEffect(() => {
+    // An explicit jump mounts a fresh ledger. Manual selection and filters
+    // should never steal focus from the player.
+    if (initialTarget) {
+      const detail = dossierRef.current;
+      detail?.focus({ preventScroll: true });
+      detail?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [initialTarget]);
 
   return <section className="story-ledger" aria-label="Story Ledger">
     <aside className="sl-index" aria-label="Search squad stories">
@@ -169,7 +177,7 @@ export default function StoryLedger({ run, onViewRelationship }) {
       </div>
       {!!records.length && <p className="sl-index-help">Select a record to review what was recorded.</p>}
     </aside>
-    {record ? <StoryDetail run={run} record={record} onViewRelationship={onViewRelationship} dossierId={dossierId}/> :
+    {record ? <StoryDetail run={run} record={record} onViewRelationship={onViewRelationship} dossierId={dossierId} dossierRef={dossierRef}/> :
       <article className="sl-dossier sl-dossier-empty" id={dossierId}>
         <p className="sl-empty">Records will appear here as your squad makes its own history.</p>
       </article>}

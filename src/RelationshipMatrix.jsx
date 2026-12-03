@@ -4,6 +4,7 @@ import { getJoninPortrait } from './joninAssets.js';
 import { OVERALL_RELATIONSHIP_PATTERNS, RELATIONSHIP_LEVELS, relationshipRead } from './relationships.js';
 import { readPairMemories } from './relationshipMemoryDisplay.js';
 import PairHistoryArchive from './PairHistoryArchive.jsx';
+import { storyTargetForMemory } from './relationshipStoryNavigation.js';
 
 const axes = ['respect', 'trust', 'rivalry', 'friction', 'familiarity', 'overall'];
 const labels = { respect: 'Respect', trust: 'Trust', rivalry: 'Rivalry', friction: 'Friction', familiarity: 'Familiarity', overall: 'Overall' };
@@ -49,7 +50,7 @@ function Value({ axis, value, className = 'rm-tag' }) {
   const key = tone(axis, value);
   return <span className={className} data-tone={key}><Icon kind={key} /><span>{value}</span></span>;
 }
-function Memory({ memory, axis, featured = false }) {
+function Memory({ memory, axis, featured = false, storyTarget, onViewStory }) {
   const delta = memory.appliedDelta;
   const recorded = delta && statAxes.some(key => Number.isFinite(delta[key]));
   const category = memory.isReport ? 'Mission report' : memory.encounterKind
@@ -74,11 +75,20 @@ function Memory({ memory, axis, featured = false }) {
         })}
       </div> : <p className="rm-missing">Not recorded for this memory.</p>}
     </div>
+    {storyTarget && onViewStory && <button type="button" className="rm-story-link"
+      aria-label={`View Story Ledger for ${storyTarget.title}`}
+      onClick={() => onViewStory(storyTarget)}>
+      View Story Ledger
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor"
+        strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8h9m-3.5-3.5L12.5 8 9 11.5"/></svg>
+    </button>}
   </article>;
 }
-function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId }) {
+function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId, ledger, onViewStory }) {
   if (!from || !toward || !forward || !reverse) return null;
   const { featured, history } = readPairMemories(forward, reverse, run.relationships?.appliedMemoryIds);
+  const renderMemory = (memory, isFeatured = false) => <Memory memory={memory} axis={axis} featured={isFeatured}
+    storyTarget={storyTargetForMemory(ledger, memory)} onViewStory={onViewStory} />;
   const unorderedPair = JSON.stringify([from.id, toward.id].sort());
   const notes = (run.relationships?.fieldCreditNotes || []).filter(note =>
     (note.fromId === from.id && note.towardId === toward.id) || (note.fromId === toward.id && note.towardId === from.id)
@@ -99,10 +109,10 @@ function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId }) {
       <dl className="rm-axis-summary" aria-label={`Current standing from ${from.name} toward ${toward.name}`}>
         {statAxes.map(key => <div key={key}><dt>{labels[key]}</dt><dd>{forward.read[key]}</dd></div>)}
       </dl>
-      {featured ? <Memory memory={featured} axis={axis} featured /> : <div className="rm-memory rm-missing">
+      {featured ? renderMemory(featured, true) : <div className="rm-memory rm-missing">
         {history.length ? 'No field encounter recorded yet. Filed reports are in Pair history.' : 'No major memory has been recorded for this pair yet.'}
       </div>}
-      {history.length > 0 && <PairHistoryArchive history={history} axis={axis} Memory={Memory} />}
+      {history.length > 0 && <PairHistoryArchive history={history} renderMemory={renderMemory} />}
       {notes.length > 0 && <details className="rm-pair-details">
         <summary>Shared field notes ({notes.length})</summary>
         {notes.map(note => <article key={note.id} className="rm-memory">
@@ -130,7 +140,7 @@ function onMatrixKeyDown(event, size) {
   }
 }
 
-export default function RelationshipMatrix({ run, participants, pair, onPick, axis, onAxis, pairId }) {
+export default function RelationshipMatrix({ run, participants, pair, onPick, axis, onAxis, pairId, ledger, onViewStory }) {
   const guideId = useId();
   const index = new Map(Object.entries(run.relationships?.edges || {}).map(([key, edge]) => [key, { ...edge, read: relationshipRead(edge) }]));
   const getEdge = (fromId, towardId) => index.get(`${fromId}=>${towardId}`);
@@ -173,6 +183,7 @@ export default function RelationshipMatrix({ run, participants, pair, onPick, ax
       </>}
     </section>
     </div>
-    <Pair run={run} from={from} toward={toward} forward={getEdge(from?.id, toward?.id)} reverse={getEdge(toward?.id, from?.id)} onPick={onPick} axis={axis} pairId={pairId} />
+    <Pair run={run} from={from} toward={toward} forward={getEdge(from?.id, toward?.id)} reverse={getEdge(toward?.id, from?.id)}
+      onPick={onPick} axis={axis} pairId={pairId} ledger={ledger} onViewStory={onViewStory} />
   </div>;
 }

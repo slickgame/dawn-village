@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { currentCampaignDay } from './campaignCalendar.js';
 import StoryLedger from './StoryLedger.jsx';
+import { storyLedger } from './storyLedger.js';
 import RelationshipMatrix from './RelationshipMatrix.jsx';
 import './storyLedger.css';
 import './relationshipMatrix.css';
@@ -12,10 +13,12 @@ import {
 export default function SquadBonds({ run: runInput, onClose, initialView = 'relationships', initialPair, previewLabel }) {
   const run = useMemo(() => ensureRelationshipState(runInput), [runInput]);
   const participants = useMemo(() => relationshipParticipants(run), [run]);
+  const ledger = useMemo(() => storyLedger(run), [run]);
   const [pair, setPair] = useState(() => initialPair ? { from: initialPair.fromId, toward: initialPair.towardId } : null);
   const [axis, setAxis] = useState('respect');
   const [view, setView] = useState(initialView === 'stories' ? 'stories' : 'relationships');
   const [jump, setJump] = useState(null);
+  const [storyJump, setStoryJump] = useState(null);
   const dialogRef = useRef(null);
   const baseId = useId();
   const source = participants.find(person => person.id === pair?.from) || participants[1] || participants[0];
@@ -45,6 +48,12 @@ export default function SquadBonds({ run: runInput, onClose, initialView = 'rela
     setPair({ from: sourceId, toward: participantId });
     setJump({ towardId:participantId });
     setView('relationships');
+  };
+  const viewStory = target => {
+    if (!ledger[target.group]?.some(record => record.id === target.id)) return;
+    setJump(null);
+    setStoryJump(previous => ({ ...target, visit: (previous?.visit || 0) + 1 }));
+    setView('stories');
   };
   const onDialogKey = event => {
     if (event.defaultPrevented) return;
@@ -97,11 +106,13 @@ export default function SquadBonds({ run: runInput, onClose, initialView = 'rela
           <span className="dbonds-context">{view === 'stories' ? 'Recorded field stories' : 'Directional squad bonds'}</span>
         </div>
         <div id={`${baseId}-stories`} className="dbonds-stories" hidden={view !== 'stories'}>
-          <StoryLedger run={run} onViewRelationship={viewPair} />
+          <StoryLedger key={storyJump?.visit || 0} run={run} ledger={ledger} initialTarget={storyJump}
+            onViewRelationship={viewPair} />
         </div>
         <div id={`${baseId}-relationships`} className="dbonds-relations" hidden={view !== 'relationships'}>
           <RelationshipMatrix run={run} participants={participants} pair={selected}
             axis={axis} onAxis={setAxis} pairId={pairId}
+            ledger={ledger} onViewStory={viewStory}
             onPick={(from, toward) => { setJump(null); setPair({ from, toward }); }} />
         </div>
         </div>

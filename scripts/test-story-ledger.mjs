@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {storyLedger} from '../src/storyLedger.js';
+import {readPairMemories} from '../src/relationshipMemoryDisplay.js';
+import {storyTargetForMemory} from '../src/relationshipStoryNavigation.js';
 
 const MINA='genin-1-305686921', NAORI='genin-0-38244972', ORIN='genin-2-734825333';
 const MISSION='cat-v18-rotation-campaign-83';
@@ -151,4 +153,50 @@ test('visibility does not depend on a route, current availability, or the other 
  const ledger=storyLedger(run);
  assert.equal(ledger.open.length,2);
  assert.ok(ledger.open.every(row=>!row.canViewRelationship && row.fromName && row.towardName));
+});
+
+test('encounter navigation uses exact saved disagreement identity and direction', () => {
+ const run=fixture();
+ edge(run).memories=[original()];
+ const ledger=storyLedger(run);
+ const originalMemory=readPairMemories(edge(run),null).featured;
+ assert.deepEqual(storyTargetForMemory(ledger, originalMemory),
+  {group:'open',id:DISPUTE,title:'A faded route mark'});
+ assert.equal(storyTargetForMemory(ledger,{...originalMemory,fromId:NAORI,towardId:MINA}),null);
+ assert.equal(storyTargetForMemory(ledger,{...originalMemory,id:'another disagreement'}),null);
+ assert.equal(storyTargetForMemory(ledger,{...originalMemory,positive:true}),null);
+ assert.equal(storyTargetForMemory(ledger,{...originalMemory,isReport:true}),null);
+});
+
+test('both reconciliation receipts link to the same archived disagreement, not to a different matching name', () => {
+ const run=fixture();
+ edge(run).openDisagreements=[];
+ edge(run).memories=[original(),closure()];
+ const reverse={fromId:NAORI,towardId:MINA,fromName:'Naori Kade',towardName:'Mina Sol',
+  memories:[closure({id:'reverse-receipt',type:'field-reconciliation'})]};
+ const read=readPairMemories(edge(run),reverse);
+ const ledger=storyLedger(run);
+ const expected={group:'archive',id:DISPUTE,title:'A faded route mark'};
+ const memories=[read.featured,...read.history];
+ assert.equal(memories.length,3);
+ for(const memory of memories) assert.deepEqual(storyTargetForMemory(ledger,memory),expected);
+ assert.equal(storyTargetForMemory(ledger,{...memories[0],fromId:ORIN}),null);
+ assert.equal(storyTargetForMemory(ledger,{...memories[0],sourceMemoryId:CREDIT}),null);
+ const unrelated={...memories[0],id:'ambition',type:'professional-respect',encounterKind:'ambition'};
+ assert.equal(storyTargetForMemory(ledger,unrelated),null);
+});
+
+test('credit fallout prefers its exact disagreement and otherwise links only a proven note', () => {
+ const run=fixture();
+ run.relationships.fieldCreditNotes=[credit({response:'explain'})];
+ const receipt={...original(),id:'credit-fallout',encounterKind:'credit',trigger:'credit',
+  fromId:NAORI,towardId:MINA,sourceMemoryId:CREDIT,positive:true};
+ assert.deepEqual(storyTargetForMemory(storyLedger(run),receipt),
+  {group:'archive',id:CREDIT,title:'The calico search byline'});
+ assert.equal(storyTargetForMemory(storyLedger(run),{...receipt,fromId:MINA,towardId:NAORI}),null);
+ const fallout={...receipt,positive:false};
+ run.relationships.edges[NAORI+'=>'+MINA]={fromId:NAORI,towardId:MINA,openDisagreements:[fallout]};
+ assert.deepEqual(storyTargetForMemory(storyLedger(run),fallout),
+  {group:'open',id:fallout.id,title:'A missing name in the field note'});
+ assert.equal(storyTargetForMemory(storyLedger(run),{...receipt,sourceMemoryId:'stale-credit-id'}),null);
 });

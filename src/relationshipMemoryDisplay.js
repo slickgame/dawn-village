@@ -25,6 +25,7 @@ export function readPairMemories(forward, reverse, appliedMemoryIds = []) {
       return {
         record: {
           ...memory, title, encounterKind, isReport: reportTriggers.has(memory.trigger),
+          ...(edge.fromId && edge.towardId && { fromId: edge.fromId, towardId: edge.towardId }),
           fromName: edge.fromName, towardName: edge.towardName,
         },
         order,
