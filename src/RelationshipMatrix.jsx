@@ -70,9 +70,7 @@ function Memory({ memory, axis, recent = false }) {
       <small>{[memory.day == null ? 'Earlier mission' : `Day ${memory.day}`, memory.mission, `${memory.fromName} → ${memory.towardName}`].filter(Boolean).join(' · ')}</small>
     </header>
     <h3>{memory.label || memory.trigger}</h3>
-    {String(memory.note || '').length > 220
-      ? <div className="rm-long-memory" tabIndex={0} aria-label="Long memory note"><p>{memory.note}</p></div>
-      : <p>{memory.note}</p>}
+    <p>{memory.note}</p>
     <div className="rm-effects">
       <span className="rm-kicker">Relationship effect</span>
       {recorded ? <div className="rm-effect-chips">
@@ -98,31 +96,33 @@ function Pair({ run, from, toward, forward, reverse, onPick, axis, pairId }) {
 
   return <aside className="rm-pair" aria-label="Selected pair record" tabIndex={-1} id={pairId}>
     <div className="rm-pair-bar"><span>Selected pair</span><button type="button" onClick={() => onPick(toward.id, from.id)}>Reverse read</button></div>
-    <div className="rm-pair-portraits"><Portrait run={run} person={from} /><Portrait run={run} person={toward} /></div>
-    <h2>{from.name} &amp; {toward.name}</h2>
-    <p className="rm-pair-summary">{forward.read.overall}</p>
-    <div className="rm-reads">
-      {[forward, reverse].map((row, index) => <div key={row.fromId} className="rm-read" data-current={index === 0}>
-        <span><span className="rm-sr">{index === 0 ? 'Selected direction: ' : 'Reverse direction: '}</span>{row.fromName} → {row.towardName}</span>
-        <Value axis={axis} value={row.read[axis]} />
-      </div>)}
+    <div className="rm-pair-scroll" key={JSON.stringify([from.id, toward.id])} role="region" aria-label="Selected pair details" tabIndex={0}>
+      <div className="rm-pair-portraits"><Portrait run={run} person={from} /><Portrait run={run} person={toward} /></div>
+      <h2>{from.name} &amp; {toward.name}</h2>
+      <p className="rm-pair-summary">{forward.read.overall}</p>
+      <div className="rm-reads">
+        {[forward, reverse].map((row, index) => <div key={row.fromId} className="rm-read" data-current={index === 0}>
+          <span><span className="rm-sr">{index === 0 ? 'Selected direction: ' : 'Reverse direction: '}</span>{row.fromName} → {row.towardName}</span>
+          <Value axis={axis} value={row.read[axis]} />
+        </div>)}
+      </div>
+      <dl className="rm-axis-summary" aria-label={`Current standing from ${from.name} toward ${toward.name}`}>
+        {statAxes.map(key => <div key={key}><dt>{labels[key]}</dt><dd>{forward.read[key]}</dd></div>)}
+      </dl>
+      {memories.length ? <Memory memory={memories[0]} axis={axis} recent /> : <div className="rm-memory rm-missing">No major memory has been recorded for this pair yet.</div>}
+      {memories.length > 1 && <details className="rm-pair-details">
+        <summary>Earlier memories ({memories.length - 1})</summary>
+        {memories.slice(1).map(memory => <Memory key={`${memory.id}-${memory.fromName}`} memory={memory} axis={axis} />)}
+      </details>}
+      {notes.length > 0 && <details className="rm-pair-details">
+        <summary>Shared field notes ({notes.length})</summary>
+        {notes.map(note => <article key={note.id} className="rm-memory">
+          <header><span className="rm-kicker">{note.mission}</span><small>Day {note.day}</small></header>
+          <p>{note.fromContribution} {note.towardContribution}</p><p>{note.writtenText}</p>
+          {note.response === 'explain' && <small>Both contributions were acknowledged aloud.</small>}
+        </article>)}
+      </details>}
     </div>
-    <dl className="rm-axis-summary" aria-label={`Current standing from ${from.name} toward ${toward.name}`}>
-      {statAxes.map(key => <div key={key}><dt>{labels[key]}</dt><dd>{forward.read[key]}</dd></div>)}
-    </dl>
-    {memories.length ? <Memory memory={memories[0]} axis={axis} recent /> : <div className="rm-memory rm-missing">No major memory has been recorded for this pair yet.</div>}
-    {memories.length > 1 && <details className="rm-pair-details">
-      <summary>Earlier memories ({memories.length - 1})</summary>
-      {memories.slice(1).map(memory => <Memory key={`${memory.id}-${memory.fromName}`} memory={memory} axis={axis} />)}
-    </details>}
-    {notes.length > 0 && <details className="rm-pair-details">
-      <summary>Shared field notes ({notes.length})</summary>
-      {notes.map(note => <article key={note.id} className="rm-memory">
-        <header><span className="rm-kicker">{note.mission}</span><small>Day {note.day}</small></header>
-        <p>{note.fromContribution} {note.towardContribution}</p><p>{note.writtenText}</p>
-        {note.response === 'explain' && <small>Both contributions were acknowledged aloud.</small>}
-      </article>)}
-    </details>}
   </aside>;
 }
 
