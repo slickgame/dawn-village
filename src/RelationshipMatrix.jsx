@@ -47,20 +47,6 @@ function Value({ axis, value, className = 'rm-tag' }) {
   const key = tone(axis, value);
   return <span className={className} data-tone={key}><Icon kind={key} /><span>{value}</span></span>;
 }
-function Key({ axis, observed }) {
-  return <aside className="rm-key" aria-label={axis === 'overall' ? 'Overall patterns' : `${labels[axis]} key`}>
-    <div className="rm-key-head">
-      <strong>{axis === 'overall' ? 'Overall patterns' : `${labels[axis]} key`}</strong>
-      <span>{axis === 'overall' && <><span>Combined reads, not ranks</span><span aria-hidden="true"> · </span></>}Solid = seen in this squad <span aria-hidden="true"> · </span> — = same person</span>
-    </div>
-    <ul className="rm-key-list" data-axis={axis} aria-label="All possible reads">
-      {readTiers(axis).map(label => <li key={label} data-observed={observed.has(label)}>
-        <Value axis={axis} value={label} className="rm-key-chip" />
-        {!observed.has(label) && <span className="rm-sr">, not seen in this squad</span>}
-      </li>)}
-    </ul>
-  </aside>;
-}
 function Memory({ memory, axis, recent = false }) {
   const delta = memory.appliedDelta;
   const recorded = delta && statAxes.some(key => Number.isFinite(delta[key]));
@@ -145,11 +131,9 @@ export default function RelationshipMatrix({ run, participants, pair, onPick, ax
   const guideId = useId();
   const index = new Map(Object.entries(run.relationships?.edges || {}).map(([key, edge]) => [key, { ...edge, read: relationshipRead(edge) }]));
   const getEdge = (fromId, towardId) => index.get(`${fromId}=>${towardId}`);
-  const present = new Set(participants.map(person => person.id));
-  const observed = new Set(Array.from(index.values()).filter(row => present.has(row.fromId) && present.has(row.towardId)).map(row => row.read[axis]));
   const from = participants.find(person => person.id === pair?.from);
   const toward = participants.find(person => person.id === pair?.toward);
-  return <div className="rm-layout">
+  return <div className="rm-layout" style={{ '--rm-row-weight': 4 / Math.max(4, participants.length) }}>
     <div className="rm-left">
     <section className="rm-main" aria-label="Directional squad bonds">
       <div className="rm-matrix-header">
@@ -163,7 +147,7 @@ export default function RelationshipMatrix({ run, participants, pair, onPick, ax
         <div className="rm-matrix">
           <div className="rm-toward" aria-hidden="true">Toward</div>
           <div className="rm-table-scroll">
-            <table aria-describedby={guideId} aria-label={`${labels[axis]} relationship matrix`} style={{ '--rm-count': participants.length }} onKeyDown={event => onMatrixKeyDown(event, participants.length)}>
+            <table aria-describedby={guideId} aria-label={`${labels[axis]} relationship matrix`} onKeyDown={event => onMatrixKeyDown(event, participants.length)}>
               <thead><tr><th className="rm-corner" aria-label="From and toward" />{participants.map(person =>
                 <th key={person.id} scope="col" aria-label={`From ${person.name}`} title={person.name} data-axis-active={from?.id === person.id}>
                   <Portrait run={run} person={person} />
@@ -185,7 +169,6 @@ export default function RelationshipMatrix({ run, participants, pair, onPick, ax
         </div>
       </>}
     </section>
-    <Key axis={axis} observed={observed} />
     </div>
     <Pair run={run} from={from} toward={toward} forward={getEdge(from?.id, toward?.id)} reverse={getEdge(toward?.id, from?.id)} onPick={onPick} axis={axis} pairId={pairId} />
   </div>;

@@ -1,6 +1,6 @@
 # Silk Relic Scroll Relationship Matrix
 
-Use the [desktop sample](https://dawn-village-playtest.vercel.app/?preview=relationships) to confirm the full key sits below the scroll and selected pairs use the quiet vellum inset. Then open the [long-name and memory stress fixture](https://dawn-village-playtest.vercel.app/?preview=relationships&stress=1), switch to Overall, and check the nine combined patterns. On phones the key follows the matrix before the pair panel. [Read the feature notes](relationship-matrix-silk-relic.md).
+Use the [desktop sample](https://dawn-village-playtest.vercel.app/?preview=relationships) to confirm the entire matrix fits the window, the key is absent, and the transparent Selected Pair sits within the painted parchment. Then open the [long-name and memory stress fixture](https://dawn-village-playtest.vercel.app/?preview=relationships&stress=1), switch to Overall, and confirm only the pair details scroll. Repeat on a short desktop and phone viewport, and keep Reverse read in view. [Read the feature notes](relationship-matrix-silk-relic.md).
 
 ---
 

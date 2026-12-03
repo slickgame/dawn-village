@@ -1,6 +1,6 @@
 # Relationship Matrix — Silk Relic Scroll in Squad
 
-The approved Silk Relic Scroll is integrated in **Squad → Relationships**. Review [the read-only relationship sample](https://dawn-village-playtest.vercel.app/?preview=relationships) and [the long-content stress case](https://dawn-village-playtest.vercel.app/?preview=relationships&stress=1). All reading keys use the existing full catalog. Overall shows combined patterns, not ranks. New memories show actual changes after caps; older unknown effects stay unrecorded. [Implementation and verification](relationship-matrix-silk-relic.md).
+The approved Silk Relic Scroll is integrated in **Squad → Relationships**. Review [the read-only relationship sample](https://dawn-village-playtest.vercel.app/?preview=relationships) and [the long-content stress case](https://dawn-village-playtest.vercel.app/?preview=relationships&stress=1). The matrix fits the window without page scrolling and the separate key is removed. The transparent Selected Pair details scroll independently on the painted parchment. Cell and pair labels still use the existing catalog. Overall shows combined patterns, not ranks. New memories show actual changes after caps; older unknown effects stay unrecorded. [Implementation and verification](relationship-matrix-silk-relic.md).
 
 Next, verify the matrix with a naturally grown campaign save and review how often the most useful older memories are exposed. Preserve Story Ledger C, scheduling and the draft PR.
 
