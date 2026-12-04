@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import BingoBook from './BingoBook.jsx';
 import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
+import {ChestFieldRecordContext} from './ChestFieldRecordContext.js';
 import {goldStudyCase, goldStudyOdds, goldStudySummary, goldStudyTreasure} from './goldCacheStudy.js';
 import EquipmentManager from './EquipmentManager.jsx';
 import { FieldFirstAidPreviewCare } from './FieldFirstAid.jsx';
@@ -476,8 +477,9 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
   const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier, lootSample, showRestGear, threeSlots));
   const studyActive = goldStudyCase(lootSample);
   const goldStudy = activity === 'chest' && tier === 'Gold'
-    ? {nodeId:waysideStops.chest, packboard:!classicChest,dragPackboard:!assignChest,recordStyle,
+    ? {nodeId:waysideStops.chest, packboard:!classicChest,dragPackboard:!assignChest,
       ...(studyActive && {odds:goldStudyOdds(contract), summary:goldStudySummary})} : null;
+  const chestRecord=activity==='chest'?{nodeId:waysideStops.chest,style:recordStyle}:null;
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -533,8 +535,10 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
       : <FieldFirstAidPreviewCare.Provider value={activity === 'aid' ? care : null}>
           <SupplyTransferPreviewContext.Provider value={activity === 'transfer' ? {onChange:change, autoOpen:transferPanel, layout:transferLayout} : null}>
           <GoldCacheStudyContext.Provider value={goldStudy}>
+          <ChestFieldRecordContext.Provider value={chestRecord}>
             <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection}
               onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />
+          </ChestFieldRecordContext.Provider>
           </GoldCacheStudyContext.Provider>
           </SupplyTransferPreviewContext.Provider>
         </FieldFirstAidPreviewCare.Provider>}

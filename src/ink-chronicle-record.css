@@ -416,3 +416,93 @@
   .ink-field-record .ink-arrow-glyph { stroke:ButtonText; }
   .ink-field-record .ink-carousel-dots button[aria-current=true] span { background:Highlight; }
 }
+
+/* The Bronze and Silver receipts carry the physical seal from their opening scene.
+   Scope the metalwork so the approved Gold receipt and its button stay unchanged. */
+.wayside-shell.ink-field-record[data-tier=bronze] {
+  --ink-tier-rim:#f0bf93;
+  --ink-tier-rule:#eab48c;
+  --ink-tier-badge:linear-gradient(130deg,#ffd8a7,#efbc94 63%,#c3885f);
+  --ink-tier-badge-ink:#342018;
+  --ink-tier-scene:linear-gradient(114deg,#16293716,#65392432);
+  --ink-tier-well:#34221f;
+  --ink-tier-ring-filter:sepia(.68) saturate(1.16) brightness(.91);
+  --ink-button-start:#b17757; --ink-button-peak:#ffd3ac; --ink-button-mid:#dba184; --ink-button-end:#9d5d46;
+  --ink-tier-edge:#6d3c2b; --ink-tier-etch:#8d5139; --ink-tier-shine:#ffe6ca;
+}
+.wayside-shell.ink-field-record[data-tier=silver] {
+  --ink-tier-rim:#c6def1;
+  --ink-tier-rule:#c8e1f2;
+  --ink-tier-badge:linear-gradient(129deg,#f0f7ff,#cbdde9 58%,#90adc1);
+  --ink-tier-badge-ink:#142832;
+  --ink-tier-scene:linear-gradient(135deg,#23344821,#3d5a8026);
+  --ink-tier-well:#152b39;
+  --ink-tier-ring-filter:grayscale(.98) sepia(.24) hue-rotate(160deg) saturate(1.45) brightness(1.24);
+  --ink-button-start:#829cad; --ink-button-peak:#f0f8ff; --ink-button-mid:#bfd7e9; --ink-button-end:#748ea4;
+  --ink-tier-edge:#304e62; --ink-tier-etch:#46687a; --ink-tier-shine:#f9fcff;
+}
+.ink-field-record[data-seal=true] .ink-scene-paint {
+  background:var(--ink-tier-scene),
+    url('/images/wayside-cache/shrine-seal/dusk-shrine.webp') 51% 47% / cover no-repeat,
+    url('/images/wayside-cache/shrine.webp') 50% 32% / cover no-repeat;
+}
+.ink-field-record[data-seal=true] .ink-tier-cut-line { stroke:var(--ink-tier-rule); }
+.ink-field-record[data-seal=true] .ink-tier-medallion {
+  position:absolute; z-index:1; isolation:isolate; left:69.1%; top:46%;
+  width:clamp(139px,min(34vw,37dvh),385px); aspect-ratio:1; transform:translate(-50%,-50%);
+}
+.ink-field-record .ink-tier-medallion::before {
+  content:""; position:absolute; inset:5%; z-index:-1; border-radius:50%;
+  background:radial-gradient(ellipse at 52% 53%,var(--ink-tier-well),#0a1923e8 68%,#0b1925f0);
+}
+.ink-field-record .ink-tier-ring {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:contain; filter:var(--ink-tier-ring-filter);
+}
+.ink-field-record .ink-tier-chest {
+  position:absolute; inset:6% auto auto 6%; width:88%; height:88%; object-fit:contain;
+  filter:drop-shadow(0 6px 7px #050b13d9);
+}
+.ink-field-record[data-seal=true] .ink-key-stamp {
+  background:none; isolation:isolate; color:var(--ink-tier-badge-ink); text-shadow:0 1px 0 #fff9;
+}
+.ink-field-record[data-seal=true] .ink-key-stamp::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:var(--ink-tier-badge);
+  mask:url('/images/wayside-cache/shrine-seal/brush-mask.svg') center/100% 100%;
+}
+.ink-field-record[data-seal=true] .ink-key-stamp > img {
+  background:var(--ink-tier-well); border-color:var(--ink-tier-rim);
+}
+.ink-field-record[data-seal=true] .ink-result-card:not([data-kind=discarded]) { background:var(--ink-tier-rim); }
+.ink-field-record[data-seal=true] .ink-carousel-arrow .ink-arrow-plate {
+  fill:var(--ink-tier-etch); stroke:var(--ink-tier-rim);
+}
+.ink-field-record[data-seal=true] .ink-carousel-arrow .ink-arrow-etch { stroke:var(--ink-tier-rim); }
+.ink-field-record[data-seal=true] .ink-carousel-arrow .ink-arrow-glint { stroke:var(--ink-tier-shine); }
+.ink-field-record[data-seal=true] .ink-continue-edge { stroke:var(--ink-tier-edge); }
+.ink-field-record[data-seal=true] .ink-continue-etch { stroke:var(--ink-tier-etch); }
+.ink-field-record[data-seal=true] .ink-continue-glint { stroke:var(--ink-tier-shine); }
+.ink-field-record[data-seal=true] .ink-details-toggle span,.ink-field-record[data-seal=true] .ink-tally span { color:var(--ink-tier-rim); }
+
+.ink-field-record[data-seal=true] .ink-carousel-track[data-cards="1"] { justify-content:center; }
+.ink-field-record[data-seal=true] .ink-result-card:only-child {
+  flex-basis:min(100%,clamp(455px,71%,967px));
+}
+.ink-field-record[data-seal=true] .ink-result-card:only-child[data-kind=left]::after {
+  content:""; position:absolute; pointer-events:none; z-index:-1; opacity:.18;
+  width:36%; height:87%; top:6%; right:7%;
+  background:url('/images/wayside-cache/shrine-seal/gold-brush-seal.webp') center/contain no-repeat;
+  filter:var(--ink-tier-ring-filter);
+}
+.ink-field-record[data-seal=true] .ink-result-card:only-child[data-kind=left] .ink-card-content { width:68%; }
+.ink-field-record[data-seal=true] .ink-result-card:only-child .ink-result-items[data-single=true] li {
+  grid-template-columns:minmax(56px,36%) minmax(0,1fr);
+}
+.ink-field-record[data-seal=true] .ink-result-items:not([data-single=true]) { align-content:safe center; }
+
+@media(max-width:560px) {
+  .ink-field-record[data-seal=true] .ink-tier-medallion { width:min(43vw,28dvh,180px); left:75%; top:44%; }
+  .ink-field-record[data-seal=true] .ink-key-stamp { right:2.4%; }
+  .ink-field-record[data-seal=true] .ink-result-card:only-child { flex-basis:100%; }
+  .ink-field-record[data-seal=true] .ink-result-card:only-child[data-kind=left] .ink-card-content { width:79%; }
+}

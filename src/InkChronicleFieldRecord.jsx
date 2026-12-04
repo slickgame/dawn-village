@@ -3,9 +3,11 @@ import DawnVillageCrest from './DawnVillageCrest.jsx';
 import InkRecordCarousel from './InkRecordCarousel.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {FieldConditionPortrait,fieldPortraitRoster} from './FieldPortrait.jsx';
-import {cacheGearId,fieldPackItem,findPackItems} from './cacheEquipment.js';
+import {cacheGearId,fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
-import {carriedCount} from './carriedSupplies.js';
+import {chestFieldRecordModel} from './chestFieldRecord.js';
+import {shrineChestSrc} from './ShrineSealDecision.jsx';
+import {treasureArtSrc} from './TreasureArt.jsx';
 import {KeyRing} from './WaysideCache.jsx';
 import './ink-chronicle-record.css';
 
@@ -28,7 +30,7 @@ function ResultItems({items}) {
 function SceneCut() {
   return <svg className="ink-scene-cut" viewBox="0 0 1400 76" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 72 566 57 583 38 1400 4V76H0Z" fill="#101c27"/>
-    <path d="M0 72 566 57 583 38 1400 4" fill="none" stroke="#f8dfaa" strokeWidth="4"/>
+    <path d="M0 72 566 57 583 38 1400 4" className="ink-tier-cut-line" fill="none" stroke="#f8dfaa" strokeWidth="4"/>
   </svg>;
 }
 
@@ -44,35 +46,28 @@ function ContinueFrame() {
   const metal=useId();
   return <svg className="ink-continue-frame" viewBox="0 0 632 100" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id={metal} x1="0" x2="1" y1="0" y2="1">
-      <stop stopColor="#c99140"/><stop offset=".38" stopColor="#ffe0a0"/><stop offset=".84" stopColor="#eab360"/><stop offset="1" stopColor="#a86a2f"/>
+      <stop style={{stopColor:'var(--ink-button-start,#c99140)'}}/>
+      <stop offset=".38" style={{stopColor:'var(--ink-button-peak,#ffe0a0)'}}/>
+      <stop offset=".84" style={{stopColor:'var(--ink-button-mid,#eab360)'}}/>
+      <stop offset="1" style={{stopColor:'var(--ink-button-end,#a86a2f)'}}/>
     </linearGradient></defs>
-    <path d="M65 4H607L628 23L603 96H4Z" fill={'url(#'+metal+')'} stroke="#75481f" strokeWidth="3"/>
-    <path d="M70 10H604L621 25L598 90H14Z" fill="none" stroke="#8a562a" strokeWidth="1.6"/>
-    <path d="M74 15h106m394 0h27l7 6M24 86h132m440-2h-72" fill="none" stroke="#fff0b5" strokeOpacity=".72" strokeWidth="1.4"/>
+    <path d="M65 4H607L628 23L603 96H4Z" fill={'url(#'+metal+')'} className="ink-continue-edge" stroke="#75481f" strokeWidth="3"/>
+    <path d="M70 10H604L621 25L598 90H14Z" fill="none" className="ink-continue-etch" stroke="#8a562a" strokeWidth="1.6"/>
+    <path d="M74 15h106m394 0h27l7 6M24 86h132m440-2h-72" fill="none" className="ink-continue-glint" stroke="#fff0b5" strokeOpacity=".72" strokeWidth="1.4"/>
   </svg>;
 }
 
-export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,balance,onContinue,onPause,onBingo,onWithdraw}) {
+export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,balance,onContinue,onPause,onBingo,onWithdraw,tier='Gold'}) {
   const heading=useRef(null), details=useRef(null), detailsButton=useRef(null), grit=useId(), detailsTitle=useId();
   useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
   const roster=fieldPortraitRoster(run);
-  const carriers=drop?.carriers||(drop?.carrier?[{...drop.carrier,items:drop.items,equipment:drop.equipment}]:[]);
-  const left=drop?.leftItems||drop?.leftEquipment
-    ? findPackItems({items:drop?.leftItems,equipment:drop?.leftEquipment})
-    : drop?.status==='left'?findPackItems({items:drop.offeredItems,equipment:drop.offeredEquipment}):{};
-  const discarded=drop?.discarded||outcome.discarded||{};
-  const handoffs=drop?.handoffs||[];
-  const packed=carriedCount(findPackItems(drop||{})), leftCount=carriedCount(left), dropped=carriedCount(discarded);
+  const {cards,packed,leftCount,dropped,discarded,handoffs}=chestFieldRecordModel(drop,outcome);
+  const withSeal=tier==='Bronze'||tier==='Silver';
   const hasGear=positive(drop?.equipment).length>0;
   const changes=Object.keys({...drop?.items,...discarded}).filter(id=>!cacheGearId(id) &&
     (outcome.inventoryBefore?.[id]||0)!==(outcome.inventoryAfter?.[id]||0));
-  const cards=[
-    ...carriers.map(entry=>({id:entry.id,kind:'packed',name:entry.name,person:roster.find(p=>p.id===entry.id),items:findPackItems(entry)})),
-    ...(leftCount?[{id:'left',kind:'left',name:'Left in Chest',items:left}]:[]),
-    ...(dropped?[{id:'discarded',kind:'discarded',name:'Left from Packs',items:discarded}]:[]),
-  ];
-  if(!cards.length)cards.push({id:'empty',kind:'empty',name:'No Loot Packed',items:{}});
-  return <section className="wayside-shell ink-field-record" aria-label="Ink Chronicle Field Record">
+  return <section className="wayside-shell ink-field-record" data-tier={tier.toLowerCase()}
+    data-seal={withSeal?true:undefined} aria-label="Ink Chronicle Field Record">
     <header className="ink-scene">
       <div className="ink-scene-paint" aria-hidden="true"/>
       <div className="ink-scene-wash" aria-hidden="true"/>
@@ -92,10 +87,13 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
         <span aria-hidden="true">Field</span><span aria-hidden="true">Record</span>
       </h1>
       <BrushUnderline/>
-      <img className="ink-hero-chest" src="/images/wayside-cache/gold-open.webp" alt="Open Gold Chest" draggable={false}/>
+      {withSeal?<div className="ink-tier-medallion">
+        <img className="ink-tier-ring" src="/images/wayside-cache/shrine-seal/gold-brush-seal.webp" alt="" draggable={false}/>
+        <img className="ink-tier-chest" src={shrineChestSrc(tier,true)} alt={`Open ${tier} Chest`} draggable={false}/>
+      </div>:<img className="ink-hero-chest" src="/images/wayside-cache/gold-open.webp" alt="Open Gold Chest" draggable={false}/>}
       <div className="ink-key-stamp">
-        <img src="/images/treasure/gold-key.webp" alt="" draggable={false}/>
-        <strong>Gold Key Spent</strong>
+        <img src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>
+        <strong>{tier} Key Spent</strong>
       </div>
       <SceneCut/>
     </header>
@@ -106,14 +104,16 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
         <p>{packed} packed <span aria-hidden="true">◆</span> {leftCount} left in chest{dropped>0&&<> <span aria-hidden="true">◆</span> {dropped} left from packs</>}</p>
       </div>
       <InkRecordCarousel>
-        {cards.map(({id,kind,name,person,items},index)=><article className="ink-result-card" key={id} data-kind={kind}
+        {cards.map(({id,kind,name,actorId,items},index)=>{
+          const person=actorId&&roster.find(p=>p.id===actorId);
+          return <article className="ink-result-card" key={id} data-kind={kind}
           role="group" aria-roledescription="result card" aria-label={name+', '+(index+1)+' of '+cards.length}>
           {person&&<div className="ink-carrier-portrait"><FieldConditionPortrait run={run} person={person}/></div>}
           <div className="ink-card-content" data-portrait={!!person}>
             <h2>{name}</h2>
             {positive(items).length>0?<ResultItems items={items}/>:<p>{outcome.text||'The squad moves on.'}</p>}
           </div>
-        </article>)}
+        </article>;})}
       </InkRecordCarousel>
     </div>
 
@@ -122,7 +122,7 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
         {handoffs.length>0?<div className="ink-handoff"><b>Pack Handoff</b>
           <p>{label(handoffs[0].token)} · {first(handoffs[0].from)} to {first(handoffs[0].to)}
             {handoffs.length>1&&<small> +{handoffs.length-1} more</small>}</p>
-        </div>:<p className="ink-outcome-note">{packed?packed+' '+noun(packed)+' secured.':outcome.text||'No loot packed.'}</p>}
+        </div>:<p className="ink-outcome-note">{packed?packed+' '+noun(packed)+' secured.':leftCount?'No loot packed.':outcome.text||'No loot packed.'}</p>}
         <button type="button" className="ink-details-toggle" ref={detailsButton} aria-haspopup="dialog"
           onClick={()=>{if(details.current&&!details.current.open)details.current.showModal();}}>
           <span aria-hidden="true">◆</span> Record details
@@ -142,7 +142,7 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
         {changes.length>0&&<p><b>Shared supplies</b> · {changes.map(id=>label(id)+' '+(outcome.inventoryBefore?.[id]||0)+' → '+(outcome.inventoryAfter?.[id]||0)).join(' · ')}</p>}
         {hasGear&&<p>Equipment goes to the Dawn Armory when the report is filed.</p>}
         {handoffs.length>0&&<div><strong>Pack Handoffs</strong><ul>{handoffs.map(({token,from,to},i)=><li key={token+':'+i}>{label(token)} · {from} to {to}</li>)}</ul></div>}
-        <KeyRing run={run} tier="Gold"/>
+        <KeyRing run={run} tier={tier}/>
       </div>
     </dialog>
   </section>;

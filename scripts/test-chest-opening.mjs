@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chestRevealDirection,newChestRevealId,SHRINE_REVEAL_BEATS,SHRINE_REVEAL_PHASES,SHRINE_REVEAL_TIMINGS} from '../src/chestOpening.js';
 import {createTreasure, resolveTreasure} from '../src/fieldTreasure.js';
+import {decideFieldFind} from '../src/carriedSupplies.js';
+import {chestFieldRecordModel,chestFieldRecordStyle} from '../src/chestFieldRecord.js';
 
 const node = {id:'4:1',event:'chest'};
 const opener = {id:'player-jonin',name:'Ren',hp:90};
@@ -11,7 +13,7 @@ function unopened(engine, seed) {
     fieldInventory:{keys:{[treasure.tier]:1}},
     missions:{activeMission:{id:seed,[engine]:{
       routeMap:{active:node.id}, inventory:{}, actors:[opener], carriedPacks:{[opener.id]:{}},
-      loot:[], treasures:{[node.id]:treasure}
+      loot:[], log:[], treasures:{[node.id]:treasure}
     }}}
   };
 }
@@ -56,4 +58,53 @@ test('Shrine Seal turns the key and reveals the chest before the handoff',()=>{
   assert.equal(SHRINE_REVEAL_BEATS.length,SHRINE_REVEAL_PHASES.length-1);
   assert.ok(SHRINE_REVEAL_BEATS.every((value,i)=>value>(SHRINE_REVEAL_BEATS[i-1]??0)&&value<1));
   assert.ok(SHRINE_REVEAL_TIMINGS.Bronze<SHRINE_REVEAL_TIMINGS.Silver&&SHRINE_REVEAL_TIMINGS.Silver<SHRINE_REVEAL_TIMINGS.Gold);
+});
+
+test('opened Bronze and Silver use Ink Chronicle without changing Gold or unopened records',()=>{
+  for(const tier of ['Bronze','Silver']){
+    assert.equal(chestFieldRecordStyle({tier,opened:true}),'ink');
+    assert.equal(chestFieldRecordStyle({tier,opened:true,previewStyle:'classic'}),'classic');
+    assert.equal(chestFieldRecordStyle({tier,opened:false,previewStyle:'ink'}),'classic');
+  }
+  assert.equal(chestFieldRecordStyle({tier:'Gold',opened:true}),'classic');
+  assert.equal(chestFieldRecordStyle({tier:'Gold',opened:true,previewStyle:'ink'}),'ink');
+  assert.equal(chestFieldRecordStyle({tier:'Gold',opened:true,previewStyle:'compare'}),'compare');
+});
+
+for(const [tier,seed,engine] of [['Bronze','wayside-8','cat'],['Silver','wayside-45','herb']]){
+  for(const mode of ['collect','leave'])test(`${tier} Ink Chronicle reports actual ${mode} settlement and a single key spend`,()=>{
+    const before=unopened(engine,seed);
+    const opened=resolveTreasure(before,{mode:'open-chest',actorId:opener.id},node);
+    assert.ok(opened.ok);
+    const state=opened.run.missions.activeMission[engine];
+    state.routeMap.outcome=opened.outcome;
+    const settled=decideFieldFind(opened.run,{findId:state.pendingFinds[0].id,mode,actorId:opener.id});
+    assert.ok(settled.ok,settled.reason);
+    const outcome=settled.run.missions.activeMission[engine].routeMap.outcome;
+    const receipt=chestFieldRecordModel(outcome.drop,outcome);
+    assert.equal(outcome.keyBefore,1);
+    assert.equal(outcome.keyAfter,0);
+    assert.equal(receipt.cards.length,1);
+    if(mode==='collect'){
+      assert.equal(receipt.cards[0].actorId,opener.id);
+      assert.equal(receipt.cards[0].kind,'packed');
+      assert.ok(receipt.packed>0);
+      assert.equal(receipt.leftCount,0);
+    }else{
+      assert.equal(receipt.cards[0].kind,'left');
+      assert.equal(receipt.packed,0);
+      assert.ok(receipt.leftCount>0);
+    }
+  });
+}
+
+test('a carried gear card and an item left from a pack stay separate from unclaimed loot',()=>{
+  const record=chestFieldRecordModel({items:{},equipment:{'trail-boots':1},leftItems:{'first-aid-kit':1},
+    discarded:{'chakra-ration':1},carrier:opener,carriers:[]});
+  assert.deepEqual(record.cards.map(card=>[card.kind,card.items]),[
+    ['packed',{'gear:trail-boots':1}],['left',{'first-aid-kit':1}],['discarded',{'chakra-ration':1}]
+  ]);
+  assert.equal(record.packed,1);
+  assert.equal(record.leftCount,1);
+  assert.equal(record.dropped,1);
 });
