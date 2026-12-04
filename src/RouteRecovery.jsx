@@ -1,5 +1,7 @@
-import React, {useId, useLayoutEffect, useRef, useState} from 'react';
+import React, {useContext, useId, useLayoutEffect, useRef, useState} from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
+import SupplyTransferPreview from './SupplyTransferPreview.jsx';
+import {SupplyTransferPreviewContext} from './SupplyTransferPreviewContext.js';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {routeFieldState} from './routeFieldState.js';
@@ -120,6 +122,8 @@ function RecoveryHeader({run, stage, outcome, titleId, title, location, onPause,
 export default function RouteRecovery({
   run, isHerb, adapted, stage, outcome, onRest, onDrill, onSkip, onContinue, onPause, onWithdraw, onBingo, error,
 }) {
+  const transfer = useContext(SupplyTransferPreviewContext);
+  const [transferOpen,setTransferOpen] = useState(() => !!transfer?.autoOpen);
   const root = useRef(null);
   const titleId = useId();
   const ledgerId = useId();
@@ -200,9 +204,12 @@ export default function RouteRecovery({
         <div className="footer-totals">{outcome?.skipped ? <span className="footer-result">No HP, chakra, or fatigue changed.</span>
           : Object.entries(totals).map(([resource, value]) => <span className="summary-token" key={resource} data-summary={resource}><b>{signed(value)}</b> {resource === 'hp' ? 'HP' : resource}</span>)}</div></div>
     </div><div className="action-buttons recovery-actions">
+      {transfer && !outcome && <button type="button" className="plate skip-btn recovery-secondary" onClick={() => setTransferOpen(true)}>Transfer Supplies<small>Compare two packs</small></button>}
       {!outcome && <button type="button" className="plate skip-btn recovery-secondary" aria-label="Continue without changes" onClick={onSkip}>Continue without changes<small>Move on with current condition</small></button>}
       <button type="button" className="brush-btn recovery-primary" onClick={outcome ? onContinue : onRest}>
         {outcome ? 'Continue mission' : 'Rest together'} <Glyph name="arrow"/></button>
     </div></footer>
+    {transfer && !outcome && transferOpen && <SupplyTransferPreview run={run} onChange={transfer.onChange}
+      layout={transfer.layout} onClose={() => setTransferOpen(false)}/>}
   </section>;
 }

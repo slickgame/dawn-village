@@ -1,0 +1,165 @@
+import React,{useEffect,useId,useRef,useState} from 'react';
+import {FieldConditionPortrait,fieldPortraitRoster} from './FieldPortrait.jsx';
+import {applySupplyTransfer,previewSupplyTransfer,supplyTransferField,transferableSupply} from './fieldSupplyTransferPreview.js';
+import {carriedCount,carrierLimit} from './carriedSupplies.js';
+import {carriedFindPack,fieldPackItem} from './cacheEquipment.js';
+import {chestItemArt} from './chestItemArt.js';
+import {chestPackboardSlots} from './chestPackboardState.js';
+import './supply-transfer-preview.css';
+
+const layouts={twin:'A · Twin Packs',grid:'B · Slot Board',manifest:'C · Supply Ledger'};
+const shortName = name => name?.split(' ')[0] || 'Squadmate';
+const label = id => fieldPackItem(id)?.label || id;
+const itemCounts = marks => Object.fromEntries(Object.entries(marks).map(([id,units])=>[id,units.length]).filter(([,n])=>n>0));
+const positive = pack => Object.entries(pack).filter(([,n])=>n>0);
+
+function Art({item}) {
+  const object=fieldPackItem(item), src=chestItemArt(item,object?.equipment ? object.art : null);
+  return <span className="stp-item-art" aria-hidden="true">{src ? <img src={src} alt="" draggable={false}/> : '◇'}</span>;
+}
+
+function Capacity({before,after,capacity}) {
+  const changed=after !== before;
+  return <span className="stp-capacity" data-over={after>capacity}>
+    {changed ? <><span>{before}/{capacity}</span><b aria-hidden="true">→</b><strong>{after}/{capacity}</strong></> :
+      <strong>{before}/{capacity} occupied</strong>}
+  </span>;
+}
+
+function PackHeading({run,people,person,other,onSelect,side,summary}) {
+  return <section className="stp-pack-head" data-side={side}>
+    <div className="stp-portrait">{person && <FieldConditionPortrait run={run} person={person}/>}</div>
+    <div>
+      <label htmlFor={`stp-carrier-${side}`}>{side === 'left' ? 'Left pack' : 'Right pack'}</label>
+      <select id={`stp-carrier-${side}`} value={person?.id || ''} onChange={event=>onSelect(event.currentTarget.value)}>
+        {!person && <option value="">Choose a squadmate</option>}
+        {people.map(a=><option key={a.id} value={a.id} disabled={a.hp<=0 || a.id===other?.id}>
+          {a.name}{a.hp<=0 ? ' · Knocked out' : a.id===other?.id ? ' · Other pack' : ''}
+        </option>)}
+      </select>
+      {person && <p>{person.rank} <span aria-hidden="true">◆</span> <Capacity {...summary}/></p>}
+    </div>
+  </section>;
+}
+
+function Quantity({item,amount,units,actor,destination,change}) {
+  if (!amount) return <span className="stp-none">—</span>;
+  if (!transferableSupply(item)) return <span className="stp-locked">×{amount} · Stays packed</span>;
+  const who=shortName(actor?.name);
+  return <div className="stp-quantity">
+    <span className="stp-amount">×{amount}</span>
+    <button type="button" disabled={!units.length} aria-label={`Unmark ${label(item)} from ${who}`} onClick={()=>change(item,-1)}>−</button>
+    <strong aria-label={`${units.length} marked`}>{units.length}</strong>
+    <button type="button" disabled={units.length>=amount || !destination} aria-label={`Mark ${label(item)} from ${who}`} onClick={()=>change(item,1)}>+</button>
+  </div>;
+}
+
+function PackItems({side,layout,pack,marks,person,destination,capacity,adjust,toggle}) {
+  if (!person) return <div className="stp-pack-items" data-side={side}><p>Choose a squadmate.</p></div>;
+  return <section className="stp-pack-items" data-side={side} aria-label={`${shortName(person.name)}’s supplies`}>
+    {layout==='grid' ? <div className="stp-slots" data-capacity={capacity}>
+      {chestPackboardSlots(pack,capacity).map(({key,id})=>{
+        if (!id) return <div key={key} className="stp-empty-slot">Empty</div>;
+        const unit=Number(key.slice(key.lastIndexOf(':')+1)), selected=!!marks[id]?.includes(unit);
+        return <button key={key} type="button" aria-pressed={selected} disabled={!transferableSupply(id)||!destination}
+          aria-label={`${label(id)}, unit ${unit+1}, ${shortName(person.name)}’s pack`}
+          onClick={()=>toggle(id,unit)}><Art item={id}/><span>{label(id)}</span>{selected && <b>Send</b>}</button>;
+      })}
+    </div> : <ul>
+      {positive(pack).map(([item,amount])=><li key={item}>
+        <Art item={item}/><strong>{label(item)}</strong><Quantity {...{item,amount,destination}} units={marks[item] || []}
+          actor={person} change={adjust}/>
+      </li>)}
+      {!positive(pack).length && <li className="stp-empty-list">Pack is empty.</li>}
+    </ul>}
+  </section>;
+}
+
+function Manifest({left,right,leftPack,rightPack,marks,adjust}) {
+  const ids=[...new Set([...positive(leftPack),...positive(rightPack)].map(([id])=>id))];
+  return <div className="stp-manifest"><table aria-label="Compare both packs by supply">
+    <thead><tr><th scope="col">{shortName(left?.name)}</th><th scope="col">Supply</th><th scope="col">{shortName(right?.name)}</th></tr></thead>
+    <tbody>{ids.map(item=><tr key={item}>
+      <td><Quantity {...{item}} amount={leftPack[item]||0} units={marks.left[item]||[]} actor={left} destination={right} change={(id,n)=>adjust('left',id,n)}/></td>
+      <th scope="row"><div><Art item={item}/>{label(item)}</div></th>
+      <td><Quantity {...{item}} amount={rightPack[item]||0} units={marks.right[item]||[]} actor={right} destination={left} change={(id,n)=>adjust('right',id,n)}/></td>
+    </tr>)}</tbody></table>
+    {!ids.length && <p>Both packs are empty.</p>}
+  </div>;
+}
+
+function TransferLines({left,right}) {
+  const deliveries=[[left,right],[right,left]].filter(([from,to])=>to&&Object.keys(from?.outgoing||{}).length);
+  return deliveries.length ? <ul>{deliveries.map(([from,to])=><li key={from.id}>
+    <strong>{shortName(from.name)} <span aria-hidden="true">→</span><span className="stp-sr"> sends to </span> {shortName(to.name)}</strong>
+    <span>{Object.entries(from.outgoing).map(([item,n])=>`${label(item)} ×${n}`).join(', ')}</span>
+  </li>)}</ul> : <p>Mark supplies on either side. Nothing moves until you confirm.</p>;
+}
+
+export default function SupplyTransferPreview({run,onChange,onClose,layout:initial}) {
+  const dialog=useRef(null),heading=useRef(null),titleId=useId();
+  const [layout,setLayout]=useState(initial);
+  const [pair,setPair]=useState(()=>{
+    const available=(run.squad||[]).filter(a=>supplyTransferField(run)?.actors.some(p=>p.id===a.id&&p.hp>0));
+    return {left:available[0]?.id || '',right:available[1]?.id || ''};
+  });
+  const [marks,setMarks]=useState({left:{},right:{}});
+  const [receipt,setReceipt]=useState(null), [error,setError]=useState('');
+  useEffect(()=>{
+    const node=dialog.current;
+    if (node && !node.open) {node.showModal();heading.current?.focus({preventScroll:true});}
+  },[]);
+  const field=supplyTransferField(run),people=fieldPortraitRoster(run);
+  const left=people.find(a=>a.id===pair.left),right=people.find(a=>a.id===pair.right);
+  const leftPack=field ? carriedFindPack(field,left?.id) : {}, rightPack=field ? carriedFindPack(field,right?.id) : {};
+  const request={leftId:pair.left,rightId:pair.right,left:itemCounts(marks.left),right:itemCounts(marks.right)};
+  const plan=previewSupplyTransfer(run,request), active=carriedCount(request.left)+carriedCount(request.right)>0;
+  const asSummary=(person,pack,index)=>plan.sides?.[index]||{before:carriedCount(pack),after:carriedCount(pack),capacity:carrierLimit(person?.id)};
+  const apply=()=>{
+    const result=applySupplyTransfer(run,request);
+    if (!result.ok) { setError(result.reason); return; }
+    onChange(result.run); setReceipt(result.receipt); setMarks({left:{},right:{}}); setError('');
+  };
+  const select=(side,id)=>{setPair(old=>({...old,[side]:id}));setMarks({left:{},right:{}});setReceipt(null);setError('');};
+  const setUnits=(side,id,fn)=>{setMarks(old=>({...old,[side]:{...old[side],[id]:fn(old[side][id]||[])}}));setError('');setReceipt(null);};
+  const toggle=(side,id,i)=>setUnits(side,id,units=>units.includes(i)?units.filter(n=>n!==i):[...units,i]);
+  const adjust=(side,id,delta)=>{
+    const count=(side==='left'?leftPack:rightPack)[id]||0;
+    setUnits(side,id,units=>{
+      if (delta<0) return units.slice(0,-1);
+      const free=Array.from({length:count},(_,i)=>i).find(i=>!units.includes(i));
+      return free===undefined ? units : [...units,free];
+    });
+  };
+  const panel=(side,person,other,pack,index)=><PackItems {...{side,person,pack,layout}} destination={other} marks={marks[side]}
+    capacity={asSummary(person,pack,index).capacity} adjust={(id,n)=>adjust(side,id,n)} toggle={(id,i)=>toggle(side,id,i)}/>;
+  return <dialog className="stp-dialog" ref={dialog} onClose={onClose} aria-labelledby={titleId} data-layout={layout}>
+    <div className="stp-folio">
+      <header className="stp-banner">
+        <div><p>Recovery stop · Isolated playtest</p><h1 id={titleId} ref={heading} tabIndex={-1}>Transfer Supplies</h1>
+          <p>Hand off an item or trade both ways. Nothing is discarded.</p></div>
+        <button type="button" onClick={()=>dialog.current?.close()}>Back to recovery</button>
+      </header>
+      <nav className="stp-layouts" aria-label="Preview layout concepts">
+        {Object.entries(layouts).map(([key,name])=><button type="button" key={key} aria-pressed={layout===key} onClick={()=>setLayout(key)}>{name}</button>)}
+      </nav>
+      <div className="stp-board">
+        <PackHeading {...{run,people}} person={left} other={right} side="left" onSelect={id=>select('left',id)} summary={asSummary(left,leftPack,0)}/>
+        <PackHeading {...{run,people}} person={right} other={left} side="right" onSelect={id=>select('right',id)} summary={asSummary(right,rightPack,1)}/>
+        {layout==='manifest' ? <Manifest {...{left,right,leftPack,rightPack,marks,adjust}}/>
+          : <>{panel('left',left,right,leftPack,0)}{panel('right',right,left,rightPack,1)}</>}
+        <section className="stp-ledger" aria-label={receipt?'Transfer receipt':'Transfer review'} aria-live="polite">
+          <h2>{receipt ? 'Transfer complete' : 'Transfer review'}</h2>
+          <TransferLines left={(receipt?.sides||plan.sides)?.[0]} right={(receipt?.sides||plan.sides)?.[1]}/>
+          {receipt && <p>{receipt.sides.map(side=>`${shortName(side.name)} ${side.before}/${side.capacity} → ${side.after}/${side.capacity}`).join(' · ')}. Squad supply totals unchanged.</p>}
+          {!receipt && ((active&&!plan.ok) || !field) && <p className="stp-error">{plan.reason}</p>}
+        </section>
+      </div>
+      <footer className="stp-footer">
+        <div><p>Ordinary consumables only. Sealed supplies, equipment and technique materials stay put.</p>{error && <p className="stp-error" role="alert">{error}</p>}</div>
+        <button type="button" className="stp-clear" disabled={!active} onClick={()=>{setMarks({left:{},right:{}});setError('');}}>Clear marks</button>
+        <button type="button" className="stp-confirm" disabled={!plan.ok} onClick={apply}>Confirm transfer</button>
+      </footer>
+    </div>
+  </dialog>;
+}
