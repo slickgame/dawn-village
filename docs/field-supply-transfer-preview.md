@@ -12,9 +12,9 @@ The existing campaign storage allocation and capacity rules are reused. Only ord
 
 ## Make room at a Gold Chest
 
-In the Gold Chest Tactical Packboard preview, the selected carrier can open **Transfer Supplies** when the revealed bundle will not fit. The chest carrier is fixed on the left and the conscious squadmate with the most available ordinary pack space starts on the right. A chest transfer must free at least one slot in the left pack. The same actual capacity restrictions apply to both packs, and sealed supplies and armory cargo cannot move. If no squadmate has room, choose a different chest carrier or use the existing Leave / Swap and collect flow.
+In the Gold Chest Tactical Packboard preview, the selected carrier can open **Transfer Supplies** when their assigned chest loot will not fit. The chest carrier is fixed on the left and the conscious squadmate with the most available ordinary pack space starts on the right. A chest transfer must free at least one slot in the left pack. The same actual capacity restrictions apply to both packs, and sealed supplies and armory cargo cannot move. If no squadmate has room, choose a different chest carrier or use the existing Leave / Swap and collect flow.
 
-**Back to chest** cancels unconfirmed transfer marks and returns to the same pending contents. After a confirmed transfer, pack capacity refreshes and any previously staged Leave marks are cleared so they cannot silently refer to a different slot. The chest key, contents and route decision never change during a transfer. Collect the bundle separately when you return. The shortcut and its transactions are limited to the disposable preview.
+**Back to chest** cancels unconfirmed transfer marks and returns to the same pending contents. After a confirmed transfer, pack capacity refreshes and previously staged Leave marks in the moved packs are cleared so they cannot silently refer to a different slot. Chest loot assignments stay selected. The chest key, contents and route decision never change during a transfer. Confirm only the items you want to pack when you return, and split them among carriers if helpful. The shortcut and its transactions are limited to the disposable preview.
 
 Both packboards share the locked Dawn crest used on the Mission Board. It has one horizon bar and exactly three detached rays, with no sun disk.
 

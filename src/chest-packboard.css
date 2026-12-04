@@ -287,3 +287,36 @@
 @media(max-width:560px) {
   .dv14-root .wayside-shell.chest-packboard .cpb-transfer { min-height:44px; margin-top:4px; }
 }
+
+.chest-packboard .cpb-loot-guide {
+  margin:0 0 3px; text-align:center; color:#e5cc9e; font:650 italic clamp(12px,1vw,15px)/1.2 var(--cpb-serif);
+}
+.chest-packboard .cpb-loot-row { grid-template-columns:minmax(54px,34%) 1fr; }
+.chest-packboard .cpb-loot-targets { display:grid; gap:4px; margin-top:7px; }
+.chest-packboard .cpb-loot-targets[data-stack=true] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.chest-packboard .cpb-loot-targets label { display:flex; align-items:center; gap:4px; min-width:0; }
+.chest-packboard .cpb-loot-targets label > span { color:#c7a56a; font:700 10px/1 system-ui,sans-serif; }
+.dv14-root .wayside-shell.chest-packboard .cpb-loot-targets select {
+  appearance:none; min-width:0; min-height:30px; width:100%; padding:3px 20px 3px 8px;
+  border:1px solid #8b744e; border-radius:2px; color:#e4d0a8;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23ebc884' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") right 6px center / 10px 7px no-repeat,
+    linear-gradient(90deg,#202e32,#13262b);
+  font:700 clamp(12px,1vw,15px)/1.2 var(--cpb-serif);
+  text-overflow:ellipsis;
+}
+.dv14-root .wayside-shell.chest-packboard .cpb-loot-targets select[data-assigned=true] {
+  color:#fce5ac; border-color:#bf9e62; box-shadow:inset 2px 0 #c8a262;
+}
+.chest-packboard .cpb-loot-targets select:focus-visible { outline:2px solid #ffda8e; outline-offset:2px; }
+.chest-packboard .cpb-loot-targets option { color:#f2dbad; background:#14272d; }
+.chest-packboard .cpb-carrier-copy b.cpb-assigned { padding:0; color:#f5d28b; }
+.chest-packboard .cpb-carrier-copy [data-over=true] { color:#ffba9f; }
+.wayside-shell .wayside-pack-receipt { padding:5px 0 4px; margin:0; list-style:none; }
+.wayside-shell .wayside-pack-receipt li + li { margin-top:4px; }
+@media(max-width:560px) {
+  .chest-packboard .cpb-loot-row { grid-template-columns:62px 1fr; }
+  .chest-packboard .cpb-loot-list[data-rows] { grid-auto-rows:minmax(106px,auto); }
+  .chest-packboard .cpb-loot-list[data-rows="1"] { grid-auto-rows:minmax(112px,auto); }
+  .dv14-root .wayside-shell.chest-packboard .cpb-loot-targets select { min-height:36px; }
+}

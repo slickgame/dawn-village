@@ -4,7 +4,7 @@ import ChestLootPreview from './ChestLootPreview.jsx';
 import {chestLootPreview} from './chestLootPreview.js';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
-import {fieldPackItem} from './cacheEquipment.js';
+import {fieldPackItem,findPackItems} from './cacheEquipment.js';
 import {keyCount} from './fieldTreasure.js';
 import {routeFieldState} from './routeFieldState.js';
 import {waysideActors, WaysideAssignment, WaysideRoster, WaysideShell} from './WaysideCache.jsx';
@@ -63,16 +63,18 @@ export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
   const opened = kind === 'chest' && !!(outcome.keySpent || drop?.keySpent || saved?.keySpent);
   const collected = kind === 'key' && (saved?.status === 'collected' || outcome.keyAfter > outcome.keyBefore);
   const carrier = outcome.carrier || drop?.carrier;
+  const carriers = drop?.carriers || [];
+  const remaining = itemSummary(findPackItems({items:drop?.leftItems,equipment:drop?.leftEquipment}));
   const includesGear = Object.keys(drop?.equipment || {}).length > 0;
   const departed = itemSummary(outcome.discarded || drop?.discarded);
-  const title = opened ? (drop?.status === 'left' ? 'Contents left behind' : includesGear ? 'Chest contents packed' : 'Supplies packed')
+  const title = opened ? (drop?.status === 'left' ? 'Contents left behind' : remaining ? 'Selected loot packed' : includesGear ? 'Chest contents packed' : 'Supplies packed')
     : collected ? `${tier} Key collected` : outcome.name || (kind === 'chest' ? 'Chest left unopened' : 'Key left behind');
   // Earlier saves did not record the opening balance. Describe the saved spend
   // independently from the player's present inventory.
   const balance = Number.isFinite(outcome.keyBefore) && Number.isFinite(outcome.keyAfter)
     ? `${tier} keys · ${outcome.keyBefore} → ${outcome.keyAfter}`
     : opened ? `One ${tier} Key was spent.` : `Shared ${tier} keys · ${keyCount(run, tier)}`;
-  const participants = new Set([finder?.id, carrier?.id]);
+  const participants = new Set([finder?.id,carrier?.id,...carriers.map(entry=>entry.id)]);
   const witnesses = waysideActors(run).filter(actor => participants.has(actor.id));
   const itemChanges = Object.keys({...drop?.items, ...outcome.discarded, ...drop?.discarded})
     .filter(id => (outcome.inventoryBefore?.[id] || 0) !== (outcome.inventoryAfter?.[id] || 0));
@@ -83,6 +85,10 @@ export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
         {opened && finder && <p>Opened by {finder.name}.</p>}
         <p>{outcome.text}</p>
         {opened && drop?.status === 'collected' && <p>{includesGear ? 'Equipment goes to the Dawn Armory when the report is filed. ' : drop.rarity ? `${drop.rarity} supplies · ` : ''}Kept if the squad withdraws.</p>}
+        {carriers.length > 0 && <ul className="wayside-pack-receipt" aria-label="Packed by squadmate">
+          {carriers.map(entry=><li key={entry.id}><b>{entry.name}</b> · {itemSummary(findPackItems(entry))}</li>)}
+        </ul>}
+        {remaining && <p><b>Left in chest</b> · {remaining}</p>}
         {departed && <p>Left from the pack · {departed}</p>}
         {itemChanges.length > 0 && <div className="wayside-inventory" aria-label="Changes to shared supplies">
           {itemChanges.map(id => <p key={id}>{FIELD_ITEM_LIBRARY[id]?.label || id} · {outcome.inventoryBefore?.[id] || 0} → {outcome.inventoryAfter?.[id] || 0}</p>)}

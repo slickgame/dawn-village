@@ -162,7 +162,7 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
       left && {name:left.name,outgoing:{}}, right && {name:right.name,outgoing:{}}
     ];
     const chestRoom = chest && field ? Math.max(0,carrierLimit(chest.carrierId) - carriedCount(leftPack)) : 0;
-    const needed = chest ? goldChestTransferSetup(run,chest)?.needed : 0;
+    const needed = chest ? chest.needed ?? goldChestTransferSetup(run,chest)?.needed : 0;
     const shortfall = Math.max(0,(needed || 0) - chestRoom);
     return <dialog className="stp-dialog tpb-dialog" ref={dialog} onClose={onClose} aria-labelledby={titleId} data-layout="grid">
       <div className="tpb-surface">
@@ -189,10 +189,10 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
             <TransferLane from={to} to={from} backward/>
             {receipt ? <p className="tpb-review-note">{chest ? (shortfall
               ? `${shortName(left?.name)} still needs ${shortfall} more ${shortfall === 1 ? 'slot' : 'slots'}.`
-              : `${shortName(left?.name)} has room for the chest contents.`) : 'Squad supply totals unchanged.'}</p>
+              : `${shortName(left?.name)} has room for the assigned loot.`) : 'Squad supply totals unchanged.'}</p>
               : (active&&!plan.ok || !field) ? <p className="stp-error tpb-review-note">{plan.reason}</p>
                 : !active && <p className="tpb-review-note">{chest ? (shortfall ? `Free ${shortfall} ${shortfall === 1 ? 'slot' : 'slots'} in ${shortName(left?.name)}’s pack.`
-                  : `${shortName(left?.name)} has room for the chest contents.`) : 'Mark a slot to send a supply.'}</p>}
+                  : `${shortName(left?.name)} has room for the assigned loot.`) : 'Mark a slot to send a supply.'}</p>}
             {active && <button type="button" className="tpb-clear" onClick={()=>{setMarks({left:{},right:{}});setError('');}}>Clear marks</button>}
           </section>
         </div>

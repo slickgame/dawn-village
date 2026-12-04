@@ -2,12 +2,12 @@ import React, {useContext, useState} from 'react';
 import ChestPackboard from './ChestPackboard.jsx';
 import SupplyTransferPreview from './SupplyTransferPreview.jsx';
 import {goldChestTransferSetup} from './fieldSupplyTransferPreview.js';
-import {chestPackboardDecision} from './chestPackboardState.js';
+import {chestDistributionPlan} from './chestPackboardState.js';
 import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import FieldPortrait from './FieldPortrait.jsx';
 import {WaysideAssignment, WaysideRoster, WaysideShell, waysideActors} from './WaysideCache.jsx';
 import {carriedFindPack, fieldPackItem, findPackItems} from './cacheEquipment.js';
-import {carriedCount, carrierLimit, reconcileCarriedSupplies, decideFieldFind} from './carriedSupplies.js';
+import {carriedCount, carrierLimit, reconcileCarriedSupplies, decideFieldFind, decideGoldChestPacking} from './carriedSupplies.js';
 import {ensureEquipmentState} from './equipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import './field-loot-packing.css';
@@ -29,24 +29,25 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     return (available.find(actor => freeSpace(actor.id) >= needed) || available[0])?.id || '';
   });
   const [ordinaryDiscard, setDiscard] = useState({});
-  const [marked, setMarked] = useState(() => new Set());
+  const [draft,setDraft] = useState({assignments:{},marks:{}});
   const [error, setError] = useState('');
   const [transferOpen, setTransferOpen] = useState(false);
   const actor = state.actors.find(actor => actor.id === actorId && actor.hp > 0);
   const pack = carriedFindPack(state,actorId);
-  const packboardDecision = packboard ? chestPackboardDecision(pack, actor ? carrierLimit(actor.id) : 0, contents, marked) : null;
-  const discard = packboardDecision?.discard ?? ordinaryDiscard;
+  const discard = ordinaryDiscard;
   const freed = carriedCount(discard);
   const room = actor ? freeSpace(actorId) : 0;
   const ready = !!actor && room + freed >= needed;
 
   function decide(mode) {
-    const result = decideFieldFind(run, {findId:find.id, mode, actorId, discard});
+    const result = mode === 'collect' && packboard
+      ? decideGoldChestPacking(run,{findId:find.id,allocations:chestDistributionPlan(state,contents,draft).allocations})
+      : decideFieldFind(run, {findId:find.id, mode, actorId, discard});
     if (!result.ok) { setError(result.reason); return; }
     setError('');
     setActor('');
     setDiscard({});
-    setMarked(new Set());
+    setDraft({assignments:{},marks:{}});
     onChange(result.run);
   }
 
@@ -59,30 +60,45 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const carriedItems = Object.entries(pack).filter(([, count]) => count > 0);
     const armoryStock = includesGear ? ensureEquipmentState(run).armoryStock : {};
     if (packboard) {
-      const maxMarks = Math.max(0, packboardDecision.occupied + needed - (actor ? carrierLimit(actor.id) : 0));
-      const chestTransfer = actor ? {findId:find.id,carrierId:actor.id} : null;
-      const transferSetup = packboardDecision.shortfall > 0 ? goldChestTransferSetup(run,chestTransfer) : null;
+      const plan = chestDistributionPlan(state,contents,draft);
+      const inspected = actor ? plan.byActor[actor.id] : null;
+      const chestTransfer = actor && inspected?.decision.incoming
+        ? {findId:find.id,carrierId:actor.id,needed:inspected.decision.incoming} : null;
+      const transferSetup = inspected?.decision.shortfall > 0 ? goldChestTransferSetup(run,chestTransfer) : null;
       return <><ChestPackboard run={run} tier={find.chestTier} detail={detail} contents={contents} armory={armoryStock}
-        actor={actor} actors={waysideActors(run)} marked={marked} decision={packboardDecision} maxMarks={maxMarks}
-        capacityByActor={id => ({free:Math.max(0,freeSpace(id)), occupied:carriedCount(carriedFindPack(state,id))})}
-        onToggle={key => {
-          setMarked(current => {
-            const next = new Set(current);
-            if (next.has(key)) next.delete(key);
-            else if (next.size < maxMarks) next.add(key);
-            return next;
+        actor={actor} actors={waysideActors(run)} inspected={inspected} plan={plan} assignments={draft.assignments}
+        onAssign={(key,id) => {
+          if (id) setActor(id);
+          setDraft(current => {
+            const assignments = {...current.assignments,[key]:id};
+            const next = chestDistributionPlan(state,contents,{...current,assignments});
+            const marks = Object.fromEntries(Object.entries(next.byActor).map(([id,value])=>[id,value.marked]));
+            return {assignments,marks};
           });
           setError('');
         }}
-        onSelect={id => { if (actorId !== id) { setActor(id); setMarked(new Set()); setError(''); } }}
+        onToggle={key => {
+          setDraft(current => {
+            const {marked,maxMarks} = chestDistributionPlan(state,contents,current).byActor[actor.id];
+            if (marked.has(key)) marked.delete(key);
+            else if (marked.size < maxMarks) marked.add(key);
+            return {...current,marks:{...current.marks,[actor.id]:marked}};
+          });
+          setError('');
+        }}
+        onSelect={id => { setActor(id); setError(''); }}
         onCollect={() => decide('collect')} onLeave={() => decide('leave')} onPause={onClose} onBingo={onOpenBingoBook}
         transferOpen={transferOpen} transferBlocked={transferSetup?.blocked}
         onTransfer={transferSetup && !transferSetup.blocked ? () => setTransferOpen(true) : null}
         error={error}/>
         {transferOpen && chestTransfer && <SupplyTransferPreview run={run} layout="grid" chest={chestTransfer}
           onChange={next => {
-            // A confirmed move can renumber duplicate units, so discard drafts must be reviewed again.
-            setMarked(new Set());
+            // Transfers can renumber units. Recheck only the moved packs' discard drafts.
+            const nextField = next.missions.activeMission.herb || next.missions.activeMission.cat;
+            setDraft(current => ({...current,marks:Object.fromEntries(Object.entries(current.marks).filter(([id])=>{
+              const before = raw.carriedPacks[id] || {}, after = nextField.carriedPacks[id] || {};
+              return [...new Set([...Object.keys(before),...Object.keys(after)])].every(token=>(before[token] || 0)===(after[token] || 0));
+            }))}));
             setError('');
             onChange(next);
           }} onClose={() => setTransferOpen(false)}/>}
