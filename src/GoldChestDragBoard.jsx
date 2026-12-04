@@ -1,12 +1,9 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import DawnVillageCrest from './DawnVillageCrest.jsx';
-import {ShrineSealMedallion} from './ShrineSealDecision.jsx';
+import ChestPackboardHeader from './ChestPackboardHeader.jsx';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import {commitGoldDragBoard,goldDragChestUnits,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from './goldChestDragState.js';
-import './chest-packboard.css';
-import './field-ink-banners.css';
 import './gold-chest-drag.css';
 
 const label=id=>fieldPackItem(id)?.label || id;
@@ -160,19 +157,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
     onPointerCancel={()=>{if(pointer.current?.moved)setSelected('');clearPointer();}}
     onClickCapture={event=>{if(suppressClick.current&&event.detail){suppressClick.current=false;event.preventDefault();event.stopPropagation();}}}
     onKeyDown={event=>{if(event.key==='Escape'&&!warning&&selected){clearPointer();setSelected('');report('Move canceled.');}}}>
-    <header className="cpb-hero">
-      <div className="cpb-brand"><DawnVillageCrest width="31" height="26"/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>
-      <ShrineSealMedallion tier="Gold"/>
-      <nav className="cpb-controls" aria-label="Mission controls">
-        {onPause && <button type="button" onClick={onPause}>Pause mission</button>}
-        {onBingo && <button type="button" onClick={onBingo}>Bingo Book</button>}
-      </nav>
-      <span className="cpb-banner">Tactical Packboard</span>
-    </header>
-    <div className="cpb-title">
-      <h1 ref={heading} tabIndex={-1} className="field-ink field-ink--hero">Inside the Gold Chest</h1>
-      <p className="field-ink field-ink--red">{detail}<span className="cpb-divider" aria-hidden="true">◆</span>Playtest only</p>
-    </div>
+    <ChestPackboardHeader tier="Gold" {...{detail,onPause,onBingo}} headingRef={heading} playtest/>
 
     <div className="cpb-board">
       <section className="cpb-panel cpb-reveal" data-cpb-drop="chest" data-target={hover==='chest'}

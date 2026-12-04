@@ -70,8 +70,8 @@ export function ShrineSealArt({tier,opening=false,children}) {
   </figure>;
 }
 
-export function ShrineSealMedallion({tier}) {
-  return <div className="cpb-medallion ss-medallion" data-tier={tier.toLowerCase()}>
+export function ShrineSealMedallion({tier,ringTier=tier}) {
+  return <div className="cpb-medallion ss-medallion" data-tier={ringTier.toLowerCase()}>
     <img src={RING} className="ss-medallion-ring" alt="" draggable={false}/>
     <ChestImage tier={tier} open className="ss-medallion-chest"/>
   </div>;

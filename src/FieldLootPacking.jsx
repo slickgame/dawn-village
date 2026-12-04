@@ -74,8 +74,8 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const armoryStock = includesGear ? ensureEquipmentState(run).armoryStock : {};
     const classicPreview = presentation?.nodeId === find.chestNodeId && presentation?.classicPacking;
     if (usesShrinePacking(find.chestTier,classicPreview)) {
-      return <ShrineTierChestPacking {...{run,detail,contents,needed,includesGear,room,pack,discard,freed,sealed,actor,actorId,freeSpace,ready,error}}
-        tier={find.chestTier} armory={armoryStock} actors={waysideActors(run)}
+      return <ShrineTierChestPacking {...{run,detail,contents,needed,includesGear,room,pack,freed,sealed,actor,actorId,freeSpace,ready,error}}
+        packOrder={state.packSlotOrder?.[actorId]} tier={find.chestTier} armory={armoryStock} actors={waysideActors(run)}
         onSelect={chooseCarrier} onDiscard={markDiscard} onCollect={()=>decide('collect')} onLeave={()=>decide('leave')}
         onPause={onClose} onBingo={onOpenBingoBook}/>;
     }

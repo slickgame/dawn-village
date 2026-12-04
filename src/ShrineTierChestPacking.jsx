@@ -1,12 +1,12 @@
-import React,{useEffect,useId,useRef} from 'react';
+import React,{useEffect,useId,useRef,useState} from 'react';
+import ChestPackboardHeader from './ChestPackboardHeader.jsx';
+import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import {carrierLimit} from './carriedSupplies.js';
-import {treasureArtSrc} from './TreasureArt.jsx';
-import {ShrineSealBrand,ShrineSealFrame,ShrineSealMedallion} from './ShrineSealDecision.jsx';
-import {KeyRing,WaysideRoster} from './WaysideCache.jsx';
+import {orderedPackTokens} from './packSlotOrder.js';
 import {shrinePackProjection} from './shrinePackingView.js';
-import './shrine-tier-packing.css';
+import './gold-chest-drag.css';
 
 const label=id=>fieldPackItem(id)?.label||id;
 const plural=(n,one,many=one+'s')=>n===1?one:many;
@@ -18,99 +18,104 @@ function ItemIcon({id}) {
 }
 
 function RevealedContents({items,needed,armory,includesGear,titleId}) {
-  return <section className="stp-panel stp-loot" aria-labelledby={titleId}>
-    <h2 id={titleId}>Revealed contents</h2>
-    <p className="stp-panel-caption">{needed} {plural(needed,'pack slot')}</p>
-    <ul className="stp-list stp-loot-list">
-      {quantities(items).map(([id,n])=>{
-        const item=fieldPackItem(id);
-        return <li key={id} data-gear={!!item?.equipment}>
-          <div className="stp-loot-art"><ItemIcon id={id}/><b aria-hidden="true">×{n}</b></div>
-          <div className="stp-loot-copy">
-            <strong>{label(id)} <span className="stp-sr">×{n}</span></strong>
-            <p>{item?.equipment?'Armory gear':'Field supply'}</p>
-            {item?.equipment&&<p>Armory copies owned · {armory[item.id]??0}</p>}
-            {item?.fieldPassive?.description&&<p className="stp-passive">{item.fieldPassive.description}</p>}
-          </div>
-        </li>;
-      })}
-    </ul>
-    {includesGear&&<p className="stp-footnote">Gear goes to the Dawn Armory when you file the report.</p>}
+  const rows=quantities(items).sort(([a],[b])=>Number(!!fieldPackItem(b)?.equipment)-Number(!!fieldPackItem(a)?.equipment));
+  return <section className="cpb-panel cpb-reveal" aria-labelledby={titleId}>
+    <h2 id={titleId} className="field-ink field-ink--paper">Revealed contents</h2>
+    <p className="cpb-loot-guide">Choose a carrier for the whole bundle.</p>
+    <div className="cpb-loot-window">
+      <ul className="cpb-loot-list" tabIndex={0} aria-label="Loot in the chest">
+        {rows.map(([id,n])=>{
+          const item=fieldPackItem(id);
+          return <li key={id} className="cpb-loot-row" data-gear={item?.equipment?true:undefined}>
+            <span className="cpb-illustration"><ItemIcon id={id}/></span>
+            <div className="cpb-loot-copy">
+              <h3 className="field-ink field-ink--red">{label(id)}{n>1&&<span className="cpb-quantity">×{n}</span>}</h3>
+              {item?.equipment&&<p>Armory copies owned: <strong>{armory[item.id]??0}</strong></p>}
+              {item?.fieldPassive&&<p className="cpb-passive">{item.fieldPassive.description}</p>}
+            </div>
+          </li>;
+        })}
+      </ul>
+    </div>
+    <div className="cpb-loot-count">
+      {rows.length} {plural(rows.length,'item type')} · {needed} {plural(needed,'pack slot')}
+      {includesGear&&<p>Gear goes to the Dawn Armory when you file the report.</p>}
+    </div>
   </section>;
 }
 
-function SelectedPack({actor,pack,room,needed,freed,discard,sealed,onDiscard,titleId}) {
-  if(!actor)return <section className="stp-panel stp-stock" aria-labelledby={titleId}>
-    <h2 id={titleId}>Selected pack</h2><p className="stp-panel-caption">Choose a conscious squadmate to carry the bundle.</p>
+function SelectedPack({actor,pack,packOrder,room,needed,freed,sealed,onDiscard,titleId}) {
+  // The index highlights the specific slot the player clicked. The underlying
+  // transaction still receives the number of each item marked to leave.
+  const [marked,setMarked]=useState([]);
+  if(!actor)return <section className="cpb-panel cpb-pack" aria-labelledby={titleId}>
+    <h2 id={titleId} className="field-ink field-ink--paper">Carrier pack</h2>
+    <p className="cpb-pack-status field-ink field-ink--state" data-state="waiting">Choose a conscious carrier</p>
   </section>;
   const limit=carrierLimit(actor.id);
-  const {occupied,projected,shortfall,slots}=shrinePackProjection({limit,room,leaving:freed,needed});
-  const current=quantities(pack), marked=quantities(discard).map(([id,n])=>label(id)+' ×'+n).join(', ');
-  return <section className="stp-panel stp-stock" aria-labelledby={titleId}>
-    <h2 id={titleId}>{actor.name.split(' ')[0]}’s pack</h2>
-    <div className="stp-capacity" aria-live="polite" aria-atomic="true" data-over={!!shortfall}>
-      <div className="stp-capacity-caption"><p>{occupied} / {limit} occupied</p><strong>{projected} / {limit} after packing</strong></div>
-      <div className="stp-slots" aria-hidden="true">{slots.map((value,i)=><i key={i} data-slot={value}/>)}</div>
-      <p className="stp-capacity-key" aria-hidden="true"><span>Kept</span><span data-legend="incoming">Incoming</span><span data-legend="empty">Free</span></p>
-      <p className="stp-capacity-message">{shortfall?`Make room for ${shortfall} more ${plural(shortfall,'slot')}, or choose another carrier.`
-        : `Room for the whole bundle.`}</p>
+  const {occupied,projected,shortfall}=shrinePackProjection({limit,room,leaving:freed,needed});
+  const slots=orderedPackTokens(pack,limit,packOrder);
+  const mark=(index,id)=>{
+    const next=marked.includes(index)?marked.filter(slot=>slot!==index):[...marked,index];
+    setMarked(next);
+    onDiscard(id,pack[id],next.filter(slot=>slots[slot]===id).length);
+  };
+  return <section className="cpb-panel cpb-pack" aria-labelledby={titleId}>
+    <h2 id={titleId} className="field-ink field-ink--paper">{actor.name.split(' ')[0]}’s pack</h2>
+    <p className="cpb-pack-status field-ink field-ink--state" data-state={shortfall?'short':'ready'}>{occupied}/{limit} occupied</p>
+    <div className="cpb-slot-grid" role="group" aria-label={actor.name+'’s pack slots'} data-capacity={limit}>
+      {slots.map((id,index)=>id?<button key={index} type="button" className="cpb-slot"
+        data-leaving={marked.includes(index)} aria-pressed={marked.includes(index)}
+        aria-label={'Mark slot '+(index+1)+': '+label(id)+' to leave'} onClick={()=>mark(index,id)}>
+        <ItemIcon id={id}/><span className="cpb-slot-name">{label(id)}</span>
+        {marked.includes(index)&&<span className="cpb-leave-mark field-ink field-ink--red" aria-hidden="true">− Leave</span>}
+      </button>:<div key={index} className="cpb-slot cpb-empty"><b aria-hidden="true">+</b>Empty</div>)}
     </div>
-    {!current.length?<p className="stp-footnote">This pack is empty.</p>:<>
-      <div className="stp-inventory-heading"><strong>Carried supplies</strong><span>Leave</span></div>
-      <ul className="stp-list stp-stock-list" aria-label="Pack items available to leave">
-        {current.map(([id,n])=><li key={id} data-marked={!!discard[id]}>
-          <div className="stp-mini-art"><ItemIcon id={id}/></div>
-          <strong>{label(id)} <span>×{n}</span></strong>
-          <input type="number" aria-label={`Number of ${label(id)} to leave`} min="0" max={n} step="1"
-            value={discard[id]||0} onChange={event=>onDiscard(id,n,event.target.value)}/>
-        </li>)}
-      </ul>
-    </>}
-    {!!sealed&&<p className="stp-footnote">{sealed} sealed {plural(sealed,'supply','supplies')} · New finds use ordinary pack space.</p>}
-    {!!freed&&<p className="stp-footnote stp-departures" role="status">Leaves behind {marked} if you collect.</p>}
+    <div className="cpb-pack-note">
+      <p aria-live="polite">{shortfall?(`Make room for ${shortfall} more ${plural(shortfall,'slot')}.`):
+        `${projected}/${limit} occupied after packing.`}</p>
+      <p>{occupied?'Select pack items to mark them to leave.':'The pack is empty.'}
+        {!!sealed&&` ${sealed} sealed ${plural(sealed,'supply','supplies')} stay in the pack.`}</p>
+    </div>
   </section>;
 }
 
-export default function ShrineTierChestPacking({run,tier,detail,contents,needed,includesGear,armory,room,pack,discard,
+export default function ShrineTierChestPacking({run,tier,detail,contents,needed,includesGear,armory,room,pack,packOrder,
   freed,sealed,actor,actorId,actors,freeSpace,ready,onDiscard,onSelect,onCollect,onLeave,onPause,onBingo,error}) {
   const title=useRef(null),lootId=useId(),packId=useId(),carrierId=useId();
   useEffect(()=>{title.current?.focus({preventScroll:true});},[]);
-  return <section className="wayside-shell tier-packing" data-tier={tier.toLowerCase()} data-phase="packing"
-    data-kind="chest" aria-label="Shrine Seal chest packing">
-    <header className="stp-hero">
-      <div className="stp-mast">
-        <ShrineSealBrand/>
-        <nav className="stp-controls" aria-label="Mission controls">
-          {onPause&&<button type="button" onClick={onPause}>Pause mission</button>}
-          {onBingo&&<button type="button" onClick={onBingo}>Bingo Book</button>}
-        </nav>
-      </div>
-      <ShrineSealMedallion tier={tier}/>
-      <details className="stp-key-ring">
-        <summary>Shared key ring</summary>
-        <KeyRing run={run} tier={tier}/>
-      </details>
-      <div className="stp-location">Wayside Chest</div>
-    </header>
-    <div className="stp-title">
-      <div className="stp-titleplate"><ShrineSealFrame kind="title"/><h1 ref={title} tabIndex={-1}>Inside the {tier} Chest</h1></div>
-      <p className="stp-spend"><img src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>{detail}</p>
-    </div>
-    <div className="stp-board">
+  return <section className="wayside-shell chest-packboard cpb-drag-board" data-tier={tier.toLowerCase()} data-phase="packing"
+    data-kind="chest" aria-label="Tactical Chest Packboard">
+    <ChestPackboardHeader {...{tier,detail,onPause,onBingo}} headingRef={title}/>
+    <div className="cpb-board">
       <RevealedContents items={contents} {...{needed,armory,includesGear}} titleId={lootId}/>
-      <SelectedPack {...{actor,pack,room,needed,freed,discard,sealed,onDiscard}} titleId={packId}/>
-      <section className="stp-panel stp-roster" aria-labelledby={carrierId}>
-        <h2 id={carrierId}>Choose a carrier</h2>
-        <p className="stp-panel-caption">One squadmate carries the whole bundle.</p>
-        <WaysideRoster {...{run,actors,onSelect}} selected={actorId} role="carrier"
-          subtitle={person=>`${freeSpace(person.id)} of ${carrierLimit(person.id)} free`}/>
+      <SelectedPack key={actorId} {...{actor,pack,packOrder,room,needed,freed,sealed,onDiscard}} titleId={packId}/>
+      <section className="cpb-panel cpb-crew" aria-labelledby={carrierId}>
+        <h2 id={carrierId} className="field-ink field-ink--paper">Squad packs</h2>
+        <div className="cpb-carriers" role="group" aria-label="Choose a carrier">
+          {actors.map(person=>{
+            const capacity=carrierLimit(person.id),free=freeSpace(person.id),used=capacity-free,available=person.hp>0;
+            return <button type="button" key={person.id} className="cpb-carrier" data-actor={person.id}
+              aria-pressed={actorId===person.id} disabled={!available}
+              aria-label={'Choose '+person.name+' as carrier, '+(available?free+' of '+capacity+' free':'knocked out')}
+              onClick={()=>onSelect(person.id)}>
+              <span className="cpb-portrait"><FieldConditionPortrait run={run} person={person}/></span>
+              <span className="cpb-carrier-copy"><strong className="field-ink field-ink--red">{person.name}</strong>
+                <span>{available?(free?free+' free · '+used+'/'+capacity:<><b className="field-ink field-ink--gold">Full</b> · {used}/{capacity}</>):'Knocked out'}</span>
+              </span>
+            </button>;
+          })}
+        </div>
+        <p className="cpb-one-carrier">One squadmate carries the whole bundle.</p>
       </section>
     </div>
-    <footer className="stp-footer">
-      {error&&<p className="stp-error" role="alert">{error}</p>}
-      <div className="stp-actions" onClickCapture={event=>{if(event.detail>1)event.stopPropagation();}}>
-        <button type="button" className="stp-leave" onClick={onLeave}>Leave contents</button>
-        <button type="button" className="stp-collect" disabled={!ready} onClick={onCollect}>
+    <footer className="cpb-footer">
+      <div className="cpb-drag-status" data-error={!!error} aria-live="polite" aria-atomic="true">
+        {error||(freed?`${freed} pack ${plural(freed,'item')} marked to leave. Nothing moves until you collect.`:'Nothing moves until you collect.')}
+      </div>
+      <div className="cpb-actions" onClickCapture={event=>{if(event.detail>1)event.stopPropagation();}}>
+        <button type="button" onClick={onLeave}>Leave contents</button>
+        <button type="button" className="cpb-confirm" disabled={!ready} onClick={onCollect}>
           {freed?'Swap and collect':includesGear?'Pack contents':'Collect supplies'}
         </button>
       </div>

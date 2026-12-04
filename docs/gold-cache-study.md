@@ -54,6 +54,6 @@ The key is already spent before the animation begins. Skip animation, Escape or 
 
 ### Bronze and Silver packing
 
-Both tiers use Shrine Seal's open chest, Dawn crest and dusk shrine. Copper or silver trim identifies the tier. The three panels show the revealed bundle, the selected pack, and the squad's available carriers. The center projection shows the occupied and post-collect totals with kept, incoming and free slots. Mark only carried items to leave, or select another carrier. Those marks commit only with **Swap and collect**. **Leave contents** does not alter the pack.
+Both tiers use the Gold Tactical Packboard's creek backdrop, painted seal, parchment banners, brass-edged panels, portrait roster, and inventory grid. The title, open chest sprite, and key-spend line match the actual tier. Select a carried item to mark or unmark that slot. The status shows the projected pack usage, or how many more slots are needed. Marks commit only with **Swap and collect**. **Leave contents** does not alter the pack.
 
 The entire bundle still goes to one carrier under the ordinary packing rules. Nothing in this layout enables splitting or changes key costs, loot rates, equipment handling or save data. Use `layout=classic` in the disposable route preview to compare the previous packing screen. The Gold packboard and its test-only drag controls are separate.
