@@ -1,11 +1,4 @@
-.wayside-shell .wayside-actions .tc-actions .tc-preview {
-  margin-inline-end: auto;
-  border: 1px solid #ba9f6d;
-  background: linear-gradient(155deg, #2b3a3e, #17252e);
-  color: #f1ddb7;
-}
-.wayside-shell .wayside-actions .tc-actions .tc-preview:focus-visible,
-.cache-loot-preview button:focus-visible { outline: 2px solid #ffe5af; outline-offset: 3px; }
+.cache-loot-preview button:focus-visible { outline:2px solid #ffe5af; outline-offset:3px; }
 
 .cache-loot-preview {
   --cache-notes-accent: #e4bc91;
@@ -144,6 +137,17 @@
   white-space: nowrap;
 }
 
-@media (max-width: 400px) {
-  .wayside-shell .wayside-actions .tc-actions .tc-preview { flex-basis: 100%; }
+.cache-loot-preview {
+  background:linear-gradient(155deg,#253b42e8,#10212de9 63%),
+    url('/images/wayside-cache/card-patina.webp') center/cover;
 }
+.cache-loot-preview-head .cache-loot-preview-tier { color:var(--cache-notes-accent); }
+.cache-loot-preview .cache-loot-preview-head h2 {
+  width:fit-content; max-width:calc(100% - 46px); padding:6px 19px 10px;
+  color:#2e1b0d; background:url('/images/field-ink/label-parchment.webp') center/100% 100%;
+  font-style:italic;
+}
+.cache-loot-preview-head p:last-child { color:#e6d4b5; }
+.cache-loot-preview .cache-loot-preview-close { border-color:#ccb17b; background:#112630; }
+.cache-loot-preview-row { background:linear-gradient(105deg,#2e46509e,#101f29d6); }
+.cache-loot-preview-name { font:700 clamp(14px,3.8vw,17px)/1.2 Georgia,serif; }

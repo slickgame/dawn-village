@@ -16,7 +16,7 @@ const noun=n=>n===1?'item':'items';
 
 function ResultItems({items}) {
   const list=positive(items);
-  return <ul className="ink-result-items" data-single={list.length===1}>{list.map(([id,n])=>{
+  return <ul className="ink-result-items" data-single={list.length===1} tabIndex={list.length>2?0:undefined}>{list.map(([id,n])=>{
     const item=fieldPackItem(id), src=chestItemArt(id,item?.equipment?item.art:null);
     return <li key={id}>
       {src&&<img src={src} alt="" draggable={false}/>}
@@ -53,7 +53,7 @@ function ContinueFrame() {
 }
 
 export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,balance,onContinue,onPause,onBingo,onWithdraw}) {
-  const heading=useRef(null), grit=useId();
+  const heading=useRef(null), details=useRef(null), detailsButton=useRef(null), grit=useId(), detailsTitle=useId();
   useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
   const roster=fieldPortraitRoster(run);
   const carriers=drop?.carriers||(drop?.carrier?[{...drop.carrier,items:drop.items,equipment:drop.equipment}]:[]);
@@ -120,22 +120,30 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
     <footer className="ink-footer">
       <div className="ink-notes">
         {handoffs.length>0?<div className="ink-handoff"><b>Pack Handoff</b>
-          <ul>{handoffs.map(({token,from,to},i)=><li key={token+':'+i}>{label(token)} · {first(from)} to {first(to)}</li>)}</ul>
+          <p>{label(handoffs[0].token)} · {first(handoffs[0].from)} to {first(handoffs[0].to)}
+            {handoffs.length>1&&<small> +{handoffs.length-1} more</small>}</p>
         </div>:<p className="ink-outcome-note">{packed?packed+' '+noun(packed)+' secured.':outcome.text||'No loot packed.'}</p>}
-        <details className="ink-details">
-          <summary>Record details</summary>
-          <div>
-            {balance&&<p><b>{balance}</b></p>}
-            {finder&&<p>Opened by <b>{finder.name}</b>.</p>}
-            {changes.length>0&&<p><b>Shared supplies</b> · {changes.map(id=>label(id)+' '+(outcome.inventoryBefore?.[id]||0)+' → '+(outcome.inventoryAfter?.[id]||0)).join(' · ')}</p>}
-            {hasGear&&<p>Equipment goes to the Dawn Armory when the report is filed.</p>}
-            <KeyRing run={run} tier="Gold"/>
-          </div>
-        </details>
+        <button type="button" className="ink-details-toggle" ref={detailsButton} aria-haspopup="dialog"
+          onClick={()=>{if(details.current&&!details.current.open)details.current.showModal();}}>
+          <span aria-hidden="true">◆</span> Record details
+        </button>
       </div>
       <button type="button" className="ink-continue" onClick={event=>{if(event.detail<=1)onContinue();}}>
         <ContinueFrame/> Continue Mission <span aria-hidden="true">→</span>
       </button>
     </footer>
+    <dialog ref={details} className="ink-details" aria-labelledby={detailsTitle} onClose={()=>detailsButton.current?.focus({preventScroll:true})}>
+      <header><h2 id={detailsTitle}>Record details</h2>
+        <button type="button" aria-label="Close record details" onClick={()=>details.current?.close()}><span aria-hidden="true">×</span></button>
+      </header>
+      <div className="ink-details-body">
+        {balance&&<p><b>{balance}</b></p>}
+        {finder&&<p>Opened by <b>{finder.name}</b>.</p>}
+        {changes.length>0&&<p><b>Shared supplies</b> · {changes.map(id=>label(id)+' '+(outcome.inventoryBefore?.[id]||0)+' → '+(outcome.inventoryAfter?.[id]||0)).join(' · ')}</p>}
+        {hasGear&&<p>Equipment goes to the Dawn Armory when the report is filed.</p>}
+        {handoffs.length>0&&<div><strong>Pack Handoffs</strong><ul>{handoffs.map(({token,from,to},i)=><li key={token+':'+i}>{label(token)} · {from} to {to}</li>)}</ul></div>}
+        <KeyRing run={run} tier="Gold"/>
+      </div>
+    </dialog>
   </section>;
 }

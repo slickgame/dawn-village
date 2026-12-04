@@ -6,7 +6,9 @@ import {KEY_TIERS, keyCount} from './fieldTreasure.js';
 import {ROUTE_EVENTS, ROUTE_STAGES} from './missionRoute.js';
 import {routeFieldState} from './routeFieldState.js';
 import {treasureArtSrc} from './TreasureArt.jsx';
+import DawnVillageCrest from './DawnVillageCrest.jsx';
 import './wayside-cache.css';
+import './wayside-chest-decision.css';
 
 export {fieldPortraitRoster as waysideActors};
 const openChestArt = tier => `/images/wayside-cache/${tier.toLowerCase()}-open.webp`;
@@ -44,11 +46,6 @@ export function KeyRing({run, tier}) {
 function WaysideScene({kind, tier, phase, stage, opened, collected}) {
   const chest = kind === 'chest';
   const objectSrc = opened ? openChestArt(tier) : treasureArtSrc(tier, kind);
-  useEffect(() => {
-    // Warm the second frame before the key is spent. An unavailable image does
-    // not hold the reward screen or change the transaction.
-    if (chest && phase === 'setup') new Image().src = openChestArt(tier);
-  }, [chest, phase, tier]);
   const inscription = chest ? '“For passing shinobi.”' : collected ? 'The key travels with the squad.' : 'A loose key among abandoned training supplies.';
   return <figure className="wayside-scene" data-find={kind} data-phase={phase} data-opened={opened}>
     <span className="wayside-location"><i aria-hidden="true">◇</i> Training grounds</span>
@@ -78,11 +75,68 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
   useEffect(() => {
     if (phase !== 'setup') headingRef.current?.focus({preventScroll:true});
   }, [phase]);
+  useEffect(() => {
+    // Warm the second frame before the key is spent without holding the transition.
+    if (setup) new Image().src = openChestArt(tier);
+  }, [setup,tier]);
 
   function handleActionClick(event) {
     // Successive phases share a footer position. The second click of a double-click
     // would otherwise collect the find or dismiss its receipt immediately.
     if (event.detail > 1) event.stopPropagation();
+  }
+
+  if (setup) {
+    const keys = keyCount(run,tier);
+    return <section className="wayside-shell chest-decision" data-phase={phase} data-kind={kind} data-tier={tier.toLowerCase()} aria-label="Wayside Chest">
+      <header className="cd-mast">
+        <div className="cd-brand"><DawnVillageCrest width="45" height="35"/><div><b>Dawn Village</b><small>Wayside Chest</small></div></div>
+        <p className="cd-route">{mission?.title || 'Field mission'} <span>·</span> Day {currentCampaignDay(run)} <span>·</span> Stage {stage} / {ROUTE_STAGES}</p>
+        {(onPause || onBingo || onWithdraw) && <nav className="wayside-menu" aria-label="Mission controls">
+          {onPause && <button type="button" onClick={onPause}>Pause mission</button>}
+          {onBingo && <button type="button" onClick={onBingo}>Bingo Book</button>}
+          {onWithdraw && <button type="button" onClick={onWithdraw}>Withdraw squad</button>}
+        </nav>}
+      </header>
+      <div className="cd-layout">
+        <figure className="cd-scene">
+          <span className="cd-location"><i aria-hidden="true">◆</i> Training grounds</span>
+          <div className="cd-art">
+            <svg viewBox="0 0 360 360" className="cd-orbit" aria-hidden="true">
+              <circle cx="180" cy="180" r="144" className="cd-orbit-wash"/>
+              <circle cx="180" cy="180" r="148" className="cd-orbit-hairline"/>
+              <path d="M57 91a151 151 0 0 1 246 0m0 178a151 151 0 0 1-246 0" className="cd-orbit-stroke"/>
+              <path d="m180 16 8 12-8 12-8-12Zm0 304 8 12-8 12-8-12ZM16 180l12-8 12 8-12 8Zm304 0 12-8 12 8-12 8Z" className="cd-orbit-pins"/>
+            </svg>
+            <img src={treasureArtSrc(tier,'chest')} alt={`Closed ${tier} Chest`} draggable={false}/>
+          </div>
+          <figcaption>
+            <p>Field encounter</p><strong>{ROUTE_EVENTS.chest.title}</strong><em>“For passing shinobi.”</em>
+          </figcaption>
+        </figure>
+        <section className="cd-ledger" aria-label="Field decision">
+          <header className="cd-intro">
+            <p className="cd-eyebrow"><span aria-hidden="true">◆</span> Locked chest</p>
+            <h1>{heading}</h1>
+            <div className="cd-rule" aria-hidden="true"><span/></div>
+            <div className="cd-lock" data-ready={keys>0}>
+              <img src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>
+              <div><strong>{keys>0 ? 'Matching key ready' : 'Matching key missing'}</strong><small>{tier} keys on the shared ring · {keys}</small></div>
+            </div>
+            <p className="cd-detail">{detail}</p>
+          </header>
+          <div className="cd-ring"><h3>Shared key ring</h3><KeyRing run={run} tier={tier}/></div>
+          {children}
+          <footer className="cd-footer">
+            {error && <p role="alert">{error}</p>}
+            <div className="cd-actions" onClickCapture={handleActionClick}>{actions}</div>
+          </footer>
+          {showStudy && <details className="cd-study">
+            <summary>Isolated loot playtest</summary><p>{study.summary}. Gear replaces one supply slot. Campaign saves are untouched.</p>
+          </details>}
+        </section>
+      </div>
+    </section>;
   }
 
   return <section className="wayside-shell" data-phase={phase} data-kind={kind} data-tier={tier.toLowerCase()} aria-label="Wayside Chest">
@@ -104,11 +158,6 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
           <p className="tc-status">{detail}</p>
           {showStudy && <p className="tc-status"><strong>Gold loot study · campaign saves untouched</strong><br />
             {study.summary}. Gear replaces one supply slot.</p>}
-          {setup && <p className="wayside-lock" data-ready={keyCount(run,tier) > 0}>
-            <img src={treasureArtSrc(tier,'key')} alt="" />
-            <strong>{keyCount(run,tier) > 0 ? 'Matching key ready' : 'Matching key missing'}</strong>
-            <span>{tier} · ×{keyCount(run,tier)} on ring</span>
-          </p>}
         </header>
         {packing
           ? <details className="wayside-ring wayside-ring-fold"><summary>Shared key ring</summary><KeyRing run={run} tier={tier}/></details>

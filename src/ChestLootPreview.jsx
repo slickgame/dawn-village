@@ -28,11 +28,11 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose}) {
   return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()}
     aria-labelledby={titleId} aria-describedby={noteId} onClose={onClose}>
     <header className="cache-loot-preview-head">
-      <p className="cache-loot-preview-tier">{tier} chest · Field notes</p>
+      <p className="cache-loot-preview-tier">{tier} Chest · No key spent</p>
       <h2 id={titleId}>Potential contents</h2>
       <button type="button" className="cache-loot-preview-close" aria-label="Close preview"
         onClick={() => dialogRef.current?.close()}><span aria-hidden="true">×</span></button>
-      <p id={noteId}>Each percentage is the chance that item appears in this chest. Several items can appear together.</p>
+      <p id={noteId}>These are the chances for each possible item. Several can appear together. The chest stays locked while you look.</p>
     </header>
     <div className="cache-loot-preview-body">
       {rows.length ? <>
@@ -51,7 +51,7 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose}) {
             </li>;
           })}
         </ul>
-      </> : <p className="cache-loot-preview-empty">No contents are listed for this cache.</p>}
+      </> : <p className="cache-loot-preview-empty">No contents are listed for this chest.</p>}
     </div>
     <footer className="cache-loot-preview-note"><span aria-hidden="true">◇</span> Collect an item from a chest to record its name and artwork.</footer>
   </dialog>;
