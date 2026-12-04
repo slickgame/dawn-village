@@ -1,0 +1,118 @@
+import React,{useEffect,useId,useRef} from 'react';
+import DawnVillageCrest from './DawnVillageCrest.jsx';
+import InkRecordCarousel from './InkRecordCarousel.jsx';
+import {currentCampaignDay} from './campaignCalendar.js';
+import {FieldConditionPortrait,fieldPortraitRoster} from './FieldPortrait.jsx';
+import {cacheGearId,fieldPackItem,findPackItems} from './cacheEquipment.js';
+import {chestItemArt} from './chestItemArt.js';
+import {carriedCount} from './carriedSupplies.js';
+import {KeyRing} from './WaysideCache.jsx';
+import './ink-chronicle-record.css';
+
+const label=id=>fieldPackItem(id)?.label||id;
+const first=name=>name?.split(' ')[0]||'';
+const positive=items=>Object.entries(items||{}).filter(([,n])=>n>0);
+const noun=n=>n===1?'item':'items';
+
+function ResultItems({items}) {
+  const list=positive(items);
+  return <ul className="ink-result-items" data-single={list.length===1}>{list.map(([id,n])=>{
+    const item=fieldPackItem(id), src=chestItemArt(id,item?.equipment?item.art:null);
+    return <li key={id}>
+      {src&&<img src={src} alt="" draggable={false}/>}
+      <span>{label(id)} <b>×{n}</b></span>
+    </li>;
+  })}</ul>;
+}
+
+function SceneCut() {
+  return <svg className="ink-scene-cut" viewBox="0 0 1400 76" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 72 566 57 583 38 1400 4V76H0Z" fill="#101c27"/>
+    <path d="M0 72 566 57 583 38 1400 4" fill="none" stroke="#f8dfaa" strokeWidth="4"/>
+  </svg>;
+}
+
+export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,balance,onContinue,onPause,onBingo,onWithdraw}) {
+  const heading=useRef(null), grit=useId();
+  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
+  const roster=fieldPortraitRoster(run);
+  const carriers=drop?.carriers||(drop?.carrier?[{...drop.carrier,items:drop.items,equipment:drop.equipment}]:[]);
+  const left=drop?.leftItems||drop?.leftEquipment
+    ? findPackItems({items:drop?.leftItems,equipment:drop?.leftEquipment})
+    : drop?.status==='left'?findPackItems({items:drop.offeredItems,equipment:drop.offeredEquipment}):{};
+  const discarded=drop?.discarded||outcome.discarded||{};
+  const handoffs=drop?.handoffs||[];
+  const packed=carriedCount(findPackItems(drop||{})), leftCount=carriedCount(left), dropped=carriedCount(discarded);
+  const hasGear=positive(drop?.equipment).length>0;
+  const changes=Object.keys({...drop?.items,...discarded}).filter(id=>!cacheGearId(id) &&
+    (outcome.inventoryBefore?.[id]||0)!==(outcome.inventoryAfter?.[id]||0));
+  const cards=[
+    ...carriers.map(entry=>({id:entry.id,kind:'packed',name:entry.name,person:roster.find(p=>p.id===entry.id),items:findPackItems(entry)})),
+    ...(leftCount?[{id:'left',kind:'left',name:'Left in Chest',items:left}]:[]),
+    ...(dropped?[{id:'discarded',kind:'discarded',name:'Left from Packs',items:discarded}]:[]),
+  ];
+  if(!cards.length)cards.push({id:'empty',kind:'empty',name:'No Loot Packed',items:{}});
+  return <section className="wayside-shell ink-field-record" aria-label="Ink Chronicle Field Record">
+    <header className="ink-scene">
+      <div className="ink-scene-paint" aria-hidden="true"/>
+      <div className="ink-scene-wash" aria-hidden="true"/>
+      <div className="ink-brand"><DawnVillageCrest width="60" height="46"/><strong>Dawn Village</strong></div>
+      <nav className="ink-mission-tools" aria-label="Mission controls">
+        {onPause&&<button type="button" onClick={onPause}>Pause mission</button>}
+        {onBingo&&<button type="button" onClick={onBingo}>Bingo Book</button>}
+        {onWithdraw&&<button type="button" onClick={onWithdraw}>Withdraw squad</button>}
+      </nav>
+      <svg width="0" height="0" aria-hidden="true" className="ink-title-filter">
+        <defs><filter id={grit} x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency=".065 .18" numOctaves="2" seed="11" result="grain"/>
+          <feDisplacementMap in="SourceGraphic" in2="grain" scale="4.2" xChannelSelector="R" yChannelSelector="G"/>
+        </filter></defs>
+      </svg>
+      <h1 ref={heading} tabIndex={-1} aria-label="Field Record" style={{filter:'url(#'+grit+')'}}>
+        <span aria-hidden="true">Field</span><span aria-hidden="true">Record</span>
+      </h1>
+      <div className="ink-hero-underline" aria-hidden="true"/>
+      <img className="ink-hero-chest" src="/images/wayside-cache/gold-open.webp" alt="Open Gold Chest" draggable={false}/>
+      <div className="ink-key-stamp">
+        <img src="/images/treasure/gold-key.webp" alt="" draggable={false}/>
+        <div><strong>Gold Key Spent</strong><small>{balance}</small></div>
+      </div>
+      <SceneCut/>
+    </header>
+
+    <div className="ink-results">
+      <div className="ink-tally">
+        <p className="ink-route-name">{run.missions.activeMission?.title||'Field mission'} · Day {currentCampaignDay(run)} · Stage {node?.stage??'—'}</p>
+        <p>{packed} packed <span aria-hidden="true">◆</span> {leftCount} left in chest{dropped>0&&<> <span aria-hidden="true">◆</span> {dropped} left from packs</>}</p>
+      </div>
+      <InkRecordCarousel>
+        {cards.map(({id,kind,name,person,items},index)=><article className="ink-result-card" key={id} data-kind={kind}
+          role="group" aria-roledescription="result card" aria-label={name+', '+(index+1)+' of '+cards.length}>
+          {person&&<div className="ink-carrier-portrait"><FieldConditionPortrait run={run} person={person}/></div>}
+          <div className="ink-card-content" data-portrait={!!person}>
+            <h2>{name}</h2>
+            {positive(items).length>0?<ResultItems items={items}/>:<p>{outcome.text||'The squad moves on.'}</p>}
+          </div>
+        </article>)}
+      </InkRecordCarousel>
+    </div>
+
+    <footer className="ink-footer">
+      <div className="ink-notes">
+        {handoffs.length>0?<div className="ink-handoff"><b>Pack Handoff</b>
+          <ul>{handoffs.map(({token,from,to},i)=><li key={token+':'+i}>{label(token)} · {first(from)} to {first(to)}</li>)}</ul>
+        </div>:<p className="ink-outcome-note">{packed?packed+' '+noun(packed)+' secured.':outcome.text||'No loot packed.'}</p>}
+        <details className="ink-details">
+          <summary>Record details</summary>
+          <div>
+            {finder&&<p>Opened by <b>{finder.name}</b>.</p>}
+            {changes.length>0&&<p><b>Shared supplies</b> · {changes.map(id=>label(id)+' '+(outcome.inventoryBefore?.[id]||0)+' → '+(outcome.inventoryAfter?.[id]||0)).join(' · ')}</p>}
+            {hasGear&&<p>Equipment goes to the Dawn Armory when the report is filed.</p>}
+            <KeyRing run={run} tier="Gold"/>
+          </div>
+        </details>
+      </div>
+      <button type="button" className="ink-continue" onClick={event=>{if(event.detail<=1)onContinue();}}>Continue Mission <span aria-hidden="true">→</span></button>
+    </footer>
+  </section>;
+}

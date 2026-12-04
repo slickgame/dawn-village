@@ -1,6 +1,7 @@
 import React, {useContext, useRef, useState} from 'react';
 import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import GoldFieldRecord from './GoldFieldRecord.jsx';
+import InkChronicleFieldRecord from './InkChronicleFieldRecord.jsx';
 import ChestLootPreview from './ChestLootPreview.jsx';
 import {chestLootPreview} from './chestLootPreview.js';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
@@ -80,8 +81,10 @@ export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
   const witnesses = waysideActors(run).filter(actor => participants.has(actor.id));
   const itemChanges = Object.keys({...drop?.items, ...outcome.discarded, ...drop?.discarded})
     .filter(id => (outcome.inventoryBefore?.[id] || 0) !== (outcome.inventoryAfter?.[id] || 0));
-  if (opened && tier === 'Gold' && study?.recordComparison && study.nodeId === node?.id) {
-    return <GoldFieldRecord {...controls} {...{run,node,outcome,drop,finder,balance,onContinue}}/>;
+  if (opened && tier === 'Gold' && study?.nodeId === node?.id) {
+    const recordProps={...controls,run,node,outcome,drop,finder,balance,onContinue};
+    if (study.recordStyle === 'compare') return <GoldFieldRecord {...recordProps}/>;
+    if (study.recordStyle === 'ink') return <InkChronicleFieldRecord {...recordProps}/>;
   }
   return <WaysideShell {...controls} {...{run, node, kind, tier, opened, collected}} phase="result" detail={balance}
     actions={<button type="button" className="tc-primary" onClick={onContinue}>Continue mission</button>}>
