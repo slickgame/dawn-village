@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import DawnVillageCrest from './DawnVillageCrest.jsx';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
@@ -8,9 +9,6 @@ import './field-ink-banners.css';
 
 const firstName = name => name?.split(' ')[0] || '';
 const itemLabel = id => fieldPackItem(id)?.label || id;
-const Crown = () => <svg viewBox="0 0 48 24" width="35" height="19" aria-hidden="true" fill="none">
-  <path d="M2 21h44M12 18a12 12 0 0 1 24 0M8 9l5 5m11-13v8m16 0-5 5" stroke="currentColor" strokeWidth="2"/>
-</svg>;
 
 function ItemArt({id}) {
   const item = fieldPackItem(id);
@@ -60,15 +58,22 @@ function RevealedContents({contents, armory, incoming}) {
 }
 
 export default function ChestPackboard({run, tier, detail, contents, armory, actor, actors, marked, capacityByActor,
-  decision, maxMarks, onToggle, onSelect, onCollect, onLeave, onPause, onBingo, error}) {
-  const heading = useRef(null);
+  decision, maxMarks, onToggle, onSelect, onCollect, onLeave, onPause, onBingo, transferOpen, transferBlocked, onTransfer, error}) {
+  const heading = useRef(null), transferButton = useRef(null), confirmButton = useRef(null);
+  const transferWasOpen = useRef(false);
   useEffect(() => { heading.current?.focus({preventScroll:true}); }, []);
   const {slots, occupied, incoming, free, discard, leaving, shortfall, after} = decision;
   const ready = !!actor && shortfall === 0;
+  useEffect(() => {
+    if (transferWasOpen.current && !transferOpen) {
+      (transferButton.current || (ready ? confirmButton.current : heading.current))?.focus({preventScroll:true});
+    }
+    transferWasOpen.current = transferOpen;
+  }, [transferOpen,ready]);
   const leaveText = Object.entries(discard).map(([id,n])=>itemLabel(id) + ` ×${n}`).join(', ');
   return <section className="wayside-shell chest-packboard" aria-label="Tactical Chest Packboard">
     <header className="cpb-hero">
-      <div className="cpb-brand"><Crown/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>
+      <div className="cpb-brand"><DawnVillageCrest width="31" height="26"/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>
       <div className="cpb-medallion"><img src={`/images/wayside-cache/${tier.toLowerCase()}-open.webp`} alt={`Open ${tier} chest`} /></div>
       <nav className="cpb-controls" aria-label="Mission controls">
         {onPause && <button type="button" onClick={onPause}>Pause mission</button>}
@@ -109,6 +114,9 @@ export default function ChestPackboard({run, tier, detail, contents, armory, act
               : maxMarks > 0 ? <p>Select a carried item to leave it at the chest.</p>
               : <p>This carrier has room for the whole bundle.</p>}
           </div>
+          {onTransfer && <button ref={transferButton} type="button" className="cpb-transfer"
+            aria-haspopup="dialog" onClick={onTransfer}><span aria-hidden="true">⇄</span> Transfer Supplies</button>}
+          {transferBlocked && <p className="cpb-transfer-blocked">{transferBlocked}</p>}
         </>}
       </section>
       <section className="cpb-panel cpb-crew" aria-labelledby="cpb-carriers-heading">
@@ -134,7 +142,7 @@ export default function ChestPackboard({run, tier, detail, contents, armory, act
       {error && <p role="alert">{error}</p>}
       <div className="cpb-actions" onClickCapture={event => { if (event.detail > 1) event.stopPropagation(); }}>
         <button type="button" onClick={onLeave}>Leave contents</button>
-        <button type="button" className="cpb-confirm" disabled={!ready} onClick={onCollect}>{leaving ? 'Swap and collect' : 'Pack contents'}</button>
+        <button type="button" ref={confirmButton} className="cpb-confirm" disabled={!ready} onClick={onCollect}>{leaving ? 'Swap and collect' : 'Pack contents'}</button>
       </div>
     </footer>
   </section>;

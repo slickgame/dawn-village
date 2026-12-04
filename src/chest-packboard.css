@@ -269,3 +269,21 @@
     min-height:44px;
   }
 }
+
+/* Make space without discarding anything. Keep the shortcut with pack controls. */
+.dv14-root .wayside-shell.chest-packboard .cpb-transfer {
+  align-self:center; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  margin:3px 0 0; min-height:38px; padding:4px 15px;
+  border:3px double #bc9a60; border-radius:3px; color:#ffe9bc;
+  background:linear-gradient(120deg,#233b43,#13262d 72%);
+  text-shadow:0 1px 1px #081218;
+  font:750 italic clamp(14px,1.19vw,18px)/1.12 var(--cpb-serif);
+}
+.dv14-root .wayside-shell.chest-packboard .cpb-transfer:hover { background:#34505a; border-color:#f1cd84; }
+.chest-packboard .cpb-transfer span { color:#f4ce83; font:750 17px/1 system-ui,sans-serif; }
+.chest-packboard .cpb-transfer-blocked {
+  text-align:center; color:#dfbd89; font:650 italic clamp(12px,.9vw,14px)/1.2 var(--cpb-serif);
+}
+@media(max-width:560px) {
+  .dv14-root .wayside-shell.chest-packboard .cpb-transfer { min-height:44px; margin-top:4px; }
+}

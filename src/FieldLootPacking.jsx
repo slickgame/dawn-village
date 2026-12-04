@@ -1,5 +1,7 @@
 import React, {useContext, useState} from 'react';
 import ChestPackboard from './ChestPackboard.jsx';
+import SupplyTransferPreview from './SupplyTransferPreview.jsx';
+import {goldChestTransferSetup} from './fieldSupplyTransferPreview.js';
 import {chestPackboardDecision} from './chestPackboardState.js';
 import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import FieldPortrait from './FieldPortrait.jsx';
@@ -29,6 +31,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
   const [ordinaryDiscard, setDiscard] = useState({});
   const [marked, setMarked] = useState(() => new Set());
   const [error, setError] = useState('');
+  const [transferOpen, setTransferOpen] = useState(false);
   const actor = state.actors.find(actor => actor.id === actorId && actor.hp > 0);
   const pack = carriedFindPack(state,actorId);
   const packboardDecision = packboard ? chestPackboardDecision(pack, actor ? carrierLimit(actor.id) : 0, contents, marked) : null;
@@ -57,7 +60,9 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const armoryStock = includesGear ? ensureEquipmentState(run).armoryStock : {};
     if (packboard) {
       const maxMarks = Math.max(0, packboardDecision.occupied + needed - (actor ? carrierLimit(actor.id) : 0));
-      return <ChestPackboard run={run} tier={find.chestTier} detail={detail} contents={contents} armory={armoryStock}
+      const chestTransfer = actor ? {findId:find.id,carrierId:actor.id} : null;
+      const transferSetup = packboardDecision.shortfall > 0 ? goldChestTransferSetup(run,chestTransfer) : null;
+      return <><ChestPackboard run={run} tier={find.chestTier} detail={detail} contents={contents} armory={armoryStock}
         actor={actor} actors={waysideActors(run)} marked={marked} decision={packboardDecision} maxMarks={maxMarks}
         capacityByActor={id => ({free:Math.max(0,freeSpace(id)), occupied:carriedCount(carriedFindPack(state,id))})}
         onToggle={key => {
@@ -71,7 +76,17 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
         }}
         onSelect={id => { if (actorId !== id) { setActor(id); setMarked(new Set()); setError(''); } }}
         onCollect={() => decide('collect')} onLeave={() => decide('leave')} onPause={onClose} onBingo={onOpenBingoBook}
-        error={error}/>;
+        transferOpen={transferOpen} transferBlocked={transferSetup?.blocked}
+        onTransfer={transferSetup && !transferSetup.blocked ? () => setTransferOpen(true) : null}
+        error={error}/>
+        {transferOpen && chestTransfer && <SupplyTransferPreview run={run} layout="grid" chest={chestTransfer}
+          onChange={next => {
+            // A confirmed move can renumber duplicate units, so discard drafts must be reviewed again.
+            setMarked(new Set());
+            setError('');
+            onChange(next);
+          }} onClose={() => setTransferOpen(false)}/>}
+      </>;
     }
     const passiveGear = Object.keys(find.equipment || {}).map(id => fieldPackItem(`gear:${id}`)).filter(item => item?.fieldPassive);
     const swaps = Object.entries(discard).filter(([, count]) => count > 0)

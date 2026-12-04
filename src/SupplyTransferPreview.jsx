@@ -1,6 +1,7 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
+import DawnVillageCrest from './DawnVillageCrest.jsx';
 import {FieldConditionPortrait,fieldPortraitRoster} from './FieldPortrait.jsx';
-import {applySupplyTransfer,previewSupplyTransfer,supplyTransferField,transferableSupply} from './fieldSupplyTransferPreview.js';
+import {applySupplyTransfer,goldChestTransferSetup,previewSupplyTransfer,supplyTransferField,transferableSupply} from './fieldSupplyTransferPreview.js';
 import {carriedCount,carrierLimit} from './carriedSupplies.js';
 import {carriedFindPack,fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
@@ -28,18 +29,18 @@ function Capacity({before,after,capacity,hero=false}) {
   </span>;
 }
 
-function PackHeading({run,people,person,other,onSelect,side,summary,hero=false}) {
+function PackHeading({run,people,person,other,onSelect,side,summary,hero=false,fixed=false}) {
   return <section className="stp-pack-head" data-side={side}>
     <div className="stp-portrait">{person && <FieldConditionPortrait run={run} person={person}/>}</div>
     <div>
-      <label htmlFor={`stp-carrier-${side}`}>{side === 'left' ? 'Left pack' : 'Right pack'}</label>
-      <select id={`stp-carrier-${side}`} className={hero ? 'field-ink-picker' : undefined} value={person?.id || ''} onChange={event=>onSelect(event.currentTarget.value)}>
+      {!fixed && <label htmlFor={`stp-carrier-${side}`}>{side === 'left' ? 'Left pack' : 'Right pack'}</label>}
+      {fixed ? <strong className="tpb-fixed-name field-ink field-ink--red">{person?.name}</strong> : <select id={`stp-carrier-${side}`} className={hero ? 'field-ink-picker' : undefined} value={person?.id || ''} onChange={event=>onSelect(event.currentTarget.value)}>
         {!person && <option value="">Choose a squadmate</option>}
         {people.map(a=><option key={a.id} value={a.id} disabled={a.hp<=0 || a.id===other?.id}>
           {a.name}{a.hp<=0 ? ' · Knocked out' : a.id===other?.id ? ' · Other pack' : ''}
         </option>)}
-      </select>
-      {person && <p>{person.rank} {!hero && <span aria-hidden="true">◆</span>} <Capacity {...summary} hero={hero}/></p>}
+      </select>}
+      {person && <p>{fixed ? 'Chest carrier' : person.rank} {!hero && <span aria-hidden="true">◆</span>} <Capacity {...summary} hero={hero}/></p>}
     </div>
   </section>;
 }
@@ -98,13 +99,6 @@ function TransferLines({left,right}) {
   </li>)}</ul> : <p>Mark supplies on either side. Nothing moves until you confirm.</p>;
 }
 
-function DawnCrest() {
-  return <svg viewBox="0 0 61 29" aria-hidden="true">
-    <path d="M21 23a10 10 0 0 1 20 0" fill="currentColor"/>
-    <path d="M2 28c11-2 18-8 29-8s18 6 28 8M10 17l6 3m-2-10 5 5m2-11 3 7m7-10v8m9-5-3 7m10-1-5 5m9 2-6 3" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round"/>
-  </svg>;
-}
-
 function DirectionArrow({backward}) {
   return <svg className="tpb-arrow" data-backward={backward} viewBox="0 0 190 29" preserveAspectRatio="none" aria-hidden="true">
     <path d="M2 14.5 146 10 154 10l-2-9 36 13.5L152 28l2-9h-8Z" fill="currentColor"/>
@@ -125,11 +119,13 @@ function TransferLane({from,to,backward}) {
   </section>;
 }
 
-export default function SupplyTransferPreview({run,onChange,onClose,layout:initial}) {
+export default function SupplyTransferPreview({run,onChange,onClose,layout:initial,chest=null}) {
   const dialog=useRef(null),heading=useRef(null),titleId=useId();
   const [layout,setLayout]=useState(initial);
+  const field=supplyTransferField(run,chest),people=fieldPortraitRoster(run);
   const [pair,setPair]=useState(()=>{
-    const available=(run.squad||[]).filter(a=>supplyTransferField(run)?.actors.some(p=>p.id===a.id&&p.hp>0));
+    if (chest) return {left:chest.carrierId,right:goldChestTransferSetup(run,chest)?.recipientId || ''};
+    const available=(run.squad||[]).filter(a=>field?.actors.some(p=>p.id===a.id&&p.hp>0));
     return {left:available[0]?.id || '',right:available[1]?.id || ''};
   });
   const [marks,setMarks]=useState({left:{},right:{}});
@@ -138,14 +134,13 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
     const node=dialog.current;
     if (node && !node.open) {node.showModal();heading.current?.focus({preventScroll:true});}
   },[]);
-  const field=supplyTransferField(run),people=fieldPortraitRoster(run);
   const left=people.find(a=>a.id===pair.left),right=people.find(a=>a.id===pair.right);
   const leftPack=field ? carriedFindPack(field,left?.id) : {}, rightPack=field ? carriedFindPack(field,right?.id) : {};
   const request={leftId:pair.left,rightId:pair.right,left:itemCounts(marks.left),right:itemCounts(marks.right)};
-  const plan=previewSupplyTransfer(run,request), active=carriedCount(request.left)+carriedCount(request.right)>0;
+  const plan=previewSupplyTransfer(run,request,chest), active=carriedCount(request.left)+carriedCount(request.right)>0;
   const asSummary=(person,pack,index)=>plan.sides?.[index]||{before:carriedCount(pack),after:carriedCount(pack),capacity:carrierLimit(person?.id)};
   const apply=()=>{
-    const result=applySupplyTransfer(run,request);
+    const result=applySupplyTransfer(run,request,chest);
     if (!result.ok) { setError(result.reason); return; }
     onChange(result.run); setReceipt(result.receipt); setMarks({left:{},right:{}}); setError('');
   };
@@ -166,10 +161,13 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
     const [from,to]=(receipt?.sides||plan.sides) ?? [
       left && {name:left.name,outgoing:{}}, right && {name:right.name,outgoing:{}}
     ];
+    const chestRoom = chest && field ? Math.max(0,carrierLimit(chest.carrierId) - carriedCount(leftPack)) : 0;
+    const needed = chest ? goldChestTransferSetup(run,chest)?.needed : 0;
+    const shortfall = Math.max(0,(needed || 0) - chestRoom);
     return <dialog className="stp-dialog tpb-dialog" ref={dialog} onClose={onClose} aria-labelledby={titleId} data-layout="grid">
       <div className="tpb-surface">
         <div className="tpb-top">
-          <div className="tpb-brand"><DawnCrest/><div><strong>Dawn Village</strong><span>Recovery</span></div></div>
+          <div className="tpb-brand"><DawnVillageCrest/><div><strong>Dawn Village</strong><span>{chest ? 'Wayside Chest' : 'Recovery'}</span></div></div>
           <div className="tpb-title">
             <h1 id={titleId} ref={heading} tabIndex={-1} className="field-ink field-ink--hero">Transfer Supplies</h1>
             <p className="field-ink field-ink--red">Twin Packboard</p>
@@ -178,7 +176,7 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
         </div>
         <div className="tpb-board">
           <div className="tpb-pack tpb-framed" data-side="left">
-            <PackHeading {...{run,people}} hero person={left} other={right} side="left" onSelect={id=>select('left',id)} summary={asSummary(left,leftPack,0)}/>
+            <PackHeading {...{run,people}} hero fixed={!!chest} person={left} other={right} side="left" onSelect={id=>select('left',id)} summary={asSummary(left,leftPack,0)}/>
             {panel('left',left,right,leftPack,0)}
           </div>
           <div className="tpb-pack tpb-framed" data-side="right">
@@ -189,19 +187,22 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
             {receipt && <h2>Transfer complete</h2>}
             <TransferLane from={from} to={to}/>
             <TransferLane from={to} to={from} backward/>
-            {receipt ? <p className="tpb-review-note">Squad supply totals unchanged.</p>
+            {receipt ? <p className="tpb-review-note">{chest ? (shortfall
+              ? `${shortName(left?.name)} still needs ${shortfall} more ${shortfall === 1 ? 'slot' : 'slots'}.`
+              : `${shortName(left?.name)} has room for the chest contents.`) : 'Squad supply totals unchanged.'}</p>
               : (active&&!plan.ok || !field) ? <p className="stp-error tpb-review-note">{plan.reason}</p>
-                : !active && <p className="tpb-review-note">Mark a slot to send a supply.</p>}
+                : !active && <p className="tpb-review-note">{chest ? (shortfall ? `Free ${shortfall} ${shortfall === 1 ? 'slot' : 'slots'} in ${shortName(left?.name)}’s pack.`
+                  : `${shortName(left?.name)} has room for the chest contents.`) : 'Mark a slot to send a supply.'}</p>}
             {active && <button type="button" className="tpb-clear" onClick={()=>{setMarks({left:{},right:{}});setError('');}}>Clear marks</button>}
           </section>
         </div>
         <footer className="tpb-footer">
           {error && <p className="stp-error" role="alert">{error}</p>}
           <div className="tpb-actions">
-            <button type="button" onClick={()=>dialog.current?.close()}>Back to recovery</button>
+            <button type="button" onClick={()=>dialog.current?.close()}>{chest ? 'Back to chest' : 'Back to recovery'}</button>
             <button type="button" className="stp-confirm" disabled={!plan.ok} onClick={apply}>Confirm transfer</button>
           </div>
-          <p>Ordinary consumables only. Nothing moves until you confirm.</p>
+          <p>{chest ? 'The chest stays open. Collect its contents separately when you return.' : 'Ordinary consumables only. Nothing moves until you confirm.'}</p>
         </footer>
       </div>
     </dialog>;

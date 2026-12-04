@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {applySupplyTransfer, previewSupplyTransfer, supplyTransferField} from '../src/fieldSupplyTransferPreview.js';
+import {applySupplyTransfer, goldChestTransferSetup, previewSupplyTransfer, supplyTransferField} from '../src/fieldSupplyTransferPreview.js';
+import {decideFieldFind,offerFieldFind} from '../src/carriedSupplies.js';
 import {routeFieldState} from '../src/routeFieldState.js';
 
 const ids={leftId:'student-left',rightId:'student-right'};
@@ -80,4 +81,83 @@ test('checks ready quantities again and rejects invalid counts, cargo, sealed un
   assert.match(previewSupplyTransfer(run,request({'chakra-ration':1},{'chakra-ration':1})).reason,/unchanged/);
   state.inventory['chakra-ration']=0;
   assert.equal(applySupplyTransfer(run,request({'chakra-ration':1},{})).ok,false);
+});
+
+const chest = {findId:'chest-find',carrierId:leftId};
+function pendingChest({kind='cat',full=false}={}) {
+  const run=fixture({kind,full}), field=routeFieldState(run);
+  const find={id:chest.findId,channel:'chest',keySpent:true,chestTier:'Gold',chestNodeId:'chest',
+    rarity:'Epic',label:'Gold loot',items:{'field-medicine':1},equipment:{'calico-scout-hood':1}};
+  field.routeMap={...field.routeMap,active:null,visited:['chest'],outcome:{kind:'loot',drop:{id:find.id}}};
+  field.treasures={chest:{status:'opened',tier:'Gold',keySpent:true}};
+  run.fieldInventory={keys:{Gold:0,Silver:1}};
+  run.missions.activeMission[kind]=offerFieldFind(field,find);
+  return run;
+}
+
+for (const kind of ['cat','herb']) test(kind+': free two slots without collecting, discarding, or spending a second key',()=>{
+  const run=pendingChest({kind}), snapshot=structuredClone(run), field=routeFieldState(run);
+  assert.deepEqual(goldChestTransferSetup(run,chest),{needed:2,free:0,recipientId:rightId,blocked:''});
+  assert.equal(supplyTransferField(run),null);
+  assert.equal(decideFieldFind(run,{findId:chest.findId,mode:'collect',actorId:leftId}).ok,false);
+  const done=applySupplyTransfer(run,request({'chakra-ration':2},{}),chest);
+  assert.equal(done.ok,true,done.reason);
+  assert.deepEqual(done.receipt.sides.map(x=>[x.before,x.after]),[[6,4],[4,6]]);
+  assert.deepEqual(run,snapshot);
+  assert.deepEqual(done.run.fieldInventory,run.fieldInventory);
+  const next=routeFieldState(done.run);
+  const {carriedPacks:old,...other}=field, {carriedPacks:updated,...newOther}=next;
+  assert.deepEqual(newOther,other);
+  const collected=decideFieldFind(done.run,{findId:chest.findId,mode:'collect',actorId:leftId});
+  assert.equal(collected.ok,true,collected.reason);
+  assert.deepEqual(collected.run.fieldInventory.keys,run.fieldInventory.keys);
+  assert.equal(routeFieldState(collected.run).pendingFinds.length,0);
+  assert.equal(routeFieldState(collected.run).treasures.chest.status,'collected');
+  assert.deepEqual(routeFieldState(collected.run).lastFindDecision.discarded,{});
+  assert.equal(applySupplyTransfer(collected.run,request({'chakra-ration':1},{}),chest).ok,false);
+});
+
+test('Gold Chest shortcut selects the roomiest conscious pack and explains when nobody can help',()=>{
+  const run=pendingChest(),field=routeFieldState(run);
+  field.actors.push({id:'player-jonin',name:'Rin',hp:25});
+  field.carriedPacks['player-jonin']={};
+  assert.equal(goldChestTransferSetup(run,chest).recipientId,'player-jonin');
+  field.actors.at(-1).hp=0;
+  assert.equal(goldChestTransferSetup(run,chest).recipientId,rightId);
+  assert.match(goldChestTransferSetup(pendingChest({full:true}),chest).blocked,/full/);
+  field.actors.find(a=>a.id===rightId).hp=0;
+  assert.match(goldChestTransferSetup(run,chest).blocked,/No conscious squadmate/);
+});
+
+test('Gold Chest transfers must free space for the selected carrier, not simply swap or refill',()=>{
+  const run=pendingChest(),full=pendingChest({full:true});
+  for(const plan of [request({'chakra-ration':1},{'field-medicine':1}),request({}, {'field-medicine':1}),
+    {leftId:rightId,rightId:leftId,left:{'field-medicine':1},right:{}}]) {
+    const result=applySupplyTransfer(run,plan,chest);
+    assert.equal(result.ok,false);
+    assert.equal(result.run,run);
+  }
+  assert.match(previewSupplyTransfer(run,request({'chakra-ration':1},{'field-medicine':1}),chest).reason,/Free at least one slot/);
+  assert.equal(previewSupplyTransfer(full,request({'chakra-ration':1},{}),chest).ok,false);
+});
+
+test('Gold Chest refuses stale contexts, other tiers, pending combat rewards, and already-resolved finds',()=>{
+  const run=pendingChest(),req=request({'chakra-ration':1},{});
+  for(const ctx of [{...chest,findId:'old-id'},{...chest,carrierId:'ko'}]) {
+    assert.equal(applySupplyTransfer(run,req,ctx).ok,false);
+  }
+  for(const change of [
+    f=>{f.pendingFinds[0].chestTier='Silver';},
+    f=>{f.pendingFinds[0].keySpent=false;},
+    f=>{f.pendingFinds.push({id:'another'});},
+    f=>{f.treasures.chest.status='collected';},
+    f=>{f.routeMap.visited.push('later');},
+    f=>{f.routeMap.outcome.drop.id='other';},
+    f=>{f.stage='battle';}
+  ]) {
+    const copy=structuredClone(run);
+    change(routeFieldState(copy));
+    assert.equal(supplyTransferField(copy,chest),null);
+    assert.equal(applySupplyTransfer(copy,req,chest).ok,false);
+  }
 });
