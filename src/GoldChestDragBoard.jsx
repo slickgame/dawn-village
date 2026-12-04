@@ -38,9 +38,10 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
   const [active,setActive]=useState(()=>actors.find(a=>a.hp>0)?.id || '');
   const [selected,setSelected]=useState('');
   const [hover,setHover]=useState('');
+  const [ghost,setGhost]=useState(null);
   const [warning,setWarning]=useState(null);
   const [feedback,setFeedback]=useState({text:'',error:false});
-  const dragging=useRef(''),heading=useRef(null),sourceFocus=useRef(null);
+  const pointer=useRef(null),suppressClick=useRef(false),heading=useRef(null),sourceFocus=useRef(null);
   const actor=model.people[active], slots=draft.packs[active] || [];
   const summary=goldDragSummary(model,draft), selectedUnit=model.units[selected];
   const grouped=Object.values(model.loot.reduce((rows,key)=>{
@@ -85,38 +86,53 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
     setSelected(key);report(label(model.units[key].token)+' picked up. Choose a slot or squadmate.');
   };
   const dragProps=(key)=>({
-    draggable:!!key,
-    onDragStart:event=>{
-      if(!key || warning){event.preventDefault();return;}
-      dragging.current=key;sourceFocus.current=event.currentTarget;
-      event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key);
-      setSelected(key);report('');
-    },
-    onDragEnd:()=>{
-      dragging.current='';setSelected('');setHover('');
+    'data-cpb-source':key||undefined,
+    draggable:false,
+    onPointerDown:event=>{
+      if(!key || warning || event.button!==0 || !event.isPrimary)return;
+      pointer.current={id:event.pointerId,key,x:event.clientX,y:event.clientY,moved:false};
+      sourceFocus.current=event.currentTarget;
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
   });
   const getZone=(el)=>{
-    const node=el.closest?.('[data-cpb-drop]');
+    if(!el?.closest('.cpb-drag-board'))return null;
+    const node=el.closest('[data-cpb-drop]');
     if(!node)return {kind:'discard'};
     const {cpbDrop,actor,slot}=node.dataset;
     if(cpbDrop==='chest')return {kind:'chest'};
     if(cpbDrop==='pack')return {kind:'pack',actor,index:slot===undefined?undefined:Number(slot)};
     return {kind:'discard'};
   };
-  const onDragOver=event=>{
-    if(!dragging.current)return;
-    event.preventDefault();event.dataTransfer.dropEffect='move';
-    const zone=getZone(event.target), next=zone.kind==='pack'?zone.actor+':'+(zone.index??'all'):zone.kind;
-    if(next!==hover)setHover(next);
+  const pointedZone=event=>getZone(document.elementFromPoint(event.clientX,event.clientY));
+  const clearPointer=()=>{
+    pointer.current=null;
+    setGhost(null);setHover('');
   };
-  const onDrop=event=>{
-    if(!dragging.current)return;
+  const onPointerMove=event=>{
+    const start=pointer.current;
+    if(!start||start.id!==event.pointerId)return;
+    if(!start.moved) {
+      if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<7)return;
+      start.moved=true;
+      setSelected(start.key);report('');
+    }
+    const zone=pointedZone(event);
+    setGhost({x:event.clientX,y:event.clientY,key:start.key});
+    setHover(zone?.kind==='pack'?zone.actor+':'+(zone.index??'all'):zone?.kind||'');
+  };
+  const onPointerUp=event=>{
+    const start=pointer.current;
+    if(!start||start.id!==event.pointerId)return;
+    clearPointer();
+    if(!start.moved)return;
+    suppressClick.current=true;
     event.preventDefault();
-    const key=dragging.current, target=getZone(event.target);
-    dragging.current='';setSelected('');setHover('');
-    if(target.kind==='discard'){discard(key,sourceFocus.current);return;}
-    update(key,target);
+    const target=pointedZone(event);
+    setSelected('');
+    if(!target)return;
+    if(target.kind==='discard'){discard(start.key,sourceFocus.current);return;}
+    update(start.key,target);
   };
   const save=()=>{
     const result=commitGoldDragBoard(run,find.id,draft);
@@ -127,8 +143,12 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
     ? (summary.left?'Pack '+summary.collected+' · Leave '+summary.left:'Pack all '+summary.collected+' '+noun(summary.collected))
     : summary.changed?'Save packs · Leave loot':'Pack selected items';
   return <section className="wayside-shell chest-packboard cpb-drag-board" aria-label="Tactical Chest Packboard"
-    data-moving={!!selected} data-hover={hover} onDragOver={onDragOver} onDrop={onDrop}
-    onKeyDown={event=>{if(event.key==='Escape'&&!warning&&selected){setSelected('');report('Move canceled.');}}}>
+    data-moving={!!selected} data-hover={hover}
+    onPointerDownCapture={()=>{suppressClick.current=false;}}
+    onPointerMove={onPointerMove} onPointerUp={onPointerUp}
+    onPointerCancel={()=>{if(pointer.current?.moved)setSelected('');clearPointer();}}
+    onClickCapture={event=>{if(suppressClick.current&&event.detail){suppressClick.current=false;event.preventDefault();event.stopPropagation();}}}
+    onKeyDown={event=>{if(event.key==='Escape'&&!warning&&selected){clearPointer();setSelected('');report('Move canceled.');}}}>
     <header className="cpb-hero">
       <div className="cpb-brand"><DawnVillageCrest width="31" height="26"/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>
       <div className="cpb-medallion"><img src="/images/wayside-cache/gold-open.webp" alt="Open Gold chest"/></div>
@@ -241,6 +261,9 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
         <button type="button" className="cpb-confirm" disabled={!summary.changed} onClick={save}>{confirmLabel}</button>
       </div>
     </footer>
+    {ghost&&<span aria-hidden="true" className="cpb-drag-ghost" style={{left:ghost.x,top:ghost.y}}>
+      <Art token={model.units[ghost.key].token}/>{label(model.units[ghost.key].token)}
+    </span>}
     {warning&&<DiscardDialog unit={warning} onCancel={()=>closeWarning(false)} onConfirm={()=>closeWarning(true)}/>}
   </section>;
 }

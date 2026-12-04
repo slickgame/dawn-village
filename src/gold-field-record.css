@@ -33,7 +33,7 @@
 .gold-field-record .fr-scene {
   min-height:390px; display:grid; place-items:center; position:relative; align-self:stretch;
   background:linear-gradient(0deg,#0a1a21eb,#172b3066 34%,#1020220d 76%),
-    url('/images/wayside-cache/chest-packboard-creek.webp') center 52%/cover;
+    url('/images/wayside-cache/shrine.webp') center 54%/cover;
 }
 .gold-field-record .fr-scene > img { width:min(67%,320px); filter:drop-shadow(0 11px 10px #010a0bce); }
 .gold-field-record .fr-scene figcaption { position:absolute; left:4%; bottom:5%; display:grid; gap:4px; color:#ffe1a9; }
@@ -103,10 +103,13 @@
 .gold-field-record[data-concept=manifest] .fr-carriers { grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); }
 .gold-field-record[data-concept=manifest] .fr-carrier { grid-template-columns:1fr; align-items:stretch; text-align:center; }
 .gold-field-record[data-concept=manifest] .fr-portrait {
-  height:clamp(94px,15vh,147px); border-bottom:1px solid #d2aa67;
+  position:relative; height:clamp(90px,13vh,132px); border-bottom:1px solid #d2aa67;
   background:radial-gradient(ellipse,#6d5e389f,#0d232f 78%);
 }
-.gold-field-record[data-concept=manifest] .fr-portrait img { width:auto; max-width:100%; height:100%; object-fit:contain; object-position:center bottom; }
+.gold-field-record[data-concept=manifest] .fr-portrait img {
+  position:absolute; inset:0; width:100% !important; height:100% !important;
+  max-height:100%; object-fit:contain; object-position:center bottom;
+}
 .gold-field-record[data-concept=manifest] .fr-carrier > div:last-child { padding:6px 7px; }
 .gold-field-record[data-concept=manifest] .fr-carrier .fr-tokens { justify-content:center; }
 @media(max-width:830px) {

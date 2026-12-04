@@ -1,8 +1,8 @@
 .chest-packboard.cpb-drag-board .cpb-illustration.cpb-drag-art {
   width:100%; border:1px solid transparent; padding:0; color:#efcc8a;
 }
-.chest-packboard.cpb-drag-board [draggable=true] { cursor:grab; }
-.chest-packboard.cpb-drag-board [draggable=true]:active { cursor:grabbing; }
+.chest-packboard.cpb-drag-board [data-cpb-source] { cursor:grab; touch-action:none; user-select:none; }
+.chest-packboard.cpb-drag-board [data-cpb-source]:active { cursor:grabbing; }
 .chest-packboard.cpb-drag-board .cpb-drag-art:focus-visible,
 .dv14-root .chest-packboard.cpb-drag-board :is(.cpb-slot,.cpb-drag-art)[aria-pressed=true],
 .dv14-root .chest-packboard.cpb-drag-board :is(.cpb-slot,.cpb-carrier)[data-target=true] {
@@ -53,3 +53,12 @@
   .chest-packboard.cpb-drag-board .cpb-drag-status { font-size:11px; }
   .chest-packboard.cpb-drag-board .cpb-actions button { font-size:16px; }
 }
+
+.chest-packboard.cpb-drag-board .cpb-drag-ghost {
+  position:fixed; z-index:100; pointer-events:none; transform:translate(10px,12px);
+  display:flex; align-items:center; gap:6px; padding:4px 9px 4px 5px; border:1px solid #eacc86;
+  border-radius:3px; background:#102833f5; color:#ffe7b1; white-space:nowrap; box-shadow:0 4px 16px #0008;
+  font:750 13px/1.2 var(--cpb-serif);
+}
+.chest-packboard.cpb-drag-board .cpb-drag-ghost img { width:37px; height:33px; object-fit:contain; }
+.chest-packboard.cpb-drag-board[data-hover=discard] .cpb-drag-status { color:#ffbf9f; }
