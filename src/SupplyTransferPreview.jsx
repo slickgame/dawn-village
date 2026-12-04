@@ -167,14 +167,14 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
     ];
     return <dialog className="stp-dialog tpb-dialog" ref={dialog} onClose={onClose} aria-labelledby={titleId} data-layout="grid">
       <div className="tpb-surface">
-        <header className="tpb-top">
+        <div className="tpb-top">
           <div className="tpb-brand"><DawnCrest/><div><strong>Dawn Village</strong><span>Recovery</span></div></div>
           <div className="tpb-title">
             <h1 id={titleId} ref={heading} tabIndex={-1}>Transfer Supplies</h1>
             <p>Twin Packboard</p>
           </div>
           <span className="tpb-preview">Isolated playtest</span>
-        </header>
+        </div>
         <div className="tpb-board">
           <div className="tpb-pack tpb-framed" data-side="left">
             <PackHeading {...{run,people}} hero person={left} other={right} side="left" onSelect={id=>select('left',id)} summary={asSummary(left,leftPack,0)}/>

@@ -12,14 +12,14 @@
 }
 .tpb-dialog .tpb-surface {
   display:grid; grid-template-rows:auto minmax(0,1fr) auto; position:relative; isolation:isolate;
-  min-height:max(715px,100svh); padding-block:0 8px;
+  height:100%; min-height:max(715px,100svh); padding-block:0 8px;
   background:
     linear-gradient(180deg,#11202903 2%,#0e202252 30%,#09171bdf 56%,#1226247a 91%),
     url('/images/transfer-supplies/twin-packboard-dusk.webp') center 45% / cover,
     url('/images/wayside-cache/chest-packboard-creek.webp') center / cover;
 }
 .tpb-dialog .tpb-top {
-  min-height:clamp(145px,23vh,218px); position:relative; display:grid; align-items:end; justify-items:center;
+  height:clamp(145px,23vh,218px); position:relative; display:flex; flex-direction:column; justify-content:end; align-items:center; padding:0;
   background:
     linear-gradient(180deg,#111b2100,#121f221a 60%,#111f2360),
     url('/images/transfer-supplies/twin-packboard-dusk.webp') center 28% / cover,
@@ -38,12 +38,12 @@
   position:absolute; top:12px; right:17px; background:#101b20d9; padding:4px 10px; border-block:1px solid #ab8c58c9;
   color:#eacd9b; font:750 10px/1.35 system-ui,sans-serif; letter-spacing:.1em; text-transform:uppercase;
 }
-.tpb-dialog .tpb-title { position:relative; z-index:1; text-align:center; width:min(74%,990px); margin:0 auto -3px; }
+.tpb-dialog .tpb-title { position:relative; z-index:1; text-align:center; width:min(63%,930px); margin:0 auto -3px; }
 .tpb-dialog .tpb-title h1,.tpb-dialog .tpb-lane h3 {
   position:relative; isolation:isolate; color:#211707; font:800 italic clamp(35px,6.05vw,94px)/.97 var(--stp-serif);
   text-shadow:0 1px 1px #fff5cba0;
 }
-.tpb-dialog .tpb-title h1 { padding:11px 5% 20px; }
+.tpb-dialog .tpb-title h1 { padding:11px 5% 20px; white-space:nowrap; }
 .tpb-dialog .tpb-title h1::before,.tpb-dialog .tpb-lane h3::before,.tpb-dialog .tpb-title p::before,
 .tpb-dialog .stp-pack-head select,.tpb-dialog .stp-slots button > b {
   mask:var(--tpb-brush) center / 100% 100% no-repeat;
@@ -206,14 +206,14 @@
   color:#e7d1a9; text-shadow:0 1px 1px #000; background:#45443a; opacity:.7;
 }
 @media(max-height:780px) and (min-width:891px) {
-  .tpb-dialog .tpb-top { min-height:151px; }
+  .tpb-dialog .tpb-top { height:151px; }
   .tpb-dialog .tpb-title h1 { font-size:clamp(35px,5.3vw,74px); }
   .tpb-dialog .tpb-pack .stp-pack-head { min-height:132px; }
   .tpb-dialog .tpb-bridge { padding-top:14px; padding-bottom:10px; }
 }
 @media(max-width:890px) {
-  .tpb-dialog .tpb-surface { min-height:100svh; }
-  .tpb-dialog .tpb-top { min-height:139px; }
+  .tpb-dialog .tpb-surface { height:auto; min-height:100svh; grid-template-rows:auto auto auto; }
+  .tpb-dialog .tpb-top { height:139px; }
   .tpb-dialog .tpb-brand { width:auto; max-width:46vw; gap:4px; padding:6px 20px 6px 7px; }
   .tpb-dialog .tpb-brand svg { width:24px; flex-basis:24px; height:18px; }
   .tpb-dialog .tpb-board { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"left right" "bridge bridge"; height:auto; gap:7px; }
@@ -231,7 +231,7 @@
 }
 @media(max-width:540px) {
   .tpb-dialog .tpb-surface { padding:0 0 4px; }
-  .tpb-dialog .tpb-top { min-height:106px; }
+  .tpb-dialog .tpb-top { height:106px; }
   .tpb-dialog .tpb-title { width:98%; }
   .tpb-dialog .tpb-title h1 { padding:10px 4% 15px; font-size:clamp(26px,8vw,40px); }
   .tpb-dialog .tpb-title p { padding:4px 7px 5px; font-size:13px; }
@@ -248,4 +248,19 @@
   .tpb-dialog .tpb-actions > button { min-height:39px; font-size:17px; padding:7px 6px; }
   .tpb-dialog .tpb-actions > button::after { border-image-width:13px; }
   .dv14-root .stp-dialog.tpb-dialog .tpb-footer { position:sticky; bottom:0; z-index:5; background:#0b1921f5 !important; padding-bottom:4px; }
+}
+
+/* The legacy preview places the portrait and inventory by named areas.
+   The selected skin nests them in one board per carrier instead. */
+.tpb-dialog .tpb-pack .stp-pack-head[data-side] { grid-area:auto; grid-column:1; grid-row:1; }
+.tpb-dialog .tpb-pack .stp-pack-items[data-side] { grid-area:auto; grid-column:1; grid-row:2; }
+.dv14-root .stp-dialog.tpb-dialog .tpb-actions > button {
+  font:800 italic clamp(20px,2.52vw,38px)/1.01 var(--stp-serif);
+}
+.dv14-root .stp-dialog.tpb-dialog .stp-slots button {
+  font:750 italic clamp(13px,1.42vw,23px)/1.03 var(--stp-serif);
+}
+@media(max-width:540px) {
+  .dv14-root .stp-dialog.tpb-dialog .tpb-actions > button { font-size:17px; }
+  .dv14-root .stp-dialog.tpb-dialog .stp-slots button { font-size:11px; }
 }
