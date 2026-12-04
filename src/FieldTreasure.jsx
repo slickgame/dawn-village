@@ -1,4 +1,6 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
+import ChestLootPreview from './ChestLootPreview.jsx';
+import {chestLootPreview} from './chestLootPreview.js';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
 import {fieldPackItem} from './cacheEquipment.js';
@@ -16,21 +18,32 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
   const available = new Set(actors.filter(actor => actor.hp > 0).map(actor => actor.id));
   const initialActor = run.squad.find(student => available.has(student.id))?.id ?? available.values().next().value;
   const [chosen, setChosen] = useState(null);
+  const previewRef = useRef(null);
+  const previewButton = useRef(null);
   const selected = available.has(chosen) ? chosen : initialActor;
   const role = chest ? 'opener' : 'finder';
   const detail = !chest ? `Adds one ${find.tier} Key to the shared ring. Uses no pack space.`
     : count ? `Opening spends one ${find.tier} Key, even if the squad leaves the contents.`
       : `Requires one ${find.tier} Key. Other keys on the ring cannot open this chest.`;
-  return <WaysideShell {...controls} run={run} node={node} kind={node.event} tier={find.tier} detail={detail} actions={<>
-    <button type="button" className="tc-secondary" onClick={() => onConfirm({mode:'skip'})}>{chest ? 'Leave chest' : 'Leave key'}</button>
-    <button type="button" className="tc-primary" disabled={!selected || (chest && count < 1)}
-      onClick={() => onConfirm({mode:chest ? 'open-chest' : 'take-key', actorId:selected})}>{chest ? `Use ${find.tier} Key` : 'Collect key'}</button>
-  </>}>
-    <WaysideAssignment title={chest ? 'Choose an opener' : 'Choose a finder'}>
-      <WaysideRoster {...{run, actors, role, selected}} onSelect={setChosen}/>
-      {!available.size && <p className="tc-status">The squad needs a conscious {role}.</p>}
-    </WaysideAssignment>
-  </WaysideShell>;
+  return <>
+    <WaysideShell {...controls} run={run} node={node} kind={node.event} tier={find.tier} detail={detail} actions={<>
+      {chest && <button ref={previewButton} type="button" className="tc-secondary tc-preview" aria-haspopup="dialog"
+        onClick={() => {
+          const dialog = previewRef.current;
+          if (dialog && !dialog.open) dialog.showModal();
+        }}>Preview contents</button>}
+      <button type="button" className="tc-secondary" onClick={() => onConfirm({mode:'skip'})}>{chest ? 'Leave chest' : 'Leave key'}</button>
+      <button type="button" className="tc-primary" disabled={!selected || (chest && count < 1)}
+        onClick={() => onConfirm({mode:chest ? 'open-chest' : 'take-key', actorId:selected})}>{chest ? `Use ${find.tier} Key` : 'Collect key'}</button>
+    </>}>
+      <WaysideAssignment title={chest ? 'Choose an opener' : 'Choose a finder'}>
+        <WaysideRoster {...{run, actors, role, selected}} onSelect={setChosen}/>
+        {!available.size && <p className="tc-status">The squad needs a conscious {role}.</p>}
+      </WaysideAssignment>
+    </WaysideShell>
+    {chest && <ChestLootPreview dialogRef={previewRef} tier={find.tier}
+      rows={chestLootPreview(run,node)} onClose={() => previewButton.current?.focus({preventScroll:true})} />}
+  </>;
 }
 
 function itemSummary(items) {

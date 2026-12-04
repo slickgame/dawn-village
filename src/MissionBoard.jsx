@@ -58,7 +58,7 @@ function contractNotice(run, mission) {
   };
 }
 
-export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='a'}) {
+export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='b'}) {
   const run = useMemo(() => ensureMissionState(input), [input]);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(initialMissionId);

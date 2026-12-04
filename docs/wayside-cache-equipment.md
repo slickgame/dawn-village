@@ -8,6 +8,14 @@ Run `node --test scripts/test-cache-equipment.mjs` to verify seeded drops, older
 
 ## Opening presentation
 
-The key spend and pending find are saved together at confirmation, before the cinematic begins. Bronze, Silver, and Gold use separate animation treatments. Skip animation jumps to the same packing decision. Reduced-motion preferences bypass the cinematic, and reloading a pending find goes straight to the saved contents. No animation event spends a key, rerolls loot, or claims a reward.
+The key spend and pending find are saved together at confirmation, before the cinematic begins. The selected Key Ritual centers the chest in the seal. The key travels to the lock and turns. Only then does the chest shake and open into a short glow. Bronze, Silver, and Gold keep their own palettes and timing. Skip animation jumps to the same packing decision. Reduced-motion preferences bypass the cinematic, and reloading a pending find goes straight to the saved contents. No animation event spends a key, rerolls loot, or claims a reward.
 
-Review the opening concepts on the isolated route preview with `?preview=mission-preparation&step=route&activity=chest&tier=Silver&reveal=a` (`b` and `c` select the alternate cuts). Use `Bronze` or `Gold` to compare tier treatment. The playable draft uses A. See [equipment art](equipment-art.md) for the transparent icon format.
+Preview the locked chest, discovery list, and motion on the isolated route preview with `?preview=mission-preparation&step=route&activity=chest&tier=Silver`. Use `Bronze` or `Gold` to compare tier treatment. The playable draft uses B. The original A and C cuts remain available in the preview with `reveal=a` or `reveal=c`. See [equipment art](equipment-art.md) for the transparent icon format.
+
+## Preview contents
+
+Preview contents is available before spending a key, including when the squad does not have the matching key. It describes the per-item chance for the saved chest's tier and route version. Multiple items can appear together, so the percentages are not a pie chart. The preview does not read or expose which bundle the chest actually holds.
+
+Names and images are revealed campaign-wide after the squad packs the respective item from a chest. Locked rows use the same generic mystery artwork, even if the player owns the item from a different source. Opening a chest and leaving the bundle does not unlock it. Credible collected-chest receipts from existing saves are recognized.
+
+The [chest loot review](wayside-loot-review.md) compares options for universal and mission-specific pools. This presentation batch does not change drop rates, quantities, or loot sources.

@@ -5,9 +5,12 @@ import './wayside-reveal.css';
 // Timing is presentation only. The key and the pending find have already
 // been saved by the time this theater appears.
 const TIER_TIMINGS = {Bronze:1460, Silver:1820, Gold:2180};
+const RITUAL_TIMINGS = {Bronze:2320, Silver:2580, Gold:2840};
+const RITUAL_PHASES = ['approach','turning','shaking','opened','glowing'];
+const RITUAL_BEATS = [.33,.52,.67,.79];
 const DIRECTIONS = {
   a:{name:'Sealbreak', captions:['The seal holds.', 'The seal breaks.', 'The cache is open.']},
-  b:{name:'Key Ritual', captions:['A key found along the way.', 'The lock turns.', 'The cache yields.']},
+  b:{name:'Key Ritual'},
   c:{name:'Dawn Spotlight', captions:['Stillness before the dawn.', 'First light breaks through.', 'The cache is open.']},
 };
 const PARTICLES = [
@@ -39,8 +42,9 @@ function Seal({className}) {
 
 export default function WaysideReveal({find, direction = 'a', onComplete}) {
   const tier = Object.hasOwn(TIER_TIMINGS, find?.chestTier) ? find.chestTier : 'Bronze';
-  const duration = TIER_TIMINGS[tier];
   const styleId = Object.hasOwn(DIRECTIONS, direction) ? direction : 'a';
+  const ritual = styleId === 'b';
+  const duration = (ritual ? RITUAL_TIMINGS : TIER_TIMINGS)[tier];
   const {name, captions} = DIRECTIONS[styleId];
   const [motionReduced, setMotionReduced] = useState(reducedMotion);
   const [phase, setPhase] = useState(0);
@@ -68,16 +72,16 @@ export default function WaysideReveal({find, direction = 'a', onComplete}) {
   useEffect(() => {
     if (motionReduced) { finish(); return; }
     skipRef.current?.focus({preventScroll:true});
-    const unlock = window.setTimeout(() => setPhase(1), duration * .32);
-    const open = window.setTimeout(() => setPhase(2), duration * .64);
+    const beats = ritual ? RITUAL_BEATS : [.32,.64];
+    const timers = beats.map((fraction,index) => window.setTimeout(() => setPhase(index + 1), duration * fraction));
     const close = window.setTimeout(finish, duration);
-    return () => [unlock, open, close].forEach(id => window.clearTimeout(id));
-  }, [motionReduced, duration]);
+    return () => [...timers, close].forEach(id => window.clearTimeout(id));
+  }, [motionReduced, ritual, duration]);
 
   if (motionReduced) return null;
 
   return <section className="wayside-reveal" data-tier={tierId} data-direction={styleId}
-    data-phase={['sealed','unlocking','opened'][phase]} style={{'--wcr-duration':`${duration}ms`}}
+    data-phase={(ritual ? RITUAL_PHASES : ['sealed','unlocking','opened'])[phase]} style={{'--wcr-duration':`${duration}ms`}}
     role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(); }
       if (event.key === 'Tab') { event.preventDefault(); skipRef.current?.focus(); }
@@ -90,26 +94,31 @@ export default function WaysideReveal({find, direction = 'a', onComplete}) {
         Skip animation <span aria-hidden="true">»</span>
       </button>
     </header>
-    <div className="wcr-copy">
+    {ritual ? <h1 className="wcr-sr" id={titleId}>Opening the {tier} Cache</h1> : <div className="wcr-copy">
       <p className="wcr-kicker">{name}</p>
       <h1 id={titleId}><span className="wcr-sr">Opening the </span>{tier} Cache</h1>
       <p className="wcr-caption" aria-hidden="true">{captions[phase]}</p>
-    </div>
+    </div>}
     <div className="wcr-stage" aria-hidden="true">
       <div className="wcr-spot"/>
       <div className="wcr-horizon"/>
       <Seal className="wcr-seal"/>
       <div className="wcr-solar"><DawnMark/></div>
       <div className="wcr-reflection"/>
-      <img className="wcr-key" src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>
       <div className="wcr-chest">
         <img className="wcr-closed" src={treasureArtSrc(tier,'chest')} alt="" draggable={false}/>
         <img className="wcr-open" src={`/images/wayside-cache/${tierId}-open.webp`} alt="" draggable={false}/>
+        {ritual && <div className="wcr-ritual-key">
+          <span className="wcr-key-pivot">
+            <img className="wcr-key" src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>
+          </span>
+        </div>}
       </div>
       <div className="wcr-emission"/>
       <div className="wcr-dust">{particles.map(([x,y,delay], index) => <i key={index}
         style={{'--x':`${x}cqw`,'--y':`${y}cqh`,'--delay':`${delay}ms`}}/>)}</div>
     </div>
+    {ritual && <div className="wcr-ritual-bloom" aria-hidden="true"/>}
     <footer className="wcr-footer" aria-hidden="true">
       <div className="wcr-ticks">{Array.from({length:tier === 'Gold' ? 3 : tier === 'Silver' ? 2 : 1}, (_, i) => <i key={i}/>)}</div>
       <div className="wcr-track"/>

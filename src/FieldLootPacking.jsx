@@ -3,16 +3,8 @@ import FieldPortrait from './FieldPortrait.jsx';
 import {WaysideAssignment, WaysideRoster, WaysideShell, waysideActors} from './WaysideCache.jsx';
 import {carriedFindPack, fieldPackItem, findPackItems} from './cacheEquipment.js';
 import {carriedCount, carrierLimit, reconcileCarriedSupplies, decideFieldFind} from './carriedSupplies.js';
+import {chestItemArt} from './chestItemArt.js';
 import './field-loot-packing.css';
-const chestItemArt = {
-  'first-aid-kit': '/images/field-first-aid/bandage.webp',
-  'chakra-ration': '/images/mission-preparation/supply-items/chakra-ration.webp',
-  'stabilizing-salve': '/images/mission-preparation/supply-items/stabilizing-salve.webp',
-  'smoke-bomb': '/images/mission-preparation/supply-items/smoke-bomb.webp',
-  'explosive-tag': '/images/mission-preparation/supply-items/explosive-tag.webp',
-  'field-medicine': '/images/wayside-cache/field-medicine.webp',
-  'concentrated-ration': '/images/wayside-cache/concentrated-ration.webp',
-};
 const itemLabel = id => fieldPackItem(id)?.label || id;
 
 export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBook}) {
@@ -64,7 +56,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
         <div className="wayside-loot-title"><h3>Contents</h3><span>{needed} pack {needed === 1 ? 'slot' : 'slots'}</span></div>
         <div className="wayside-loot-cards" role="list" aria-label="Revealed contents">{Object.entries(contents).filter(([, n]) => n > 0).map(([id,n], index) => {
           const item = fieldPackItem(id);
-          const art = item?.equipment ? item.art : chestItemArt[id];
+          const art = chestItemArt(id,item?.equipment ? item.art : null);
           return <article key={id} role="listitem" className="wayside-loot-card" data-equipment={!!item?.equipment}
             style={{'--loot-index':index}} title={item?.description}>
             <span className="wayside-loot-quantity">×{n}</span>

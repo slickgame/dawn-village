@@ -500,7 +500,7 @@ export default function MissionPreparationPreview() {
         activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
-        chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'a'}
+        chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'b'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
 }

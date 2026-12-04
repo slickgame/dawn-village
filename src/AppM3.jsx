@@ -15,6 +15,7 @@ import SquadBonds from './SquadBonds.jsx';
 import HospitalCare from './HospitalCare.jsx';
 import MapRoom from './MapRoom.jsx';
 import { ensureHospitalCareState } from './hospitalCare.js';
+import { ensureChestLootDiscoveries } from './chestLootDiscovery.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
 import { ensureEquipmentState } from './equipment.js';
 import { ensureBingoBookState, recordBingoBookAnalysis } from './bingoBook.js';
@@ -138,7 +139,7 @@ function hydrateM3Run(run) {
   if (withRelationships.lastMissionReport?.finalized) {
     withRelationships = applyMissionRelationshipReport(withRelationships, withRelationships.lastMissionReport);
   }
-  return ensureHospitalCareState(withRelationships);
+  return ensureChestLootDiscoveries(ensureHospitalCareState(withRelationships));
 }
 
 export default function AppM3() {

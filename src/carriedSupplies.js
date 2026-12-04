@@ -1,4 +1,5 @@
 import {cacheGearId, carriedFindPack, fieldPackItem, findPackItems} from './cacheEquipment.js';
+import {recordCollectedChestLoot} from './chestLootDiscovery.js';
 export {carriedFindPack} from './cacheEquipment.js';
 
 // Same provisional consumable allowance as departure preparation.
@@ -73,6 +74,7 @@ export function decideFieldFind(run, {findId, mode, actorId, discard = {}}) {
   }
   const text = mode === 'collect' ? `${actor.name} collects ${find.label}${Object.keys(removed).length ? '; leaves '+Object.entries(removed).map(([id,n])=>`${fieldPackItem(id).label} ×${n}`).join(', ') : ''}.` : `Left ${find.label} behind.`;
   state.log.push(key === 'herb' ? text : {text});
-  return {ok: true, run: {...run, missions: {...run.missions, activeMission: {...mission, [key]: state}}}};
+  const next = {...run, missions: {...run.missions, activeMission: {...mission, [key]: state}}};
+  return {ok: true, run: recordCollectedChestLoot(next, decision)};
 }
 
