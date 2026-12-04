@@ -6,6 +6,7 @@ import {carriedFindPack,fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import {chestPackboardSlots} from './chestPackboardState.js';
 import './supply-transfer-preview.css';
+import './twin-packboard.css';
 
 const layouts={twin:'A · Twin Packs',grid:'B · Slot Board',manifest:'C · Supply Ledger'};
 const shortName = name => name?.split(' ')[0] || 'Squadmate';
@@ -18,15 +19,15 @@ function Art({item}) {
   return <span className="stp-item-art" aria-hidden="true">{src ? <img src={src} alt="" draggable={false}/> : '◇'}</span>;
 }
 
-function Capacity({before,after,capacity}) {
+function Capacity({before,after,capacity,hero=false}) {
   const changed=after !== before;
   return <span className="stp-capacity" data-over={after>capacity}>
     {changed ? <><span>{before}/{capacity}</span><b aria-hidden="true">→</b><strong>{after}/{capacity}</strong></> :
-      <strong>{before}/{capacity} occupied</strong>}
+      <strong>{before}/{capacity}{!hero && ' occupied'}</strong>}
   </span>;
 }
 
-function PackHeading({run,people,person,other,onSelect,side,summary}) {
+function PackHeading({run,people,person,other,onSelect,side,summary,hero=false}) {
   return <section className="stp-pack-head" data-side={side}>
     <div className="stp-portrait">{person && <FieldConditionPortrait run={run} person={person}/>}</div>
     <div>
@@ -37,7 +38,7 @@ function PackHeading({run,people,person,other,onSelect,side,summary}) {
           {a.name}{a.hp<=0 ? ' · Knocked out' : a.id===other?.id ? ' · Other pack' : ''}
         </option>)}
       </select>
-      {person && <p>{person.rank} <span aria-hidden="true">◆</span> <Capacity {...summary}/></p>}
+      {person && <p>{person.rank} {!hero && <span aria-hidden="true">◆</span>} <Capacity {...summary} hero={hero}/></p>}
     </div>
   </section>;
 }
@@ -96,6 +97,33 @@ function TransferLines({left,right}) {
   </li>)}</ul> : <p>Mark supplies on either side. Nothing moves until you confirm.</p>;
 }
 
+function DawnCrest() {
+  return <svg viewBox="0 0 61 29" aria-hidden="true">
+    <path d="M21 23a10 10 0 0 1 20 0" fill="currentColor"/>
+    <path d="M2 28c11-2 18-8 29-8s18 6 28 8M10 17l6 3m-2-10 5 5m2-11 3 7m7-10v8m9-5-3 7m10-1-5 5m9 2-6 3" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round"/>
+  </svg>;
+}
+
+function DirectionArrow({backward}) {
+  return <svg className="tpb-arrow" data-backward={backward} viewBox="0 0 190 29" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M2 14.5 146 10 154 10l-2-9 36 13.5L152 28l2-9h-8Z" fill="currentColor"/>
+    <path d="M14 16 151 15m-107 2 88 .5" fill="none" stroke="#a66f3e" strokeWidth=".7" opacity=".58"/>
+  </svg>;
+}
+
+function TransferLane({from,to,backward}) {
+  const marked=Object.entries(from?.outgoing||{});
+  return <section className="tpb-lane" data-populated={marked.length>0}>
+    <h3>{shortName(from?.name)} <span aria-hidden="true">→</span><span className="stp-sr"> sends to </span> {shortName(to?.name)}</h3>
+    {marked.length ? <ul className="tpb-outgoing" data-many={marked.length>1}>
+      {marked.map(([id,n])=><li key={id}>
+        <Art item={id}/><span>{label(id)} <b>×{n}</b></span>
+      </li>)}
+    </ul> : <p className="tpb-lane-empty">No supplies marked</p>}
+    <DirectionArrow backward={backward}/>
+  </section>;
+}
+
 export default function SupplyTransferPreview({run,onChange,onClose,layout:initial}) {
   const dialog=useRef(null),heading=useRef(null),titleId=useId();
   const [layout,setLayout]=useState(initial);
@@ -133,6 +161,50 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
   };
   const panel=(side,person,other,pack,index)=><PackItems {...{side,person,pack,layout}} destination={other} marks={marks[side]}
     capacity={asSummary(person,pack,index).capacity} adjust={(id,n)=>adjust(side,id,n)} toggle={(id,i)=>toggle(side,id,i)}/>;
+  if (layout==='grid') {
+    const [from,to]=(receipt?.sides||plan.sides) ?? [
+      left && {name:left.name,outgoing:{}}, right && {name:right.name,outgoing:{}}
+    ];
+    return <dialog className="stp-dialog tpb-dialog" ref={dialog} onClose={onClose} aria-labelledby={titleId} data-layout="grid">
+      <div className="tpb-surface">
+        <header className="tpb-top">
+          <div className="tpb-brand"><DawnCrest/><div><strong>Dawn Village</strong><span>Recovery</span></div></div>
+          <div className="tpb-title">
+            <h1 id={titleId} ref={heading} tabIndex={-1}>Transfer Supplies</h1>
+            <p>Twin Packboard</p>
+          </div>
+          <span className="tpb-preview">Isolated playtest</span>
+        </header>
+        <div className="tpb-board">
+          <div className="tpb-pack tpb-framed" data-side="left">
+            <PackHeading {...{run,people}} hero person={left} other={right} side="left" onSelect={id=>select('left',id)} summary={asSummary(left,leftPack,0)}/>
+            {panel('left',left,right,leftPack,0)}
+          </div>
+          <div className="tpb-pack tpb-framed" data-side="right">
+            <PackHeading {...{run,people}} hero person={right} other={left} side="right" onSelect={id=>select('right',id)} summary={asSummary(right,rightPack,1)}/>
+            {panel('right',right,left,rightPack,1)}
+          </div>
+          <section className="tpb-bridge tpb-framed" aria-label={receipt?'Transfer receipt':'Transfer review'} aria-live="polite">
+            {receipt && <h2>Transfer complete</h2>}
+            <TransferLane from={from} to={to}/>
+            <TransferLane from={to} to={from} backward/>
+            {receipt ? <p className="tpb-review-note">Squad supply totals unchanged.</p>
+              : (active&&!plan.ok || !field) ? <p className="stp-error tpb-review-note">{plan.reason}</p>
+                : !active && <p className="tpb-review-note">Mark a slot to send a supply.</p>}
+            {active && <button type="button" className="tpb-clear" onClick={()=>{setMarks({left:{},right:{}});setError('');}}>Clear marks</button>}
+          </section>
+        </div>
+        <footer className="tpb-footer">
+          {error && <p className="stp-error" role="alert">{error}</p>}
+          <div className="tpb-actions">
+            <button type="button" onClick={()=>dialog.current?.close()}>Back to recovery</button>
+            <button type="button" className="stp-confirm" disabled={!plan.ok} onClick={apply}>Confirm transfer</button>
+          </div>
+          <p>Ordinary consumables only. Nothing moves until you confirm.</p>
+        </footer>
+      </div>
+    </dialog>;
+  }
   return <dialog className="stp-dialog" ref={dialog} onClose={onClose} aria-labelledby={titleId} data-layout={layout}>
     <div className="stp-folio">
       <header className="stp-banner">

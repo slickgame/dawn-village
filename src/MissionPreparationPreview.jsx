@@ -567,7 +567,7 @@ export default function MissionPreparationPreview() {
         threeSlots={params.get('bundle') === '3'}
         classicChest={params.get('layout') === 'classic'}
         transferPanel={params.get('panel') === 'transfer'}
-        transferLayout={['grid','manifest'].includes(params.get('layout')) ? params.get('layout') : 'twin'}
+        transferLayout={['twin','manifest'].includes(params.get('layout')) ? params.get('layout') : 'grid'}
         showRestGear={params.get('gear') === 'passives'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
