@@ -1,0 +1,79 @@
+/* A single family of transparent, painted backings. Text stays in the DOM. */
+.chest-packboard,.tpb-dialog {
+  --field-hero:url('/images/field-ink/title-parchment.webp');
+  --field-paper:url('/images/field-ink/label-parchment.webp');
+  --field-red:url('/images/field-ink/oxide-brush.webp');
+  --field-caret:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 10'%3E%3Cpath d='m2 3 5 4 5-4' fill='none' stroke='%23f6d9a0' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E");
+}
+:is(.chest-packboard,.tpb-dialog) .field-ink {
+  position:relative;
+  isolation:isolate;
+}
+:is(.chest-packboard,.tpb-dialog) .field-ink::before {
+  position:absolute;
+  content:"";
+  inset:var(--field-ink-inset,-2px 0);
+  z-index:-1;
+  pointer-events:none;
+  background:var(--field-ink-art,var(--field-paper)) center / 100% 100% no-repeat;
+}
+:is(.chest-packboard,.tpb-dialog) .field-ink--hero {
+  --field-ink-art:var(--field-hero);
+  --field-ink-inset:-3px -5px -4px;
+}
+:is(.chest-packboard,.tpb-dialog) .field-ink--hero::before {
+  filter:drop-shadow(0 3px 2px #07151bb0);
+}
+:is(.chest-packboard,.tpb-dialog) .field-ink--paper { --field-ink-inset:-2px -2px -3px; }
+:is(.chest-packboard,.tpb-dialog) .field-ink--red {
+  --field-ink-art:var(--field-red);
+  --field-ink-inset:-2px -3px -3px;
+}
+:is(.chest-packboard,.tpb-dialog) .field-ink--state { --field-ink-art:var(--field-red); }
+:is(.chest-packboard,.tpb-dialog) .field-ink--gold::before,
+.chest-packboard .field-ink--state[data-state=short]::before {
+  background:
+    linear-gradient(96deg,#ab6d30ad,#e1a74887 17%,#f8c76e82 58%,#a46b299f),
+    var(--field-paper) center / 100% 100% no-repeat;
+  mask:var(--field-paper) center / 100% 100% no-repeat;
+}
+.chest-packboard .field-ink--state[data-state=ready]::before {
+  background:
+    linear-gradient(96deg,#39412be0,#536441d9 38%,#3c4a34e6),
+    var(--field-paper) center / 100% 100% no-repeat;
+  mask:var(--field-paper) center / 100% 100% no-repeat;
+}
+/* Preserve native carrier selection and its accessible focus behavior. */
+.tpb-dialog .tpb-pack .stp-pack-head select.field-ink-picker {
+  appearance:none;
+  padding-inline:12px 23px;
+  background:
+    var(--field-caret) right 13px center / 12px 9px no-repeat,
+    var(--field-red) center / 100% 100% no-repeat;
+}
+.tpb-dialog .tpb-pack .stp-pack-head select.field-ink-picker:hover,
+.tpb-dialog .tpb-pack .stp-pack-head select.field-ink-picker:focus-visible {
+  background:
+    var(--field-caret) right 13px center / 12px 9px no-repeat,
+    var(--field-red) center / 100% 100% no-repeat;
+  filter:brightness(1.13);
+}
+/* Absolute-positioned slot tags must stay at their draft-slot corners. */
+.chest-packboard .field-ink.cpb-leave-mark,
+.tpb-dialog .stp-slots button > .field-ink--gold {position:absolute;}
+.tpb-dialog .tpb-title p.field-ink--red { --field-ink-inset:-3px -8px -1px; }
+.chest-packboard .cpb-title p.field-ink--red { --field-ink-inset:-1px -5px -2px; }
+.chest-packboard .cpb-carrier-copy .field-ink--gold { --field-ink-inset:0 -2px; }
+@media(max-width:540px) {
+  .tpb-dialog .tpb-pack .stp-pack-head select.field-ink-picker {
+    padding-inline:4px 12px;
+    background:
+      var(--field-caret) right 5px center / 7px 6px no-repeat,
+      var(--field-red) center / 100% 100% no-repeat;
+  }
+  .tpb-dialog .tpb-pack .stp-pack-head select.field-ink-picker:is(:hover,:focus-visible) {
+    background:
+      var(--field-caret) right 5px center / 7px 6px no-repeat,
+      var(--field-red) center / 100% 100% no-repeat;
+  }
+}

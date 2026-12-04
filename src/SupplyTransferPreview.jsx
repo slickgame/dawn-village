@@ -7,6 +7,7 @@ import {chestItemArt} from './chestItemArt.js';
 import {chestPackboardSlots} from './chestPackboardState.js';
 import './supply-transfer-preview.css';
 import './twin-packboard.css';
+import './field-ink-banners.css';
 
 const layouts={twin:'A · Twin Packs',grid:'B · Slot Board',manifest:'C · Supply Ledger'};
 const shortName = name => name?.split(' ')[0] || 'Squadmate';
@@ -32,7 +33,7 @@ function PackHeading({run,people,person,other,onSelect,side,summary,hero=false})
     <div className="stp-portrait">{person && <FieldConditionPortrait run={run} person={person}/>}</div>
     <div>
       <label htmlFor={`stp-carrier-${side}`}>{side === 'left' ? 'Left pack' : 'Right pack'}</label>
-      <select id={`stp-carrier-${side}`} value={person?.id || ''} onChange={event=>onSelect(event.currentTarget.value)}>
+      <select id={`stp-carrier-${side}`} className={hero ? 'field-ink-picker' : undefined} value={person?.id || ''} onChange={event=>onSelect(event.currentTarget.value)}>
         {!person && <option value="">Choose a squadmate</option>}
         {people.map(a=><option key={a.id} value={a.id} disabled={a.hp<=0 || a.id===other?.id}>
           {a.name}{a.hp<=0 ? ' · Knocked out' : a.id===other?.id ? ' · Other pack' : ''}
@@ -64,7 +65,7 @@ function PackItems({side,layout,pack,marks,person,destination,capacity,adjust,to
         const unit=Number(key.slice(key.lastIndexOf(':')+1)), selected=!!marks[id]?.includes(unit);
         return <button key={key} type="button" aria-pressed={selected} disabled={!transferableSupply(id)||!destination}
           aria-label={`${label(id)}, unit ${unit+1}, ${shortName(person.name)}’s pack`}
-          onClick={()=>toggle(id,unit)}><Art item={id}/><span>{label(id)}</span>{selected && <b>Send</b>}</button>;
+          onClick={()=>toggle(id,unit)}><Art item={id}/><span>{label(id)}</span>{selected && <b className="field-ink field-ink--gold">Send</b>}</button>;
       })}
     </div> : <ul>
       {positive(pack).map(([item,amount])=><li key={item}>
@@ -114,7 +115,7 @@ function DirectionArrow({backward}) {
 function TransferLane({from,to,backward}) {
   const marked=Object.entries(from?.outgoing||{});
   return <section className="tpb-lane" data-populated={marked.length>0}>
-    <h3>{shortName(from?.name)} <span aria-hidden="true">→</span><span className="stp-sr"> sends to </span> {shortName(to?.name)}</h3>
+    <h3 className="field-ink field-ink--paper">{shortName(from?.name)} <span aria-hidden="true">→</span><span className="stp-sr"> sends to </span> {shortName(to?.name)}</h3>
     {marked.length ? <ul className="tpb-outgoing" data-many={marked.length>1}>
       {marked.map(([id,n])=><li key={id}>
         <Art item={id}/><span>{label(id)} <b>×{n}</b></span>
@@ -170,8 +171,8 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
         <div className="tpb-top">
           <div className="tpb-brand"><DawnCrest/><div><strong>Dawn Village</strong><span>Recovery</span></div></div>
           <div className="tpb-title">
-            <h1 id={titleId} ref={heading} tabIndex={-1}>Transfer Supplies</h1>
-            <p>Twin Packboard</p>
+            <h1 id={titleId} ref={heading} tabIndex={-1} className="field-ink field-ink--hero">Transfer Supplies</h1>
+            <p className="field-ink field-ink--red">Twin Packboard</p>
           </div>
           <span className="tpb-preview">Isolated playtest</span>
         </div>

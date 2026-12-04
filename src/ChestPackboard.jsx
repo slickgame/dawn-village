@@ -4,6 +4,7 @@ import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import {carrierLimit} from './carriedSupplies.js';
 import './chest-packboard.css';
+import './field-ink-banners.css';
 
 const firstName = name => name?.split(' ')[0] || '';
 const itemLabel = id => fieldPackItem(id)?.label || id;
@@ -36,7 +37,7 @@ function RevealedContents({contents, armory, incoming}) {
     return () => resize.disconnect();
   }, [contents]);
   return <section className="cpb-panel cpb-reveal" aria-labelledby="cpb-contents-heading">
-    <h2 id="cpb-contents-heading">Revealed contents</h2>
+    <h2 id="cpb-contents-heading" className="field-ink field-ink--paper">Revealed contents</h2>
     <div className="cpb-loot-window" data-more={overflow.more} data-scrolled={overflow.scrolled}>
       <ul className="cpb-loot-list" ref={list} onScroll={updateOverflow}
         tabIndex={overflow.more || overflow.scrolled ? 0 : undefined} data-rows={Math.min(3,loot.length)}>
@@ -45,7 +46,7 @@ function RevealedContents({contents, armory, incoming}) {
           return <li key={id} className="cpb-loot-row" data-gear={!!item?.equipment}>
             <span className="cpb-illustration"><ItemArt id={id}/></span>
             <div className="cpb-loot-copy">
-              <h3>{itemLabel(id)}{count > 1 && <span className="cpb-quantity">×{count}</span>}</h3>
+              <h3 className="field-ink field-ink--red">{itemLabel(id)}{count > 1 && <span className="cpb-quantity">×{count}</span>}</h3>
               {item?.equipment && <p>Armory copies owned: <strong>{armory[item.id] ?? 0}</strong></p>}
               {item?.fieldPassive && <p className="cpb-passive">{item.fieldPassive.description}</p>}
             </div>
@@ -76,15 +77,15 @@ export default function ChestPackboard({run, tier, detail, contents, armory, act
       <span className="cpb-banner">Tactical Packboard</span>
     </header>
     <div className="cpb-title">
-      <h1 ref={heading} tabIndex={-1}>Inside the {tier} Chest</h1>
-      <p>{detail}<span className="cpb-divider" aria-hidden="true">◆</span><span>Playtest only</span></p>
+      <h1 ref={heading} tabIndex={-1} className="field-ink field-ink--hero">Inside the {tier} Chest</h1>
+      <p className="field-ink field-ink--red">{detail}<span className="cpb-divider" aria-hidden="true">◆</span><span>Playtest only</span></p>
     </div>
 
     <div className="cpb-board">
       <RevealedContents {...{contents,armory,incoming}} />
       <section className="cpb-panel cpb-pack" aria-labelledby="cpb-pack-heading">
-        <h2 id="cpb-pack-heading">{actor ? `${firstName(actor.name)}’s pack` : 'Carrier pack'}</h2>
-        <p className="cpb-pack-status" aria-live="polite" data-state={actor && shortfall ? 'short' : ready ? 'ready' : 'waiting'}>
+        <h2 id="cpb-pack-heading" className="field-ink field-ink--paper">{actor ? `${firstName(actor.name)}’s pack` : 'Carrier pack'}</h2>
+        <p className="cpb-pack-status field-ink field-ink--state" aria-live="polite" data-state={actor && shortfall ? 'short' : ready ? 'ready' : 'waiting'}>
           {!actor ? 'Choose a conscious carrier' : shortfall
             ? `Make room for ${shortfall} ${shortfall === 1 ? 'unit' : 'units'}`
             : leaving ? 'Ready to swap' : 'No swap needed'}
@@ -98,7 +99,7 @@ export default function ChestPackboard({run, tier, detail, contents, armory, act
                 disabled={!leavingSlot && (leaving >= maxMarks || maxMarks === 0)} onClick={() => onToggle(key)}>
                 <ItemArt id={id}/>
                 <span className="cpb-slot-name">{name}</span>
-                {leavingSlot && <span className="cpb-leave-mark"><b aria-hidden="true">−</b> Leave</span>}
+                {leavingSlot && <span className="cpb-leave-mark field-ink field-ink--red"><b aria-hidden="true">−</b> Leave</span>}
               </button> : <span key={key} className="cpb-slot cpb-empty" aria-label={`Slot ${index + 1} empty`}><b aria-hidden="true">+</b> Empty</span>;
             })}
           </div>
@@ -111,7 +112,7 @@ export default function ChestPackboard({run, tier, detail, contents, armory, act
         </>}
       </section>
       <section className="cpb-panel cpb-crew" aria-labelledby="cpb-carriers-heading">
-        <h2 id="cpb-carriers-heading">Choose carrier</h2>
+        <h2 id="cpb-carriers-heading" className="field-ink field-ink--paper">Choose carrier</h2>
         <div className="cpb-carriers" role="group" aria-label="Choose a carrier">
           {actors.map(person => {
             const {free: space, occupied: used} = capacityByActor(person.id);
@@ -121,8 +122,8 @@ export default function ChestPackboard({run, tier, detail, contents, armory, act
               aria-label={`Choose ${person.name} as carrier, ${knockedOut ? 'knocked out' : `${space} free, ${used} of ${limit} occupied`}`}
               onClick={() => onSelect(person.id)}>
               <span className="cpb-portrait"><FieldConditionPortrait run={run} person={person}/></span>
-              <span className="cpb-carrier-copy"><strong>{person.name}</strong>
-                <span>{knockedOut ? 'Knocked out' : space === 0 ? <><b>Full</b> · {used}/{limit} occupied</> : `${space} free · ${used}/${limit} occupied`}</span></span>
+              <span className="cpb-carrier-copy"><strong className="field-ink field-ink--red">{person.name}</strong>
+                <span>{knockedOut ? 'Knocked out' : space === 0 ? <><b className="field-ink field-ink--gold">Full</b> · {used}/{limit} occupied</> : `${space} free · ${used}/${limit} occupied`}</span></span>
             </button>;
           })}
         </div>

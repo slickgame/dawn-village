@@ -59,16 +59,11 @@
 .chest-packboard .cpb-title h1, .chest-packboard .cpb-panel h2 {
   position:relative; isolation:isolate;
   width:fit-content; padding:5px 20px 4px 23px; color:#25190d;
-  background:linear-gradient(90deg,#d0af7c,#e8cda0 18%,#f1dcb1 72%,#d8af79);
-  clip-path:polygon(5% 0,96% 1%,93% 13%,100% 19%,96% 30%,98% 41%,95% 50%,99% 65%,94% 74%,97% 87%,90% 97%,2% 100%,5% 88%,0 83%,4% 69%,1% 60%,5% 42%,2% 33%,7% 19%,2% 16%);
   text-shadow:0 1px 0 #fff2cd80; font-family:var(--cpb-serif); font-weight:800; font-style:italic;
-}
-.chest-packboard .cpb-title h1::before, .chest-packboard .cpb-panel h2::before {
-  content:""; position:absolute; z-index:-1; inset:0; opacity:.26; background:url('/images/wayside-cache/card-patina.webp') center/100% 100%;
 }
 .chest-packboard .cpb-title h1 { font-size:clamp(28px,4vw,57px); line-height:1.02; padding-inline:clamp(24px,6vw,105px); }
 .chest-packboard .cpb-title p {
-  padding:4px 16px; color:#fff0d2; background:linear-gradient(90deg,transparent,#6d3027 13% 87%,transparent);
+  padding:4px clamp(17px,3.15vw,45px); color:#fff0d2;
   font-size:clamp(11px,1vw,16px);
 }
 .chest-packboard .cpb-divider { font-size:.62em; padding:0 8px; color:#ddb879; }
@@ -119,8 +114,7 @@
 .chest-packboard .cpb-illustration img { width:100%; height:100%; min-height:0; object-fit:contain; filter:drop-shadow(0 6px 3px #14110d70); }
 .chest-packboard .cpb-loot-copy { min-width:0; }
 .chest-packboard .cpb-loot-copy h3, .chest-packboard .cpb-carrier-copy strong {
-  width:fit-content; max-width:100%; background:linear-gradient(90deg,#6d3027 0%,#692c26 68%,transparent 100%);
-  border-left:2px solid #a25943; padding:3px 10px 3px 6px; color:#ffeac2;
+  width:fit-content; max-width:100%; padding:4px 15px 4px 10px; color:#ffeac2;
   font:800 italic clamp(15px,1.46vw,24px)/1.02 var(--cpb-serif);
   overflow-wrap:anywhere;
 }
@@ -136,9 +130,9 @@
 .chest-packboard .cpb-pack-status {
   align-self:center; padding:5px 9px; width:min(100%,280px); text-align:center;
   font:800 italic clamp(15px,1.31vw,23px)/1.08 var(--cpb-serif);
-  color:#f3dfb8; background:linear-gradient(90deg,transparent,#4b6035 16% 84%,transparent);
+  color:#f3dfb8;
 }
-.chest-packboard .cpb-pack-status[data-state="short"] { color:#231b0e; background:linear-gradient(90deg,transparent,#d0a45d 14%,#f2ca7a 48%,#d0a45d 86%,transparent); }
+.chest-packboard .cpb-pack-status[data-state="short"] { color:#231b0e; }
 .chest-packboard .cpb-slot-grid {
   flex:1; min-height:0; display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr));
@@ -159,7 +153,7 @@
 .chest-packboard .cpb-slot-name { font:650 clamp(10px,.82vw,14px)/1.18 var(--cpb-serif); text-align:center; padding:2px; }
 .chest-packboard .cpb-leave-mark {
   display:flex; align-items:center; gap:4px; position:absolute; top:5px; right:5px;
-  padding:3px 6px; background:#813629; border:1px solid #ed9b79; color:#fff1d2;
+  padding:4px 9px; color:#fff1d2;
   font:700 11px/1 system-ui,sans-serif;
 }
 .chest-packboard .cpb-empty {
@@ -190,9 +184,9 @@
 }
 .chest-packboard .cpb-portrait img { position:absolute; width:100%; height:100%; object-fit:cover; object-position:50% 32%; }
 .chest-packboard .cpb-carrier-copy { display:grid; gap:5px; min-width:0; padding-left:3px; }
-.chest-packboard .cpb-carrier-copy strong { font-size:clamp(14px,1.49vw,25px); background:linear-gradient(90deg,#77382f,transparent); }
+.chest-packboard .cpb-carrier-copy strong { font-size:clamp(14px,1.49vw,25px); }
 .chest-packboard .cpb-carrier-copy > span { font-size:clamp(11px,1vw,16px); color:#ecd5ad; }
-.chest-packboard .cpb-carrier-copy b { color:#f3c97f; }
+.chest-packboard .cpb-carrier-copy b { display:inline-block; padding:2px 8px; color:#261c11; font-style:italic; }
 .chest-packboard .cpb-footer { padding:8px 12px 0; color:#ffdfb6; text-align:center; }
 .chest-packboard .cpb-footer > p { margin-bottom:4px; color:#ffb598; }
 .chest-packboard .cpb-actions { display:flex; gap:clamp(12px,5vw,80px); justify-content:center; }
