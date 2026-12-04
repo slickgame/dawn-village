@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {newChestRevealId} from '../src/chestOpening.js';
+import {chestRevealDirection,newChestRevealId,SHRINE_REVEAL_BEATS,SHRINE_REVEAL_PHASES,SHRINE_REVEAL_TIMINGS} from '../src/chestOpening.js';
 import {createTreasure, resolveTreasure} from '../src/fieldTreasure.js';
 
 const node = {id:'4:1',event:'chest'};
@@ -43,4 +43,17 @@ test('leaving a cache locked or doing a non-cache handoff cannot trigger a revea
   supply.missions.activeMission.cat.pendingFinds = [{id:'drop',items:{'first-aid-kit':1}}];
   assert.equal(newChestRevealId(before,supply),null);
   assert.equal(newChestRevealId(null,supply),null);
+});
+
+test('Shrine Seal is the fallback opening direction without removing older variants',()=>{
+  assert.equal(chestRevealDirection(), 'shrine');
+  assert.equal(chestRevealDirection('unknown'), 'shrine');
+  for (const direction of ['shrine','a','b','c']) assert.equal(chestRevealDirection(direction),direction);
+});
+
+test('Shrine Seal turns the key and reveals the chest before the handoff',()=>{
+  assert.deepEqual(SHRINE_REVEAL_PHASES,['approach','turn','release','opened','handoff']);
+  assert.equal(SHRINE_REVEAL_BEATS.length,SHRINE_REVEAL_PHASES.length-1);
+  assert.ok(SHRINE_REVEAL_BEATS.every((value,i)=>value>(SHRINE_REVEAL_BEATS[i-1]??0)&&value<1));
+  assert.ok(SHRINE_REVEAL_TIMINGS.Bronze<SHRINE_REVEAL_TIMINGS.Silver&&SHRINE_REVEAL_TIMINGS.Silver<SHRINE_REVEAL_TIMINGS.Gold);
 });

@@ -12,6 +12,7 @@ import { recordBingoBookAnalysis } from './bingoBook.js';
 import { applyCatCombatResult } from './catEscalation.js';
 import { acceptCat, deployCat } from './catMission.js';
 import { activeMissionCombatSpec } from './combat.js';
+import { chestRevealDirection as parseChestRevealDirection } from './chestOpening.js';
 import { canApplyCombatReport, matchesActiveMissionCombat } from './combatCheckpoint.js';
 import { applyCombatGrowth } from './combatGrowth.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
@@ -562,7 +563,7 @@ export default function MissionPreparationPreview() {
         activity={['recovery', 'transfer', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full','near-full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
-        chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'b'}
+        chestRevealDirection={parseChestRevealDirection(params.get('reveal'))}
         lootSample={params.get('loot')}
         threeSlots={params.get('bundle') === '3'}
         assignChest={params.get('controls') === 'assign'}

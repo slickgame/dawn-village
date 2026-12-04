@@ -43,3 +43,9 @@ When more than one page is available, click and hold the row and drag left or ri
 **A · Shrine Seal** is the selected design for the locked chest decision. A clean dusk shrine painting fills the desktop viewport, with the closed chest centered inside an independent painted ring. Gold uses a new closed sprite, and Bronze and Silver keep their tier-specific chest art. The three real key counts are on the left and the deployed squad's current portraits are on the right. The paper labels, etched plates, navy lacquer, and gold action texture are separate from the live text and state. On narrow screens the same controls stack. Open the Shrine Seal badge for mission actions, route information, and details about the isolated loot playtest when applicable.
 
 **Preview contents** opens a read-only list of possible loot and odds with no key spend. Item discovery still controls which names and art appear. **Use [tier] Key** opens the chest and consumes one matching key, even if the squad packs nothing. A missing matching key or conscious opener disables only the opening action. **Leave chest** keeps the chest locked. Key pickups, odds, packing, and receipt rules are unchanged.
+
+### Opening animation
+
+Shrine Seal now continues into the default key-opening animation. The position of the shrine, title, painted ring, and closed chest stays fixed while the matching key approaches, turns and fades. The open gold sprite is fitted to the same base position. Bronze and Silver use their existing open sprites and their own key and glow colors. The Gold Tactical Packboard uses the same open chest and painted ring in its header.
+
+The key is already spent before the animation begins. Skip animation, Escape or reduced motion go straight to the same pending contents. Loading a saved pending chest does not replay the animation. The previous opening art directions can still be compared using `reveal=a`, `reveal=b`, or `reveal=c`.

@@ -4,6 +4,7 @@ import {treasureArtSrc} from './TreasureArt.jsx';
 import './wayside-chest-decision.css';
 
 const ROOT='/images/wayside-cache/shrine-seal';
+const RING=ROOT+'/gold-brush-seal.webp';
 const TRIM={
   title:{
     viewBox:'0 0 520 105',
@@ -33,14 +34,56 @@ export function ShrineSealFrame({kind}) {
   </svg>;
 }
 
+export function shrineChestSrc(tier,open=false) {
+  if(tier==='Gold')return ROOT+'/'+(open?'open':'closed')+'-gold.webp';
+  return open?`/images/wayside-cache/${tier.toLowerCase()}-open.webp`:treasureArtSrc(tier,'chest');
+}
+
+function ChestImage({tier,open=false,className,decorative=false}) {
+  const fallback=open?`/images/wayside-cache/${tier.toLowerCase()}-open.webp`:treasureArtSrc(tier,'chest');
+  return <img className={className} src={shrineChestSrc(tier,open)} alt={decorative?'':`${open?'Open':'Closed'} ${tier} Chest`}
+    draggable={false} onError={event=>{
+      if(fallback&&!event.currentTarget.src.endsWith(fallback))event.currentTarget.src=fallback;
+    }}/>;
+}
+
+export function ShrineSealBrand() {
+  return <div className="ss-brand"><DawnVillageCrest width="57" height="43"/><strong>Dawn Village</strong></div>;
+}
+
+export function ShrineSealTitle({heading,status,titleId,accessibleTitle}) {
+  return <header className="ss-heading">
+    <div className="ss-title">
+      <ShrineSealFrame kind="title"/>
+      <h1 id={titleId} aria-label={accessibleTitle}>{heading}</h1>
+    </div>
+    <p className="ss-locked" aria-hidden={accessibleTitle?true:undefined}>{status}</p>
+  </header>;
+}
+
+export function ShrineSealArt({tier,opening=false,children}) {
+  return <figure className="ss-art" aria-hidden={opening?true:undefined}>
+    <img className="ss-ring-art" src={RING} alt="" draggable={false}/>
+    <ChestImage tier={tier} className="ss-chest-art" decorative={opening}/>
+    {opening&&<ChestImage tier={tier} open className="ss-open-chest-art" decorative/>}
+    {children}
+  </figure>;
+}
+
+export function ShrineSealMedallion({tier}) {
+  return <div className="cpb-medallion ss-medallion" data-tier={tier.toLowerCase()}>
+    <img src={RING} className="ss-medallion-ring" alt="" draggable={false}/>
+    <ChestImage tier={tier} open className="ss-medallion-chest"/>
+  </div>;
+}
+
 export default function ShrineSealDecision({tier,heading,keys,detail,routeText,inscription,title,studySummary,ring,
   onPause,onBingo,onWithdraw,error,onActionClick,actions,children}) {
-  const art=treasureArtSrc(tier,'chest');
   const canOpen=keys>0;
   return <section className="wayside-shell shrine-seal chest-decision" data-phase="setup" data-kind="chest"
     data-tier={tier.toLowerCase()} aria-label="Wayside Chest">
     <header className="ss-mast">
-      <div className="ss-brand"><DawnVillageCrest width="57" height="43"/><strong>Dawn Village</strong></div>
+      <ShrineSealBrand/>
       <details className="ss-mission">
         <summary aria-label="Shrine Seal, mission controls"><span>Shrine Seal</span><i aria-hidden="true"/></summary>
         <div className="ss-mission-body">
@@ -55,20 +98,8 @@ export default function ShrineSealDecision({tier,heading,keys,detail,routeText,i
         </div>
       </details>
     </header>
-    <header className="ss-heading">
-      <div className="ss-title">
-        <ShrineSealFrame kind="title"/>
-        <h1>{heading}</h1>
-      </div>
-      <p className="ss-locked">Locked chest</p>
-    </header>
-    <figure className="ss-art">
-      <img className="ss-ring-art" src={ROOT+'/gold-brush-seal.webp'} alt="" draggable={false}/>
-      <img className="ss-chest-art" src={tier==='Gold'?ROOT+'/closed-gold.webp':art}
-        alt={`Closed ${tier} Chest`} draggable={false} onError={event=>{
-          if(tier==='Gold'&&!event.currentTarget.src.endsWith(art))event.currentTarget.src=art;
-        }}/>
-    </figure>
+    <ShrineSealTitle heading={heading} status="Locked chest"/>
+    <ShrineSealArt tier={tier}/>
     <aside className="ss-panel ss-keys" aria-label="Key inventory">
       <h2>Shared key ring</h2>
       {ring}

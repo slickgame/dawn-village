@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import DawnVillageCrest from './DawnVillageCrest.jsx';
+import {ShrineSealMedallion} from './ShrineSealDecision.jsx';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
@@ -161,7 +162,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
     onKeyDown={event=>{if(event.key==='Escape'&&!warning&&selected){clearPointer();setSelected('');report('Move canceled.');}}}>
     <header className="cpb-hero">
       <div className="cpb-brand"><DawnVillageCrest width="31" height="26"/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>
-      <div className="cpb-medallion"><img src="/images/wayside-cache/gold-open.webp" alt="Open Gold chest"/></div>
+      <ShrineSealMedallion tier="Gold"/>
       <nav className="cpb-controls" aria-label="Mission controls">
         {onPause && <button type="button" onClick={onPause}>Pause mission</button>}
         {onBingo && <button type="button" onClick={onBingo}>Bingo Book</button>}

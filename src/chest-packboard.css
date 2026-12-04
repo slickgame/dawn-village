@@ -44,6 +44,18 @@
   box-shadow:0 0 0 2px #372919,0 0 0 3px #e2b66e,0 8px 20px #010709b8;
 }
 .chest-packboard .cpb-medallion img { width:116%; height:116%; position:absolute; inset:-8%; object-fit:contain; filter:drop-shadow(0 7px 5px #050909); }
+.chest-packboard .cpb-medallion.ss-medallion {
+  border:0; border-radius:0; background:none; box-shadow:none;
+  filter:drop-shadow(0 5px 10px #061017cc);
+}
+.chest-packboard .ss-medallion::before {
+  content:""; position:absolute; inset:5%; z-index:-1; border-radius:50%;
+  background:radial-gradient(ellipse at 57% 35%,#142934,#08141d 80%);
+}
+.chest-packboard .cpb-medallion.ss-medallion .ss-medallion-ring { inset:0; width:100%; height:100%; filter:none; }
+.chest-packboard .cpb-medallion.ss-medallion .ss-medallion-chest { inset:8% auto auto 18%; width:65%; height:83%; }
+.chest-packboard .ss-medallion[data-tier=silver] .ss-medallion-ring { filter:grayscale(.75) brightness(1.18); }
+.chest-packboard .ss-medallion[data-tier=bronze] .ss-medallion-ring { filter:sepia(.65) saturate(1.3) brightness(.84); }
 .chest-packboard .cpb-controls { position:absolute; z-index:2; top:12px; right:14px; display:flex; gap:6px; }
 .chest-packboard .cpb-controls button {
   padding:5px 10px; border:1px solid #ac8b5a; border-radius:2px;

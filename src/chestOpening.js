@@ -1,5 +1,13 @@
 import {routeFieldState} from './routeFieldState.js';
 
+export const SHRINE_REVEAL_PHASES=Object.freeze(['approach','turn','release','opened','handoff']);
+export const SHRINE_REVEAL_BEATS=Object.freeze([.29,.47,.57,.86]);
+export const SHRINE_REVEAL_TIMINGS=Object.freeze({Bronze:1480,Silver:1640,Gold:1940});
+
+export function chestRevealDirection(value) {
+  return ['a','b','c','shrine'].includes(value)?value:'shrine';
+}
+
 // A cinematic is eligible only for the transition that just spent a key.
 // Hydrating an already-open cache does not replay it or roll contents again.
 export function newChestRevealId(previous, next) {

@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import DawnVillageCrest from './DawnVillageCrest.jsx';
+import {ShrineSealMedallion} from './ShrineSealDecision.jsx';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
@@ -92,7 +93,7 @@ export default function ChestPackboard({run,tier,detail,contents,armory,actor,ac
   return <section className="wayside-shell chest-packboard" aria-label="Tactical Chest Packboard">
     <header className="cpb-hero">
       <div className="cpb-brand"><DawnVillageCrest width="31" height="26"/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>
-      <div className="cpb-medallion"><img src={`/images/wayside-cache/${tier.toLowerCase()}-open.webp`} alt={`Open ${tier} chest`} /></div>
+      <ShrineSealMedallion tier={tier}/>
       <nav className="cpb-controls" aria-label="Mission controls">
         {onPause && <button type="button" onClick={onPause}>Pause mission</button>}
         {onBingo && <button type="button" onClick={onBingo}>Bingo Book</button>}

@@ -1,5 +1,7 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import {treasureArtSrc} from './TreasureArt.jsx';
+import {chestRevealDirection,SHRINE_REVEAL_BEATS,SHRINE_REVEAL_PHASES,SHRINE_REVEAL_TIMINGS} from './chestOpening.js';
+import ShrineSealReveal from './ShrineSealReveal.jsx';
 import './wayside-reveal.css';
 
 // Timing is presentation only. The key and the pending find have already
@@ -40,12 +42,13 @@ function Seal({className}) {
   </svg>;
 }
 
-export default function WaysideReveal({find, direction = 'a', onComplete}) {
+export default function WaysideReveal({find, direction, onComplete}) {
   const tier = Object.hasOwn(TIER_TIMINGS, find?.chestTier) ? find.chestTier : 'Bronze';
-  const styleId = Object.hasOwn(DIRECTIONS, direction) ? direction : 'a';
+  const styleId = chestRevealDirection(direction);
+  const shrine = styleId === 'shrine';
   const ritual = styleId === 'b';
-  const duration = (ritual ? RITUAL_TIMINGS : TIER_TIMINGS)[tier];
-  const {name, captions} = DIRECTIONS[styleId];
+  const duration = (shrine ? SHRINE_REVEAL_TIMINGS : ritual ? RITUAL_TIMINGS : TIER_TIMINGS)[tier];
+  const {name, captions} = DIRECTIONS[styleId] || {};
   const [motionReduced, setMotionReduced] = useState(reducedMotion);
   const [phase, setPhase] = useState(0);
   const dismissed = useRef(false);
@@ -72,25 +75,29 @@ export default function WaysideReveal({find, direction = 'a', onComplete}) {
   useEffect(() => {
     if (motionReduced) { finish(); return; }
     skipRef.current?.focus({preventScroll:true});
-    const beats = ritual ? RITUAL_BEATS : [.32,.64];
+    const beats = shrine ? SHRINE_REVEAL_BEATS : ritual ? RITUAL_BEATS : [.32,.64];
     const timers = beats.map((fraction,index) => window.setTimeout(() => setPhase(index + 1), duration * fraction));
     const close = window.setTimeout(finish, duration);
     return () => [...timers, close].forEach(id => window.clearTimeout(id));
-  }, [motionReduced, ritual, duration]);
+  }, [motionReduced, shrine, ritual, duration]);
 
   if (motionReduced) return null;
 
+  const onKeyDown=event=>{
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(); }
+    if (event.key === 'Tab') { event.preventDefault(); skipRef.current?.focus(); }
+  };
+  const onSkip=event=>{ if(event.detail<=1)finish(); };
+  if(shrine)return <ShrineSealReveal {...{tier,duration,titleId,skipRef,onKeyDown,onSkip}} phase={SHRINE_REVEAL_PHASES[phase]}/>;
+
   return <section className="wayside-reveal" data-tier={tierId} data-direction={styleId}
     data-phase={(ritual ? RITUAL_PHASES : ['sealed','unlocking','opened'])[phase]} style={{'--wcr-duration':`${duration}ms`}}
-    role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={event => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(); }
-      if (event.key === 'Tab') { event.preventDefault(); skipRef.current?.focus(); }
-    }}>
+    role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
     <div className="wcr-frame" aria-hidden="true"/>
     <div className="wcr-rails" aria-hidden="true"/>
     <header className="wcr-mast">
       <div className="wcr-brand"><DawnMark/><span>Village in the Dawn<small>Field route · Wayside Chest</small></span></div>
-      <button type="button" ref={skipRef} onClick={event => { if (event.detail <= 1) finish(); }}>
+      <button type="button" ref={skipRef} onClick={onSkip}>
         Skip animation <span aria-hidden="true">»</span>
       </button>
     </header>

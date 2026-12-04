@@ -6,7 +6,7 @@ import {KEY_TIERS, keyCount} from './fieldTreasure.js';
 import {ROUTE_EVENTS, ROUTE_STAGES} from './missionRoute.js';
 import {routeFieldState} from './routeFieldState.js';
 import {treasureArtSrc} from './TreasureArt.jsx';
-import ShrineSealDecision from './ShrineSealDecision.jsx';
+import ShrineSealDecision,{shrineChestSrc} from './ShrineSealDecision.jsx';
 import './wayside-cache.css';
 
 export {fieldPortraitRoster as waysideActors};
@@ -76,7 +76,7 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
   }, [phase]);
   useEffect(() => {
     // Warm the second frame before the key is spent without holding the transition.
-    if (setup) new Image().src = openChestArt(tier);
+    if (setup) new Image().src = shrineChestSrc(tier,true);
   }, [setup,tier]);
 
   function handleActionClick(event) {
