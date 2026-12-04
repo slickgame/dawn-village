@@ -264,3 +264,12 @@
   .dv14-root .stp-dialog.tpb-dialog .tpb-actions > button { font-size:17px; }
   .dv14-root .stp-dialog.tpb-dialog .stp-slots button { font-size:11px; }
 }
+
+/* Keep the subtitle under the parchment title even inside the Recovery shell. */
+.dv14-root .stp-dialog.tpb-dialog .tpb-title > p {
+  left:50%; transform:translateX(-50%);
+  margin:-10px 0 1px !important; text-align:center;
+}
+@media(max-width:540px) {
+  .dv14-root .stp-dialog.tpb-dialog .tpb-title > p { margin-top:-6px !important; }
+}
