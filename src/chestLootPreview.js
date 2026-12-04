@@ -22,7 +22,7 @@ export function chestLootOdds(tier, version = 42, context) {
   return [...appearances].map(([itemId,sum])=>({itemId,percent:100*sum/weight})).sort((a,b)=>b.percent-a.percent);
 }
 
-export function chestLootPreview(run, node) {
+export function chestLootPreview(run, node, studyOdds = null) {
   if (!run || node?.event !== 'chest') return [];
   const field = routeFieldState(run);
   const tier = field?.treasures?.[node.id]?.tier;
@@ -30,7 +30,7 @@ export function chestLootPreview(run, node) {
   // This is a list of possibilities, so never consult the sealed chest's
   // actual pre-rolled contents or include undiscovered identities in these rows.
   const context = cacheLootContext(run.missions?.activeMission,field?.routeMap);
-  return chestLootOdds(tier, field?.routeMap?.version, context).map(({itemId, percent}) => {
+  return (studyOdds ?? chestLootOdds(tier, field?.routeMap?.version, context)).map(({itemId, percent}) => {
     const item = known.has(itemId) && fieldPackItem(itemId);
     return item ? {label:item.label, percent, itemId, art:item.art || null}
       : {label:'???', percent, itemId:null, art:null};

@@ -1,4 +1,5 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useContext, useEffect, useRef} from 'react';
+import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {FieldConditionPortrait, fieldPortraitRoster} from './FieldPortrait.jsx';
 import {KEY_TIERS, keyCount} from './fieldTreasure.js';
@@ -66,6 +67,8 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
   const mission = run.missions.activeMission;
   const stage = node?.stage ?? Math.min(ROUTE_STAGES, Math.max(1, (route?.visited?.length || 0) + (phase === 'setup' ? 1 : 0)));
   const chest = kind === 'chest';
+  const study = useContext(GoldCacheStudyContext);
+  const showStudy = chest && tier === 'Gold' && !!study && node?.id === study.nodeId;
   const packing = chest && phase === 'packing';
   const setup = chest && phase === 'setup';
   const heading = phase === 'result' ? 'Field record' : phase === 'packing' ? 'Inside the cache' : `${tier} ${chest ? 'Chest' : 'Key'}`;
@@ -99,6 +102,8 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
         <header className="wayside-heading">
           <p className="wayside-eyebrow">{topic}</p><h2 ref={headingRef} tabIndex={-1}>{heading}</h2>
           <p className="tc-status">{detail}</p>
+          {showStudy && <p className="tc-status"><strong>Gold loot study · campaign saves untouched</strong><br />
+            {study.summary}. Gear replaces one supply slot.</p>}
           {setup && <p className="wayside-lock" data-ready={keyCount(run,tier) > 0}>
             <img src={treasureArtSrc(tier,'key')} alt="" />
             <strong>{keyCount(run,tier) > 0 ? 'Matching key ready' : 'Matching key missing'}</strong>

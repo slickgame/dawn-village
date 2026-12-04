@@ -1,4 +1,5 @@
-import React, {useRef, useState} from 'react';
+import React, {useContext, useRef, useState} from 'react';
+import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import ChestLootPreview from './ChestLootPreview.jsx';
 import {chestLootPreview} from './chestLootPreview.js';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
@@ -11,7 +12,9 @@ import {waysideActors, WaysideAssignment, WaysideRoster, WaysideShell} from './W
 export {KeyRing} from './WaysideCache.jsx';
 
 export default function FieldTreasure({run, node, onConfirm, ...controls}) {
+  const study = useContext(GoldCacheStudyContext);
   const find = routeFieldState(run).treasures[node.id];
+  const studyOdds = find.tier === 'Gold' && study?.nodeId === node.id ? study.odds : null;
   const chest = node.event === 'chest';
   const count = keyCount(run, find.tier);
   const actors = waysideActors(run);
@@ -42,7 +45,7 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
       </WaysideAssignment>
     </WaysideShell>
     {chest && <ChestLootPreview dialogRef={previewRef} tier={find.tier}
-      rows={chestLootPreview(run,node)} onClose={() => previewButton.current?.focus({preventScroll:true})} />}
+      rows={chestLootPreview(run,node,studyOdds)} onClose={() => previewButton.current?.focus({preventScroll:true})} />}
   </>;
 }
 

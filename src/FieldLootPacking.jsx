@@ -3,6 +3,7 @@ import FieldPortrait from './FieldPortrait.jsx';
 import {WaysideAssignment, WaysideRoster, WaysideShell, waysideActors} from './WaysideCache.jsx';
 import {carriedFindPack, fieldPackItem, findPackItems} from './cacheEquipment.js';
 import {carriedCount, carrierLimit, reconcileCarriedSupplies, decideFieldFind} from './carriedSupplies.js';
+import {ensureEquipmentState} from './equipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import './field-loot-packing.css';
 const itemLabel = id => fieldPackItem(id)?.label || id;
@@ -44,6 +45,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const shortfall = Math.max(0, needed - room - freed);
     const sealed = carriedCount(state.sealedPacks?.[actorId]);
     const carriedItems = Object.entries(pack).filter(([, count]) => count > 0);
+    const armoryStock = includesGear ? ensureEquipmentState(run).armoryStock : {};
     const passiveGear = Object.keys(find.equipment || {}).map(id => fieldPackItem(`gear:${id}`)).filter(item => item?.fieldPassive);
     const swaps = Object.entries(discard).filter(([, count]) => count > 0)
       .map(([id, count]) => `${itemLabel(id)} ×${count}`).join(', ');
@@ -62,7 +64,9 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
             style={{'--loot-index':index}} title={item?.description}>
             <span className="wayside-loot-quantity">×{n}</span>
             <div className="wayside-loot-art">{art && <img src={art} alt="" />}</div>
-            <p><strong>{itemLabel(id)}</strong><small>{item?.fieldPassive ? 'Field passive' : item?.equipment ? 'Armory gear' : 'Field supply'}</small></p>
+            <p><strong>{itemLabel(id)}</strong><small>{item?.fieldPassive ? 'Field passive' : item?.equipment ? 'Armory gear' : 'Field supply'}</small>
+              {item?.equipment && <small className="wayside-armory-owned">Armory copies owned: {armoryStock[item.id] ?? 0}</small>}
+            </p>
           </article>;
         })}</div>
         {passiveGear.map(item => <p className="wayside-loot-destination" key={item.id}>

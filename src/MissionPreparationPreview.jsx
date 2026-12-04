@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import BingoBook from './BingoBook.jsx';
+import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
+import {goldStudyCase, goldStudyOdds, goldStudySummary, goldStudyTreasure} from './goldCacheStudy.js';
 import EquipmentManager from './EquipmentManager.jsx';
 import { FieldFirstAidPreviewCare } from './FieldFirstAid.jsx';
 import MissionAwareCombatSandbox from './MissionAwareCombatSandbox.jsx';
@@ -261,15 +263,16 @@ function prepareWaysidePacks(prepared, tier, variant) {
     [yuzu.id]: {'smoke-bomb':1, 'chakra-ration':1},
     [akira.id]: {'first-aid-kit':1, 'chakra-ration':1},
   };
-  if (variant === 'full') {
-    for (const [id, items] of Object.entries(packs)) items['chakra-ration'] += carrierLimit(id) - packSize(items);
+  if (variant === 'full' || variant === 'near-full') {
+    const free = variant === 'near-full' ? 1 : 0;
+    for (const [id, items] of Object.entries(packs)) items['chakra-ration'] += carrierLimit(id) - free - packSize(items);
   }
   prepared.fieldInventory = { ...prepared.fieldInventory, items:packedTotals(packs),
     keys:{Bronze:1, Silver:1, Gold:0, [tier]:variant === 'missing' ? 0 : 1} };
   prepared.missions.activeMission.packing.packs = packs;
 }
 
-function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample, showRestGear = false) {
+function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample, showRestGear = false, threeSlots = false) {
   const featuredKind = featuredEncounters[activity];
   const callback = featuredKind === 'banter' && (callbackSamples[contract][variant] || callbackSamples[contract].peer);
   const seed = callback ? callback[0] : {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed,
@@ -277,6 +280,8 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
   let prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined, seed);
   const wayside = Object.hasOwn(waysideStops, activity);
   if (wayside) prepareWaysidePacks(prepared, tier, variant);
+  const goldSample = activity === 'chest' && tier === 'Gold' ? goldStudyCase(lootSample) : null;
+  if (goldSample) prepared = {...prepared, armoryStock:{...prepared.armoryStock, 'trail-canteen':1}};
   if (featuredKind === 'handoff') prepared = prepareHandoffSquad(prepared, variant);
   if (featuredKind === 'reconciliation') {
     const [sumi, yuzu, akira] = prepared.squad;
@@ -341,7 +346,9 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
       for (const [kind, id] of Object.entries(waysideStops)) {
         const node = route.nodes.find(entry => entry.id === id);
         node.event = kind;
-        field.treasures[id] = createTreasure(treasureSeed, node, route.version, context);
+        const treasure = createTreasure(treasureSeed, node, route.version, context);
+        field.treasures[id] = goldSample && kind === 'chest'
+          ? goldStudyTreasure(treasure, contract, goldSample, threeSlots) : treasure;
       }
     }
     // Enter through the campaign node so the sample uses the ordinary eligibility and resolution rules.
@@ -439,8 +446,10 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear }) {
-  const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier, lootSample, showRestGear));
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots }) {
+  const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier, lootSample, showRestGear, threeSlots));
+  const goldStudy = activity === 'chest' && tier === 'Gold' && goldStudyCase(lootSample)
+    ? {nodeId:waysideStops.chest, odds:goldStudyOdds(contract), summary:goldStudySummary} : null;
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -477,7 +486,7 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
   const restart = () => {
     checkpoint.current = null;
     setPaused(false);
-    change(deployedSample(contract, activity, variant, tier, lootSample, showRestGear));
+    change(deployedSample(contract, activity, variant, tier, lootSample, showRestGear, threeSlots));
   };
 
   if (!run.missions.activeMission && run.lastMissionReport?.acknowledged) return <main className="dv14-root">
@@ -494,8 +503,10 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
       onClose={() => setCombat(null)} onCheckpoint={keepCheckpoint} onCombatComplete={finishCombat}
       onAnalyze={snapshot => change(recordBingoBookAnalysis(latestRun.current, snapshot))} />
       : <FieldFirstAidPreviewCare.Provider value={activity === 'aid' ? care : null}>
-          <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection}
-            onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />
+          <GoldCacheStudyContext.Provider value={goldStudy}>
+            <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection}
+              onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />
+          </GoldCacheStudyContext.Provider>
         </FieldFirstAidPreviewCare.Provider>}
     {paused && <PreviewDialog label="Field route paused" onClose={() => setPaused(false)}>
       {close => <>
@@ -520,10 +531,11 @@ export default function MissionPreparationPreview() {
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
         activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
-        variant={['coached','ko','missing','full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
+        variant={['coached','ko','missing','full','near-full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'b'}
         lootSample={params.get('loot')}
+        threeSlots={params.get('bundle') === '3'}
         showRestGear={params.get('gear') === 'passives'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
