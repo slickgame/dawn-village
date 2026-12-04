@@ -372,6 +372,71 @@
 
 /* The open painting extends above the closed sprite's matching footprint by one eighth. */
 .wayside-shell .wayside-scene[data-opened=true] .wayside-object { height: min(57.375%,393.75px); }
+.wayside-shell[data-tier="bronze"] { --chest-metal:#ebbd8c; --chest-ink:#34241d; }
+.wayside-shell[data-tier="silver"] { --chest-metal:#cedfeb; --chest-ink:#1b313d; }
+.wayside-shell[data-tier="gold"] { --chest-metal:#f3cf78; --chest-ink:#3b2c18; }
+.wayside-shell[data-kind="chest"] .wayside-heading .wayside-eyebrow { color:var(--chest-metal); }
+.wayside-shell .wayside .wayside-lock {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px;
+  margin-top:12px; width:fit-content; padding:4px 10px 4px 5px;
+  color:var(--chest-metal); border:1px solid color-mix(in srgb,var(--chest-metal) 39%,transparent);
+  background:linear-gradient(100deg,var(--chest-ink),#14242c);
+  font:600 12px/1.28 var(--wa-sans);
+}
+.wayside-shell .wayside-lock img { width:26px; height:26px; object-fit:contain; }
+.wayside-shell .wayside-lock span { color:#dbd5c6; }
+.wayside-shell .wayside-lock[data-ready="false"] strong { color:#ffd1ac; }
+.wayside-shell[data-phase="packing"] .wayside-ledger { gap:clamp(10px,1.6vh,17px); }
+.wayside-shell .wayside-ring-fold summary {
+  width:fit-content; cursor:pointer;
+  color:#cec7b0; font:600 12px/1.3 var(--wa-sans); letter-spacing:.02em;
+}
+.wayside-shell .wayside-ring-fold[open] .tc-ring { margin-top:8px; }
+.wayside-shell .wayside-loot-title { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.wayside-shell .wayside-loot-title > span {
+  color:var(--chest-metal); font:700 11px/1.2 var(--wa-sans); letter-spacing:.08em; text-transform:uppercase;
+}
+.wayside-shell .wayside-loot-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr)); gap:8px; }
+.wayside-shell .wayside-loot-card {
+  position:relative; display:grid; grid-template-rows:minmax(48px,1fr) auto; min-width:0;
+  text-align:center; padding:4px 6px 7px; isolation:isolate; color:#fff1d3;
+  border:1px solid #b79b6359;
+  background:radial-gradient(ellipse at 50% 16%,#6f716244,transparent 70%),linear-gradient(145deg,#202f36,#101f28);
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+  animation:wayside-item-arrival 300ms both;
+  animation-delay:calc(var(--loot-index) * 65ms);
+}
+.wayside-shell .wayside-loot-card[data-equipment="true"] {
+  border-color:color-mix(in srgb,var(--chest-metal) 65%,transparent);
+  background:radial-gradient(ellipse at 50% 18%,color-mix(in srgb,var(--chest-metal) 28%,transparent),transparent 74%),var(--chest-ink);
+}
+.wayside-shell .wayside-loot-card::before,.wayside-shell .wayside-loot-card::after {
+  content:""; position:absolute; width:11px; height:1px; background:var(--chest-metal); opacity:.6; pointer-events:none;
+}
+.wayside-shell .wayside-loot-card::before { left:-2px; top:3px; transform:rotate(-45deg); }
+.wayside-shell .wayside-loot-card::after { right:-2px; bottom:3px; transform:rotate(-45deg); }
+.wayside-shell .wayside-loot-art { display:grid; place-items:center; padding:1px 0; }
+.wayside-shell .wayside-loot-art img { width:clamp(44px,5vw,67px); height:clamp(41px,4.6vw,61px); object-fit:contain; }
+.wayside-shell .wayside-loot-quantity {
+  position:absolute; top:4px; right:5px; padding:1px 4px; color:var(--chest-metal);
+  background:#111c25; border:1px solid #b79b6350; font:700 11px/1.3 var(--wa-sans);
+}
+.wayside-shell .wayside-loot-card strong {
+  display:block; font:700 clamp(12px,1.2vw,17px)/1.05 var(--wa-serif); overflow-wrap:anywhere;
+}
+.wayside-shell .wayside-loot-card small {
+  display:block; margin-top:4px; color:#d5d1bc; font:600 10px/1.15 var(--wa-sans);
+}
+.wayside-shell .wayside-loot-card[data-equipment="true"] small { color:var(--chest-metal); }
+.wayside-shell .wayside .wayside-loot-destination { color:#e8d6a7; font:600 12px/1.36 var(--wa-sans); }
+.wayside-shell .wayside-loot-destination span { color:var(--chest-metal); }
+@keyframes wayside-item-arrival {
+  from { opacity:0; transform:translateY(6px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wayside-shell .wayside-loot-card { animation:none; }
+}
 .wayside-shell .wayside .tc-person :is(strong,small) { overflow-wrap: anywhere; }
 
 @media (max-width: 440px) {

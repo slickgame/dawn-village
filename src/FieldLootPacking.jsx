@@ -48,7 +48,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
   if (find.chestTier) {
     const node = state.routeMap?.nodes?.find(node => node.id === find.chestNodeId);
     const opener = state.treasures?.[find.chestNodeId]?.finder || state.routeMap?.outcome?.finder;
-    const detail = opener ? `${opener.name} opened the chest. One ${find.chestTier} Key was spent.` : `One ${find.chestTier} Key was spent opening this chest.`;
+    const detail = opener ? `Opened by ${opener.name} · 1 ${find.chestTier} Key spent` : `1 ${find.chestTier} Key spent`;
     const shortfall = Math.max(0, needed - room - freed);
     const sealed = carriedCount(state.sealedPacks?.[actorId]);
     const carriedItems = Object.entries(pack).filter(([, count]) => count > 0);
@@ -61,14 +61,18 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     return <WaysideShell run={run} node={node} kind="chest" tier={find.chestTier} phase="packing" detail={detail}
       onPause={onClose} onBingo={onOpenBingoBook} error={error} actions={actions}>
       <div className="wayside-contents" role="group" aria-label="Chest contents"><div className="tc-pack">
-        <div className="tc-loot" role="list" aria-label="Revealed contents">{Object.entries(contents).filter(([, n]) => n > 0).map(([id,n]) => {
+        <div className="wayside-loot-title"><h3>Contents</h3><span>{needed} pack {needed === 1 ? 'slot' : 'slots'}</span></div>
+        <div className="wayside-loot-cards" role="list" aria-label="Revealed contents">{Object.entries(contents).filter(([, n]) => n > 0).map(([id,n], index) => {
           const item = fieldPackItem(id);
           const art = item?.equipment ? item.art : chestItemArt[id];
-          return <span key={id} role="listitem" title={item?.description}>
-            {art && <img src={art} alt="" />} {itemLabel(id)} ×{n}
-          </span>;
+          return <article key={id} role="listitem" className="wayside-loot-card" data-equipment={!!item?.equipment}
+            style={{'--loot-index':index}} title={item?.description}>
+            <span className="wayside-loot-quantity">×{n}</span>
+            <div className="wayside-loot-art">{art && <img src={art} alt="" />}</div>
+            <p><strong>{itemLabel(id)}</strong><small>{item?.equipment ? 'Armory gear' : 'Field supply'}</small></p>
+          </article>;
         })}</div>
-        {includesGear && <p><strong>Equipment · 1 pack slot.</strong> File the mission report to add the boots to the Dawn Armory.</p>}
+        {includesGear && <p className="wayside-loot-destination"><span aria-hidden="true">◇</span> Packed gear goes to the Dawn Armory when you file the report.</p>}
         {actor && <>
           <p aria-live="polite">{shortfall ? `Make room for ${shortfall} more ${shortfall === 1 ? 'unit' : 'units'}, or choose another carrier.`
             : freed ? `Collecting this find will leave ${swaps} behind.`

@@ -1,4 +1,6 @@
 import FieldLootPacking from './FieldLootPacking.jsx';
+import WaysideReveal from './WaysideReveal.jsx';
+import {newChestRevealId} from './chestOpening.js';
 import HerbMission,{HerbReport} from './HerbMission.jsx';
 import {HERB_TYPE,herbContract,acceptHerb,deployHerb} from './herbMission.js';
 import MissionRewards from './MissionRewards.jsx';
@@ -56,7 +58,7 @@ function contractNotice(run, mission) {
   };
 }
 
-export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false}) {
+export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='a'}) {
   const run = useMemo(() => ensureMissionState(input), [input]);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(initialMissionId);
@@ -65,6 +67,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   const [briefing, setBriefing] = useState(initialBriefing && !!initialMissionId);
   const [browsePosted, setBrowsePosted] = useState(false);
   const [error, setError] = useState('');
+  const [chestRevealId, setChestRevealId] = useState(null);
   if (!run) return null;
 
   const active = run.missions.activeMission;
@@ -173,16 +176,25 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     || active?.routineEncounters?.active?.status === 'defeat'
     || ['defeat', 'withdrawn'].includes(active?.encounterState?.status);
   const fieldProps = { run, onChange, onClose, onOpenCombat, onOpenBingoBook };
+  const pendingFind = (active?.herb || active?.cat)?.pendingFinds?.[0];
+  function changeField(next) {
+    const revealId = newChestRevealId(run, next);
+    if (revealId && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setChestRevealId(revealId);
+    onChange(next);
+  }
   let content = null;
   if (rewardsOpen) content = <MissionRewards run={run} onChange={onChange} onBack={() => setRewardsOpen(false)} />;
-  else if (active?.herb?.pendingFinds?.length || active?.cat?.pendingFinds?.length) {
-    content = <FieldLootPacking key={(active.herb || active.cat).pendingFinds[0].id} {...fieldProps} />;
+  else if (pendingFind) {
+    content = chestRevealId === pendingFind.id
+      ? <WaysideReveal key={pendingFind.id} run={run} find={pendingFind} direction={chestRevealDirection}
+          onComplete={() => setChestRevealId(null)} />
+      : <FieldLootPacking key={pendingFind.id} {...fieldProps} />;
   } else if (report && run.lastMissionReport.engine === HERB_TYPE) content = <HerbReport {...fieldProps} />;
-  else if (active?.herb) content = <HerbMission {...fieldProps} />;
+  else if (active?.herb) content = <HerbMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === SUPPLY_TYPE) content = <SupplyReport {...fieldProps} />;
   else if (active?.supply) content = <SupplyMission {...fieldProps} />;
   else if (report && run.lastMissionReport.engine === CAT_TYPE) content = <CatReport {...fieldProps} />;
-  else if (active?.cat) content = <CatMission {...fieldProps} />;
+  else if (active?.cat) content = <CatMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === RELAY_TYPE) content = <RelayReport {...fieldProps} />;
   else if (active?.relay) content = <RelayMission {...fieldProps} />;
   else if (report) content = <MissionReport {...fieldProps} />;

@@ -8,6 +8,7 @@ import {treasureArtSrc} from './TreasureArt.jsx';
 import './wayside-cache.css';
 
 export {fieldPortraitRoster as waysideActors};
+const openChestArt = tier => `/images/wayside-cache/${tier.toLowerCase()}-open.webp`;
 
 export function WaysideRoster({run, selected, role, onSelect, subtitle, actors = fieldPortraitRoster(run)}) {
   return <div className="tc-people" role="group" aria-label={`Choose ${role === 'opener' ? 'an' : 'a'} ${role}`}>
@@ -41,7 +42,12 @@ export function KeyRing({run, tier}) {
 
 function WaysideScene({kind, tier, phase, stage, opened, collected}) {
   const chest = kind === 'chest';
-  const objectSrc = opened ? `/images/wayside-cache/${tier.toLowerCase()}-open.webp` : treasureArtSrc(tier, kind);
+  const objectSrc = opened ? openChestArt(tier) : treasureArtSrc(tier, kind);
+  useEffect(() => {
+    // Warm the second frame before the key is spent. An unavailable image does
+    // not hold the reward screen or change the transaction.
+    if (chest && phase === 'setup') new Image().src = openChestArt(tier);
+  }, [chest, phase, tier]);
   const inscription = chest ? '“For passing shinobi.”' : collected ? 'The key travels with the squad.' : 'A loose key among abandoned training supplies.';
   return <figure className="wayside-scene" data-find={kind} data-phase={phase} data-opened={opened}>
     <span className="wayside-location"><i aria-hidden="true">◇</i> Training grounds</span>
@@ -60,8 +66,10 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
   const mission = run.missions.activeMission;
   const stage = node?.stage ?? Math.min(ROUTE_STAGES, Math.max(1, (route?.visited?.length || 0) + (phase === 'setup' ? 1 : 0)));
   const chest = kind === 'chest';
+  const packing = chest && phase === 'packing';
+  const setup = chest && phase === 'setup';
   const heading = phase === 'result' ? 'Field record' : phase === 'packing' ? 'Inside the cache' : `${tier} ${chest ? 'Chest' : 'Key'}`;
-  const topic = phase === 'result' ? 'Stop completed' : phase === 'packing' ? 'Opened chest' : chest ? 'Locked cache' : 'Loose key';
+  const topic = phase === 'result' ? 'Stop completed' : packing ? `${tier} cache opened` : chest ? 'Locked cache' : 'Loose key';
 
   const headingRef = useRef(null);
   useEffect(() => {
@@ -74,7 +82,7 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
     if (event.detail > 1) event.stopPropagation();
   }
 
-  return <section className="wayside-shell" data-phase={phase} data-kind={kind} aria-label="Wayside Cache">
+  return <section className="wayside-shell" data-phase={phase} data-kind={kind} data-tier={tier.toLowerCase()} aria-label="Wayside Cache">
     <header className="wayside-mast">
       <div className="wayside-brand"><span aria-hidden="true">☀</span><div><small>Village in the Dawn</small><b>Mission route</b></div></div>
       {(onPause || onBingo || onWithdraw) && <nav className="wayside-menu" aria-label="Mission controls">
@@ -88,8 +96,18 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
     <article className="wayside">
       <WaysideScene {...{kind, tier, stage, phase, opened, collected}}/>
       <section className="wayside-ledger" aria-label="Field decision">
-        <header className="wayside-heading"><p className="wayside-eyebrow">{topic}</p><h2 ref={headingRef} tabIndex={-1}>{heading}</h2><p className="tc-status">{detail}</p></header>
-        <div className="wayside-ring"><h3>Shared key ring</h3><KeyRing run={run} tier={tier}/></div>
+        <header className="wayside-heading">
+          <p className="wayside-eyebrow">{topic}</p><h2 ref={headingRef} tabIndex={-1}>{heading}</h2>
+          <p className="tc-status">{detail}</p>
+          {setup && <p className="wayside-lock" data-ready={keyCount(run,tier) > 0}>
+            <img src={treasureArtSrc(tier,'key')} alt="" />
+            <strong>{keyCount(run,tier) > 0 ? 'Matching key ready' : 'Matching key missing'}</strong>
+            <span>{tier} · ×{keyCount(run,tier)} on ring</span>
+          </p>}
+        </header>
+        {packing
+          ? <details className="wayside-ring wayside-ring-fold"><summary>Shared key ring</summary><KeyRing run={run} tier={tier}/></details>
+          : <div className="wayside-ring"><h3>Shared key ring</h3><KeyRing run={run} tier={tier}/></div>}
         {children}
         <footer className="wayside-actions">
           {error && <p role="alert" className="tc-status">{error}</p>}

@@ -417,7 +417,7 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier }) {
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection }) {
   const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier));
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
@@ -472,7 +472,7 @@ function RoutePlaytest({ contract, activity, variant, care, tier }) {
       onClose={() => setCombat(null)} onCheckpoint={keepCheckpoint} onCombatComplete={finishCombat}
       onAnalyze={snapshot => change(recordBingoBookAnalysis(latestRun.current, snapshot))} />
       : <FieldFirstAidPreviewCare.Provider value={activity === 'aid' ? care : null}>
-          <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)}
+          <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection}
             onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />
         </FieldFirstAidPreviewCare.Provider>}
     {paused && <PreviewDialog label="Field route paused" onClose={() => setPaused(false)}>
@@ -500,6 +500,7 @@ export default function MissionPreparationPreview() {
         activity={['recovery', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
+        chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'a'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
 }

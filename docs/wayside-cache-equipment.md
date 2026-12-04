@@ -5,3 +5,9 @@ On newly deployed Missing Cat Recovery and Medicinal Herb Gathering routes, Silv
 The matching Silver Key is spent when the chest opens. One conscious squad member carries the whole bundle, swaps items to make space, or leaves the contents behind. The boots use one ordinary pack slot, are not a consumable, and cannot be equipped in the field. The carrier can leave them behind during a later packing decision. Like other carried finds, gear still in the pack is kept if the squad withdraws and returns. Filing the report adds it once to the shared Feet Armory. Trail Boots use the existing footwear art and give +2 Vitality and +1 Resolve while equipped.
 
 Run `node --test scripts/test-cache-equipment.mjs` to verify seeded drops, older routes, key use, packing and swapping, save/reload, both return paths, and equipping the recovered copy.
+
+## Opening presentation
+
+The key spend and pending find are saved together at confirmation, before the cinematic begins. Bronze, Silver, and Gold use separate animation treatments. Skip animation jumps to the same packing decision. Reduced-motion preferences bypass the cinematic, and reloading a pending find goes straight to the saved contents. No animation event spends a key, rerolls loot, or claims a reward.
+
+Review the opening concepts on the isolated route preview with `?preview=mission-preparation&step=route&activity=chest&tier=Silver&reveal=a` (`b` and `c` select the alternate cuts). Use `Bronze` or `Gold` to compare tier treatment. The playable draft uses A. See [equipment art](equipment-art.md) for the transparent icon format.
