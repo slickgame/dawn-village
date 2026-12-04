@@ -10,6 +10,7 @@ import {fieldPackItem,findPackItems} from './cacheEquipment.js';
 import {keyCount} from './fieldTreasure.js';
 import {routeFieldState} from './routeFieldState.js';
 import {treasureArtSrc} from './TreasureArt.jsx';
+import {ShrineSealFrame} from './ShrineSealDecision.jsx';
 import {waysideActors, WaysideAssignment, WaysideRoster, WaysideShell} from './WaysideCache.jsx';
 
 export {KeyRing} from './WaysideCache.jsx';
@@ -34,6 +35,8 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
       : `Only a ${find.tier} Key can open this chest.`;
   return <>
     <WaysideShell {...controls} run={run} node={node} kind={node.event} tier={find.tier} detail={detail} actions={chest ? <>
+      <div className="ss-tray">
+        <ShrineSealFrame kind="dock"/>
       <button ref={previewButton} type="button" className="cd-action cd-preview" aria-haspopup="dialog"
         aria-label="Preview contents" aria-describedby={previewCopy}
         onClick={() => {
@@ -41,14 +44,15 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
           if (dialog && !dialog.open) dialog.showModal();
         }}>
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16c3.4-5 8-8 13-8s9.6 3 13 8c-3.4 5-8 8-13 8S6.4 21 3 16Z" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="16" cy="16" r="4" fill="currentColor"/><path d="M16 3v2m9 1-2 2m-16-2 2 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-        <span><strong>Preview contents</strong><small id={previewCopy}>Possible loot and odds · no key spent</small></span>
+        <span><strong>Preview contents</strong><small id={previewCopy}>No key spent</small></span>
       </button>
       <button type="button" className="cd-action cd-open" disabled={!selected || count < 1}
         aria-label={`Use ${find.tier} Key`} aria-describedby={openCopy}
         onClick={() => onConfirm({mode:'open-chest', actorId:selected})}>
         <img src={treasureArtSrc(find.tier,'key')} alt="" draggable={false}/>
-        <span><strong>Use {find.tier} Key</strong><small id={openCopy}>Open chest · spends 1 key</small></span>
+        <span><strong>Use {find.tier} Key</strong><small id={openCopy}>Spends 1 key</small></span>
       </button>
+      </div>
       <button type="button" className="cd-leave" onClick={() => onConfirm({mode:'skip'})}>Leave chest <span aria-hidden="true">→</span></button>
     </> : <>
       <button type="button" className="tc-secondary" onClick={() => onConfirm({mode:'skip'})}>Leave key</button>
