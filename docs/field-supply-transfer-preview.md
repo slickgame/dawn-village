@@ -19,3 +19,5 @@ In the Gold Chest Tactical Packboard preview, the selected carrier can open **Tr
 Both packboards share the locked Dawn crest used on the Mission Board. It has one horizon bar and exactly three detached rays, with no sun disk.
 
 [Existing campaign handoff](between-squadmates-pack-handoff.md) · [Master Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit)
+
+The current Gold Chest drag preview supports direct handoffs between packs on the Tactical Packboard. Use `controls=assign` on the Gold Chest preview to test the previous Twin Packboard shortcut specifically. The standalone Recovery transfer remains separate.

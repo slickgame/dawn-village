@@ -1,0 +1,55 @@
+.chest-packboard.cpb-drag-board .cpb-illustration.cpb-drag-art {
+  width:100%; border:1px solid transparent; padding:0; color:#efcc8a;
+}
+.chest-packboard.cpb-drag-board [draggable=true] { cursor:grab; }
+.chest-packboard.cpb-drag-board [draggable=true]:active { cursor:grabbing; }
+.chest-packboard.cpb-drag-board .cpb-drag-art:focus-visible,
+.dv14-root .chest-packboard.cpb-drag-board :is(.cpb-slot,.cpb-drag-art)[aria-pressed=true],
+.dv14-root .chest-packboard.cpb-drag-board :is(.cpb-slot,.cpb-carrier)[data-target=true] {
+  box-shadow:inset 0 0 0 2px #f2ca79, inset 0 0 10px #d99c3d83 !important;
+  border-color:#f6d486 !important;
+}
+.chest-packboard.cpb-drag-board .cpb-reveal[data-target=true] { box-shadow:inset 0 0 0 3px #f9d48e; }
+.chest-packboard.cpb-drag-board .cpb-slot[data-incoming=true] {
+  border-color:#d4bc78; background:radial-gradient(ellipse,#64603b,#303d37);
+}
+.chest-packboard.cpb-drag-board .cpb-drop-tag {
+  position:absolute; top:6px; right:6px; color:#2b2412; border:1px solid #e6c672; padding:2px 6px;
+  background:#d9b875; font:800 9px/1.2 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.08em;
+}
+.chest-packboard.cpb-drag-board .cpb-drag-status {
+  display:flex; min-height:28px; align-items:center; justify-content:center; gap:8px 14px; flex-wrap:wrap;
+  font:650 13px/1.3 var(--cpb-serif); color:#e5d2a9; margin-bottom:4px;
+}
+.chest-packboard.cpb-drag-board .cpb-drag-status[data-error=true] { color:#ffb69c; }
+.dv14-root .chest-packboard.cpb-drag-board :is(.cpb-drag-status,.cpb-discard-tray,.cpb-loot-targets) button,
+.chest-packboard.cpb-drag-board button.cpb-return-loot {
+  color:#ffebb9; background:#172a33; border:1px solid #987949; padding:3px 8px; min-height:24px;
+  border-radius:2px; font:650 12px/1.2 var(--cpb-serif);
+}
+.chest-packboard.cpb-drag-board .cpb-discard-tray {
+  display:flex; justify-content:center; align-items:center; gap:4px 6px; flex-wrap:wrap; margin-top:4px;
+  color:#efb08e; font:650 12px/1.1 var(--cpb-serif);
+}
+.chest-packboard.cpb-drag-board button.cpb-return-loot { align-self:center; margin-top:3px; }
+.chest-packboard.cpb-drag-board .cpb-discard-dialog {
+  max-width:min(90vw,495px); width:100%; padding:23px 25px; overflow:auto; color:#ffebc5;
+  background:#11252e; border:4px double #ccaa71; border-radius:4px; box-shadow:0 12px 70px #000;
+  font:650 17px/1.35 var(--cpb-serif);
+}
+.chest-packboard.cpb-drag-board .cpb-discard-dialog::backdrop { background:#050d14bc; }
+.chest-packboard.cpb-drag-board .cpb-discard-dialog h2 { margin:4px 0 10px; color:#ffe0a1; font:800 italic 29px/1.12 var(--cpb-serif); }
+.chest-packboard.cpb-drag-board .cpb-discard-dialog > p:first-child { font:750 11px/1.3 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.13em; color:#e2a184; }
+.dv14-root .chest-packboard.cpb-drag-board .cpb-discard-dialog footer {
+  display:flex !important; justify-content:flex-end; gap:9px; margin:17px 0 0; padding:0; border:0; background:none;
+}
+.chest-packboard.cpb-drag-board .cpb-discard-dialog button {
+  padding:8px 12px; border:1px solid #d4ad70; color:#f5deb0; background:#1e3541;
+}
+.chest-packboard.cpb-drag-board .cpb-discard-dialog button:last-child {
+  color:#ffe2c5; background:#733a33; border-color:#d38369;
+}
+@media(max-width:560px){
+  .chest-packboard.cpb-drag-board .cpb-drag-status { font-size:11px; }
+  .chest-packboard.cpb-drag-board .cpb-actions button { font-size:16px; }
+}

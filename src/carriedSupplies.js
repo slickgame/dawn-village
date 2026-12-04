@@ -32,7 +32,7 @@ const record = value => !!value && typeof value === 'object' && !Array.isArray(v
 const add = (target,id,n) => { target[id] = (target[id] || 0) + n; };
 const itemSummary = items => Object.entries(items).map(([id,n])=>`${fieldPackItem(id)?.label || id} ×${n}`).join(', ');
 
-function itemMaps(tokens) {
+export function itemMaps(tokens) {
   const items = {}, equipment = {};
   for (const [token,count] of Object.entries(tokens)) {
     const gear = cacheGearId(token);
@@ -71,7 +71,7 @@ function commitPack(state,plan) {
   if (state.carriedCacheGear || Object.keys(equipment).length) (state.carriedCacheGear ||= {})[actor.id] = equipment;
 }
 
-function settleFieldFind(run,mission,key,state,find,decision,text,log=text) {
+export function settleFieldFind(run,mission,key,state,find,decision,text,log=text) {
   const findId = find.id;
   state.loot = state.loot.map(d => d.id === findId ? decision : d);
   state.pendingFinds.shift();

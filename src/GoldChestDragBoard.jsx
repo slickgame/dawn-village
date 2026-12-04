@@ -1,0 +1,246 @@
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import DawnVillageCrest from './DawnVillageCrest.jsx';
+import {FieldConditionPortrait} from './FieldPortrait.jsx';
+import {fieldPackItem} from './cacheEquipment.js';
+import {chestItemArt} from './chestItemArt.js';
+import {commitGoldDragBoard,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from './goldChestDragState.js';
+import './chest-packboard.css';
+import './field-ink-banners.css';
+import './gold-chest-drag.css';
+
+const label=id=>fieldPackItem(id)?.label || id;
+const first=name=>name?.split(' ')[0];
+const noun=n=>n===1?'item':'items';
+
+function Art({token}) {
+  const item=fieldPackItem(token), art=chestItemArt(token,item?.equipment ? item.art : null);
+  return art?<img alt="" src={art} draggable={false}/>:<span aria-hidden="true">◇</span>;
+}
+
+function DiscardDialog({unit,onCancel,onConfirm}) {
+  const ref=useRef(null);
+  useEffect(()=>{const node=ref.current;if(node&&!node.open)node.showModal();},[]);
+  const fromChest=!unit.owner;
+  return <dialog className="cpb-discard-dialog" ref={ref} aria-labelledby="cpb-discard-title" onCancel={onCancel}>
+    <p>{fromChest?'Chest loot':'Outside chest and packs'}</p>
+    <h2 id="cpb-discard-title">{fromChest?'Leave '+label(unit.token)+' in the chest?':'Discard '+label(unit.token)+'?'}</h2>
+    <p>{fromChest?'This item won’t be packed unless you assign it again.':'This item will be left behind when you confirm the chest. You can still undo this mark before then.'}</p>
+    <footer>
+      <button type="button" autoFocus onClick={onCancel}>Cancel</button>
+      <button type="button" onClick={onConfirm}>{fromChest?'Leave in chest':'Mark for discard'}</button>
+    </footer>
+  </dialog>;
+}
+
+export default function GoldChestDragBoard({run,state,find,detail,armory,actors,onChange,onPause,onBingo,onLeave}) {
+  const model=useMemo(()=>goldDragModel(state,find),[state,find]);
+  const [draft,setDraft]=useState(()=>model.initial);
+  const [active,setActive]=useState(()=>actors.find(a=>a.hp>0)?.id || '');
+  const [selected,setSelected]=useState('');
+  const [hover,setHover]=useState('');
+  const [warning,setWarning]=useState(null);
+  const [feedback,setFeedback]=useState({text:'',error:false});
+  const dragging=useRef(''),heading=useRef(null),sourceFocus=useRef(null);
+  const actor=model.people[active], slots=draft.packs[active] || [];
+  const summary=goldDragSummary(model,draft), selectedUnit=model.units[selected];
+  const grouped=Object.values(model.loot.reduce((rows,key)=>{
+    const {token}=model.units[key]; (rows[token] ||= []).push(key); return rows;
+  },{})).sort(([a],[b])=>Number(!!fieldPackItem(model.units[b].token)?.equipment)-Number(!!fieldPackItem(model.units[a].token)?.equipment));
+  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
+
+  const report=(text,error=false)=>setFeedback({text,error});
+  const update=(key,target)=>{
+    const r=moveGoldUnit(model,draft,key,target);
+    if(!r.ok){report(r.error,true);return false;}
+    setDraft(r.draft);
+    setSelected('');
+    if(target.kind==='pack')setActive(target.actor);
+    report(r.note || '');
+    return true;
+  };
+  const discard=(key,origin)=>{
+    const unit=model.units[key];
+    if(!unit || (unit.owner!==null && !unitLocation(draft,key)))return;
+    sourceFocus.current=origin;
+    setWarning(unit);
+    setSelected('');
+    setHover('');
+  };
+  const closeWarning=(confirm)=>{
+    if(confirm) {
+      update(warning.key,{kind:'discard'});
+      heading.current?.focus({preventScroll:true});
+    } else {
+      const from=sourceFocus.current;
+      // Modal removal restores the previous item if it still has a slot.
+      requestAnimationFrame(()=>{
+        if (from?.isConnected) from.focus({preventScroll:true});
+        else heading.current?.focus({preventScroll:true});
+      });
+    }
+    setWarning(null);
+  };
+  const select=(key)=>{
+    if(selected===key){setSelected('');report('Move canceled.');return;}
+    setSelected(key);report(label(model.units[key].token)+' picked up. Choose a slot or squadmate.');
+  };
+  const dragProps=(key)=>({
+    draggable:!!key,
+    onDragStart:event=>{
+      if(!key || warning){event.preventDefault();return;}
+      dragging.current=key;sourceFocus.current=event.currentTarget;
+      event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key);
+      setSelected(key);report('');
+    },
+    onDragEnd:()=>{
+      dragging.current='';setSelected('');setHover('');
+    }
+  });
+  const getZone=(el)=>{
+    const node=el.closest?.('[data-cpb-drop]');
+    if(!node)return {kind:'discard'};
+    const {cpbDrop,actor,slot}=node.dataset;
+    if(cpbDrop==='chest')return {kind:'chest'};
+    if(cpbDrop==='pack')return {kind:'pack',actor,index:slot===undefined?undefined:Number(slot)};
+    return {kind:'discard'};
+  };
+  const onDragOver=event=>{
+    if(!dragging.current)return;
+    event.preventDefault();event.dataTransfer.dropEffect='move';
+    const zone=getZone(event.target), next=zone.kind==='pack'?zone.actor+':'+(zone.index??'all'):zone.kind;
+    if(next!==hover)setHover(next);
+  };
+  const onDrop=event=>{
+    if(!dragging.current)return;
+    event.preventDefault();
+    const key=dragging.current, target=getZone(event.target);
+    dragging.current='';setSelected('');setHover('');
+    if(target.kind==='discard'){discard(key,sourceFocus.current);return;}
+    update(key,target);
+  };
+  const save=()=>{
+    const result=commitGoldDragBoard(run,find.id,draft);
+    if(!result.ok){report(result.reason,true);return;}
+    onChange(result.run);
+  };
+  const confirmLabel=summary.collected
+    ? (summary.left?'Pack '+summary.collected+' · Leave '+summary.left:'Pack all '+summary.collected+' '+noun(summary.collected))
+    : summary.changed?'Save packs · Leave loot':'Pack selected items';
+  return <section className="wayside-shell chest-packboard cpb-drag-board" aria-label="Tactical Chest Packboard"
+    data-moving={!!selected} data-hover={hover} onDragOver={onDragOver} onDrop={onDrop}
+    onKeyDown={event=>{if(event.key==='Escape'&&!warning&&selected){setSelected('');report('Move canceled.');}}}>
+    <header className="cpb-hero">
+      <div className="cpb-brand"><DawnVillageCrest width="31" height="26"/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>
+      <div className="cpb-medallion"><img src="/images/wayside-cache/gold-open.webp" alt="Open Gold chest"/></div>
+      <nav className="cpb-controls" aria-label="Mission controls">
+        {onPause && <button type="button" onClick={onPause}>Pause mission</button>}
+        {onBingo && <button type="button" onClick={onBingo}>Bingo Book</button>}
+      </nav>
+      <span className="cpb-banner">Tactical Packboard</span>
+    </header>
+    <div className="cpb-title">
+      <h1 ref={heading} tabIndex={-1} className="field-ink field-ink--hero">Inside the Gold Chest</h1>
+      <p className="field-ink field-ink--red">{detail}<span className="cpb-divider" aria-hidden="true">◆</span>Playtest only</p>
+    </div>
+
+    <div className="cpb-board">
+      <section className="cpb-panel cpb-reveal" data-cpb-drop="chest" data-target={hover==='chest'}
+        aria-labelledby="cpb-drag-loot">
+        <h2 id="cpb-drag-loot" className="field-ink field-ink--paper">Revealed contents</h2>
+        <p className="cpb-loot-guide">Drag loot into a slot or onto a squadmate.</p>
+        <div className="cpb-loot-window">
+          <ul className="cpb-loot-list" data-rows={Math.min(3,grouped.length)}>
+            {grouped.map(keys=>{
+              const {token}=model.units[keys[0]], item=fieldPackItem(token), single=keys.length===1, one=keys[0];
+              return <li key={token} className="cpb-loot-row">
+                {single ? <button type="button" className="cpb-illustration cpb-drag-art" {...dragProps(one)}
+                  aria-label={'Pick up '+label(token)} aria-pressed={selected===one}
+                  onClick={()=>select(one)}><Art token={token}/></button>
+                  : <span className="cpb-illustration"><Art token={token}/></span>}
+                <div className="cpb-loot-copy">
+                  <h3 className="field-ink field-ink--red">{label(token)}{!single&&<span className="cpb-quantity">×{keys.length}</span>}</h3>
+                  {item?.equipment&&<p>Armory copies owned: <strong>{armory[item.id]??0}</strong></p>}
+                  {item?.fieldPassive&&<p className="cpb-passive">{item.fieldPassive.description}</p>}
+                  <div className="cpb-loot-targets">
+                    {keys.map((key,i)=>{
+                      const where=unitLocation(draft,key);
+                      return <label key={key}>
+                        {!single&&<button type="button" {...dragProps(key)} aria-pressed={selected===key}
+                          aria-label={'Pick up '+label(token)+', unit '+(i+1)} onClick={()=>select(key)}>↕ {i+1}</button>}
+                        <select aria-label={'Carrier for '+label(token)+(single?'':', unit '+(i+1))}
+                          data-assigned={!!where} value={where?.actor||''} onChange={event=>{
+                            const id=event.target.value;update(key,id?{kind:'pack',actor:id}:{kind:'chest'});
+                          }}>
+                          <option value="">Leave in chest</option>
+                          {actors.filter(person=>person.hp>0).map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
+                        </select>
+                      </label>;
+                    })}
+                  </div>
+                </div>
+              </li>;
+            })}
+          </ul>
+        </div>
+        <div className="cpb-loot-count" aria-live="polite">{summary.collected} packed in draft · {summary.left} left in chest</div>
+        {selectedUnit?.owner===null&&unitLocation(draft,selected)&&<button type="button" className="cpb-return-loot"
+          onClick={()=>update(selected,{kind:'chest'})}>Return selected loot to chest</button>}
+      </section>
+      <section className="cpb-panel cpb-pack" aria-labelledby="cpb-drag-current" data-cpb-drop={actor?'pack':undefined} data-actor={actor?.id}>
+        <h2 id="cpb-drag-current" className="field-ink field-ink--paper">{actor?first(actor.name)+'’s pack':'Carrier pack'}</h2>
+        <p className="cpb-pack-status field-ink field-ink--state" data-state={actor?'ready':'waiting'}>
+          {actor?slots.filter(Boolean).length+'/'+slots.length+' occupied':'Choose a conscious carrier'}</p>
+        {actor&&<div className="cpb-slot-grid" role="group" aria-label={actor.name+'’s pack slots'} data-capacity={slots.length}>
+          {slots.map((key,i)=>{
+            const unit=model.units[key], name=unit&&label(unit.token);
+            return <button key={i} type="button" className={'cpb-slot'+(!unit?' cpb-empty':'')}
+              data-cpb-drop="pack" data-actor={active} data-slot={i} data-target={hover===active+':'+i}
+              data-incoming={unit?.owner===null} data-picked={selected===key&&!!key}
+              aria-label={'Slot '+(i+1)+': '+(name||'Empty')}
+              aria-pressed={unit?key===selected:undefined}
+              onClick={()=>{if(selected&&selected!==key)update(selected,{kind:'pack',actor:active,index:i});else if(key)select(key);}}
+              {...dragProps(key)}>
+              {unit?<><Art token={unit.token}/><span className="cpb-slot-name">{name}</span>
+                {unit.owner===null&&<span className="cpb-drop-tag">Chest</span>}</>:<><b aria-hidden="true">+</b> Empty</>}
+            </button>;
+          })}
+        </div>}
+        <div className="cpb-pack-note"><p>Drag within a pack to reorder.</p><p>Drop onto another squadmate to hand off a supply.</p></div>
+        {draft.discarded.length>0&&<div className="cpb-discard-tray" aria-label="Marked to leave behind">
+          <strong>Marked to leave</strong>{draft.discarded.map(key=><button key={key} type="button"
+            onClick={()=>update(key,{kind:'pack',actor:model.units[key].owner})}>Undo {label(model.units[key].token)}</button>)}
+        </div>}
+      </section>
+      <section className="cpb-panel cpb-crew" aria-labelledby="cpb-drag-squad">
+        <h2 id="cpb-drag-squad" className="field-ink field-ink--paper">Squad packs</h2>
+        <div className="cpb-carriers" role="group" aria-label="Inspect or hand off to a squadmate">
+          {actors.map(person=>{
+            const pack=draft.packs[person.id], used=pack?.filter(Boolean).length ?? 0, free=(pack?.length ?? 0)-used;
+            return <button type="button" key={person.id} className="cpb-carrier" data-cpb-drop={pack?'pack':undefined}
+              data-actor={person.id} data-target={hover===person.id+':all'} aria-pressed={active===person.id} disabled={!pack}
+              aria-label={(selected?'Place selected in ':'View ')+person.name+'’s pack, '+(pack?free+' free slots':'knocked out')}
+              onClick={()=>{if(selected)update(selected,{kind:'pack',actor:person.id});else setActive(person.id);}}>
+              <span className="cpb-portrait"><FieldConditionPortrait run={run} person={person}/></span>
+              <span className="cpb-carrier-copy"><strong className="field-ink field-ink--red">{person.name}</strong>
+                <span>{pack?(free?free+' free · '+used+'/'+pack.length:<><b className="field-ink field-ink--gold">Full</b> · {used}/{pack.length}</>):'Knocked out'}</span>
+              </span>
+            </button>;
+          })}
+        </div>
+        <p className="cpb-one-carrier">Pick up and place by click or keyboard, too.</p>
+      </section>
+    </div>
+    <footer className="cpb-footer">
+      <div className="cpb-drag-status" data-error={feedback.error} aria-live="polite" aria-atomic="true">
+        <span>{feedback.text||'Drop outside the chest and packs to discard. Nothing moves until you confirm.'}</span>
+        {selectedUnit&&unitLocation(draft,selected)&&<button type="button" onClick={event=>discard(selected,event.currentTarget)}>Discard selected</button>}
+        {summary.changed&&<button type="button" onClick={()=>{setDraft(model.initial);setSelected('');report('Pack changes reset.');}}>Reset changes</button>}
+      </div>
+      <div className="cpb-actions">
+        <button type="button" onClick={onLeave}>{summary.changed?'Leave without changes':'Leave all contents'}</button>
+        <button type="button" className="cpb-confirm" disabled={!summary.changed} onClick={save}>{confirmLabel}</button>
+      </div>
+    </footer>
+    {warning&&<DiscardDialog unit={warning} onCancel={()=>closeWarning(false)} onConfirm={()=>closeWarning(true)}/>}
+  </section>;
+}

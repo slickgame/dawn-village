@@ -1,5 +1,6 @@
 import React, {useContext, useState} from 'react';
 import ChestPackboard from './ChestPackboard.jsx';
+import GoldChestDragBoard from './GoldChestDragBoard.jsx';
 import SupplyTransferPreview from './SupplyTransferPreview.jsx';
 import {goldChestTransferSetup} from './fieldSupplyTransferPreview.js';
 import {chestDistributionPlan} from './chestPackboardState.js';
@@ -59,6 +60,10 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const sealed = carriedCount(state.sealedPacks?.[actorId]);
     const carriedItems = Object.entries(pack).filter(([, count]) => count > 0);
     const armoryStock = includesGear ? ensureEquipmentState(run).armoryStock : {};
+    if (packboard && study.dragPackboard) {
+      return <GoldChestDragBoard {...{run,state,find,detail,onChange}} armory={armoryStock} actors={waysideActors(run)}
+        onPause={onClose} onBingo={onOpenBingoBook} onLeave={()=>decide('leave')}/>;
+    }
     if (packboard) {
       const plan = chestDistributionPlan(state,contents,draft);
       const inspected = actor ? plan.byActor[actor.id] : null;

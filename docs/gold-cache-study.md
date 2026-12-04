@@ -20,3 +20,13 @@ Confirmation collects only the selected units and closes the decision. Unassigne
 For the three-item playtest, add `bundle=3` to the near-full signature fixture. Each conscious carrier starts with just one free slot. Try assigning all three units to three different squadmates, then try taking only one or two.
 
 To compare with the prior loot-packing layout, add `layout=classic`. The classic layout is unmodified.
+
+## Drag-and-drop playtest
+
+The Gold Chest now opens a positional packboard in the disposable preview. Take only what you want. Drag a loot illustration to a free inventory slot or onto a conscious squadmate, or choose a carrier with the existing selector. Multi-unit stacks have separate draggable units. Drag inside a pack to swap positions, and drag between packs to hand off ordinary supplies. Dropping on an occupied slot in another pack uses the first free slot, never replaces the item. Dropping an already packed chest item onto the revealed area returns it to the chest. Sealed and equipped items are not exposed in this board, and previously packed armory cargo cannot be transferred. Click a source then a destination for keyboard and touch.
+
+A drop outside all legal chest/pack targets opens an explicit discard warning. Cancel keeps the slot unchanged. A confirmed mark can still be undone. Changes to slot order, handoffs, discards and collections commit together only when confirming the chest. Leaving without changes cancels the draft. A staged handoff does not change squad totals, and unclaimed chest loot is not a reward. The playtest's optional slot order is reconciled against actual quantities before display. The previous selector and Twin Packboard shortcut remain available with `controls=assign`; `layout=classic` still shows the original packing board.
+
+Add `record=compare` to test all three Field Record directions after opening and resolving the same Gold Chest. **A · Trail Ledger** keeps the chest scene beside a dark illustrated receipt. **B · Sealed Dispatch** frames the outcome as a warm parchment document. **C · Squad Manifest** gives each carrier a portrait card and makes the item assignments prominent. All three separate chest loot left behind from items discarded from packs, record handoffs and the key spend, and include Continue Mission. The existing Field Record remains the default until a concept is selected.
+
+Visual standard: [Master Visual Direction & UI Bible](https://docs.google.com/document/d/1TidsLUKg6b80qWD73ETAaK2phbFTJcsXtSiszP0lVyo/edit).

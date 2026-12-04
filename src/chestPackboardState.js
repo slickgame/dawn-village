@@ -1,6 +1,16 @@
+import {orderedPackTokens} from './packSlotOrder.js';
 import {carriedCount,carrierLimit,carriedFindPack} from './carriedSupplies.js';
 
-export function chestPackboardSlots(pack, capacity) {
+export function chestPackboardSlots(pack, capacity, order) {
+  if (Array.isArray(order)) {
+    const times = {};
+    return orderedPackTokens(pack,capacity,order).map((id,index)=>{
+      if (!id) return {key:'empty:'+index,id:null};
+      const n=times[id]||0;
+      times[id]=n+1;
+      return {key:id+':'+n,id};
+    });
+  }
   const slots = [];
   for (const [id, count] of Object.entries(pack || {})) {
     if (!Number.isSafeInteger(count) || count < 1) continue;

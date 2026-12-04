@@ -471,11 +471,11 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, transferPanel, transferLayout }) {
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordComparison, transferPanel, transferLayout }) {
   const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier, lootSample, showRestGear, threeSlots));
   const studyActive = goldStudyCase(lootSample);
   const goldStudy = activity === 'chest' && tier === 'Gold'
-    ? {nodeId:waysideStops.chest, packboard:!classicChest,
+    ? {nodeId:waysideStops.chest, packboard:!classicChest,dragPackboard:!assignChest,recordComparison,
       ...(studyActive && {odds:goldStudyOdds(contract), summary:goldStudySummary})} : null;
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
@@ -565,6 +565,8 @@ export default function MissionPreparationPreview() {
         chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'b'}
         lootSample={params.get('loot')}
         threeSlots={params.get('bundle') === '3'}
+        assignChest={params.get('controls') === 'assign'}
+        recordComparison={params.get('record') === 'compare'}
         classicChest={params.get('layout') === 'classic'}
         transferPanel={params.get('panel') === 'transfer'}
         transferLayout={['twin','manifest'].includes(params.get('layout')) ? params.get('layout') : 'grid'}

@@ -57,11 +57,11 @@ function Quantity({item,amount,units,actor,destination,change}) {
   </div>;
 }
 
-function PackItems({side,layout,pack,marks,person,destination,capacity,adjust,toggle}) {
+function PackItems({side,layout,pack,marks,person,destination,capacity,order,adjust,toggle}) {
   if (!person) return <div className="stp-pack-items" data-side={side}><p>Choose a squadmate.</p></div>;
   return <section className="stp-pack-items" data-side={side} aria-label={`${shortName(person.name)}’s supplies`}>
     {layout==='grid' ? <div className="stp-slots" data-capacity={capacity}>
-      {chestPackboardSlots(pack,capacity).map(({key,id})=>{
+      {chestPackboardSlots(pack,capacity,order).map(({key,id})=>{
         if (!id) return <div key={key} className="stp-empty-slot">Empty</div>;
         const unit=Number(key.slice(key.lastIndexOf(':')+1)), selected=!!marks[id]?.includes(unit);
         return <button key={key} type="button" aria-pressed={selected} disabled={!transferableSupply(id)||!destination}
@@ -156,7 +156,7 @@ export default function SupplyTransferPreview({run,onChange,onClose,layout:initi
     });
   };
   const panel=(side,person,other,pack,index)=><PackItems {...{side,person,pack,layout}} destination={other} marks={marks[side]}
-    capacity={asSummary(person,pack,index).capacity} adjust={(id,n)=>adjust(side,id,n)} toggle={(id,i)=>toggle(side,id,i)}/>;
+    capacity={asSummary(person,pack,index).capacity} order={field?.packSlotOrder?.[person?.id]} adjust={(id,n)=>adjust(side,id,n)} toggle={(id,i)=>toggle(side,id,i)}/>;
   if (layout==='grid') {
     const [from,to]=(receipt?.sides||plan.sides) ?? [
       left && {name:left.name,outgoing:{}}, right && {name:right.name,outgoing:{}}
