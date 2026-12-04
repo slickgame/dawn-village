@@ -64,7 +64,7 @@ export default function ChestPackboard({run, tier, detail, contents, armory, act
   useEffect(() => { heading.current?.focus({preventScroll:true}); }, []);
   const {slots, occupied, incoming, free, discard, leaving, shortfall, after} = decision;
   const ready = !!actor && shortfall === 0;
-  const leaveText = Object.entries(discard).map(([id,n])=>itemLabel(id) + (n === 1 ? '' : ` ×${n}`)).join(', ');
+  const leaveText = Object.entries(discard).map(([id,n])=>itemLabel(id) + ` ×${n}`).join(', ');
   return <section className="wayside-shell chest-packboard" aria-label="Tactical Chest Packboard">
     <header className="cpb-hero">
       <div className="cpb-brand"><Crown/><div><strong>Dawn Village</strong><span>Wayside Chest</span></div></div>

@@ -242,3 +242,36 @@
   .chest-packboard .cpb-actions { gap:8px; }
   .chest-packboard .cpb-actions button { width:50%; font-size:17px; padding-inline:7px; }
 }
+
+/* The surrounding mission styles also skin generic pressed controls and
+   footers. Keep these locally scoped to the packboard's own roles. */
+.dv14-root .wayside-shell.chest-packboard .cpb-footer {
+  display:block !important;
+  border-top:1px solid #b3945d7a;
+  margin:8px 0 0;
+  background:linear-gradient(0deg,#09161d,#0f2026);
+}
+.dv14-root .wayside-shell.chest-packboard .cpb-actions { width:100%; }
+.dv14-root .wayside-shell.chest-packboard .cpb-actions > button {
+  min-height:53px;
+  width:min(40%,415px);
+}
+.dv14-root .wayside-shell.chest-packboard .cpb-carrier[aria-pressed="true"] {
+  border-color:#ffd282 !important;
+  background:linear-gradient(90deg,#70634f,#23383b 52%,#1a2d32) !important;
+  color:#fff0cd !important;
+  box-shadow:inset 0 0 0 1px #eac170,inset 0 0 9px #dcab5985;
+}
+.dv14-root .wayside-shell.chest-packboard button.cpb-slot[data-leaving="true"] {
+  border-color:#e9a181 !important;
+  background:radial-gradient(ellipse at 50% 38%,#74413a,#40272b) !important;
+  color:#ffe9c6 !important;
+  box-shadow:inset 0 0 0 2px #2c161a,inset 0 0 0 4px #ae5140;
+}
+.dv14-root .wayside-shell.chest-packboard button.cpb-slot:disabled { opacity:.82; }
+@media (max-width:560px) {
+  .dv14-root .wayside-shell.chest-packboard .cpb-actions > button {
+    width:50%;
+    min-height:44px;
+  }
+}
