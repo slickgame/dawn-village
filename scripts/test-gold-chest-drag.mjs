@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {carrierLimit,decideFieldFind,offerFieldFind} from '../src/carriedSupplies.js';
 import {orderedPackTokens} from '../src/packSlotOrder.js';
 import {chestPackboardSlots} from '../src/chestPackboardState.js';
-import {commitGoldDragBoard,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from '../src/goldChestDragState.js';
+import {commitGoldDragBoard,goldDragChestUnits,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from '../src/goldChestDragState.js';
 import {routeFieldState} from '../src/routeFieldState.js';
 
 const A='akira',B='sumi',C='yuzu',KO='player-jonin',key='gold-test';
@@ -108,4 +108,20 @@ test('cancelling the chest uses the original packs, and slot order never fabrica
   const ordered=orderedPackTokens(used,6,[null,ration,null,ration,aid,smoke]);
   assert.deepEqual(ordered,[med,ration,null,null,aid,null]);
   assert.deepEqual(chestPackboardSlots(used,6,ordered).map(s=>s.id),ordered);
+});
+
+
+test('the chest lists only unassigned units and restores the exact one returned',()=>{
+  const run=opened(),model=make(run);
+  const [first,second,gearUnit]=model.loot;
+  let draft=place(model,model.initial,first,pack(A,5));
+  assert.deepEqual(goldDragChestUnits(model,draft),[second,gearUnit]);
+  draft=place(model,draft,second,pack(C,4));
+  draft=place(model,draft,gearUnit,pack(C,5));
+  assert.deepEqual(goldDragChestUnits(model,draft),[]);
+  draft=place(model,draft,first,{kind:'chest'});
+  assert.deepEqual(goldDragChestUnits(model,draft),[first]);
+  assert.equal(goldDragSummary(model,draft).left,1);
+  assert.equal(routeFieldState(run).pendingFinds[0].items[med],2,'draft does not mutate the reveal');
+  assert.deepEqual(goldDragChestUnits(model,model.initial),model.loot,'reset restores every unit');
 });

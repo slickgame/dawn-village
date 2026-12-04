@@ -62,3 +62,34 @@
 }
 .chest-packboard.cpb-drag-board .cpb-drag-ghost img { width:37px; height:33px; object-fit:contain; }
 .chest-packboard.cpb-drag-board[data-hover=discard] .cpb-drag-status { color:#ffbf9f; }
+
+/* Intrinsic rows keep passive gear text and the carrier switch in that item's row. */
+.chest-packboard.cpb-drag-board .cpb-loot-list {
+  display:flex; flex-direction:column; align-items:stretch; gap:0;
+  height:100%; overflow-x:hidden; overflow-y:auto; scrollbar-gutter:stable;
+}
+.chest-packboard.cpb-drag-board .cpb-loot-list .cpb-loot-row {
+  flex:1 0 auto; align-content:center; min-height:112px;
+  grid-template-columns:minmax(63px,32%) minmax(0,1fr); padding:9px 1px;
+}
+.chest-packboard.cpb-drag-board .cpb-loot-row[data-gear] { min-height:124px; }
+.chest-packboard.cpb-drag-board .cpb-loot-row .cpb-illustration {
+  height:clamp(70px,11.4svh,120px); max-height:none; align-self:center; min-width:0;
+}
+.chest-packboard.cpb-drag-board .cpb-loot-copy { min-width:0; overflow-wrap:anywhere; }
+.chest-packboard.cpb-drag-board .cpb-loot-copy .cpb-passive { max-width:44ch; }
+.chest-packboard.cpb-drag-board .cpb-loot-targets { margin-top:6px; }
+.chest-packboard.cpb-drag-board .cpb-chest-empty {
+  display:grid; place-content:center; justify-items:center; gap:8px; min-height:100%;
+  width:100%; padding:15px 12px; border:1px dashed #ac955b94; text-align:center;
+  color:#e9cf9d; background:radial-gradient(ellipse,#203641,#122229 73%);
+}
+.chest-packboard.cpb-drag-board .cpb-chest-empty img {
+  width:clamp(65px,8vw,107px); height:auto; filter:drop-shadow(0 3px 5px #031117);
+}
+.chest-packboard.cpb-drag-board .cpb-chest-empty strong { font:800 italic clamp(17px,1.45vw,23px)/1.05 var(--cpb-serif); }
+.chest-packboard.cpb-drag-board .cpb-chest-empty p { max-width:28ch; color:#dbc49e; font-size:13px; }
+@media(max-width:560px){
+  .chest-packboard.cpb-drag-board .cpb-loot-list .cpb-loot-row { min-height:102px; grid-template-columns:62px minmax(0,1fr); }
+  .chest-packboard.cpb-drag-board .cpb-chest-empty { min-height:137px; }
+}

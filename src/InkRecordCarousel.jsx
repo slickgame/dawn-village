@@ -10,6 +10,7 @@ function stopList(node) {
 export default function InkRecordCarousel({children}) {
   const ref=useRef(null), pointer=useRef(null);
   const [dragging,setDragging]=useState(false);
+  const cards=React.Children.count(children);
   const [{page,count},setPage]=useState({page:0,count:1});
   const read=()=>{
     const node=ref.current;
@@ -27,7 +28,7 @@ export default function InkRecordCarousel({children}) {
     resize.observe(node);
     resize.observe(node.firstElementChild);
     return ()=>resize.disconnect();
-  },[]);
+  },[cards]);
   const go=(index)=>{
     const node=ref.current;
     const stops=stopList(node);
@@ -80,7 +81,7 @@ export default function InkRecordCarousel({children}) {
       onScroll={read} onPointerDown={down} onPointerMove={move} onPointerUp={event=>finish(event)}
       onPointerCancel={event=>finish(event,true)} onLostPointerCapture={event=>finish(event,true)} onKeyDown={keyboard}
       data-overflow={count>1} data-dragging={dragging}>
-      <div className="ink-carousel-track">{children}</div>
+      <div className="ink-carousel-track" data-cards={cards}>{children}</div>
     </div>
     {count>1&&<div className="ink-carousel-tools">
       <button type="button" aria-label="Previous results" disabled={page===0} onClick={()=>step(-1)}>←</button>

@@ -82,11 +82,17 @@ export function moveGoldUnit(model,draft,key,target) {
     title(u.token)+' placed in '+model.people[actor].name+'’s pack.');
 }
 
+// Loot already in any draft pack is no longer on the chest side.
+export function goldDragChestUnits(model,draft) {
+  const packed=new Set(Object.values(draft.packs).flat());
+  return model.loot.filter(key=>!packed.has(key));
+}
+
 export function goldDragSummary(model,draft){
-  const collected=model.loot.filter(key=>unitLocation(draft,key));
+  const left=goldDragChestUnits(model,draft).length;
   const changed=draft.discarded.length>0 || Object.entries(draft.packs)
     .some(([id,slots])=>slots.some((key,i)=>key!==model.initial.packs[id][i]));
-  return {collected:collected.length,left:model.loot.length-collected.length,changed};
+  return {collected:model.loot.length-left,left,changed};
 }
 
 export function commitGoldDragBoard(run,findId,draft) {

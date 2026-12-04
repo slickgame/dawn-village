@@ -3,7 +3,7 @@ import DawnVillageCrest from './DawnVillageCrest.jsx';
 import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
-import {commitGoldDragBoard,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from './goldChestDragState.js';
+import {commitGoldDragBoard,goldDragChestUnits,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from './goldChestDragState.js';
 import './chest-packboard.css';
 import './field-ink-banners.css';
 import './gold-chest-drag.css';
@@ -42,17 +42,27 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
   const [warning,setWarning]=useState(null);
   const [feedback,setFeedback]=useState({text:'',error:false});
   const pointer=useRef(null),suppressClick=useRef(false),heading=useRef(null),sourceFocus=useRef(null);
+  const board=useRef(null),pendingFocus=useRef(null);
   const actor=model.people[active], slots=draft.packs[active] || [];
   const summary=goldDragSummary(model,draft), selectedUnit=model.units[selected];
-  const grouped=Object.values(model.loot.reduce((rows,key)=>{
+  const grouped=Object.values(goldDragChestUnits(model,draft).reduce((rows,key)=>{
     const {token}=model.units[key]; (rows[token] ||= []).push(key); return rows;
   },{})).sort(([a],[b])=>Number(!!fieldPackItem(model.units[b].token)?.equipment)-Number(!!fieldPackItem(model.units[a].token)?.equipment));
   useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
+  useEffect(()=>{
+    const key=pendingFocus.current;
+    if(!key)return;
+    pendingFocus.current=null;
+    const destination=[...(board.current?.querySelectorAll('[data-cpb-source]')||[])]
+      .find(el=>el.dataset.cpbSource===key);
+    (destination||heading.current)?.focus({preventScroll:true});
+  },[draft,active]);
 
   const report=(text,error=false)=>setFeedback({text,error});
-  const update=(key,target)=>{
+  const update=(key,target,follow=false)=>{
     const r=moveGoldUnit(model,draft,key,target);
     if(!r.ok){report(r.error,true);return false;}
+    if(follow&&r.draft!==draft)pendingFocus.current=key;
     setDraft(r.draft);
     setSelected('');
     if(target.kind==='pack')setActive(target.actor);
@@ -142,7 +152,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
   const confirmLabel=summary.collected
     ? (summary.left?'Pack '+summary.collected+' · Leave '+summary.left:'Pack all '+summary.collected+' '+noun(summary.collected))
     : summary.changed?'Save packs · Leave loot':'Pack selected items';
-  return <section className="wayside-shell chest-packboard cpb-drag-board" aria-label="Tactical Chest Packboard"
+  return <section className="wayside-shell chest-packboard cpb-drag-board" ref={board} aria-label="Tactical Chest Packboard"
     data-moving={!!selected} data-hover={hover}
     onPointerDownCapture={()=>{suppressClick.current=false;}}
     onPointerMove={onPointerMove} onPointerUp={onPointerUp}
@@ -169,10 +179,14 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
         <h2 id="cpb-drag-loot" className="field-ink field-ink--paper">Revealed contents</h2>
         <p className="cpb-loot-guide">Drag loot into a slot or onto a squadmate.</p>
         <div className="cpb-loot-window">
-          <ul className="cpb-loot-list" data-rows={Math.min(3,grouped.length)}>
+          {grouped.length===0?<div className="cpb-chest-empty">
+            <img src="/images/wayside-cache/gold-open.webp" alt="" draggable={false}/>
+            <strong>Chest empty in this draft</strong>
+            <p>Drag packed chest loot back here to leave it behind.</p>
+          </div>:<ul className="cpb-loot-list" tabIndex={0} aria-label="Loot still in the chest">
             {grouped.map(keys=>{
               const {token}=model.units[keys[0]], item=fieldPackItem(token), single=keys.length===1, one=keys[0];
-              return <li key={token} className="cpb-loot-row">
+              return <li key={token} className="cpb-loot-row" data-gear={item?.equipment?true:undefined}>
                 {single ? <button type="button" className="cpb-illustration cpb-drag-art" {...dragProps(one)}
                   aria-label={'Pick up '+label(token)} aria-pressed={selected===one}
                   onClick={()=>select(one)}><Art token={token}/></button>
@@ -182,29 +196,26 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
                   {item?.equipment&&<p>Armory copies owned: <strong>{armory[item.id]??0}</strong></p>}
                   {item?.fieldPassive&&<p className="cpb-passive">{item.fieldPassive.description}</p>}
                   <div className="cpb-loot-targets">
-                    {keys.map((key,i)=>{
-                      const where=unitLocation(draft,key);
-                      return <label key={key}>
+                    {keys.map((key,i)=><label key={key}>
                         {!single&&<button type="button" {...dragProps(key)} aria-pressed={selected===key}
                           aria-label={'Pick up '+label(token)+', unit '+(i+1)} onClick={()=>select(key)}>↕ {i+1}</button>}
                         <select aria-label={'Carrier for '+label(token)+(single?'':', unit '+(i+1))}
-                          data-assigned={!!where} value={where?.actor||''} onChange={event=>{
-                            const id=event.target.value;update(key,id?{kind:'pack',actor:id}:{kind:'chest'});
+                          value="" onChange={event=>{
+                            const id=event.target.value;if(id)update(key,{kind:'pack',actor:id},true);
                           }}>
-                          <option value="">Leave in chest</option>
+                          <option value="">Choose carrier</option>
                           {actors.filter(person=>person.hp>0).map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
                         </select>
-                      </label>;
-                    })}
+                      </label>)}
                   </div>
                 </div>
               </li>;
             })}
-          </ul>
+          </ul>}
         </div>
-        <div className="cpb-loot-count" aria-live="polite">{summary.collected} packed in draft · {summary.left} left in chest</div>
+        <div className="cpb-loot-count" aria-live="polite">{summary.left} still in chest · {summary.collected} assigned to packs</div>
         {selectedUnit?.owner===null&&unitLocation(draft,selected)&&<button type="button" className="cpb-return-loot"
-          onClick={()=>update(selected,{kind:'chest'})}>Return selected loot to chest</button>}
+          onClick={()=>update(selected,{kind:'chest'},true)}>Return selected loot to chest</button>}
       </section>
       <section className="cpb-panel cpb-pack" aria-labelledby="cpb-drag-current" data-cpb-drop={actor?'pack':undefined} data-actor={actor?.id}>
         <h2 id="cpb-drag-current" className="field-ink field-ink--paper">{actor?first(actor.name)+'’s pack':'Carrier pack'}</h2>
@@ -218,7 +229,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
               data-incoming={unit?.owner===null} data-picked={selected===key&&!!key}
               aria-label={'Slot '+(i+1)+': '+(name||'Empty')}
               aria-pressed={unit?key===selected:undefined}
-              onClick={()=>{if(selected&&selected!==key)update(selected,{kind:'pack',actor:active,index:i});else if(key)select(key);}}
+              onClick={()=>{if(selected&&selected!==key)update(selected,{kind:'pack',actor:active,index:i},true);else if(key)select(key);}}
               {...dragProps(key)}>
               {unit?<><Art token={unit.token}/><span className="cpb-slot-name">{name}</span>
                 {unit.owner===null&&<span className="cpb-drop-tag">Chest</span>}</>:<><b aria-hidden="true">+</b> Empty</>}
@@ -239,7 +250,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
             return <button type="button" key={person.id} className="cpb-carrier" data-cpb-drop={pack?'pack':undefined}
               data-actor={person.id} data-target={hover===person.id+':all'} aria-pressed={active===person.id} disabled={!pack}
               aria-label={(selected?'Place selected in ':'View ')+person.name+'’s pack, '+(pack?free+' free slots':'knocked out')}
-              onClick={()=>{if(selected)update(selected,{kind:'pack',actor:person.id});else setActive(person.id);}}>
+              onClick={()=>{if(selected)update(selected,{kind:'pack',actor:person.id},true);else setActive(person.id);}}>
               <span className="cpb-portrait"><FieldConditionPortrait run={run} person={person}/></span>
               <span className="cpb-carrier-copy"><strong className="field-ink field-ink--red">{person.name}</strong>
                 <span>{pack?(free?free+' free · '+used+'/'+pack.length:<><b className="field-ink field-ink--gold">Full</b> · {used}/{pack.length}</>):'Knocked out'}</span>

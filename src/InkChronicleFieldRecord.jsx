@@ -32,6 +32,26 @@ function SceneCut() {
   </svg>;
 }
 
+function BrushUnderline() {
+  return <svg className="ink-hero-underline" viewBox="0 0 624 72" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#ce442f" d="M16 55 43 41 28 43C105 18 237 1 406 6c79 2 143 7 206 14-52-3-134-5-186-3-103 0-202 13-299 28l-33 10 19-11-75 24 10-10-43 11Z"/>
+    <path fill="#ad3326" d="M71 52C201 24 391 15 600 20l-33 3c-180-1-358 13-505 34Z"/>
+    <path d="M109 45C223 19 425 12 587 17M15 66l33-12m-16 5 46-15" fill="none" stroke="#ee6947" strokeWidth="2.3" strokeLinecap="round"/>
+  </svg>;
+}
+
+function ContinueFrame() {
+  const metal=useId();
+  return <svg className="ink-continue-frame" viewBox="0 0 632 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id={metal} x1="0" x2="1" y1="0" y2="1">
+      <stop stopColor="#c99140"/><stop offset=".38" stopColor="#ffe0a0"/><stop offset=".84" stopColor="#eab360"/><stop offset="1" stopColor="#a86a2f"/>
+    </linearGradient></defs>
+    <path d="M65 4H607L628 23L603 96H4Z" fill={'url(#'+metal+')'} stroke="#75481f" strokeWidth="3"/>
+    <path d="M70 10H604L621 25L598 90H14Z" fill="none" stroke="#8a562a" strokeWidth="1.6"/>
+    <path d="M74 15h106m394 0h27l7 6M24 86h132m440-2h-72" fill="none" stroke="#fff0b5" strokeOpacity=".72" strokeWidth="1.4"/>
+  </svg>;
+}
+
 export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,balance,onContinue,onPause,onBingo,onWithdraw}) {
   const heading=useRef(null), grit=useId();
   useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
@@ -71,11 +91,11 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
       <h1 ref={heading} tabIndex={-1} aria-label="Field Record" style={{filter:'url(#'+grit+')'}}>
         <span aria-hidden="true">Field</span><span aria-hidden="true">Record</span>
       </h1>
-      <div className="ink-hero-underline" aria-hidden="true"/>
+      <BrushUnderline/>
       <img className="ink-hero-chest" src="/images/wayside-cache/gold-open.webp" alt="Open Gold Chest" draggable={false}/>
       <div className="ink-key-stamp">
         <img src="/images/treasure/gold-key.webp" alt="" draggable={false}/>
-        <div><strong>Gold Key Spent</strong><small>{balance}</small></div>
+        <strong>Gold Key Spent</strong>
       </div>
       <SceneCut/>
     </header>
@@ -105,6 +125,7 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
         <details className="ink-details">
           <summary>Record details</summary>
           <div>
+            {balance&&<p><b>{balance}</b></p>}
             {finder&&<p>Opened by <b>{finder.name}</b>.</p>}
             {changes.length>0&&<p><b>Shared supplies</b> · {changes.map(id=>label(id)+' '+(outcome.inventoryBefore?.[id]||0)+' → '+(outcome.inventoryAfter?.[id]||0)).join(' · ')}</p>}
             {hasGear&&<p>Equipment goes to the Dawn Armory when the report is filed.</p>}
@@ -112,7 +133,9 @@ export default function InkChronicleFieldRecord({run,node,outcome,drop,finder,ba
           </div>
         </details>
       </div>
-      <button type="button" className="ink-continue" onClick={event=>{if(event.detail<=1)onContinue();}}>Continue Mission <span aria-hidden="true">→</span></button>
+      <button type="button" className="ink-continue" onClick={event=>{if(event.detail<=1)onContinue();}}>
+        <ContinueFrame/> Continue Mission <span aria-hidden="true">→</span>
+      </button>
     </footer>
   </section>;
 }
