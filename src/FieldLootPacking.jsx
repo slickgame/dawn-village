@@ -44,6 +44,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const shortfall = Math.max(0, needed - room - freed);
     const sealed = carriedCount(state.sealedPacks?.[actorId]);
     const carriedItems = Object.entries(pack).filter(([, count]) => count > 0);
+    const passiveGear = Object.keys(find.equipment || {}).map(id => fieldPackItem(`gear:${id}`)).filter(item => item?.fieldPassive);
     const swaps = Object.entries(discard).filter(([, count]) => count > 0)
       .map(([id, count]) => `${itemLabel(id)} ×${count}`).join(', ');
     const actions = <>
@@ -61,9 +62,12 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
             style={{'--loot-index':index}} title={item?.description}>
             <span className="wayside-loot-quantity">×{n}</span>
             <div className="wayside-loot-art">{art && <img src={art} alt="" />}</div>
-            <p><strong>{itemLabel(id)}</strong><small>{item?.equipment ? 'Armory gear' : 'Field supply'}</small></p>
+            <p><strong>{itemLabel(id)}</strong><small>{item?.fieldPassive ? 'Field passive' : item?.equipment ? 'Armory gear' : 'Field supply'}</small></p>
           </article>;
         })}</div>
+        {passiveGear.map(item => <p className="wayside-loot-destination" key={item.id}>
+          <strong>{item.label}</strong> · {item.fieldPassive.description}
+        </p>)}
         {includesGear && <p className="wayside-loot-destination"><span aria-hidden="true">◇</span> Packed gear goes to the Dawn Armory when you file the report.</p>}
         {actor && <>
           <p aria-live="polite">{shortfall ? `Make room for ${shortfall} more ${shortfall === 1 ? 'unit' : 'units'}, or choose another carrier.`

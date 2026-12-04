@@ -19,13 +19,13 @@ export function skillProfile(actor,seed='') {
   const roll=rng(), levels=roll<.70?[2,1,1,1,1]:roll<.85?[2,1,1,1,1,1,1]:roll<.97?[2,2,1,1,1]:[3,2,1,1,1];
   return Object.fromEntries(order.map((x,i)=>[x.name,{tier:FIELD_TIERS[levels[i]||0],progress:0}]));
 }
-export function checkPreview(actor,skill,{difficulty=32,modifier=0}={}) {
+export function checkPreview(actor,skill,{difficulty=32,modifier=0,chanceBonus=0}={}) {
   const pair=FIELD_SKILLS[skill];
   if(!pair)throw Error('Unknown field skill');
   const stats=actor.stats||actor.hidden?.attributes||{};
   const tier=Math.max(0,FIELD_TIERS.indexOf(actor.fieldSkills?.[skill]?.tier||'Untrained'));
   const capability=.65*Number(stats[pair[0]]||0)+.35*Number(stats[pair[1]]||0)+tier*3+modifier;
-  const chance=clamp(75+2*(capability-difficulty),5,95);
+  const chance=clamp(75+2*(capability-difficulty)+chanceBonus,5,95);
   return {capability,chance,difficulty,estimate:chance>=90?'Very favorable':chance>=75?'Favorable':chance>=60?'Reasonable':chance>=40?'Risky':chance>=20?'Poor':'Extreme'};
 }
 export function resolveCheck(seed,key,actor,skill,options={}) {

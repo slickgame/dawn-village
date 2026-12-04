@@ -1,8 +1,8 @@
 # Wayside Cache loot review
 
-**Draft for review, not a balance change.** The current two D-rank routes, Missing Cat Recovery and Medicinal Herb Gathering, share the same modern cache pools. The new preview shows the probabilities for the cache in front of the player, not what its seed has already selected.
+**Earlier economy review.** Version-46 Missing Cat Recovery and Medicinal Herb Gathering route saves used the same cache pools. New version-47 routes use the [Bronze and Silver gear pilot](d-rank-cache-gear-pilot.md). Gold design is still open. The preview shows the probabilities for the cache in front of the player, not what its seed has already selected.
 
-## Current live baseline
+## Version-46 baseline
 
 These are chances of at least one unit appearing **given that a chest of this color is opened**. A two-unit stack is not two independent rolls. A chest can contain several items, so the percentages can add to more than 100%.
 

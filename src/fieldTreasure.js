@@ -3,7 +3,7 @@ import {rngFromSeed} from './generator.js';
 import {FIELD_ITEM_LIBRARY} from './fieldInventory.js';
 import {offerFieldFind} from './carriedSupplies.js';
 import {routeFieldState,routeFieldKey} from './routeFieldState.js';
-import {CACHE_EQUIPMENT_ROUTE_VERSION,SILVER_CACHE_EQUIPMENT_CHANCE,SILVER_CACHE_EQUIPMENT_ID} from './cacheEquipment.js';
+import {applyCacheLootVariant,cacheLootPlan,rollCacheLootVariant} from './cachePilotLoot.js';
 import {equipmentById} from './equipment.js';
 
 export const KEY_TIERS = ['Bronze', 'Silver', 'Gold'];
@@ -14,18 +14,19 @@ export const CHEST_POOLS = {
   Gold: {rarity:'Epic', items:['field-medicine','concentrated-ration']}
 };
 export const keyCount = (run,tier) => Math.max(0,Number(run.fieldInventory?.keys?.[tier] || 0));
-export function createTreasure(missionId,node,version=42) {
+export function createTreasure(missionId,node,version=42,context) {
   const rng=rngFromSeed(`${missionId}:treasure-v42:${node.id}`), roll=rng();
   const tier=version>=45?weightedKey(TREASURE_TIER_WEIGHTS,roll):roll<.7?'Bronze':roll<.95?'Silver':'Gold', pool=CHEST_POOLS[tier];
+  const treasure={id:`${missionId}:treasure:${node.id}`,nodeId:node.id,kind:node.event,tier,status:'unopened'};
+  if(node.event!=='chest')return treasure;
   const item=pool.items[Math.floor(rng()*pool.items.length)], count=tier==='Gold'?3:1;
-  const items=version>=45?weightedChoice(CHEST_TABLES[tier],rng()).items:{[item]:count};
-  const gear=node.event==='chest'&&tier==='Silver'&&version>=CACHE_EQUIPMENT_ROUTE_VERSION
-    && rngFromSeed(`${missionId}:cache-equipment-v46:${node.id}`)()<SILVER_CACHE_EQUIPMENT_CHANCE;
-  const labels=Object.entries(items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`);
-  if(gear)labels.push(`${equipmentById(SILVER_CACHE_EQUIPMENT_ID).label} ×1`);
-  return {id:`${missionId}:treasure:${node.id}`,nodeId:node.id,kind:node.event,tier,status:'unopened',
-    ...(node.event==='chest'?{contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,items:{...items},
-      ...(gear?{equipment:{[SILVER_CACHE_EQUIPMENT_ID]:1}}:{}),label:labels.join(' · '),chestTier:tier,chestNodeId:node.id}}:{})};
+  const baseItems=version>=45?weightedChoice(CHEST_TABLES[tier],rng()).items:{[item]:count};
+  const plan=cacheLootPlan(tier,version,context);
+  const rewards=applyCacheLootVariant(baseItems,plan,rollCacheLootVariant(plan,tier,missionId,node.id));
+  const labels=Object.entries(rewards.items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`);
+  for(const [id,n] of Object.entries(rewards.equipment||{}))labels.push(`${equipmentById(id).label} ×${n}`);
+  return {...treasure,contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,...rewards,
+    label:labels.join(' · '),chestTier:tier,chestNodeId:node.id}};
 }
 export function resolveTreasure(run,choice,node) {
   const old=routeFieldState(run), treasure=old?.treasures?.[node.id], bad=reason=>({ok:false,run,reason});

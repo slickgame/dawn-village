@@ -18,4 +18,4 @@ Preview contents is available before spending a key, including when the squad do
 
 Names and images are revealed campaign-wide after the squad packs the respective item from a chest. Locked rows use the same generic mystery artwork, even if the player owns the item from a different source. Opening a chest and leaving the bundle does not unlock it. Credible collected-chest receipts from existing saves are recognized.
 
-The [chest loot review](wayside-loot-review.md) compares options for universal and mission-specific pools. This presentation batch does not change drop rates, quantities, or loot sources.
+The [chest loot review](wayside-loot-review.md) compares options for universal and mission-specific pools. New version-47 D-rank routes use the [Bronze and Silver gear pilot](d-rank-cache-gear-pilot.md), with Gold and existing deployed route saves unchanged.

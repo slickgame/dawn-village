@@ -2,10 +2,10 @@ import React, {useId} from 'react';
 import {chestItemArt} from './chestItemArt.js';
 import './chest-loot-preview.css';
 
-const chanceNumber = new Intl.NumberFormat('en-US', {maximumFractionDigits:2});
+const chanceNumber = new Intl.NumberFormat('en-US', {maximumFractionDigits:3});
 
 function chanceText(percent) {
-  return percent > 0 && percent < 0.01 ? '<0.01%' : `${chanceNumber.format(percent)}%`;
+  return percent > 0 && percent < 0.001 ? '<0.001%' : `${chanceNumber.format(percent)}%`;
 }
 
 function UnknownItemArt() {

@@ -1,6 +1,6 @@
 import {grantFieldDrop} from './missionRewards.js';
 import {rngFromSeed} from './generator.js';
-import {resolveCheck} from './fieldChecks.js';
+import {resolveFieldGearCheck} from './fieldGearPassives.js';
 import {recordMissionAttributeEvidence} from './missionAttributeEvidence.js';
 export const CAT_LOCATIONS=[{id:'roof',title:'Sunlit awning roof',art:'rooftop',facts:['high above the street','dry and warm']},{id:'drain',title:'Shaded irrigation drain',art:'tracks',facts:['at ground level','damp and shaded']},{id:'store',title:'Shuttered fish storeroom',art:'shopkeeper',facts:['at ground level','dry and dark']}];
 export function newCatSearch(id){return {location:CAT_LOCATIONS[Math.floor(rngFromSeed(id+':location23')()*3)].id,visited:[],clues:[],events:[],found:false};}
@@ -22,7 +22,7 @@ export function actCatSearch(run,id,leadId,key){
  else{
   if(s.stage!=='search'||q.visited.length>=3)return bad('Commit to a location now.');
   const a=SEARCH_APPROACHES.find(a=>a.id===id),actor=s.actors.find(a=>a.id===leadId&&a.hp>0);if(!a||!actor||q.visited.includes(id))return bad('Choose an available ninja and an unvisited approach.');
-  const check=resolveCheck(m.id,'search23:'+id,actor,a.skill,{difficulty:m.rank==='C'?32:24,partial:false});
+  const check=resolveFieldGearCheck(s,m.id,'search23:'+id,actor,a.skill,{difficulty:m.rank==='C'?32:24,partial:false});
   const loc=CAT_LOCATIONS.find(l=>l.id===q.location);s.minutes+=20;q.visited.push(id);
   let text;
   if(check.progress>=2){

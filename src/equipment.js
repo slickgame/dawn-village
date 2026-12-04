@@ -22,6 +22,27 @@ const WEARABLE_GEAR = [
   ['dawn-cord', 'Dawn Cord', 'accessory', 'tile-cord.webp', 'Resolve', { Resolve: 2, Perception: 1 }, 'A braided cord in village colors.']
 ];
 
+// Recovered field gear is registered with the other wearables without being
+// added to a new campaign's starting armory stock.
+const CACHE_FIELD_GEAR = [
+  ['weatherproof-cloak', 'Weatherproof Cloak', 'body', 'tile-weatherproof-cloak.webp', 'Agility', { Agility: 1, Perception: 1 }, {
+    kind: 'recovery', resource: 'fatigue', amount: 1,
+    description: 'Removes 1 extra fatigue from the wearer at the first Recovery stop where it can help. Once per mission across the squad.'
+  }],
+  ['trail-canteen', 'Trail Canteen', 'accessory', 'tile-trail-canteen.webp', 'Vitality', { Vitality: 1 }, {
+    kind: 'recovery', resource: 'hp', amount: 3,
+    description: 'Restores up to 3 extra HP to the wearer at the first Recovery stop where it can help. Once per mission across the squad. Cannot revive.'
+  }],
+  ['calico-scout-hood', 'Calico Scout Hood', 'head', 'tile-calico-scout-hood.webp', 'Perception', { Perception: 1, Agility: 1 }, {
+    kind: 'check', skills: ['Tracking', 'Investigation'], amount: 4,
+    description: 'Adds up to 4 percentage points to the wearer’s first Tracking or Investigation check. Once per mission across the squad.'
+  }],
+  ['silverleaf-hand-wraps', 'Silverleaf Hand Wraps', 'hands', 'tile-silverleaf-hand-wraps.webp', 'Control', { Control: 1, Strength: 1 }, {
+    kind: 'check', skills: ['Field Medicine'], amount: 4,
+    description: 'Adds up to 4 percentage points to the wearer’s first Field Medicine check. Once per mission across the squad.'
+  }]
+];
+
 export const EQUIPMENT_LIBRARY = {
   'standard-kunai-pouch': {
     id: 'standard-kunai-pouch',
@@ -120,6 +141,18 @@ for (const [id, label, slot, art, main, attributeModifiers, description] of WEAR
   EQUIPMENT_LIBRARY[id] = {
     id, label, slot, art, description,
     capabilities: [],
+    statProfile: {
+      primary: { label: main, value: attributeModifiers[main], note: 'While equipped', isBasePower: false },
+      attributeModifiers
+    }
+  };
+}
+
+for (const [id, label, slot, art, main, attributeModifiers, fieldPassive] of CACHE_FIELD_GEAR) {
+  EQUIPMENT_LIBRARY[id] = {
+    id, label, slot, art, description: fieldPassive.description,
+    capabilities: [],
+    fieldPassive,
     statProfile: {
       primary: { label: main, value: attributeModifiers[main], note: 'While equipped', isBasePower: false },
       attributeModifiers

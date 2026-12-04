@@ -56,7 +56,7 @@ export function GearStatCard({ item, current }) {
         <span className="slot-illustration" aria-hidden="true" />
         {item.art && <img className="item-art" src={artRoot + item.art} alt="" />}
         <div>
-          <small className="item-grade">{SLOT_LABELS[item.slot]}</small>
+          <small className="item-grade">{SLOT_LABELS[item.slot]}{item.fieldPassive ? ' · Field passive' : ''}</small>
           <h3>{item.label}</h3>
           <p className="item-copy">{main?.isBasePower ? main.note : item.description}</p>
         </div>

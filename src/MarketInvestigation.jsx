@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { SEARCH_APPROACHES } from './catSearch.js';
 import FieldPortrait from './FieldPortrait.jsx';
 import { fieldLearners } from './fieldPractice.js';
+import { previewFieldGearCheck } from './fieldGearPassives.js';
 import { ROUTE_STAGES } from './missionRoute.js';
 import { routeFieldState } from './routeFieldState.js';
 import './market-watch.css';
@@ -79,7 +80,7 @@ function InvestigationChecks({ plan, report, selected, onSelect }) {
   </Panel>;
 }
 
-function Investigator({ run, candidates, state, selected, investigator, onSelect, missionOptions }) {
+function Investigator({ run, candidates, state, selected, investigator, onSelect, missionOptions, gear }) {
   return <Panel className="market-actor" title="Choose an investigator" meta={selected?.skill}>
     <div className="actor-row" role="group" aria-label="Squad investigators">
       {candidates.map(actor => {
@@ -93,6 +94,9 @@ function Investigator({ run, candidates, state, selected, investigator, onSelect
       })}
     </div>
     {candidates.length === 0 && <p className="panel-note warning">No squad member can investigate.</p>}
+    {gear && <p className="panel-note" data-field-passive={gear.itemId}>
+      <strong>{gear.label}</strong> · {gear.amount > 0 ? `+${gear.amount} percentage points on this check` : 'This check is already at its chance cap'}
+    </p>}
     {missionOptions}
     {state.actors.length > 0 && <details className="field-tools market-status">
       <summary>Squad status</summary>
@@ -110,6 +114,7 @@ function Findings({ plan, state, report }) {
   const logFor = id => id && state.log.findLast(entry => entry.action === id);
   const latestLog = logFor(latest);
   const latestSource = SEARCH_APPROACHES.find(approach => approach.id === latest)?.title || latestLog?.technique;
+  const appliedGear = latestLog?.check?.gearPassive;
   const confirmedLatest = plan.clues.some(clue => clue.source === latestSource);
   return <Panel className="market-notes" title="Clue notebook" meta={`${plan.clues.length} reliable`}>
     <div className="clue-entries" aria-live="polite">
@@ -130,6 +135,9 @@ function Findings({ plan, state, report }) {
       })}
     </div>
     {!report && latestLog && !confirmedLatest && <p className="case-activity" role="status">{latestLog.text}</p>}
+    {appliedGear && <p className="panel-note" data-field-passive-used={appliedGear.itemId}>
+      <strong>{appliedGear.label}</strong> · {appliedGear.amount > 0 ? `Added ${appliedGear.amount} percentage points to the check` : 'Check was already at its chance cap'}
+    </p>}
     {plan.clues.length > 0
       ? <p className="panel-note">Reliable clues carry into the final search.</p>
       : <p className="panel-note warning">
@@ -162,6 +170,8 @@ export default function MarketInvestigation({
   const selected = !exhausted && SEARCH_APPROACHES.find(approach => approach.id === selectedId && !plan.visited.includes(approach.id));
   const investigator = candidates.find(actor => actor.id === investigatorId);
   const canCheck = Boolean(selected && investigator);
+  const gear = canCheck && !report ? previewFieldGearCheck(state, investigator, selected.skill,
+    {difficulty:mission.rank === 'C' ? 32 : 24, partial:false}).gearPassive : null;
   const title = report ? plan.clues.length ? 'Notes Secured' : 'The Squad Moves On' : 'Follow the Market Trail';
   const filedByline = report && state.routeMap.outcome?.fieldCreditNote?.writtenText;
   const summary = report
@@ -201,7 +211,7 @@ export default function MarketInvestigation({
           </div>
         </div>
       </Panel> : <Investigator run={run} state={state} candidates={candidates} selected={selected} investigator={investigator}
-        onSelect={setInvestigator} missionOptions={missionOptions}/>}
+        onSelect={setInvestigator} missionOptions={missionOptions} gear={gear}/>}
       <Findings plan={plan} state={state} report={report}/>
     </div>
     <footer className="case-footer">

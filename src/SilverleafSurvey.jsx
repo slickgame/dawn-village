@@ -1,6 +1,7 @@
 import React, {useEffect, useId, useRef, useState} from 'react';
 import FieldPortrait from './FieldPortrait.jsx';
 import {fieldLearners} from './fieldPractice.js';
+import {previewFieldGearCheck} from './fieldGearPassives.js';
 import {herbRouteTechniqueChoices} from './herbRouteTechniques.js';
 import {ROUTE_STAGES} from './missionRoute.js';
 import {routeFieldState} from './routeFieldState.js';
@@ -164,6 +165,8 @@ export default function SilverleafSurvey({run, node, outcome, onCheck, onRecord,
   const technique = state.fieldTechniques?.survey;
   const canUseTechnique = !report && missionOptions && herbRouteTechniqueChoices(run).length > 0;
   const canRun = !report && !observation && Boolean(eligible) && !state.pendingFinds?.length;
+  const gear = canRun && selected.id === 'leaves' ? previewFieldGearCheck(state, eligible, selected.skill,
+    {difficulty:24, partial:false}).gearPassive : null;
   const note = observation?.text || state.routeMap.investigation || technique?.text
     || (eligible ? 'Choose a deployed shinobi to examine the selected lead.' : 'No deployed shinobi is available to investigate.');
 
@@ -196,6 +199,9 @@ export default function SilverleafSurvey({run, node, outcome, onCheck, onRecord,
           </Person>
         </button> : observation && <p className="investigator-note">Investigator not recorded.</p>}
         <p className="investigator-note" role="status">{note}</p>
+        {gear && <p className="investigator-note" data-field-passive={gear.itemId}>
+          <strong>{gear.label}</strong> · {gear.amount > 0 ? `+${gear.amount} percentage points on this check` : 'This check is already at its chance cap'}
+        </p>}
         {canUseTechnique && <button type="button" className="investigator-techniques" aria-haspopup="dialog"
           onClick={() => techniquePicker.current.showModal()}>Field techniques <span aria-hidden="true">›</span></button>}
       </Panel>}

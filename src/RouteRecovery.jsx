@@ -179,7 +179,12 @@ export default function RouteRecovery({
                 data-status={!member.available ? 'incapacitated' : outcome?.skipped ? 'skipped' : benefited ? 'benefits' : 'full'}>
                 <th scope="row"><div className="a-person recovery-profile"><span className="portrait">
                   <FieldPortrait run={run} actorId={member.id} name={member.name}/><img className="ring" src={ring} alt="" draggable={false}/>
-                </span><span><b>{member.name}</b><small>{rank} · {note}</small></span></div></th>
+                </span><span><b>{member.name}</b><small>{rank} · {note}</small>
+                  {member.gearPassives?.filter(effect => effect.amount > 0).map(effect =>
+                    <small className="recovery-gear-effect" key={effect.itemId}>
+                      {effect.label} · {effect.resource === 'fatigue' ? '−' : '+'}{effect.amount} {resourceLabels[effect.resource]}
+                    </small>)}
+                </span></div></th>
                 {member.metrics.map(metric => <td key={metric.resource} data-label={resourceLabels[metric.resource]}><RecoveryMetric metric={metric} name={member.name}/></td>)}
               </tr>;
             })}</tbody>

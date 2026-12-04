@@ -15,6 +15,7 @@ import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.j
 import { applyDevelopmentTelemetry } from './developmentTelemetry.js';
 import { ensureEquipmentState, equipItem } from './equipment.js';
 import { carrierLimit } from './carriedSupplies.js';
+import { cacheLootContext } from './cachePilotLoot.js';
 import { createTreasure, KEY_TIERS } from './fieldTreasure.js';
 import { createFieldMoment } from './fieldRelationships.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
@@ -190,6 +191,20 @@ function PreparationPlaytest({ params }) {
 // Optional tier=Bronze|Silver|Gold, state=missing|full|ko, contract=herb|cat.
 const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-6048'};
 const waysideStops = {key:'3:1', chest:'4:1'};
+// These seeds use the actual tiered generator and always include a matching
+// key. They only apply to the disposable playtest, never to a campaign.
+function waysidePreviewSeed(tier, sample, contract) {
+  if (sample === 'signature') {
+    if (tier === 'Bronze') return 'wayside-pilot-700';
+    if (tier === 'Silver') return contract === 'cat' ? 'wayside-pilot-393' : 'wayside-pilot-5492';
+  }
+  if (sample === 'basic') {
+    if (tier === 'Bronze') return 'wayside-pilot-15';
+    if (tier === 'Silver') return 'wayside-pilot-1350';
+  }
+  if (sample === 'passive' && tier === 'Bronze') return 'wayside-pilot-41';
+  return waysideSeeds[tier];
+}
 const featuredEncounters = { relationship: 'banter', banter: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit', contest: 'contest', handoff: 'handoff' };
 // These expeditions yield two successful checks at stage six and a reachable squad moment afterward.
 const creditSamples = {
@@ -254,7 +269,7 @@ function prepareWaysidePacks(prepared, tier, variant) {
   prepared.missions.activeMission.packing.packs = packs;
 }
 
-function deployedSample(contract, activity, variant, tier = 'Bronze') {
+function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample, showRestGear = false) {
   const featuredKind = featuredEncounters[activity];
   const callback = featuredKind === 'banter' && (callbackSamples[contract][variant] || callbackSamples[contract].peer);
   const seed = callback ? callback[0] : {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed,
@@ -291,6 +306,11 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     healer.development.techniqueUsage = { ...healer.development.techniqueUsage, 'Healing Palm': 3 };
     prepared.squad = [healer, grantStudentTechniqueProgress(yuzu, 'Healing Palm', 50, lesson).student, akira];
   }
+  if (activity === 'recovery' && showRestGear) {
+    prepared = {...prepared, armoryStock:{...prepared.armoryStock, 'weatherproof-cloak':1, 'trail-canteen':1}};
+    prepared = checked(equipItem(prepared, leaderId, 'body', 'weatherproof-cloak'));
+    prepared = checked(equipItem(prepared, leaderId, 'accessory', 'trail-canteen'));
+  }
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
   if (callback) {
     const [, clearingId, exchangeId] = callback;
@@ -316,10 +336,12 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
     if (wayside) {
       const field = routeFieldState(run);
       field.treasures ||= {};
+      const context = cacheLootContext(run.missions.activeMission, route);
+      const treasureSeed = waysidePreviewSeed(tier, lootSample, contract);
       for (const [kind, id] of Object.entries(waysideStops)) {
         const node = route.nodes.find(entry => entry.id === id);
         node.event = kind;
-        field.treasures[id] = createTreasure(waysideSeeds[tier], node, route.version);
+        field.treasures[id] = createTreasure(treasureSeed, node, route.version, context);
       }
     }
     // Enter through the campaign node so the sample uses the ordinary eligibility and resolution rules.
@@ -417,8 +439,8 @@ function deployedSample(contract, activity, variant, tier = 'Bronze') {
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection }) {
-  const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier));
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear }) {
+  const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier, lootSample, showRestGear));
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -455,7 +477,7 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
   const restart = () => {
     checkpoint.current = null;
     setPaused(false);
-    change(deployedSample(contract, activity, variant, tier));
+    change(deployedSample(contract, activity, variant, tier, lootSample, showRestGear));
   };
 
   if (!run.missions.activeMission && run.lastMissionReport?.acknowledged) return <main className="dv14-root">
@@ -501,6 +523,8 @@ export default function MissionPreparationPreview() {
         variant={['coached','ko','missing','full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'b'}
+        lootSample={params.get('loot')}
+        showRestGear={params.get('gear') === 'passives'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
 }
