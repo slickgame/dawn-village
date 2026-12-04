@@ -31,19 +31,18 @@
   58% {opacity:1;scale:1.025}
   73%,100% {opacity:1;scale:1}
 }
-.shrine-seal.ss-reveal .ss-chest-art { transition:opacity 110ms ease-out; }
 .shrine-seal.ss-reveal[data-phase=release] .ss-chest-art {
   animation:ss-unlock-nudge 124ms ease-out both;
 }
 @keyframes ss-unlock-nudge { 0%,100% {transform:none} 35% {transform:translateX(.7%) rotate(.6deg)} 68% {transform:translateX(-.7%) rotate(-.6deg)} }
 .shrine-seal.ss-reveal .ss-open-chest-art {
   position:absolute; z-index:1; left:50%; bottom:17.3%; width:83%; height:77%;
-  transform:translateX(-50%); object-fit:contain; object-position:bottom; opacity:0;
-  filter:drop-shadow(1px 8px 7px #030b10c4); transition:opacity 105ms ease-out;
+  transform:translateX(-50%); object-fit:contain; object-position:bottom; visibility:hidden;
+  filter:drop-shadow(1px 8px 7px #030b10c4);
 }
 .shrine-seal.ss-reveal[data-tier=gold] .ss-open-chest-art { left:52%; bottom:21.9%; width:69.2%; height:auto; }
-.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-open-chest-art { opacity:1; }
-.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-chest-art { opacity:0; }
+.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-open-chest-art { visibility:visible; }
+.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-chest-art { visibility:hidden; }
 .shrine-seal.ss-reveal .ss-ritual-key {
   position:absolute; top:46.3%; left:40%; z-index:4; width:14.4%; aspect-ratio:1;
   transform-origin:62% 63%; opacity:0;
