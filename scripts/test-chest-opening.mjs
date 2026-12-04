@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chestRevealDirection,newChestRevealId,SHRINE_REVEAL_BEATS,SHRINE_REVEAL_PHASES,SHRINE_REVEAL_TIMINGS} from '../src/chestOpening.js';
 import {createTreasure, resolveTreasure} from '../src/fieldTreasure.js';
-import {decideFieldFind} from '../src/carriedSupplies.js';
+import {carriedCount,carrierLimit,decideFieldFind} from '../src/carriedSupplies.js';
 import {chestFieldRecordModel,chestFieldRecordStyle} from '../src/chestFieldRecord.js';
+import {findPackItems} from '../src/cacheEquipment.js';
+import {shrinePackProjection,usesShrinePacking} from '../src/shrinePackingView.js';
 
 const node = {id:'4:1',event:'chest'};
 const opener = {id:'player-jonin',name:'Ren',hp:90};
@@ -108,3 +110,43 @@ test('a carried gear card and an item left from a pack stay separate from unclai
   assert.equal(record.leftCount,1);
   assert.equal(record.dropped,1);
 });
+
+test('Shrine Seal packing is cosmetic and limited to the ordinary Bronze and Silver screens',()=>{
+  assert.equal(usesShrinePacking('Bronze'),true);
+  assert.equal(usesShrinePacking('Silver'),true);
+  assert.equal(usesShrinePacking('Gold'),false);
+  assert.equal(usesShrinePacking(undefined),false);
+  assert.equal(usesShrinePacking('Silver',true),false);
+});
+
+test('the projected pack bar shows retained, incoming and open slots, and names overflow separately',()=>{
+  assert.deepEqual(shrinePackProjection({limit:6,room:2,leaving:1,needed:2}),{
+    occupied:4,projected:5,shortfall:0,slots:['kept','kept','kept','incoming','incoming','empty']
+  });
+  assert.deepEqual(shrinePackProjection({limit:6,room:0,leaving:0,needed:2}),{
+    occupied:6,projected:8,shortfall:2,slots:['kept','kept','kept','kept','kept','kept']
+  });
+});
+
+for(const [tier,seed,engine] of [['Bronze','wayside-8','cat'],['Silver','wayside-45','herb']]){
+  test(`${tier} pack projection agrees with the unchanged one-carrier swap transaction`,()=>{
+    const before=unopened(engine,seed),state=before.missions.activeMission[engine],limit=carrierLimit(opener.id);
+    state.inventory={'chakra-ration':limit};
+    state.carriedPacks[opener.id]={'chakra-ration':limit};
+    const opened=resolveTreasure(before,{mode:'open-chest',actorId:opener.id},node);
+    const pending=opened.run.missions.activeMission[engine].pendingFinds[0],needed=carriedCount(findPackItems(pending));
+    const opts={findId:pending.id,mode:'collect',actorId:opener.id};
+    assert.equal(shrinePackProjection({limit,room:0,leaving:0,needed}).shortfall,needed);
+    const rejected=decideFieldFind(opened.run,opts);
+    assert.equal(rejected.ok,false);
+    assert.equal(rejected.run.missions.activeMission[engine].inventory['chakra-ration'],limit);
+    const swapped=decideFieldFind(opened.run,{...opts,discard:{'chakra-ration':needed}});
+    assert.ok(swapped.ok,swapped.reason);
+    assert.equal(shrinePackProjection({limit,room:0,leaving:needed,needed}).projected,limit);
+    const receipt=swapped.run.missions.activeMission[engine].lastFindDecision;
+    assert.deepEqual(findPackItems(receipt),findPackItems(pending));
+    assert.equal(receipt.carrier.id,opener.id);
+    assert.equal(receipt.discarded['chakra-ration'],needed);
+    assert.equal(swapped.run.fieldInventory.keys[tier],0);
+  });
+}

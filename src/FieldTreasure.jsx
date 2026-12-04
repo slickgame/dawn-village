@@ -1,6 +1,6 @@
 import React, {useContext, useId, useRef, useState} from 'react';
 import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
-import {ChestFieldRecordContext} from './ChestFieldRecordContext.js';
+import {ChestPresentationContext} from './ChestPresentationContext.js';
 import {chestFieldRecordStyle} from './chestFieldRecord.js';
 import GoldFieldRecord from './GoldFieldRecord.jsx';
 import InkChronicleFieldRecord from './InkChronicleFieldRecord.jsx';
@@ -78,7 +78,7 @@ function itemSummary(items) {
 
 export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
   const {drop} = outcome;
-  const preview = useContext(ChestFieldRecordContext);
+  const preview = useContext(ChestPresentationContext);
   const saved = routeFieldState(run)?.treasures?.[node?.id];
   const finder = outcome.finder || saved?.finder;
   const kind = node?.event || saved?.kind || (outcome.chestTier || drop?.chestTier || outcome.name?.startsWith('Chest') ? 'chest' : 'key');

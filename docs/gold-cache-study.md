@@ -51,3 +51,9 @@ When more than one page is available, click and hold the row and drag left or ri
 Shrine Seal now continues into the default key-opening animation. The position of the shrine, title, painted ring, and closed chest stays fixed while the matching key approaches, turns and fades. The open gold sprite is fitted to the same base position. Bronze and Silver use their existing open sprites and their own key and glow colors. The Gold Tactical Packboard uses the same open chest and painted ring in its header.
 
 The key is already spent before the animation begins. Skip animation, Escape or reduced motion go straight to the same pending contents. Loading a saved pending chest does not replay the animation. The previous opening art directions can still be compared using `reveal=a`, `reveal=b`, or `reveal=c`.
+
+### Bronze and Silver packing
+
+Both tiers use Shrine Seal's open chest, Dawn crest and dusk shrine. Copper or silver trim identifies the tier. The three panels show the revealed bundle, the selected pack, and the squad's available carriers. The center projection shows the occupied and post-collect totals with kept, incoming and free slots. Mark only carried items to leave, or select another carrier. Those marks commit only with **Swap and collect**. **Leave contents** does not alter the pack.
+
+The entire bundle still goes to one carrier under the ordinary packing rules. Nothing in this layout enables splitting or changes key costs, loot rates, equipment handling or save data. Use `layout=classic` in the disposable route preview to compare the previous packing screen. The Gold packboard and its test-only drag controls are separate.
