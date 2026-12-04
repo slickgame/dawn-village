@@ -68,11 +68,11 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
   const stage = node?.stage ?? Math.min(ROUTE_STAGES, Math.max(1, (route?.visited?.length || 0) + (phase === 'setup' ? 1 : 0)));
   const chest = kind === 'chest';
   const study = useContext(GoldCacheStudyContext);
-  const showStudy = chest && tier === 'Gold' && !!study && node?.id === study.nodeId;
+  const showStudy = chest && tier === 'Gold' && !!study?.summary && node?.id === study.nodeId;
   const packing = chest && phase === 'packing';
   const setup = chest && phase === 'setup';
-  const heading = phase === 'result' ? 'Field record' : phase === 'packing' ? 'Inside the cache' : `${tier} ${chest ? 'Chest' : 'Key'}`;
-  const topic = phase === 'result' ? 'Stop completed' : packing ? `${tier} cache opened` : chest ? 'Locked cache' : 'Loose key';
+  const heading = phase === 'result' ? 'Field record' : phase === 'packing' ? `Inside the ${tier} Chest` : `${tier} ${chest ? 'Chest' : 'Key'}`;
+  const topic = phase === 'result' ? 'Stop completed' : packing ? `${tier} chest opened` : chest ? 'Locked chest' : 'Loose key';
 
   const headingRef = useRef(null);
   useEffect(() => {
@@ -85,7 +85,7 @@ export function WaysideShell({run, node, kind, tier, phase = 'setup', opened = p
     if (event.detail > 1) event.stopPropagation();
   }
 
-  return <section className="wayside-shell" data-phase={phase} data-kind={kind} data-tier={tier.toLowerCase()} aria-label="Wayside Cache">
+  return <section className="wayside-shell" data-phase={phase} data-kind={kind} data-tier={tier.toLowerCase()} aria-label="Wayside Chest">
     <header className="wayside-mast">
       <div className="wayside-brand"><span aria-hidden="true">☀</span><div><small>Village in the Dawn</small><b>Mission route</b></div></div>
       {(onPause || onBingo || onWithdraw) && <nav className="wayside-menu" aria-label="Mission controls">

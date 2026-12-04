@@ -28,11 +28,11 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose}) {
   return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()}
     aria-labelledby={titleId} aria-describedby={noteId} onClose={onClose}>
     <header className="cache-loot-preview-head">
-      <p className="cache-loot-preview-tier">{tier} cache · Field notes</p>
+      <p className="cache-loot-preview-tier">{tier} chest · Field notes</p>
       <h2 id={titleId}>Potential contents</h2>
       <button type="button" className="cache-loot-preview-close" aria-label="Close preview"
         onClick={() => dialogRef.current?.close()}><span aria-hidden="true">×</span></button>
-      <p id={noteId}>Each percentage is the chance that item appears in this cache. Several items can appear together.</p>
+      <p id={noteId}>Each percentage is the chance that item appears in this chest. Several items can appear together.</p>
     </header>
     <div className="cache-loot-preview-body">
       {rows.length ? <>

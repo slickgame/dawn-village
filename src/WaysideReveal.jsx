@@ -9,9 +9,9 @@ const RITUAL_TIMINGS = {Bronze:2320, Silver:2580, Gold:2840};
 const RITUAL_PHASES = ['approach','turning','shaking','opened','glowing'];
 const RITUAL_BEATS = [.33,.52,.67,.79];
 const DIRECTIONS = {
-  a:{name:'Sealbreak', captions:['The seal holds.', 'The seal breaks.', 'The cache is open.']},
+  a:{name:'Sealbreak', captions:['The seal holds.', 'The seal breaks.', 'The chest is open.']},
   b:{name:'Key Ritual'},
-  c:{name:'Dawn Spotlight', captions:['Stillness before the dawn.', 'First light breaks through.', 'The cache is open.']},
+  c:{name:'Dawn Spotlight', captions:['Stillness before the dawn.', 'First light breaks through.', 'The chest is open.']},
 };
 const PARTICLES = [
   [-24,-74, 20], [30,-80,52], [-56,-48,72], [60,-42,36],
@@ -89,14 +89,14 @@ export default function WaysideReveal({find, direction = 'a', onComplete}) {
     <div className="wcr-frame" aria-hidden="true"/>
     <div className="wcr-rails" aria-hidden="true"/>
     <header className="wcr-mast">
-      <div className="wcr-brand"><DawnMark/><span>Village in the Dawn<small>Field route · Wayside Cache</small></span></div>
+      <div className="wcr-brand"><DawnMark/><span>Village in the Dawn<small>Field route · Wayside Chest</small></span></div>
       <button type="button" ref={skipRef} onClick={event => { if (event.detail <= 1) finish(); }}>
         Skip animation <span aria-hidden="true">»</span>
       </button>
     </header>
-    {ritual ? <h1 className="wcr-sr" id={titleId}>Opening the {tier} Cache</h1> : <div className="wcr-copy">
+    {ritual ? <h1 className="wcr-sr" id={titleId}>Opening the {tier} Chest</h1> : <div className="wcr-copy">
       <p className="wcr-kicker">{name}</p>
-      <h1 id={titleId}><span className="wcr-sr">Opening the </span>{tier} Cache</h1>
+      <h1 id={titleId}><span className="wcr-sr">Opening the </span>{tier} Chest</h1>
       <p className="wcr-caption" aria-hidden="true">{captions[phase]}</p>
     </div>}
     <div className="wcr-stage" aria-hidden="true">

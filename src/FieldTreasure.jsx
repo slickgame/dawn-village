@@ -65,7 +65,7 @@ export function TreasureOutcome({run, node, outcome, onContinue, ...controls}) {
   const carrier = outcome.carrier || drop?.carrier;
   const includesGear = Object.keys(drop?.equipment || {}).length > 0;
   const departed = itemSummary(outcome.discarded || drop?.discarded);
-  const title = opened ? (drop?.status === 'left' ? 'Contents left behind' : includesGear ? 'Cache contents packed' : 'Supplies packed')
+  const title = opened ? (drop?.status === 'left' ? 'Contents left behind' : includesGear ? 'Chest contents packed' : 'Supplies packed')
     : collected ? `${tier} Key collected` : outcome.name || (kind === 'chest' ? 'Chest left unopened' : 'Key left behind');
   // Earlier saves did not record the opening balance. Describe the saved spend
   // independently from the player's present inventory.

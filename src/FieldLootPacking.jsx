@@ -1,4 +1,7 @@
-import React, {useState} from 'react';
+import React, {useContext, useState} from 'react';
+import ChestPackboard from './ChestPackboard.jsx';
+import {chestPackboardDecision} from './chestPackboardState.js';
+import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import FieldPortrait from './FieldPortrait.jsx';
 import {WaysideAssignment, WaysideRoster, WaysideShell, waysideActors} from './WaysideCache.jsx';
 import {carriedFindPack, fieldPackItem, findPackItems} from './cacheEquipment.js';
@@ -12,6 +15,8 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
   const raw = run.missions.activeMission.herb || run.missions.activeMission.cat;
   const state = reconcileCarriedSupplies(raw);
   const find = state.pendingFinds[0];
+  const study = useContext(GoldCacheStudyContext);
+  const packboard = find.chestTier === 'Gold' && study?.packboard && study.nodeId === find.chestNodeId;
   const contents = findPackItems(find);
   const includesGear = Object.keys(find.equipment || {}).length > 0;
   const needed = carriedCount(contents);
@@ -21,10 +26,13 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const available = waysideActors(run).filter(actor => actor.hp > 0);
     return (available.find(actor => freeSpace(actor.id) >= needed) || available[0])?.id || '';
   });
-  const [discard, setDiscard] = useState({});
+  const [ordinaryDiscard, setDiscard] = useState({});
+  const [marked, setMarked] = useState(() => new Set());
   const [error, setError] = useState('');
   const actor = state.actors.find(actor => actor.id === actorId && actor.hp > 0);
   const pack = carriedFindPack(state,actorId);
+  const packboardDecision = packboard ? chestPackboardDecision(pack, actor ? carrierLimit(actor.id) : 0, contents, marked) : null;
+  const discard = packboardDecision?.discard ?? ordinaryDiscard;
   const freed = carriedCount(discard);
   const room = actor ? freeSpace(actorId) : 0;
   const ready = !!actor && room + freed >= needed;
@@ -35,6 +43,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     setError('');
     setActor('');
     setDiscard({});
+    setMarked(new Set());
     onChange(result.run);
   }
 
@@ -46,6 +55,24 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     const sealed = carriedCount(state.sealedPacks?.[actorId]);
     const carriedItems = Object.entries(pack).filter(([, count]) => count > 0);
     const armoryStock = includesGear ? ensureEquipmentState(run).armoryStock : {};
+    if (packboard) {
+      const maxMarks = Math.max(0, packboardDecision.occupied + needed - (actor ? carrierLimit(actor.id) : 0));
+      return <ChestPackboard run={run} tier={find.chestTier} detail={detail} contents={contents} armory={armoryStock}
+        actor={actor} actors={waysideActors(run)} marked={marked} decision={packboardDecision} maxMarks={maxMarks}
+        capacityByActor={id => ({free:Math.max(0,freeSpace(id)), occupied:carriedCount(carriedFindPack(state,id))})}
+        onToggle={key => {
+          setMarked(current => {
+            const next = new Set(current);
+            if (next.has(key)) next.delete(key);
+            else if (next.size < maxMarks) next.add(key);
+            return next;
+          });
+          setError('');
+        }}
+        onSelect={id => { if (actorId !== id) { setActor(id); setMarked(new Set()); setError(''); } }}
+        onCollect={() => decide('collect')} onLeave={() => decide('leave')} onPause={onClose} onBingo={onOpenBingoBook}
+        error={error}/>;
+    }
     const passiveGear = Object.keys(find.equipment || {}).map(id => fieldPackItem(`gear:${id}`)).filter(item => item?.fieldPassive);
     const swaps = Object.entries(discard).filter(([, count]) => count > 0)
       .map(([id, count]) => `${itemLabel(id)} ×${count}`).join(', ');

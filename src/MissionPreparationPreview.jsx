@@ -446,10 +446,12 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots }) {
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest }) {
   const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier, lootSample, showRestGear, threeSlots));
-  const goldStudy = activity === 'chest' && tier === 'Gold' && goldStudyCase(lootSample)
-    ? {nodeId:waysideStops.chest, odds:goldStudyOdds(contract), summary:goldStudySummary} : null;
+  const studyActive = goldStudyCase(lootSample);
+  const goldStudy = activity === 'chest' && tier === 'Gold'
+    ? {nodeId:waysideStops.chest, packboard:!classicChest,
+      ...(studyActive && {odds:goldStudyOdds(contract), summary:goldStudySummary})} : null;
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -536,6 +538,7 @@ export default function MissionPreparationPreview() {
         chestRevealDirection={['a','b','c'].includes(params.get('reveal')) ? params.get('reveal') : 'b'}
         lootSample={params.get('loot')}
         threeSlots={params.get('bundle') === '3'}
+        classicChest={params.get('layout') === 'classic'}
         showRestGear={params.get('gear') === 'passives'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
