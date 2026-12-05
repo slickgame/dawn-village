@@ -81,3 +81,12 @@ uses the existing Genin and Jōnin condition portraits and normal roster order.
 Secondary navigation and payout details are in Mission Journal. The Contract Pay
 panel shows the amount without a pre-filing wallet caption. Totals, outcome words,
 character names, HP, and controls remain live.
+
+For a disposable stress test, add `debrief=stress` to the Mission Ledger
+preview URL. It opens a report with eight finds, distinct low-HP, knockout and
+battle-wound examples, and real report filing. Add `viewport=compact` for the
+same case in a 1024 × 600 desktop viewport. This fixture never writes to a
+campaign save or changes reward tables.
+
+The wider dot rail keeps eight find markers visible on desktop. On compact
+layouts, smaller markers and a fixed position counter leave room for both arrows.

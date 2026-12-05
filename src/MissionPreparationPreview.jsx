@@ -19,7 +19,9 @@ import { applyCombatGrowth } from './combatGrowth.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { applyDevelopmentTelemetry } from './developmentTelemetry.js';
 import { ensureEquipmentState, equipItem } from './equipment.js';
-import { carrierLimit, decideFieldFind } from './carriedSupplies.js';
+import { carriedCount, carriedFindPack, carrierLimit, decideFieldFind, offerFieldFind } from './carriedSupplies.js';
+import { findPackItems } from './cacheEquipment.js';
+import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
 import { cacheLootContext } from './cachePilotLoot.js';
 import { createTreasure, KEY_TIERS } from './fieldTreasure.js';
 import { createFieldMoment } from './fieldRelationships.js';
@@ -473,7 +475,40 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
   return recovery.ok ? recovery.run : run;
 }
 
-function debriefSample(contract, singleFind) {
+// A deliberately crowded receipt in the isolated route preview. Collect the
+// sample items with real pack transactions before applying return vitals.
+function addDebriefStress(run, contract, slots) {
+  const inventory=['field-medicine','concentrated-ration','smoke-bomb','stabilizing-salve','explosive-tag','first-aid-kit','chakra-ration'];
+  for(const [i,id] of inventory.slice(0,slots).entries()){
+    const field=routeFieldState(run);
+    const carrier=field.actors.find(actor=>actor.hp>0&&carriedCount(carriedFindPack(field,actor.id))<carrierLimit(actor.id));
+    if(!carrier)throw new Error('Debrief test fixture has no spare pack slot');
+    const drop={id:'ledger-stress-find-'+i,channel:'field',rarity:'Common',items:{[id]:1},label:FIELD_ITEM_LIBRARY[id].label+' ×1'};
+    const offered=offerFieldFind(field,drop);
+    const activeMission={...run.missions.activeMission,[contract]:offered};
+    run=checked(decideFieldFind({...run,missions:{...run.missions,activeMission}},{findId:drop.id,mode:'collect',actorId:carrier.id}));
+  }
+  const fields=routeFieldState(run), [sumi,yuzu,akira]=run.squad.map(member=>fields.actors.find(actor=>actor.id===member.id));
+  if(sumi){
+    sumi.hp=Math.max(1,Math.floor(sumi.maxHp*.28));
+    sumi.chakra=Math.floor(sumi.maxChakra*.44);
+    sumi.fatigue=44;
+  }
+  if(yuzu){
+    yuzu.hp=0;
+    yuzu.chakra=Math.floor(yuzu.maxChakra*.23);
+    yuzu.fatigue=65;
+    yuzu.medicalEvidence={injury:{severity:'critical',reason:'knocked-out'}};
+  }
+  if(akira){
+    akira.hp=Math.ceil(akira.maxHp*.62);
+    akira.fatigue=34;
+    akira.medicalEvidence={injury:{severity:'severe',reason:'serious-bleed'}};
+  }
+  return run;
+}
+
+function debriefSample(contract, singleFind, stressDebrief) {
   const entered=deployedSample(contract,'chest',null,singleFind?'Bronze':'Silver',singleFind?null:'signature');
   const nodeId=waysideStops.chest;
   const roster=routeFieldState(entered).actors;
@@ -482,11 +517,13 @@ function debriefSample(contract, singleFind) {
   const opened=checked(resolveRouteNode(entered,{mode:'open-chest',actorId:opener.id},nodeId));
   const find=routeFieldState(opened).pendingFinds[0];
   const packed=checked(decideFieldFind(opened,{findId:find.id,mode:'collect',actorId:carrier.id}));
-  return checked(withdrawRoute(checked(dismissRouteOutcome(packed))));
+  const route=checked(dismissRouteOutcome(packed));
+  const packedRows=Object.keys(findPackItems(find)).length;
+  return checked(withdrawRoute(stressDebrief?addDebriefStress(route,contract,8-packedRows):route));
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind }) {
-  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots);
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind, stressDebrief }) {
+  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots);
   const [run, setRun] = useState(sample);
   const studyActive = goldStudyCase(lootSample);
   const goldStudy = activity === 'chest' && tier === 'Gold'
@@ -575,6 +612,16 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
 
 export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
+  if(params.get('step')==='route'&&params.get('activity')==='debrief'&&params.get('debrief')==='stress'&&params.get('viewport')==='compact'){
+    const embedded=new URLSearchParams(params);
+    embedded.delete('viewport');
+    return <main aria-label="Compact desktop preview" style={{position:'fixed',inset:0,display:'grid',alignContent:'center',justifyItems:'center',
+      gap:8,padding:12,overflow:'auto',background:'#0a131e',color:'#f4dfad',font:'600 14px/1.2 system-ui,sans-serif'}}>
+      <p style={{margin:0}}>Mission Ledger · 1024 × 600 desktop test</p>
+      <iframe title="1024 × 600 Mission Ledger" src={'?'+embedded.toString()} width={1024} height={600}
+        style={{display:'block',maxWidth:'100%',border:'1px solid #9a7844'}}/>
+    </main>;
+  }
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
         activity={['recovery', 'transfer', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'debrief', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
@@ -588,10 +635,10 @@ export default function MissionPreparationPreview() {
         classicChest={params.get('layout') === 'classic'}
         classicDebrief={params.get('debrief') === 'classic'}
         singleFind={params.get('finds') === 'one'}
+        stressDebrief={params.get('debrief') === 'stress'}
         transferPanel={params.get('panel') === 'transfer'}
         transferLayout={['twin','manifest'].includes(params.get('layout')) ? params.get('layout') : 'grid'}
         showRestGear={params.get('gear') === 'passives'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
 }
-
