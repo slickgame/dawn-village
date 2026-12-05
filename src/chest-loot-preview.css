@@ -94,8 +94,6 @@
   display: grid;
   place-items: center;
   block-size: var(--cache-notes-thumb);
-  border: 1px solid #bcb19a41;
-  background: radial-gradient(ellipse, #3c4c56, #192935);
 }
 .cache-loot-preview-art img {
   display: block;
@@ -125,7 +123,7 @@
   color: #ded4bc;
   font-size: 12px;
 }
-.cache-loot-preview-note span { color: var(--cache-notes-accent); }
+.cache-loot-preview-note > span:first-child { color: var(--cache-notes-accent); }
 .cache-loot-preview-sr {
   position: absolute;
   inline-size: 1px;

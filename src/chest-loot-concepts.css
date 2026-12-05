@@ -1,0 +1,157 @@
+/* Preview-only designs. All three reuse the same read-only odds and discovery rules. */
+.cache-loot-preview[data-style] {
+  --loot-paper:#f4dfb2;
+  --loot-ink:#101c26;
+  --loot-gilt:#aa8751;
+  --cache-notes-gutter:clamp(15px,3vw,34px);
+  --cache-notes-thumb:49px;
+  inline-size:min(970px,calc(100% - 34px));
+  max-block-size:min(796px,calc(100dvh - 30px));
+  border:1px solid var(--loot-gilt);
+  border-radius:2px;
+  box-shadow:0 28px 75px #000c,0 0 0 4px #0c151bea,0 0 0 5px #907143b0, inset 0 0 0 3px #bd975c31;
+  background:linear-gradient(120deg,#182b38b3,#0d1924c9),url('/images/wayside-cache/shrine-seal/navy-lacquer.webp') center/240px;
+}
+.cache-loot-preview[data-style] .cache-loot-preview-head {
+  padding:22px var(--cache-notes-gutter) 15px;
+  background:radial-gradient(ellipse at 12% -82%,#b28b4973,transparent 77%);
+}
+.cache-loot-preview[data-style] .cache-loot-preview-tier {
+  color:#e3c081;
+  letter-spacing:.17em;
+}
+.cache-loot-preview[data-style] .cache-loot-preview-head h2 {
+  font-size:clamp(30px,6vw,51px);
+  background-image:url('/images/field-ink/title-parchment.webp');
+  padding:6px 28px 12px;
+}
+.cache-loot-preview[data-style] .cache-loot-preview-head p {color:#f1dec1}
+.cache-loot-preview[data-style] .cache-loot-preview-close {
+  border:1px solid #c19d61;
+  transform:none;
+  color:#ead3a2;
+  background:#192633;
+}
+.chest-preview-styles { display:flex; gap:6px; flex-wrap:wrap; margin-top:14px; }
+.chest-preview-styles a {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 9px;
+  border:1px solid #b9955d60;
+  text-decoration:none;
+  color:#e8d3a9;
+  font:700 12px/1.45 Georgia,serif;
+}
+.chest-preview-styles a:is(:hover,:focus-visible,[aria-current=page]) {border-color:#e1b971;color:#fff3d9;background:#c389362b}
+.chest-preview-styles a span {font-size:10px; color:#e9b968}
+.cache-loot-preview[data-style] .cache-loot-preview-note {
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  color:#e6d5b5;
+}
+.cache-loot-preview[data-style] .cache-loot-preview-note b {
+  color:#f1c874;
+  font:750 10px/1.3 system-ui,sans-serif;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  text-align:right;
+}
+.cache-loot-preview[data-style] .cache-loot-preview-art img {filter:drop-shadow(0 4px 5px #020609bd)}
+.cache-loot-preview[data-style] .cache-loot-preview-row[data-known=false] {opacity:.76}
+.cache-loot-preview[data-style] .cache-loot-preview-unknown {color:currentColor}
+.cache-loot-preview[data-style] .cache-loot-preview-unknown svg {filter:none}
+
+/* A — a lacquer dossier with two balanced columns of quick-scan rows. */
+.cache-loot-preview[data-style=dossier] .cache-loot-preview-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+.cache-loot-preview[data-style=dossier] .cache-loot-preview-row {
+  border:0; border-block-end:1px solid #b3945b75;
+  background:linear-gradient(110deg,#43616a35,#1b2d3e20);
+  padding:4px 12px 4px 8px;
+}
+.cache-loot-preview[data-style=dossier] .cache-loot-preview-row[data-equipment] {background:linear-gradient(110deg,#a6753935,#182a3b45)}
+.cache-loot-preview[data-style=dossier] .cache-loot-preview-chance {color:#f6d592; font-size:24px}
+
+/* B — an illustrated cabinet with freestanding icons and corner odds badges. */
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-head {
+  background:linear-gradient(100deg,#471b24a0,transparent 83%),radial-gradient(ellipse at 10% 0,#c8943f36,transparent 70%);
+}
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-list {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-columns {margin-bottom:8px}
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-row {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:68px minmax(2.1em,auto); gap:3px;
+  align-items:center; justify-items:center;
+  min-block-size:104px; padding:5px 8px 2px;
+  color:#f6e4bf;
+  border:1px solid #ab8c586d;
+  background:radial-gradient(ellipse 70% 56% at 45% 40%,#50625f64,transparent),linear-gradient(135deg,#28404a,#101b27 71%);
+}
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-row[data-equipment] {
+  border-color:#cca1609a;
+  background:radial-gradient(ellipse 62% 55% at 49% 42%,#af7d3a55,transparent),linear-gradient(145deg,#493236,#1e2531 72%);
+}
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-art {inline-size:min(90%,104px);block-size:66px}
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-name {text-align:center}
+.cache-loot-preview[data-style=cabinet] .cache-loot-preview-chance {
+  position:absolute;inset-block-start:5px;inset-inline-end:5px;
+  padding:3px 6px;
+  color:#f7d893;
+  background:#14202b;
+  border:1px solid #c49d5eaa;
+  font-size:15px;
+}
+
+/* C — a two-page field ledger with a wax-stamp key plate and inked rules. */
+.cache-loot-preview[data-style=ledger] {
+  inline-size:min(900px,calc(100% - 34px));
+  --cache-notes-accent:#563321;
+  --cache-notes-rule:#6e4d335e;
+  color:#2c1c18;
+  background:url('/images/wayside-cache/shrine-seal/cream-parchment.webp') center/100% 100%,#ead5a8;
+  border-color:#9a6c43;
+}
+.cache-loot-preview[data-style=ledger][open] {grid-template-columns:minmax(146px,.29fr) minmax(0,1fr)}
+.cache-loot-preview[data-style=ledger] :is(.cache-loot-preview-head,.cache-loot-preview-note) {grid-column:1 / -1}
+.cache-loot-preview[data-style=ledger] .cache-loot-preview-head {
+  background:linear-gradient(95deg,#7b402b22,transparent);
+}
+.cache-loot-preview[data-style=ledger] .cache-loot-preview-head h2 {
+  background:url('/images/field-ink/oxide-brush.webp') left bottom/75% 7px no-repeat;
+  color:#2b2118; padding-inline:0;
+}
+.cache-loot-preview[data-style=ledger] .cache-loot-preview-head :is(.cache-loot-preview-tier,p) {color:#533221}
+.cache-loot-preview[data-style=ledger] .chest-preview-styles a {color:#4a291c;border-color:#8e684772}
+.cache-loot-preview[data-style=ledger] .chest-preview-styles a:is(:hover,:focus-visible,[aria-current=page]){
+  background:#7f3923; color:#ffedc3; border-color:#663621;
+}
+.cache-loot-preview[data-style=ledger] .chest-preview-styles a span {color:inherit}
+.cache-loot-preview[data-style=ledger] .cache-loot-preview-body {padding-inline-start:16px; scrollbar-color:#9f7349 #d5b680}
+.cache-loot-preview[data-style=ledger] .cache-loot-preview-row {background:transparent; border:0; border-bottom:1px solid #895d416b; padding-block:3px}
+.cache-loot-preview[data-style=ledger] .cache-loot-preview-row[data-equipment] {background:linear-gradient(90deg,#87432d23,transparent)}
+.cache-loot-preview[data-style=ledger] :is(.cache-loot-preview-chance,.cache-loot-preview-columns,.cache-loot-preview-note,.cache-loot-preview-note b) {color:#583124}
+.cache-loot-preview[data-style=ledger] .cache-loot-preview-art img {filter:drop-shadow(0 3px 3px #52331d64)}
+.chest-ledger-seal {
+  color:#593227;
+  display:grid; grid-template-rows:106px auto auto; justify-items:center; align-content:center; gap:6px;
+  padding:12px; text-align:center; border-inline-end:1px double #744b3766;
+  background:linear-gradient(90deg,#7b382526,transparent),radial-gradient(ellipse at 50% 51%,#ac4c3034,transparent 55%);
+}
+.chest-ledger-seal img {
+  inline-size:104px;block-size:104px;object-fit:contain;padding:19px;
+  border:3px double #a14833; border-radius:50%; transform:rotate(-10deg);
+  background:radial-gradient(ellipse,#673429,#4d2420); box-shadow:0 4px 7px #69432670,inset 0 0 0 3px #c07b525c;
+}
+.chest-ledger-seal strong {font:italic bold clamp(16px,2.4vw,24px)/1 Georgia,serif}
+.chest-ledger-seal span {font-size:11px}
+
+@media (max-width:650px) {
+  .cache-loot-preview[data-style=dossier] .cache-loot-preview-list {grid-template-columns:1fr}
+  .cache-loot-preview[data-style=cabinet] .cache-loot-preview-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cache-loot-preview[data-style=ledger][open] {grid-template-columns:1fr}
+  .chest-ledger-seal {display:none}
+}
+@media (max-height:625px) {
+  .cache-loot-preview[data-style] .cache-loot-preview-head {padding-block:11px 8px}
+  .cache-loot-preview[data-style] .cache-loot-preview-head h2 {font-size:clamp(25px,6vw,35px)}
+  .chest-preview-styles {margin-top:6px}
+  .cache-loot-preview[data-style] .cache-loot-preview-note {padding-block:6px}
+}

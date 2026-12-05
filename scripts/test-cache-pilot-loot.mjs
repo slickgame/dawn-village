@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CHEST_PILOT_ROUTE_VERSION,cacheLootPlan} from '../src/cachePilotLoot.js';
+import {CHEST_PILOT_ROUTE_VERSION,SILVER_REBALANCE_ROUTE_VERSION,cacheLootPlan} from '../src/cachePilotLoot.js';
 import {findPackItems} from '../src/cacheEquipment.js';
 import {chestLootOdds,chestLootPreview} from '../src/chestLootPreview.js';
 import {decideFieldFind} from '../src/carriedSupplies.js';
@@ -145,8 +145,49 @@ test('opening a saved chest keeps its original outcome, and deployments advance 
   assert.ok(entered.ok,entered.reason);
   assert.deepEqual(routeFieldState(entered.run).treasures[chestNode.id],old);
   assert.deepEqual(chestLootPreview(entered.run,chestNode).map(r=>r.percent),[30,30,20,10,10]);
-  assert.equal(createMissionRoute('sample','cat',{treasure:true,fundamentals:true}).version,version);
-  assert.equal(createMissionRoute('sample','herb',{treasure:true,fundamentals:true}).version,version);
+  assert.equal(createMissionRoute('sample','cat',{treasure:true,fundamentals:true}).version,SILVER_REBALANCE_ROUTE_VERSION);
+  assert.equal(createMissionRoute('sample','herb',{treasure:true,fundamentals:true}).version,SILVER_REBALANCE_ROUTE_VERSION);
   assert.equal(createMissionRoute('sample','cat',{treasure:true}).version,42);
   assert.equal(createMissionRoute('sample').version,33);
+});
+
+test('only new D-rank Silver rolls use 20/10/10, while saved chests and version-47 routes keep their roll', () => {
+  const legacy = CHEST_PILOT_ROUTE_VERSION, current = SILVER_REBALANCE_ROUTE_VERSION;
+  const keyNode = {...chestNode,event:'key'};
+  for (const context of [cat,herb]) {
+    assert.deepEqual(odds('Silver',current,context), {...odds('Silver',legacy,context),
+      'gear:trail-boots':20,'gear:field-staff':10,'gear:scout-cloak':10});
+    assert.deepEqual(odds('Silver',current,{...context,rank:'C'}),odds('Silver',legacy,{...context,rank:'C'}));
+    for (let i=0; i<2_000; i++) {
+      const seed = 'silver-cutover-' + i;
+      assert.deepEqual(createTreasure(seed,keyNode,current,context),createTreasure(seed,keyNode,legacy,context));
+      const previous = createTreasure(seed,chestNode,legacy,context);
+      const next = createTreasure(seed,chestNode,current,context);
+      if (previous.tier !== 'Silver') assert.deepEqual(next,previous);
+      else {
+        assert.equal(next.tier,previous.tier);
+        assert.deepEqual(next.contents.items,previous.contents.items);
+        assert.ok(slotCount(next.contents)<=3);
+      }
+    }
+    for (const version of [legacy,current]) {
+      const run = activeRoute(context,version);
+      const mission = run.missions.activeMission;
+      mission.id = 'silver-study:54';
+      const entered = enterRouteNode(JSON.parse(JSON.stringify(run)),chestNode.id);
+      assert.ok(entered.ok,entered.reason);
+      const state = routeFieldState(entered.run);
+      const reward = version===legacy ? 'weatherproof-cloak' : 'scout-cloak';
+      assert.deepEqual(state.treasures[chestNode.id].contents.equipment,{[reward]:1});
+      assert.equal(chestLootPreview({...entered.run,chestLootDiscoveries:['gear:scout-cloak']},chestNode)
+        .find(item=>item.itemId==='gear:scout-cloak').percent,version===legacy?7.5:10);
+    }
+    const reloaded = activeRoute(context,current);
+    const savedChest = createTreasure('silver-study:54',chestNode,legacy,context);
+    routeFieldState(reloaded).treasures = {[chestNode.id]:savedChest};
+    reloaded.missions.activeMission.id = 'silver-study:54';
+    const entered = enterRouteNode(JSON.parse(JSON.stringify(reloaded)),chestNode.id);
+    assert.ok(entered.ok,entered.reason);
+    assert.deepEqual(routeFieldState(entered.run).treasures[chestNode.id],savedChest);
+  }
 });

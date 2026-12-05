@@ -3,6 +3,7 @@ import {weightedChoice} from './dRankBalance.js';
 import {rngFromSeed} from './generator.js';
 
 export const CHEST_PILOT_ROUTE_VERSION = 47;
+export const SILVER_REBALANCE_ROUTE_VERSION = 48;
 
 const themes = {
   cat:{supply:'smoke-bomb', signature:'calico-scout-hood'},
@@ -26,12 +27,15 @@ export function cacheLootPlan(tier, version, context) {
     {weight:1000,itemId:theme.supply},{weight:7975},
   ]};
   if (tier === 'Silver' && version >= CACHE_EQUIPMENT_ROUTE_VERSION) {
+    const rebalanced = theme && version >= SILVER_REBALANCE_ROUTE_VERSION;
+    const bonusBoots = rebalanced ? gear(2000, SILVER_CACHE_EQUIPMENT_ID) : boots;
+    const gearWeight = rebalanced ? 1000 : 750;
     const alternatives = theme ? [
-      gear(750,'field-staff'),gear(750,'scout-cloak'),
+      gear(gearWeight,'field-staff'),gear(gearWeight,'scout-cloak'),
       gear(150,'weatherproof-cloak'),gear(150,'trail-canteen'),
       gear(100,theme.signature),{weight:5600},
     ] : [{weight:10000-boots.weight}];
-    return {replace:false,rows:[boots,...alternatives]};
+    return {replace:false,rows:[bonusBoots,...alternatives]};
   }
   return {replace:false,rows:[{weight:10000}]};
 }

@@ -1,8 +1,7 @@
-import {cacheLootPlan, CHEST_PILOT_ROUTE_VERSION} from './cachePilotLoot.js';
+import {cacheLootPlan, CHEST_PILOT_ROUTE_VERSION, SILVER_REBALANCE_ROUTE_VERSION} from './cachePilotLoot.js';
 import {chestLootOdds} from './chestLootPreview.js';
 
-const basicWeights = {'trail-boots':2000, 'field-staff':1000, 'scout-cloak':1000};
-const knownBasics = new Set(Object.keys(basicWeights).map(id => 'gear:' + id));
+const knownBasics = new Set(['gear:trail-boots', 'gear:field-staff', 'gear:scout-cloak']);
 const modes = new Set(['current', 'proposed']);
 // Each fixture has a matching Silver Key and a two-slot supply draw. The
 // proposed gear results use ordinary seeded rolls, not scripted rewards.
@@ -13,12 +12,10 @@ export function silverStudyMode(activity, tier, query) {
 }
 
 export function silverStudyPlan(version, context, mode) {
-  if (mode !== 'proposed' || !(version >= CHEST_PILOT_ROUTE_VERSION)
+  if (!modes.has(mode) || !(version >= CHEST_PILOT_ROUTE_VERSION)
       || context?.rank !== 'D' || !['cat', 'herb'].includes(context.kind)) return null;
-  const plan = cacheLootPlan('Silver', version, context);
-  // Only redistribute the 40% basic-gear share. All other rows stay where they are.
-  return {...plan, rows:plan.rows.map(row => Object.hasOwn(basicWeights, row.gearId)
-    ? {...row, weight:basicWeights[row.gearId]} : row)};
+  const comparisonVersion = mode === 'current' ? CHEST_PILOT_ROUTE_VERSION : SILVER_REBALANCE_ROUTE_VERSION;
+  return version === comparisonVersion ? null : cacheLootPlan('Silver', comparisonVersion, context);
 }
 
 export function silverStudySeed(sample) {

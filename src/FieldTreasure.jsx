@@ -1,4 +1,4 @@
-import React, {useContext, useId, useRef, useState} from 'react';
+import React, {useContext, useEffect, useId, useRef, useState} from 'react';
 import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import {ChestPresentationContext} from './ChestPresentationContext.js';
 import {chestFieldRecordStyle} from './chestFieldRecord.js';
@@ -24,6 +24,7 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
   const silverStudy = find.tier === 'Silver' && presentation?.nodeId === node.id ? presentation.silverStudy : null;
   const studyOdds = silverStudy?.odds ?? (find.tier === 'Gold' && study?.nodeId === node.id ? study.odds : null);
   const chest = node.event === 'chest';
+  const lootStyle = chest && presentation?.nodeId === node.id ? presentation.lootStyle : null;
   const count = keyCount(run, find.tier);
   const actors = waysideActors(run);
   const available = new Set(actors.filter(actor => actor.hp > 0).map(actor => actor.id));
@@ -33,6 +34,10 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
   const previewButton = useRef(null);
   const previewCopy = useId(), openCopy = useId();
   const selected = available.has(chosen) ? chosen : initialActor;
+  useEffect(() => {
+    const dialog = previewRef.current;
+    if (lootStyle && dialog && !dialog.open) dialog.showModal();
+  }, [lootStyle, node.id]);
   const role = chest ? 'opener' : 'finder';
   const detail = !chest ? `Adds one ${find.tier} Key to the shared ring. Uses no pack space.`
     : count ? 'The key is spent even if you leave all the loot behind.'
@@ -68,7 +73,7 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
         {!available.size && <p className="tc-status">The squad needs a conscious {role}.</p>}
       </WaysideAssignment>
     </WaysideShell>
-    {chest && <ChestLootPreview dialogRef={previewRef} tier={find.tier} silverStudyMode={silverStudy?.mode}
+    {chest && <ChestLootPreview dialogRef={previewRef} tier={find.tier} silverStudyMode={silverStudy?.mode} lootStyle={lootStyle}
       rows={chestLootPreview(run,node,studyOdds)} onClose={() => previewButton.current?.focus({preventScroll:true})} />}
   </>;
 }

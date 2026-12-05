@@ -1,6 +1,8 @@
 import React, {useId} from 'react';
 import {chestItemArt} from './chestItemArt.js';
+import {chestPreviewStyles} from './chestPreviewStyle.js';
 import './chest-loot-preview.css';
+import './chest-loot-concepts.css';
 
 const chanceNumber = new Intl.NumberFormat('en-US', {maximumFractionDigits:3});
 
@@ -22,20 +24,38 @@ function UnknownItemArt() {
   </span>;
 }
 
-export default function ChestLootPreview({dialogRef, tier, rows, onClose, silverStudyMode}) {
+function LootStyleLinks({active}) {
+  return <nav className="chest-preview-styles" aria-label="Chest preview concepts">
+    {Object.entries(chestPreviewStyles).map(([id,{letter,name}])=>{
+      const params = new URLSearchParams(window.location.search);
+      params.set('chest-style',id);
+      return <a key={id} href={'?'+params.toString()} aria-current={id===active?'page':undefined}>
+        <span aria-hidden="true">{letter}</span> {name}
+      </a>;
+    })}
+  </nav>;
+}
+
+export default function ChestLootPreview({dialogRef, tier, rows, onClose, silverStudyMode, lootStyle}) {
   const titleId = useId();
   const noteId = useId();
-  return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()}
+  return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()} data-style={lootStyle || undefined}
     aria-labelledby={titleId} aria-describedby={noteId} onClose={onClose}>
     <header className="cache-loot-preview-head">
       <p className="cache-loot-preview-tier">{tier} Chest · No key spent
-        {silverStudyMode && (silverStudyMode === 'proposed' ? ' · Proposed odds' : ' · Current odds')}</p>
+        {silverStudyMode && (silverStudyMode === 'proposed' ? ' · New route odds' : ' · Legacy odds')}</p>
       <h2 id={titleId}>Potential contents</h2>
       <button type="button" className="cache-loot-preview-close" aria-label="Close preview"
         onClick={() => dialogRef.current?.close()}><span aria-hidden="true">×</span></button>
-      <p id={noteId}>These are the chances for each possible item. Several can appear together. The chest stays locked while you look.</p>
-      {silverStudyMode && <p>Isolated playtest · 40% basic gear · Supplies and rare gear unchanged</p>}
+      <p id={noteId}>{lootStyle ? 'Chances per opened chest. Several items can appear together.' :
+        'These are the chances for each possible item. Several can appear together. The chest stays locked while you look.'}</p>
+      {silverStudyMode && !lootStyle && <p>Isolated playtest · 40% basic gear · Supplies and rare gear odds unchanged</p>}
+      {lootStyle && <LootStyleLinks active={lootStyle}/>}
     </header>
+    {lootStyle === 'ledger' && <aside className="chest-ledger-seal" aria-label="Chest state">
+      <img src={'/images/treasure/'+tier.toLowerCase()+'-key.webp'} alt="" draggable={false}/>
+      <strong>{tier} Chest</strong><span>Locked · No key spent</span>
+    </aside>}
     <div className="cache-loot-preview-body">
       {rows.length ? <>
         <div className="cache-loot-preview-columns" aria-hidden="true"><span>Possible item</span><span>Chance to appear</span></div>
@@ -43,7 +63,8 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose, silver
           {rows.map(({itemId,label,percent,art},index) => {
             const known = itemId !== null;
             const src = known ? chestItemArt(itemId,art) : null;
-            return <li key={index} className="cache-loot-preview-row">
+            return <li key={index} className="cache-loot-preview-row" data-known={known}
+              data-equipment={known && itemId.startsWith('gear:') ? true : undefined}>
               <span className="cache-loot-preview-art" aria-hidden="true">
                 {src ? <img src={src} alt="" draggable={false} /> : <UnknownItemArt />}
               </span>
@@ -55,6 +76,9 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose, silver
         </ul>
       </> : <p className="cache-loot-preview-empty">No contents are listed for this chest.</p>}
     </div>
-    <footer className="cache-loot-preview-note"><span aria-hidden="true">◇</span> Collect an item from a chest to record its name and artwork.</footer>
+    <footer className="cache-loot-preview-note"><span aria-hidden="true">◇</span>
+      <span>Collect an item from a chest to record its name and artwork.</span>
+      {lootStyle && <b>Preview only</b>}
+    </footer>
   </dialog>;
 }

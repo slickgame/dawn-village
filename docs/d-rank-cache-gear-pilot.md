@@ -1,6 +1,6 @@
 # D-rank Bronze and Silver gear pilot
 
-The pilot applies to newly deployed version-47 Missing Cat Recovery and Medicinal Herb Gathering routes. It covers all six ordinary equipment slots. Ninja Tool kits are separate. Gold chests, chest-color odds, keys, older deployed routes, mission pay, and enemy victory loot keep their existing rules.
+The original pilot applies to version-47 Missing Cat Recovery and Medicinal Herb Gathering routes. It covers all six ordinary equipment slots. Ninja Tool kits are separate. Newly deployed version-48 D-rank routes use the Silver redistribution below. Gold chests, chest-color odds, keys, older deployed routes, mission pay, and enemy victory loot keep their existing rules.
 
 ## Bronze
 
@@ -30,11 +30,13 @@ Keep the existing supply bundle. Use at most one bonus slot, with the following 
 
 The new Silver outcomes use a separate seeded draw only when the existing boots roll misses. They never stack with the boots or each other. Bronze fits one slot and Silver never exceeds three. Gold remains consumable-only under the existing table.
 
-### Silver redistribution study
+### Silver redistribution
 
-Compare the current 25% Trail Boots, 7.5% Field Staff, and 7.5% Scout Cloak with a preview-only 20%, 10%, and 10% split. Both keep 40% basic gear, 4% rare or signature gear, and 56% supplies only. Every result still uses the same supply bundle and no more than one additional gear slot. The proposal does not change campaign saves, deployed routes, chest tier frequency, or other payouts.
+Version-48 routes use 20% Trail Boots, 10% Field Staff, and 10% Scout Cloak. Version-47 routes keep 25%, 7.5%, and 7.5%. Both keep 40% basic gear, 4% rare or signature gear, and 56% supplies only. Each chest still uses the same supply bundle and no more than one additional gear slot. A chest already stored in a save never rerolls on entry or opening.
 
-Use `?preview=mission-preparation&step=route&activity=chest&tier=Silver&silver-study=proposed&contract=cat&loot=staff&state=near-full`. Choose `silver-study=current` to compare the existing odds, `contract=herb` for Medicinal Herb Gathering, or `loot=boots|staff|cloak|supplies` to exercise other seeded examples. Open **Preview contents** before using the matching key. The examples identify the three items being compared without revealing which of them a sealed chest rolled. The regular campaign discovery rules are unchanged.
+Use `?preview=mission-preparation&step=route&activity=chest&tier=Silver&silver-study=proposed&contract=cat&loot=staff&state=near-full`. Choose `silver-study=current` for the version-47 odds, `contract=herb` for Medicinal Herb Gathering, or `loot=boots|staff|cloak|supplies` to exercise other seeded examples. Open **Preview contents** before using the matching key. The examples identify the three items being compared without revealing which of them a sealed chest rolled. The regular campaign discovery rules are unchanged.
+
+Append `chest-style=dossier`, `chest-style=cabinet`, or `chest-style=ledger` to compare the three proposed interfaces using the live dialog and the same odds. These layouts are preview-only until a design is selected.
 
 The [Mission Rewards planning tab](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit#gid=1585288700) treats minor discoveries separately from D-rank contract pay. This study leaves the core payout alone and checks the existing bonus slot.
 

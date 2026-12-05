@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {cacheLootPlan, CHEST_PILOT_ROUTE_VERSION, rollCacheLootVariant} from '../src/cachePilotLoot.js';
-import {findPackItems} from '../src/cacheEquipment.js';
+import {fieldPackItem, findPackItems} from '../src/cacheEquipment.js';
+import {chestItemArt} from '../src/chestItemArt.js';
+import {chestLootOdds} from '../src/chestLootPreview.js';
 import {createTreasure} from '../src/fieldTreasure.js';
 import {silverStudyMode, silverStudyPlan, silverStudyOdds, silverStudySeed, silverStudyDiscoveries} from '../src/silverChestStudy.js';
 
@@ -14,6 +17,19 @@ const key = {id:'3:1', event:'key'};
 const chest = {id:'4:1', event:'chest'};
 const gear = ['trail-boots', 'field-staff', 'scout-cloak'];
 const byId = rows => Object.fromEntries(rows.map(row => [row.itemId, row.percent]));
+
+test('each D-rank reward illustration resolves to a WebP with its own alpha channel', () => {
+  const tokens = new Set(contexts.flatMap(context => ['Bronze','Silver','Gold']
+    .flatMap(tier => chestLootOdds(tier,version,context).map(row=>row.itemId))));
+  assert.equal(tokens.size, 17);
+  for (const token of tokens) {
+    const path = chestItemArt(token, fieldPackItem(token)?.art);
+    assert.ok(path, token);
+    const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+    assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X', token);
+    assert.ok(bytes[20] & 0x10, token + ' image is missing alpha');
+  }
+});
 
 test('Silver study is explicit, limited to the two D-rank routes, and has a current mode', () => {
   for (const tier of ['Bronze', 'Gold']) assert.equal(silverStudyMode('chest', tier, 'proposed'), null);
