@@ -19,7 +19,7 @@
 }
 .cache-loot-preview[data-style="dispatch"][open] {
   display:grid;
-  grid-template: auto minmax(0,1fr) minmax(44px,auto) / minmax(0,1fr);
+  grid-template: auto minmax(0,1fr) minmax(58px,auto) / minmax(0,1fr);
 }
 .cache-loot-preview[data-style="dispatch"] .cache-loot-preview-head {
   position:relative;
@@ -67,8 +67,9 @@
   padding:clamp(11px,2vw,18px) 18px 16px calc(var(--dispatch-gutter) - var(--dispatch-book-gap));
   border:2px solid transparent;
   border-image:none;
-  background:#ead3a6 url('/images/wayside-cache/field-dispatch/paper.webp') center / 100% 100% no-repeat border-box;
-  background-color:transparent;
+  background:
+    url('/images/wayside-cache/field-dispatch/paper.webp') center / 100% 100% no-repeat border-box,
+    linear-gradient(#ead3a6,#ead3a6) center / 97% 96% no-repeat border-box;
   color:var(--dispatch-ink);
   overflow-x:hidden;
   overflow-y:auto;
@@ -128,11 +129,12 @@
   flex-wrap:wrap;
   gap:4px 8px;
   border:0;
-  padding:9px var(--dispatch-gutter) 7px;
+  margin:0;
+  padding:8px clamp(41px,5.5vw,76px) 5px;
   color:#fff0cf;
   font:italic clamp(12px,2.7vw,14px)/1.22 Georgia,serif;
 }
-.cache-loot-preview[data-style="dispatch"] .cache-loot-preview-note span {color:inherit}
+.cache-loot-preview[data-style="dispatch"] .cache-loot-preview-note span {color:inherit;margin:0}
 .cache-loot-preview[data-style="dispatch"] .cache-loot-preview-note span:first-child {display:none}
 .cache-loot-preview[data-style="dispatch"] .cache-loot-preview-note b {color:#ffda9c}
 @media (max-width:460px) {
