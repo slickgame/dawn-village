@@ -1,4 +1,5 @@
 import FieldLootPacking from './FieldLootPacking.jsx';
+import {fieldSalvageScene} from './fieldSalvage.js';
 import WaysideReveal from './WaysideReveal.jsx';
 import {newChestRevealId} from './chestOpening.js';
 import HerbMission,{HerbReport} from './HerbMission.jsx';
@@ -60,7 +61,7 @@ function contractNotice(run, mission) {
   };
 }
 
-export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='shrine',classicDebrief=false}) {
+export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='shrine',classicDebrief=false,classicSalvage=false}) {
   const run = useMemo(() => ensureMissionState(input), [input]);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(initialMissionId);
@@ -196,6 +197,9 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     || ['defeat', 'withdrawn'].includes(active?.encounterState?.status);
   const fieldProps = { run, onChange, onClose, onOpenCombat, onOpenBingoBook };
   const pendingFind = (active?.herb || active?.cat)?.pendingFinds?.[0];
+  if (!rewardsOpen && !classicSalvage && fieldSalvageScene(active,pendingFind)) {
+    return <div className="dv14-root fsv-root"><FieldLootPacking key={pendingFind.id} {...fieldProps}/></div>;
+  }
   function changeField(next) {
     const revealId = newChestRevealId(run, next);
     if (revealId && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setChestRevealId(revealId);
@@ -207,7 +211,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     content = chestRevealId === pendingFind.id
       ? <WaysideReveal key={pendingFind.id} run={run} find={pendingFind} direction={chestRevealDirection}
           onComplete={() => setChestRevealId(null)} />
-      : <FieldLootPacking key={pendingFind.id} {...fieldProps} />;
+      : <FieldLootPacking key={pendingFind.id} {...fieldProps} classicSalvage={classicSalvage} />;
   } else if (report && run.lastMissionReport.engine === HERB_TYPE) content = <HerbReport {...fieldProps} />;
   else if (active?.herb) content = <HerbMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === SUPPLY_TYPE) content = <SupplyReport {...fieldProps} />;

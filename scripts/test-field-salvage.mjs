@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {fieldSalvageScene} from '../src/fieldSalvage.js';
+import {fieldSalvagePreviewSeeds,fieldSalvageVictoryPreview} from '../src/fieldSalvagePreview.js';
+import {acceptCat,deployCat,fileCat} from '../src/catMission.js';
+import {finishCatPacification} from '../src/catEscalation.js';
+import {acceptHerb,deployHerb,actHerb,herbKey,fileHerb} from '../src/herbMission.js';
+import {beginPacking,changePacking,packingActors} from '../src/missionPacking.js';
+import {carrierLimit,decideFieldFind} from '../src/carriedSupplies.js';
+import {routeFieldState as field} from '../src/routeFieldState.js';
+import {generateSquad} from '../src/generator.js';
+import {ensureIntegratedRun} from '../src/trainingIntegration.js';
+import {ensureMissionState} from '../src/missionGeneration.js';
+import {rollDrop} from '../src/missionRewards.js';
+
+const must=result=>{ assert.ok(result.ok,result.reason); return result.run; };
+const reload=value=>JSON.parse(JSON.stringify(value));
+const actorId='player-jonin';
+function prepared(contract) {
+  const seed=fieldSalvagePreviewSeeds[contract],cat=contract==='cat';
+  let run=ensureMissionState(ensureIntegratedRun({seed, day:3, ryo:0,squad:generateSquad(seed),
+    jonin:{name:'Rin',affinity:'Fire',primary:'Ninjutsu',specialty:'Generalist'},
+    fieldInventory:{items:{'chakra-ration':50}}}));
+  run=beginPacking(must((cat?acceptCat:acceptHerb)(run)));
+  for(const actor of packingActors(run))
+    for(let i=0;i<carrierLimit(actor.id);i++) run=must(changePacking(run,actor.id,'chakra-ration',1));
+  return must((cat?deployCat:deployHerb)(run,{branching:true}));
+}
+
+for(const contract of ['cat','herb']) {
+  test(contract+': Field Salvage applies only to the named victory receipt, not a new roll',()=>{
+    const before=prepared(contract);
+    const run=reload(fieldSalvageVictoryPreview(before,contract));
+    const active=run.missions.activeMission, find=field(run).pendingFinds[0], cat=contract==='cat';
+    const scene=fieldSalvageScene(active,find);
+    assert.equal(scene.source,cat?'Containment site':'Silverleaf clearing');
+    assert.equal(scene.next,cat?'Secure transport':'Return to the harvest');
+    assert.deepEqual(find,rollDrop(active.id,cat?'mutant-cat':'nao-victory','victory',{catBoss:cat}));
+    assert.deepEqual(find.items,cat?{'first-aid-kit':1}:{'stabilizing-salve':1});
+    for(const other of [null,{...find,technique:true},{...find,chestTier:'Gold'},{...find,channel:'field'},{...find,id:find.id+'-other'}])
+      assert.equal(fieldSalvageScene(active,other),null);
+    for(const other of [{...active,status:'accepted'},{...active,encounterState:{status:'defeat'}},{...active,encounterState:{status:'victory',spec:{id:'other'}}}])
+      assert.equal(fieldSalvageScene(other,find),null);
+  });
+  test(contract+': a full-pack swap or leave resumes the objective and files one receipt',()=>{
+    const open=reload(fieldSalvageVictoryPreview(prepared(contract),contract)),cat=contract==='cat';
+    const id=field(open).pendingFinds[0].id,nextStage=cat?'pacify':'harvest';
+    const collect={findId:id,mode:'collect',actorId};
+    assert.equal(decideFieldFind(open,collect).ok,false);
+    const packed=must(decideFieldFind(open,{...collect,discard:{'chakra-ration':1}}));
+    const left=must(decideFieldFind(open,{findId:id,mode:'leave'}));
+    const resume=run=>{
+      if(cat)return must(finishCatPacification(run));
+      const identify=field(run).identified?run:must(actHerb(run,'chart',null,herbKey(field(run))));
+      return must(actHerb(identify,'pluck',null,herbKey(field(identify))));
+    };
+    const file=cat?fileCat:fileHerb;
+    for(const [run,status] of [[packed,'collected'],[left,'left']]){
+      assert.equal(field(run).stage,nextStage);
+      assert.equal(field(run).pendingFinds.length,0);
+      assert.equal(decideFieldFind(reload(run),collect).ok,false);
+      const filed=must(file(resume(reload(run))));
+      assert.equal(file(filed).ok,false);
+      assert.equal(filed.lastMissionReport.outcome,'Success');
+      const loot=filed.lastMissionReport.loot.filter(drop=>drop.id===id);
+      assert.equal(loot.length,1);
+      assert.equal(loot[0].status,status);
+      assert.deepEqual(loot[0].items,status==='collected'?field(open).pendingFinds[0].items:{});
+      assert.deepEqual(loot[0].discarded,status==='collected'?{'chakra-ration':1}:{});
+    }
+  });
+}
+test('the artwork is a separate WebP, and the alternate look is only a preview option',()=>{
+  const art=readFileSync(new URL('../public/images/field-salvage/cat-containment-site.webp',import.meta.url));
+  assert.equal(art.toString('ascii',8,12),'WEBP');
+  const preview=readFileSync(new URL('../src/MissionPreparationPreview.jsx',import.meta.url),'utf8');
+  const board=readFileSync(new URL('../src/MissionBoard.jsx',import.meta.url),'utf8');
+  assert.match(preview,/classicSalvage=\{params\.get\('salvage'\) === 'classic'\}/);
+  assert.match(board,/!classicSalvage && fieldSalvageScene\(active,pendingFind\)/);
+});

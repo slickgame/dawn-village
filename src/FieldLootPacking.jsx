@@ -9,6 +9,8 @@ import {goldChestPackingMode} from './goldChestDragState.js';
 import ShrineTierChestPacking from './ShrineTierChestPacking.jsx';
 import {usesShrinePacking} from './shrinePackingView.js';
 import FieldPortrait from './FieldPortrait.jsx';
+import FieldSalvage from './FieldSalvage.jsx';
+import {fieldSalvageScene} from './fieldSalvage.js';
 import {WaysideAssignment, WaysideRoster, WaysideShell, waysideActors} from './WaysideCache.jsx';
 import {carriedFindPack, fieldPackItem, findPackItems} from './cacheEquipment.js';
 import {carriedCount, carrierLimit, reconcileCarriedSupplies, decideFieldFind, decideGoldChestPacking} from './carriedSupplies.js';
@@ -17,10 +19,11 @@ import {chestItemArt} from './chestItemArt.js';
 import './field-loot-packing.css';
 const itemLabel = id => fieldPackItem(id)?.label || id;
 
-export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBook}) {
+export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBook, classicSalvage=false}) {
   const raw = run.missions.activeMission.herb || run.missions.activeMission.cat;
   const state = reconcileCarriedSupplies(raw);
   const find = state.pendingFinds[0];
+  const scene = !classicSalvage && fieldSalvageScene(run.missions.activeMission,find);
   const presentation = useContext(ChestPresentationContext);
   const goldMode = goldChestPackingMode(run,find,presentation);
   const assignGold = goldMode === 'assign';
@@ -29,7 +32,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
   const needed = carriedCount(contents);
   const freeSpace = id => carrierLimit(id) - carriedCount(carriedFindPack(state,id));
   const [actorId, setActor] = useState(() => {
-    if (!find.chestTier) return '';
+    if (!find.chestTier && !scene) return '';
     const available = waysideActors(run).filter(actor => actor.hp > 0);
     return (available.find(actor => freeSpace(actor.id) >= needed) || available[0])?.id || '';
   });
@@ -63,6 +66,10 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     setDraft({assignments:{},marks:{}});
     onChange(result.run);
   }
+
+  if (scene) return <FieldSalvage {...{run,scene,contents,actor,freeSpace,needed,room,pack,discard,freed,ready,error}}
+    actors={waysideActors(run).filter(a=>a.hp>0)} onSelect={chooseCarrier} onDiscard={markDiscard}
+    onCollect={()=>decide('collect')} onLeave={()=>decide('leave')} onPause={onClose} onBingo={onOpenBingoBook}/>;
 
   if (find.chestTier) {
     const node = state.routeMap?.nodes?.find(node => node.id === find.chestNodeId);

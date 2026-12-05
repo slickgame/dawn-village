@@ -25,6 +25,7 @@ import { carriedCount, carriedFindPack, carrierLimit, decideFieldFind, offerFiel
 import { findPackItems } from './cacheEquipment.js';
 import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
 import { cacheLootContext, CHEST_PILOT_ROUTE_VERSION, SILVER_REBALANCE_ROUTE_VERSION } from './cachePilotLoot.js';
+import {fieldSalvagePreviewSeeds,fieldSalvageVictoryPreview} from './fieldSalvagePreview.js';
 import { createTreasure, KEY_TIERS } from './fieldTreasure.js';
 import { createFieldMoment } from './fieldRelationships.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
@@ -299,10 +300,11 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
   const featuredKind = featuredEncounters[activity];
   const callback = featuredKind === 'banter' && (callbackSamples[contract][variant] || callbackSamples[contract].peer);
   const seed = callback ? callback[0] : {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed,
-    contest: contestSeeds[contract], handoff: packHandoffSeed}[activity] || sampleSeed;
+    contest: contestSeeds[contract], handoff: packHandoffSeed, salvage:fieldSalvagePreviewSeeds[contract]}[activity] || sampleSeed;
   let prepared = sampleRun(null, contract, activity === 'aid' ? 'Medical Arts' : undefined, seed);
   const wayside = Object.hasOwn(waysideStops, activity);
   if (wayside) prepareWaysidePacks(prepared, tier, variant);
+  if (activity === 'salvage' && ['full','near-full'].includes(variant)) prepareWaysidePacks(prepared,'Bronze',variant);
   if (activity === 'transfer') prepareTransferPacks(prepared, variant === 'full');
   const goldSample = activity === 'chest' && tier === 'Gold' ? goldStudyCase(lootSample) : null;
   if (goldSample) prepared = {...prepared, armoryStock:{...prepared.armoryStock, 'trail-canteen':1}};
@@ -341,6 +343,7 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
     prepared = checked(equipItem(prepared, leaderId, 'accessory', 'trail-canteen'));
   }
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
+  if (activity === 'salvage') return fieldSalvageVictoryPreview(run,contract);
   if (callback) {
     const [, clearingId, exchangeId] = callback;
     const clearing = checked(enterRouteNode(run, clearingId));
@@ -533,7 +536,7 @@ function debriefSample(contract, singleFind, stressDebrief) {
   return checked(withdrawRoute(stressDebrief?addDebriefStress(route,contract,8-packedRows):route));
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind, stressDebrief, silverBalance, lootStyle, goldBalance, goldSeed, legacyGold }) {
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, classicSalvage, singleFind, stressDebrief, silverBalance, lootStyle, goldBalance, goldSeed, legacyGold }) {
   const silverMode = silverStudyMode(activity, tier, silverBalance || (lootStyle ? 'proposed' : null));
   const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots,silverMode,{balance:goldBalance,seed:goldSeed,legacy:legacyGold});
   const [run, setRun] = useState(sample);
@@ -600,7 +603,7 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
           <SupplyTransferPreviewContext.Provider value={activity === 'transfer' ? {onChange:change, autoOpen:transferPanel, layout:transferLayout} : null}>
           <GoldCacheStudyContext.Provider value={goldStudy}>
           <ChestPresentationContext.Provider value={chestPresentation}>
-            <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection} classicDebrief={classicDebrief}
+            <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection} classicDebrief={classicDebrief} classicSalvage={classicSalvage}
               onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />
           </ChestPresentationContext.Provider>
           </GoldCacheStudyContext.Provider>
@@ -638,7 +641,7 @@ export default function MissionPreparationPreview() {
   }
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'transfer', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'debrief', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
+        activity={['recovery', 'transfer', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'debrief', 'salvage', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full','near-full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         chestRevealDirection={parseChestRevealDirection(params.get('reveal'))}
@@ -653,6 +656,7 @@ export default function MissionPreparationPreview() {
         recordStyle={['compare','classic'].includes(params.get('record')) ? params.get('record') : 'ink'}
         classicChest={params.get('layout') === 'classic'}
         classicDebrief={params.get('debrief') === 'classic'}
+        classicSalvage={params.get('salvage') === 'classic'}
         singleFind={params.get('finds') === 'one'}
         stressDebrief={params.get('debrief') === 'stress'}
         transferPanel={params.get('panel') === 'transfer'}
