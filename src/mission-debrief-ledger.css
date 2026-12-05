@@ -4,6 +4,7 @@
   --mdl-cut:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
   --mdl-paper:url('/images/field-ink/label-parchment.webp');
   --mdl-ink:url('/images/ui/map-first/night-ink.webp');
+  --mdl-brass:url('/images/mission-debrief/brass-ledger-frame.webp');
   box-sizing:border-box; display:grid; grid-template-rows:35% minmax(0,1fr) auto;
   height:max(680px,100svh); color:#f7e5bb;
   background:linear-gradient(115deg,#071520e8,#0a1421ad 58%,#08131eeb),var(--mdl-ink) center/cover;
@@ -53,14 +54,24 @@
   font:850 italic clamp(22px,3.2vw,54px)/1.04 var(--mdl-serif); text-align:left;
 }
 .mdl .mdl-stage {
-  flex:0 0 auto; display:grid; justify-items:center; gap:1px; padding:6px 14px;
-  color:#f8ddb0; background:#121d29; border:3px double #c6a261; white-space:nowrap;
+  flex:0 0 auto; display:grid; justify-items:center; gap:1px;
+  position:relative; isolation:isolate;
+  color:#f8ddb0; white-space:nowrap;
+  border:0; padding:8px 19px;
+  background:linear-gradient(120deg,#273747,#0c1721 65%); 
+  clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 11px),
+    calc(100% - 11px) 100%,11px 100%,0 calc(100% - 11px),0 11px);
   font:750 italic clamp(13px,1.35vw,22px)/1.1 var(--mdl-serif);
+}
+.mdl .mdl-stage::before {
+  position:absolute; content:""; inset:0; pointer-events:none;
+  border:12px solid transparent; border-image:var(--mdl-brass) 34 / 12px;
 }
 .mdl .mdl-stage small { font:650 10px/1.15 system-ui,sans-serif; letter-spacing:.09em; text-transform:uppercase; }
 .mdl .mdl-stamp {
   flex:0 1 auto; margin-left:auto; max-width:min(30%,410px); padding:5px 15px;
-  transform:rotate(-4deg); border:6px double #ed7050; background:linear-gradient(145deg,#722419e8,#a53620ec);
+  transform:rotate(-4deg); border:6px double #ed7050;
+  background:linear-gradient(145deg,#76261cdb,#9e2d1b8c),url('/images/field-ink/oxide-brush.webp') center/cover,#722419;
   color:#ffedbc; box-shadow:0 4px 11px #090a0acc; border-radius:5px; text-align:center;
   font:850 italic clamp(20px,3.55vw,60px)/.98 var(--mdl-serif); overflow-wrap:anywhere;
 }
@@ -75,16 +86,18 @@
   position:relative; isolation:isolate; min-height:0; min-width:0;
   display:flex; flex-direction:column; align-items:stretch;
   padding:clamp(10px,1.6svh,19px) clamp(10px,1.45vw,26px);
-  background:linear-gradient(135deg,#ffe8a7,#805123 22%,#bd9358 39%,#72502a 53%,#eac27c 67%,#8a5a32 85%,#e5c07e);
-  clip-path:var(--mdl-cut);
 }
 .mdl .mdl-frame::before,.mdl .mdl-frame::after {
-  position:absolute; content:""; pointer-events:none; z-index:-1; clip-path:var(--mdl-cut);
+  position:absolute; content:""; pointer-events:none;
 }
-.mdl .mdl-frame::before { inset:3px; background:#231f19; }
+.mdl .mdl-frame::before {
+  inset:0; z-index:2; border:30px solid transparent;
+  border-image:var(--mdl-brass) 39 / clamp(19px,2.05vw,32px) stretch;
+  filter:drop-shadow(0 3px 2px #030a11b0);
+}
 .mdl .mdl-frame::after {
-  inset:5px;
-  background:linear-gradient(130deg,#111f2b5e,#081420d8),var(--mdl-ink) center/cover,#111e2b;
+  inset:3px; z-index:-1; clip-path:var(--mdl-cut);
+  background:linear-gradient(132deg,#0c1821a8,#081321b7),var(--mdl-ink) center/cover,#111e2b;
 }
 .dv14-root .mdl .mdl-frame h2 {
   flex:none; margin:1px auto 10px; padding:3px clamp(12px,1.6vw,27px); text-align:center;
@@ -92,7 +105,7 @@
   font:850 italic clamp(23px,2.65vw,45px)/1.02 var(--mdl-serif);
 }
 .mdl .mdl-pay { align-items:center; text-align:center; }
-.mdl .mdl-pay .mdl-coins { width:min(84%,240px); min-height:45px; flex:1 1 0; max-height:49%; margin:auto; filter:drop-shadow(0 7px 5px #03090e); }
+.mdl .mdl-pay .mdl-coins { width:min(82%,270px); min-height:45px; flex:1 1 0; max-height:53%; margin:auto; object-fit:contain; filter:drop-shadow(0 5px 4px #03090eb5); }
 .mdl .mdl-rule { width:87%; display:flex; align-items:center; gap:7px; color:#e4bb70; margin:4px auto 7px; }
 .mdl .mdl-rule::before,.mdl .mdl-rule::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,#e1bc72); }
 .mdl .mdl-rule::after { transform:scaleX(-1); }
@@ -108,7 +121,7 @@
 .mdl .ink-carousel-track { display:flex; height:100%; min-height:0; gap:10px; }
 .mdl .mdl-find { flex:0 0 100%; min-width:0; display:grid; grid-template-rows:minmax(0,1fr) auto auto; gap:5px; align-content:center; text-align:center; padding:1px 10px 5px; user-select:none; }
 .mdl .mdl-find-art { min-height:0; display:grid; place-items:center; padding:0 10%; pointer-events:none; }
-.mdl .mdl-find-art img { width:100%; height:100%; min-height:0; min-width:0; max-inline-size:330px; object-fit:contain; filter:drop-shadow(0 5px 5px #05090e); }
+.mdl .mdl-find-art img { width:100%; height:100%; min-height:0; min-width:0; max-inline-size:360px; object-fit:contain; filter:drop-shadow(0 5px 5px #05090e); }
 .mdl .mdl-find-art span,.mdl .mdl-empty span { font:800 clamp(34px,7vw,90px)/1 var(--mdl-serif); color:#c9a265; }
 .dv14-root .mdl .mdl-find h3 { color:#ffebbf; font:800 italic clamp(18px,2.02vw,35px)/1.08 var(--mdl-serif); }
 .dv14-root .mdl .mdl-find .mdl-find-detail { justify-self:center; font:750 italic clamp(11px,1.06vw,17px)/1.14 var(--mdl-serif); padding:2px 8px; margin-top:3px; }
@@ -161,21 +174,29 @@
   border:0; min-height:64px; gap:clamp(6px,1.05vw,17px); align-items:center;
 }
 .mdl .mdl-footer::before {
-  content:""; position:absolute; z-index:-1; pointer-events:none; left:-2%; bottom:30%; height:42%; width:52%;
-  transform:rotate(-2deg); background:#e35537; mask:url('/images/field-ink/oxide-brush.webp') center/100% 100%; opacity:.73;
+  content:""; position:absolute; z-index:-1; pointer-events:none; left:-1.25%; bottom:30%;
+  height:53%; width:52%; background:url('/images/mission-debrief/vermilion-sweep.webp') left center / 100% 100% no-repeat;
+  transform:rotate(-1.5deg); opacity:.93;
 }
 .dv14-root .mdl .mdl-footer .mdl-filing {
   margin-right:auto; align-self:flex-end; color:#f6deb1; white-space:nowrap;
   text-shadow:0 1px 4px #090c16; font:800 italic clamp(12px,1.1vw,17px)/1.2 var(--mdl-serif);
 }
 .dv14-root .mdl button.mdl-action {
-  padding:8px clamp(12px,2.1vw,36px); min-height:45px; border-radius:0; border:5px double #a88348;
+  position:relative; isolation:isolate;
+  padding:12px clamp(12px,2.1vw,36px); min-height:45px; border-radius:0; border:1px solid transparent;
   clip-path:var(--mdl-cut); color:#ffebc2; background:linear-gradient(125deg,#1f303d,#0b1b27);
   font:800 italic clamp(15px,2.05vw,32px)/1.02 var(--mdl-serif); white-space:nowrap;
 }
 .dv14-root .mdl button.mdl-primary {
-  color:#251707; border-color:#91602d; text-shadow:0 1px #fce3a3;
-  background:linear-gradient(105deg,#ad7236,#f8d580 26%,#f1c370 65%,#d79d55 97%);
+  color:#251707; text-shadow:0 1px #fae4a3;
+  background:
+    linear-gradient(105deg,#b77834f0,#ffe294e8 26%,#f2c16be8 65%,#cc8a46ef 97%),
+    var(--mdl-ink) center/cover;
+}
+.dv14-root .mdl button.mdl-action::before {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  border:19px solid transparent; border-image:var(--mdl-brass) 40 / 19px stretch;
 }
 .dv14-root .mdl button.mdl-action:hover { filter:brightness(1.14); }
 .dv14-root .mdl p[role=alert] { font:700 13px/1.2 var(--mdl-serif); padding:4px 7px; }

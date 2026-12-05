@@ -15,30 +15,14 @@ import {FieldFinds} from './MissionRewards.jsx';
 import {missionDebriefFinds,missionDebriefVitals} from './missionDebriefLedger.js';
 import './mission-debrief-ledger.css';
 
-function CoinSeal(){
-  const shade=useId(),face=useId();
-  return <svg className="mdl-coins" viewBox="0 0 224 144" aria-hidden="true">
-    <defs>
-      <linearGradient id={shade} x2=".82" y2="1"><stop stopColor="#f7d385"/><stop offset=".52" stopColor="#9b6329"/><stop offset="1" stopColor="#3a2412"/></linearGradient>
-      <linearGradient id={face} x1=".1" x2=".8" y2="1"><stop stopColor="#ffe5a1"/><stop offset=".29" stopColor="#c49247"/><stop offset=".70" stopColor="#ac7434"/><stop offset="1" stopColor="#e4bc60"/></linearGradient>
-    </defs>
-    <path d="M25 123c18-5 44-8 72-10l76-7 24 10-15 7 13 4-55 10-84-2Z" fill="#050b0d" opacity=".85"/>
-    {[['translate(82 88) rotate(55) scale(.77)',false],['translate(142 73) rotate(18)',true]].map(([transform,front])=><g key={transform} transform={transform}>
-      <rect x="-39" y="-55" width="83" height="120" rx="37" fill={'url(#'+shade+')'} stroke="#21170e" strokeWidth="3"/>
-      <rect x="-41" y="-60" width="77" height="116" rx="35" fill={'url(#'+face+')'} stroke="#1b130c" strokeWidth="3"/>
-      <rect x="-36" y="-55" width="67" height="106" rx="29" fill="none" stroke="#ffde88" strokeWidth="1.5"/>
-      <rect x="-31" y="-50" width="57" height="96" rx="26" fill="none" stroke="#5b3c1e" strokeWidth="1.25" strokeDasharray="2 2"/>
-      <path d="M-14-14h25v24h-25Z" fill="#131617" stroke="#4e3017" strokeWidth="4"/>
-      <path d="M-13 8H9v-20" fill="none" stroke="#e5b767" strokeWidth="2"/>
-      <path d="M-14-35h25M-15-27h27M-4-42v21m-10 23v-42M-17 25H13M-11 33H8M-2 17v24m-11-19 22 16m-1-18-20 18" fill="none" stroke="#735029" strokeWidth="2.2" opacity=".85"/>
-      {front&&<path d="M-30-39q8-13 24-15m-25 21-2 8m49 62 8-10" stroke="#fff0ae" strokeWidth="2.3" strokeLinecap="round" fill="none"/>}
-    </g>)}
-  </svg>;
-}
+// Presentation-only variants do not replace the shared equipment art.
+const ledgerArt='/images/mission-debrief/';
+const ledgerGearArt={'silverleaf-hand-wraps':ledgerArt+'silverleaf-wraps.webp'};
 
 function FindCard({card,index,total}){
   const item=card.id&&['gear','supply'].includes(card.kind)?fieldPackItem(card.kind==='gear'?'gear:'+card.id:card.id):null;
-  const art=card.kind==='key'?treasureArtSrc(card.id,'key'):item&&chestItemArt(card.id,item.equipment?item.art:null);
+  const stockArt=card.kind==='key'?treasureArtSrc(card.id,'key'):item&&chestItemArt(card.id,item.equipment?item.art:null);
+  const art=(card.kind==='gear'&&ledgerGearArt[card.id])||stockArt;
   const name=item?.label||card.label||(card.kind==='key'?card.id+' Key':card.id);
   return <article className="mdl-find" role="group" aria-roledescription="slide" aria-label={name+', '+(index+1)+' of '+total}>
     <div className="mdl-find-art">{art?<img src={art} alt="" draggable={false}/>:<span aria-hidden="true">{card.kind==='insight'?'✧':card.kind==='scroll'?'▤':'◇'}</span>}</div>
@@ -94,7 +78,7 @@ export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillag
     <div className="mdl-panels">
       <section className="mdl-frame mdl-pay" aria-label="Contract pay">
         <h2 className="mdl-paper">Contract Pay</h2>
-        <CoinSeal/>
+        <img className="mdl-coins" src={ledgerArt+'contract-coins.webp'} alt="" draggable={false}/>
         <div className="mdl-rule" aria-hidden="true">◆</div>
         <strong className="mdl-wallet">{ryo(squadTotal)}</strong>
         <p>{report.finalized?'Credited to squad wallet':'To squad wallet on filing'}</p>

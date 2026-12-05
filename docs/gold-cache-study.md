@@ -67,3 +67,10 @@ The illustrated Mission Ledger replaces the general return/debrief screens for b
 Field Finds shows the collected items and any gear actually being carried back. With multiple finds, press and drag left or right, swipe, or use the engraved arrows and keyboard. A single find stays centered without carousel controls. Filing uses the existing campaign settlement and updates the Armory label once. No loot rates or rewards changed.
 
 Try the disposable desktop preview at `?preview=mission-preparation&step=route&activity=debrief&contract=herb`. Use `contract=cat` for Missing Cat Recovery, `finds=one` for the single-find display or `debrief=classic` to compare the prior layout.
+
+The Mission Ledger's decorative pass adds illustrated ryō, a debrief-only
+Silverleaf Hand Wraps image, scalable riveted brass frames, and a dry-brush
+vermilion footer. The brass frame is a nine-slice so the corner fittings
+retain their proportions on cards and on narrower buttons. The approved game
+portraits, accessible HTML text, HP, condition flags, and loot data stay live
+and are not painted into any art asset.
