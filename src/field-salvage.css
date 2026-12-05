@@ -43,8 +43,8 @@
 .fsv-scene .fsv-backdrop {z-index:-3; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:52% 52%;}
 .fsv-scene[data-look=containment-cel] .fsv-backdrop {object-position:72% 50%;}
 .fsv-scene .fsv-support,.fsv-scene .fsv-subject {position:absolute; height:auto; pointer-events:none; object-fit:contain;}
-.fsv-scene .fsv-support {right:3%; bottom:25%; width:47%; z-index:-2; filter:brightness(.88) drop-shadow(0 8px 5px #07101baf);}
-.fsv-scene .fsv-subject {left:5%; bottom:22%; width:68%; z-index:-1; filter:drop-shadow(0 8px 4px #07101bb5);}
+.fsv-scene .fsv-support {right:4.5%; bottom:24%; width:36%; z-index:-2; filter:brightness(.86) drop-shadow(0 8px 5px #07101baf);}
+.fsv-scene .fsv-subject {left:4%; bottom:22%; width:77%; z-index:-1; filter:drop-shadow(0 8px 4px #07101bb5);}
 .fsv .fsv-scene::after {content:''; z-index:-1; position:absolute; inset:0; background:linear-gradient(180deg,transparent 53%,#08111b95 81%,#07121bed);}
 .fsv .fsv-scene[data-look=containment-cel]::after {background:linear-gradient(180deg,transparent 75%,#08111b8f 92%,#07121be6);}
 .fsv .fsv-scene figcaption {position:absolute; bottom:0; left:0; right:0; color:#ffedc7; padding:clamp(12px,2.6vw,36px);}
@@ -65,6 +65,7 @@
 .fsv .fsv-items {flex:1 1 240px; min-height:120px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
 .fsv .fsv-item {height:100%; min-height:0; width:100%; margin:0; display:grid; grid-template-rows:minmax(48px,1fr) auto; justify-items:center;}
 .fsv .fsv-item img {min-height:0; width:min(72%,360px); height:100%; object-fit:contain; filter:drop-shadow(0 8px 4px #02070d9a);}
+.fsv[data-look=containment-cel] .fsv-item[data-item=first-aid-kit] img {width:min(95%,460px);}
 .fsv .fsv-fallback {align-self:center; font:700 clamp(34px,9svh,100px)/1 Georgia,serif; color:var(--fsv-gold);}
 .fsv-root .fsv-item h3 {margin:.08em 0 .1em; text-align:center; font:700 italic clamp(25px,2.8vw,49px)/1.06 Georgia,serif; color:var(--fsv-cream);}
 .fsv .fsv-item h3 span {white-space:nowrap;}
@@ -115,8 +116,8 @@
   .fsv .fsv-brand span {font-size:17px;}
   .fsv .fsv-board {grid-template-columns:minmax(0,1fr);}
   .fsv .fsv-scene {min-height:clamp(245px,52vw,410px);}
-  .fsv-scene .fsv-support {width:40%; bottom:37%;}
-  .fsv-scene .fsv-subject {width:59%; bottom:37%;}
+  .fsv-scene .fsv-support {width:33%; bottom:37%;}
+  .fsv-scene .fsv-subject {width:68%; bottom:37%;}
   .fsv .fsv-panel {min-height:0;}
   .fsv .fsv-items {flex-basis:auto;}
   .fsv .fsv-item {height:220px;}

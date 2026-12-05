@@ -8,13 +8,13 @@ const catHandoffArt='/images/missions/lantern-trail/';
 const scenes = {
   cat:{
     source:'Containment site', title:'The calico is subdued', next:'Secure transport',
-    description:'The calico is breathing. A wildlife handler is ready to stabilize her and secure transport.',
+    description:'The calico is breathing steadily beside the open carrier. Secure transport when the squad is ready.',
     backdrop:catHandoffArt+'containment-yard-cel.webp',
     alt:'The lantern-lit service lane at night.',
-    subject:catHandoffArt+'calico-subdued.webp',
-    subjectAlt:'The subdued calico is resting with her eyes open.',
-    support:celRoot+'handler-and-carrier.webp',
-    supportAlt:'A wildlife handler holds the reinforced carrier door open.',
+    subject:celRoot+'calico-resting.webp',
+    subjectAlt:'The calico rests with her eyes closed and chin on her front paws.',
+    support:celRoot+'reinforced-carrier-open.webp',
+    supportAlt:'A reinforced carrier with an open barred door.',
     look:'containment-cel',
   },
   herb:{
@@ -28,7 +28,8 @@ const scenes = {
 // Keep the revised cutouts on the containment screen. Nao and the shared
 // inventory, chest, combat and debrief presentations keep their established art.
 export function fieldSalvageItemArt(scene,itemId) {
-  return scene?.look==='containment-cel' && catCelItems.has(itemId) ? celRoot+itemId+'.webp' : null;
+  if (scene?.look!=='containment-cel' || !catCelItems.has(itemId)) return null;
+  return celRoot+(itemId==='first-aid-kit'?'first-aid-kit-canvas':itemId)+'.webp';
 }
 
 // This is a presentation of a pending victory find, not a new reward.

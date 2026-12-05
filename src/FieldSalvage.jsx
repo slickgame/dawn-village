@@ -13,7 +13,7 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
   const shortfall=Math.max(0,needed-room-freed);
   const rows=Object.entries(contents).filter(([,n])=>n>0);
   const slots=needed===1?'1 pack slot':needed+' pack slots';
-  return <main className="fsv" aria-labelledby="fsv-title">
+  return <main className="fsv" data-look={scene.look} aria-labelledby="fsv-title">
     <header className="fsv-mast">
       <div className="fsv-brand"><DawnVillageCrest width="72" height="50"/><span>Dawn Village</span></div>
       <h1 id="fsv-title" className="fsv-paper" ref={heading} tabIndex={-1}>Field Salvage</h1>
@@ -39,7 +39,7 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
           {rows.map(([id,count])=> {
             const item=fieldPackItem(id);
             const art=fieldSalvageItemArt(scene,id) || chestItemArt(id,item?.equipment?item.art:null);
-            return <article key={id} className="fsv-item">
+            return <article key={id} className="fsv-item" data-item={id}>
               {art ? <img src={art} alt="" draggable={false}/>
                 : <span className="fsv-fallback" aria-hidden="true">◇</span>}
               <h3>{item?.label||id} <span>×{count}</span></h3>

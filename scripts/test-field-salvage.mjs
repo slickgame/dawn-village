@@ -82,23 +82,25 @@ test('the artwork is a separate WebP, and the alternate look is only a preview o
   assert.match(board,/!classicSalvage && fieldSalvageScene\(active,pendingFind\)/);
 });
 
-test('containment shares handoff art and every victory item gets an alpha cutout only in the cat scene',()=>{
+test('containment keeps the moonlit lane and uses the resting cat, empty carrier and concept kit',()=>{
   const scene=contract=>{
     const run=fieldSalvageVictoryPreview(prepared(contract),contract);
     return fieldSalvageScene(run.missions.activeMission,field(run).pendingFinds[0]);
   };
   const cat=scene('cat'),herb=scene('herb');
   assert.equal(cat.backdrop,'/images/missions/lantern-trail/containment-yard-cel.webp');
-  assert.equal(cat.subject,'/images/missions/lantern-trail/calico-subdued.webp');
+  assert.equal(cat.subject,'/images/field-salvage/cel/calico-resting.webp');
+  assert.equal(cat.support,'/images/field-salvage/cel/reinforced-carrier-open.webp');
+  assert.equal(fieldSalvageItemArt(cat,'first-aid-kit'),'/images/field-salvage/cel/first-aid-kit-canvas.webp');
   assert.equal(herb.backdrop,'/images/field-salvage/nao-silverleaf-clearing.webp');
   assert.equal(herb.subject,undefined);
   assert.equal(fieldSalvageItemArt(cat,'not-a-victory-item'),null);
-  const paths=new Set([cat.support]);
+  const paths=new Set([cat.support,cat.subject]);
   for(const [id] of Object.values(DROP_POOLS).flat()){
     assert.equal(fieldSalvageItemArt(herb,id),null);
     paths.add(fieldSalvageItemArt(cat,id));
   }
-  assert.equal(paths.size,11);
+  assert.equal(paths.size,12);
   for(const path of paths){
     assert.ok(path?.endsWith('.webp'));
     const art=readFileSync(new URL('../public'+path,import.meta.url));
