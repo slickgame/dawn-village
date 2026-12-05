@@ -4,10 +4,14 @@ The campaign Gold table still rolls only supplies. Bronze and Silver pilot rates
 
 For revealed chest equipment, **Armory copies owned** shows the campaign's total copies, including anything already equipped. The pending find and any gear still in the field pack are not counted until credited to the armory by the mission report. The label never appears on consumables or unidentified preview entries.
 
-The disposable Vercel route preview uses a proposed **78% unchanged supply bundle, 12% shared passive, 10% route signature** split. One gear outcome replaces one supply slot, including when a supply appears as a stack. Shared passives have 6% each. Potential contents uses the study weights and retains the usual unknown-item masking. The project’s campaign Gold sampler never imports the study.
+The disposable Vercel route preview compares **B · Current Playtest** (78% unchanged supply bundle, 12% shared passive, 10% route signature) and **C · Signature Hunt** (70% unchanged supply bundle, 10% shared passive, 20% route signature). In C, Trail Canteen and Weatherproof Cloak are 5% each, and Field Medicine and Concentrated Ration are 68% each with Smoke Bomb at 9%. One gear outcome replaces one supply slot, including when a supply appears as a stack. Potential contents uses the chosen study weights and retains the usual unknown-item masking. The project’s campaign Gold sampler never imports the study.
 
-Use `?preview=mission-preparation&step=route&activity=chest&tier=Gold&loot=gold-signature&state=near-full&contract=herb`.
-Choose `loot=gold-supplies`, `loot=gold-passive`, or `loot=gold-signature` for deterministic fixtures. Choose `contract=cat` for Missing Cat Recovery or `contract=herb` for Medicinal Herb Gathering. Add `bundle=3` for the existing three-slot base bundle. The test Canteen starts with one armory copy. All other default Gold previews, without a study fixture, still use the campaign Gold table.
+Use `?preview=mission-preparation&step=route&activity=chest&tier=Gold&gold-study=c&loot=gold-signature&state=near-full&bundle=3&contract=herb`.
+Choose `gold-study=b` for the control. Existing Gold study links without a balance parameter still use B. Choose `loot=gold-supplies`, `loot=gold-passive`, or `loot=gold-signature` for deterministic fixtures. Choose `contract=cat` for Missing Cat Recovery or `contract=herb` for Medicinal Herb Gathering. Add `bundle=3` for the existing three-slot fixture. The test Canteen starts with one armory copy. All other default Gold previews, without a study fixture, still use the campaign Gold table.
+
+To compare weighted draws, choose `loot=gold-roll` and set `gold-seed=sample-1` (up to 24 letters, numbers, hyphens or underscores). Keep the same seed and contract while switching between B and C to compare the same underlying random draw. This mode draws the usual two- or three-slot supply bundle and replaces one random unit only if the gear roll hits. Named fixtures deliberately force an example and do not measure how often it appears.
+
+For a paired three-slot example, use `contract=cat&loot=gold-roll&gold-seed=sample-131&state=near-full`. The same roll gives Field Medicine, Concentrated Ration, and Weatherproof Cloak under B, or the same two supplies and Calico Scout Hood under C. For the equivalent Herb Gathering example use `contract=herb&gold-seed=sample-92`. These examples were picked to illustrate the difference, not as a random sample of typical drops.
 
 ## Tactical Packboard preview
 
