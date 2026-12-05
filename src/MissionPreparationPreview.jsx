@@ -476,10 +476,12 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
 function debriefSample(contract, singleFind) {
   const entered=deployedSample(contract,'chest',null,singleFind?'Bronze':'Silver',singleFind?null:'signature');
   const nodeId=waysideStops.chest;
-  const opener=routeFieldState(entered).actors.find(a=>a.id===leaderId);
+  const roster=routeFieldState(entered).actors;
+  const opener=roster.find(a=>a.id===entered.squad[0]?.id)||roster[0];
+  const carrier=roster.find(a=>a.id===entered.squad[2]?.id)||opener;
   const opened=checked(resolveRouteNode(entered,{mode:'open-chest',actorId:opener.id},nodeId));
   const find=routeFieldState(opened).pendingFinds[0];
-  const packed=checked(decideFieldFind(opened,{findId:find.id,mode:'collect',actorId:opener.id}));
+  const packed=checked(decideFieldFind(opened,{findId:find.id,mode:'collect',actorId:carrier.id}));
   return checked(withdrawRoute(checked(dismissRouteOutcome(packed))));
 }
 

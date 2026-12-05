@@ -17,6 +17,7 @@ function RecordArrow({back=false}) {
 }
 
 export default function InkRecordCarousel({children,label='Field Record results',positionLabel='Page'}) {
+  const isResult=positionLabel==='Page', stepName=positionLabel.toLowerCase();
   const ref=useRef(null), pointer=useRef(null);
   const [dragging,setDragging]=useState(false);
   const cards=React.Children.count(children);
@@ -86,23 +87,23 @@ export default function InkRecordCarousel({children,label='Field Record results'
     else step(event.key==='ArrowLeft'?-1:1);
   };
   return <section className="ink-carousel" role="region" aria-roledescription="carousel" aria-label={label}>
-    <div className="ink-carousel-view" ref={ref} tabIndex={count>1?0:undefined} aria-label={label+' cards'}
+    <div className="ink-carousel-view" ref={ref} tabIndex={count>1?0:undefined} aria-label={isResult?'Result cards':label+' cards'}
       onScroll={read} onPointerDown={down} onPointerMove={move} onPointerUp={event=>finish(event)}
       onPointerCancel={event=>finish(event,true)} onLostPointerCapture={event=>finish(event,true)} onKeyDown={keyboard}
       data-overflow={count>1} data-dragging={dragging}>
       <div className="ink-carousel-track" data-cards={cards}>{children}</div>
     </div>
     {count>1&&<div className="ink-carousel-tools">
-      <button type="button" className="ink-carousel-arrow" aria-label="Previous results" disabled={page===0} onClick={()=>step(-1)}><RecordArrow back/></button>
+      <button type="button" className="ink-carousel-arrow" aria-label={isResult?'Previous results':'Previous '+stepName} disabled={page===0} onClick={()=>step(-1)}><RecordArrow back/></button>
       <div className="ink-carousel-readout">
-        <div className="ink-carousel-dots" role="group" aria-label="Result pages">
+        <div className="ink-carousel-dots" role="group" aria-label={isResult?'Result pages':label+' pages'}>
           {Array.from({length:count},(_,index)=><button key={index} type="button" aria-current={page===index?'true':undefined}
-            aria-label={'Go to '+positionLabel.toLowerCase()+' '+(index+1)} onClick={()=>go(index)}><span aria-hidden="true"/></button>)}
+            aria-label={'Go to '+(isResult?'result page':stepName)+' '+(index+1)} onClick={()=>go(index)}><span aria-hidden="true"/></button>)}
         </div>
         <span className="ink-carousel-count" aria-live={dragging?'off':'polite'} aria-atomic="true">{positionLabel} {page+1} of {count}</span>
         <span className="ink-carousel-hint" aria-hidden="true">Drag to browse</span>
       </div>
-      <button type="button" className="ink-carousel-arrow" aria-label="Next results" disabled={page===count-1} onClick={()=>step(1)}><RecordArrow/></button>
+      <button type="button" className="ink-carousel-arrow" aria-label={isResult?'Next results':'Next '+stepName} disabled={page===count-1} onClick={()=>step(1)}><RecordArrow/></button>
     </div>}
   </section>;
 }

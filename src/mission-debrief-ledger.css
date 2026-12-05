@@ -32,6 +32,7 @@
   margin:clamp(3px,1.7svh,15px) 0 0; letter-spacing:-.038em; text-shadow:0 3px 8px #080908;
   position:relative;
 }
+.mdl .mdl-hero h1:focus { outline:none; }
 .mdl .mdl-hero h1::after {
   content:""; position:absolute; z-index:-1; left:0; bottom:-14%; width:91%; height:17%;
   background:#efd39b; mask:url('/images/field-ink/oxide-brush.webp') center/100% 100%;
@@ -160,8 +161,8 @@
   border:0; min-height:64px; gap:clamp(6px,1.05vw,17px); align-items:center;
 }
 .mdl .mdl-footer::before {
-  content:""; position:absolute; z-index:-1; pointer-events:none; left:-2%; bottom:25%; height:59%; width:52%;
-  transform:rotate(-2deg); background:#e35537; mask:url('/images/field-ink/oxide-brush.webp') center/100% 100%; opacity:.85;
+  content:""; position:absolute; z-index:-1; pointer-events:none; left:-2%; bottom:30%; height:42%; width:52%;
+  transform:rotate(-2deg); background:#e35537; mask:url('/images/field-ink/oxide-brush.webp') center/100% 100%; opacity:.73;
 }
 .dv14-root .mdl .mdl-footer .mdl-filing {
   margin-right:auto; align-self:flex-end; color:#f6deb1; white-space:nowrap;
