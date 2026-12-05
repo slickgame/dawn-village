@@ -12,7 +12,7 @@ import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import MissionAttributeGains from './MissionAttributeGains.jsx';
 import {FiledPackHandoff} from './PackHandoffLedger.jsx';
 import {FieldFinds} from './MissionRewards.jsx';
-import {missionDebriefFinds,missionDebriefVitals} from './missionDebriefLedger.js';
+import {missionDebriefFinds,missionDebriefVitals,missionLedgerPortrait,missionLedgerRosterOrder} from './missionDebriefLedger.js';
 import './mission-debrief-ledger.css';
 
 // Presentation-only variants do not replace the shared equipment art.
@@ -39,7 +39,7 @@ const statusTone=outcome=>outcome==='Success'?'success':['Partial success','Huma
 export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillage,onClose,onBingo,onRewards,error}) {
   const heading=useRef(null),dialog=useRef(null),dialogTitle=useId();
   const [person,setPerson]=useState(null);
-  const people=fieldPortraitRoster(run,report.actors||[]);
+  const people=missionLedgerRosterOrder(fieldPortraitRoster(run,report.actors||[]));
   const cards=missionDebriefFinds(report);
   const medical=report.medicalRecords||campaignMedicalReportRows(report);
   const patients=hospitalPatients(run);
@@ -54,24 +54,20 @@ export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillag
   const squadTotal=Number(squad||0)+Number(report.foundRyo||0);
   const stage=report.routeMap?.visited?.length;
   const title=report.title||'Mission report';
+  const rank=report.actualRank!==report.postedRank?report.postedRank+' → '+report.actualRank:report.postedRank;
   const elder=person?.id==='player-jonin'?run.jonin:run.squad?.find(s=>s.id===person?.id);
   const fatigue=person?.fatigue??elder?.development?.fatigue??elder?.fatigue;
   return <section className="mdl" aria-label="Mission Ledger">
     <header className="mdl-hero">
       <div className="mdl-mast">
         <div className="mdl-brand"><DawnVillageCrest width="57" height="43"/><strong>Dawn Village</strong></div>
-        <nav className="mdl-tools" aria-label="Mission tools">
-          {onRewards&&<button type="button" onClick={onRewards}>Quests &amp; Rewards</button>}
-          {onBingo&&<button type="button" onClick={onBingo}>Bingo Book</button>}
-          {onClose&&<button type="button" onClick={onClose}>Back to Hub</button>}
-        </nav>
       </div>
       <h1 ref={heading} tabIndex={-1}>Mission Debrief</h1>
       <p className="mdl-day mdl-paper">Day {run.day}</p>
       <div className="mdl-reportline">
         <h2 className="mdl-paper">{title}</h2>
         <div className="mdl-stage"><strong>Stage {stage} of 12</strong>
-          <small>{report.actualRank!==report.postedRank?report.postedRank+' → '+report.actualRank:report.postedRank} rank</small></div>
+          {report.actualRank!==report.postedRank&&<small>{rank} rank</small>}</div>
         <strong className="mdl-stamp" data-tone={statusTone(report.outcome)}>{report.outcome}</strong>
       </div>
     </header>
@@ -95,10 +91,12 @@ export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillag
         <div className="mdl-roster" data-count={people.length}>
           {people.map(actor=>{
             const {hp,maxHp,ratio,tone}=missionDebriefVitals(actor);
-            const name=longName(actor),badge=getBadge(actor);
+            const name=longName(actor),badge=getBadge(actor),portrait=missionLedgerPortrait(actor,badge);
             return <button type="button" key={actor.id} className="mdl-person" onClick={()=>show('condition',actor)}
               data-tone={tone} aria-label={name+' condition'+(ratio===null?'':', '+hp+' of '+maxHp+' HP')+(badge?', '+badge:'')} aria-haspopup="dialog">
-              <span className="mdl-portrait"><FieldConditionPortrait run={run} person={actor}/></span>
+              <span className="mdl-portrait" data-concept={!!portrait}>
+                {portrait?<img src={ledgerArt+portrait} alt="" draggable={false}/>:<FieldConditionPortrait run={run} person={actor}/>}
+              </span>
               <strong className="mdl-paper">{short(name)}</strong>
               {ratio!==null&&<span className="mdl-vitals"><span aria-hidden="true" className="mdl-hp"><i style={{width:(100*ratio)+'%'}}/></span><small>HP {hp}/{maxHp}</small></span>}
               {badge&&<span className="mdl-badge">{badge}</span>}
@@ -126,6 +124,12 @@ export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillag
         {getBadge(person)&&<p><strong>{getBadge(person)}</strong></p>}
         <CampaignMedicalReport report={{...report,medicalRecords:medical.filter(row=>row.actorId===person.id)}}/>
       </div>:<div className="mdl-details-body">
+        <nav className="mdl-tools" aria-label="Mission tools">
+          {onRewards&&<button type="button" onClick={()=>{close();onRewards();}}>Quests &amp; Rewards</button>}
+          {onBingo&&<button type="button" onClick={()=>{close();onBingo();}}>Bingo Book</button>}
+          {onClose&&<button type="button" onClick={()=>{close();onClose();}}>Back to Hub</button>}
+        </nav>
+        <p>Mission rank · {rank}</p>
         <MissionPayout report={report}/>
         {report.engine==='herb-v28'&&<p>Dawn’s leaves {report.leaves} / 4 · Nao’s leaves {report.naoLeaves} / 4 · Herb patch {report.rootsIntact?'intact':'lost'}</p>}
         {!!report.repair&&<p>Cracked roof tiles repaired · {report.repair} minutes included.</p>}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {missionDebriefFinds,missionDebriefVitals,usesMissionDebriefLedger} from '../src/missionDebriefLedger.js';
+import {missionDebriefFinds,missionDebriefVitals,usesMissionDebriefLedger,missionLedgerPortrait,missionLedgerRosterOrder} from '../src/missionDebriefLedger.js';
 
 test('the ledger replaces early D-rank reports and leaves authored finales and other reports intact',()=>{
   for(const engine of ['cat-v18','herb-v28']){
@@ -44,4 +44,21 @@ test('HP reports use actual values and distinguish KO, low, and unrecorded HP',(
   assert.deepEqual(missionDebriefVitals({hp:20,maxHp:100}),{hp:20,maxHp:100,ratio:.2,tone:'low'});
   assert.deepEqual(missionDebriefVitals({hp:160,maxHp:100}),{hp:160,maxHp:100,ratio:1,tone:'stable'});
   assert.deepEqual(missionDebriefVitals({}),{hp:null,maxHp:null,ratio:null,tone:'stable'});
+});
+
+test('concept portraits never replace wound, low HP, KO, or custom-character art',()=>{
+  const normal={appearance:'akira',name:'Akira Ibara',hp:80,maxHp:100};
+  assert.equal(missionLedgerPortrait(normal), 'ledger-akira.webp');
+  for(const badge of ['Knocked out','Hospitalized','Battle wound'])assert.equal(missionLedgerPortrait(normal,badge),null);
+  assert.equal(missionLedgerPortrait({...normal,hp:12}),null);
+  assert.equal(missionLedgerPortrait({...normal,hp:0}),null);
+  assert.equal(missionLedgerPortrait({...normal,name:'Different shinobi'}),null);
+});
+
+test('the concept order only applies to its four actual roster members',()=>{
+  const sample=[{appearance:'sumi',name:'Sumi Aven'},{appearance:'akira',name:'Akira Ibara'},
+    {appearance:'rin',name:'Rin'},{appearance:'yuzu',name:'Yuzu Kaji'}];
+  assert.deepEqual(missionLedgerRosterOrder(sample).map(x=>x.appearance),['akira','yuzu','sumi','rin']);
+  const custom=[...sample.slice(0,2),{appearance:'rin',name:'Custom Jōnin'},sample[3]];
+  assert.equal(missionLedgerRosterOrder(custom),custom);
 });

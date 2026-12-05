@@ -15,10 +15,7 @@
 .mdl .mdl-hero {
   display:flex; flex-direction:column; position:relative; isolation:isolate;
   padding:clamp(12px,2.6svh,26px) clamp(15px,2vw,38px) clamp(10px,1.9svh,18px);
-  background:
-    linear-gradient(0deg,#091520 0%,#09152073 19%,transparent 53%),
-    linear-gradient(91deg,#071421 5%,#091521f2 24%,#0a1622bf 38%,#0a16222b 62%,transparent 85%),
-    url('/images/mission-debrief/return-hall.webp') center 47% / cover no-repeat;
+  background:#091520 url('/images/mission-debrief/concept-return-hall.webp') center/cover no-repeat;
 }
 .mdl .mdl-mast { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
 .mdl .mdl-brand { display:flex; gap:12px; align-items:center; font:800 italic clamp(26px,3.3vw,52px)/1.05 var(--mdl-serif); }
@@ -74,6 +71,10 @@
   background:linear-gradient(145deg,#76261cdb,#9e2d1b8c),url('/images/field-ink/oxide-brush.webp') center/cover,#722419;
   color:#ffedbc; box-shadow:0 4px 11px #090a0acc; border-radius:5px; text-align:center;
   font:850 italic clamp(20px,3.55vw,60px)/.98 var(--mdl-serif); overflow-wrap:anywhere;
+}
+.mdl .mdl-stamp[data-tone=return] {
+  border:0; border-radius:0; box-shadow:none; background:url('/images/mission-debrief/inked-return-stamp.webp') center/100% 100% no-repeat;
+  padding:.95em .42em .85em; line-height:.98;
 }
 .mdl .mdl-stamp[data-tone=success] { border-color:#d6bb70; background:linear-gradient(145deg,#29493d,#365748); }
 .mdl .mdl-stamp[data-tone=partial] { border-color:#e1b46c; background:linear-gradient(145deg,#754a29,#845c32); }
@@ -154,6 +155,7 @@
 .mdl .mdl-portrait { display:block; min-height:0; overflow:hidden; background:radial-gradient(ellipse,#5d5843,#1b2936 70%); }
 .mdl .mdl-portrait .field-portrait { display:block; height:100%; }
 .mdl .mdl-portrait img { width:100%; height:100%; object-fit:cover; object-position:50% 28%; display:block; }
+.mdl .mdl-portrait[data-concept=true] img { object-position:50% 34%; }
 .mdl .mdl-person .mdl-paper {
   align-self:center; justify-self:center; min-width:60%; max-width:94%; margin-top:-8px; padding:2px 8px;
   font:800 italic clamp(13px,1.33vw,22px)/1.05 var(--mdl-serif); text-align:center;
@@ -234,4 +236,69 @@
   .mdl .mdl-pay { min-height:220px; }
   .mdl .ink-carousel-hint { display:none; }
   .dv14-root .mdl button.mdl-action { padding-inline:9px; }
+}
+
+/* The concept is a 1672 × 941 composition. Keep the desktop stage in that
+   ratio instead of stretching its hero and portraits on tall monitors. */
+@media(min-width:841px) {
+  .dv14-root.mdl-root { display:grid; place-items:safe center; background:#0a131e; }
+  .mdl {
+    container-type:inline-size;
+    width:min(100%,calc(100svh * 1672 / 941)); height:auto; min-height:0;
+    aspect-ratio:1672/941;
+    grid-template-rows:36.1% minmax(0,48.9%) minmax(0,1fr);
+  }
+  .mdl .mdl-hero { padding:1.1cqw 1.45cqw .7cqw; background-size:100% 100%; }
+  .mdl .mdl-brand { gap:1.05cqw; font-size:3.2cqw; }
+  .mdl .mdl-brand svg { width:5.65cqw; }
+  .mdl .mdl-brand strong { position:relative; }
+  .mdl .mdl-brand strong::after {
+    content:""; position:absolute; left:4%; bottom:-10%; width:88%; height:13%;
+    background:#fbe5ae; mask:url('/images/field-ink/oxide-brush.webp') center/100% 100%;
+    transform:rotate(-4deg); opacity:.93;
+  }
+  .dv14-root .mdl .mdl-hero h1 {
+    margin:.8cqw 0 0; font-size:6.02cqw; font-weight:900;
+    -webkit-text-stroke:.045cqw; letter-spacing:-.04em;
+  }
+  .mdl .mdl-hero h1::after { width:92%; height:12%; bottom:-13%; transform:rotate(-3deg); }
+  .dv14-root .mdl p.mdl-day {
+    position:absolute; left:36%; top:54%; margin:0; padding:.22cqw .74cqw; font-size:1.63cqw;
+  }
+  .mdl .mdl-reportline { gap:1.1cqw; align-items:flex-end; }
+  .dv14-root .mdl .mdl-reportline h2 {
+    width:max-content; max-width:44.5%; margin-bottom:.6cqw; padding:.47cqw 1.25cqw .54cqw;
+    font-size:3.18cqw; -webkit-text-stroke:.035cqw; letter-spacing:-.015em;
+  }
+  .mdl .mdl-stage { margin-bottom:.69cqw; font-size:2.0cqw; padding:.72cqw 1.45cqw; }
+  .mdl .mdl-stage:has(small) { padding-block:.35cqw; }
+  .mdl .mdl-stamp {
+    margin:0 0 .55cqw auto; max-width:24%; min-width:21.4%; font-size:3.9cqw; transform:rotate(-4.8deg);
+  }
+  .mdl .mdl-stamp[data-tone=return] { padding:.24em .28em .30em; }
+  .mdl .mdl-stamp[data-tone=return] { min-height:5.45cqw; align-content:center; }
+  .mdl .mdl-panels {
+    padding:.44cqw 1.25cqw 0; gap:.7cqw;
+    grid-template-columns:minmax(0,.846fr) minmax(0,1.103fr) minmax(0,1fr);
+  }
+  .mdl .mdl-frame { padding:1.14cqw 1.45cqw .85cqw; }
+  .dv14-root .mdl .mdl-frame h2 { font-size:2.68cqw; -webkit-text-stroke:.03cqw; margin-bottom:.52cqw; padding:.22cqw 1.35cqw; }
+  .mdl .mdl-pay .mdl-coins { width:59%; max-height:52%; margin:auto; }
+  .mdl .mdl-wallet { font-size:4.45cqw; }
+  .mdl .mdl-rule { margin:.31cqw auto .48cqw; width:83%; }
+  .dv14-root .mdl .mdl-pay p { margin-top:.3cqw; font-size:clamp(11px,.94cqw,16px); }
+  .mdl .mdl-find { gap:.35cqw; padding:0 .35cqw .15cqw; }
+  .mdl .mdl-find-art { padding:0 7%; }
+  .mdl .mdl-find-art img { max-inline-size:100%; }
+  .dv14-root .mdl .mdl-find h3 { font-size:2.57cqw; }
+  .dv14-root .mdl .mdl-find .mdl-find-detail { margin-top:.16cqw; padding:.27cqw .75cqw; font-size:1.32cqw; }
+  .mdl .ink-carousel-tools { padding-top:.39cqw; }
+  .mdl .ink-carousel-readout { font-size:clamp(10px,.81cqw,14px); }
+  .mdl .mdl-roster { width:89%; margin:0 auto; gap:.62cqw 1.15cqw; }
+  .mdl .mdl-person .mdl-paper { margin-top:-.43cqw; font-size:1.45cqw; }
+  .mdl .mdl-vitals { padding-top:.21cqw; }
+  .mdl .mdl-vitals small { font-size:clamp(8px,.65cqw,12px); }
+  .dv14-root .mdl .mdl-footer { padding:.9cqw 1.5cqw 1.4cqw; gap:1.55cqw; min-height:0; }
+  .mdl .mdl-footer::before { height:58%; bottom:25%; width:51%; }
+  .dv14-root .mdl button.mdl-action { font-size:2.2cqw; min-height:4.64cqw; padding:.45cqw 2.3cqw; }
 }

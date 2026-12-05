@@ -38,3 +38,18 @@ export function missionDebriefVitals(actor) {
   const ratio=maxHp!==null&&hp!==null?Math.min(1,hp/maxHp):null;
   return {hp,maxHp,ratio,tone:hp===0?'ko':ratio!==null&&ratio<.35?'low':'stable'};
 }
+
+const conceptCast={akira:['Akira Ibara',0],yuzu:['Yuzu Kaji',1],sumi:['Sumi Aven',2],rin:['Rin',3]};
+const conceptMember=person=>Object.hasOwn(conceptCast,person?.appearance)&&conceptCast[person.appearance][0]===person.name;
+
+export function missionLedgerRosterOrder(people) {
+  // Only reproduce the approved composition when this actual four-shinobi cast is present.
+  if(people.length!==4||new Set(people.map(person=>person.appearance)).size!==4||!people.every(conceptMember))return people;
+  return [...people].sort((a,b)=>conceptCast[a.appearance][1]-conceptCast[b.appearance][1]);
+}
+
+export function missionLedgerPortrait(person,badge) {
+  // Preserve the condition art for KO, low HP, and any real medical flag.
+  const {ratio}=missionDebriefVitals(person);
+  return !badge&&ratio!==null&&ratio>=.55&&conceptMember(person)?'ledger-'+person.appearance+'.webp':null;
+}

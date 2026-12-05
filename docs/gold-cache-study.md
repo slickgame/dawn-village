@@ -74,3 +74,12 @@ vermilion footer. The brass frame is a nine-slice so the corner fittings
 retain their proportions on cards and on narrower buttons. The approved game
 portraits, accessible HTML text, HP, condition flags, and loot data stay live
 and are not painted into any art asset.
+
+The matching pass uses the approved 1672 × 941 desktop proportions,
+an illustration-only recreation of the concept's header and outcome stamp,
+and the concept's four portrait crops when the pictured shinobi are the
+actual returning squad. A critically hurt, knocked-out, hospitalized, or
+wounded actor uses their condition art rather than the neutral concept
+portrait. Other rosters use their own character art. Secondary navigation
+is in the Mission Journal; the viewport layout still adapts on narrower
+displays. Totals, outcome words, character names, HP, and controls remain live.
