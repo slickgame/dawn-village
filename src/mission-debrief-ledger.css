@@ -146,8 +146,6 @@
 .mdl .ink-carousel-count,.mdl .ink-carousel-hint { flex:none; white-space:nowrap; }
 @container (max-width:1100px) {
   .dv14-root .mdl .ink-carousel-dots button { width:13px; }
-}
-@container (max-width:980px) {
   .mdl .ink-carousel-hint { display:none; }
 }
 

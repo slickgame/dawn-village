@@ -619,7 +619,7 @@ export default function MissionPreparationPreview() {
       gap:8,padding:12,overflow:'auto',background:'#0a131e',color:'#f4dfad',font:'600 14px/1.2 system-ui,sans-serif'}}>
       <p style={{margin:0}}>Mission Ledger · 1024 × 600 desktop test</p>
       <iframe title="1024 × 600 Mission Ledger" src={'?'+embedded.toString()} width={1024} height={600}
-        style={{display:'block',maxWidth:'100%',border:'1px solid #9a7844'}}/>
+        style={{display:'block',boxSizing:'content-box',maxWidth:'calc(100% - 2px)',border:'1px solid #9a7844'}}/>
     </main>;
   }
   return params.get('step') === 'route'
