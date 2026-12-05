@@ -2,6 +2,7 @@ import {carrierLimit,carriedCount,carriedFindPack,itemMaps,reconcileCarriedSuppl
 import {fieldPackItem,findPackItems,cacheGearId} from './cacheEquipment.js';
 import {orderedPackTokens,packTokenUnits} from './packSlotOrder.js';
 import {transferableSupply} from './fieldSupplyTransferPreview.js';
+import {fieldSalvageScene} from './fieldSalvage.js';
 
 const add=(obj,id,n=1)=>{obj[id]=(obj[id]||0)+n;};
 const count=(tokens)=>tokens.reduce((total,id)=>{if(id)add(total,id);return total;},{});
@@ -40,7 +41,7 @@ export function unitLocation(draft,key) {
   return null;
 }
 
-export function moveGoldUnit(model,draft,key,target) {
+export function moveGoldUnit(model,draft,key,target,origin='chest') {
   const u=model.units[key], bad=(error)=>({ok:false,draft,error});
   if(!u)return bad('That item is no longer available.');
   const source=unitLocation(draft,key), discarded=draft.discarded.includes(key);
@@ -50,15 +51,15 @@ export function moveGoldUnit(model,draft,key,target) {
   };
   const good=(newDiscarded=draft.discarded, note='')=>({ok:true,draft:{packs,discarded:newDiscarded},note});
   if(target.kind==='discard') {
-    if(u.owner===null)return moveGoldUnit(model,draft,key,{kind:'chest'});
+    if(u.owner===null)return moveGoldUnit(model,draft,key,{kind:'chest'},origin);
     if(!source)return bad('Only a carried item can be left behind.');
     remove();
     return good([...draft.discarded,key],title(u.token)+' marked to leave behind.');
   }
   if(target.kind==='chest') {
-    if(u.owner!==null)return bad('Only chest loot can be returned here. Drop carried items outside the packs to discard them.');
+    if(u.owner!==null)return bad(origin==='chest'?'Only chest loot can be returned here. Drop carried items outside the packs to discard them.':'Only recovered supplies can be returned here. Drop carried items outside the packs to discard them.');
     remove();
-    return good(draft.discarded,title(u.token)+' returned to the chest.');
+    return good(draft.discarded,title(u.token)+(origin==='chest'?' returned to the chest.':' returned to the salvage.'));
   }
   const actor=target.actor;
   if(target.kind!=='pack'||!owns(packs,actor))return bad('Choose a conscious squadmate.');
@@ -115,10 +116,21 @@ export function goldChestPackingMode(run,find,presentation) {
 }
 
 export function commitGoldDragBoard(run,findId,draft) {
-  const bad=(reason)=>({ok:false,run,reason});
   const pending=openedGoldFind(run,findId);
-  if(!pending)return bad('This Gold Chest has already changed.');
-  const {mission,key,field,find}=pending;
+  if(!pending)return {ok:false,run,reason:'This Gold Chest has already changed.'};
+  return commitDragPlan(run,pending,draft,false);
+}
+
+export function commitSalvageDragBoard(run,findId,draft) {
+  const mission=run.missions?.activeMission, key=mission?.herb?'herb':'cat', field=mission?.[key], find=field?.pendingFinds?.[0];
+  if (!field?.carriedPacks || !field.inventory || find?.id!==findId || !fieldSalvageScene(mission,find)) {
+    return {ok:false,run,reason:'This salvage find has already changed.'};
+  }
+  return commitDragPlan(run,{mission,key,field,find},draft,true);
+}
+
+function commitDragPlan(run,{mission,key,field,find},draft,salvage) {
+  const bad=(reason)=>({ok:false,run,reason});
   const state=reconcileCarriedSupplies(structuredClone(field)), model=goldDragModel(state,find);
   const owners=Object.keys(model.initial.packs), claimed={}, discarded={}, visited=new Set(), carriers=[], handoffs=[];
   const supplies={}, cargo={}, order={...state.packSlotOrder};
@@ -151,6 +163,7 @@ export function commitGoldDragBoard(run,findId,draft) {
     add(discarded,unit.token);visited.add(id);
   }
   if(Object.values(model.units).some(u=>u.owner!==null&&!visited.has(u.key)))return bad('A carried item is missing without a discard.');
+  if(salvage&&!carriedCount(claimed))return bad('Assign at least one recovered item to a pack.');
   const left=count(model.loot.filter(id=>!visited.has(id)).map(id=>model.units[id].token));
   for(const [id,n] of Object.entries(discarded))if(!cacheGearId(id))state.inventory[id]-=n;
   for(const [id,n] of Object.entries(claimed))if(!cacheGearId(id))add(state.inventory,id,n);
@@ -165,8 +178,8 @@ export function commitGoldDragBoard(run,findId,draft) {
     ...(find.equipment?{equipment:taken.equipment,offeredEquipment:{...find.equipment},leftEquipment:remaining.equipment}:{}),
     leftItems:remaining.items,status:total?'collected':'left',carrier,carriers,discarded,handoffs,
     label:total?receiptLabel(claimed)+' · '+(carrier?.name||'Split across the squad'):find.label+' (left behind)'};
-  const summary=total?(carrier?carrier.name+' packs '+total+' '+noun(total)+' from the chest.':
+  const summary=total?(carrier?carrier.name+' packs '+total+' '+noun(total)+(salvage?' from the salvage.':' from the chest.'):
     'The squad splits '+total+' items between '+carriers.length+' carriers.'):'The squad leaves all chest loot behind.';
   return settleFieldFind(run,mission,key,state,find,decision,summary,
-    summary+(Object.keys(left).length?' Left in chest: '+receiptLabel(left)+'.':''));
+    summary+(Object.keys(left).length?(salvage?' Left at the site: ':' Left in chest: ')+receiptLabel(left)+'.':''));
 }

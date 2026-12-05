@@ -1,6 +1,6 @@
 /* Calico-only layout. The desktop coordinates are in 1672 × 941 concept units.
-   Scale once for the whole composition, rather than resizing each region
-   against a different viewport axis. Every label and control stays live. */
+   Horizontal anchors follow the viewport width. Vertical anchors compress
+   together on wide screens so the stage can stay full bleed without scrolling. */
 .dv14-root .fsv.fsv-concept {
   --sc-brush:url('/images/field-salvage/ornaments/brush-parchment.webp');
   --sc-source:url('/images/field-salvage/ornaments/etched-source-plaque.webp');
@@ -11,6 +11,7 @@
   --sc-navy:url('/images/field-salvage/ornaments/navy-brass-action.webp');
   --sc-vermilion:url('/images/field-ink/oxide-brush.webp');
   --u:calc(100cqw / 1672);
+  --v:min(var(--u),calc(100svh / 941));
   position:relative; isolation:isolate; container-type:inline-size;
   padding:0; gap:0;
   background:linear-gradient(#08142074,#0a12217e),var(--fsv-ink) center/cover;
@@ -94,7 +95,8 @@
   border:1px solid transparent;border-radius:0;padding:.16em .3em .23em;
   border-image:var(--sc-navy) 21 34 fill / clamp(6px,.62cqw,12px) clamp(8px,.8cqw,15px) stretch;
   background:none; color:#ffefcf;
-  font-size:clamp(21px,2.32vw,42px);
+  display:grid;place-items:center;min-width:0; white-space:nowrap; box-sizing:border-box;
+  font-size:clamp(14px,4.15cqw,28px); line-height:1;
   filter:drop-shadow(0 2px 1px #01040a);
 }
 .dv14-root .fsv-concept .fsv-panel .fsv-actions button[aria-pressed=true] {
@@ -134,46 +136,38 @@
 }
 .dv14-root .fsv-concept .fsv-continue:focus-visible {outline-offset:-7px;}
 
-.fsv-concept .fsv-carrier-picker {
-  box-sizing:border-box; width:min(90%,560px); max-height:88svh;
-  padding:22px; border:3px double #d4ad69;
-  background:#0d1a28 var(--fsv-ink) center/cover;color:var(--fsv-cream);overflow:auto;
-}
-.fsv-concept .fsv-carrier-picker::backdrop {background:#050a13b3;}
-.fsv-concept .fsv-carrier-picker h2 {margin:0;padding:.21em .6em .28em;text-align:center;font:800 italic clamp(22px,3vw,37px)/1 Georgia,serif;}
-.fsv-concept .fsv-carrier-picker p:not(.fsv-pack-note) {margin:.65em 0;color:#ecd4a7;}
-.fsv-concept .fsv-carrier-picker .fsv-actions {margin-top:12px;}
-.fsv-concept .fsv-carrier-picker .fsv-packed-items {max-height:21svh;}
-
 @media (min-width:801px) {
   .dv14-root.fsv-root:has(> .fsv-concept) {
     display:grid; align-items:center; min-height:100svh; background:#0a1420;
   }
   .dv14-root .fsv.fsv-concept {
-    display:block; width:min(100%, calc(100svh * 1672 / 941)); max-width:2400px;
-    height:auto; min-height:0; aspect-ratio:1672 / 941;
+    display:block; width:100%; max-width:none;
+    height:min(100svh,calc(100vw * 941 / 1672)); min-height:0;
   }
-  .fsv-concept .fsv-mast {position:absolute;inset:0 0 auto;height:calc(142 * var(--u));display:block;}
+  .dv14-root .fsv.fsv-concept[hidden] {
+    display:none;
+  }
+  .fsv-concept .fsv-mast {position:absolute;inset:0 0 auto;height:calc(142 * var(--v));display:block;}
   .fsv-concept .fsv-brand {
-    position:absolute;left:calc(80 * var(--u));top:calc(6 * var(--u)); width:calc(185 * var(--u));
+    position:absolute;left:calc(80 * var(--u));top:calc(6 * var(--v)); width:calc(185 * var(--u));
     margin:0; align-items:flex-start;
   }
   .fsv-concept .fsv-brand svg {
-    width:calc(89 * var(--u)); height:calc(55 * var(--u)); margin-left:calc(29 * var(--u));transform:scaleX(1.56);
+    width:calc(89 * var(--u)); height:calc(55 * var(--v)); margin-left:calc(29 * var(--u));transform:scaleX(1.56);
   }
-  .fsv-concept .fsv-brand span {font-size:calc(54 * var(--u));line-height:.78;}
+  .fsv-concept .fsv-brand span {font-size:calc(52 * var(--v));line-height:.78;}
   .fsv-concept .fsv-brand::after {
-    content:'';position:absolute;left:calc(-80 * var(--u));top:94%;width:calc(402 * var(--u));height:calc(16 * var(--u));
+    content:'';position:absolute;left:calc(-80 * var(--u));top:94%;width:calc(402 * var(--u));height:calc(16 * var(--v));
     background:#a83b27;mask:var(--sc-vermilion) center/100% 100%;transform:rotate(-6deg);z-index:-1;
   }
   .fsv-root .fsv-concept .fsv-mast h1 {
-    position:absolute;left:calc(361 * var(--u));top:0;width:calc(903 * var(--u));height:calc(137 * var(--u));
-    box-sizing:border-box;display:grid;place-items:center; font-size:calc(103 * var(--u));
+    position:absolute;left:calc(361 * var(--u));top:0;width:calc(903 * var(--u));height:calc(137 * var(--v));
+    box-sizing:border-box;display:grid;place-items:center; font-size:calc(98 * var(--v));
   }
-  .fsv-concept .fsv-mast-side {position:absolute;right:calc(30 * var(--u));top:calc(34 * var(--u));width:calc(294 * var(--u));}
-  .fsv-concept .fsv-outcome-stamp {height:calc(62 * var(--u));font-size:calc(31 * var(--u));padding:0;}
+  .fsv-concept .fsv-mast-side {position:absolute;right:calc(30 * var(--u));top:calc(34 * var(--v));width:calc(294 * var(--u));}
+  .fsv-concept .fsv-outcome-stamp {height:calc(62 * var(--v));font-size:calc(29 * var(--v));padding:0;}
   .fsv-concept .fsv-board {
-    position:absolute;inset:calc(140 * var(--u)) 0 auto; height:calc(735 * var(--u)); display:block;
+    position:absolute;inset:calc(140 * var(--v)) 0 auto; height:calc(735 * var(--v)); display:block;
   }
   .fsv-concept .fsv-board::after {
     position:absolute; inset:0; content:'';pointer-events:none;
@@ -182,29 +176,29 @@
   }
   .fsv-concept .fsv-scene {position:absolute;inset:0;}
   .fsv-concept .fsv-scene .fsv-backdrop {object-position:right 50%;}
-  .fsv-concept .fsv-scene .fsv-subject {left:calc(238 * var(--u));bottom:calc(98 * var(--u));width:calc(505 * var(--u));}
-  .fsv-concept .fsv-scene .fsv-support {right:calc(645 * var(--u));bottom:calc(110 * var(--u));width:calc(335 * var(--u));}
+  .fsv-concept .fsv-scene .fsv-subject {left:calc(238 * var(--u));bottom:calc(98 * var(--v));width:min(calc(505 * var(--u)),calc(552 * var(--v)));}
+  .fsv-concept .fsv-scene .fsv-support {right:calc(645 * var(--u));bottom:calc(110 * var(--v));width:min(calc(335 * var(--u)),calc(360 * var(--v)));}
   .fsv-concept .fsv-panel {
-    position:absolute;left:calc(1003 * var(--u));top:0;width:calc(660 * var(--u));height:calc(664 * var(--u));
-    box-sizing:border-box;padding:calc(18 * var(--u)) calc(41 * var(--u)) calc(44 * var(--u)); gap:0;
+    position:absolute;left:calc(1003 * var(--u));top:0;width:calc(660 * var(--u));height:calc(664 * var(--v));
+    box-sizing:border-box;padding:calc(18 * var(--v)) calc(41 * var(--u)) calc(44 * var(--v)); gap:0;
     background-size:100% 100%;filter:drop-shadow(0 3px 4px #02050ca8);overflow:visible;
   }
   .fsv-root .fsv-concept .fsv-panel h2 {
-    height:calc(91 * var(--u));font-size:calc(56 * var(--u));padding:0 0 .12em;display:grid;place-items:center;
+    height:calc(91 * var(--v));font-size:calc(48 * var(--v));padding:0 0 .12em;display:grid;place-items:center;
   }
-  .fsv-concept .fsv-items {justify-content:stretch;gap:calc(12 * var(--u));padding:calc(6 * var(--u)) 0 calc(22 * var(--u));}
-  .fsv-root .fsv-concept .fsv-item h3 {font-size:calc(64 * var(--u));line-height:1;}
+  .fsv-concept .fsv-items {justify-content:stretch;gap:calc(12 * var(--v));padding:calc(6 * var(--v)) 0 calc(22 * var(--v));}
+  .fsv-root .fsv-concept .fsv-item h3 {font-size:calc(58 * var(--v));line-height:1;}
   .fsv-root .fsv-concept .fsv-item img,.fsv-root .fsv-concept .fsv-item[data-item=first-aid-kit] img {
     width:calc(508 * var(--u));max-width:100%;
   }
-  .fsv-concept .fsv-items:not([data-item-count="1"]) .fsv-item h3 {font-size:calc(32 * var(--u));}
+  .fsv-concept .fsv-items:not([data-item-count="1"]) .fsv-item h3 {font-size:calc(32 * var(--v));}
   .fsv-concept .fsv-source-rule {gap:calc(15 * var(--u));margin:0 3.4%;}
-  .fsv-concept .fsv-source {font-size:calc(28 * var(--u));height:calc(47 * var(--u));padding:.28em .55em .4em;}
-  .fsv-concept .fsv-panel .fsv-actions {gap:calc(21 * var(--u));margin:0 calc(4 * var(--u));}
-  .dv14-root .fsv-concept .fsv-panel .fsv-actions button {font-size:calc(37 * var(--u));height:calc(76 * var(--u));min-height:0;}
-  .fsv-concept .fsv-error {position:absolute;bottom:calc(6 * var(--u));left:8%;right:8%;text-align:center;}
+  .fsv-concept .fsv-source {font-size:calc(27 * var(--v));height:calc(47 * var(--v));padding:.28em .55em .4em;}
+  .fsv-concept .fsv-panel .fsv-actions {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(21 * var(--u));margin:0 calc(4 * var(--u));}
+  .dv14-root .fsv-concept .fsv-panel .fsv-actions button {font-size:calc(27 * var(--v));height:calc(76 * var(--v));min-height:0;}
+  .fsv-concept .fsv-error {position:absolute;bottom:calc(6 * var(--v));left:8%;right:8%;text-align:center;}
   .dv14-root .fsv .fsv-concept-footer {
-    display:block;position:absolute;inset:calc(823 * var(--u)) 0 0; padding:0;
+    display:block;position:absolute;inset:calc(823 * var(--v)) 0 0; padding:0;
   }
   .fsv-concept-footer::before {
     background-image:var(--sc-cloud),var(--sc-cloud);
@@ -212,10 +206,10 @@
     background-position:left calc(-53 * var(--u)) bottom calc(-25 * var(--u)),left calc(450 * var(--u)) bottom calc(-105 * var(--u));
     background-repeat:no-repeat;
   }
-  .fsv-concept .fsv-staged {position:absolute;bottom:calc(12 * var(--u));left:0;}
+  .fsv-concept .fsv-staged {position:absolute;bottom:calc(12 * var(--v));left:0;}
   .dv14-root .fsv-concept .fsv-continue,.dv14-root .fsv-concept .fsv-continue:disabled {
     position:absolute; right:calc(17 * var(--u));top:0;
-    width:calc(515 * var(--u));height:calc(104 * var(--u));font-size:calc(55 * var(--u));
+    width:calc(515 * var(--u));height:calc(104 * var(--v));font-size:calc(46 * var(--v));
   }
 }
 @media (max-width:800px) {

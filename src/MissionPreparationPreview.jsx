@@ -629,6 +629,14 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
 
 export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
+  if(params.get('step')==='route'&&params.get('activity')==='salvage'&&params.get('viewport')==='wide'){
+    const embedded=new URLSearchParams(params);
+    embedded.delete('viewport');
+    return <main aria-label="Wide Field Salvage preview" style={{position:'fixed',inset:0,display:'grid',placeItems:'center',background:'#0a1420'}}>
+      <iframe title="Wide Field Salvage" src={'?'+embedded.toString()} width={1917} height={944}
+        style={{display:'block',width:'100%',height:'auto',aspectRatio:'1917 / 944',maxHeight:'100%',border:0}}/>
+    </main>;
+  }
   if(params.get('step')==='route'&&params.get('activity')==='debrief'&&params.get('debrief')==='stress'&&params.get('viewport')==='compact'){
     const embedded=new URLSearchParams(params);
     embedded.delete('viewport');

@@ -67,9 +67,9 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
     onChange(result.run);
   }
 
-  if (scene) return <FieldSalvage {...{run,scene,contents,actor,freeSpace,needed,room,pack,discard,freed,ready,error}}
-    actors={waysideActors(run).filter(a=>a.hp>0)} onSelect={chooseCarrier} onDiscard={markDiscard}
-    onCollect={()=>decide('collect')} onLeave={()=>decide('leave')} onPause={onClose} onBingo={onOpenBingoBook}/>;
+  if (scene) return <FieldSalvage {...{run,state,find,scene,contents,needed,error}} onCommit={onChange}
+    actors={waysideActors(run)} armory={includesGear?ensureEquipmentState(run).armoryStock:{}}
+    onLeave={()=>decide('leave')} onPause={onClose} onBingo={onOpenBingoBook}/>;
 
   if (find.chestTier) {
     const node = state.routeMap?.nodes?.find(node => node.id === find.chestNodeId);

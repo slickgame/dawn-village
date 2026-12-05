@@ -7,7 +7,8 @@ import {acceptCat,deployCat,fileCat} from '../src/catMission.js';
 import {finishCatPacification} from '../src/catEscalation.js';
 import {acceptHerb,deployHerb,actHerb,herbKey,fileHerb} from '../src/herbMission.js';
 import {beginPacking,changePacking,packingActors} from '../src/missionPacking.js';
-import {carrierLimit,decideFieldFind} from '../src/carriedSupplies.js';
+import {carrierLimit,decideFieldFind,carriedFindPack} from '../src/carriedSupplies.js';
+import {commitGoldDragBoard,commitSalvageDragBoard,goldDragModel,moveGoldUnit} from '../src/goldChestDragState.js';
 import {routeFieldState as field} from '../src/routeFieldState.js';
 import {generateSquad} from '../src/generator.js';
 import {ensureIntegratedRun} from '../src/trainingIntegration.js';
@@ -152,5 +153,44 @@ for(const contract of ['cat','herb']) {
       assert.equal(field(run).stage,contract==='cat'?'pacify':'harvest');
       assert.equal(field(run).pendingFinds.length,0);
     }
+  });
+}
+
+for(const contract of ['cat','herb']) {
+  test(contract+': the squad inventory splits salvage, records left items, and never settles twice',()=>{
+    const run=reload(fieldSalvageVictoryPreview(prepared(contract),contract,{bundle:true}));
+    const state=field(run), find=state.pendingFinds[0], model=goldDragModel(state,find), snapshot=reload(run);
+    const other=Object.keys(model.people).find(id=>id!==actorId);
+    let draft=model.initial;
+    const move=(id,target)=>{
+      const r=moveGoldUnit(model,draft,id,target,'salvage');
+      assert.equal(r.ok,true,r.error);
+      draft=r.draft;
+    };
+    for(const owner of [actorId,other])move(model.initial.packs[owner][0],{kind:'discard'});
+    move(model.loot.find(id=>model.units[id].token==='field-medicine'),{kind:'pack',actor:actorId});
+    move(model.loot.find(id=>model.units[id].token==='concentrated-ration'),{kind:'pack',actor:other});
+    assert.deepEqual(run,snapshot);
+    const checked=commitSalvageDragBoard(run,find.id,draft);
+    assert.equal(checked.ok,true,checked.reason);
+    assert.deepEqual(run,snapshot,'reviewing the draft cannot mutate the run');
+    const next=field(checked.run), receipt=next.loot.find(d=>d.id===find.id);
+    assert.deepEqual(receipt.items,{'field-medicine':1,'concentrated-ration':1});
+    assert.deepEqual(receipt.leftItems,{[contract==='cat'?'first-aid-kit':'stabilizing-salve']:1,'concentrated-ration':1});
+    assert.deepEqual(receipt.discarded,{'chakra-ration':2});
+    assert.deepEqual(receipt.carriers.map(c=>c.id).sort(),[actorId,other].sort());
+    assert.equal(carriedFindPack(next,actorId)['field-medicine'],1);
+    assert.equal(carriedFindPack(next,other)['concentrated-ration'],1);
+    assert.equal(next.pendingFinds.length,0);
+    assert.equal(next.stage,contract==='cat'?'pacify':'harvest');
+    assert.deepEqual(checked.run.chestLootDiscoveries,run.chestLootDiscoveries);
+    assert.equal(commitGoldDragBoard(run,find.id,draft).ok,false);
+    assert.equal(commitSalvageDragBoard(checked.run,find.id,draft).ok,false);
+    assert.equal(commitSalvageDragBoard(run,find.id,model.initial).ok,false);
+    const invalid=reload(draft);
+    const index=invalid.packs[other].indexOf(model.loot.find(id=>model.units[id].token==='concentrated-ration'));
+    invalid.packs[other][index]=model.loot.find(id=>model.units[id].token==='field-medicine');
+    assert.equal(commitSalvageDragBoard(run,find.id,invalid).ok,false);
+    assert.deepEqual(run,snapshot);
   });
 }

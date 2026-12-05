@@ -13,13 +13,14 @@
   box-sizing:border-box;
   height:100svh;
   min-height:670px;
-  max-width:1920px;
+  max-width:none;
   margin:auto;
   display:grid;
   grid-template-rows:auto minmax(0,1fr) auto;
   padding:clamp(8px,1.1svh,16px) clamp(10px,1.1vw,20px) clamp(8px,1.3svh,16px);
   gap:clamp(8px,1.1svh,13px);
 }
+.fsv-root .fsv[hidden] {display:none;}
 .fsv-root .fsv-mast {
   display:grid;
   grid-template-columns:minmax(130px,1fr) auto minmax(130px,1fr);
@@ -126,4 +127,15 @@
 @media(prefers-reduced-motion:no-preference) {
   .fsv .fsv-item img {animation:fsv-settle 280ms ease-out both;}
   @keyframes fsv-settle {from {opacity:0; transform:translateY(7px);} to {opacity:1; transform:none;}}
+}
+
+/* Salvage uses the chest board with the current encounter art, not the chest hero. */
+.fsv-root .cpb-drag-board[data-field-salvage] .cpb-hero {background-size:cover;background-position:center,center 50%;}
+
+.fsv-root .fsv:not(.fsv-concept) .fsv-actions {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.fsv-root .fsv:not(.fsv-concept) .fsv-actions button {
+  display:grid;place-items:center;min-width:0;white-space:nowrap;
+  font-size:clamp(15px,1.75vw,30px);line-height:1;
 }

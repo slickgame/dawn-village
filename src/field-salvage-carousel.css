@@ -31,7 +31,7 @@
 .fsv .fsv-carousel-hint {font-style:italic;font-weight:400;color:#dcc8a2;}
 .fsv .fsv-carousel-a11y {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .fsv-root .fsv-concept .fsv-items[data-item-count]:not([data-item-count="1"]) .fsv-item h3 {
-  font-size:clamp(24px,3.1cqw,48px);
+  font-size:clamp(23px,calc(46 * var(--v)),48px);
 }
 @media(max-width:800px) {
   .fsv .fsv-item-carousel {flex:none;height:clamp(190px,53vw,340px);}
