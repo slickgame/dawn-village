@@ -16,7 +16,7 @@ function RecordArrow({back=false}) {
   </svg>;
 }
 
-export default function InkRecordCarousel({children}) {
+export default function InkRecordCarousel({children,label='Field Record results',positionLabel='Page'}) {
   const ref=useRef(null), pointer=useRef(null);
   const [dragging,setDragging]=useState(false);
   const cards=React.Children.count(children);
@@ -85,8 +85,8 @@ export default function InkRecordCarousel({children}) {
     if(event.key==='Home'||event.key==='End')go(event.key==='Home'?0:count-1);
     else step(event.key==='ArrowLeft'?-1:1);
   };
-  return <section className="ink-carousel" role="region" aria-roledescription="carousel" aria-label="Field Record results">
-    <div className="ink-carousel-view" ref={ref} tabIndex={count>1?0:undefined} aria-label="Result cards"
+  return <section className="ink-carousel" role="region" aria-roledescription="carousel" aria-label={label}>
+    <div className="ink-carousel-view" ref={ref} tabIndex={count>1?0:undefined} aria-label={label+' cards'}
       onScroll={read} onPointerDown={down} onPointerMove={move} onPointerUp={event=>finish(event)}
       onPointerCancel={event=>finish(event,true)} onLostPointerCapture={event=>finish(event,true)} onKeyDown={keyboard}
       data-overflow={count>1} data-dragging={dragging}>
@@ -97,12 +97,13 @@ export default function InkRecordCarousel({children}) {
       <div className="ink-carousel-readout">
         <div className="ink-carousel-dots" role="group" aria-label="Result pages">
           {Array.from({length:count},(_,index)=><button key={index} type="button" aria-current={page===index?'true':undefined}
-            aria-label={'Go to result page '+(index+1)} onClick={()=>go(index)}><span aria-hidden="true"/></button>)}
+            aria-label={'Go to '+positionLabel.toLowerCase()+' '+(index+1)} onClick={()=>go(index)}><span aria-hidden="true"/></button>)}
         </div>
-        <span className="ink-carousel-count" aria-live={dragging?'off':'polite'} aria-atomic="true">Page {page+1} of {count}</span>
+        <span className="ink-carousel-count" aria-live={dragging?'off':'polite'} aria-atomic="true">{positionLabel} {page+1} of {count}</span>
         <span className="ink-carousel-hint" aria-hidden="true">Drag to browse</span>
       </div>
       <button type="button" className="ink-carousel-arrow" aria-label="Next results" disabled={page===count-1} onClick={()=>step(1)}><RecordArrow/></button>
     </div>}
   </section>;
 }
+

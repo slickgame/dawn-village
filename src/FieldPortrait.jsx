@@ -11,8 +11,8 @@ export default function FieldPortrait({run,actorId,name}){
 
 export const fieldPortraitState = (hp, maxHp) => hp <= 0 ? 'ko' : hp < maxHp ? 'injured' : 'neutral';
 
-export function fieldPortraitRoster(run) {
-  return (routeFieldState(run)?.actors || []).map(actor => {
+export function fieldPortraitRoster(run, actors=routeFieldState(run)?.actors||[]) {
+  return actors.map(actor => {
     const leader = actor.id === 'player-jonin';
     const owner = leader ? run.jonin : run.squad.find(member => member.id === actor.id);
     const profile = owner?.visualProfile;
@@ -28,3 +28,4 @@ export function FieldConditionPortrait({run, person}) {
   return src && src !== failed ? <img src={src} alt="" draggable={false} onError={() => setFailed(src)}/>
     : <FieldPortrait run={run} actorId={person.id} name={person.name}/>;
 }
+

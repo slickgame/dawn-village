@@ -57,3 +57,13 @@ The key is already spent before the animation begins. Skip animation, Escape or 
 Both tiers use the Gold Tactical Packboard's creek backdrop, painted seal, parchment banners, brass-edged panels, portrait roster, and inventory grid. The title, open chest sprite, and key-spend line match the actual tier. Select a carried item to mark or unmark that slot. The status shows the projected pack usage, or how many more slots are needed. Marks commit only with **Swap and collect**. **Leave contents** does not alter the pack.
 
 The entire bundle still goes to one carrier under the ordinary packing rules. Nothing in this layout enables splitting or changes key costs, loot rates, equipment handling or save data. Use `layout=classic` in the disposable route preview to compare the previous packing screen. The Gold packboard and its test-only drag controls are separate.
+
+
+
+## Mission Debrief — Mission Ledger
+
+The illustrated Mission Ledger replaces the general return/debrief screens for both D-rank routes. The separately approved finale reports keep their distinct layouts. The three panels show wallet credit, illustrated finds, and squad HP. Journal details retain the pay split, practice gains, medical handoff, and the mission log. Select a squad portrait to inspect its resources, fatigue and recorded medical details. The portrait only flags knockout, hospitalization or an actual documented wound.
+
+Field Finds shows the collected items and any gear actually being carried back. With multiple finds, press and drag left or right, swipe, or use the engraved arrows and keyboard. A single find stays centered without carousel controls. Filing uses the existing campaign settlement and updates the Armory label once. No loot rates or rewards changed.
+
+Try the disposable desktop preview at `?preview=mission-preparation&step=route&activity=debrief&contract=herb`. Use `contract=cat` for Missing Cat Recovery, `finds=one` for the single-find display or `debrief=classic` to compare the prior layout.

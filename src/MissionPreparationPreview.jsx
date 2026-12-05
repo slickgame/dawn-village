@@ -19,7 +19,7 @@ import { applyCombatGrowth } from './combatGrowth.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { applyDevelopmentTelemetry } from './developmentTelemetry.js';
 import { ensureEquipmentState, equipItem } from './equipment.js';
-import { carrierLimit } from './carriedSupplies.js';
+import { carrierLimit, decideFieldFind } from './carriedSupplies.js';
 import { cacheLootContext } from './cachePilotLoot.js';
 import { createTreasure, KEY_TIERS } from './fieldTreasure.js';
 import { createFieldMoment } from './fieldRelationships.js';
@@ -30,7 +30,7 @@ import { beginMissionDeployment, setMissionDeploymentLeader, setMissionDeploymen
 import { ensureMissionState } from './missionGeneration.js';
 import { allPackedTotals, beginPacking, changePacking, packedTotals, packSize, validatePacking } from './missionPacking.js';
 import { updateMissionResourcesFromCombatReport } from './missionPersistence.js';
-import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeStatus } from './missionRoute.js';
+import { dismissRouteOutcome, enterRouteNode, resolveRouteNode, routeStatus, withdrawRoute } from './missionRoute.js';
 import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyFieldRelationshipEvent } from './relationships.js';
 import { routeFieldState } from './routeFieldState.js';
@@ -473,8 +473,19 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
   return recovery.ok ? recovery.run : run;
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout }) {
-  const [run, setRun] = useState(() => deployedSample(contract, activity, variant, tier, lootSample, showRestGear, threeSlots));
+function debriefSample(contract, singleFind) {
+  const entered=deployedSample(contract,'chest',null,singleFind?'Bronze':'Silver',singleFind?null:'signature');
+  const nodeId=waysideStops.chest;
+  const opener=routeFieldState(entered).actors.find(a=>a.id===leaderId);
+  const opened=checked(resolveRouteNode(entered,{mode:'open-chest',actorId:opener.id},nodeId));
+  const find=routeFieldState(opened).pendingFinds[0];
+  const packed=checked(decideFieldFind(opened,{findId:find.id,mode:'collect',actorId:opener.id}));
+  return checked(withdrawRoute(checked(dismissRouteOutcome(packed))));
+}
+
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind }) {
+  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots);
+  const [run, setRun] = useState(sample);
   const studyActive = goldStudyCase(lootSample);
   const goldStudy = activity === 'chest' && tier === 'Gold'
     ? {nodeId:waysideStops.chest, packboard:!classicChest,dragPackboard:!assignChest,
@@ -516,7 +527,7 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
   const restart = () => {
     checkpoint.current = null;
     setPaused(false);
-    change(deployedSample(contract, activity, variant, tier, lootSample, showRestGear, threeSlots));
+    change(sample());
   };
 
   if (!run.missions.activeMission && run.lastMissionReport?.acknowledged) return <main className="dv14-root">
@@ -536,7 +547,7 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
           <SupplyTransferPreviewContext.Provider value={activity === 'transfer' ? {onChange:change, autoOpen:transferPanel, layout:transferLayout} : null}>
           <GoldCacheStudyContext.Provider value={goldStudy}>
           <ChestPresentationContext.Provider value={chestPresentation}>
-            <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection}
+            <MissionBoard run={run} onChange={change} onClose={() => setPaused(true)} chestRevealDirection={chestRevealDirection} classicDebrief={classicDebrief}
               onOpenCombat={openCombat} onOpenBingoBook={() => setBingo(true)} />
           </ChestPresentationContext.Provider>
           </GoldCacheStudyContext.Provider>
@@ -564,7 +575,7 @@ export default function MissionPreparationPreview() {
   const params = new URLSearchParams(window.location.search);
   return params.get('step') === 'route'
     ? <RoutePlaytest contract={params.get('contract') === 'cat' ? 'cat' : 'herb'}
-        activity={['recovery', 'transfer', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
+        activity={['recovery', 'transfer', 'elemental', 'hands', 'sparring', 'aid', 'chest', 'key', 'debrief', ...Object.keys(featuredEncounters)].includes(params.get('activity')) ? params.get('activity') : null}
         variant={['coached','ko','missing','full','near-full','drill','mentor-first','student-first','source'].includes(params.get('state')) ? params.get('state') : null}
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         chestRevealDirection={parseChestRevealDirection(params.get('reveal'))}
@@ -573,9 +584,12 @@ export default function MissionPreparationPreview() {
         assignChest={params.get('controls') === 'assign'}
         recordStyle={['compare','classic'].includes(params.get('record')) ? params.get('record') : 'ink'}
         classicChest={params.get('layout') === 'classic'}
+        classicDebrief={params.get('debrief') === 'classic'}
+        singleFind={params.get('finds') === 'one'}
         transferPanel={params.get('panel') === 'transfer'}
         transferLayout={['twin','manifest'].includes(params.get('layout')) ? params.get('layout') : 'grid'}
         showRestGear={params.get('gear') === 'passives'}
         care={['bandage','medical','learn'].includes(params.get('care')) ? params.get('care') : null} />
     : <PreparationPlaytest params={params} />;
 }
+

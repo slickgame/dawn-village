@@ -2,12 +2,12 @@ import FieldLootPacking from './FieldLootPacking.jsx';
 import WaysideReveal from './WaysideReveal.jsx';
 import {newChestRevealId} from './chestOpening.js';
 import HerbMission,{HerbReport} from './HerbMission.jsx';
-import {HERB_TYPE,herbContract,acceptHerb,deployHerb} from './herbMission.js';
+import {HERB_TYPE,herbContract,acceptHerb,deployHerb,herbReport,fileHerb} from './herbMission.js';
 import MissionRewards from './MissionRewards.jsx';
 import SupplyMission,{SupplyReport} from './SupplyMission.jsx';
 import {SUPPLY_TYPE,supplyContract,acceptSupply,deploySupply} from './supplyMission.js';
 import CatMission,{CatReport} from './CatMission.jsx';
-import {CAT_TYPE,catContract,acceptCat,deployCat} from './catMission.js';
+import {CAT_TYPE,catContract,acceptCat,deployCat,catReport,fileCat} from './catMission.js';
 import RelayMission,{RelayReport} from './RelayMission.jsx';
 import {RELAY_TYPE,relayContract,acceptRelay,deployRelay} from './relayMission.js';
 import {catRelocationContract} from './catEscalation.js';
@@ -19,6 +19,8 @@ import PhysicalMissionBoard from './PhysicalMissionBoard.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
 import {missionEstimateLabel,missionSchedule} from './missionSchedule.js';
 import MissionReport from './MissionReport.jsx';
+import MissionDebriefLedger from './MissionDebriefLedger.jsx';
+import {usesMissionDebriefLedger} from './missionDebriefLedger.js';
 import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,lanternRunContract,reedCrossingSurvey,releaseAcceptedMission} from './missionGeneration.js';
 import {startMissionField} from './fieldMission.js';
 import {beginMissionDeployment} from './missionDeployment.js';
@@ -58,7 +60,7 @@ function contractNotice(run, mission) {
   };
 }
 
-export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='shrine'}) {
+export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='shrine',classicDebrief=false}) {
   const run = useMemo(() => ensureMissionState(input), [input]);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(initialMissionId);
@@ -171,6 +173,23 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
       onBoard={() => { setBrowsePosted(true); setBriefing(false); setError(''); }} />;
   }
 
+  const routeReport = report ? run.lastMissionReport : active?.cat?.stage==='return' ? catReport(run)
+    : active?.herb?.stage==='return' ? herbReport(run) : null;
+  if (!rewardsOpen && !classicDebrief && usesMissionDebriefLedger(routeReport)) {
+    const file = () => {
+      const result = (routeReport.engine===CAT_TYPE ? fileCat : fileHerb)(run);
+      if (!result.ok) { setError(result.reason); return; }
+      setError('');
+      onChange(result.run);
+    };
+    const acknowledge = () => onChange({...run,lastMissionReport:{...routeReport,acknowledged:true}});
+    return <div className="dv14-root mdl-root">
+      <MissionDebriefLedger key={routeReport.id} run={run} report={routeReport} error={error}
+        onFile={file} onBoard={acknowledge} onVillage={()=>{acknowledge();onClose();}}
+        onClose={onClose} onBingo={onOpenBingoBook} onRewards={()=>setRewardsOpen(true)}/>
+    </div>;
+  }
+
   const isDebrief = report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
     || active?.relay?.stage === 'return' || active?.fieldState?.routeComplete
     || active?.routineEncounters?.active?.status === 'defeat'
@@ -215,3 +234,4 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     </div>
   );
 }
+
