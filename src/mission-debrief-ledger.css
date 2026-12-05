@@ -155,7 +155,6 @@
 .mdl .mdl-portrait { display:block; min-height:0; overflow:hidden; background:radial-gradient(ellipse,#5d5843,#1b2936 70%); }
 .mdl .mdl-portrait .field-portrait { display:block; height:100%; }
 .mdl .mdl-portrait img { width:100%; height:100%; object-fit:cover; object-position:50% 28%; display:block; }
-.mdl .mdl-portrait[data-concept=true] img { object-position:50% 34%; }
 .mdl .mdl-person .mdl-paper {
   align-self:center; justify-self:center; min-width:60%; max-width:94%; margin-top:-8px; padding:2px 8px;
   font:800 italic clamp(13px,1.33vw,22px)/1.05 var(--mdl-serif); text-align:center;

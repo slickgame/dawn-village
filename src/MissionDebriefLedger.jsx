@@ -12,7 +12,7 @@ import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import MissionAttributeGains from './MissionAttributeGains.jsx';
 import {FiledPackHandoff} from './PackHandoffLedger.jsx';
 import {FieldFinds} from './MissionRewards.jsx';
-import {missionDebriefFinds,missionDebriefVitals,missionLedgerPortrait,missionLedgerRosterOrder} from './missionDebriefLedger.js';
+import {missionDebriefFinds,missionDebriefVitals} from './missionDebriefLedger.js';
 import './mission-debrief-ledger.css';
 
 // Presentation-only variants do not replace the shared equipment art.
@@ -39,7 +39,7 @@ const statusTone=outcome=>outcome==='Success'?'success':['Partial success','Huma
 export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillage,onClose,onBingo,onRewards,error}) {
   const heading=useRef(null),dialog=useRef(null),dialogTitle=useId();
   const [person,setPerson]=useState(null);
-  const people=missionLedgerRosterOrder(fieldPortraitRoster(run,report.actors||[]));
+  const people=fieldPortraitRoster(run,report.actors||[]);
   const cards=missionDebriefFinds(report);
   const medical=report.medicalRecords||campaignMedicalReportRows(report);
   const patients=hospitalPatients(run);
@@ -77,7 +77,7 @@ export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillag
         <img className="mdl-coins" src={ledgerArt+'contract-coins.webp'} alt="" draggable={false}/>
         <div className="mdl-rule" aria-hidden="true">◆</div>
         <strong className="mdl-wallet">{ryo(squadTotal)}</strong>
-        <p>{report.finalized?'Credited to squad wallet':'To squad wallet on filing'}</p>
+        {report.finalized&&<p>Credited to squad wallet</p>}
         {!!gross&&<p className="mdl-split">{ryo(gross)} gross · {ryo(dawn)} to Dawn</p>}
       </section>
       <section className="mdl-frame mdl-loot" aria-label="Field finds">
@@ -91,12 +91,10 @@ export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillag
         <div className="mdl-roster" data-count={people.length}>
           {people.map(actor=>{
             const {hp,maxHp,ratio,tone}=missionDebriefVitals(actor);
-            const name=longName(actor),badge=getBadge(actor),portrait=missionLedgerPortrait(actor,badge);
+            const name=longName(actor),badge=getBadge(actor);
             return <button type="button" key={actor.id} className="mdl-person" onClick={()=>show('condition',actor)}
               data-tone={tone} aria-label={name+' condition'+(ratio===null?'':', '+hp+' of '+maxHp+' HP')+(badge?', '+badge:'')} aria-haspopup="dialog">
-              <span className="mdl-portrait" data-concept={!!portrait}>
-                {portrait?<img src={ledgerArt+portrait} alt="" draggable={false}/>:<FieldConditionPortrait run={run} person={actor}/>}
-              </span>
+              <span className="mdl-portrait"><FieldConditionPortrait run={run} person={actor}/></span>
               <strong className="mdl-paper">{short(name)}</strong>
               {ratio!==null&&<span className="mdl-vitals"><span aria-hidden="true" className="mdl-hp"><i style={{width:(100*ratio)+'%'}}/></span><small>HP {hp}/{maxHp}</small></span>}
               {badge&&<span className="mdl-badge">{badge}</span>}
