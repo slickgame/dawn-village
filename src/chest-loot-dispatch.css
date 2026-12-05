@@ -17,6 +17,7 @@
   padding:0;
   border:0;
   border-radius:8px;
+  overflow:clip;
   box-shadow:0 14px 50px #0009;
   background:#18202c;
   color:#fff0d1;
@@ -83,9 +84,9 @@
   overflow:hidden;
 }
 .field-dispatch-odds {
+  position:relative;
   min-height:0;
   max-block-size:calc(7 * var(--dispatch-row) + var(--dispatch-column));
-  overflow:auto hidden;
   /* Horizontal stays clipped even with an unexpectedly long authored item name. */
   overflow-x:hidden;
   overflow-y:auto;
