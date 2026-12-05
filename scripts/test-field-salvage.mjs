@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {fieldSalvageScene} from '../src/fieldSalvage.js';
+import {fieldSalvageScene,fieldSalvageItemArt} from '../src/fieldSalvage.js';
 import {fieldSalvagePreviewSeeds,fieldSalvageVictoryPreview} from '../src/fieldSalvagePreview.js';
 import {acceptCat,deployCat,fileCat} from '../src/catMission.js';
 import {finishCatPacification} from '../src/catEscalation.js';
@@ -12,7 +12,7 @@ import {routeFieldState as field} from '../src/routeFieldState.js';
 import {generateSquad} from '../src/generator.js';
 import {ensureIntegratedRun} from '../src/trainingIntegration.js';
 import {ensureMissionState} from '../src/missionGeneration.js';
-import {rollDrop} from '../src/missionRewards.js';
+import {DROP_POOLS,rollDrop} from '../src/missionRewards.js';
 
 const must=result=>{ assert.ok(result.ok,result.reason); return result.run; };
 const reload=value=>JSON.parse(JSON.stringify(value));
@@ -80,4 +80,29 @@ test('the artwork is a separate WebP, and the alternate look is only a preview o
   const board=readFileSync(new URL('../src/MissionBoard.jsx',import.meta.url),'utf8');
   assert.match(preview,/classicSalvage=\{params\.get\('salvage'\) === 'classic'\}/);
   assert.match(board,/!classicSalvage && fieldSalvageScene\(active,pendingFind\)/);
+});
+
+test('containment shares handoff art and every victory item gets an alpha cutout only in the cat scene',()=>{
+  const scene=contract=>{
+    const run=fieldSalvageVictoryPreview(prepared(contract),contract);
+    return fieldSalvageScene(run.missions.activeMission,field(run).pendingFinds[0]);
+  };
+  const cat=scene('cat'),herb=scene('herb');
+  assert.equal(cat.backdrop,'/images/missions/lantern-trail/containment-yard-cel.webp');
+  assert.equal(cat.subject,'/images/missions/lantern-trail/calico-subdued.webp');
+  assert.equal(herb.backdrop,'/images/field-salvage/nao-silverleaf-clearing.webp');
+  assert.equal(herb.subject,undefined);
+  assert.equal(fieldSalvageItemArt(cat,'not-a-victory-item'),null);
+  const paths=new Set([cat.support]);
+  for(const [id] of Object.values(DROP_POOLS).flat()){
+    assert.equal(fieldSalvageItemArt(herb,id),null);
+    paths.add(fieldSalvageItemArt(cat,id));
+  }
+  assert.equal(paths.size,11);
+  for(const path of paths){
+    assert.ok(path?.endsWith('.webp'));
+    const art=readFileSync(new URL('../public'+path,import.meta.url));
+    assert.equal(art.toString('ascii',8,16),'WEBPVP8X');
+    assert.ok(art[20]&0x10,path+' should have real transparency');
+  }
 });

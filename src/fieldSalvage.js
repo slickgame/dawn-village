@@ -1,9 +1,21 @@
+const celRoot='/images/field-salvage/cel/';
+const catCelItems=new Set([
+  'first-aid-kit','chakra-ration','smoke-bomb','stabilizing-salve','poison-dose',
+  'field-medicine','concentrated-ration','explosive-tag','phoenix-medicine','sage-ration',
+]);
+const catHandoffArt='/images/missions/lantern-trail/';
+
 const scenes = {
   cat:{
     source:'Containment site', title:'The calico is subdued', next:'Secure transport',
     description:'The calico is breathing. A wildlife handler is ready to stabilize her and secure transport.',
-    backdrop:'/images/field-salvage/cat-containment-site.webp',
-    alt:'The wildlife handler kneels by the resting calico beside an open carrier.',
+    backdrop:catHandoffArt+'containment-yard-cel.webp',
+    alt:'The lantern-lit service lane at night.',
+    subject:catHandoffArt+'calico-subdued.webp',
+    subjectAlt:'The subdued calico is resting with her eyes open.',
+    support:celRoot+'handler-and-carrier.webp',
+    supportAlt:'A wildlife handler holds the reinforced carrier door open.',
+    look:'containment-cel',
   },
   herb:{
     source:'Silverleaf clearing', title:'The clearing is quiet', next:'Return to the harvest',
@@ -12,6 +24,12 @@ const scenes = {
     alt:'Nao rests on a rock by the silverleaf stream.',
   },
 };
+
+// Keep the revised cutouts on the containment screen. Nao and the shared
+// inventory, chest, combat and debrief presentations keep their established art.
+export function fieldSalvageItemArt(scene,itemId) {
+  return scene?.look==='containment-cel' && catCelItems.has(itemId) ? celRoot+itemId+'.webp' : null;
+}
 
 // This is a presentation of a pending victory find, not a new reward.
 export function fieldSalvageScene(mission,find) {

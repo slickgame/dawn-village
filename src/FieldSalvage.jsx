@@ -3,6 +3,7 @@ import DawnVillageCrest from './DawnVillageCrest.jsx';
 import FieldPortrait from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
+import {fieldSalvageItemArt} from './fieldSalvage.js';
 import './field-salvage.css';
 
 export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,needed,room,pack,discard,freed,
@@ -22,8 +23,10 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
       </div>
     </header>
     <div className="fsv-board">
-      <figure className="fsv-scene">
+      <figure className="fsv-scene" data-look={scene.look}>
         <img className="fsv-backdrop" src={scene.backdrop} alt={scene.alt} draggable={false}/>
+        {scene.support && <img className="fsv-support" src={scene.support} alt={scene.supportAlt} draggable={false}/>}
+        {scene.subject && <img className="fsv-subject" src={scene.subject} alt={scene.subjectAlt} draggable={false}/>}
         <figcaption>
           <span>Battle resolved</span>
           <h2>{scene.title}</h2>
@@ -34,7 +37,8 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
         <h2 className="fsv-paper" id="fsv-rewards">Recovered Supplies</h2>
         <div className="fsv-items">
           {rows.map(([id,count])=> {
-            const item=fieldPackItem(id), art=chestItemArt(id,item?.equipment?item.art:null);
+            const item=fieldPackItem(id);
+            const art=fieldSalvageItemArt(scene,id) || chestItemArt(id,item?.equipment?item.art:null);
             return <article key={id} className="fsv-item">
               {art ? <img src={art} alt="" draggable={false}/>
                 : <span className="fsv-fallback" aria-hidden="true">◇</span>}
