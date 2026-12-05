@@ -3,12 +3,13 @@ const scenes = {
     source:'Containment site', title:'The calico is subdued', next:'Secure transport',
     description:'The calico is breathing. A wildlife handler is ready to stabilize her and secure transport.',
     backdrop:'/images/field-salvage/cat-containment-site.webp',
+    alt:'The wildlife handler kneels by the resting calico beside an open carrier.',
   },
   herb:{
     source:'Silverleaf clearing', title:'The clearing is quiet', next:'Return to the harvest',
     description:'The fight is over. The silverleaf still needs to be gathered and brought back to the clinic.',
-    backdrop:'/images/silverleaf-harvest/silverleaf-bend.webp',
-    portrait:'/images/silverleaf-harvest/nao.webp',
+    backdrop:'/images/field-salvage/nao-silverleaf-clearing.webp',
+    alt:'Nao rests on a rock by the silverleaf stream.',
   },
 };
 

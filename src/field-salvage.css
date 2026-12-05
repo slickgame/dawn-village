@@ -1,9 +1,10 @@
-.fsv-root {
+.dv14-root.fsv-root {
   --fsv-gold:#eec278;
   --fsv-cream:#ffebc3;
   --fsv-ink:url('/images/ui/map-first/night-ink.webp');
   --fsv-paper:url('/images/field-ink/label-parchment.webp');
   --fsv-frame:url('/images/mission-debrief/brass-ledger-frame.webp');
+  padding:0;
   background:#0e1a28 var(--fsv-ink) center/cover;
   color:var(--fsv-cream);
   font-family:Georgia,'Times New Roman',serif;
@@ -34,12 +35,12 @@
 .fsv .fsv-paper::before {content:''; position:absolute; inset:0; z-index:-1; background:var(--fsv-paper) center/100% 100% no-repeat;}
 .fsv .fsv-paper::after {content:''; position:absolute; left:14%; right:10%; bottom:5%; height:10%; background:#a82c1c; mask:url('/images/field-ink/oxide-brush.webp') center/100% 100%;}
 .fsv-root .fsv-mast h1 {margin:0; padding:.07em .65em .17em; text-align:center; font:900 italic clamp(47px,6.1vw,114px)/1.05 Georgia,serif; letter-spacing:-.035em;}
+.fsv-root .fsv-mast h1:focus {outline:none;}
 .fsv .fsv-tools {display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px;}
 .fsv-root .fsv-tools button {border:1px solid #a783518f; border-radius:0; padding:7px 9px; background:#101d28; color:var(--fsv-cream); font:700 clamp(11px,1vw,15px)/1.1 Georgia,serif;}
 .fsv .fsv-board {display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); min-height:0; gap:clamp(9px,1vw,17px);}
 .fsv .fsv-scene {position:relative; isolation:isolate; overflow:hidden; margin:0; min-height:0; border-block:2px solid #b98849;}
 .fsv-scene .fsv-backdrop {z-index:-3; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:52% 52%;}
-.fsv-scene .fsv-scene-portrait {z-index:-2; position:absolute; left:7%; bottom:0; width:74%; height:91%; object-fit:contain; object-position:left bottom;}
 .fsv .fsv-scene::after {content:''; z-index:-1; position:absolute; inset:0; background:linear-gradient(180deg,transparent 53%,#08111b95 81%,#07121bed);}
 .fsv .fsv-scene figcaption {position:absolute; bottom:0; left:0; right:0; color:#ffedc7; padding:clamp(12px,2.6vw,36px);}
 .fsv .fsv-scene figcaption span {display:inline-block; font:700 11px/1.2 Georgia,serif; text-transform:uppercase; letter-spacing:.15em; color:#f7cd87; }
@@ -77,7 +78,7 @@
   border:1px solid #9d7950; border-radius:0; color:var(--fsv-cream); background:#10202c; padding:2px 5px 2px 2px;
   font:700 clamp(12px,1.13vw,16px)/1.05 Georgia,serif;
 }
-.fsv-root .fsv-roster button[aria-pressed=true] {border-color:#ffce70; background:linear-gradient(110deg,#554019,#211e1c); box-shadow:inset 0 0 4px #f7b6659a;}
+.dv14-root.fsv-root .fsv-roster button[aria-pressed=true] {color:#ffeecc; border-color:#ffce70; background:linear-gradient(110deg,#594321,#241d18); box-shadow:inset 0 0 4px #f7b6659a;}
 .fsv .fsv-roster .field-portrait {height:clamp(24px,4.4svh,44px); width:clamp(25px,3.8vw,44px); display:grid; place-items:center; overflow:hidden; flex:none; background:#281d14;}
 .fsv .fsv-roster .field-portrait img {width:100%; height:100%; object-fit:cover; object-position:50% 25%;}
 .fsv .fsv-roster strong,.fsv .fsv-roster small {display:block; overflow-wrap:anywhere;}
@@ -99,7 +100,7 @@
 .fsv-root .fsv-actions .fsv-primary:disabled {background:#24303a;color:#b6b3a5;border-color:#77776d;opacity:.78;}
 .fsv-root .fsv button:focus-visible,.fsv-root .fsv summary:focus-visible,.fsv-root .fsv input:focus-visible {outline:2px solid #ffe09a;outline-offset:1px;}
 .fsv-root .fsv button:not(:disabled):hover {filter:brightness(1.14);}
-.fsv .fsv-footer {text-align:right; color:#ffebc3; font:700 italic clamp(15px,1.49vw,23px)/1.1 Georgia,serif; padding:3px 9px 2px;}
+.dv14-root.fsv-root .fsv-footer {display:flex; justify-content:flex-end; align-items:baseline; gap:.45em; color:#ffebc3; font:700 italic clamp(15px,1.49vw,23px)/1.1 Georgia,serif; padding:6px 9px 2px; border-top:1px solid #b4854a8c;}
 .fsv .fsv-footer span:first-child {margin-right:.7em; color:#f5c479; text-transform:uppercase; letter-spacing:.14em; font:700 .64em/1 Georgia,serif;}
 @media(max-width:800px) {
   .fsv-root .fsv {height:auto; min-height:100svh;grid-template-rows:auto auto auto;}

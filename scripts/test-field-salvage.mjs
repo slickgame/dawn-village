@@ -72,8 +72,10 @@ for(const contract of ['cat','herb']) {
   });
 }
 test('the artwork is a separate WebP, and the alternate look is only a preview option',()=>{
-  const art=readFileSync(new URL('../public/images/field-salvage/cat-containment-site.webp',import.meta.url));
-  assert.equal(art.toString('ascii',8,12),'WEBP');
+  for(const name of ['cat-containment-site','nao-silverleaf-clearing']) {
+    const art=readFileSync(new URL('../public/images/field-salvage/'+name+'.webp',import.meta.url));
+    assert.equal(art.toString('ascii',8,12),'WEBP');
+  }
   const preview=readFileSync(new URL('../src/MissionPreparationPreview.jsx',import.meta.url),'utf8');
   const board=readFileSync(new URL('../src/MissionBoard.jsx',import.meta.url),'utf8');
   assert.match(preview,/classicSalvage=\{params\.get\('salvage'\) === 'classic'\}/);

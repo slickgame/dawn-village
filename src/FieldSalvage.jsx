@@ -23,8 +23,7 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
     </header>
     <div className="fsv-board">
       <figure className="fsv-scene">
-        <img className="fsv-backdrop" src={scene.backdrop} alt="" draggable={false}/>
-        {scene.portrait && <img className="fsv-scene-portrait" src={scene.portrait} alt="Nao, the wandering medic" draggable={false}/>}
+        <img className="fsv-backdrop" src={scene.backdrop} alt={scene.alt} draggable={false}/>
         <figcaption>
           <span>Battle resolved</span>
           <h2>{scene.title}</h2>
