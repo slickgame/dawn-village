@@ -44,6 +44,24 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose, silver
   const dispatch = style === 'dispatch';
   const studyLabel = silverStudyMode === 'proposed' ? 'New route odds' : 'Legacy odds';
   const close = () => dialogRef.current?.close();
+  const items = rows.length ? <>
+    <div className="cache-loot-preview-columns" aria-hidden="true"><span>Possible item</span><span>Chance to appear</span></div>
+    <ul className="cache-loot-preview-list" aria-label="Possible items">
+      {rows.map(({itemId,label,percent,art},index) => {
+        const known = itemId !== null;
+        const src = known ? chestItemArt(itemId,art) : null;
+        return <li key={index} className="cache-loot-preview-row" data-known={known}
+          data-equipment={known && itemId.startsWith('gear:') ? true : undefined}>
+          <span className="cache-loot-preview-art" aria-hidden="true">
+            {src ? <img src={src} alt="" draggable={false} /> : <UnknownItemArt />}
+          </span>
+          {!known && <span className="cache-loot-preview-sr">Undiscovered item</span>}
+          <strong className="cache-loot-preview-name" aria-hidden={known ? undefined : true}>{label}</strong>
+          <span className="cache-loot-preview-chance">{chanceText(percent)}</span>
+        </li>;
+      })}
+    </ul>
+  </> : <p className="cache-loot-preview-empty">No contents are listed for this chest.</p>;
   return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()} data-style={style}
     aria-labelledby={titleId} aria-describedby={noteId} onClose={onClose}>
     <header className="cache-loot-preview-head">
@@ -60,26 +78,8 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose, silver
       <img src={'/images/treasure/'+tier.toLowerCase()+'-key.webp'} alt="" draggable={false}/>
       <strong>{tier} Chest</strong><span>Locked · No key spent</span>
     </aside>}
-    <div className="cache-loot-preview-body" tabIndex={dispatch ? 0 : undefined}
-      role={dispatch ? 'region' : undefined} aria-label={dispatch ? 'Item odds' : undefined}>
-      {rows.length ? <>
-        <div className="cache-loot-preview-columns" aria-hidden="true"><span>Possible item</span><span>Chance to appear</span></div>
-        <ul className="cache-loot-preview-list" aria-label="Possible items">
-          {rows.map(({itemId,label,percent,art},index) => {
-            const known = itemId !== null;
-            const src = known ? chestItemArt(itemId,art) : null;
-            return <li key={index} className="cache-loot-preview-row" data-known={known}
-              data-equipment={known && itemId.startsWith('gear:') ? true : undefined}>
-              <span className="cache-loot-preview-art" aria-hidden="true">
-                {src ? <img src={src} alt="" draggable={false} /> : <UnknownItemArt />}
-              </span>
-              {!known && <span className="cache-loot-preview-sr">Undiscovered item</span>}
-              <strong className="cache-loot-preview-name" aria-hidden={known ? undefined : true}>{label}</strong>
-              <span className="cache-loot-preview-chance">{chanceText(percent)}</span>
-            </li>;
-          })}
-        </ul>
-      </> : <p className="cache-loot-preview-empty">No contents are listed for this chest.</p>}
+    <div className="cache-loot-preview-body">
+      {dispatch ? <div className="field-dispatch-odds" tabIndex={0} role="region" aria-label="Item odds">{items}</div> : items}
     </div>
     <footer className="cache-loot-preview-note"><span aria-hidden="true">◇</span>
       <span>Collect an item from a chest to record its name and artwork.</span>
