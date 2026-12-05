@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {carrierLimit,decideFieldFind,offerFieldFind} from '../src/carriedSupplies.js';
 import {orderedPackTokens} from '../src/packSlotOrder.js';
 import {chestPackboardSlots} from '../src/chestPackboardState.js';
-import {commitGoldDragBoard,goldDragChestUnits,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from '../src/goldChestDragState.js';
+import {commitGoldDragBoard,goldDragChestUnits,goldDragLootStacks,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from '../src/goldChestDragState.js';
 import {routeFieldState} from '../src/routeFieldState.js';
 
 const A='akira',B='sumi',C='yuzu',KO='player-jonin',key='gold-test';
@@ -124,4 +124,20 @@ test('the chest lists only unassigned units and restores the exact one returned'
   assert.equal(goldDragSummary(model,draft).left,1);
   assert.equal(routeFieldState(run).pendingFinds[0].items[med],2,'draft does not mutate the reveal');
   assert.deepEqual(goldDragChestUnits(model,model.initial),model.loot,'reset restores every unit');
+});
+
+test('dragging stack artwork picks one copy, keeps a visible count of one, then removes the depleted row',()=>{
+  const run=opened(),model=make(run),[one,two]=model.loot;
+  const stack=draft=>goldDragLootStacks(model,draft).find(row=>row.token===med);
+  assert.deepEqual(stack(model.initial),{token:med,offered:2,keys:[one,two]});
+  assert.equal(moveGoldUnit(model,model.initial,stack(model.initial).keys[0],pack(B,0)).ok,false);
+  let draft=place(model,model.initial,stack(model.initial).keys[0],pack(A,5));
+  assert.deepEqual(stack(draft),{token:med,offered:2,keys:[two]});
+  draft=place(model,draft,stack(draft).keys[0],pack(C,4));
+  assert.equal(stack(draft),undefined);
+  const restored=place(model,draft,one,{kind:'chest'});
+  assert.deepEqual(stack(restored),{token:med,offered:2,keys:[one]});
+  const commit=commitGoldDragBoard(run,key,draft);
+  assert.equal(commit.ok,true,commit.reason);
+  assert.equal(routeFieldState(commit.run).lastFindDecision.items[med],2);
 });

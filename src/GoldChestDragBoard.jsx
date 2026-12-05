@@ -4,7 +4,7 @@ import {FieldConditionPortrait} from './FieldPortrait.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import {fieldSalvageItemArt} from './fieldSalvage.js';
-import {commitGoldDragBoard,goldDragChestUnits,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from './goldChestDragState.js';
+import {commitGoldDragBoard,goldDragLootStacks,goldDragModel,goldDragSummary,moveGoldUnit,unitLocation} from './goldChestDragState.js';
 import './gold-chest-drag.css';
 
 const label=id=>fieldPackItem(id)?.label || id;
@@ -44,9 +44,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
   const board=useRef(null),pendingFocus=useRef(null);
   const actor=model.people[active], slots=draft.packs[active] || [];
   const summary=goldDragSummary(model,draft), selectedUnit=model.units[selected];
-  const grouped=Object.values(goldDragChestUnits(model,draft).reduce((rows,key)=>{
-    const {token}=model.units[key]; (rows[token] ||= []).push(key); return rows;
-  },{})).sort(([a],[b])=>Number(!!fieldPackItem(model.units[b].token)?.equipment)-Number(!!fieldPackItem(model.units[a].token)?.equipment));
+  const grouped=goldDragLootStacks(model,draft);
   useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
   useEffect(()=>{
     const key=pendingFocus.current;
@@ -169,22 +167,21 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
       <section className="cpb-panel cpb-reveal" data-cpb-drop="chest" data-target={hover==='chest'}
         aria-labelledby="cpb-drag-loot">
         <h2 id="cpb-drag-loot" className="field-ink field-ink--paper">{salvage?'Recovered supplies':'Revealed contents'}</h2>
-        <p className="cpb-loot-guide">Drag loot into a slot or onto a squadmate.</p>
+        <p className="cpb-loot-guide">Drag loot into a slot or onto a squadmate. Each drag moves one copy.</p>
         <div className="cpb-loot-window">
           {grouped.length===0?<div className="cpb-chest-empty">
             {!salvage&&<img src="/images/wayside-cache/gold-open.webp" alt="" draggable={false}/>}
             <strong>{salvage?'All finds assigned':'Chest empty in this draft'}</strong>
             <p>{salvage?'Drag recovered items back here to leave them at the site.':'Drag packed chest loot back here to leave it behind.'}</p>
           </div>:<ul className="cpb-loot-list" tabIndex={0} aria-label={salvage?'Unassigned recovered supplies':'Loot still in the chest'}>
-            {grouped.map(keys=>{
-              const {token}=model.units[keys[0]], item=fieldPackItem(token), single=keys.length===1, one=keys[0];
+            {grouped.map(({token,offered,keys})=>{
+              const item=fieldPackItem(token), single=keys.length===1, one=keys[0];
               return <li key={token} className="cpb-loot-row" data-gear={item?.equipment?true:undefined}>
-                {single ? <button type="button" className="cpb-illustration cpb-drag-art" {...dragProps(one)}
-                  aria-label={'Pick up '+label(token)} aria-pressed={selected===one}
-                  onClick={()=>select(one)}><Art token={token} scene={salvage?.scene}/></button>
-                  : <span className="cpb-illustration"><Art token={token} scene={salvage?.scene}/></span>}
+                <button type="button" className="cpb-illustration cpb-drag-art" {...dragProps(one)}
+                  aria-label={single?'Pick up '+label(token):'Pick up one '+label(token)+' ('+keys.length+' remaining)'}
+                  aria-pressed={selected===one} onClick={()=>select(one)}><Art token={token} scene={salvage?.scene}/></button>
                 <div className="cpb-loot-copy">
-                  <h3 className="field-ink field-ink--red">{label(token)}{!single&&<span className="cpb-quantity">×{keys.length}</span>}</h3>
+                  <h3 className="field-ink field-ink--red">{label(token)}{offered>1&&<span className="cpb-quantity">×{keys.length}</span>}</h3>
                   {item?.equipment&&<p>Armory copies owned: <strong>{armory[item.id]??0}</strong></p>}
                   {item?.fieldPassive&&<p className="cpb-passive">{item.fieldPassive.description}</p>}
                   <div className="cpb-loot-targets">

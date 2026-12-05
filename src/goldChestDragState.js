@@ -89,6 +89,20 @@ export function goldDragChestUnits(model,draft) {
   return model.loot.filter(key=>!packed.has(key));
 }
 
+// Stack artwork always points to the first unassigned unit, not the whole stack.
+export function goldDragLootStacks(model,draft) {
+  const available=new Set(goldDragChestUnits(model,draft)), stacks=new Map();
+  for(const key of model.loot) {
+    const {token}=model.units[key];
+    if(!stacks.has(token))stacks.set(token,{token,offered:0,keys:[]});
+    const stack=stacks.get(token);
+    stack.offered++;
+    if(available.has(key))stack.keys.push(key);
+  }
+  return [...stacks.values()].filter(stack=>stack.keys.length)
+    .sort((a,b)=>Number(!!fieldPackItem(b.token)?.equipment)-Number(!!fieldPackItem(a.token)?.equipment));
+}
+
 export function goldDragSummary(model,draft){
   const left=goldDragChestUnits(model,draft).length;
   const changed=draft.discarded.length>0 || Object.entries(draft.packs)
