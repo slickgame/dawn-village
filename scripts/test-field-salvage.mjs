@@ -108,3 +108,14 @@ test('containment keeps the moonlit lane and uses the resting cat, empty carrier
     assert.ok(art[20]&0x10,path+' should have real transparency');
   }
 });
+
+test('the containment concept ornaments are separate alpha artwork with no baked controls',()=>{
+  const css=readFileSync(new URL('../src/field-salvage-concept.css',import.meta.url),'utf8');
+  const assets=[...css.matchAll(/url\('\/images\/field-salvage\/ornaments\/([^']+)'\)/g)].map(m=>m[1]);
+  assert.equal(new Set(assets).size,5);
+  for(const file of assets){
+    const art=readFileSync(new URL('../public/images/field-salvage/ornaments/'+file,import.meta.url));
+    assert.equal(art.toString('ascii',8,16),'WEBPVP8X');
+    assert.ok(art[20]&0x10,file+' should have real transparency');
+  }
+});
