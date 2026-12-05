@@ -1,6 +1,6 @@
 # Gold chest review and ownership count
 
-The campaign Gold table still rolls only supplies. Bronze and Silver pilot rates, key behavior, and enemy rewards are unchanged.
+The campaign Gold table still rolls only supplies. Opened campaign Gold Chests use the drag-and-drop Tactical Packboard and the Ink Chronicle Field Record. Loot weights, Bronze and Silver packing, key behavior, and enemy rewards are unchanged.
 
 For revealed chest equipment, **Armory copies owned** shows the campaign's total copies, including anything already equipped. The pending find and any gear still in the field pack are not counted until credited to the armory by the mission report. The label never appears on consumables or unidentified preview entries.
 
@@ -13,21 +13,21 @@ To compare weighted draws, choose `loot=gold-roll` and set `gold-seed=sample-1` 
 
 For a paired three-slot example, use `contract=cat&loot=gold-roll&gold-seed=sample-131&state=near-full`. The same roll gives Field Medicine, Concentrated Ration, and Weatherproof Cloak under B, or the same two supplies and Calico Scout Hood under C. For the equivalent Herb Gathering example use `contract=herb&gold-seed=sample-92`. These examples were picked to illustrate the difference, not as a random sample of typical drops.
 
-## Tactical Packboard preview
+## Tactical Packboard
 
-Gold Chest route previews now use the Original C Tactical Packboard after the normal key-opening sequence. The three panels separate newly revealed rewards, the selected carrier's actual ordinary pack slots (six for Genin, eight for the Jōnin), and the rest of the deployed squad's capacity. Two and three distinct item rows fit on a typical desktop. When more rows or a short viewport cause overflow, only the revealed contents list scrolls. Stacked items use one illustrated row with a quantity badge while still taking their actual number of pack slots.
+Gold Chests use the Original C Tactical Packboard after the normal key-opening sequence. The three panels separate newly revealed rewards, the selected carrier's actual ordinary pack slots (six for Genin, eight for the Jōnin), and the rest of the deployed squad's capacity. Two and three distinct item rows fit on a typical desktop. When more rows or a short viewport cause overflow, only the revealed contents list scrolls. Stacked items use one illustrated row with a quantity badge while still taking their actual number of pack slots.
 
-Each revealed item or individual unit in a stack has its own carrier selector. Assign only what you want to take. Give spare space to multiple conscious squadmates or put everything in a single pack if it fits. The packboard shows per-carrier assignments and projected capacity. An overfull draft blocks confirmation until you reassign loot, transfer ordinary carried supplies to another squadmate, or mark carried items to leave behind. Changing the inspected pack does not change the draft. Reducing an allocation clears unnecessary Leave marks.
+Each revealed item or individual unit in a stack has its own carrier selector. Assign only what you want to take. Give spare space to multiple conscious squadmates or put everything in a single pack if it fits. The packboard shows projected capacity and rejects a drop when the destination has no room. Changing the inspected pack does not change the draft.
 
-Confirmation collects only the selected units and closes the decision. Unassigned loot stays at the chest and is not in the mission rewards or unlock ledger. On the outcome, the receipt lists what each carrier packed and exactly what stayed behind. Collected equipment occupies its assigned ordinary pack until it can be credited to the Dawn Armory. The preview does not change odds, campaign saves, or the classic packing flow.
+Confirmation collects only the selected units and closes the decision. Unassigned loot stays at the chest and is not in the mission rewards or unlock ledger. On the outcome, the receipt lists what each carrier packed and exactly what stayed behind. Collected equipment occupies its assigned ordinary pack until it can be credited to the Dawn Armory. Older saved pending finds without a complete opened-chest receipt can still be resolved on the classic packing screen.
 
 For the three-item playtest, add `bundle=3` to the near-full signature fixture. Each conscious carrier starts with just one free slot. Try assigning all three units to three different squadmates, then try taking only one or two.
 
-To compare with the prior loot-packing layout, add `layout=classic`. The classic layout is unmodified.
+For a campaign-odds packing test, open `?preview=mission-preparation&step=route&activity=chest&tier=Gold&bundle=3&state=near-full&contract=cat`. This uses a naturally seeded matching key and chest with Field Medicine, Concentrated Ration, and Smoke Bomb and no Gold study override. Use `contract=herb` for the other route. To compare with the prior one-carrier layout, add `layout=classic`. These overrides exist only in the disposable preview.
 
-## Drag-and-drop playtest
+## Drag and drop
 
-The Gold Chest now opens a positional packboard in the disposable preview. Take only what you want. Drag a loot illustration to a free inventory slot or onto a conscious squadmate, or choose a carrier with the existing selector. Multi-unit stacks have separate draggable units. Drag inside a pack to swap positions, and drag between packs to hand off ordinary supplies. Dropping on an occupied slot in another pack uses the first free slot, never replaces the item. Dropping an already packed chest item onto the revealed area returns it to the chest. Sealed and equipped items are not exposed in this board, and previously packed armory cargo cannot be transferred. Click a source then a destination for keyboard and touch.
+Take only what you want. Drag a loot illustration to a free inventory slot or onto a conscious squadmate, or choose a carrier with the existing selector. Multi-unit stacks have separate draggable units. Drag inside a pack to swap positions, and drag between packs to hand off ordinary supplies. Dropping on an occupied slot in another pack uses the first free slot, never replaces the item. Dropping an already packed chest item onto the revealed area returns it to the chest. Sealed and equipped items are not exposed in this board, and previously packed armory cargo cannot be transferred. Click a source then a destination for keyboard and touch.
 
 A drop outside all legal chest/pack targets opens an explicit discard warning. Cancel keeps the slot unchanged. A confirmed mark can still be undone. Changes to slot order, handoffs, discards and collections commit together only when confirming the chest. Leaving without changes cancels the draft. A staged handoff does not change squad totals. Placing a unit in a draft pack removes it from Revealed Contents immediately; returning it to the chest restores that unit. Duplicate stacks display only the remaining units. Longer descriptions and selectors keep their own row and the loot list can scroll. Unclaimed chest loot is not a reward. The playtest's optional slot order is reconciled against actual quantities before display. The previous selector and Twin Packboard shortcut remain available with `controls=assign`; `layout=classic` still shows the original packing board.
 
@@ -38,7 +38,7 @@ Visual standard: [Master Visual Direction & UI Bible](https://docs.google.com/do
 
 ## Ink Chronicle — selected Field Record
 
-Opened Bronze and Silver Chests now use **F · Ink Chronicle** on campaign routes and in the isolated preview. Bronze uses copper trim and Silver uses cool silver trim. Both reuse the dusk shrine, tier-specific open chest and key, and the painted Shrine Seal. A single carrier or left-behind bundle gets a centered illustrated card. Opened Gold in the isolated preview keeps its approved art direction. Untouched chests and loose keys keep their classic receipt.
+Opened Bronze, Silver, and Gold Chests use **F · Ink Chronicle** on campaign routes and in the isolated preview. Bronze uses copper trim, Silver uses cool silver trim, and Gold keeps its approved Gold Chest art direction. A single carrier or left-behind bundle gets a centered illustrated card. Untouched chests and loose keys keep their classic receipt.
 
 Carrier results, loot left in the chest, and items left from packs are separate cards. Handoffs stay in the footer. Record details contains the opener, key balance and ring, shared supply changes, and equipment return note. Continue Mission stays outside the carousel. Open the same fixture with `record=classic` to compare the old receipt for any of the three tiers. No preview override changes loot, campaign saves, or equipment.
 
@@ -60,7 +60,7 @@ The key is already spent before the animation begins. Skip animation, Escape or 
 
 Both tiers use the Gold Tactical Packboard's creek backdrop, painted seal, parchment banners, brass-edged panels, portrait roster, and inventory grid. The title, open chest sprite, and key-spend line match the actual tier. Select a carried item to mark or unmark that slot. The status shows the projected pack usage, or how many more slots are needed. Marks commit only with **Swap and collect**. **Leave contents** does not alter the pack.
 
-The entire bundle still goes to one carrier under the ordinary packing rules. Nothing in this layout enables splitting or changes key costs, loot rates, equipment handling or save data. Use `layout=classic` in the disposable route preview to compare the previous packing screen. The Gold packboard and its test-only drag controls are separate.
+The entire Bronze or Silver bundle still goes to one carrier under the ordinary packing rules. Nothing in this layout enables splitting or changes key costs, loot rates, equipment handling or save data. Use `layout=classic` in the disposable route preview to compare the previous packing screen. Gold's drag-and-drop and split packing are separate.
 
 
 

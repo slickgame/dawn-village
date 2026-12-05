@@ -202,7 +202,7 @@ const waysideSeeds = {Bronze:'wayside-8', Silver:'wayside-45', Gold:'wayside-604
 const waysideStops = {key:'3:1', chest:'4:1'};
 // These seeds use the actual tiered generator and always include a matching
 // key. They only apply to the disposable playtest, never to a campaign.
-function waysidePreviewSeed(tier, sample, contract) {
+function waysidePreviewSeed(tier, sample, contract, threeSlots) {
   if (sample === 'signature') {
     if (tier === 'Bronze') return 'wayside-pilot-700';
     if (tier === 'Silver') return contract === 'cat' ? 'wayside-pilot-393' : 'wayside-pilot-5492';
@@ -212,6 +212,9 @@ function waysidePreviewSeed(tier, sample, contract) {
     if (tier === 'Silver') return 'wayside-pilot-1350';
   }
   if (sample === 'passive' && tier === 'Bronze') return 'wayside-pilot-41';
+  // This seed naturally produces a Gold Key and Gold Chest with three ordinary
+  // supplies. No study plan or contents override is used.
+  if (tier === 'Gold' && threeSlots && !goldStudyCase(sample)) return 'wayside-campaign-21671';
   return waysideSeeds[tier];
 }
 const featuredEncounters = { relationship: 'banter', banter: 'banter', ambition: 'ambition', reconciliation: 'reconciliation', credit: 'credit', contest: 'contest', handoff: 'handoff' };
@@ -363,7 +366,7 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
       const field = routeFieldState(run);
       field.treasures ||= {};
       const context = cacheLootContext(run.missions.activeMission, route);
-      const treasureSeed = silverMode ? silverStudySeed(lootSample) : waysidePreviewSeed(tier, lootSample, contract);
+      const treasureSeed = silverMode ? silverStudySeed(lootSample) : waysidePreviewSeed(tier, lootSample, contract, threeSlots);
       // Keep previously shared named fixtures reproducible without changing the current campaign plan.
       const legacyFixture = !silverMode && tier==='Silver' && ['basic','signature'].includes(lootSample);
       const silverPlan = silverStudyPlan(route.version, context, legacyFixture?'current':silverMode);
@@ -534,12 +537,12 @@ function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDir
   const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots,silverMode,{balance:goldBalance,seed:goldSeed});
   const [run, setRun] = useState(sample);
   const studyActive = goldStudyCase(lootSample);
-  const goldStudy = activity === 'chest' && tier === 'Gold'
-    ? {nodeId:waysideStops.chest, packboard:!classicChest,dragPackboard:!assignChest,
-      ...(studyActive && {odds:goldStudyOdds(contract,goldBalance), summary:goldStudySummary(goldBalance)})} : null;
+  const goldStudy = activity === 'chest' && tier === 'Gold' && studyActive
+    ? {nodeId:waysideStops.chest, odds:goldStudyOdds(contract,goldBalance), summary:goldStudySummary(goldBalance)} : null;
   const route = silverMode ? routeFieldState(run)?.routeMap : null;
   const silverStudy = route ? {mode:silverMode, odds:silverStudyOdds(route.version, cacheLootContext(run.missions?.activeMission, route), silverMode)} : null;
-  const chestPresentation=activity==='chest'?{nodeId:waysideStops.chest,style:recordStyle,classicPacking:classicChest,silverStudy,lootStyle}:null;
+  const chestPresentation=activity==='chest'?{nodeId:waysideStops.chest,isolated:true,style:recordStyle,
+    classicPacking:classicChest,assignGold:assignChest,silverStudy,lootStyle}:null;
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);

@@ -1,4 +1,4 @@
 import {createContext} from 'react';
 
-// Null in a campaign. Only the disposable mission preview provides a study.
+// Odds and study notes only. A campaign uses the normal Gold reward table.
 export const GoldCacheStudyContext = createContext(null);

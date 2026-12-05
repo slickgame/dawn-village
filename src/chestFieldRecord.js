@@ -3,12 +3,12 @@ import {carriedCount} from './carriedSupplies.js';
 
 export function chestFieldRecordStyle({opened,tier,previewStyle}={}) {
   if(!opened||!['Bronze','Silver','Gold'].includes(tier)||previewStyle==='classic')return 'classic';
-  if(tier==='Gold')return previewStyle==='compare'?'compare':previewStyle==='ink'?'ink':'classic';
+  if(tier==='Gold'&&previewStyle==='compare')return 'compare';
   return 'ink';
 }
 
 // This projection reads settled loot only, never the offered loot as packed.
-// Ordinary tier receipts store one carrier, while the Gold preview can split the haul.
+// Ordinary tier receipts store one carrier, while Gold can split the haul.
 export function chestFieldRecordModel(drop={},outcome={}) {
   drop=drop??{};
   const contents=findPackItems(drop);

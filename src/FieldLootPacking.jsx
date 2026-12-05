@@ -4,8 +4,8 @@ import GoldChestDragBoard from './GoldChestDragBoard.jsx';
 import SupplyTransferPreview from './SupplyTransferPreview.jsx';
 import {goldChestTransferSetup} from './fieldSupplyTransferPreview.js';
 import {chestDistributionPlan} from './chestPackboardState.js';
-import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import {ChestPresentationContext} from './ChestPresentationContext.js';
+import {goldChestPackingMode} from './goldChestDragState.js';
 import ShrineTierChestPacking from './ShrineTierChestPacking.jsx';
 import {usesShrinePacking} from './shrinePackingView.js';
 import FieldPortrait from './FieldPortrait.jsx';
@@ -21,9 +21,9 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
   const raw = run.missions.activeMission.herb || run.missions.activeMission.cat;
   const state = reconcileCarriedSupplies(raw);
   const find = state.pendingFinds[0];
-  const study = useContext(GoldCacheStudyContext);
   const presentation = useContext(ChestPresentationContext);
-  const packboard = find.chestTier === 'Gold' && study?.packboard && study.nodeId === find.chestNodeId;
+  const goldMode = goldChestPackingMode(run,find,presentation);
+  const assignGold = goldMode === 'assign';
   const contents = findPackItems(find);
   const includesGear = Object.keys(find.equipment || {}).length > 0;
   const needed = carriedCount(contents);
@@ -53,7 +53,7 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
   };
 
   function decide(mode) {
-    const result = mode === 'collect' && packboard
+    const result = mode === 'collect' && assignGold
       ? decideGoldChestPacking(run,{findId:find.id,allocations:chestDistributionPlan(state,contents,draft).allocations})
       : decideFieldFind(run, {findId:find.id, mode, actorId, discard});
     if (!result.ok) { setError(result.reason); return; }
@@ -79,11 +79,11 @@ export default function FieldLootPacking({run, onChange, onClose, onOpenBingoBoo
         onSelect={chooseCarrier} onDiscard={markDiscard} onCollect={()=>decide('collect')} onLeave={()=>decide('leave')}
         onPause={onClose} onBingo={onOpenBingoBook}/>;
     }
-    if (packboard && study.dragPackboard) {
+    if (goldMode === 'drag') {
       return <GoldChestDragBoard {...{run,state,find,detail,onChange}} armory={armoryStock} actors={waysideActors(run)}
-        onPause={onClose} onBingo={onOpenBingoBook} onLeave={()=>decide('leave')}/>;
+        playtest={!!presentation?.isolated} onPause={onClose} onBingo={onOpenBingoBook} onLeave={()=>decide('leave')}/>;
     }
-    if (packboard) {
+    if (assignGold) {
       const plan = chestDistributionPlan(state,contents,draft);
       const inspected = actor ? plan.byActor[actor.id] : null;
       const chestTransfer = actor && inspected?.decision.incoming

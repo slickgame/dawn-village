@@ -30,7 +30,7 @@ function DiscardDialog({unit,onCancel,onConfirm}) {
   </dialog>;
 }
 
-export default function GoldChestDragBoard({run,state,find,detail,armory,actors,onChange,onPause,onBingo,onLeave}) {
+export default function GoldChestDragBoard({run,state,find,detail,armory,actors,onChange,onPause,onBingo,onLeave,playtest=false}) {
   const model=useMemo(()=>goldDragModel(state,find),[state,find]);
   const [draft,setDraft]=useState(()=>model.initial);
   const [active,setActive]=useState(()=>actors.find(a=>a.hp>0)?.id || '');
@@ -157,7 +157,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
     onPointerCancel={()=>{if(pointer.current?.moved)setSelected('');clearPointer();}}
     onClickCapture={event=>{if(suppressClick.current&&event.detail){suppressClick.current=false;event.preventDefault();event.stopPropagation();}}}
     onKeyDown={event=>{if(event.key==='Escape'&&!warning&&selected){clearPointer();setSelected('');report('Move canceled.');}}}>
-    <ChestPackboardHeader tier="Gold" {...{detail,onPause,onBingo}} headingRef={heading} playtest/>
+    <ChestPackboardHeader tier="Gold" {...{detail,onPause,onBingo,playtest}} headingRef={heading}/>
 
     <div className="cpb-board">
       <section className="cpb-panel cpb-reveal" data-cpb-drop="chest" data-target={hover==='chest'}

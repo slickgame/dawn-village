@@ -95,14 +95,30 @@ export function goldDragSummary(model,draft){
   return {collected:model.loot.length-left,left,changed};
 }
 
-export function commitGoldDragBoard(run,findId,draft) {
+function openedGoldFind(run,findId) {
   const mission=run.missions?.activeMission, key=mission?.herb?'herb':'cat', field=mission?.[key], find=field?.pendingFinds?.[0];
-  const bad=(reason)=>({ok:false,run,reason});
   if (mission?.status!=='deployed'||field?.stage!=='route'||!field.carriedPacks||!field.inventory||
       find?.id!==findId||find?.channel!=='chest'||find?.chestTier!=='Gold'||find?.keySpent!==true||
       field.routeMap?.outcome?.drop?.id!==findId||field.treasures?.[find.chestNodeId]?.status!=='opened') {
-    return bad('This Gold Chest has already changed.');
+    return null;
   }
+  return {mission,key,field,find};
+}
+
+// A normal opened campaign chest uses the same packboard as the playtest.
+// Very old pending finds without the opened-chest receipt keep their classic screen.
+export function goldChestPackingMode(run,find,presentation) {
+  if(find?.chestTier!=='Gold')return null;
+  const override=presentation?.isolated && presentation.nodeId===find.chestNodeId ? presentation : null;
+  if(override?.classicPacking||!openedGoldFind(run,find.id))return 'classic';
+  return override?.assignGold?'assign':'drag';
+}
+
+export function commitGoldDragBoard(run,findId,draft) {
+  const bad=(reason)=>({ok:false,run,reason});
+  const pending=openedGoldFind(run,findId);
+  if(!pending)return bad('This Gold Chest has already changed.');
+  const {mission,key,field,find}=pending;
   const state=reconcileCarriedSupplies(structuredClone(field)), model=goldDragModel(state,find);
   const owners=Object.keys(model.initial.packs), claimed={}, discarded={}, visited=new Set(), carriers=[], handoffs=[];
   const supplies={}, cargo={}, order={...state.packSlotOrder};
