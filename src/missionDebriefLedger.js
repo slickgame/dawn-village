@@ -39,7 +39,7 @@ export function missionDebriefVitals(actor) {
   return {hp,maxHp,ratio,tone:hp===0?'ko':ratio!==null&&ratio<.35?'low':'stable'};
 }
 
-const conceptCast={akira:['Akira Ibara',0],yuzu:['Yuzu Kaji',1],sumi:['Sumi Aven',2],rin:['Rin',3]};
+const conceptCast={ren:['Akira Ibara',0,'ledger-akira.webp'],kiko:['Yuzu Kaji',1,'ledger-yuzu.webp'],nobu:['Sumi Aven',2,'ledger-sumi.webp'],rin:['Rin',3,'ledger-rin.webp']};
 const conceptMember=person=>Object.hasOwn(conceptCast,person?.appearance)&&conceptCast[person.appearance][0]===person.name;
 
 export function missionLedgerRosterOrder(people) {
@@ -51,5 +51,5 @@ export function missionLedgerRosterOrder(people) {
 export function missionLedgerPortrait(person,badge) {
   // Preserve the condition art for KO, low HP, and any real medical flag.
   const {ratio}=missionDebriefVitals(person);
-  return !badge&&ratio!==null&&ratio>=.55&&conceptMember(person)?'ledger-'+person.appearance+'.webp':null;
+  return !badge&&ratio!==null&&ratio>=.55&&conceptMember(person)?conceptCast[person.appearance][2]:null;
 }

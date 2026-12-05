@@ -47,7 +47,7 @@ test('HP reports use actual values and distinguish KO, low, and unrecorded HP',(
 });
 
 test('concept portraits never replace wound, low HP, KO, or custom-character art',()=>{
-  const normal={appearance:'akira',name:'Akira Ibara',hp:80,maxHp:100};
+  const normal={appearance:'ren',name:'Akira Ibara',hp:80,maxHp:100};
   assert.equal(missionLedgerPortrait(normal), 'ledger-akira.webp');
   for(const badge of ['Knocked out','Hospitalized','Battle wound'])assert.equal(missionLedgerPortrait(normal,badge),null);
   assert.equal(missionLedgerPortrait({...normal,hp:12}),null);
@@ -56,9 +56,9 @@ test('concept portraits never replace wound, low HP, KO, or custom-character art
 });
 
 test('the concept order only applies to its four actual roster members',()=>{
-  const sample=[{appearance:'sumi',name:'Sumi Aven'},{appearance:'akira',name:'Akira Ibara'},
-    {appearance:'rin',name:'Rin'},{appearance:'yuzu',name:'Yuzu Kaji'}];
-  assert.deepEqual(missionLedgerRosterOrder(sample).map(x=>x.appearance),['akira','yuzu','sumi','rin']);
+  const sample=[{appearance:'nobu',name:'Sumi Aven'},{appearance:'ren',name:'Akira Ibara'},
+    {appearance:'rin',name:'Rin'},{appearance:'kiko',name:'Yuzu Kaji'}];
+  assert.deepEqual(missionLedgerRosterOrder(sample).map(x=>x.appearance),['ren','kiko','nobu','rin']);
   const custom=[...sample.slice(0,2),{appearance:'rin',name:'Custom Jōnin'},sample[3]];
   assert.equal(missionLedgerRosterOrder(custom),custom);
 });
