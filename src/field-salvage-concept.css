@@ -91,8 +91,9 @@
   color:#1c130b; text-align:center; padding:.46em .65em .53em;
 }
 .dv14-root .fsv-concept .fsv-panel .fsv-actions button {
-  border:0;border-radius:0;padding:.16em .3em .23em;
-  background:var(--sc-navy) center/100% 100% no-repeat; color:#ffefcf;
+  border:1px solid transparent;border-radius:0;padding:.16em .3em .23em;
+  border-image:var(--sc-navy) 21 34 fill / clamp(6px,.62cqw,12px) clamp(8px,.8cqw,15px) stretch;
+  background:none; color:#ffefcf;
   font-size:clamp(21px,2.32vw,42px);
   filter:drop-shadow(0 2px 1px #01040a);
 }
@@ -145,7 +146,9 @@
 .fsv-concept .fsv-carrier-picker .fsv-packed-items {max-height:21svh;}
 
 @media (min-width:801px) {
-  .dv14-root.fsv-root:has(> .fsv-concept) {display:grid; align-items:center; min-height:100svh;}
+  .dv14-root.fsv-root:has(> .fsv-concept) {
+    display:grid; align-items:center; min-height:100svh; background:#0a1420;
+  }
   .dv14-root .fsv.fsv-concept {
     display:block; width:min(100%, calc(100svh * 1672 / 941)); max-width:2400px;
     height:auto; min-height:0; aspect-ratio:1672 / 941;
@@ -160,7 +163,7 @@
   }
   .fsv-concept .fsv-brand span {font-size:calc(54 * var(--u));line-height:.78;}
   .fsv-concept .fsv-brand::after {
-    content:'';position:absolute;left:calc(-80 * var(--u));top:98%;width:calc(402 * var(--u));height:calc(24 * var(--u));
+    content:'';position:absolute;left:calc(-80 * var(--u));top:94%;width:calc(402 * var(--u));height:calc(16 * var(--u));
     background:#a83b27;mask:var(--sc-vermilion) center/100% 100%;transform:rotate(-6deg);z-index:-1;
   }
   .fsv-root .fsv-concept .fsv-mast h1 {
@@ -203,7 +206,12 @@
   .dv14-root .fsv .fsv-concept-footer {
     display:block;position:absolute;inset:calc(823 * var(--u)) 0 0; padding:0;
   }
-  .fsv-concept-footer::before {background-size:calc(1165 * var(--u)) calc(111 * var(--u));background-position:left bottom;}
+  .fsv-concept-footer::before {
+    background-image:var(--sc-cloud),var(--sc-cloud);
+    background-size:calc(590 * var(--u)) auto,calc(685 * var(--u)) auto;
+    background-position:left calc(-53 * var(--u)) bottom calc(-25 * var(--u)),left calc(450 * var(--u)) bottom calc(-105 * var(--u));
+    background-repeat:no-repeat;
+  }
   .fsv-concept .fsv-staged {position:absolute;bottom:calc(12 * var(--u));left:0;}
   .dv14-root .fsv-concept .fsv-continue,.dv14-root .fsv-concept .fsv-continue:disabled {
     position:absolute; right:calc(17 * var(--u));top:0;
