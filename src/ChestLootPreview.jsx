@@ -3,6 +3,7 @@ import {chestItemArt} from './chestItemArt.js';
 import {chestPreviewStyles} from './chestPreviewStyle.js';
 import './chest-loot-preview.css';
 import './chest-loot-concepts.css';
+import './chest-loot-dispatch.css';
 
 const chanceNumber = new Intl.NumberFormat('en-US', {maximumFractionDigits:3});
 
@@ -39,24 +40,28 @@ function LootStyleLinks({active}) {
 export default function ChestLootPreview({dialogRef, tier, rows, onClose, silverStudyMode, lootStyle}) {
   const titleId = useId();
   const noteId = useId();
-  return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()} data-style={lootStyle || undefined}
+  const style = lootStyle || 'dispatch';
+  const dispatch = style === 'dispatch';
+  const studyLabel = silverStudyMode === 'proposed' ? 'New route odds' : 'Legacy odds';
+  const close = () => dialogRef.current?.close();
+  return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()} data-style={style}
     aria-labelledby={titleId} aria-describedby={noteId} onClose={onClose}>
     <header className="cache-loot-preview-head">
-      <p className="cache-loot-preview-tier">{tier} Chest · No key spent
-        {silverStudyMode && (silverStudyMode === 'proposed' ? ' · New route odds' : ' · Legacy odds')}</p>
-      <h2 id={titleId}>Potential contents</h2>
-      <button type="button" className="cache-loot-preview-close" aria-label="Close preview"
-        onClick={() => dialogRef.current?.close()}><span aria-hidden="true">×</span></button>
-      <p id={noteId}>{lootStyle ? 'Chances per opened chest. Several items can appear together.' :
-        'These are the chances for each possible item. Several can appear together. The chest stays locked while you look.'}</p>
-      {silverStudyMode && !lootStyle && <p>Isolated playtest · 40% basic gear · Supplies and rare gear odds unchanged</p>}
-      {lootStyle && <LootStyleLinks active={lootStyle}/>}
+      <p className="cache-loot-preview-tier">{tier} Chest
+        {!dispatch && <> · No key spent{silverStudyMode && ' · '+studyLabel}</>}</p>
+      <h2 id={titleId}>{dispatch ? 'Potential Contents' : 'Potential contents'}</h2>
+      <button type="button" className="cache-loot-preview-close" aria-label="Close preview" onClick={close}>
+        <span aria-hidden="true">×</span>
+      </button>
+      <p id={noteId}>Chances per opened chest. Several items can appear together.</p>
+      {!dispatch && <LootStyleLinks active={style}/>}
     </header>
     {lootStyle === 'ledger' && <aside className="chest-ledger-seal" aria-label="Chest state">
       <img src={'/images/treasure/'+tier.toLowerCase()+'-key.webp'} alt="" draggable={false}/>
       <strong>{tier} Chest</strong><span>Locked · No key spent</span>
     </aside>}
-    <div className="cache-loot-preview-body">
+    <div className="cache-loot-preview-body" tabIndex={dispatch ? 0 : undefined}
+      role={dispatch ? 'region' : undefined} aria-label={dispatch ? 'Item odds' : undefined}>
       {rows.length ? <>
         <div className="cache-loot-preview-columns" aria-hidden="true"><span>Possible item</span><span>Chance to appear</span></div>
         <ul className="cache-loot-preview-list" aria-label="Possible items">
@@ -78,7 +83,8 @@ export default function ChestLootPreview({dialogRef, tier, rows, onClose, silver
     </div>
     <footer className="cache-loot-preview-note"><span aria-hidden="true">◇</span>
       <span>Collect an item from a chest to record its name and artwork.</span>
-      {lootStyle && <b>Preview only</b>}
+      {!dispatch && <b>Preview only</b>}
+      {dispatch && silverStudyMode === 'current' && <b>Legacy odds</b>}
     </footer>
   </dialog>;
 }

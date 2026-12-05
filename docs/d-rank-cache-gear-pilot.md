@@ -36,7 +36,7 @@ Version-48 routes use 20% Trail Boots, 10% Field Staff, and 10% Scout Cloak. Ver
 
 Use `?preview=mission-preparation&step=route&activity=chest&tier=Silver&silver-study=proposed&contract=cat&loot=staff&state=near-full`. Choose `silver-study=current` for the version-47 odds, `contract=herb` for Medicinal Herb Gathering, or `loot=boots|staff|cloak|supplies` to exercise other seeded examples. Open **Preview contents** before using the matching key. The examples identify the three items being compared without revealing which of them a sealed chest rolled. The regular campaign discovery rules are unchanged.
 
-Append `chest-style=dossier`, `chest-style=cabinet`, or `chest-style=ledger` to compare the three proposed interfaces using the live dialog and the same odds. These layouts are preview-only until a design is selected.
+The default **Field Dispatch** preview is shared by Bronze, Silver, and Gold. It keeps a single scrollable item list, regular discovery rules, and individually listed odds even for unknown items. Opening these notes never opens the chest. Append `chest-style=dispatch` to open the notes immediately in the isolated playtest. The `dossier`, `cabinet`, and `ledger` parameters are archived visual concepts only.
 
 The [Mission Rewards planning tab](https://docs.google.com/spreadsheets/d/1M7WbQkXaaqxMnQabNPaUKe5cp96aGDS_-bbnSIrmovs/edit#gid=1585288700) treats minor discoveries separately from D-rank contract pay. This study leaves the core payout alone and checks the existing bonus slot.
 

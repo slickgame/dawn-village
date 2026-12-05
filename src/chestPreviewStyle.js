@@ -5,4 +5,4 @@ export const chestPreviewStyles = {
   ledger:{name:'Trail Ledger',letter:'C'},
 };
 
-export const chestPreviewStyle = value => Object.hasOwn(chestPreviewStyles, value) ? value : null;
+export const chestPreviewStyle = value => value === 'dispatch' || Object.hasOwn(chestPreviewStyles, value) ? value : null;
