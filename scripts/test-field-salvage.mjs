@@ -91,7 +91,7 @@ test('containment keeps the moonlit lane and uses the resting cat, empty carrier
   assert.equal(cat.backdrop,'/images/missions/lantern-trail/containment-yard-cel.webp');
   assert.equal(cat.subject,'/images/field-salvage/cel/calico-resting.webp');
   assert.equal(cat.support,'/images/field-salvage/cel/reinforced-carrier-open.webp');
-  assert.equal(fieldSalvageItemArt(cat,'first-aid-kit'),'/images/field-salvage/cel/first-aid-kit-canvas.webp');
+  assert.equal(fieldSalvageItemArt(cat,'first-aid-kit'),'/images/field-salvage/cel/first-aid-kit-ledger.webp');
   assert.equal(herb.backdrop,'/images/field-salvage/nao-silverleaf-clearing.webp');
   assert.equal(herb.subject,undefined);
   assert.equal(fieldSalvageItemArt(cat,'not-a-victory-item'),null);
@@ -112,7 +112,7 @@ test('containment keeps the moonlit lane and uses the resting cat, empty carrier
 test('the containment concept ornaments are separate alpha artwork with no baked controls',()=>{
   const css=readFileSync(new URL('../src/field-salvage-concept.css',import.meta.url),'utf8');
   const assets=[...css.matchAll(/url\('\/images\/field-salvage\/ornaments\/([^']+)'\)/g)].map(m=>m[1]);
-  assert.equal(new Set(assets).size,5);
+  assert.equal(new Set(assets).size,7);
   for(const file of assets){
     const art=readFileSync(new URL('../public/images/field-salvage/ornaments/'+file,import.meta.url));
     assert.equal(art.toString('ascii',8,16),'WEBPVP8X');

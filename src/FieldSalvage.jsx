@@ -72,7 +72,7 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
     <header className="fsv-mast">
       <div className="fsv-brand"><DawnVillageCrest width="72" height="50"/><span>Dawn Village</span></div>
       <h1 id="fsv-title" className="fsv-paper" ref={heading} tabIndex={-1}>Field Salvage</h1>
-      {concept ? <div className="fsv-mast-side"><span className="fsv-outcome-stamp">Battle Resolved</span>{tools}</div> : tools}
+      {concept ? <details className="fsv-mast-side"><summary className="fsv-outcome-stamp" aria-label="Battle resolved, mission controls">Battle Resolved</summary>{tools}</details> : tools}
     </header>
     <div className="fsv-board">
       <figure className="fsv-scene" data-look={scene.look}>
@@ -87,7 +87,7 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
       </figure>
       <section className="fsv-panel" aria-labelledby="fsv-rewards">
         <h2 className="fsv-paper" id="fsv-rewards">Recovered Supplies</h2>
-        <div className="fsv-items">
+        <div className="fsv-items" data-item-count={rows.length}>
           {rows.map(([id,count])=> {
             const item=fieldPackItem(id);
             const art=fieldSalvageItemArt(scene,id) || chestItemArt(id,item?.equipment?item.art:null);

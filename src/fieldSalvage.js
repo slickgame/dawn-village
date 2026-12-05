@@ -29,7 +29,7 @@ const scenes = {
 // inventory, chest, combat and debrief presentations keep their established art.
 export function fieldSalvageItemArt(scene,itemId) {
   if (scene?.look!=='containment-cel' || !catCelItems.has(itemId)) return null;
-  return celRoot+(itemId==='first-aid-kit'?'first-aid-kit-canvas':itemId)+'.webp';
+  return celRoot+(itemId==='first-aid-kit'?'first-aid-kit-ledger':itemId)+'.webp';
 }
 
 // This is a presentation of a pending victory find, not a new reward.
