@@ -3,6 +3,7 @@ import BingoBook from './BingoBook.jsx';
 import {GoldCacheStudyContext} from './GoldCacheStudyContext.js';
 import {ChestPresentationContext} from './ChestPresentationContext.js';
 import {goldStudyCase, goldStudyOdds, goldStudySummary, goldStudyTreasure} from './goldCacheStudy.js';
+import {silverStudyMode, silverStudyPlan, silverStudySeed, silverStudyOdds, silverStudyDiscoveries} from './silverChestStudy.js';
 import EquipmentManager from './EquipmentManager.jsx';
 import { FieldFirstAidPreviewCare } from './FieldFirstAid.jsx';
 import MissionAwareCombatSandbox from './MissionAwareCombatSandbox.jsx';
@@ -290,7 +291,7 @@ function prepareTransferPacks(prepared, full) {
   prepared.missions.activeMission.packing.packs=packs;
 }
 
-function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample, showRestGear = false, threeSlots = false) {
+function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample, showRestGear = false, threeSlots = false, silverMode = null) {
   const featuredKind = featuredEncounters[activity];
   const callback = featuredKind === 'banter' && (callbackSamples[contract][variant] || callbackSamples[contract].peer);
   const seed = callback ? callback[0] : {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed,
@@ -361,11 +362,13 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
       const field = routeFieldState(run);
       field.treasures ||= {};
       const context = cacheLootContext(run.missions.activeMission, route);
-      const treasureSeed = waysidePreviewSeed(tier, lootSample, contract);
+      const treasureSeed = silverMode ? silverStudySeed(lootSample) : waysidePreviewSeed(tier, lootSample, contract);
+      const silverPlan = silverStudyPlan(route.version, context, silverMode);
+      if (silverMode) run.chestLootDiscoveries = silverStudyDiscoveries(silverStudyOdds(route.version, context, silverMode));
       for (const [kind, id] of Object.entries(waysideStops)) {
         const node = route.nodes.find(entry => entry.id === id);
         node.event = kind;
-        const treasure = createTreasure(treasureSeed, node, route.version, context);
+        const treasure = createTreasure(treasureSeed, node, route.version, context, silverPlan);
         field.treasures[id] = goldSample && kind === 'chest'
           ? goldStudyTreasure(treasure, contract, goldSample, threeSlots) : treasure;
       }
@@ -522,14 +525,17 @@ function debriefSample(contract, singleFind, stressDebrief) {
   return checked(withdrawRoute(stressDebrief?addDebriefStress(route,contract,8-packedRows):route));
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind, stressDebrief }) {
-  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots);
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind, stressDebrief, silverBalance }) {
+  const silverMode = silverStudyMode(activity, tier, silverBalance);
+  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots,silverMode);
   const [run, setRun] = useState(sample);
   const studyActive = goldStudyCase(lootSample);
   const goldStudy = activity === 'chest' && tier === 'Gold'
     ? {nodeId:waysideStops.chest, packboard:!classicChest,dragPackboard:!assignChest,
       ...(studyActive && {odds:goldStudyOdds(contract), summary:goldStudySummary})} : null;
-  const chestPresentation=activity==='chest'?{nodeId:waysideStops.chest,style:recordStyle,classicPacking:classicChest}:null;
+  const route = silverMode ? routeFieldState(run)?.routeMap : null;
+  const silverStudy = route ? {mode:silverMode, odds:silverStudyOdds(route.version, cacheLootContext(run.missions?.activeMission, route), silverMode)} : null;
+  const chestPresentation=activity==='chest'?{nodeId:waysideStops.chest,style:recordStyle,classicPacking:classicChest,silverStudy}:null;
   const latestRun = useRef(run);
   const checkpoint = useRef(null);
   const [combat, setCombat] = useState(null);
@@ -629,6 +635,7 @@ export default function MissionPreparationPreview() {
         tier={KEY_TIERS.find(tier => tier.toLowerCase() === params.get('tier')?.toLowerCase()) || 'Bronze'}
         chestRevealDirection={parseChestRevealDirection(params.get('reveal'))}
         lootSample={params.get('loot')}
+        silverBalance={params.get('silver-study')}
         threeSlots={params.get('bundle') === '3'}
         assignChest={params.get('controls') === 'assign'}
         recordStyle={['compare','classic'].includes(params.get('record')) ? params.get('record') : 'ink'}

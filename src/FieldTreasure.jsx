@@ -19,8 +19,10 @@ export {KeyRing} from './WaysideCache.jsx';
 
 export default function FieldTreasure({run, node, onConfirm, ...controls}) {
   const study = useContext(GoldCacheStudyContext);
+  const presentation = useContext(ChestPresentationContext);
   const find = routeFieldState(run).treasures[node.id];
-  const studyOdds = find.tier === 'Gold' && study?.nodeId === node.id ? study.odds : null;
+  const silverStudy = find.tier === 'Silver' && presentation?.nodeId === node.id ? presentation.silverStudy : null;
+  const studyOdds = silverStudy?.odds ?? (find.tier === 'Gold' && study?.nodeId === node.id ? study.odds : null);
   const chest = node.event === 'chest';
   const count = keyCount(run, find.tier);
   const actors = waysideActors(run);
@@ -66,7 +68,7 @@ export default function FieldTreasure({run, node, onConfirm, ...controls}) {
         {!available.size && <p className="tc-status">The squad needs a conscious {role}.</p>}
       </WaysideAssignment>
     </WaysideShell>
-    {chest && <ChestLootPreview dialogRef={previewRef} tier={find.tier}
+    {chest && <ChestLootPreview dialogRef={previewRef} tier={find.tier} silverStudyMode={silverStudy?.mode}
       rows={chestLootPreview(run,node,studyOdds)} onClose={() => previewButton.current?.focus({preventScroll:true})} />}
   </>;
 }

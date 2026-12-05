@@ -22,17 +22,19 @@ function UnknownItemArt() {
   </span>;
 }
 
-export default function ChestLootPreview({dialogRef, tier, rows, onClose}) {
+export default function ChestLootPreview({dialogRef, tier, rows, onClose, silverStudyMode}) {
   const titleId = useId();
   const noteId = useId();
   return <dialog ref={dialogRef} className="cache-loot-preview" data-tier={tier.toLowerCase()}
     aria-labelledby={titleId} aria-describedby={noteId} onClose={onClose}>
     <header className="cache-loot-preview-head">
-      <p className="cache-loot-preview-tier">{tier} Chest · No key spent</p>
+      <p className="cache-loot-preview-tier">{tier} Chest · No key spent
+        {silverStudyMode && (silverStudyMode === 'proposed' ? ' · Proposed odds' : ' · Current odds')}</p>
       <h2 id={titleId}>Potential contents</h2>
       <button type="button" className="cache-loot-preview-close" aria-label="Close preview"
         onClick={() => dialogRef.current?.close()}><span aria-hidden="true">×</span></button>
       <p id={noteId}>These are the chances for each possible item. Several can appear together. The chest stays locked while you look.</p>
+      {silverStudyMode && <p>Isolated playtest · 40% basic gear · Supplies and rare gear unchanged</p>}
     </header>
     <div className="cache-loot-preview-body">
       {rows.length ? <>

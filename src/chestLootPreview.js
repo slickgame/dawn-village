@@ -7,10 +7,10 @@ import {routeFieldState} from './routeFieldState.js';
 
 // Conditional on a chest's tier. Quantities never multiply these odds: one
 // item appearing twice in a bundle still counts as one appearance.
-export function chestLootOdds(tier, version = 42, context) {
+export function chestLootOdds(tier, version = 42, context, silverStudyPlan = null) {
   if (!Object.hasOwn(CHEST_POOLS, tier)) return [];
   const rows = version >= 45 ? CHEST_TABLES[tier] : CHEST_POOLS[tier].items.map(item => ({weight:1, items:{[item]:1}}));
-  const plan = cacheLootPlan(tier,version,context);
+  const plan = (tier === 'Silver' && silverStudyPlan) || cacheLootPlan(tier,version,context);
   const weight = rows.reduce((total, row) => total + row.weight, 0) * plan.rows.reduce((total, row) => total + row.weight, 0);
   const appearances = new Map();
   for (const base of rows) for (const variant of plan.rows) {

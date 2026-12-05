@@ -41,7 +41,7 @@ export function rollCacheLootVariant(plan, tier, missionId, nodeId) {
   const seed = `${missionId}:cache-pilot-v47:${nodeId}`;
   if (tier === 'Silver') {
     const legacyBootsRoll = rngFromSeed(`${missionId}:cache-equipment-v46:${nodeId}`)();
-    if (legacyBootsRoll < SILVER_CACHE_EQUIPMENT_CHANCE) return plan.rows[0];
+    if (legacyBootsRoll < plan.rows[0].weight / 10000) return plan.rows[0];
     if (plan.rows.length === 2) return plan.rows[1];
     return weightedChoice(plan.rows.slice(1),rngFromSeed(seed)());
   }
