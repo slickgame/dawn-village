@@ -3,7 +3,8 @@ import {completeTrailKnotDrill} from './trailKnotDrills.js';
 import {D_ROUTE_WEIGHTS,weightedKey} from './dRankBalance.js';
 import {FUNDAMENTALS,fundamentalAvailable,resolveFundamental} from './fundamentalPractice.js';
 import {createTreasure,resolveTreasure} from './fieldTreasure.js';
-import {SILVER_REBALANCE_ROUTE_VERSION,cacheLootContext} from './cachePilotLoot.js';
+import {cacheLootContext} from './cachePilotLoot.js';
+import {GOLD_SIGNATURE_ROUTE_VERSION} from './goldChestLoot.js';
 import {handSignCandidates,HAND_EXERCISES} from './handSignFieldPractice.js';
 import {createFieldMoment,hasFieldMomentPair,patrolAmbitionOfferedAt,resolveFieldMoment} from './fieldRelationships.js';
 import {actHerb,herbKey} from './herbMission.js';
@@ -30,7 +31,7 @@ export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=fa
  }
  for(const n of nodes)n.next=nodes.filter(x=>x.stage===n.stage+1&&(x.stage===6||x.stage===12||n.stage===6||Math.abs(n.lane-x.lane)<=1)).map(x=>x.id);
  if(kind==='herb')for(const n of nodes)n.event=({midpoint:'herbSurvey',finale:'herbFinale',supplies:'herbSupplies'})[n.event]||n.event;
- return {version:fundamentals?SILVER_REBALANCE_ROUTE_VERSION:treasure?42:33,kind,nodes,visited:[],active:null,outcome:null};
+ return {version:fundamentals?GOLD_SIGNATURE_ROUTE_VERSION:treasure?42:33,kind,nodes,visited:[],active:null,outcome:null};
 }
 export function routeStatus(route,node){
  if(route.visited.includes(node.id))return node.id===route.visited.at(-1)?'You are here':'Completed';

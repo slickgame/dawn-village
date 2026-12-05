@@ -5,6 +5,7 @@ import {offerFieldFind} from './carriedSupplies.js';
 import {routeFieldState,routeFieldKey} from './routeFieldState.js';
 import {applyCacheLootVariant,cacheLootPlan,rollCacheLootVariant} from './cachePilotLoot.js';
 import {equipmentById} from './equipment.js';
+import {campaignGoldReward,usesGoldSignatureHunt} from './goldChestLoot.js';
 
 export const KEY_TIERS = ['Bronze', 'Silver', 'Gold'];
 // Draft review calibration, not final tier distributions. Existing usable recovery items only.
@@ -22,7 +23,9 @@ export function createTreasure(missionId,node,version=42,context,silverStudyPlan
   const item=pool.items[Math.floor(rng()*pool.items.length)], count=tier==='Gold'?3:1;
   const baseItems=version>=45?weightedChoice(CHEST_TABLES[tier],rng()).items:{[item]:count};
   const plan=(tier==='Silver' && silverStudyPlan) || cacheLootPlan(tier,version,context);
-  const rewards=applyCacheLootVariant(baseItems,plan,rollCacheLootVariant(plan,tier,missionId,node.id));
+  const rewards=tier==='Gold' && usesGoldSignatureHunt(version,context)
+    ? campaignGoldReward(baseItems,missionId,node.id,context.kind)
+    : applyCacheLootVariant(baseItems,plan,rollCacheLootVariant(plan,tier,missionId,node.id));
   const labels=Object.entries(rewards.items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`);
   for(const [id,n] of Object.entries(rewards.equipment||{}))labels.push(`${equipmentById(id).label} ×${n}`);
   return {...treasure,contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,...rewards,

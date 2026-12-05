@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {CHEST_PILOT_ROUTE_VERSION,SILVER_REBALANCE_ROUTE_VERSION,cacheLootPlan} from '../src/cachePilotLoot.js';
+import {GOLD_SIGNATURE_ROUTE_VERSION} from '../src/goldChestLoot.js';
 import {findPackItems} from '../src/cacheEquipment.js';
 import {chestLootOdds,chestLootPreview} from '../src/chestLootPreview.js';
 import {decideFieldFind} from '../src/carriedSupplies.js';
@@ -145,8 +146,8 @@ test('opening a saved chest keeps its original outcome, and deployments advance 
   assert.ok(entered.ok,entered.reason);
   assert.deepEqual(routeFieldState(entered.run).treasures[chestNode.id],old);
   assert.deepEqual(chestLootPreview(entered.run,chestNode).map(r=>r.percent),[30,30,20,10,10]);
-  assert.equal(createMissionRoute('sample','cat',{treasure:true,fundamentals:true}).version,SILVER_REBALANCE_ROUTE_VERSION);
-  assert.equal(createMissionRoute('sample','herb',{treasure:true,fundamentals:true}).version,SILVER_REBALANCE_ROUTE_VERSION);
+  assert.equal(createMissionRoute('sample','cat',{treasure:true,fundamentals:true}).version,GOLD_SIGNATURE_ROUTE_VERSION);
+  assert.equal(createMissionRoute('sample','herb',{treasure:true,fundamentals:true}).version,GOLD_SIGNATURE_ROUTE_VERSION);
   assert.equal(createMissionRoute('sample','cat',{treasure:true}).version,42);
   assert.equal(createMissionRoute('sample').version,33);
 });

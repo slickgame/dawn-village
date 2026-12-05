@@ -1,10 +1,18 @@
 # Gold chest review and ownership count
 
-The campaign Gold table still rolls only supplies. Opened campaign Gold Chests use the drag-and-drop Tactical Packboard and the Ink Chronicle Field Record. Loot weights, Bronze and Silver packing, key behavior, and enemy rewards are unchanged.
+New D-rank deployments of **Missing Cat Recovery** and **Medicinal Herb Gathering** use **C · Signature Hunt** for Gold Chests. The route stores version 49 at deployment. Already deployed routes keep their original Gold table, even on a future stop, and saved unopened or opened treasures are never rerolled. Bronze, Silver, chest tiers, key costs, enemy rewards, and packing rules are unchanged.
+
+| Gold outcome | Chance per Gold Chest | Result |
+| --- | ---: | --- |
+| Unchanged supplies | 70% | Original two- or three-slot supply bundle |
+| Shared passive | 10% | Trail Canteen or Weatherproof Cloak (5% each) |
+| Route signature | 20% | Calico Scout Hood on Missing Cat Recovery, Silverleaf Hand Wraps on Medicinal Herb Gathering |
+
+The gear roll replaces exactly one randomly chosen supply slot, even if a stack has duplicates. Gold’s preview shows per-item appearance (68% Field Medicine, 68% Concentrated Ration, 9% Smoke Bomb) and keeps uncollected identities masked. The category percentages are conditional on opening a Gold Chest, not on deploying a mission.
 
 For revealed chest equipment, **Armory copies owned** shows the campaign's total copies, including anything already equipped. The pending find and any gear still in the field pack are not counted until credited to the armory by the mission report. The label never appears on consumables or unidentified preview entries.
 
-The disposable Vercel route preview compares **B · Current Playtest** (78% unchanged supply bundle, 12% shared passive, 10% route signature) and **C · Signature Hunt** (70% unchanged supply bundle, 10% shared passive, 20% route signature). In C, Trail Canteen and Weatherproof Cloak are 5% each, and Field Medicine and Concentrated Ration are 68% each with Smoke Bomb at 9%. One gear outcome replaces one supply slot, including when a supply appears as a stack. Potential contents uses the chosen study weights and retains the usual unknown-item masking. The project’s campaign Gold sampler never imports the study.
+The disposable Vercel route preview compares **B · Current Playtest** (78% unchanged supply bundle, 12% shared passive, 10% route signature) and **C · Signature Hunt** (70% unchanged supply bundle, 10% shared passive, 20% route signature). In C, Trail Canteen and Weatherproof Cloak are 5% each, and Field Medicine and Concentrated Ration are 68% each with Smoke Bomb at 9%. One gear outcome replaces one supply slot, including when a supply appears as a stack. Potential contents uses the chosen study weights and retains the usual unknown-item masking. Campaign and study share the category, slot-replacement, and appearance calculations, but use separate seed streams. Study parameters never affect campaign saves.
 
 Use `?preview=mission-preparation&step=route&activity=chest&tier=Gold&gold-study=c&loot=gold-signature&state=near-full&bundle=3&contract=herb`.
 Choose `gold-study=b` for the control. Existing Gold study links without a balance parameter still use B. Choose `loot=gold-supplies`, `loot=gold-passive`, or `loot=gold-signature` for deterministic fixtures. Choose `contract=cat` for Missing Cat Recovery or `contract=herb` for Medicinal Herb Gathering. Add `bundle=3` for the existing three-slot fixture. The test Canteen starts with one armory copy. All other default Gold previews, without a study fixture, still use the campaign Gold table.
@@ -23,7 +31,7 @@ Confirmation collects only the selected units and closes the decision. Unassigne
 
 For the three-item playtest, add `bundle=3` to the near-full signature fixture. Each conscious carrier starts with just one free slot. Try assigning all three units to three different squadmates, then try taking only one or two.
 
-For a campaign-odds packing test, open `?preview=mission-preparation&step=route&activity=chest&tier=Gold&bundle=3&state=near-full&contract=cat`. This uses a naturally seeded matching key and chest with Field Medicine, Concentrated Ration, and Smoke Bomb and no Gold study override. Use `contract=herb` for the other route. To compare with the prior one-carrier layout, add `layout=classic`. These overrides exist only in the disposable preview.
+For a campaign-odds packing test, open `?preview=mission-preparation&step=route&activity=chest&tier=Gold&bundle=3&state=near-full&contract=cat`. This uses a naturally seeded matching key and a three-slot chest that rolls the route signature. Use `contract=herb` for the other route or add `gold-rules=legacy` to see the same seed on version 48, with Field Medicine, Concentrated Ration, and Smoke Bomb. To compare with the prior one-carrier layout, add `layout=classic`. These overrides exist only in the disposable preview.
 
 ## Drag and drop
 

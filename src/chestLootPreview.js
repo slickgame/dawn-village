@@ -4,11 +4,13 @@ import {fieldPackItem,findPackItems} from './cacheEquipment.js';
 import {applyCacheLootVariant,cacheLootContext,cacheLootPlan} from './cachePilotLoot.js';
 import {knownChestLoot} from './chestLootDiscovery.js';
 import {routeFieldState} from './routeFieldState.js';
+import {goldRewardOdds,SIGNATURE_HUNT_WEIGHTS,usesGoldSignatureHunt} from './goldChestLoot.js';
 
 // Conditional on a chest's tier. Quantities never multiply these odds: one
 // item appearing twice in a bundle still counts as one appearance.
 export function chestLootOdds(tier, version = 42, context, silverStudyPlan = null) {
   if (!Object.hasOwn(CHEST_POOLS, tier)) return [];
+  if (tier === 'Gold' && usesGoldSignatureHunt(version,context)) return goldRewardOdds(context.kind,SIGNATURE_HUNT_WEIGHTS);
   const rows = version >= 45 ? CHEST_TABLES[tier] : CHEST_POOLS[tier].items.map(item => ({weight:1, items:{[item]:1}}));
   const plan = (tier === 'Silver' && silverStudyPlan) || cacheLootPlan(tier,version,context);
   const weight = rows.reduce((total, row) => total + row.weight, 0) * plan.rows.reduce((total, row) => total + row.weight, 0);

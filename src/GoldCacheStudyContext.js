@@ -1,4 +1,4 @@
 import {createContext} from 'react';
 
-// Odds and study notes only. A campaign uses the normal Gold reward table.
+// Isolated study odds and notes only. A campaign uses its deployed route's table.
 export const GoldCacheStudyContext = createContext(null);

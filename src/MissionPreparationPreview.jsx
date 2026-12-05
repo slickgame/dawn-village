@@ -24,7 +24,7 @@ import { ensureEquipmentState, equipItem } from './equipment.js';
 import { carriedCount, carriedFindPack, carrierLimit, decideFieldFind, offerFieldFind } from './carriedSupplies.js';
 import { findPackItems } from './cacheEquipment.js';
 import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
-import { cacheLootContext, CHEST_PILOT_ROUTE_VERSION } from './cachePilotLoot.js';
+import { cacheLootContext, CHEST_PILOT_ROUTE_VERSION, SILVER_REBALANCE_ROUTE_VERSION } from './cachePilotLoot.js';
 import { createTreasure, KEY_TIERS } from './fieldTreasure.js';
 import { createFieldMoment } from './fieldRelationships.js';
 import { ensurePrototypeVisuals } from './geninAssets.js';
@@ -212,8 +212,8 @@ function waysidePreviewSeed(tier, sample, contract, threeSlots) {
     if (tier === 'Silver') return 'wayside-pilot-1350';
   }
   if (sample === 'passive' && tier === 'Bronze') return 'wayside-pilot-41';
-  // This seed naturally produces a Gold Key and Gold Chest with three ordinary
-  // supplies. No study plan or contents override is used.
+  // Same matching key and three-slot base bundle on both campaign versions.
+  // The new route naturally rolls its signature. No contents override is used.
   if (tier === 'Gold' && threeSlots && !goldStudyCase(sample)) return 'wayside-campaign-21671';
   return waysideSeeds[tier];
 }
@@ -365,6 +365,7 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
     if (wayside) {
       const field = routeFieldState(run);
       field.treasures ||= {};
+      if (tier === 'Gold' && goldSampleOptions?.legacy && !goldSample) route.version = SILVER_REBALANCE_ROUTE_VERSION;
       const context = cacheLootContext(run.missions.activeMission, route);
       const treasureSeed = silverMode ? silverStudySeed(lootSample) : waysidePreviewSeed(tier, lootSample, contract, threeSlots);
       // Keep previously shared named fixtures reproducible without changing the current campaign plan.
@@ -532,9 +533,9 @@ function debriefSample(contract, singleFind, stressDebrief) {
   return checked(withdrawRoute(stressDebrief?addDebriefStress(route,contract,8-packedRows):route));
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind, stressDebrief, silverBalance, lootStyle, goldBalance, goldSeed }) {
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, singleFind, stressDebrief, silverBalance, lootStyle, goldBalance, goldSeed, legacyGold }) {
   const silverMode = silverStudyMode(activity, tier, silverBalance || (lootStyle ? 'proposed' : null));
-  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots,silverMode,{balance:goldBalance,seed:goldSeed});
+  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots,silverMode,{balance:goldBalance,seed:goldSeed,legacy:legacyGold});
   const [run, setRun] = useState(sample);
   const studyActive = goldStudyCase(lootSample);
   const goldStudy = activity === 'chest' && tier === 'Gold' && studyActive
@@ -644,6 +645,7 @@ export default function MissionPreparationPreview() {
         lootSample={params.get('loot')}
         goldBalance={params.get('gold-study')}
         goldSeed={params.get('gold-seed')}
+        legacyGold={params.get('gold-rules') === 'legacy'}
         silverBalance={params.get('silver-study')}
         lootStyle={chestPreviewStyle(params.get('chest-style'))}
         threeSlots={params.get('bundle') === '3'}
