@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import DawnVillageCrest from './DawnVillageCrest.jsx';
 import FieldPortrait from './FieldPortrait.jsx';
+import FieldSalvageCarousel from './FieldSalvageCarousel.jsx';
 import {fieldPackItem} from './cacheEquipment.js';
 import {chestItemArt} from './chestItemArt.js';
 import {fieldSalvageItemArt} from './fieldSalvage.js';
@@ -15,6 +16,16 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
   useEffect(()=>{ heading.current?.focus({preventScroll:true}); },[]);
   const shortfall=Math.max(0,needed-room-freed);
   const rows=Object.entries(contents).filter(([,n])=>n>0);
+  const slides=rows.map(([id,count])=>{
+    const item=fieldPackItem(id);
+    const name=item?.label||id;
+    const art=fieldSalvageItemArt(scene,id)||chestItemArt(id,item?.equipment?item.art:null);
+    return {id,label:`${name} ×${count}`,card:<article className="fsv-item" data-item={id}>
+      {art ? <img src={art} alt="" draggable={false}/>
+        : <span className="fsv-fallback" aria-hidden="true">◇</span>}
+      <h3>{name} <span>×{count}</span></h3>
+    </article>};
+  });
   const slots=needed===1?'1 pack slot':needed+' pack slots';
   const packLabel=needed===1?'Pack item':'Pack contents';
   const leaveLabel=needed===1?'Leave item':'Leave contents';
@@ -88,15 +99,7 @@ export default function FieldSalvage({run,scene,contents,actors,actor,freeSpace,
       <section className="fsv-panel" aria-labelledby="fsv-rewards">
         <h2 className="fsv-paper" id="fsv-rewards">Recovered Supplies</h2>
         <div className="fsv-items" data-item-count={rows.length}>
-          {rows.map(([id,count])=> {
-            const item=fieldPackItem(id);
-            const art=fieldSalvageItemArt(scene,id) || chestItemArt(id,item?.equipment?item.art:null);
-            return <article key={id} className="fsv-item" data-item={id}>
-              {art ? <img src={art} alt="" draggable={false}/>
-                : <span className="fsv-fallback" aria-hidden="true">◇</span>}
-              <h3>{item?.label||id} <span>×{count}</span></h3>
-            </article>;
-          })}
+          {slides.length>1 ? <FieldSalvageCarousel slides={slides}/> : slides[0]?.card}
           {concept ? <div className="fsv-source-rule"><span className="fsv-source">{scene.source}</span></div>
             : <span className="fsv-source">{scene.source}</span>}
         </div>

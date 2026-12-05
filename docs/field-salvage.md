@@ -9,3 +9,5 @@ The calico's desktop stage uses the approved concept's 1672 × 941 coordinates a
 
 ## Interactive comparisons
 Open `?preview=mission-preparation&step=route&activity=salvage&contract=cat` or use `contract=herb`. Add `salvage=classic` for an unchanged generic packing screen with the same find. Add `state=full` for full packs. The isolated fixtures enter the ordinary finale and pass a victory report through the campaign handler. The finds come from normal seeded rewards.
+
+Add `salvage=bundle` to either encounter preview to browse three distinct finds. This isolated sample adds supplies after the ordinary victory reward. Campaign tables and receipts are unchanged. Multi-item rewards keep one artwork and count per slide, with drag/swipe, arrow buttons, and keyboard navigation. Repeated units of one item stay together on a single slide. Browsing is read-only and never changes which items the Pack or Leave decision applies to.

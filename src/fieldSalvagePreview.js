@@ -1,6 +1,7 @@
 // Disposable route fixtures. Reach both real finale encounters and feed the
 // ordinary result handler a saved victory, so the actual victory and packing
-// systems supply the loot and process the player's decisions.
+// systems supply the loot and process the player's decisions. The optional
+// carousel fixture appends sample supplies only after the real reward is rolled.
 import {routeStatus,enterRouteNode,resolveRouteNode,dismissRouteOutcome} from './missionRoute.js';
 import {routeFieldState as field} from './routeFieldState.js';
 import {actCatSearch} from './catSearch.js';
@@ -26,7 +27,7 @@ function advanceToStop(run,steps) {
   return enter(run);
 }
 
-export function fieldSalvageVictoryPreview(deployed,contract) {
+export function fieldSalvageVictoryPreview(deployed,contract,{bundle=false}={}) {
   const cat=contract==='cat';
   let run=advanceToStop(deployed,5);
   if (cat) {
@@ -50,5 +51,11 @@ export function fieldSalvageVictoryPreview(deployed,contract) {
   const mission=run.missions.activeMission,s=field(run),spec=mission.encounterState.spec;
   const report={id:spec.id+':preview-victory',missionId:mission.id,missionEncounterId:spec.id,winner:'ally',
     endingState:{allies:s.actors,inventory:s.inventory,carriedPacks:s.carriedPacks,sealedPacks:s.sealedPacks}};
-  return cat?applyCatCombatResult(run,report):applyHerbCombatResult(run,report);
+  const result=cat?applyCatCombatResult(run,report):applyHerbCombatResult(run,report);
+  if(!bundle)return result;
+  const active=result.missions.activeMission, state=field(result);
+  const receipt=cat?spec.id:active.id+':nao-victory';
+  const pendingFinds=state.pendingFinds.map(find=>find.id===receipt?{...find,
+    items:{...find.items,'field-medicine':1,'concentrated-ration':2}}:find);
+  return {...result,missions:{...result.missions,activeMission:{...active,[contract]:{...state,pendingFinds}}}};
 }

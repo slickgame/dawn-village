@@ -13,6 +13,7 @@ import {generateSquad} from '../src/generator.js';
 import {ensureIntegratedRun} from '../src/trainingIntegration.js';
 import {ensureMissionState} from '../src/missionGeneration.js';
 import {DROP_POOLS,rollDrop} from '../src/missionRewards.js';
+import {clampSalvageSlide,salvageSwipeTarget} from '../src/fieldSalvageCarouselState.js';
 
 const must=result=>{ assert.ok(result.ok,result.reason); return result.run; };
 const reload=value=>JSON.parse(JSON.stringify(value));
@@ -119,3 +120,37 @@ test('the containment concept ornaments are separate alpha artwork with no baked
     assert.ok(art[20]&0x10,file+' should have real transparency');
   }
 });
+
+test('salvage drags move one find, stop at ends, and ignore taps and vertical motion',()=>{
+  const swipe=(index,dx,dy=0,width=400)=>salvageSwipeTarget(index,3,{dx,dy,width});
+  assert.deepEqual([swipe(0,-69),swipe(1,71),swipe(2,-500),swipe(0,500)],[1,0,2,0]);
+  assert.deepEqual([swipe(1,0),swipe(1,31),swipe(1,-56,60),swipe(1,56,56)],[1,1,1,1]);
+  assert.deepEqual([swipe(0,-29,2,200),swipe(0,-57,2,900),swipe(0,-600)],[1,0,1]);
+  assert.equal(clampSalvageSlide(8,3),2);
+  assert.equal(clampSalvageSlide(-1,3),0);
+});
+
+for(const contract of ['cat','herb']) {
+  test(contract+': the disposable three-find preview packs the whole bundle as one receipt',()=>{
+    const before=prepared(contract);
+    const standard=fieldSalvageVictoryPreview(before,contract);
+    const sample=reload(fieldSalvageVictoryPreview(before,contract,{bundle:true}));
+    const original=field(standard).pendingFinds[0];
+    const bundle=field(sample).pendingFinds[0];
+    assert.deepEqual(original,rollDrop(original.missionId,contract==='cat'?'mutant-cat':'nao-victory','victory',{catBoss:contract==='cat'}));
+    assert.deepEqual(bundle.items,{...original.items,'field-medicine':1,'concentrated-ration':2});
+    assert.equal(bundle.id,original.id);
+    const chosen={findId:bundle.id,mode:'collect',actorId};
+    assert.equal(decideFieldFind(sample,chosen).ok,false);
+    const packed=must(decideFieldFind(sample,{...chosen,discard:{'chakra-ration':4}}));
+    const receipt=field(packed).loot.find(loot=>loot.id===bundle.id);
+    assert.deepEqual(receipt.items,bundle.items);
+    assert.deepEqual(receipt.discarded,{'chakra-ration':4});
+    const left=must(decideFieldFind(sample,{findId:bundle.id,mode:'leave'}));
+    assert.deepEqual(field(left).loot.find(loot=>loot.id===bundle.id).items,{});
+    for(const run of [packed,left]) {
+      assert.equal(field(run).stage,contract==='cat'?'pacify':'harvest');
+      assert.equal(field(run).pendingFinds.length,0);
+    }
+  });
+}

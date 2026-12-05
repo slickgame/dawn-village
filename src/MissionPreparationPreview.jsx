@@ -296,7 +296,7 @@ function prepareTransferPacks(prepared, full) {
   prepared.missions.activeMission.packing.packs=packs;
 }
 
-function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample, showRestGear = false, threeSlots = false, silverMode = null, goldSampleOptions) {
+function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample, showRestGear = false, threeSlots = false, silverMode = null, goldSampleOptions, salvageBundle = false) {
   const featuredKind = featuredEncounters[activity];
   const callback = featuredKind === 'banter' && (callbackSamples[contract][variant] || callbackSamples[contract].peer);
   const seed = callback ? callback[0] : {reconciliation: 'lantern-campaign-7', credit: creditSamples[contract].seed,
@@ -343,7 +343,7 @@ function deployedSample(contract, activity, variant, tier = 'Bronze', lootSample
     prepared = checked(equipItem(prepared, leaderId, 'accessory', 'trail-canteen'));
   }
   const run = checked(contract === 'cat' ? deployCat(prepared, { branching: true }) : deployHerb(prepared, { branching: true }));
-  if (activity === 'salvage') return fieldSalvageVictoryPreview(run,contract);
+  if (activity === 'salvage') return fieldSalvageVictoryPreview(run,contract,{bundle:salvageBundle});
   if (callback) {
     const [, clearingId, exchangeId] = callback;
     const clearing = checked(enterRouteNode(run, clearingId));
@@ -536,9 +536,9 @@ function debriefSample(contract, singleFind, stressDebrief) {
   return checked(withdrawRoute(stressDebrief?addDebriefStress(route,contract,8-packedRows):route));
 }
 
-function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, classicSalvage, singleFind, stressDebrief, silverBalance, lootStyle, goldBalance, goldSeed, legacyGold }) {
+function RoutePlaytest({ contract, activity, variant, care, tier, chestRevealDirection, lootSample, showRestGear, threeSlots, classicChest, assignChest, recordStyle, transferPanel, transferLayout, classicDebrief, classicSalvage, salvageBundle, singleFind, stressDebrief, silverBalance, lootStyle, goldBalance, goldSeed, legacyGold }) {
   const silverMode = silverStudyMode(activity, tier, silverBalance || (lootStyle ? 'proposed' : null));
-  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots,silverMode,{balance:goldBalance,seed:goldSeed,legacy:legacyGold});
+  const sample=()=>activity==='debrief'?debriefSample(contract,singleFind&&!stressDebrief,stressDebrief):deployedSample(contract,activity,variant,tier,lootSample,showRestGear,threeSlots,silverMode,{balance:goldBalance,seed:goldSeed,legacy:legacyGold},salvageBundle);
   const [run, setRun] = useState(sample);
   const studyActive = goldStudyCase(lootSample);
   const goldStudy = activity === 'chest' && tier === 'Gold' && studyActive
@@ -657,6 +657,7 @@ export default function MissionPreparationPreview() {
         classicChest={params.get('layout') === 'classic'}
         classicDebrief={params.get('debrief') === 'classic'}
         classicSalvage={params.get('salvage') === 'classic'}
+        salvageBundle={params.get('salvage') === 'bundle'}
         singleFind={params.get('finds') === 'one'}
         stressDebrief={params.get('debrief') === 'stress'}
         transferPanel={params.get('panel') === 'transfer'}
