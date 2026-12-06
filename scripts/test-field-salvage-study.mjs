@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {applyFieldSalvageStudy,fieldSalvageStudy} from '../src/fieldSalvageStudy.js';
+import {fieldSalvageScene,fieldSalvageItemArt} from '../src/fieldSalvage.js';
 
 const packActor='akira';
 function victory(contract, extras={}) {
@@ -49,4 +50,29 @@ test('the study leaves the control, other drop sources, and a technique-only vic
     assert.equal(applyFieldSalvageStudy(run,'cat','b'),run);
   }
   assert.equal(applyFieldSalvageStudy(control,'herb','a'),control);
+});
+
+test('the shared salvage view receives separate artwork, framing, and next-step copy per encounter',()=>{
+  const resolve=contract=>{
+    const run=victory(contract);
+    return fieldSalvageScene(run.missions.activeMission,field(run,contract).pendingFinds[0]);
+  };
+  const cat=resolve('cat'),nao=resolve('herb');
+  assert.match(cat.backdrop,/containment-yard/);
+  assert.match(cat.subject,/calico-resting/);
+  assert.match(cat.support,/reinforced-carrier/);
+  assert.equal(cat.next,'Secure transport');
+  assert.match(nao.backdrop,/nao-silverleaf-clearing/);
+  assert.equal(nao.framing,'art-left');
+  assert.equal(nao.subject,undefined,'Nao is already part of the clearing artwork');
+  assert.equal(nao.support,undefined,'Nao does not inherit the Calico carrier');
+  assert.equal(nao.next,'Return to the harvest');
+  assert.match(fieldSalvageItemArt(cat,'first-aid-kit'),/first-aid-kit-ledger/);
+  assert.equal(fieldSalvageItemArt(nao,'first-aid-kit'),null,'Nao keeps the ordinary item art');
+});
+for(const contract of ['cat','herb'])test(contract+' salvage requires the matching encounter, stage, and victory receipt',()=>{
+  const run=victory(contract),active=run.missions.activeMission,find=field(run,contract).pendingFinds[0];
+  assert.equal(fieldSalvageScene({...active,[contract]:{...active[contract],stage:'route'}},find),null);
+  assert.equal(fieldSalvageScene({...active,encounterState:{...active.encounterState,spec:{id:find.id+':other'}}},find),null);
+  assert.equal(fieldSalvageScene(active,{...find,id:find.id+':other'}),null);
 });

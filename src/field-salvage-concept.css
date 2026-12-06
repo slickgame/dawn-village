@@ -1,4 +1,4 @@
-/* Calico-only layout. The desktop coordinates are in 1672 × 941 concept units.
+/* Shared Field Salvage layout, based on the approved 1672 × 941 Calico concept.
    Horizontal anchors follow the viewport width. Vertical anchors compress
    together on wide screens so the stage can stay full bleed without scrolling. */
 .dv14-root .fsv.fsv-concept {
@@ -57,7 +57,8 @@
 .fsv-concept .fsv-board {position:relative;isolation:isolate;gap:0;}
 .fsv-concept .fsv-scene {border:0;}
 .fsv-concept .fsv-scene figcaption {clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden;}
-.fsv-concept .fsv-scene[data-look=containment-cel]::after {background:none;}
+.fsv-concept .fsv-scene::after {background:none;}
+.fsv-concept .fsv-scene[data-framing=art-left] .fsv-backdrop {object-position:28% 52%;}
 .fsv-concept .fsv-panel {
   z-index:1; gap:8px; padding:12px 18px 19px;
   background:var(--sc-panel) center/100% 100% no-repeat;
@@ -176,6 +177,17 @@
   }
   .fsv-concept .fsv-scene {position:absolute;inset:0;}
   .fsv-concept .fsv-scene .fsv-backdrop {object-position:right 50%;}
+  /* A precomposed portrait can keep its focal point clear of the pack UI.
+     A soft extension of the same artwork fills behind the reward panel. */
+  .fsv-concept .fsv-scene[data-framing=art-left]::before {
+    position:absolute; inset:0; z-index:-4; content:'';
+    background:var(--fsv-scene-art) right 60%/cover no-repeat;
+    filter:blur(7px) brightness(.62);
+  }
+  .fsv-concept .fsv-scene[data-framing=art-left] .fsv-backdrop {
+    width:66%; object-position:28% 49%;
+    mask-image:linear-gradient(to right,#000 0 91%,transparent);
+  }
   .fsv-concept .fsv-scene .fsv-subject {left:calc(238 * var(--u));bottom:calc(98 * var(--v));width:min(calc(505 * var(--u)),calc(552 * var(--v)));}
   .fsv-concept .fsv-scene .fsv-support {right:calc(645 * var(--u));bottom:calc(110 * var(--v));width:min(calc(335 * var(--u)),calc(360 * var(--v)));}
   .fsv-concept .fsv-panel {

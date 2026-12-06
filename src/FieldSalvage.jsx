@@ -16,7 +16,6 @@ export default function FieldSalvage({run,state,find,scene,contents,actors,armor
   const [plan,setPlan]=useState(null);
   const [boardOpen,setBoardOpen]=useState(false);
   const [planError,setPlanError]=useState('');
-  const concept=scene.look==='containment-cel';
   useEffect(()=>{ heading.current?.focus({preventScroll:true}); },[]);
   const rows=Object.entries(contents).filter(([,n])=>n>0);
   const slides=rows.map(([id,count])=>{
@@ -43,10 +42,6 @@ export default function FieldSalvage({run,state,find,scene,contents,actors,armor
   function reviewPlan(draft,summary) {
     const result=commitSalvageDragBoard(run,find.id,draft);
     if (!result.ok) return result.reason;
-    if (!concept) {
-      onCommit(result.run);
-      return;
-    }
     setPlan({draft,...summary});
     setDecision('collect');
     closeBoard();
@@ -69,14 +64,15 @@ export default function FieldSalvage({run,state,find,scene,contents,actors,armor
     <button type="button" onClick={onPause}>Pause mission</button>
     {onBingo && <button type="button" onClick={onBingo}>Bingo Book</button>}
   </div>;
-  return <><main className={'fsv'+(concept?' fsv-concept':'')} data-look={scene.look} aria-labelledby="fsv-title" hidden={boardOpen}>
+  return <><main className="fsv fsv-concept" aria-labelledby="fsv-title" hidden={boardOpen}>
     <header className="fsv-mast">
       <div className="fsv-brand"><DawnVillageCrest width="72" height="50"/><span>Dawn Village</span></div>
       <h1 id="fsv-title" className="fsv-paper" ref={heading} tabIndex={-1}>Field Salvage</h1>
-      {concept ? <details className="fsv-mast-side"><summary className="fsv-outcome-stamp" aria-label="Battle resolved, mission controls">Battle Resolved</summary>{tools}</details> : tools}
+      <details className="fsv-mast-side"><summary className="fsv-outcome-stamp" aria-label="Battle resolved, mission controls">Battle Resolved</summary>{tools}</details>
     </header>
     <div className="fsv-board">
-      <figure className="fsv-scene" data-look={scene.look}>
+      <figure className="fsv-scene" data-framing={scene.framing}
+        style={scene.framing?{'--fsv-scene-art':`url("${scene.backdrop}")`}:undefined}>
         <img className="fsv-backdrop" src={scene.backdrop} alt={scene.alt} draggable={false}/>
         {scene.support && <img className="fsv-support" src={scene.support} alt={scene.supportAlt} draggable={false}/>}
         {scene.subject && <img className="fsv-subject" src={scene.subject} alt={scene.subjectAlt} draggable={false}/>}
@@ -90,42 +86,38 @@ export default function FieldSalvage({run,state,find,scene,contents,actors,armor
         <h2 className="fsv-paper" id="fsv-rewards">Recovered Supplies</h2>
         <div className="fsv-items" data-item-count={rows.length}>
           {slides.length>1 ? <FieldSalvageCarousel slides={slides}/> : slides[0]?.card}
-          {concept ? <div className="fsv-source-rule"><span className="fsv-source">{scene.source}</span></div>
-            : <span className="fsv-source">{scene.source}</span>}
+          <div className="fsv-source-rule"><span className="fsv-source">{scene.source}</span></div>
         </div>
         {(planError||error) && <p className="fsv-error" role="alert">{planError||error}</p>}
         <div className="fsv-actions">
-          <button type="button" aria-pressed={concept?decision==='leave':undefined} onClick={()=>{
-            if (!concept) {onLeave();return;}
+          <button type="button" aria-pressed={decision==='leave'} onClick={()=>{
             setPlanError('');
             setPlan(null);
             setDecision('leave');
           }}>{leaveLabel}</button>
-          <button type="button" ref={packButton} className={concept?undefined:'fsv-primary'}
-            aria-pressed={concept?decision==='collect':undefined}
+          <button type="button" ref={packButton}
+            aria-pressed={decision==='collect'}
             onClick={editPlan}>{packLabel}</button>
         </div>
       </section>
     </div>
-    {concept ?
       <footer className="fsv-concept-footer">
         <div className="fsv-staged">
           <p role="status">{decision==='collect'&&plan
             ? `Pack ${plan.collected}${plan.left?` · Leave ${plan.left}`:''}`
-            : decision==='leave' ? 'Leave the find at the containment site' : ''}</p>
+            : decision==='leave' ? 'Leave at '+scene.source : ''}</p>
           {decision==='collect' && <button type="button" className="fsv-change-carrier" onClick={editPlan}>Edit packs</button>}
         </div>
         <button type="button" className="fsv-continue" disabled={!canContinue}
-          aria-describedby={canContinue?undefined:'fsv-continue-hint'} onClick={finish}>Continue Mission</button>
+          aria-describedby={canContinue?'fsv-next-step':'fsv-continue-hint'} onClick={finish}>Continue Mission</button>
         <span id="fsv-continue-hint" hidden>Choose to pack or leave the find before continuing.</span>
+        <span id="fsv-next-step" hidden>{scene.next}</span>
       </footer>
-      : <footer className="fsv-footer"><span>Next</span>{scene.next} <span aria-hidden="true">→</span></footer>}
   </main>
     {boardOpen&&<GoldChestDragBoard {...{run,state,find,armory,actors}} detail={find.salvagePlaytest||scene.source}
       playtest={!!find.salvagePlaytest}
       onPause={onPause} onBingo={onBingo} salvage={{scene,draft:plan?.draft,onBack:closeBoard,onApply:reviewPlan,
-        confirmLabel:concept?'Use packing plan':'Confirm packing',
-        hint:concept?'Assign what you want to keep. Nothing moves until you choose Continue Mission.':
-          'Assign what you want to keep. Nothing moves until you confirm.'}}/>}
+        confirmLabel:'Use packing plan',
+        hint:'Assign what you want to keep. Nothing moves until you choose Continue Mission.'}}/>}
   </>;
 }
