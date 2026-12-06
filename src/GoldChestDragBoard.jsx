@@ -167,7 +167,7 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
       <section className="cpb-panel cpb-reveal" data-cpb-drop="chest" data-target={hover==='chest'}
         aria-labelledby="cpb-drag-loot">
         <h2 id="cpb-drag-loot" className="field-ink field-ink--paper">{salvage?'Recovered supplies':'Revealed contents'}</h2>
-        <p className="cpb-loot-guide">Drag loot into a slot or onto a squadmate. Each drag moves one copy.</p>
+        <p className="cpb-loot-guide">Drag or pick up a find, then choose a slot or squadmate. Each move takes one copy.</p>
         <div className="cpb-loot-window">
           {grouped.length===0?<div className="cpb-chest-empty">
             {!salvage&&<img src="/images/wayside-cache/gold-open.webp" alt="" draggable={false}/>}
@@ -184,19 +184,10 @@ export default function GoldChestDragBoard({run,state,find,detail,armory,actors,
                   <h3 className="field-ink field-ink--red">{label(token)}{offered>1&&<span className="cpb-quantity">×{keys.length}</span>}</h3>
                   {item?.equipment&&<p>Armory copies owned: <strong>{armory[item.id]??0}</strong></p>}
                   {item?.fieldPassive&&<p className="cpb-passive">{item.fieldPassive.description}</p>}
-                  <div className="cpb-loot-targets">
-                    {keys.map((key,i)=><label key={key}>
-                        {!single&&<button type="button" {...dragProps(key)} aria-pressed={selected===key}
-                          aria-label={'Pick up '+label(token)+', unit '+(i+1)} onClick={()=>select(key)}>↕ {i+1}</button>}
-                        <select aria-label={'Carrier for '+label(token)+(single?'':', unit '+(i+1))}
-                          value="" onChange={event=>{
-                            const id=event.target.value;if(id)update(key,{kind:'pack',actor:id},true);
-                          }}>
-                          <option value="">Choose carrier</option>
-                          {actors.filter(person=>person.hp>0).map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
-                        </select>
-                      </label>)}
-                  </div>
+                  {!single&&<div className="cpb-loot-targets" role="group" aria-label={label(token)+' copies'}>
+                    {keys.map((key,i)=><button type="button" key={key} {...dragProps(key)} aria-pressed={selected===key}
+                      aria-label={'Pick up '+label(token)+', unit '+(i+1)} onClick={()=>select(key)}>↕ {i+1}</button>)}
+                  </div>}
                 </div>
               </li>;
             })}

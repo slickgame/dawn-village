@@ -121,7 +121,8 @@ export default function FieldSalvage({run,state,find,scene,contents,actors,armor
       </footer>
       : <footer className="fsv-footer"><span>Next</span>{scene.next} <span aria-hidden="true">→</span></footer>}
   </main>
-    {boardOpen&&<GoldChestDragBoard {...{run,state,find,armory,actors}} detail={scene.source}
+    {boardOpen&&<GoldChestDragBoard {...{run,state,find,armory,actors}} detail={find.salvagePlaytest||scene.source}
+      playtest={!!find.salvagePlaytest}
       onPause={onPause} onBingo={onBingo} salvage={{scene,draft:plan?.draft,onBack:closeBoard,onApply:reviewPlan,
         confirmLabel:concept?'Use packing plan':'Confirm packing',
         hint:concept?'Assign what you want to keep. Nothing moves until you choose Continue Mission.':

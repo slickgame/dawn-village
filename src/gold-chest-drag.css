@@ -78,7 +78,7 @@
 }
 .chest-packboard.cpb-drag-board .cpb-loot-copy { min-width:0; overflow-wrap:anywhere; }
 .chest-packboard.cpb-drag-board .cpb-loot-copy .cpb-passive { max-width:44ch; }
-.chest-packboard.cpb-drag-board .cpb-loot-targets { margin-top:6px; }
+.chest-packboard.cpb-drag-board .cpb-loot-targets { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
 .chest-packboard.cpb-drag-board .cpb-chest-empty {
   display:grid; place-content:center; justify-items:center; gap:8px; min-height:100%;
   width:100%; padding:15px 12px; border:1px dashed #ac955b94; text-align:center;

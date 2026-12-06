@@ -1,13 +1,14 @@
 // Disposable route fixtures. Reach both real finale encounters and feed the
 // ordinary result handler a saved victory, so the actual victory and packing
 // systems supply the loot and process the player's decisions. The optional
-// carousel fixture appends sample supplies only after the real reward is rolled.
+// carousel fixture and the encounter study run only after the real reward is rolled.
 import {routeStatus,enterRouteNode,resolveRouteNode,dismissRouteOutcome} from './missionRoute.js';
 import {routeFieldState as field} from './routeFieldState.js';
 import {actCatSearch} from './catSearch.js';
 import {applyCatCombatResult,beginCatContainment} from './catEscalation.js';
 import {actHerb,applyHerbCombatResult,herbKey} from './herbMission.js';
 import {decideFieldFind} from './carriedSupplies.js';
+import {applyFieldSalvageStudy,fieldSalvageStudy} from './fieldSalvageStudy.js';
 
 export const fieldSalvagePreviewSeeds = {cat:'salvage-screen-1039',herb:'salvage-screen-8'};
 
@@ -27,7 +28,7 @@ function advanceToStop(run,steps) {
   return enter(run);
 }
 
-export function fieldSalvageVictoryPreview(deployed,contract,{bundle=false}={}) {
+export function fieldSalvageVictoryPreview(deployed,contract,{bundle=false,study=null}={}) {
   const cat=contract==='cat';
   let run=advanceToStop(deployed,5);
   if (cat) {
@@ -52,6 +53,7 @@ export function fieldSalvageVictoryPreview(deployed,contract,{bundle=false}={}) 
   const report={id:spec.id+':preview-victory',missionId:mission.id,missionEncounterId:spec.id,winner:'ally',
     endingState:{allies:s.actors,inventory:s.inventory,carriedPacks:s.carriedPacks,sealedPacks:s.sealedPacks}};
   const result=cat?applyCatCombatResult(run,report):applyHerbCombatResult(run,report);
+  if(Object.hasOwn(fieldSalvageStudy,study))return applyFieldSalvageStudy(result,contract,study);
   if(!bundle)return result;
   const active=result.missions.activeMission, state=field(result);
   const receipt=cat?spec.id:active.id+':nao-victory';
