@@ -22,7 +22,7 @@ function checked(result) {
   return result.run;
 }
 
-/** Reach the real footbridge encounter, then opt this disposable copy into grid B. */
+/** Reach the real footbridge encounter and build the separate practice layout. */
 export function makeReedIsletPractice() {
   const jonin = finalizeCreator({ ...freshCreator(), name: 'Rin', affinity: 'Fire',
     primary: 'Ninjutsu', secondary: 'Taijutsu', specialty: 'Generalist', selectedTechniqueIds: ['ember-shot'] });
@@ -44,13 +44,14 @@ export function makeReedIsletPractice() {
   run = checked(contact);
   const mission = run.missions.activeMission;
   const encounter = mission.routineEncounters.active;
-  if (encounter.reason !== 'reed-footbridge' || contact.spec.id !== `${mission.id}:footbridge`) {
+  if (encounter.reason !== 'reed-footbridge' || contact.spec.id !== `${mission.id}:footbridge` ||
+      contact.spec.chartedMapId !== REED_ISLET_BATTLEFIELD_ID) {
     throw new Error('Reed Islet practice did not reach the footbridge encounter.');
   }
 
-  // Replace Reed's legacy band-wide water only in the opt-in grid preview.
-  const spec = { ...contact.spec, chartedMapId: REED_ISLET_BATTLEFIELD_ID,
-    environment: { ...contact.spec.environment, waterBands: [] } };
+  // The practice scenarios already opt into cover and Control separately.
+  // In particular, the no-mantlet comparison must stay on the bare grid.
+  const { reedIsletRules, ...spec } = contact.spec;
   return { ...run, missions: { ...run.missions, activeMission: { ...mission,
     routineEncounters: { ...mission.routineEncounters, active: { ...encounter, spec } } } } };
 }

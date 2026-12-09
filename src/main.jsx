@@ -59,6 +59,13 @@ if (preview === 'combat') {
     root.render(<main role="alert"><h1>Lantern Run playtest could not load</h1>
       <p>Reload this page to retry, or return to the game.</p><a href={import.meta.env.BASE_URL}>Return to the game</a></main>);
   });
+} else if (preview === 'reed-campaign') {
+  import('./ReedCampaignPreview.jsx').then(({ default: ReedCampaignPreview }) => {
+    root.render(<React.StrictMode><ReedCampaignPreview /></React.StrictMode>);
+  }).catch(() => {
+    root.render(<main role="alert"><h1>Reed campaign preview could not load</h1>
+      <p>Reload this page to retry, or return to the game.</p><a href={import.meta.env.BASE_URL}>Return to the game</a></main>);
+  });
 } else if (preview === 'reed-islet') {
   import('./ReedIsletPreview.jsx').then(({ default: ReedIsletPreview }) => {
     root.render(<React.StrictMode><ReedIsletPreview /></React.StrictMode>);

@@ -142,16 +142,18 @@ function hydrateM3Run(run) {
   return ensureChestLootDiscoveries(ensureHospitalCareState(withRelationships));
 }
 
-export default function AppM3() {
-  const activeCampaignId = useRef(null);
+export default function AppM3({ initialCampaignId = null, startAtMissionBoard = false }) {
+  const activeCampaignId = useRef(initialCampaignId);
+  const [initialCampaignRun] = useState(() => initialCampaignId ? hydrateM3Run(readCampaign(initialCampaignId)?.run) : null);
+  const [initialResume] = useState(() => initialCampaignRun ? combatCheckpointStatus(initialCampaignRun, initialCampaignId) : null);
   const pendingSave = useRef(null);
   const [m2Revision, setM2Revision] = useState(0);
-  const [hubScreen, setHubScreen] = useState('title');
+  const [hubScreen, setHubScreen] = useState(initialCampaignRun ? 'squad' : 'title');
   const [combatOpen, setCombatOpen] = useState(false);
   const [combatCampaignId, setCombatCampaignId] = useState(null);
   const [combatRun, setCombatRun] = useState(null);
   const [combatCheckpoint, setCombatCheckpoint] = useState(null);
-  const [resumeStatus, setResumeStatus] = useState(null);
+  const [resumeStatus, setResumeStatus] = useState(initialResume);
   const [hasPendingSave, setHasPendingSave] = useState(false);
   const [missionCombatOpen, setMissionCombatOpen] = useState(false);
   const [travelRun, setTravelRun] = useState(null);
@@ -164,8 +166,8 @@ export default function AppM3() {
   const [developmentOpen, setDevelopmentOpen] = useState(false);
   const [developmentStudentId, setDevelopmentStudentId] = useState(null);
   const [developmentRun, setDevelopmentRun] = useState(null);
-  const [missionOpen, setMissionOpen] = useState(false);
-  const [missionRun, setMissionRun] = useState(null);
+  const [missionOpen, setMissionOpen] = useState(startAtMissionBoard && !!initialCampaignRun && !initialResume);
+  const [missionRun, setMissionRun] = useState(startAtMissionBoard ? initialCampaignRun : null);
   const [missionBriefingId, setMissionBriefingId] = useState(null);
   const [bondsOpen, setBondsOpen] = useState(false);
   const [bondsRun, setBondsRun] = useState(null);
@@ -458,7 +460,7 @@ export default function AppM3() {
 
   return (
     <>
-      <AppM2 key={m2Revision} initialScreen={m2Revision > 0 ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
+      <AppM2 key={m2Revision} initialScreen={m2Revision > 0 || initialCampaignRun ? 'squad' : 'title'} onScreenChange={handleHubScreenChange}
         initialCampaign={resolveCampaign()} onCampaignChange={handleCampaignChange} canChangeCampaign={canChangeCampaign}
         resolveCampaign={resolveCampaign}
         onCombat={openCombat} onDevelopment={openDevelopment}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import MissionReport from './MissionReport.jsx';
+import { REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from './chartedBattlefield.js';
 import {
   avoidRoutineEncounter,
   beginRoutineEncounter,
@@ -12,6 +13,8 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
   const [message, setMessage] = useState('');
   if (!mission || !active) return null;
   const reedFootbridge = active.reason === 'reed-footbridge';
+  const reedIslet = reedFootbridge && active.spec?.chartedMapId === REED_ISLET_BATTLEFIELD_ID;
+  const reedIsletRules = reedIslet && active.spec?.reedIsletRules === REED_ISLET_CAMPAIGN_RULES;
   const ferryLanding = active.reason === 'ferry-landing';
   const lanternRun = active.reason === 'lantern-run';
   const flooded = reedFootbridge || (ferryLanding && mission.reedChartStatus === 'surveyed');
@@ -23,8 +26,10 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
         <h1>{active.spec?.title || 'Routine Hostile Contact'}</h1>
         <p>{active.spec?.subtitle || 'Opposition appears consistent with the posted mission threat.'}</p>
         <div className="m41a-contact-callout">
-          <b>{lanternRun ? 'Southbound escort' : flooded ? 'Flooded ground' : ferryLanding ? 'Dry landing' : 'Genin development opportunity'}</b>
-          <span>{lanternRun ? 'Reach the courier and bring them to the lantern exit. Clearing the opposition does not extract the courier.' : flooded ? 'Standing water fills the Mid band. Fire deals no damage to targets there.' : ferryLanding
+          <b>{lanternRun ? 'Southbound escort' : reedIslet ? 'Reed Islet terrain' : flooded ? 'Flooded ground' : ferryLanding ? 'Dry landing' : 'Genin development opportunity'}</b>
+          <span>{lanternRun ? 'Reach the courier and bring them to the lantern exit. Clearing the opposition does not extract the courier.' : reedIsletRules
+            ? 'Breakable timber mantlets flank the dry bridge. Walkable shallows test Chakra Control. A slip ends movement and adds +10 Delay without spending your action. Fire fizzles against targets in the shallows. Rough current is impassable.'
+            : reedIslet ? 'The bridge is dry, the shallows are walkable, and rough current is impassable. Fire fizzles against targets in the shallows.' : flooded ? 'Standing water fills the Mid band. Fire deals no damage to targets there.' : ferryLanding
             ? 'The high-bank landing has no flooded bands. Mina keeps the passengers clear of the fight.'
             : 'This is not a hidden mission escalation. The player Jonin remains much stronger than a fresh Genin, but routine opposition is where the students should increasingly contribute under supervision.'}</span>
         </div>

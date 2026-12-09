@@ -8,6 +8,7 @@ export { LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
 export const DOJO_BATTLEFIELD_ID = 'sparring-dojo';
 export const REED_ISLET_BATTLEFIELD_ID = 'reed-islet';
+export const REED_ISLET_CAMPAIGN_RULES = 'footbridge-v1';
 export const CHARTED_BATTLEFIELD_VERSION = 1;
 export const CHARTED_MOVE_RANGE = 3;
 export const CHARTED_SIGHT_RANGE = 4;
@@ -351,7 +352,7 @@ export function refreshChartedSurvey(battle) {
   return { ...battle, chartedBattlefield: { ...grid, surveyed, chartedNorthRow } };
 }
 
-/** Install the practice mantlets once, without changing the default Reed layout. */
+/** Install the mantlets once, without changing unversioned Reed layouts. */
 export function withReedBridgeMantlets(battle) {
   const grid = chart(battle);
   if (!isChartedBattlefield(battle) || grid.id !== REED_ISLET_BATTLEFIELD_ID || grid.reedBridgeMantlets ||
