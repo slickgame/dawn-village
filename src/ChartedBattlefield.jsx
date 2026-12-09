@@ -53,9 +53,15 @@ export function MapGlyph({ kind }) {
   return <span className="map-first-glyph" data-hud-glyph={kind} aria-hidden="true"/>;
 }
 
-function TerrainLegend({ legend }) {
+function TerrainLegend({ legend, reedIslet = false }) {
   return <div className="charted-key" aria-label="Terrain legend">
-    {legend.map(([terrain, label]) => <span key={terrain}><i data-terrain={terrain}/>{label}</span>)}
+    {legend.map(([terrain, label]) => <span key={terrain}>
+      {reedIslet && (terrain === 'water' || terrain === 'deep-water')
+        ? <span className="reed-islet-legend-mark" data-reed-water-legend={terrain === 'water' ? 'walkable' : 'blocked'}>
+          <ReedIsletWaterGlyph blocked={terrain === 'deep-water'}/>
+        </span>
+        : <i data-terrain={terrain}/>}
+      {label}</span>)}
   </div>;
 }
 
@@ -87,22 +93,32 @@ function LanternRunGlyph({ kind, ...props }) {
 const terrainSymbols = { cover: '◩', rock: '◩', tree: '♠', wall: '▦', snare: '⌁', water: '≈', mist: '≋' };
 const displacementStopLabels = {
   barrier: 'Barrier', fire: 'Ground fire', snare: 'Wire snare', occupied: 'Occupied tile', edge: 'Board edge', anchor: 'Anchoring seal',
-  braced: 'Resists displacement', adjacent: 'Already next to caster', immune: 'Immune to pull', tree: 'Tree', 'deep-water': 'Deep channel'
+  braced: 'Resists displacement', adjacent: 'Already next to caster', immune: 'Immune to pull', tree: 'Tree', 'deep-water': 'Rough current'
 };
 const reedIsletTerrainLabels = {
   open: 'Dry bank', bridge: 'Dry bridge', 'raised-ground': 'Dry gravel islet',
-  water: 'Flooded shallows · walkable', 'deep-water': 'Deep channel · blocked',
+  water: 'Shallows · walkable', 'deep-water': 'Rough current · blocked',
   cover: 'Rock cover · blocks movement'
 };
 
+function ReedIsletWaterGlyph({ blocked = false }) {
+  return <svg className={blocked ? 'reed-islet-blocked' : 'reed-islet-ripples'}
+    viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+    <path d={blocked ? 'M6 6l12 12m0-12L6 18' : 'M3 7c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0M3 12c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0M3 17c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0'}
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+  </svg>;
+}
+
 function ReedIsletSurface({ terrain }) {
-  return <span className="reed-islet-surface" aria-hidden="true">
-    {terrain === 'water' && <svg className="reed-islet-ripples" viewBox="0 0 34 22" fill="none">
-      <path d="M2 5 9 3l8 3 7-3 8 2M2 11l7-2 8 3 7-3 8 2M2 17l7-2 8 3 7-3 8 2"
-        stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-    </svg>}
-    {terrain === 'deep-water' && <span className="reed-islet-blocked">×</span>}
-  </span>;
+  const blocked = terrain === 'deep-water';
+  return <>
+    <span className="reed-islet-surface" aria-hidden="true"/>
+    {(blocked || terrain === 'water') && <span className="reed-islet-water-mark"
+      data-reed-water={blocked ? 'blocked' : 'walkable'} aria-hidden="true">
+      <ReedIsletWaterGlyph blocked={blocked}/>
+      {!blocked && <b>Walkable</b>}
+    </span>}
+  </>;
 }
 const hoshinoPresentation = {
   name: 'Hoshino Crossing', kicker: 'Lantern Road Patrol', system: 'Charted Advance',
@@ -126,7 +142,7 @@ const mapPresentation = {
   'lantern-run': lanternRunPresentation,
   [REED_ISLET_BATTLEFIELD_ID]: {
     name: 'Reed Islet', kicker: 'Reed Crossing Survey · Toll at the Footbridge', system: 'Charted Advance',
-    art: [{ section: 'reed-islet', src: '/images/backgrounds/reed-islet-river-combat.webp' }],
+    art: [{ section: 'reed-islet', src: '/images/backgrounds/reed-islet-channel-aligned.webp' }],
     wallLabel: CHARTED_TERRAIN.wall.label,
     legend: Object.entries(reedIsletTerrainLabels)
   },
@@ -843,6 +859,7 @@ export default function ChartedBattlefield({
               {!!battlefieldArt.length && <div className="charted-world-art" data-escort-world-parts={extendedEscort ? 4 : undefined} aria-hidden="true">
                 {battlefieldArt.map(({ section, src }) => <img key={section} data-charted-art={section}
                   src={src} alt="" draggable={false}/>)}
+                {reedIslet && <img data-reed-islet-bridge-deck="" src="/images/backgrounds/reed-islet-bridge-deck.webp" alt="" draggable={false}/>}
               </div>}
               <div className="charted-tiles">
               {tiles.map(point => {
@@ -1023,7 +1040,7 @@ export default function ChartedBattlefield({
           </div>
           <p className="charted-instructions">{(!presentation.fitBoard || zoom > defaultZoom) &&
             <span className="charted-pan-tip">Drag the map to pan. </span>}{reedIslet
-              ? 'Deep channels block movement. Flooded shallows are walkable and protect against Fire damage. The bridge and gravel islet are dry.'
+              ? 'Rough current blocks movement. Shallows are walkable and protect against Fire damage. The bridge and gravel islet are dry.'
               : presentation.fitBoard ? 'The pillar blocks movement and line of sight.'
               : zoom > defaultZoom ? 'Pan sideways to see the whole map width.'
                 : 'Advance to chart the road. Contacts depend on sight and squad detection.'}</p>
@@ -1035,7 +1052,7 @@ export default function ChartedBattlefield({
               return <li key={actor.id}>{identified ? actor.name : 'Detected contact'} <strong>{chartedTileLabel(point)}</strong></li>;
             })}</ul> : <p>No confirmed contacts.</p>}
           </div>
-          <TerrainLegend legend={legend}/>
+          <TerrainLegend legend={legend} reedIslet={reedIslet}/>
           </div>
         </dialog>
       </div>
@@ -1054,7 +1071,7 @@ export default function ChartedBattlefield({
           : !reach && <p role="status">{moveNotice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}</p>}
         {onInteract && <FieldActions entries={nearbyObjects} canInteract={canAct && !busy} onInteract={onInteract}
           moveDraft={moveDraft} notice={fieldNotice} loot={loot}/>}
-        {!reach && !nearbyObjects.length && !fieldNotice && <TerrainLegend legend={legend}/>}
+        {!reach && !nearbyObjects.length && !fieldNotice && <TerrainLegend legend={legend} reedIslet={reedIslet}/>}
         </>}
       </footer>}
     </section>

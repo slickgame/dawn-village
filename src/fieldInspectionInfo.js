@@ -1,5 +1,5 @@
 import {
-  CHARTED_TERRAIN, chartedCoverObject, chartedDistance, chartedOnBoard,
+  CHARTED_TERRAIN, REED_ISLET_BATTLEFIELD_ID, chartedCoverObject, chartedDistance, chartedOnBoard,
   chartedPosition, chartedSurveyedTiles, chartedTile, chartedTileKey,
   chartedTileLabel, chartedTilesInSight, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
@@ -108,12 +108,24 @@ function terrainDossier(battle, point, known) {
   const terrain = chartedTile(battle, point);
   const feature = CHARTED_TERRAIN[terrain];
   const cover = chartedCoverObject(battle, point);
-  const title = cover?.name || (terrain === 'open' ? 'Clear ground' : feature.label);
-  const rows = [row('Movement', cover ? 'Impassable' : feature.stops ? 'Stops on entry' : 'Passable')];
+  const grid = battle.chartedBattlefield;
+  const reedIslet = grid.id === REED_ISLET_BATTLEFIELD_ID;
+  const roughCurrent = reedIslet && terrain === 'deep-water';
+  const shallows = reedIslet && terrain === 'water';
+  const title = cover?.name || (roughCurrent ? 'Rough current' : shallows ? 'Walkable shallows'
+    : terrain === 'open' ? 'Clear ground' : feature.label);
+  const rows = [row('Movement', cover || roughCurrent ? 'Impassable' : feature.stops ? 'Stops on entry' : 'Passable')];
   const notes = [];
   if (cover) {
     rows.push(row('Integrity', cover.hp + '/' + cover.maxHp + ' HP'), row('Line of sight', feature.opaque ? 'Blocked' : 'Clear across this tile'));
-    notes.push('Intercepts direct, tangible attacks along this line. Piercing techniques can pass through. At zero HP the tile becomes open ground.');
+    const brokenGround = reedIslet && grid.coverUnderlay?.[chartedTileKey(point)] === 'deep-water'
+      ? 'At zero HP the tile returns to impassable rough current.' : 'At zero HP the tile becomes open ground.';
+    notes.push('Intercepts direct, tangible attacks along this line. Piercing techniques can pass through. ' + brokenGround);
+  } else if (roughCurrent) {
+    rows.push(row('Line of sight', 'Clear across this tile'));
+    notes.push('Neither side can enter rough current. It does not cause a fall or status roll.');
+  } else if (shallows) {
+    notes.push('Fighters can enter or cross these shallows. They have an open line of sight. Fire fizzles against targets here.');
   } else if (feature.damage) {
     rows.push(row('Entry damage', feature.damage + ' HP'));
     notes.push('The hazard resolves when movement is committed. Previewing a destination costs no health.');
