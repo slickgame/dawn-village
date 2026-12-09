@@ -5,6 +5,7 @@ export { LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
 export const DOJO_BATTLEFIELD_ID = 'sparring-dojo';
+export const REED_ISLET_BATTLEFIELD_ID = 'reed-islet';
 export const CHARTED_BATTLEFIELD_VERSION = 1;
 export const CHARTED_MOVE_RANGE = 3;
 export const CHARTED_SIGHT_RANGE = 4;
@@ -19,6 +20,9 @@ export const CHARTED_TERRAIN = Object.freeze({
   snare: { label: 'Wire snare', sprite: 'snare', stops: true, damage: 12 },
   fire: { label: 'Ground fire', sprite: 'fire', stops: true, damage: 10 },
   water: { label: 'Shallow water', sprite: 'water' },
+  'deep-water': { label: 'Deep channel', blocks: true },
+  bridge: { label: 'Dry footbridge' },
+  'raised-ground': { label: 'Dry gravel islet' },
   mist: { label: 'Rear mist', sprite: 'mist' }
 });
 const blocks = kind => CHARTED_TERRAIN[kind]?.blocks === true;
@@ -86,7 +90,39 @@ const LANTERN_RUN_EXTENDED = {
     ally: [{ row: 9, col: 2 }, { row: 9, col: 3 }, { row: 12, col: 3 }, { row: 11, col: 3 }] }
 };
 
-const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN]]);
+// North to south, columns A–H. Confirmed Reed Islet preview concept B.
+const reedIsletRows = [
+  '..#.....',
+  '.....#..',
+  '........',
+  '~~=~~~~w',
+  '~~=~~~#i',
+  '~~=~~~ii',
+  '~~=~~~~w',
+  '.#......',
+  '......#.',
+  '........'
+];
+const reedIsletTerrain = { '#': 'cover', '~': 'deep-water', '=': 'bridge', i: 'raised-ground', w: 'water' };
+const REED_ISLET = {
+  id: REED_ISLET_BATTLEFIELD_ID,
+  rows: reedIsletRows.length,
+  cols: reedIsletRows[0].length,
+  enemyRows: 3,
+  squadStartRow: 8,
+  fullSurvey: true,
+  tiles: Object.fromEntries(reedIsletRows.flatMap((line, row) => [...line].flatMap((symbol, col) =>
+    reedIsletTerrain[symbol] ? [[`${row},${col}`, reedIsletTerrain[symbol]]] : []))),
+  // G5 is a rock over the channel; breaking it does not create dry ground.
+  coverUnderlay: { '4,6': 'deep-water' },
+  spawns: {
+    ally: [{ row: 8, col: 2 }, { row: 8, col: 3 }, { row: 8, col: 4 }, { row: 9, col: 3 }],
+    // The authored contact's enemy order is Reed Lookout, Toll Enforcer.
+    enemy: [{ row: 5, col: 6 }, { row: 2, col: 2 }]
+  }
+};
+
+const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN], [REED_ISLET.id, REED_ISLET]]);
 
 const otherSides = ['ally', 'enemy'];
 const chart = battle => battle?.chartedBattlefield;
@@ -254,7 +290,9 @@ export function damageChartedCover(battle, point, amount) {
   if (hp) return { ...battle, chartedBattlefield: { ...grid, coverHp } };
   delete coverHp[key];
   const tiles = { ...grid.tiles };
-  delete tiles[key];
+  const underlay = grid.coverUnderlay?.[key];
+  if (underlay) tiles[key] = underlay;
+  else delete tiles[key];
   return refreshChartedSurvey({ ...battle, chartedBattlefield: { ...grid, tiles, coverHp } });
 }
 

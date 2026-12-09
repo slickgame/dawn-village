@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   DOJO_BATTLEFIELD_ID,
   HOSHINO_BATTLEFIELD_ID,
+  REED_ISLET_BATTLEFIELD_ID,
   CHARTED_TERRAIN,
   chartedCoverObject,
   chartedDistance,
@@ -26,6 +27,7 @@ import './sensory-map-context.css';
 import './sensory-command-strip.css';
 import './interrupt-route-map.css';
 import './lantern-run.css';
+import './reed-islet-grid.css';
 
 const interruptTileNames = {
   origin: ['Attacker', 'Acting ninja origin'],
@@ -85,8 +87,29 @@ function LanternRunGlyph({ kind, ...props }) {
 const terrainSymbols = { cover: '◩', rock: '◩', tree: '♠', wall: '▦', snare: '⌁', water: '≈', mist: '≋' };
 const displacementStopLabels = {
   barrier: 'Barrier', fire: 'Ground fire', snare: 'Wire snare', occupied: 'Occupied tile', edge: 'Board edge', anchor: 'Anchoring seal',
-  braced: 'Resists displacement', adjacent: 'Already next to caster', immune: 'Immune to pull', tree: 'Tree'
+  braced: 'Resists displacement', adjacent: 'Already next to caster', immune: 'Immune to pull', tree: 'Tree', 'deep-water': 'Deep channel'
 };
+const reedIsletTerrainLabels = {
+  open: 'Dry bank', bridge: 'Dry bridge', 'raised-ground': 'Dry gravel islet',
+  water: 'Flooded shallows · walkable', 'deep-water': 'Deep channel · blocked',
+  cover: 'Rock cover · blocks movement'
+};
+
+function ReedIsletSurface({ terrain }) {
+  return <span className="reed-islet-surface" aria-hidden="true">
+    {terrain === 'cover' && <svg className="reed-islet-rock" viewBox="0 0 44 36" fill="none">
+      <path d="M4 28 7 14 18 6 34 9 41 24 35 31 17 34z" fill="#4b4f4b"/>
+      <path d="m7 14 11-8 16 3-3 13-15 3z" fill="#a5a49a"/>
+      <path d="m7 14 9 11 1 9L4 28z" fill="#777b70"/>
+      <path d="m16 25 15-3 10 2-6 7-18 3z" fill="#5a615b"/>
+    </svg>}
+    {terrain === 'water' && <svg className="reed-islet-ripples" viewBox="0 0 34 22" fill="none">
+      <path d="M2 5 9 3l8 3 7-3 8 2M2 11l7-2 8 3 7-3 8 2M2 17l7-2 8 3 7-3 8 2"
+        stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+    </svg>}
+    {terrain === 'deep-water' && <span className="reed-islet-blocked">×</span>}
+  </span>;
+}
 const hoshinoPresentation = {
   name: 'Hoshino Crossing', kicker: 'Lantern Road Patrol', system: 'Charted Advance',
   objectives: hoshinoFieldObjectives,
@@ -107,6 +130,11 @@ const extendedLanternRunArt = [
 const mapPresentation = {
   [HOSHINO_BATTLEFIELD_ID]: hoshinoPresentation,
   'lantern-run': lanternRunPresentation,
+  [REED_ISLET_BATTLEFIELD_ID]: {
+    name: 'Reed Islet', kicker: 'Reed Crossing Survey · Grid playtest', system: 'Charted encounter',
+    art: [], wallLabel: CHARTED_TERRAIN.wall.label, fitBoard: true,
+    legend: Object.entries(reedIsletTerrainLabels)
+  },
   [DOJO_BATTLEFIELD_ID]: {
     name: 'Sparring Dojo', kicker: 'Indoor Sparring', system: '2v2 Sparring',
     art: [{ section: 'floor', src: '/images/battlefields/dawn-dojo-floor.webp' }],
@@ -205,8 +233,11 @@ export default function ChartedBattlefield({
 }) {
   const grid = battle.chartedBattlefield;
   const presentation = mapPresentation[grid.id] || hoshinoPresentation;
+  const reedIslet = grid.id === REED_ISLET_BATTLEFIELD_ID;
   const escort = getLanternEscort(committedBattle);
-  const objectives = escort ? lanternEscortObjectives(committedBattle) : fieldObjectiveProgress(grid, mapPresentation[grid.id]?.objectives);
+  const objectives = escort ? lanternEscortObjectives(committedBattle)
+    : reedIslet ? [{ id: 'reed-islet-poachers', label: 'Defeat both poachers', done: committedBattle.winner === 'ally' }]
+      : fieldObjectiveProgress(grid, mapPresentation[grid.id]?.objectives);
   const escortCarrier = escort?.carrierId && battle.combatants.find(actor => actor.id === escort.carrierId);
   const escortHint = escort?.status === 'dropped' && escort.courierAt
     ? `Courier down at ${chartedTileLabel(escort.courierAt)}. Move alongside to recover.` : escortCarrier
@@ -310,6 +341,7 @@ export default function ChartedBattlefield({
   const interruptLimit = activeInterrupt?.status === 'range' && !interruptRoute?.gap && interruptEndpoint && interruptPath.length > 1
     ? chartedTileKey(interruptEndpoint) : null;
   const legend = [...presentation.legend, ...['tree', 'water', 'mist', 'fire'].filter(kind =>
+    !presentation.legend.some(([terrain]) => terrain === kind) &&
     Object.entries(grid.tiles).some(([key, terrain]) => terrain === kind && surveyed.has(key))).map(kind => [kind, CHARTED_TERRAIN[kind].label])];
   const pillarPosition = presentation.pillar && tiles.find(point =>
     surveyed.has(chartedTileKey(point)) && chartedTile(battle, point) === 'wall');
@@ -756,7 +788,7 @@ export default function ChartedBattlefield({
             <i aria-hidden="true"/>{inspecting ? 'Exit inspect' : 'Inspect'}
           </button>}
           <button type="button" className="map-first-survey-trigger" aria-haspopup="dialog"
-            onClick={() => surveyDialog.current?.showModal()}>{presentation.fitBoard ? 'Arena' : 'Survey'}</button>
+            onClick={() => surveyDialog.current?.showModal()}>{presentation.pillar ? 'Arena' : 'Survey'}</button>
         </div>
       </header>
       <div className="charted-content">
@@ -813,10 +845,10 @@ export default function ChartedBattlefield({
               ' Drag or use arrow keys to pan. Plus, minus or zero changes zoom.'}>
             <div className="charted-world" ref={world} style={{ '--charted-cols': grid.cols, '--charted-rows': grid.rows,
               '--charted-frontier': grid.chartedNorthRow, '--charted-scale': zoom / 100, '--charted-width': `${zoom}%` }}>
-              <div className="charted-world-art" data-escort-world-parts={extendedEscort ? 4 : undefined} aria-hidden="true">
+              {!!battlefieldArt.length && <div className="charted-world-art" data-escort-world-parts={extendedEscort ? 4 : undefined} aria-hidden="true">
                 {battlefieldArt.map(({ section, src }) => <img key={section} data-charted-art={section}
                   src={src} alt="" draggable={false}/>)}
-              </div>
+              </div>}
               <div className="charted-tiles">
               {tiles.map(point => {
                 const key = chartedTileKey(point);
@@ -861,7 +893,8 @@ export default function ChartedBattlefield({
                 const displacementStop = !locked && displacementStops.get(key);
                 const displacementSource = !locked && displacementOrigins.has(key);
                 const canInspectDisplacement = !inspectMode && selectable && !movingNow && previewsDisplacement;
-                const terrainLabel = terrain === 'wall' ? presentation.wallLabel : CHARTED_TERRAIN[terrain]?.label;
+                const terrainLabel = terrain === 'wall' ? presentation.wallLabel
+                  : (reedIslet && reedIsletTerrainLabels[terrain]) || CHARTED_TERRAIN[terrain]?.label;
                 const sprite = terrain !== 'fire' && CHARTED_TERRAIN[terrain]?.sprite;
                 const label = [chartedTileLabel(point), locked ? 'Beyond survey limit' : terrainLabel || 'Unsurveyed',
                   inspectMode && !archiveReach ? 'Inspect tile' : null, object?.label, cover && cover.hp + '/' + cover.maxHp + ' cover HP', impact && impactLabel,
@@ -911,6 +944,7 @@ export default function ChartedBattlefield({
                     } : undefined}
                     onBlur={canInspectDisplacement ? () => clearDisplacement(key) : undefined}
                     onClick={() => selectTile(point, key, actor)}>
+                    {reedIslet && reedIsletTerrainLabels[terrain] && <ReedIsletSurface terrain={terrain}/>}
                     <span className="charted-coordinate">{chartedTileLabel(point)}</span>
                     {archiveMark && <span className="archive-reach-wash" aria-hidden="true"/>}
                     {castFootprint && <span className="archive-cast-footprint" aria-hidden="true"/>}
@@ -935,7 +969,7 @@ export default function ChartedBattlefield({
                     {reach && (fromHere || reachTarget || key === moveStartKey) && <span className="charted-reach-mark" aria-hidden="true">
                       {fromHere ? 'Origin' : reachTarget ? 'In reach' : 'Start'}
                     </span>}
-                    {!pillar && sprite && <img className="charted-terrain-art" aria-hidden="true" alt=""
+                    {!pillar && sprite && !(reedIslet && reedIsletTerrainLabels[terrain]) && <img className="charted-terrain-art" aria-hidden="true" alt=""
                       src={`/images/battlefields/terrain/${sprite}.webp`} draggable={false}/>}
                     {terrain === 'fire' && <img className="charted-terrain-art charted-fire" src="/images/map-objects/fire.webp" alt="" draggable={false}/>}
                     {object && !(courierHere || exitHere) && <img className="charted-field-object-art" src={fieldObjectImage(object)} alt="" draggable={false}/>}
@@ -945,7 +979,7 @@ export default function ChartedBattlefield({
                       <span className="lantern-run-map-label" aria-hidden="true"><LanternRunGlyph kind="flag"/>Lantern exit</span></>}
                     {impact && !inspectMode && <span className="charted-impact-mark" aria-hidden="true">{impactLabel}</span>}
                     {pillar ? <span className="charted-pillar" aria-hidden="true"/>
-                      : !sprite && terrainSymbols[terrain] && <span className="charted-feature" aria-hidden="true">{terrainSymbols[terrain]}</span>}
+                      : !sprite && !(reedIslet && reedIsletTerrainLabels[terrain]) && terrainSymbols[terrain] && <span className="charted-feature" aria-hidden="true">{terrainSymbols[terrain]}</span>}
                     {displacementStep && <span className="charted-displace-marker" aria-hidden="true">
                       <b>{displacementStep.arrow}</b>{displacementStep.landing && (displacementStop === 'snare' ? 'Snare landing' : displacementStop === 'fire' ? 'Fire landing' : 'Landing')}
                     </span>}
@@ -967,7 +1001,7 @@ export default function ChartedBattlefield({
             onBlur={stopEdgePan} onClick={() => scrollMap(2)}>↓ <span>Survey south</span></button>}
         </div>
         <dialog className="map-first-survey" ref={surveyDialog} aria-labelledby="charted-survey-heading">
-          <header><h3 id="charted-survey-heading">{presentation.fitBoard ? 'Training floor' : 'Field survey'}</h3>
+          <header><h3 id="charted-survey-heading">{presentation.pillar ? 'Training floor' : reedIslet ? 'Reed Islet survey' : 'Field survey'}</h3>
             <form method="dialog"><button type="submit">Close</button></form>
           </header>
           <div className="charted-brief">
@@ -988,14 +1022,17 @@ export default function ChartedBattlefield({
                   && point.col >= firstCol && point.col <= lastCol || undefined}
                 data-side={actor?.side} data-pillar={!locked && surveyed.has(key) && presentation.pillar
                   && chartedTile(battle, point) === 'wall' || undefined}
+                data-reed-terrain={reedIslet && !locked && surveyed.has(key) ? chartedTile(battle, point) : undefined}
                 aria-hidden="true"/>;
             })}
           </div>
           <p className="charted-instructions">{(!presentation.fitBoard || zoom > defaultZoom) &&
-            <span className="charted-pan-tip">Drag the map to pan. </span>}{presentation.fitBoard ? 'The pillar blocks movement and line of sight.'
+            <span className="charted-pan-tip">Drag the map to pan. </span>}{reedIslet
+              ? 'Deep channels block movement. Flooded shallows are walkable and protect against Fire damage. The bridge and gravel islet are dry.'
+              : presentation.pillar ? 'The pillar blocks movement and line of sight.'
               : zoom > defaultZoom ? 'Pan sideways to see the whole map width.'
                 : 'Advance to chart the road. Contacts depend on sight and squad detection.'}</p>
-          <div className="charted-contacts"><span className="charted-kicker">{presentation.fitBoard ? 'Opponents' : 'Enemy intel'}</span>
+          <div className="charted-contacts"><span className="charted-kicker">{presentation.pillar ? 'Opponents' : 'Enemy intel'}</span>
             {enemies.length ? <ul>{enemies.flatMap(actor => {
               const point = chartedPosition(battle, actor.id);
               if (!point || point.row < grid.chartedNorthRow) return [];

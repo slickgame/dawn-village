@@ -1,0 +1,190 @@
+/* Reed Islet grid playtest. No scenic background or recommended path. */
+.dv-charted-board[data-charted-map="reed-islet"] {
+  --charted-cream: #f7ead5;
+  --charted-gold: #ebc67e;
+  --charted-line: #b6985f8c;
+  --reed-bank: #a58e63;
+  --reed-bridge: #bc925d;
+  --reed-islet: #8f876a;
+  --reed-flood: #3b7981;
+  --reed-deep: #193e54;
+  --reed-edge: #222f36bc;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-header {
+  background: linear-gradient(100deg, #14283b, #101e2c 86%);
+  border-block-end: 1px solid #927748;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-header .charted-kicker {
+  color: #e8cc96;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-viewport {
+  container-type: size;
+  background:
+    radial-gradient(ellipse at 50% 40%, #182a39 15%, #101b27 83%);
+  border: 1px solid #ac8a546e;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world {
+  --charted-gap: 0px;
+  --charted-base-row: max(28px, min(calc(100cqh / var(--charted-rows)), calc(100cqw / var(--charted-cols))));
+  width: calc(var(--charted-row-height) * var(--charted-cols));
+  min-width: 0;
+  max-width: none;
+  outline: 1px solid #c6a76d;
+  outline-offset: -1px;
+  box-shadow: 0 0 24px #070d16b8;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="open"], [data-terrain="cover"], [data-reed-terrain="open"], [data-reed-terrain="cover"]) {
+  --reed-tile-color: var(--reed-bank);
+  --reed-tile-pattern:
+    radial-gradient(ellipse 2px 1px at 24% 27%, #deca9b6b 90%, transparent),
+    radial-gradient(ellipse 3px 1px at 70% 69%, #d8c19187 90%, transparent),
+    radial-gradient(ellipse 2px 1px at 86% 38%, #7d6b4a75 90%, transparent),
+    radial-gradient(ellipse 3px 1px at 34% 82%, #695b4154 90%, transparent);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="bridge"], [data-reed-terrain="bridge"]) {
+  --reed-tile-color: var(--reed-bridge);
+  --reed-tile-pattern:
+    linear-gradient(90deg, #77573b 0 5%, #dbc090 5% 10%, transparent 10% 90%, #dbc090 90% 95%, #76583c 95% 100%),
+    repeating-linear-gradient(180deg, #77553c 0 1px, #d3aa72 1px 2px, transparent 2px 17%);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="raised-ground"], [data-reed-terrain="raised-ground"]) {
+  --reed-tile-color: var(--reed-islet);
+  --reed-tile-pattern:
+    radial-gradient(ellipse 3px 2px at 34% 36%, #d8c49f96 87%, transparent),
+    radial-gradient(ellipse 4px 2px at 71% 72%, #4d4d3d87 87%, transparent),
+    radial-gradient(ellipse 3px 1px at 17% 78%, #45493b63 87%, transparent),
+    radial-gradient(ellipse 3px 2px at 87% 41%, #c9b68a82 87%, transparent);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="water"], [data-reed-terrain="water"]) {
+  --reed-tile-color: var(--reed-flood);
+  --reed-tile-pattern: linear-gradient(160deg, #b3e2dc34, transparent 60%);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="deep-water"], [data-reed-terrain="deep-water"]) {
+  --reed-tile-color: var(--reed-deep);
+  --reed-tile-pattern: repeating-linear-gradient(139deg, #88b2c111 0 1px, transparent 1px 9px);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-terrain] {
+  border: 1px solid var(--reed-edge);
+  background: #132331;
+}
+
+.reed-islet-surface {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background-color: var(--reed-tile-color);
+  background-image: var(--reed-tile-pattern);
+  pointer-events: none;
+}
+
+.reed-islet-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.reed-islet-rock {
+  width: 69%;
+  height: 69%;
+  transform: translateY(8%);
+  filter: drop-shadow(0 2px 1px #2e2e28a6);
+}
+
+.reed-islet-ripples {
+  width: 57%;
+  height: 46%;
+  transform: translateY(4%);
+  color: #bce5e1bf;
+}
+
+.reed-islet-blocked {
+  transform: translateY(12%);
+  color: #9fbfc56e;
+  font: 500 clamp(11px, 1.7vw, 21px)/1 Georgia, serif;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-intel="charted"] .reed-islet-surface { opacity: .9; }
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-intel="detected"] .reed-islet-surface::after {
+  background: repeating-linear-gradient(138deg, #b07fe438 0 3px, #5b398651 3px 8px);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-reachable] { border-color: #72d6bd; }
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-reachable] .reed-islet-surface::after {
+  background: #39dab648;
+  box-shadow: inset 0 0 0 1px #a1f2dc7d, inset 0 0 13px #3cf2c952;
+}
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-path] { border-color: #b7f6e3; }
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-path] .reed-islet-surface::after { background: #67edc86b; }
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-area] { border-color: #f6ad90; }
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-area] .reed-islet-surface::after { background: #e86f5e73; }
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-current] {
+  border-color: #a6f0db;
+  outline: 2px solid #a6f0db;
+  outline-offset: -3px;
+}
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-cover-target] { border-color: #ebac8d; }
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-selectable]:focus-visible {
+  outline: 3px solid #fff1c6;
+  outline-offset: -4px;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-coordinate {
+  inset-block-start: 3px;
+  inset-inline-start: 4px;
+  color: #fff1d3;
+  text-shadow: 0 1px 2px #161915, 0 0 2px #111821;
+  font: 700 clamp(8px, .75vw, 12px)/1 system-ui, sans-serif;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-unit-name {
+  padding-inline: 3px;
+  font: 700 clamp(8px, .76vw, 12px)/1.06 system-ui, sans-serif;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-footer {
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  background: #102030;
+  border-block-start: 1px solid #9c82555e;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  color: #f2e6ce;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is(.charted-key i[data-terrain], .charted-minimap > [data-reed-terrain]) {
+  background-color: var(--reed-tile-color, #536c75);
+  background-image: var(--reed-tile-pattern, none);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-key i[data-terrain] {
+  width: 10px;
+  height: 10px;
+  border-color: #d8c397a8;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-minimap > [data-side] {
+  box-shadow: inset 0 0 0 2px #89ead2;
+}
+.dv-charted-board[data-charted-map="reed-islet"] .charted-minimap > [data-side="enemy"] {
+  box-shadow: inset 0 0 0 2px #f39b89;
+}
