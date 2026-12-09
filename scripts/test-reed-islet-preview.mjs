@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { activeMissionCombatSpec, getCurrentActor, restartCombat } from '../src/combat.js';
-import { chartedTileLabel, REED_ISLET_BATTLEFIELD_ID } from '../src/chartedBattlefield.js';
+import { chartedTile, chartedTileLabel, REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from '../src/chartedBattlefield.js';
 import { getEnemyVisualId } from '../src/enemyAssets.js';
 import { missionDeploymentReadiness } from '../src/missionDeployment.js';
 import { makeReedIsletPractice } from '../src/reedIsletPreview.js';
@@ -33,14 +33,19 @@ test('Reed Islet opens the authored footbridge contact with four legal shinobi o
     ['roadside-scout', 'roadside-bruiser']);
 });
 
-test('Reed preview opts in locally without changing ordinary Reed combat', () => {
+test('Base Reed practice leaves campaign-only cover and Control off for its existing A/B drills', () => {
   const run = makeReedIsletPractice();
   const mission = run.missions.activeMission;
   const ordinary = buildRoutineEncounterSpec(mission, mission.routineEncounters.active, 'standard');
-  assert.equal(ordinary.chartedMapId, undefined);
-  assert.deepEqual(ordinary.environment.waterBands, ['Mid']);
-  assert.deepEqual(activeMissionCombatSpec(run), { ...ordinary, chartedMapId: REED_ISLET_BATTLEFIELD_ID,
-    environment: { ...ordinary.environment, waterBands: [] } });
+  assert.equal(ordinary.chartedMapId, REED_ISLET_BATTLEFIELD_ID);
+  assert.equal(ordinary.reedIsletRules, REED_ISLET_CAMPAIGN_RULES);
+  const { reedIsletRules: _campaignRules, ...practice } = ordinary;
+  assert.deepEqual(activeMissionCombatSpec(run), practice);
+  const battle = restartCombat(run);
+  assert.equal(battle.chartedBattlefield.reedBridgeMantlets, undefined);
+  assert.equal(battle.chartedBattlefield.shallowsControlPrototype, undefined);
+  assert.equal(chartedTile(battle, { row: 4, col: 1 }), 'deep-water');
+  assert.equal(chartedTile(battle, { row: 5, col: 3 }), 'deep-water');
 });
 
 test('Reed practice reset is deterministic and independent of all browser storage', () => {

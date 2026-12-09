@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advanceEnemies, getActionPreview, getAvailableActions, getCurrentActor, playerAct } from '../src/combatFixes.js';
+import { advanceEnemies } from '../src/combatFixes.js';
 import { canApplyCombatReport } from '../src/combatCheckpoint.js';
-import { applyCombatGrowth, createCombatTelemetry, finalizeCombatTelemetry, recordCombatResolution } from '../src/combatGrowth.js';
+import { applyCombatGrowth, createCombatTelemetry, finalizeCombatTelemetry } from '../src/combatGrowth.js';
+import { chartedCoverObject, REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from '../src/chartedBattlefield.js';
 import { fieldChoicesForCurrentNode, resolveFieldChoice, startMissionField } from '../src/fieldMissionM41b.js';
 import { generateSquad, rngFromSeed } from '../src/generator.js';
 import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
 import { createMissionCombat } from '../src/missionCombat.js';
-import { acceptMission, ensureMissionState, lanternRoadPatrol, reedCrossingSurvey } from '../src/missionGeneration.js';
+import { acceptMission, ensureMissionState, ferryEscort, lanternRoadPatrol, reedCrossingSurvey } from '../src/missionGeneration.js';
 import { finalizeMission, initializeMissionResources, updateMissionResourcesFromCombatReport } from '../src/missionPersistence.js';
 import {
-  applyRoutineEncounterCombatResult, avoidRoutineEncounter, beginRoutineEncounter,
+  applyRoutineEncounterCombatResult, avoidRoutineEncounter, beginRoutineEncounter, buildRoutineEncounterSpec,
   checkForRoutineEncounter, continueAfterRoutineEncounter
 } from '../src/routineEncounter.js';
+import { advanceReedCombatTurn } from './reed-campaign-test-utils.mjs';
 
 const mission = run => run.missions.activeMission;
 const reload = state => JSON.parse(JSON.stringify(state));
@@ -62,22 +64,9 @@ function fight(run, spec, opening) {
   try {
     let battle = advanceEnemies(opening);
     let telemetry = createCombatTelemetry(run, battle);
-    for (let step = 0; !battle.winner && step < 45; step++) {
-      const actor = getCurrentActor(battle);
-      assert.equal(actor.side, 'ally');
-      const actions = getAvailableActions(actor, battle).filter(action => !action.disabled);
-      const targets = battle.combatants.filter(target => target.side === 'enemy' && target.hp > 0);
-      const attacks = actions.filter(action => action.targetType === 'enemy' && action.basePower > 0)
-        .flatMap(action => targets.map(target => ({ action, target, preview: getActionPreview(battle, actor.id, action.id, target.id) })))
-        .filter(row => row.preview?.maxDamage > 0)
-        .sort((a, b) => (b.preview.minDamage + b.preview.maxDamage) * b.preview.hitChance -
-          (a.preview.minDamage + a.preview.maxDamage) * a.preview.hitChance);
-      const command = attacks[0]?.action ?? actions.find(action => action.id === 'guard');
-      assert.ok(command, `Available command for ${actor.name}`);
-      const targetId = attacks[0]?.target.id ?? actor.id;
-      const next = playerAct(battle, command.id, targetId);
-      telemetry = recordCombatResolution(telemetry, { kind: 'action', beforeState: battle, afterState: next, actor, command, targetId });
-      battle = step === 1 ? reload(next) : next;
+    for (let step = 0; !battle.winner && step < 55; step++) {
+      ({ battle, telemetry } = advanceReedCombatTurn(battle, telemetry));
+      if (step === 1) battle = reload(battle);
     }
     assert.equal(battle.winner, 'ally');
     const report = finalizeCombatTelemetry(telemetry, battle);
@@ -94,6 +83,32 @@ function fight(run, spec, opening) {
   }
 }
 
+function assertCampaignGrid(spec, opening) {
+  assert.equal(spec.chartedMapId, REED_ISLET_BATTLEFIELD_ID);
+  assert.equal(spec.reedIsletRules, REED_ISLET_CAMPAIGN_RULES);
+  assert.deepEqual(opening.environment.waterBands, []);
+  assert.deepEqual([opening.chartedBattlefield.cols, opening.chartedBattlefield.rows], [8, 10]);
+  assert.equal(opening.chartedBattlefield.shallowsControlPrototype, true);
+  assert.equal(opening.chartedBattlefield.reedBridgeMantlets, true);
+  assert.equal(opening.chartedBattlefield.shallowsControlSeed, undefined);
+  assert.equal(opening.chartedBattlefield.earthWallPrototype, undefined);
+  assert.equal(opening.chartedBattlefield.earthWallResponsePrototype, undefined);
+  assert.equal(chartedCoverObject(opening, { row: 4, col: 1 }).hp, 50);
+  assert.equal(chartedCoverObject(opening, { row: 5, col: 3 }).hp, 50);
+}
+
+function assertUnchangedFerry(run, expectedDestination, expectedWater, expectedPartner) {
+  const ferry = ferryEscort(run);
+  assert.equal(ferry.destination, expectedDestination);
+  const planned = ferry.routineEncounters.plan[0];
+  assert.equal(planned.reason, 'ferry-landing');
+  const spec = buildRoutineEncounterSpec(ferry, planned);
+  assert.equal(spec.chartedMapId, undefined);
+  assert.equal(spec.reedIsletRules, undefined);
+  assert.deepEqual(spec.environment.waterBands, expectedWater);
+  assert.deepEqual(spec.enemies.map(enemy => enemy.name), ['Rope Thief', expectedPartner]);
+}
+
 test('Survey reconnaissance carries its Chakra cost into a prepared fight and permanently posts the verified chart', () => {
   const start = atFloodMarkers();
   const scout = fieldChoicesForCurrentNode(start).find(row => row.label === 'Scout the flood markers');
@@ -101,7 +116,7 @@ test('Survey reconnaissance carries its Chakra cost into a prepared fight and pe
   const { run, spec } = engage(start, scout.label, 'prepared-ambush');
   assert.equal(mission(run).fieldState.intel, 4);
   const opening = createMissionCombat(run, spec);
-  assert.deepEqual(opening.environment.waterBands, ['Mid']);
+  assertCampaignGrid(spec, opening);
   assert.deepEqual(spec.enemies.map(enemy => enemy.name), ['Reed Lookout', 'Toll Enforcer']);
   assert.ok(opening.combatants.filter(actor => actor.side === 'ally').every(actor => actor.guarding));
   assert.equal(spec.openingDelays.length, 1);
@@ -109,6 +124,7 @@ test('Survey reconnaissance carries its Chakra cost into a prepared fight and pe
   assert.ok(opening.log.some(entry => entry.includes('Reconnaissance delays')));
   const before = mission(start).resources.allies[scout.source.actorId];
   assert.equal(mission(run).resources.allies[scout.source.actorId].chakra, before.chakra - scout.fieldChakraCost);
+  assert.equal(opening.combatants.find(actor => actor.id === scout.source.actorId).chakra, before.chakra - scout.fieldChakraCost);
   const won = fight(run, spec, opening);
   assert.equal(finalizeMission(won).ok, false);
   const charted = choose(won, 'Chart the reopened crossing').run;
@@ -121,7 +137,9 @@ test('Survey reconnaissance carries its Chakra cost into a prepared fight and pe
   assert.equal(filed.report.objectiveResult.primaryValue, 'Permanent chart');
   assert.equal(filed.report.reward.total, 450);
   const persisted = ensureMissionState(reload(filed.run));
+  assert.equal(persisted.ryo - start.ryo, 450);
   assert.deepEqual(persisted.missions.reedCrossingMap, { status: 'surveyed', filedDay: filed.report.completedDay });
+  assertUnchangedFerry(persisted, 'Lower Ferry Landing', ['Mid'], 'Slipway Trickster');
   assert.equal(reedCrossingSurvey(persisted), null);
   assert.equal(finalizeMission(persisted).ok, false);
   assert.equal(acceptMission(persisted, filed.report.missionId).ok, false);
@@ -134,13 +152,18 @@ test('The high bank preserves Chakra, closes prepared formation and permanent ch
   assert.equal(beginRoutineEncounter(contact.run, 'prepared-ambush').ok, false);
   const { run, spec } = beginRoutineEncounter(contact.run, 'standard');
   assert.deepEqual(mission(run).resources, mission(start).resources);
-  const won = fight(run, spec, createMissionCombat(run, spec));
+  const opening = createMissionCombat(run, spec);
+  assertCampaignGrid(spec, opening);
+  const won = fight(run, spec, opening);
   assert.equal(resolveFieldChoice(won, 'm41b-objective-reed-chart').ok, false);
   const detour = choose(won, 'Mark a temporary detour').run;
   const filed = finalizeMission(choose(detour, 'Bring the chart to Tomoe').run);
   assert.equal(filed.report.outcome, 'Success');
   assert.equal(filed.report.reward.total, 400);
   assert.deepEqual(filed.run.missions.reedCrossingMap, { status: 'detour', filedDay: filed.report.completedDay });
+  assert.equal(filed.run.ryo - start.ryo, 400);
+  assertUnchangedFerry(filed.run, 'High-Bank Landing', [], 'Ridge Strongarm');
+  assert.equal(finalizeMission(reload(filed.run)).ok, false);
 });
 
 test('A defeated footbridge party files no map and the contract reposts on the next day', () => {
@@ -153,6 +176,7 @@ test('A defeated footbridge party files no map and the contract reposts on the n
   assert.ok(filed.ok, filed.reason);
   assert.equal(filed.report.outcome, 'Failed');
   assert.equal(filed.report.reward.total, 0);
+  assert.equal(filed.run.ryo, run.ryo);
   assert.equal(filed.run.missions.reedCrossingMap, undefined);
   assert.notEqual(reedCrossingSurvey(filed.run)?.id, mission(run).id);
 });
