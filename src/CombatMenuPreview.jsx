@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import CombatSandbox from './CombatSandbox.jsx';
 import { combatPracticeCast, makeCombatMenuPractice } from './combatMenuPractice.js';
+import { makeExtractionLanePractice } from './extractionLanePractice.js';
 import { makeHoshinoScoutingPractice } from './hoshinoScoutingPractice.js';
 import { makeLanternRunPractice } from './lanternRunPractice.js';
 
@@ -23,7 +24,8 @@ const modes = [
   ['ally', 'Ren’s full squad profile'],
   [scoutingOn, 'Hoshino scouting with Chakra Pulse'],
   [scoutingOff, 'Hoshino scouting without Chakra Pulse'],
-  ['lantern-run', 'Lantern Run: courier extraction']
+  ['lantern-run', 'Lantern Run: courier extraction'],
+  ['extraction-lanes', 'Lantern Run: two-lane extraction']
 ];
 
 const tricksterInspection = { point: { row: 5, col: 1 }, subjectKind: 'unit' };
@@ -56,10 +58,24 @@ function LanternRunGuide() {
   </details>;
 }
 
+function ExtractionLaneGuide() {
+  return <details className="hud-practice-hint" data-extraction-lane-practice="">
+    <summary>Practice Guide</summary>
+    <div><strong>Lantern Run · Two-Lane Extraction</strong>
+      <p>The courier is already secured. Get their carrier to the lantern exit and choose <b>Extract courier</b>. Enemies can still be standing.</p>
+      <p><b>Breach the center.</b> Break the rock at the choke point to open a shorter route. That takes attacks and removes cover. <b>Go west.</b> Take the longer way around and leave the rock standing.</p>
+      <p>If the carrier goes down, another shinobi can recover the courier. If nobody is left to carry them, the attempt fails.</p>
+      <p>Reset Practice returns to the same setup. This run does not save injuries, supplies or rewards.</p>
+      <p><a href="?preview=combat&amp;scenario=lantern-run">Try the original Lantern Run practice</a></p>
+    </div>
+  </details>;
+}
+
 export default function CombatMenuPreview() {
   const [revision, setRevision] = useState(0);
   const scenario = new URLSearchParams(window.location.search).get('scenario');
   const lanternRun = scenario === 'lantern-run';
+  const extractionLanes = scenario === 'extraction-lanes';
   const withSensory = scenario === scoutingOn;
   const scouting = withSensory || scenario === scoutingOff;
   const area = scenario === 'area';
@@ -75,17 +91,23 @@ export default function CombatMenuPreview() {
   const ally = scenario === 'ally';
   const field = scenario === 'field' || inspect;
   const setupFindings = findings || ally || pendingCast || interrupt;
-  const { run, battle, openingAim } = useMemo(() => lanternRun ? makeLanternRunPractice() : scouting ? makeHoshinoScoutingPractice({ withSensory }) : makeCombatMenuPractice({
-    area, defenses, reach, field, findings:setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt
-  }), [lanternRun, scouting, withSensory, area, defenses, reach, field, setupFindings, castArea, interrupt, blockedInterrupt, hazardInterrupt, revision]);
+  const { run, battle, openingAim } = useMemo(() => {
+    if (extractionLanes) return makeExtractionLanePractice();
+    if (lanternRun) return makeLanternRunPractice();
+    if (scouting) return makeHoshinoScoutingPractice({ withSensory });
+    return makeCombatMenuPractice({ area, defenses, reach, field, findings:setupFindings,
+      castArea, interrupt, blockedInterrupt, hazardInterrupt });
+  }, [extractionLanes, lanternRun, scouting, withSensory, area, defenses, reach, field, setupFindings,
+    castArea, interrupt, blockedInterrupt, hazardInterrupt, revision]);
   const leader = ally && battle.combatants.find(actor => actor.side === 'ally' && actor.kind === 'jonin');
   const openingInspection = leader
     ? { point: battle.chartedBattlefield.positions[leader.id], subjectKind: 'unit', fullProfile: true }
     : inspect || findings ? tricksterInspection : null;
-  const cast = !scouting && !lanternRun && combatPracticeCast(battle);
+  const cast = !scouting && !lanternRun && !extractionLanes && combatPracticeCast(battle);
   const reset = () => setRevision(value => value + 1);
   const exit = () => { window.location.assign(window.location.pathname); };
-  const hint = lanternRun ? <LanternRunGuide/> : scouting ? <ScoutingGuide withSensory={withSensory}/> : <details className="hud-practice-hint">
+  const hint = extractionLanes ? <ExtractionLaneGuide/> : lanternRun ? <LanternRunGuide/>
+    : scouting ? <ScoutingGuide withSensory={withSensory}/> : <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>
       {interrupt ? <p>Choose Range beside the pending Wind Cutter in Turn Order, then open the Interrupt forecast to check a technique from your current position. You can also preview a normal move or select an area aim yourself before opening the forecast.</p> : pendingCast ? <p>Choose Range beside the Trickster’s pending {castArea ? 'Vacuum Pull' : 'Wind Cutter'} in Turn Order to see {castArea ? 'its locked aim tile and potential area' : 'its locked target'}. On a small screen, open Full Order if the cast is farther up the timeline.</p> : ally ? <p>Ren’s squad profile is open. Return to inspection for his current field status, or close the profile to inspect another fighter.</p> : findings ? <p>Ren has analyzed the Roadside Trickster on B6 and read its Wind Cutter cast. Close and reopen the archive to review the findings. Reset Practice to see them arrive again.</p> : field ? <><p>Recover the patrol dispatch and evacuate the courier to complete both field objectives. Wind Blade starts aimed through the C6 barrier. The purse is at B9, and the A8 key opens the A9 lockbox.</p>
