@@ -1,0 +1,55 @@
+.lr-playtest-tag {
+  position: fixed;
+  z-index: 1320;
+  left: 12px;
+  bottom: 8px;
+  border: 1px solid #99774b;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: #0b1927;
+  color: #ffebc9;
+  font: 600 11px/1.3 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.lr-playtest-home {
+  box-sizing: border-box;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #0b1927;
+  color: #ffebc9;
+}
+
+.lr-playtest-home section {
+  width: min(100%, 580px);
+  box-sizing: border-box;
+  border: 1px solid #99774b;
+  padding: clamp(20px, 5vw, 44px);
+  background: #13263a;
+}
+
+.lr-playtest-home h1 {
+  margin: 4px 0 18px;
+  font: 700 clamp(28px, 4vw, 48px)/1.05 Georgia, serif;
+}
+
+.lr-playtest-home p { font: 400 16px/1.55 system-ui, sans-serif; }
+.lr-playtest-home .lr-playtest-kicker { color: #edc779; letter-spacing: .12em; text-transform: uppercase; }
+.lr-playtest-crest { width: 52px; height: 38px; color: #edc779; }
+.lr-playtest-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.lr-playtest-actions button, .lr-playtest-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid #c09556;
+  padding: 8px 12px;
+  background: #0b1927;
+  color: #ffebc9;
+  font: 600 14px/1.25 system-ui, sans-serif;
+  text-decoration: none;
+}
+.lr-playtest-actions button:first-child { background: #672e2b; }
+.lr-playtest-actions :focus-visible { outline: 2px solid #ffda8b; outline-offset: 3px; }

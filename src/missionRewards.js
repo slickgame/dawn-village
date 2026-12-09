@@ -4,6 +4,7 @@ import {FIELD_ITEM_LIBRARY,createCombatItemInventory} from './fieldInventory.js'
 import {settleCampaignMedicalReport} from './campaignInjuries.js';
 import {applyMissionAttributeGrowth} from './missionAttributeGrowth.js';
 import {creditReturnedEquipment} from './cacheEquipment.js';
+import {lanternObjectiveRewardsForReport} from './lanternObjectiveRewards.js';
 export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
 // Basis points. Every row totals 10,000. Versioned seeds keep reloads stable.
 export const DROP_RATES={field:{None:6500,Common:3000,Rare:450,Epic:45,Legendary:5},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
@@ -55,10 +56,13 @@ export function settleMissionRewards(run){
  const medical=settleCampaignMedicalReport(run,finalized);
  const growth=applyMissionAttributeGrowth(medical.run,medical.report);
  const report=growth.report;
+ const objectiveRewards=lanternObjectiveRewardsForReport(report);
  run=creditReturnedEquipment(growth.run,report.returnedEquipment);
+ run=creditReturnedEquipment(run,objectiveRewards.equipment);
  const journal=structuredClone(run.rewardJournal||{settled:{},stats:{},claimed:[],pending:[],recent:[]});
  const success=report.outcome==='Success',partial=report.outcome==='Partial success';
  const drops=structuredClone(report.loot||[]);const inventory=createCombatItemInventory(run);
+ for(const [id,n] of Object.entries(objectiveRewards.items))inventory[id]=(inventory[id]||0)+n;
  if(success||partial||report.completionRelief){const drop=rollDrop(report.missionId,'completion',partial&&!report.completionRelief?'partial':'completion');drops.push(drop);for(const [id,n]of Object.entries(drop.items))inventory[id]=(inventory[id]||0)+n;}
  const participants=report.actors||report.resources||[];
  const conscious=a=>Number(a.hp??a.hpPercent)>0;
@@ -70,8 +74,8 @@ export function settleMissionRewards(run){
  }
  const delta={herbCare:Number(report.engine==='herb-v28'&&success&&report.rootsIntact),herbAid:Number(report.engine==='herb-v28'&&!!report.humanitarian),herbReplacement:Number(report.engine==='herb-v28'&&!!report.replacedShortfall),success:Number(success),clean:Number(success&&participants.length>0&&participants.every(conscious)&&!report.repair&&!report.environmentDamage),clues:report.searchPlan?.clues?.length||0,gentle:Number(success&&report.engine==='cat-v18'&&!report.mutated&&!report.repair),crates:Number(success&&report.crates===3&&report.driverSafe),containment:Number(success&&report.mutated),fieldCast:Number(!!report.successfulFieldCast)};
  for(const [id,n]of Object.entries(delta))journal.stats[id]=(journal.stats[id]||0)+n;
- journal.settled[report.missionId]=true;journal.recent=[...drops.filter(d=>d.rarity!=='None'),...(journal.recent||[])].slice(0,40);
- const nextReport={...report,loot:drops};return {...run,rewardJournal:journal,fieldInventory:{...run.fieldInventory,items:inventory},lastMissionReport:nextReport,missions:{...run.missions,history:run.missions.history.map(r=>r.missionId===report.missionId?nextReport:r)}};
+ journal.settled[report.missionId]=true;journal.recent=[...objectiveRewards.drops,...drops.filter(d=>d.rarity!=='None'),...(journal.recent||[])].slice(0,40);
+ const nextReport={...report,loot:drops,...(objectiveRewards.objectives?{optionalObjectives:objectiveRewards.objectives}:{})};return {...run,rewardJournal:journal,fieldInventory:{...run.fieldInventory,items:inventory},lastMissionReport:nextReport,missions:{...run.missions,history:run.missions.history.map(r=>r.missionId===report.missionId?nextReport:r)}};
 }
 export function claimQuest(run,id){const q=QUESTS.find(q=>q.id===id),j=run.rewardJournal;if(!q||!j||(j.stats[q.metric]||0)<q.goal||j.claimed.includes(id)||run.missions?.activeMission?.status==='deployed')return run;const items=createCombatItemInventory(run);for(const [id,n]of Object.entries(q.items))items[id]=(items[id]||0)+n;return {...run,fieldInventory:{...run.fieldInventory,items},rewardJournal:{...j,claimed:[...j.claimed,id]}};}
 export function learnReward(run,dropId,studentId){const j=run.rewardJournal,drop=j?.pending?.find(d=>d.id===dropId),student=run.squad?.find(s=>s.id===studentId);if(!drop||!drop.eligible.includes(studentId)||!student||(drop.techniques||CAT_JUTSU).every(t=>student.visible?.techniques?.includes(t))||run.missions?.activeMission?.status==='deployed')return run;

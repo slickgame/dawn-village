@@ -1,0 +1,142 @@
+.dv14-report .dvmo {
+  flex: none;
+  min-inline-size: 0;
+  margin-block-end: 10px;
+  padding: 12px 14px;
+  border: 1px solid #ab925d;
+  background: linear-gradient(110deg, #132a3b, #0a1c2b);
+  color: #f5ead4;
+}
+
+.dv14-report .dvmo-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 18px;
+  margin-block-end: 9px;
+}
+
+.dv14-report .dvmo-header h2 {
+  margin: 0;
+  font-size: clamp(18px, 2vw, 23px);
+}
+
+.dv14-report .dvmo-header p {
+  margin: 0;
+  color: #d0dae0;
+  font-size: 13px;
+}
+
+.dv14-report .dvmo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dv14-report .dvmo-card {
+  --dvmo-tier: #edba81;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #94795278;
+  background: #0b1b29a6;
+}
+
+.dv14-report .dvmo-card[data-tier="silver"] { --dvmo-tier: #d0dce4; }
+.dv14-report .dvmo-card[data-tier="gold"] { --dvmo-tier: #ffdb88; }
+.dv14-report .dvmo-card[data-result="earned"] { border-color: #be9e5f; }
+
+.dvmo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dvmo-copy { min-inline-size: 0; }
+
+.dv14-report .dvmo-copy h3 {
+  margin: 0 0 5px;
+  color: #f8ebd3;
+  font: 650 14px/1.2 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.dvmo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: #d1dce4;
+  font: 600 12px/1.25 system-ui, sans-serif;
+}
+
+.dvmo-tier { color: var(--dvmo-tier); }
+.dvmo-card[data-result="met"] .dvmo-status,
+.dvmo-card[data-result="earned"] .dvmo-status { color: #cce2aa; }
+.dvmo-card[data-result="missed"] .dvmo-status { color: #efd0b9; }
+
+.dvmo-card .treasure-art {
+  flex: none;
+  width: min(24%, 46px);
+  height: 42px;
+  margin: 0;
+  object-fit: contain;
+}
+
+.dvmo-card[data-result="missed"] .treasure-art,
+.dvmo-card[data-result="untracked"] .treasure-art { opacity: .66; }
+
+.dv14-report .dvmo-contents {
+  margin-block-start: 5px;
+  border-block-start: 1px solid #b1996369;
+  padding-block-start: 3px;
+}
+
+.dv14-report .dvmo-contents summary {
+  padding: 4px 0;
+  color: #f6d991;
+  font: 600 12px/1.3 system-ui, sans-serif;
+}
+
+.dv14-report .dvmo-contents summary:focus-visible {
+  outline: 2px solid #ffdfa1;
+  outline-offset: 2px;
+}
+
+.dv14-report .dvmo-items {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 4px 0 2px;
+  padding: 0;
+}
+
+.dv14-report .dvmo-items li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.dvmo-items img { flex: none; inline-size: 24px; block-size: 24px; object-fit: contain; }
+.dvmo-items b { white-space: nowrap; }
+
+.dv14-report:has(.dvmo-contents[open]) { height: auto; min-height: 100%; }
+
+@media (max-width: 850px) {
+  .dv14-report .dvmo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+  .dv14-report .dvmo { padding: 9px; }
+  .dv14-report .dvmo-card { padding: 7px; }
+  .dv14-report .dvmo-copy h3 { font-size: 13px; }
+  .dvmo-card .treasure-art { width: 25px; height: 30px; }
+}

@@ -16,7 +16,7 @@ import {
 } from './chartedBattlefield.js';
 import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction, fieldObjectiveProgress } from './chartedObjects.js';
 import { hoshinoFieldObjectives } from './hoshinoField.js';
-import { getLanternEscort, lanternEscortObjectives } from './lanternEscort.js';
+import { getLanternEscort, lanternCourierProtectionHint, lanternEscortObjectives } from './lanternEscort.js';
 import { FieldActions, FieldInspection, fieldObjectImage } from './ChartedFieldDetails.jsx';
 import { ArchiveReachReadout, archiveCastAimLabel, archiveReachRangeLabel, archiveReachTileLabels } from './ArchiveReachMap.jsx';
 import { getFieldArchiveReach } from './fieldArchiveReach.js';
@@ -210,7 +210,8 @@ export default function ChartedBattlefield({
   const escortCarrier = escort?.carrierId && battle.combatants.find(actor => actor.id === escort.carrierId);
   const escortHint = escort?.status === 'dropped' && escort.courierAt
     ? `Courier down at ${chartedTileLabel(escort.courierAt)}. Move alongside to recover.` : escortCarrier
-      ? escortCarrier.name + ' is escorting the courier.' : null;
+      ? lanternCourierProtectionHint(committedBattle) || escortCarrier.name + ' is escorting the courier.'
+      : lanternCourierProtectionHint(committedBattle);
   const extendedEscort = grid.id === 'lantern-run' && grid.rows === 16;
   const battlefieldArt = extendedEscort ? extendedLanternRunArt : presentation.art;
   const moveRange = chartedMoveRange(battle);

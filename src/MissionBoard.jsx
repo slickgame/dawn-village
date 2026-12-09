@@ -48,6 +48,8 @@ function contractNotice(run, mission) {
     title: mission.title,
     rank: mission.rank,
     type: mission.archetypeLabel,
+    archetype: mission.archetype,
+    optionalObjectivesEnabled: mission.optionalObjectivesEnabled,
     terrain: mission.terrain,
     destination: mission.destination,
     objective: mission.objective,

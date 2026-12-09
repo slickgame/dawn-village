@@ -17,19 +17,28 @@ export const CHEST_POOLS = {
 export const keyCount = (run,tier) => Math.max(0,Number(run.fieldInventory?.keys?.[tier] || 0));
 export function createTreasure(missionId,node,version=42,context,silverStudyPlan=null) {
   const rng=rngFromSeed(`${missionId}:treasure-v42:${node.id}`), roll=rng();
-  const tier=version>=45?weightedKey(TREASURE_TIER_WEIGHTS,roll):roll<.7?'Bronze':roll<.95?'Silver':'Gold', pool=CHEST_POOLS[tier];
+  const tier=version>=45?weightedKey(TREASURE_TIER_WEIGHTS,roll):roll<.7?'Bronze':roll<.95?'Silver':'Gold';
   const treasure={id:`${missionId}:treasure:${node.id}`,nodeId:node.id,kind:node.event,tier,status:'unopened'};
   if(node.event!=='chest')return treasure;
+  return {...treasure,contents:rollTreasureContents(missionId,node.id,tier,version,context,silverStudyPlan)};
+}
+
+// Callers that already know a reward tier can use the same mission loot pool.
+// Skip the tier roll to leave every existing field chest's seeded draw intact.
+export function rollTreasureContents(missionId,nodeId,tier,version=42,context,silverStudyPlan=null) {
+  const rng=rngFromSeed(`${missionId}:treasure-v42:${nodeId}`);
+  rng();
+  const pool=CHEST_POOLS[tier];
   const item=pool.items[Math.floor(rng()*pool.items.length)], count=tier==='Gold'?3:1;
   const baseItems=version>=45?weightedChoice(CHEST_TABLES[tier],rng()).items:{[item]:count};
   const plan=(tier==='Silver' && silverStudyPlan) || cacheLootPlan(tier,version,context);
   const rewards=tier==='Gold' && usesGoldSignatureHunt(version,context)
-    ? campaignGoldReward(baseItems,missionId,node.id,context.kind)
-    : applyCacheLootVariant(baseItems,plan,rollCacheLootVariant(plan,tier,missionId,node.id));
+    ? campaignGoldReward(baseItems,missionId,nodeId,context.kind)
+    : applyCacheLootVariant(baseItems,plan,rollCacheLootVariant(plan,tier,missionId,nodeId));
   const labels=Object.entries(rewards.items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id].label} ×${n}`);
   for(const [id,n] of Object.entries(rewards.equipment||{}))labels.push(`${equipmentById(id).label} ×${n}`);
-  return {...treasure,contents:{id:`${missionId}:chest:${node.id}`,channel:'chest',rarity:pool.rarity,...rewards,
-    label:labels.join(' · '),chestTier:tier,chestNodeId:node.id}};
+  return {id:`${missionId}:chest:${nodeId}`,channel:'chest',rarity:pool.rarity,...rewards,
+    label:labels.join(' · '),chestTier:tier,chestNodeId:nodeId};
 }
 export function resolveTreasure(run,choice,node) {
   const old=routeFieldState(run), treasure=old?.treasures?.[node.id], bad=reason=>({ok:false,run,reason});

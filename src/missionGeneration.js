@@ -350,11 +350,13 @@ export function lanternRunContract(run, { preview = false } = {}) {
     id, generatedDay: day, rank: 'D', archetype: LANTERN_RUN_ARCHETYPE, archetypeLabel: 'Courier Extraction',
     title: 'Lantern Run', client: 'Dawn road wardens', destination: 'Hoshino Crossing',
     objective: 'Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.',
-    terrain, distanceDays: 1, reward: 425, civilianRisk: 'One adult courier stranded north of the lantern line',
+    terrain, distanceDays: 1, reward: 425, optionalObjectivesEnabled: true,
+    civilianRisk: 'One adult courier stranded north of the lantern line',
     expectedOpposition: 'Roadblock stragglers', publicRisk: 'Low', briefingConfidence: 'Confirmed',
     briefingNotes: [
       'The courier was last seen near the old roadblock. The wardens are waiting at the lantern line to the south.',
-      'Getting the courier to the lantern is the objective. Defeating all hostiles by itself does not complete the rescue.'
+      'Getting the courier to the lantern is the objective. Defeating all hostiles by itself does not complete the rescue.',
+      'Keep the courier’s carrier out of harm: damage to the carrier while escorting also injures the courier.'
     ],
     requestedUtility: ['medical', 'defense', 'scouting'],
     route: { routeId: 'lantern-run-escort', routeName: 'Hoshino lantern line', terrain,

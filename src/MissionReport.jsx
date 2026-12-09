@@ -1,6 +1,9 @@
 import MissionAttributeGains from './MissionAttributeGains.jsx';
 import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import {FieldFinds} from './MissionRewards.jsx';
+import TreasureArt from './TreasureArt.jsx';
+import {cacheGearId, fieldPackItem, findPackItems} from './cacheEquipment.js';
+import {chestItemArt} from './chestItemArt.js';
 import React, { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {MissionIcon} from './missionPresentation.jsx';
 import { LANTERN_RUN_ARCHETYPE, REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
@@ -10,6 +13,7 @@ import {
   finalizeMission
 } from './missionPersistence.js';
 import './mission-report-v193.css';
+import './mission-objective-rewards.css';
 
 const mobileReportWidth = '(max-width: 760px)';
 const reputationFormat = new Intl.NumberFormat('en', { signDisplay: 'always' });
@@ -151,6 +155,62 @@ function BattlefieldRecoveries({ report }) {
   </section>;
 }
 
+const objectiveStatus = { earned: 'Earned', met: 'Met', missed: 'Not met', untracked: 'Not recorded' };
+
+function ObjectiveChestContents({ objective, reward, tier }) {
+  const contents = Object.entries(findPackItems(reward)).filter(([, count]) => count > 0);
+  return <details className="dvmo-contents">
+    <summary aria-label={`View ${tier} Chest contents for ${objective}`}>View contents</summary>
+    {contents.length ? <ul className="dvmo-items">
+      {contents.map(([token, count]) => {
+        const item = fieldPackItem(token);
+        const art = chestItemArt(token, item?.equipment ? item.art : null);
+        return <li key={token}>
+          {art && <img src={art} alt="" loading="lazy" decoding="async"/>}
+          <span>{item?.label || (cacheGearId(token) || token).replaceAll('-', ' ')} <b>×{count}</b></span>
+        </li>;
+      })}
+    </ul> : reward.label && <p>{reward.label}</p>}
+  </details>;
+}
+
+function OptionalObjectiveRewards({ report }) {
+  const rows = report.optionalObjectives;
+  if (!rows?.length) return null;
+  const success = report.outcome === 'Success';
+  const hasEarned = success && report.finalized && rows.some(row => row.result === 'met' && row.reward);
+  const summary = !success ? 'Complete the mission successfully to earn chests.'
+    : !report.finalized ? 'File the report to receive earned chests. No key required.'
+      : hasEarned ? 'Rewards recorded. No key required.' : 'No chests earned on this mission.';
+
+  return <section className="dvmo" aria-label="Additional objectives">
+    <header className="dvmo-header">
+      <h2>Additional Objectives</h2>
+      <p aria-live="polite">{summary}</p>
+    </header>
+    <ul className="dvmo-grid">
+      {rows.map(row => {
+        const reward = success && report.finalized && row.result === 'met' ? row.reward : null;
+        const tier = reward?.chestTier || row.tier;
+        const state = reward ? 'earned' : row.result;
+        return <li className="dvmo-card" data-result={state} data-tier={tier?.toLowerCase()} key={row.id}>
+          <div className="dvmo-row">
+            <div className="dvmo-copy">
+              <h3>{row.label}</h3>
+              <div className="dvmo-meta">
+                <span className="dvmo-status">{objectiveStatus[state] || objectiveStatus.untracked}</span>
+                {success && tier && <span className="dvmo-tier">{tier} Chest</span>}
+              </div>
+            </div>
+            {success && tier && <TreasureArt tier={tier} kind="chest" compact decorative/>}
+          </div>
+          {reward && <ObjectiveChestContents objective={row.label} reward={reward} tier={tier}/>}
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
 function MobileReceipt({ report, squad, routine, mapNote, error, onClose, onFile }) {
   const { finalized, postedRank, outcome, reward, reputationChange, completedDay, objectiveResult } = report;
   const lanternRun = objectiveResult?.archetype === LANTERN_RUN_ARCHETYPE;
@@ -225,6 +285,7 @@ export default function MissionReport({ run, onChange, onClose }) {
     <header><div><h1>{report.title}</h1>{!mobile && <p>{report.postedRank}-Rank · {report.outcome} · Day {report.completedDay}</p>}</div>{!mobile && <strong>{finalized?'Report saved':'Ready to file'}</strong>}</header>
     {mobile && <MobileReceipt report={report} squad={run.squad} routine={routine} mapNote={mapNote} error={error} onClose={onClose} onFile={finalize}/>}
     <div className="dv14-result-banner"><h2>{objective?.result||report.outcome}</h2><p>{objective?.narrative||report.objective}</p>{!mobile && mapNote && <p>{mapNote}</p>}</div>
+    <OptionalObjectiveRewards report={report}/>
     <div className="dv14-report-panels">
       <section><h2><MissionIcon kind="coin"/>Contract Pay</h2><dl><div><dt>Base compensation</dt><dd>{report.reward.base.toLocaleString()} ryō</dd></div>{report.reward.objectiveAdjustment!==0&&<div><dt>Objective adjustment</dt><dd>{report.reward.objectiveAdjustment>0?'+':''}{report.reward.objectiveAdjustment.toLocaleString()} ryō</dd></div>}{report.reward.dangerBonus>0&&<div><dt>Danger compensation</dt><dd>+{report.reward.dangerBonus.toLocaleString()} ryō</dd></div>}<div className="dv14-total"><dt>Squad wallet credit</dt><dd>{report.reward.total.toLocaleString()} ryō</dd></div></dl><p className="dv14-muted">{finalized?'Recorded in your funds.':'Applied when the report is filed.'}</p></section>
       <section><h2><MissionIcon kind="people"/>Character Progress</h2><p>Squad teamwork {teamworkChange(report)>0?`+${teamworkChange(report)}`:'unchanged'}</p>{report.contributions.length?<ul>{report.contributions.filter((entry,i,all)=>all.findIndex(x=>x.actorId===entry.actorId&&x.capability===entry.capability)===i).map((entry,i)=>{const evidence=fieldEvidenceRead(run,report,entry,finalized);return <li key={i}><b>{entry.actorName}</b> · {String(entry.capability||entry.source).replaceAll('-',' ')}{evidence&&<span> — {evidence.confirmed?'Confirmed':`${evidence.shown}/3 evidence`}</span>}</li>})}</ul>:<p>No specialized field applications recorded.</p>}<p className="dv14-muted">Combat proficiency is recorded after each encounter.</p>{!mobile && <MissionAttributeGains report={report}/>}</section>

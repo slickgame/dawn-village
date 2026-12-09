@@ -3,6 +3,7 @@ import { CalendarIcon, CampaignCalendar, MissionScheduleCalendar } from './Campa
 import MissionRankStamp from './MissionRankStamp.jsx';
 import { Crest, missionScene } from './missionPresentation.jsx';
 import { missionEstimateLabel, missionSchedule } from './missionSchedule.js';
+import LanternOptionalObjectives from './LanternOptionalObjectives.jsx';
 import './MissionBriefing.css';
 import './BriefingScrollMotion.css';
 
@@ -73,6 +74,7 @@ function BriefingDetails({ mission, payout, travel, utility }) {
         <h2>Objective</h2>
         <p>{mission.objective}</p>
       </div>
+      <LanternOptionalObjectives mission={mission} briefing />
       <dl className="mb-facts">
         <div><dt>Client</dt><dd>{mission.client}</dd></div>
         <div><dt>{payout.label}</dt><dd>{payout.squad.toLocaleString()} ryō</dd></div>

@@ -2,6 +2,7 @@ import {installArsenalScrolls} from './arsenalScrolls.js';
 import {installReadyWeapons} from './readyWeapons.js';
 import {installSealedInventory} from './sealedInventory.js';
 import {settleMissionRewards} from './missionRewards.js';
+import {evaluateLanternRewardObjectives} from './lanternObjectiveRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
 import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatFixes.js';
@@ -295,10 +296,12 @@ export function buildMissionReport(run) {
   const rewards = rewardFor(mission, outcome);
   const elapsed = elapsedDays(mission);
   const dangerous = !!mission?.encounterState || !!mission?.hidden?.escalation?.active;
+  const optionalObjectives = evaluateLanternRewardObjectives(mission, outcome);
   return {
     id: `report-${mission.id}`, missionId: mission.id, title: mission.title, postedRank: mission.rank,
     archetype: mission.archetypeLabel, objective: mission.objective, outcome,
     objectiveResult: objectiveSummary(mission),
+    ...(optionalObjectives ? { optionalObjectives } : {}),
     relationshipHooks: relationshipHookSummary(mission),
     acceptedDay: mission.acceptedDay, completedDay: Number(run.day || 1) + elapsed, elapsedDays: elapsed,
     reward: rewards, reputationChange: reputationFor(mission, outcome), dangerous,

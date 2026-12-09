@@ -30,6 +30,7 @@ export function makeLanternRunPractice() {
   run = checkForRoutineEncounter(checked(resolveFieldChoice(run, departure.id))).run;
   const contact = beginRoutineEncounter(run, 'standard');
   run = checked(contact);
-  const battle = advanceEnemies(createMissionCombat(run, contact.spec));
+  const spec = { ...contact.spec, lanternEscort: { ...contact.spec.lanternEscort, objectiveRewards: false } };
+  const battle = advanceEnemies(createMissionCombat(run, spec));
   return { run, battle, openingAim: null };
 }

@@ -8,6 +8,7 @@ import { clinicalBleed } from './medicalSupport.js';
 import { applyFirestormBattleLearning, firestormLearningEvidence } from './firestormLearning.js';
 import { recordMissionAttributeEvidence } from './missionAttributeEvidence.js';
 import { missionComboDrill, missionComboSuccesses } from './missionComboDrill.js';
+import { lanternObjectiveEvidence } from './lanternEscort.js';
 import * as base from './combatGrowthBase.js';
 
 export const appendedCombatLogs = base.appendedCombatLogs;
@@ -104,6 +105,7 @@ export function finalizeCombatTelemetry(telemetry, battle) {
   return {
     ...report,
     ...(battle.outcomeReason ? { outcomeReason: battle.outcomeReason } : {}),
+    ...(matchesEncounter && encounter.lanternEscort ? { lanternObjectiveEvidence: lanternObjectiveEvidence(battle) } : {}),
     ...(matchesEncounter ? { missionComboVerified: true } : {}),
     ...(Object.keys(attributeEvidence).length ? { attributeEvidence } : {}),
     ...(comboSuccesses.length ? { comboSuccesses } : {}),

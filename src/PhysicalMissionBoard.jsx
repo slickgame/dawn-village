@@ -2,6 +2,7 @@ import React, { useId, useRef, useState } from 'react';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import MissionHouseDialogue from './MissionHouseDialogue.jsx';
 import { Crest } from './missionPresentation.jsx';
+import LanternOptionalObjectives from './LanternOptionalObjectives.jsx';
 import './PhysicalMissionBoard.css';
 
 const rankFilters = [
@@ -45,6 +46,7 @@ function ContractDetail({ entry, onBriefing }) {
         <div className="pmb-detail-art"><img src={entry.scene} alt="" /></div>
         <p className="pmb-objective">{entry.objective}</p>
         <div className="pmb-return"><span>Expected return</span><strong>{entry.returnDay}</strong></div>
+        <LanternOptionalObjectives mission={entry} />
         {entry.conflicts.length > 0 && (
           <div className="pmb-conflicts">
             {entry.conflicts.map((conflict, index) => (

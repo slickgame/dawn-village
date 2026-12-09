@@ -5,6 +5,7 @@ import { lanternRunContract, lanternRoadPatrol, reedCrossingSurvey } from './mis
 import { catContract } from './catMission.js';
 import { herbContract } from './herbMission.js';
 import { splitSpecialistPay } from './missionRewards.js';
+import { LANTERN_REWARD_OBJECTIVES } from './lanternObjectiveRewards.js';
 import './rewardLedgerPanorama.css';
 
 // This preview deliberately does not load a campaign, accept a contract, or award loot.
@@ -33,13 +34,6 @@ const risk = (offer) => {
   if (offer.publicRisk?.startsWith('Low')) return 'Low risk';
   return offer.publicRisk;
 };
-
-const objectives = [
-  ['All squad members survive', 'Bronze'],
-  ['No consumable items used', 'Silver'],
-  ['All enemies defeated', 'Silver'],
-  ['Courier takes no damage', 'Gold']
-];
 
 function Rank({ rank }) {
   const gold = useId();
@@ -99,7 +93,7 @@ export default function RewardLedgerPreview() {
   const page = Math.floor(index / PAGE_SIZE);
   const pageCount = Math.ceil(offers.length / PAGE_SIZE);
   const offer = offers[index];
-  const rows = isLanternRun(offer) ? objectives : [];
+  const rows = offer.optionalObjectivesEnabled ? LANTERN_REWARD_OBJECTIVES : [];
   const locationRisk = risk(offer);
   const returnHref = import.meta.env.BASE_URL;
 
@@ -175,8 +169,8 @@ export default function RewardLedgerPreview() {
         </div>
         {rows.length ? (
           <div className="rlp-rewards">
-            {rows.map(([condition, tier]) => (
-              <div className="rlp-reward" data-tier={tier.toLowerCase()} key={condition}>
+            {rows.map(({ id, label: condition, tier }) => (
+              <div className="rlp-reward" data-tier={tier.toLowerCase()} key={id}>
                 <div className="rlp-reward-copy">
                   <span className="rlp-condition">{condition}</span>
                   <span className="rlp-tier">{tier} Chest</span>

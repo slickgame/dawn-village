@@ -208,7 +208,8 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
       subtitle: 'Hoshino Crossing · escort the courier south',
       trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
       enemyCount: 2, enemies: [lookout, guard], chartedMapId: LANTERN_RUN_BATTLEFIELD_ID,
-      lanternEscort: { layout: 'extended', courierAt: {row:6,col:3}, exitAt: {row:14,col:1} },
+      lanternEscort: { layout: 'extended', courierAt: {row:6,col:3}, exitAt: {row:14,col:1},
+        ...(mission.optionalObjectivesEnabled === true ? { objectiveRewards: true } : {}) },
       initialLog: ['A courier is stranded at the old Hoshino roadblock. Reach the courier, then escort them to the lantern.']
     };
   }
@@ -368,7 +369,10 @@ export function applyRoutineEncounterCombatResult(runInput, report) {
       result: extracted ? 'Secure' : 'Failed', quality: extracted ? 80 : 0,
       choiceLabel: extracted ? 'Courier extracted' : 'Courier not extracted',
       narrative: extracted ? receipt.message : 'The squad did not get the courier to the lantern exit.',
-      extraction
+      extraction,
+      ...(extracted && report.missionId === mission.id && mission.optionalObjectivesEnabled === true
+        && active.spec?.lanternEscort?.objectiveRewards === true && report.lanternObjectiveEvidence
+        ? { lanternRewardEvidence: report.lanternObjectiveEvidence } : {})
     } } : {}),
     fieldState: {
       ...mission.fieldState,

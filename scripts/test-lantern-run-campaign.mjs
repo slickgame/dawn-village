@@ -131,6 +131,10 @@ test('carry and save the courier through the real encounter, then file the recov
     assert.equal(battle.outcomeReason,LANTERN_EXTRACTED);
     const report = finalizeCombatTelemetry(telemetry,battle);
     assert.equal(report.outcomeReason,LANTERN_EXTRACTED);
+    assert.equal(report.lanternObjectiveEvidence.squadSurvived,true);
+    assert.equal(report.lanternObjectiveEvidence.noConsumablesUsed,true);
+    assert.equal(report.lanternObjectiveEvidence.allEnemiesDefeated,false);
+    assert.equal(typeof report.lanternObjectiveEvidence.courierUnharmed,'boolean');
     assert.equal(canApplyCombatReport(run,report),true);
     assert.equal(applyRoutineEncounterCombatResult(run,{...report,outcomeReason:undefined}),run);
     const resourced = updateMissionResourcesFromCombatReport(run,report);
@@ -149,10 +153,18 @@ test('carry and save the courier through the real encounter, then file the recov
     assert.equal(draft.objectiveResult.secondaryValue,'Rin');
     assert.deepEqual(draft.contributions.map(entry=>entry.actorId),[leader]);
     assert.equal(draft.fieldRecoveries[spec.id].length,1);
+    assert.equal(draft.optionalObjectives.find(row=>row.id==='all-enemies').result,'missed');
+    assert.ok(draft.optionalObjectives.every(row=>!row.reward));
     const filed = finalizeMission(returnRun);
     assert.ok(filed.ok);
     assert.equal(filed.run.missions.lanternRunRecord.actorId,leader);
     assert.equal(filed.run.ryo - run.ryo,425);
+    const chests = Object.fromEntries(filed.report.optionalObjectives.map(row=>[row.id,row.reward]));
+    assert.equal(chests['squad-survives'].chestTier,'Bronze');
+    assert.equal(chests['no-consumables'].chestTier,'Silver');
+    assert.equal(chests['all-enemies'],undefined);
+    assert.equal(!!chests['courier-unharmed'],report.lanternObjectiveEvidence.courierUnharmed);
+    assert.deepEqual(filed.run.fieldInventory.keys,returnRun.fieldInventory?.keys);
     assert.equal(finalizeMission(filed.run).ok,false);
     assert.equal(lanternRunContract(ensureMissionState(filed.run)),null);
   } finally {

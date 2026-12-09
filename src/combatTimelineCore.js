@@ -1,4 +1,4 @@
-import {lanternEscortWinner, reconcileLanternEscort} from './lanternEscort.js';
+import {lanternEscortWinner, reconcileLanternEscort, recordLanternSupplyCommit} from './lanternEscort.js';
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
 import {chartedAttackCover,chartedCoverPoint,isChartedBattlefield,chartedMovePlan} from './chartedBattlefield.js';
 import {
@@ -667,7 +667,7 @@ function tickPendingCasts(beforeState, afterState) {
   while (safety++ < 8) {
     const due = state.combatants.find(actor => actor.hp > 0 && actor.casting && actor.casting.remainingSteps <= 0);
     if (!due) break;
-    state = executePendingCast(state, due.id, executionClock);
+    state = recordLanternSupplyCommit(state, executePendingCast(state, due.id, executionClock), due.id);
     state = normalizeTimeline(state);
     if (state.winner) break;
   }
@@ -676,19 +676,20 @@ function tickPendingCasts(beforeState, afterState) {
 
 function finishTimelineStep(beforeState, afterState) {
   const actingId=beforeState.order?.[beforeState.turnIndex];
+  afterState=recordLanternSupplyCommit(beforeState,afterState,actingId);
   afterState=settleWaterPrisonTurn(beforeState,afterState,actingId);
   if(firestormReserved(beforeState,actingId)&&firestormReserved(afterState,actingId))afterState=abandonFirestorm(afterState,actingId);
   const activeFusion = activeQueuedFusion(beforeState, actingId);
   if (activeFusion && activeFusion.id === activeQueuedFusion(afterState, actingId)?.id) {
     afterState = abandonQueuedFusion(afterState, actingId);
   }
-  let state = reconcileQueuedFusions(beforeState, applyCastInterruptions(beforeState, contradictCorridors(beforeState,resolveToolMovement(beforeState,afterState))));
+  let state = reconcileLanternEscort(reconcileQueuedFusions(beforeState, applyCastInterruptions(beforeState, contradictCorridors(beforeState,resolveToolMovement(beforeState,afterState)))));
   const beforeCasts = state;
   state = tickPendingCasts(beforeState, state);
   state = reconcileQueuedFusions(beforeCasts, state);
   const actor=beforeState.combatants.find(a=>a.id===beforeState.order[beforeState.turnIndex]);
   if(actor?.packGuard&&state.combatants.find(a=>a.id===actor.id)?.packGuard?.serial===actor.packGuard.serial){state={...state,combatants:structuredClone(state.combatants)};clearPackGuard(state.combatants,actor.id);}
-  if(actor){const current={...state.combatants.find(a=>a.id===actor.id)};if(actor.braceCommandGuard&&current.braceCommandGuard&&actor.braceCommandSerial===current.braceCommandSerial){current.guarding=false;current.guardSource=null;current.braceCommandGuard=false;}const ended=endConditionTurn(actor,current,state);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=advanceGauge(beforeState,state,actor.id);}
+  if(actor){const current={...state.combatants.find(a=>a.id===actor.id)};if(actor.braceCommandGuard&&current.braceCommandGuard&&actor.braceCommandSerial===current.braceCommandSerial){current.guarding=false;current.guardSource=null;current.braceCommandGuard=false;}const ended=endConditionTurn(actor,current,state);state=replaceActor(state,ended.actor);if(ended.burnDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.burnDamage} Burn damage.`].slice(-18)};if(ended.poisonDamage)state={...state,log:[...state.log,`${actor.name} takes ${ended.poisonDamage} Poison damage.`].slice(-18)};if(ended.regenerationHealing)state={...state,log:[...state.log,`${actor.name} regenerates ${ended.regenerationHealing} HP.`].slice(-18)};state=reconcileLanternEscort(state,{actorId:actor.id,hpDamage:ended.burnDamage+ended.poisonDamage});state=advanceGauge(beforeState,state,actor.id);}
   const updated = normalizeTimeline(updateFirestorms(beforeState,expireCocoons(state)));
   return resolveSensoryEvents(resolveStealthEvents(reconcileQueuedFusions(state, updated)));
 }
@@ -936,8 +937,10 @@ function processMedicalStart(state,actor){
  state=suppressionTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
  const escaped=puppetBindEscape(actor);if(escaped!==actor)state=replaceActor(state,escaped);
  state=puppetTurnStart(state,actor.id);actor=state.combatants.find(a=>a.id===actor.id);
+ state=reconcileLanternEscort(state);
  const start=medicalTurnStart(actor);if(start.actor===actor)return state;
- return {...replaceActor(state,start.actor),log:[...(state.log||[]),...start.logs].slice(-18)};
+ return reconcileLanternEscort({...replaceActor(state,start.actor),log:[...(state.log||[]),...start.logs].slice(-18)},
+   {actorId:actor.id,hpDamage:start.hpDamage});
 }
 export function advanceEnemies(inputState) {
   let state = normalizeTimeline(resolveSensoryEvents(resolveStealthEvents(inputState)));
@@ -1075,7 +1078,7 @@ export function playerMoveOnChart(inputState,destination,{actorId=null}={}){
  const traveler = moved.battle.combatants.find(unit=>unit.id===actor.id);
  const result = traveler.hp<=0
    ? advanceEnemies(finishTimelineStep(state,{...moved.battle,turnIndex:state.turnIndex+1}))
-   : resolveSensoryEvents(resolveStealthEvents(moved.battle));
+   : resolveSensoryEvents(resolveStealthEvents(reconcileLanternEscort(moved.battle)));
  return {...moved,state:result};
 }
 
