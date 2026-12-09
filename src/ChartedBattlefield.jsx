@@ -91,6 +91,16 @@ function LanternRunGlyph({ kind, ...props }) {
 }
 
 const terrainSymbols = { cover: '◩', rock: '◩', tree: '♠', wall: '▦', snare: '⌁', water: '≈', mist: '≋' };
+
+function EarthWallHealth({ hp, maxHp }) {
+  const remaining = Math.min(1, Math.max(0, hp / maxHp));
+  return <span className="charted-earth-wall-health" data-earth-wall-health="" data-hp={hp} data-max-hp={maxHp}
+    data-critical={remaining <= 0.25 || undefined} aria-hidden="true" style={{ '--earth-wall-health': `${remaining * 100}%` }}>
+    <span className="charted-earth-wall-health-track"><span data-earth-wall-health-fill=""/></span>
+    <span className="charted-earth-wall-health-count">{hp}/{maxHp}</span>
+  </span>;
+}
+
 const displacementStopLabels = {
   barrier: 'Barrier', fire: 'Ground fire', snare: 'Wire snare', occupied: 'Occupied tile', edge: 'Board edge', anchor: 'Anchoring seal',
   braced: 'Resists displacement', adjacent: 'Already next to caster', immune: 'Immune to pull', tree: 'Tree', 'deep-water': 'Rough current'
@@ -1001,6 +1011,7 @@ export default function ChartedBattlefield({
                     </span>}
                     {!pillar && sprite && !(reedIslet && terrain === 'water') && <img className="charted-terrain-art" aria-hidden="true" alt=""
                       src={`/images/battlefields/terrain/${sprite}.webp`} draggable={false}/>}
+                    {!archiveReach && cover?.kind === 'earth-wall' && cover.hp > 0 && <EarthWallHealth hp={cover.hp} maxHp={cover.maxHp}/>}
                     {terrain === 'fire' && <img className="charted-terrain-art charted-fire" src="/images/map-objects/fire.webp" alt="" draggable={false}/>}
                     {object && !(courierHere || exitHere) && <img className="charted-field-object-art" src={fieldObjectImage(object)} alt="" draggable={false}/>}
                     {courierHere && <><img className="lantern-run-courier-prop" src={fieldObjectImage(object)} alt="" draggable={false}/>
