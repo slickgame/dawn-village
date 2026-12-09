@@ -770,7 +770,7 @@ export default function ChartedBattlefield({
       ? `Movement spent at ${chartedTileLabel(moveDraft.to)}. Undo until you act.${hazardName ? ' ' + hazardName + ' resolves on commitment.' : ''}`
       : [`${chartedTileLabel(moveDraft.to)} · ${moveDraft.path.length} tiles · Confirm or undo`,
           hazardName && hazardName + ' on landing'].filter(Boolean).join(' · ')
-    : movingNow ? 'Choose a highlighted tile to preview your move.'
+    : movingNow ? 'Choose a highlighted tile. You can move through allies, but can’t stop on their tile.'
       : command?.chartedPull ? 'Choose a highlighted tile to aim the pull.'
         : command?.chartedArea ? 'Choose a tile for the area technique.' : '';
   const unitActive = actors.find(actor => actor.id === currentId && actor.side === 'ally');
@@ -894,6 +894,9 @@ export default function ChartedBattlefield({
                 const here = !!actor && actor.id === currentId;
                 const aimed = (actor && actor.id === targetId) || (cover && cover.id === targetId) || key === moveKey || key === areaKey;
                 const reachable = movingNow && moves.has(key);
+                const pathHere = !archiveReach && movePath.has(key);
+                const allyTile = actor?.side === 'ally' && !here && actor.hp > 0;
+                const allyTransit = !inspectMode && pathHere && key !== moveKey && key !== moveStartKey && allyTile;
                 const inReach = !locked && reach?.tiles.has(key);
                 const reachTarget = actor && reach?.targetIds.has(actor.id);
                 const fromHere = key === reachOrigin;
@@ -911,6 +914,7 @@ export default function ChartedBattlefield({
                 const label = [chartedTileLabel(point), locked ? 'Beyond survey limit' : terrainLabel || 'Unsurveyed',
                   inspectMode && !archiveReach ? 'Inspect tile' : null, object?.label, cover && cover.hp + '/' + cover.maxHp + ' cover HP', impact && impactLabel,
                   actor ? detected ? 'Detected contact' : actor.name + ' · ' + Math.round(actor.hp) + ' HP' : null,
+                  allyTile && (movingNow || allyTransit) && 'Ally tile · pass-through only',
                   carrierHere && 'Escorting the courier',
                   undoHere ? 'return to turn start' : null, !archiveReach && key === moveKey ? (moveDraft?.confirmed ? 'move confirmed' : 'move preview') : null,
                   archiveMark === 'reach' ? archiveReachRangeLabel(archiveReach.kind) : archiveReachTileLabels[archiveMark],
@@ -930,7 +934,8 @@ export default function ChartedBattlefield({
                     data-field-object={object?.kind} data-object-open={object?.opened || undefined}
                     data-inspected={inspectingHere || undefined} data-cover-impact={impact || undefined} data-cover-target={coverAim || undefined}
                     data-actor-id={detected ? undefined : actor?.id} data-actor-side={actor?.side} data-camera-locked={locked || undefined}
-                    data-reachable={reachable || undefined} data-path={!archiveReach && movePath.has(key) || undefined}
+                    data-reachable={reachable || undefined} data-path={pathHere || undefined}
+                    data-ally-transit={allyTransit || undefined}
                     data-technique-reach={inReach || undefined} data-reach-target={reachTarget || undefined}
                     data-reach-origin={fromHere || undefined} data-move-start={!archiveReach && key === moveStartKey || undefined}
                     data-archive-reach={archiveMark || undefined}

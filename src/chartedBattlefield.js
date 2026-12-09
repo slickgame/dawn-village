@@ -398,15 +398,25 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
 function movementContext(battle, actor, knownOnly) {
   const known = knownOnly ? chartedSurveyedTiles(battle, actor.side) : null;
   const tile = point => !known || known.has(chartedTileKey(point)) ? chartedTile(battle, point) : 'open';
-  const occupied = new Set(living(battle)
-    .filter(unit => unit.id !== actor.id && (!knownOnly || chartedVisible(battle, actor.side, unit)))
-    .map(unit => chartedPosition(battle, unit.id)).filter(Boolean).map(chartedTileKey));
+  const occupied = new Set();
+  const transitBlocked = new Set();
+  for (const unit of living(battle)) {
+    if (unit.id === actor.id || (knownOnly && !chartedVisible(battle, actor.side, unit))) continue;
+    const point = chartedPosition(battle, unit.id);
+    if (!point) continue;
+    const key = chartedTileKey(point);
+    occupied.add(key);
+    if (unit.side !== actor.side) transitBlocked.add(key);
+  }
   const fieldObjects = chart(battle).lanternEscort
     ? { ...chart(battle).objects, ...lanternEscortObjects(battle) } : chart(battle).objects;
   for (const [key, object] of Object.entries(fieldObjects || {})) {
-    if (object.blocks && (!known || known.has(key))) occupied.add(key);
+    if (object.blocks && (!known || known.has(key))) {
+      occupied.add(key);
+      transitBlocked.add(key);
+    }
   }
-  return { tile, occupied };
+  return { tile, occupied, transitBlocked };
 }
 function unspentMove(battle, actor, from) {
   return isChartedBattlefield(battle) && consciousSensor(actor) && from && !immobilized(actor)
@@ -429,7 +439,7 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
   if (!unspentMove(battle, mover, from)) return moves;
   const range = chartedMoveRange(battle);
   const maxSteps = Number.isInteger(stepLimit) ? Math.min(range, stepLimit) : range;
-  const { tile, occupied } = movementContext(battle, mover, knownOnly);
+  const { tile, occupied, transitBlocked } = movementContext(battle, mover, knownOnly);
   const visited = new Set([chartedTileKey(from)]);
   const pending = [{ point: from, path: [] }];
   for (const { point, path } of pending) {
@@ -437,11 +447,14 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
     for (const next of chartedNeighbors(battle, point)) {
       const key = chartedTileKey(next);
       const feature = tile(next);
-      if (visited.has(key) || occupied.has(key) || blocks(feature)) continue;
+      const landingBlocked = occupied.has(key);
+      // Allies are intermediate steps only. A hazard that forces a stop
+      // cannot be crossed if its landing tile is already occupied.
+      if (visited.has(key) || transitBlocked.has(key) || blocks(feature) || (landingBlocked && stops(feature))) continue;
       visited.add(key);
       const steps = [...path, next];
       const snare = stops(feature) ? next : null;
-      moves.set(key, makePlan(from, steps, snare, snare ? feature : null));
+      if (!landingBlocked) moves.set(key, makePlan(from, steps, snare, snare ? feature : null));
       if (!snare) pending.push({ point: next, path: steps });
     }
   }
@@ -455,16 +468,23 @@ export function chartedMovePlan(battle, actorId, to, options) {
     || failedPlan(from, 'That tile is unavailable for this move.');
 }
 function followPath(battle, actor, from, steps) {
-  const { tile, occupied } = movementContext(battle, actor, false);
+  const { tile, occupied, transitBlocked } = movementContext(battle, actor, false);
   const path = [];
+  let lastFreeLanding = 0;
+  // If the actual move discovers an obstruction past an allied transit
+  // step, stop at the last legal landing, never on a teammate.
+  const obstructed = () => makePlan(from, path.slice(0, lastFreeLanding), null, 'obstruction');
   for (const step of steps) {
-    if (!chartedOnBoard(battle, step) || blocks(tile(step)) || occupied.has(chartedTileKey(step))) {
-      return makePlan(from, path, null, 'obstruction');
-    }
+    if (!chartedOnBoard(battle, step)) return obstructed();
+    const key = chartedTileKey(step);
+    const feature = tile(step);
+    const landingBlocked = occupied.has(key);
+    if (blocks(feature) || transitBlocked.has(key) || (landingBlocked && stops(feature))) return obstructed();
     path.push(step);
-    if (stops(tile(step))) return makePlan(from, path, step, tile(step));
+    if (!landingBlocked) lastFreeLanding = path.length;
+    if (stops(feature)) return makePlan(from, path, step, feature);
   }
-  return makePlan(from, path);
+  return lastFreeLanding === path.length ? makePlan(from, path) : obstructed();
 }
 function updateLocation(battle, actor, plan, spendMove) {
   const grid = chart(battle);

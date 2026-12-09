@@ -272,6 +272,14 @@
   background: #3caa999c;
   border-color: #aeecd5;
 }
+.dv-charted-board .charted-tile[data-ally-transit]::after {
+  position: absolute;
+  z-index: 1;
+  inset: 3px;
+  border: 2px dashed #c5f4df;
+  content: '';
+  pointer-events: none;
+}
 .dv-charted-board .charted-tile[data-area] {
   background: #a6533e83;
   border-color: #ef9e80;
