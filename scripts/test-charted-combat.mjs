@@ -163,8 +163,16 @@ test('Dojo movement variants keep the same opening and enforce their range in pr
   const actor = getCurrentActor(two);
   const nearby = { row: 3, col: 3 };
   const flank = { row: 2, col: 3 };
-  assert.equal(chartedMoves(two, actor.id).size, 8);
-  assert.equal(chartedMoves(three, actor.id).size, 13);
+  const twoMoves = chartedMoves(two, actor.id);
+  const threeMoves = chartedMoves(three, actor.id);
+  const twoTileDestinations = ['1,1', '2,0', '3,0', '3,2', '3,3', '4,0', '4,1', '4,2', '5,1'];
+  assert.deepEqual([...twoMoves.keys()].sort(), twoTileDestinations);
+  assert.deepEqual([...threeMoves.keys()].sort(), [...twoTileDestinations, '1,0', '1,2', '2,3', '4,3', '5,0', '5,2'].sort());
+  // B3 is occupied by a teammate. Passing through it opens B2 (two tiles)
+  // and C2 (three tiles), but B3 never becomes a landing destination.
+  assert.deepEqual(twoMoves.get('1,1').path, [{ row: 2, col: 1 }, { row: 1, col: 1 }]);
+  assert.deepEqual(threeMoves.get('1,2').path, [{ row: 2, col: 1 }, { row: 1, col: 1 }, { row: 1, col: 2 }]);
+  assert.equal(threeMoves.has('2,1'), false);
   assert.equal(chartedMovePlan(two, actor.id, flank, { stepLimit: 3 }).legal, false);
   assert.equal(getChartedMovePreview(two, actor.id, flank).legal, false);
   assert.equal(playerMoveOnChart(two, flank, { actorId: actor.id }).ok, false);
