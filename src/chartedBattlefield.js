@@ -17,6 +17,7 @@ export const CHARTED_TERRAIN = Object.freeze({
   rock: { label: 'Low rock cover', sprite: 'rock', cover: true, blocks: true, maxHp: 80 },
   tree: { label: 'Tree', sprite: 'tree', blocks: true, opaque: true, maxHp: 60 },
   wall: { label: 'Barrier', sprite: 'barrier', blocks: true, opaque: true, maxHp: 100 },
+  'earth-wall': { label: 'Earth Wall', sprite: 'barrier', cover: true, blocks: true, opaque: true, maxHp: 40 },
   snare: { label: 'Wire snare', sprite: 'snare', stops: true, damage: 12 },
   fire: { label: 'Ground fire', sprite: 'fire', stops: true, damage: 10 },
   water: { label: 'Shallow water', sprite: 'water' },

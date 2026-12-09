@@ -1140,7 +1140,8 @@ export function playerAct(inputState, actionId, targetId) {
   if(selected?.effect==='toxin-coat'&&!targetId)targetId=actor.id;
   if(!selected||selected.disabled)return inputState;
   const chartedCenter = isChartedBattlefield(state) ? chartedPointFromTarget(targetId) : null;
-  if(selected.chartedArea && !chartedAreaPlan(state,actor,selected,chartedCenter).legal)return inputState;
+  if(selected.chartedArea && !chartedAreaPlan(state,actor,selected,chartedCenter,
+    selected.chartedPlacement ? {knownOnly:false} : undefined).legal)return inputState;
   if(chartedCenter&&!selected.chartedArea)return inputState;
   const selectedCover = chartedAttackCover(state, actor, selected, targetId);
   if (chartedCoverPoint(targetId) && !selectedCover) return inputState;
@@ -1182,7 +1183,8 @@ export function playerAct(inputState, actionId, targetId) {
   let actualAction = adaptChartedAction(state,prepareWaterAction(rolledActor,withProjectileChoice(rolledActor,rolledActor.actions?.find(action => action.id === (overrideId || actionId)) || requested)));
   if(chartedActionUnavailable(state,actualAction))return inputState;
   if(actualAction.chartedArea){
-    if(!chartedAreaPlan(state,rolledActor,actualAction,chartedCenter).legal)return inputState;
+    if(!chartedAreaPlan(state,rolledActor,actualAction,chartedCenter,
+      actualAction.chartedPlacement ? {knownOnly:false} : undefined).legal)return inputState;
     actualAction={...actualAction,chartedCenter};
   }else if(chartedCenter){
     targetId=defaultEnemyTarget(state,rolledActor,actualAction);

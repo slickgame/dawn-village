@@ -3,6 +3,7 @@ import {
   chartedPosition, chartedSurveyedTiles, chartedTile, chartedTileKey,
   chartedTileLabel, chartedTilesInSight, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
+import { chartedTerrainMaterial, chartedTerrainMaterialLabel } from './chartedTerrainMaterials.js';
 import { chartedObjectAt } from './chartedObjects.js';
 import { castReadReport } from './advancedSensory.js';
 import { conditionRows } from './combatConditions.js';
@@ -115,11 +116,16 @@ function terrainDossier(battle, point, known) {
   const title = cover?.name || (roughCurrent ? 'Rough current' : shallows ? 'Walkable shallows'
     : terrain === 'open' ? 'Clear ground' : feature.label);
   const rows = [row('Movement', cover || roughCurrent ? 'Impassable' : feature.stops ? 'Stops on entry' : 'Passable')];
+  if (grid.earthWallPrototype === true) {
+    const material = chartedTerrainMaterialLabel(chartedTerrainMaterial(battle, point));
+    if (material !== null) rows.push(row('Material', material));
+  }
   const notes = [];
   if (cover) {
     rows.push(row('Integrity', cover.hp + '/' + cover.maxHp + ' HP'), row('Line of sight', feature.opaque ? 'Blocked' : 'Clear across this tile'));
-    const brokenGround = reedIslet && grid.coverUnderlay?.[chartedTileKey(point)] === 'deep-water'
-      ? 'At zero HP the tile returns to impassable rough current.' : 'At zero HP the tile becomes open ground.';
+    const brokenGround = terrain === 'earth-wall' ? 'At zero HP the original terrain is restored.'
+      : reedIslet && grid.coverUnderlay?.[chartedTileKey(point)] === 'deep-water'
+        ? 'At zero HP the tile returns to impassable rough current.' : 'At zero HP the tile becomes open ground.';
     notes.push('Intercepts direct, tangible attacks along this line. Piercing techniques can pass through. ' + brokenGround);
   } else if (roughCurrent) {
     rows.push(row('Line of sight', 'Clear across this tile'));

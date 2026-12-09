@@ -385,7 +385,9 @@ export default function ChartedBattlefield({
   const moveKey = moveDraft && chartedTileKey(moveDraft.to);
   const moveStartKey = moveDraft && chartedTileKey(moveDraft.from);
   const movingNow = !inspectMode && canAct && !moveDraft?.confirmed && moves.size > 0 && (moving || !command);
-  const reach = !inspectMode && moveDraft && command && !movingNow && !busy && canAct ? techniqueReach : null;
+  const earthWallPlacement = command?.chartedPlacement === 'earth-wall';
+  const earthWallAiming = earthWallPlacement && !inspectMode && !movingNow && !busy && canAct;
+  const reach = !earthWallPlacement && !inspectMode && moveDraft && command && !movingNow && !busy && canAct ? techniqueReach : null;
   const reachOrigin = reach && chartedTileKey(reach.origin);
   const previewsDisplacement = command?.chartedPush || command?.chartedPull;
   const direction = command?.chartedPull ? 'pull' : 'push';
@@ -710,7 +712,9 @@ export default function ChartedBattlefield({
     }
     if (command?.chartedArea) {
       const plan = areaPlans.get(key);
-      if (plan?.legal || (surveyed.has(key) && plan?.blocker)) {
+      const canAim = earthWallPlacement ? surveyed.has(key) && plan?.legal === true
+        : plan?.legal || (surveyed.has(key) && plan?.blocker);
+      if (canAim) {
         onArea(point);
         returnToCommands?.();
       }
@@ -771,7 +775,8 @@ export default function ChartedBattlefield({
       : [`${chartedTileLabel(moveDraft.to)} · ${moveDraft.path.length} tiles · Confirm or undo`,
           hazardName && hazardName + ' on landing'].filter(Boolean).join(' · ')
     : movingNow ? 'Choose a highlighted tile. You can move through allies, but can’t stop on their tile.'
-      : command?.chartedPull ? 'Choose a highlighted tile to aim the pull.'
+      : earthWallAiming ? 'Raise Earth Wall on a highlighted soil or stone tile.'
+        : command?.chartedPull ? 'Choose a highlighted tile to aim the pull.'
         : command?.chartedArea ? 'Choose a tile for the area technique.' : '';
   const unitActive = actors.find(actor => actor.id === currentId && actor.side === 'ally');
   const movementControl = <button type="button" data-charted-mode="move" aria-pressed={movingNow}
@@ -885,6 +890,9 @@ export default function ChartedBattlefield({
                 const carrierHere = actor && escort?.carrierId === actor.id;
                 const cover = known && chartedCoverObject(battle, point);
                 const areaAim = areaPlans.get(key);
+                const earthWallAim = earthWallAiming && known && areaAim?.legal === true;
+                const earthWallReason = earthWallPlacement && known && (earthWallAiming || inspectMode)
+                  && areaAim?.legal === false ? areaAim.reason : null;
                 const coverAim = cover && !inspectMode && !movingNow && !command?.chartedArea && coverTargetOk?.(cover.id);
                 const impact = !archiveReach && key === impactKey;
                 const inspectingHere = inspectMode && !archiveReach && key === inspectedKey;
@@ -892,7 +900,8 @@ export default function ChartedBattlefield({
                 const detected = actor?.side === 'enemy' && (!visible || hidden(actor));
                 const intel = detected ? 'detected' : visible ? 'visible' : known ? 'charted' : 'unseen';
                 const here = !!actor && actor.id === currentId;
-                const aimed = (actor && actor.id === targetId) || (cover && cover.id === targetId) || key === moveKey || key === areaKey;
+                const aimed = key === moveKey || (earthWallPlacement ? earthWallAim && key === areaKey
+                  : (actor && actor.id === targetId) || (cover && cover.id === targetId) || key === areaKey);
                 const reachable = movingNow && moves.has(key);
                 const pathHere = !archiveReach && movePath.has(key);
                 const allyTile = actor?.side === 'ally' && !here && actor.hp > 0;
@@ -900,10 +909,11 @@ export default function ChartedBattlefield({
                 const inReach = !locked && reach?.tiles.has(key);
                 const reachTarget = actor && reach?.targetIds.has(actor.id);
                 const fromHere = key === reachOrigin;
-                const marked = !inspectMode && !movingNow && !locked && areaKeys.has(key);
+                const marked = !inspectMode && !movingNow && !locked && areaKeys.has(key) && (!earthWallPlacement || earthWallAim);
                 const undoHere = !archiveReach && key === moveStartKey && canUndoOnBoard;
                 const selectable = !archiveReach && !locked && (inspectMode || (canAct && !busy && (undoHere || (movingNow ? reachable :
-                  command?.chartedArea ? areaAim?.legal || (known && areaAim?.blocker) : coverAim || actor?.hp > 0 || reachTarget))));
+                  earthWallPlacement ? earthWallAim
+                    : command?.chartedArea ? areaAim?.legal || (known && areaAim?.blocker) : coverAim || actor?.hp > 0 || reachTarget))));
                 const displacementStep = !locked && displacementPaths.get(key);
                 const displacementStop = !locked && displacementStops.get(key);
                 const displacementSource = !locked && displacementOrigins.has(key);
@@ -922,6 +932,7 @@ export default function ChartedBattlefield({
                   castFootprint && 'Inside potential effect area',
                   interruptTileNames[interruptMark]?.[1], interruptFootprint && 'In potential interrupt effect area',
                   fromHere ? 'technique origin' : reachTarget ? 'target in reach' : inReach ? (reach.kind === 'area' ? 'known aim tile' : 'in known technique reach') : null,
+                  earthWallAim && (key === areaKey ? 'Earth Wall aimed here' : 'Earth Wall placement available'), earthWallReason,
                   reachable ? 'reachable' : null, marked ? 'inside effect area' : null,
                   displacementStep?.landing ? `possible ${direction} landing` : displacementStep ? `${direction} path` : null,
                   displacementStop && !CHARTED_TERRAIN[displacementStop]?.stops ? `blocks ${direction}` : null].filter(Boolean).join(', ');
@@ -945,7 +956,8 @@ export default function ChartedBattlefield({
                     data-interrupt-footprint={interruptFootprint || undefined}
                     data-move-draft={!archiveReach && key === moveKey ? (moveDraft.confirmed ? 'confirmed' : 'preview') : undefined}
                     data-aimed={!inspectMode && aimed || undefined} data-current={!archiveReach && here || undefined} data-area={marked || undefined}
-                    data-targetable={!inspectMode && (reach ? reachTarget : actor && targetOk(actor)) || undefined} data-displace={displacementStep?.landing || undefined}
+                    data-earth-wall-aim={earthWallAim || undefined}
+                    data-targetable={!earthWallPlacement && !inspectMode && (reach ? reachTarget : actor && targetOk(actor)) || undefined} data-displace={displacementStep?.landing || undefined}
                     data-displace-path={displacementStep ? true : undefined} data-displace-source={displacementSource || undefined}
                     data-displace-stop={displacementStop || undefined}
                     data-selectable={selectable || undefined} aria-pressed={archiveReach ? undefined : inspectMode ? inspectingHere : aimed || false}
@@ -977,6 +989,7 @@ export default function ChartedBattlefield({
                     {!castAim && !castIntercept && archiveMark && archiveMark !== 'reach' && <span className="archive-reach-tile-mark" aria-hidden="true">
                       {archiveMark === 'origin' ? 'Origin' : archiveMark === 'cover' ? 'Cover' : 'Blocked'}
                     </span>}
+                    {earthWallAim && <span className="charted-reach-wash" aria-hidden="true" style={{borderWidth: key === areaKey ? 2 : 1}}/>}
                     {inReach && !fromHere && <span aria-hidden="true" className="charted-reach-wash" style={{
                       borderTopWidth: reach.tiles.has(chartedTileKey({row: point.row - 1, col: point.col})) ? 0 : 2,
                       borderRightWidth: reach.tiles.has(chartedTileKey({row: point.row, col: point.col + 1})) ? 0 : 2,

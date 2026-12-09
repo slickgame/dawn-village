@@ -1,11 +1,13 @@
 import {
   CHARTED_TERRAIN, chartedActionRange, chartedArea, chartedBlocksAt, chartedDisplacementPlan, chartedDistance, chartedLineOfSight,
   chartedMoveRecovery, chartedMoves, chartedOnBoard, chartedPosition, chartedSightBlocker, chartedSurveyedTiles, chartedTile, chartedTileKey, chartedTileLabel, chartedTilesInSight,
-  chartedVisible, isChartedBattlefield, resolveChartedMove
+  chartedVisible, isChartedBattlefield, refreshChartedSurvey, resolveChartedMove
 } from './chartedBattlefield.js';
 import { isBandMovementAction } from './bodyFlicker.js';
 import { sealingAnchorReady } from './sealing.js';
 import { windPullChance } from './windMovement.js';
+import { wallIntegrityFor } from './bandWalls.js';
+import { chartedTerrainMaterial, chartedTerrainMaterialLabel } from './chartedTerrainMaterials.js';
 
 export const CHARTED_PULL_STEPS = 2;
 
@@ -26,6 +28,15 @@ const areaTechniques = {
 
 export function adaptChartedAction(battle, action) {
   if (!action || !isChartedBattlefield(battle)) return action;
+  if (battle.chartedBattlefield.earthWallPrototype === true && action.id === 'earth-wall') {
+    return {
+      ...action, effect: 'charted-earth-wall', targetType: 'tile', chartedArea: true,
+      chartedPlacement: 'earth-wall', chartedRadius: 0, chartedRange: 4,
+      targetLabel: 'One empty soil or stone tile',
+      duration: 'Until broken in this playtest',
+      description: 'Raise a breakable wall on one empty, surveyed soil or stone tile within 4 tiles and line of sight. It blocks movement and line of sight until destroyed.'
+    };
+  }
   if (Object.hasOwn(areaTechniques, action.id)) {
     return {
       ...action, area: true, bandTargets: false, frontmostBandOnly: false,
@@ -68,6 +79,63 @@ export function chartedPointFromTarget(value) {
   return parts ? { row: Number(parts[1]), col: Number(parts[2]) } : null;
 }
 
+function earthWallAimPlan(battle, actor, action, center, { knownOnly = true } = {}) {
+  const range = chartedActionRange(action);
+  const no = (reason, material = null) => ({ legal: false, reason, range, tiles: [], displacements: [], material });
+  const grid = battle?.chartedBattlefield;
+  const origin = chartedPosition(battle, actor?.id);
+  if (grid?.earthWallPrototype !== true || !origin || !chartedOnBoard(battle, center)) {
+    return no('Choose an empty soil or stone tile.');
+  }
+  if (actor.grounded === false || actor.airborne === true || battle.environment?.groundAvailable === false) {
+    return no('Earth Wall requires the caster to be grounded.');
+  }
+  const key = chartedTileKey(center);
+  const surveyed = chartedSurveyedTiles(battle, actor.side);
+  if (!surveyed.has(key) || (actor.side === 'ally' && center.row < grid.chartedNorthRow)) {
+    return no('Survey this tile first.');
+  }
+  const material = chartedTerrainMaterial(battle, center);
+  if (material !== 'soil' && material !== 'stone') {
+    const label = chartedTerrainMaterialLabel(material);
+    return no(`Earth Wall needs soil or stone.${label ? ' This tile is ' + label.toLowerCase() + '.' : ''}`, material);
+  }
+  if (chartedDistance(origin, center) > range) return no(`That tile is beyond the ${range}-tile range.`, material);
+  const feature = CHARTED_TERRAIN[chartedTile(battle, center)];
+  if (feature?.blocks || feature?.stops || grid.objects?.[key] || (grid.lanternEscort &&
+    [grid.lanternEscort.courierAt, grid.lanternEscort.exitAt].some(point => chartedDistance(point, center) === 0))) {
+    return no('Earth Wall needs free ground without an obstacle, hazard, or field object.', material);
+  }
+  if (battle.combatants.some(unit => unit.hp > 0 &&
+    chartedDistance(chartedPosition(battle, unit.id), center) === 0 &&
+    (!knownOnly || chartedVisible(battle, actor.side, unit)))) {
+    return no('That tile is occupied.', material);
+  }
+  if (chartedSightBlocker(battle, origin, center, knownOnly ? surveyed : null)) {
+    return no('A barrier blocks this line of sight.', material);
+  }
+  return {
+    legal: true, reason: null, range, material, tiles: [center], displacements: [],
+    wallIntegrity: Math.max(1, Math.min(CHARTED_TERRAIN['earth-wall'].maxHp, wallIntegrityFor(actor, action)))
+  };
+}
+
+export function placeChartedEarthWall(battle, actor, action, point) {
+  if (action?.id !== 'earth-wall' || action.chartedPlacement !== 'earth-wall') return battle;
+  const plan = earthWallAimPlan(battle, actor, action, point, { knownOnly: false });
+  if (!plan.legal) return battle;
+  const grid = battle.chartedBattlefield;
+  const key = chartedTileKey(point);
+  return refreshChartedSurvey({
+    ...battle, chartedBattlefield: {
+      ...grid,
+      tiles: { ...grid.tiles, [key]: 'earth-wall' },
+      coverHp: { ...grid.coverHp, [key]: plan.wallIntegrity },
+      coverUnderlay: { ...grid.coverUnderlay, [key]: chartedTile(battle, point) },
+    }
+  });
+}
+
 export function chartedAreaAimReason(battle, actor, action, center) {
   const origin = chartedPosition(battle, actor?.id);
   if (!action?.chartedArea || !origin || !chartedOnBoard(battle, center) || chartedBlocksAt(battle, center)) {
@@ -79,7 +147,8 @@ export function chartedAreaAimReason(battle, actor, action, center) {
   return null;
 }
 
-export function chartedAreaPlan(battle, actor, action, center) {
+export function chartedAreaPlan(battle, actor, action, center, options) {
+  if (action?.chartedPlacement === 'earth-wall') return earthWallAimPlan(battle, actor, action, center, options);
   const range = chartedActionRange(action);
   const reason = chartedAreaAimReason(battle, actor, action, center);
   if (reason) {

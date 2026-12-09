@@ -77,7 +77,7 @@ import {
   chartedAttackCover,chartedCoverPoint,damageChartedCover,applyChartedDisplacement,chartedDisplacementPlan,chartedPosition,chartedTileKey,chartedTileLabel,chartedSurveyedTiles,chartedTilesInSight,chartedVisible,isChartedBattlefield
 } from './chartedBattlefield.js';
 import {
-  adaptChartedAction,applyChartedHazard,chartedHazardMessage,CHARTED_PULL_STEPS,chartedActionUnavailable,chartedAreaPlan,chartedAreaRecipients
+  adaptChartedAction,applyChartedHazard,chartedHazardMessage,CHARTED_PULL_STEPS,chartedActionUnavailable,chartedAreaPlan,chartedAreaRecipients,placeChartedEarthWall
 } from './chartedCombat.js';
 import {illusionStat,falseOpeningBonus,fearResistance,focusAccuracyPenalty,footingAccuracyPenalty,footingEvasionPenalty} from './illusionStats.js';
 import {wallAction,wallReason,wallBand,wallFor,absorbBandWall,createBandWall,wallClock,wallIntegrityFor,wallName} from './bandWalls.js';
@@ -1277,7 +1277,8 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     action = firstUsable(actor, candidate => candidate.targetType === 'enemy') || firstUsable(actor);
   }
   if (!action) return state;
-  const tilePlan = action.chartedArea ? chartedAreaPlan(state,actor,action,action.chartedCenter) : null;
+  const tilePlan = action.chartedArea ? chartedAreaPlan(state,actor,action,action.chartedCenter,
+    action.chartedPlacement ? {knownOnly:false} : undefined) : null;
   if(tilePlan&&!tilePlan.legal)return state;
   const tileTargets = tilePlan ? chartedAreaRecipients(state,actor,tilePlan.tiles,action,action.chartedCenter) : null;
 
@@ -1553,6 +1554,9 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
   } else if(flickerPlan){
     executeBodyFlicker({...state,combatants:nextCombatants},nextActor,action,nextTarget,flickerPlan,logs);
   } else if(action.effect==='gust-step'){const plan=gustStepPlan(state,nextActor,action),crossed=moveThroughWindPath({...state,combatants:nextCombatants},nextActor,plan.to,logs);nextActor.formationShiftBandsThisTurn=Number(nextActor.formationShiftBandsThisTurn||0)+crossed;nextActor.pendingFormationRecovery=Number(nextActor.pendingFormationRecovery||0)+(plan.recovery/plan.path.length)*crossed;logs.push(`${nextActor.name} uses Gust Step: ${crossed} band(s), no ordinary Formation Shift recovery.`);
+  } else if(action.effect==='charted-earth-wall'){
+    nextChartedBattlefield = placeChartedEarthWall(state,nextActor,action,action.chartedCenter).chartedBattlefield;
+    logs.push(`${nextActor.name} raises Earth Wall at ${chartedTileLabel(action.chartedCenter)} with ${tilePlan.wallIntegrity} HP.`);
   } else if(action.effect==='band-wall'){const wall=createBandWall(nextWalls,nextActor,action,state);logs.push(`${nextActor.name} creates ${wallName(wall)} in ${wall.band}: ${wall.integrity} shared integrity.`);
   } else if(action.effect==='earth-restraint'){
     for(const id of bandIds||[nextTarget.id]){

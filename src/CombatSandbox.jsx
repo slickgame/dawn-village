@@ -955,6 +955,7 @@ export default function CombatSandbox({
 
   const activeCommand = menu === 'Items' ? selectedItem : menu === 'Tactics' ? selectedTactic : selectedAction;
   const gridAction = menu === 'Fight' && selectedAction?.chartedArea ? selectedAction : null;
+  const wallPlacement = gridAction?.chartedPlacement === 'earth-wall';
   const areaPlan = gridAction && chartedAreaCenter
     ? getChartedActionPreview(battle, current.id, gridAction.id, chartedAreaCenter, { forecast: true }) : null;
   // Keep the held enemy for side-by-side positioning decisions. Its estimate
@@ -1073,7 +1074,10 @@ export default function CombatSandbox({
     setSelectedItemId(null);
     setSelectedTacticId(null);
     const held = charted ? targetById(previewTargetId) : null;
-    if (action.chartedArea) setPreviewTargetId(null);
+    if (action.chartedArea) {
+      setPreviewTargetId(null);
+      if (!sameAction && (action.chartedPlacement || selectedAction?.chartedPlacement)) setChartedAreaCenter(null);
+    }
     else if (isBandAttack(action)) setPreviewTargetId(bandChoices(battle,current,action)[0] || null);
     else if (isShurikenFan(action)) setPreviewTargetId(fanChoices(battle,current)[0] || null);
     // Preserve a public enemy focus for direct comparisons, even when this
@@ -1205,7 +1209,8 @@ export default function CombatSandbox({
   const selectedBand = menu === 'Fight' && isBandAttack(activeCommand);
   const selectedFan = menu === 'Fight' && isShurikenFan(activeCommand);
   const dockTarget = preview?.cover ? `Target: ${preview.cover.name} · ${chartedTileLabel(preview.cover.point)}` : gridAction
-    ? chartedAreaCenter ? 'Area centered on ' + chartedTileLabel(chartedAreaCenter) : 'Choose a tile on the battlefield'
+    ? chartedAreaCenter ? (wallPlacement ? 'Raise wall on ' : 'Area centered on ') + chartedTileLabel(chartedAreaCenter)
+      : wallPlacement ? 'Choose highlighted soil or stone' : 'Choose a tile on the battlefield'
     : selectedBand
     ? `Targets: ${bandChoices(battle, current, activeCommand).map(id => targetById(id)?.name || 'Choose target').join(', ')}`
     : selectedFan
@@ -1258,7 +1263,7 @@ export default function CombatSandbox({
       const point = { row, col };
       const plan = chartedAreaPlan(battle, current, gridAction, point);
       const key = chartedTileKey(point);
-      if (plan.legal || (plan.blocker && surveyed.has(key))) chartedAreaPlans.set(key, plan);
+      if (plan.legal || ((plan.blocker || wallPlacement) && surveyed.has(key))) chartedAreaPlans.set(key, plan);
     }
   }
   const areaTargetSelected = actor => menu==='Fight'&&(
@@ -1344,7 +1349,8 @@ export default function CombatSandbox({
               displacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) ? preview?.displacement : null}
               previewDisplacement={(activeCommand?.chartedPush || activeCommand?.chartedPull) && !gridAction
                 ? actor => getActionPreview(battle, current.id, activeCommand.id, actor.id)?.displacement : null}
-              actionSummary={gridAction ? areaPlan?.legal ? areaPlan.tiles.length + ' tiles in the effect area.' : gridAction.description : activeCommand?.label}
+              actionSummary={gridAction ? areaPlan?.legal ? wallPlacement ? `Earth Wall · ${areaPlan.wallIntegrity} HP` : areaPlan.tiles.length + ' tiles in the effect area.'
+                : gridAction.description : activeCommand?.label}
               resumed={resumedFromCheckpoint} returnToCommands={() => {
                 if (phoneBattle()) commandNavRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
               }}/>: <>
@@ -1415,7 +1421,7 @@ export default function CombatSandbox({
             <section className={`dv10-command-inspector${techniqueBrowser ? ' repertoire-folio' : ''}`} aria-label="Selected command details">
               <div className="dv10-command-heading"><div><h3>{activeCommand?.label||(techniqueBrowser ? 'Technique Details' : 'Choose an action')}</h3><small>{activeCommand?.category||activeCommand?.type}{techniqueBrowser && activeCommand?.rank ? ' · Rank ' + activeCommand.rank : ''}</small></div>{current.kind==='summon'&&activeCommand&&<button type="button" className="dv12-open" onClick={()=>setDetailsOpen(true)}>View Details</button>}</div>
               {techniqueBrowser && <MapFirstFolio action={selectedAction} preview={preview} aim={activeTechniqueAim}
-                areaTargets={areaPlan?.legal ? areaPlan.targets : null}
+                areaTargets={areaPlan?.legal && !wallPlacement ? areaPlan.targets : null}
                 areaTile={chartedAreaCenter ? chartedTileLabel(chartedAreaCenter) : null}/>}
               {activeCommand&&!techniqueBrowser&&<div className="dv10-facts">
                 <div><small>{menu==='Items'?'Carried':'Chakra'}</small><strong>{menu==='Items'?selectedItem.quantity:isBandMovementAction(activeCommand)?preview?.action.cost??activeCommand.cost??0:activeCommand.cost||0}</strong></div>
@@ -1574,9 +1580,11 @@ export default function CombatSandbox({
               {examinedPatients.length>1&&<label>Examined patient <select value={chosenPatient.id} onChange={e=>setMedicalPatientId(e.target.value)}>
                 {examinedPatients.map(patient=><option key={patient.id} value={patient.id}>{patient.name}</option>)}
               </select></label>}
-              {gridAction && <p className="dv10-command-description">{areaPlan?.legal
-                ? `Effect center ${chartedTileLabel(chartedAreaCenter)} · ${areaPlan.tiles.length} tiles`
-                : 'Select a tile on the battlefield to preview the effect.'}</p>}
+              {gridAction && <p className="dv10-command-description">{wallPlacement
+                ? areaPlan?.legal ? `${chartedTileLabel(chartedAreaCenter)} · ${areaPlan.material === 'soil' ? 'Soil' : 'Stone'} · ${areaPlan.wallIntegrity} HP barrier`
+                  : 'Select a highlighted soil or stone tile.'
+                : areaPlan?.legal ? `Effect center ${chartedTileLabel(chartedAreaCenter)} · ${areaPlan.tiles.length} tiles`
+                  : 'Select a tile on the battlefield to preview the effect.'}</p>}
               <ChakraPulseFindings report={latestCanonicalPulseReport(battle,'ally')}/>
               <MedicalFindings patient={chosenPatient}/>
               {focusedTarget&&conditionRows(focusedTarget).length>0&&<p className="dv10-target-conditions">{conditionRows(focusedTarget).map(s=>`${s.label}: ${s.durationText}`).join(' · ')}</p>}

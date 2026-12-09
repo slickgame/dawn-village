@@ -66,6 +66,13 @@ if (preview === 'combat') {
     root.render(<main role="alert"><h1>Reed Islet practice could not load</h1>
       <p>Reload this page to retry, or return to the game.</p><a href={import.meta.env.BASE_URL}>Return to the game</a></main>);
   });
+} else if (preview === 'earth-wall') {
+  import('./EarthWallPreview.jsx').then(({ default: EarthWallPreview }) => {
+    root.render(<React.StrictMode><EarthWallPreview /></React.StrictMode>);
+  }).catch(() => {
+    root.render(<main role="alert"><h1>Earth Wall practice could not load</h1>
+      <p>Reload this page to retry, or return to the game.</p><a href={import.meta.env.BASE_URL}>Return to the game</a></main>);
+  });
 } else if (preview === 'relationships') {
   import('./RelationshipsPreview.jsx').then(({ default: RelationshipsPreview }) => {
     root.render(<React.StrictMode><RelationshipsPreview stress={query.get('stress') === '1'} /></React.StrictMode>);
