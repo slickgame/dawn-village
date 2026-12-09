@@ -1,4 +1,5 @@
-/* Reed Islet grid playtest. No scenic background or recommended path. */
+/* Reed Islet uses the common battle HUD. This file only registers its painted
+   world and clarifies terrain that can be hard to read through water art. */
 .dv-charted-board[data-charted-map="reed-islet"] {
   --charted-cream: #f7ead5;
   --charted-gold: #ebc67e;
@@ -8,16 +9,6 @@
   --reed-islet: #8f876a;
   --reed-flood: #3b7981;
   --reed-deep: #193e54;
-  --reed-edge: #222f36bc;
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-header {
-  background: linear-gradient(100deg, #14283b, #101e2c 86%);
-  border-block-end: 1px solid #927748;
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-header .charted-kicker {
-  color: #e8cc96;
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-content {
@@ -26,9 +17,12 @@
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-viewport {
   container-type: size;
+  /* Diffuse shore and channel colors fill the stage gutters without copying
+     a bridge, extending playable terrain, or altering camera geometry. */
   background:
-    radial-gradient(ellipse at 50% 40%, #182a39 15%, #101b27 83%);
-  border: 1px solid #ac8a546e;
+    radial-gradient(ellipse at 50% -18%, #8d6a4242 0%, transparent 66%),
+    radial-gradient(ellipse at 50% 126%, #92704a48 0%, transparent 67%),
+    radial-gradient(ellipse at 50% 51%, #26485c 0%, #162a3b 58%, #101d2b 92%);
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-world {
@@ -37,13 +31,32 @@
   width: calc(var(--charted-row-height) * var(--charted-cols));
   min-width: 0;
   max-width: none;
-  outline: 1px solid #c6a76d;
+  outline: 1px solid #9e9875;
   outline-offset: -1px;
-  box-shadow: 0 0 24px #070d16b8;
+  box-shadow: 0 0 24px #070d1679;
+}
+
+/* The art plate is drawn against these exact eight columns and ten rows.
+   Use the same world bounds for the image, tiles and camera at every zoom. */
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world-art {
+  display: block;
+  background: #233e47;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world-art::after { content: none; }
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world-art img[data-charted-art="reed-islet"] {
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transform: none;
+  filter: saturate(.8) brightness(.86);
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="open"], [data-terrain="cover"], [data-reed-terrain="open"], [data-reed-terrain="cover"]) {
   --reed-tile-color: var(--reed-bank);
+  --reed-tile-wash: #3f2a1a16;
   --reed-tile-pattern:
     radial-gradient(ellipse 2px 1px at 24% 27%, #deca9b6b 90%, transparent),
     radial-gradient(ellipse 3px 1px at 70% 69%, #d8c19187 90%, transparent),
@@ -53,6 +66,7 @@
 
 .dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="bridge"], [data-reed-terrain="bridge"]) {
   --reed-tile-color: var(--reed-bridge);
+  --reed-tile-wash: #e9bd7940;
   --reed-tile-pattern:
     linear-gradient(90deg, #77573b 0 5%, #dbc090 5% 10%, transparent 10% 90%, #dbc090 90% 95%, #76583c 95% 100%),
     repeating-linear-gradient(180deg, #77553c 0 1px, #d3aa72 1px 2px, transparent 2px 17%);
@@ -60,6 +74,7 @@
 
 .dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="raised-ground"], [data-reed-terrain="raised-ground"]) {
   --reed-tile-color: var(--reed-islet);
+  --reed-tile-wash: #cfb1783b;
   --reed-tile-pattern:
     radial-gradient(ellipse 3px 2px at 34% 36%, #d8c49f96 87%, transparent),
     radial-gradient(ellipse 4px 2px at 71% 72%, #4d4d3d87 87%, transparent),
@@ -69,17 +84,20 @@
 
 .dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="water"], [data-reed-terrain="water"]) {
   --reed-tile-color: var(--reed-flood);
+  --reed-tile-wash: #37b5ad54;
   --reed-tile-pattern: linear-gradient(160deg, #b3e2dc34, transparent 60%);
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="deep-water"], [data-reed-terrain="deep-water"]) {
   --reed-tile-color: var(--reed-deep);
+  --reed-tile-wash: #09254187;
   --reed-tile-pattern: repeating-linear-gradient(139deg, #88b2c111 0 1px, transparent 1px 9px);
+  --reed-tile-overlay: repeating-linear-gradient(139deg, #acd3dd21 0 1px, transparent 1px 10px);
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-terrain] {
-  border: 1px solid var(--reed-edge);
-  background: #132331;
+  border: 1px solid #d1c3a261;
+  background: transparent;
 }
 
 .reed-islet-surface {
@@ -88,8 +106,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background-color: var(--reed-tile-color);
-  background-image: var(--reed-tile-pattern);
+  background-color: var(--reed-tile-wash);
+  background-image: var(--reed-tile-overlay);
   pointer-events: none;
 }
 
@@ -99,24 +117,27 @@
   inset: 0;
 }
 
-.reed-islet-rock {
-  width: 69%;
-  height: 69%;
-  transform: translateY(8%);
-  filter: drop-shadow(0 2px 1px #2e2e28a6);
-}
-
 .reed-islet-ripples {
-  width: 57%;
-  height: 46%;
-  transform: translateY(4%);
-  color: #bce5e1bf;
+  width: 39%;
+  height: 34%;
+  transform: translateY(8%);
+  color: #d1fff4;
+  filter: drop-shadow(0 1px 2px #073138ae);
 }
 
 .reed-islet-blocked {
-  transform: translateY(12%);
-  color: #9fbfc56e;
-  font: 500 clamp(11px, 1.7vw, 21px)/1 Georgia, serif;
+  align-self: end;
+  justify-self: end;
+  padding: 0 4px 2px 0;
+  color: #bcd6e6b8;
+  text-shadow: 0 1px 2px #051523;
+  font: 600 clamp(10px, 1.1vw, 16px)/1 Georgia, serif;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-terrain="cover"] .charted-terrain-art {
+  inset: 11% 9%;
+  width: 82%;
+  height: 78%;
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-intel="charted"] .reed-islet-surface { opacity: .9; }
@@ -149,19 +170,17 @@
   inset-inline-start: 4px;
   color: #fff1d3;
   text-shadow: 0 1px 2px #161915, 0 0 2px #111821;
-  font: 700 clamp(8px, .75vw, 12px)/1 system-ui, sans-serif;
+  font-size: clamp(8px, .75vw, 12px);
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-unit-name {
   padding-inline: 3px;
-  font: 700 clamp(8px, .76vw, 12px)/1.06 system-ui, sans-serif;
+  font-size: clamp(8px, .76vw, 12px);
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-footer {
   flex-wrap: wrap;
   gap: 3px 10px;
-  background: #102030;
-  border-block-start: 1px solid #9c82555e;
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] .charted-key {

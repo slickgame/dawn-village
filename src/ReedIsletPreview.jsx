@@ -10,6 +10,7 @@ function ReedIsletGuide() {
       <p>Defeat the Reed Lookout and Toll Enforcer to clear the footbridge. Both the dry bridge and walkable shallows offer ways across.</p>
       <p>Fire fizzles against targets in the shallows. The deep channel blocks movement, and the bridge and islet stay dry.</p>
       <p>Reset Practice restores the opening formation. No campaign save, injury, supply, or reward is changed.</p>
+      <p><a href="?preview=combat&amp;scenario=lantern-run">Compare Lantern Run</a></p>
     </div>
   </details>;
 }

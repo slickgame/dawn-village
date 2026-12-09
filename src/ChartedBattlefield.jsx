@@ -97,12 +97,6 @@ const reedIsletTerrainLabels = {
 
 function ReedIsletSurface({ terrain }) {
   return <span className="reed-islet-surface" aria-hidden="true">
-    {terrain === 'cover' && <svg className="reed-islet-rock" viewBox="0 0 44 36" fill="none">
-      <path d="M4 28 7 14 18 6 34 9 41 24 35 31 17 34z" fill="#4b4f4b"/>
-      <path d="m7 14 11-8 16 3-3 13-15 3z" fill="#a5a49a"/>
-      <path d="m7 14 9 11 1 9L4 28z" fill="#777b70"/>
-      <path d="m16 25 15-3 10 2-6 7-18 3z" fill="#5a615b"/>
-    </svg>}
     {terrain === 'water' && <svg className="reed-islet-ripples" viewBox="0 0 34 22" fill="none">
       <path d="M2 5 9 3l8 3 7-3 8 2M2 11l7-2 8 3 7-3 8 2M2 17l7-2 8 3 7-3 8 2"
         stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
@@ -131,8 +125,9 @@ const mapPresentation = {
   [HOSHINO_BATTLEFIELD_ID]: hoshinoPresentation,
   'lantern-run': lanternRunPresentation,
   [REED_ISLET_BATTLEFIELD_ID]: {
-    name: 'Reed Islet', kicker: 'Reed Crossing Survey · Grid playtest', system: 'Charted encounter',
-    art: [], wallLabel: CHARTED_TERRAIN.wall.label, fitBoard: true,
+    name: 'Reed Islet', kicker: 'Reed Crossing Survey · Toll at the Footbridge', system: 'Charted Advance',
+    art: [{ section: 'reed-islet', src: '/images/backgrounds/reed-islet-combat.webp' }],
+    wallLabel: CHARTED_TERRAIN.wall.label, fitBoard: true,
     legend: Object.entries(reedIsletTerrainLabels)
   },
   [DOJO_BATTLEFIELD_ID]: {
@@ -969,7 +964,7 @@ export default function ChartedBattlefield({
                     {reach && (fromHere || reachTarget || key === moveStartKey) && <span className="charted-reach-mark" aria-hidden="true">
                       {fromHere ? 'Origin' : reachTarget ? 'In reach' : 'Start'}
                     </span>}
-                    {!pillar && sprite && !(reedIslet && reedIsletTerrainLabels[terrain]) && <img className="charted-terrain-art" aria-hidden="true" alt=""
+                    {!pillar && sprite && !(reedIslet && terrain === 'water') && <img className="charted-terrain-art" aria-hidden="true" alt=""
                       src={`/images/battlefields/terrain/${sprite}.webp`} draggable={false}/>}
                     {terrain === 'fire' && <img className="charted-terrain-art charted-fire" src="/images/map-objects/fire.webp" alt="" draggable={false}/>}
                     {object && !(courierHere || exitHere) && <img className="charted-field-object-art" src={fieldObjectImage(object)} alt="" draggable={false}/>}

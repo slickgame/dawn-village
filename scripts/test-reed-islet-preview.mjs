@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { activeMissionCombatSpec, getCurrentActor, restartCombat } from '../src/combat.js';
 import { chartedTileLabel, REED_ISLET_BATTLEFIELD_ID } from '../src/chartedBattlefield.js';
+import { getEnemyVisualId } from '../src/enemyAssets.js';
 import { missionDeploymentReadiness } from '../src/missionDeployment.js';
 import { makeReedIsletPractice } from '../src/reedIsletPreview.js';
 import { buildRoutineEncounterSpec } from '../src/routineEncounter.js';
@@ -28,6 +29,8 @@ test('Reed Islet opens the authored footbridge contact with four legal shinobi o
     chartedTileLabel(grid.positions[actor.id])), ['C9', 'D9', 'E9', 'D10']);
   assert.deepEqual(battle.combatants.filter(actor => actor.side === 'enemy').map(actor =>
     [actor.name, chartedTileLabel(grid.positions[actor.id])]), [['Reed Lookout','G6'], ['Toll Enforcer','C3']]);
+  assert.deepEqual(battle.combatants.filter(actor => actor.side === 'enemy').map(getEnemyVisualId),
+    ['roadside-scout', 'roadside-bruiser']);
 });
 
 test('Reed preview opts in locally without changing ordinary Reed combat', () => {
