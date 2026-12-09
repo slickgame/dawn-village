@@ -971,8 +971,33 @@ export default function CombatSandbox({
   };
   const confirmMoveOnMap = () => {
     if (animation.isBusy() || castWarning || !moveDraft || moveDraft.confirmed) return;
-    setPendingMove({ ...moveDraft, confirmed: true });
-    setMoveNotice('');
+    const confirmedDraft = { ...moveDraft, confirmed: true };
+    if (!moveDraft.shallowsCheck) {
+      setPendingMove(confirmedDraft);
+      setMoveNotice('');
+      return;
+    }
+    // A risky crossing rolls only at explicit confirmation and never spends the next action.
+    const result = resolveChartedMoveDraft(committedBattle, confirmedDraft);
+    setPendingMove(null);
+    clearMoveAim();
+    if (!result.ok) {
+      setMoveNotice('That route is no longer available. No action was used.');
+      return;
+    }
+    if (getCurrentActor(result.state)?.id !== current?.id) animation.play(committedBattle, result.state);
+    setBattle(result.state);
+    const check = result.shallowsCheck;
+    if (check) {
+      const tile = chartedTileLabel(check.tile);
+      setMoveNotice({ kind: 'shallows-control', outcome: check.passed ? 'crossed' : 'slipped', tile: check.tile,
+        message: check.passed
+          ? `${current.name} passed the Control check at ${tile}. Movement committed at ${chartedTileLabel(result.to)}.`
+          : `${current.name} slipped and fell in the shallows at ${tile}. +${check.delay} delay. Action still pending.` });
+    } else {
+      setMoveNotice(result.stopped ? 'The route was interrupted. No action was used.'
+        : `Movement committed at ${chartedTileLabel(result.to)}.`);
+    }
   };
   const interactOnMap = (point, objectId) => {
     if (readingBattlefield || !current || current.side !== 'ally' || current.casting || battle.winner ||

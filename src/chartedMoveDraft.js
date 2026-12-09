@@ -14,7 +14,8 @@ export function validChartedMoveDraft(battle, draft) {
   if (actor?.side !== 'ally' || actor.casting || draft.turn !== turnKey(battle, actor)
     || !tileEquals(draft.from, chartedPosition(battle, actor.id))) return null;
   const plan = chartedMovePlan(battle, actor.id, draft.to);
-  return plan.legal ? { ...draft, ...plan } : null;
+  const { shallowsCheck: _previousCheck, ...pending } = draft;
+  return plan.legal ? { ...pending, ...plan } : null;
 }
 
 export function createChartedMoveDraft(battle, to) {

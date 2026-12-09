@@ -25,7 +25,11 @@ function CastRangeButton({ event, onPreview, disabled }) {
     onClick={click => onPreview(event.entry, click.currentTarget)}>Range</button>;
 }
 
-function OrderCard({ event, onPreview, previewActive }) {
+function ShallowsDelay({ amount }) {
+  return amount > 0 ? <span className="hud-order-shallows-delay" data-shallows-delay={amount}>+{amount} delay</span> : null;
+}
+
+function OrderCard({ event, onPreview, previewActive, shallowsDelay }) {
   const isCast = event.kind === 'pending' || event.kind === 'projected';
   return <li className="hud-order-card" data-event-kind={event.kind}
     aria-current={event.kind === 'now' ? 'step' : undefined}>
@@ -36,6 +40,7 @@ function OrderCard({ event, onPreview, previewActive }) {
       </small>
       <strong>{event.title}</strong>
       {event.detail && <span className="hud-order-detail">{event.detail}</span>}
+      <ShallowsDelay amount={shallowsDelay}/>
       {event.entry?.comboRole && <span className="hud-order-detail">{event.entry.comboCue || event.entry.comboRole}</span>}
       {onPreview && <CastRangeButton event={event} onPreview={onPreview} disabled={previewActive}/>}
     </div>
@@ -54,6 +59,15 @@ export default function MapFirstTurnOrder({ entries, actor, resolving, ended, be
   const visible = upcoming.slice(0, 5).reverse();
   const full = [...upcoming].reverse();
   const next = upcoming[0];
+  // Mark only the next pending action of a delayed actor, not later forecasts for the same unit.
+  const delayedActors = new Set();
+  const delayByEvent = new Map();
+  for (const event of now.kind === 'now' ? [now, ...upcoming] : upcoming) {
+    const amount = event.actor?.shallowsActionDelay?.amount;
+    if (event.kind === 'pending' || event.kind === 'projected' || !(amount > 0) || delayedActors.has(event.actor.id)) continue;
+    delayedActors.add(event.actor.id);
+    delayByEvent.set(event, amount);
+  }
   const forecastKey = visible.map(event => [event.kind, event.actor?.id, event.title].join(':')).join('|');
   useLayoutEffect(() => {
     if (rail.current) rail.current.scrollTop = rail.current.scrollHeight;
@@ -93,16 +107,17 @@ export default function MapFirstTurnOrder({ entries, actor, resolving, ended, be
       <p className="hud-order-direction">↑ Read from bottom to top</p>
       <ol className="hud-order-stack" ref={rail} aria-label="Upcoming events above current turn">
         {visible.map((event, i) => <OrderCard key={eventKey(event, i)} event={event}
-          onPreview={previewable(event) ? preview : undefined} previewActive={castPreviewActive}/>)}
-        <OrderCard key="current" event={now}/>
+          onPreview={previewable(event) ? preview : undefined} previewActive={castPreviewActive} shallowsDelay={delayByEvent.get(event)}/>)}
+        <OrderCard key="current" event={now} shallowsDelay={delayByEvent.get(now)}/>
       </ol>
       <div className="hud-order-mobile">
         <div>
           {next && <p data-event-kind={next.kind}><b>Next</b>
             <span>{next.kind === 'pending' ? 'Cast · ' : next.kind === 'projected' ? 'Projected · ' : ''}{next.title}</span>
+            <ShallowsDelay amount={delayByEvent.get(next)}/>
             {previewable(next) && <CastRangeButton event={next} onPreview={preview} disabled={castPreviewActive}/>}
           </p>}
-          <p data-event-kind={now.kind}><b>{now.badge}</b>{now.title}</p>
+          <p data-event-kind={now.kind}><b>{now.badge}</b>{now.title}<ShallowsDelay amount={delayByEvent.get(now)}/></p>
         </div>
         <button type="button" ref={compactFullOrder} onClick={open} disabled={!canOpen || castPreviewActive} aria-haspopup="dialog">Full Order</button>
       </div>
@@ -112,8 +127,8 @@ export default function MapFirstTurnOrder({ entries, actor, resolving, ended, be
         <form method="dialog"><button type="submit">Close</button></form></header>
       <ol className="hud-order-dialog-list" ref={fullStack} aria-label="Full order, earliest at the bottom">
         {full.map((event, i) => <OrderCard key={eventKey(event, i)} event={event}
-          onPreview={previewable(event) ? preview : undefined} previewActive={castPreviewActive}/>)}
-        <OrderCard key="current" event={now}/>
+          onPreview={previewable(event) ? preview : undefined} previewActive={castPreviewActive} shallowsDelay={delayByEvent.get(event)}/>)}
+        <OrderCard key="current" event={now} shallowsDelay={delayByEvent.get(now)}/>
       </ol>
     </dialog>
   </>;

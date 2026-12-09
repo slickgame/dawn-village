@@ -241,8 +241,15 @@ export function commitChartedMove(battle, actor, destination) {
     : result.stopped === 'obstruction' ? 'The route is obstructed.' : null;
   const movement = actor.side === 'ally' ? `${actor.name} moves to ${chartedTileLabel(result.to)} (+${recovery} recovery).`
     : hiddenMovement ? 'Movement beyond current squad sight.' : `${actor.name} changes position.`;
-  const log = [...(moved.log || []), ...(result.path.length ? [movement] : []), ...(message ? [message] : [])].slice(-18);
-  return { ...result, battle: { ...moved, log, combatants: moved.combatants.map(unit => unit.id === actor.id
+  const checked = result.shallowsCheck && !hiddenMovement ? { actorId: actor.id, ...result.shallowsCheck } : null;
+  const shallows = checked && (checked.passed
+    ? `${actor.name} keeps their footing at ${chartedTileLabel(checked.tile)} (rolled ${checked.rolled}, needed ${checked.successChance} or lower).`
+    : `${actor.name} slips at ${chartedTileLabel(checked.tile)} (rolled ${checked.rolled}, needed ${checked.successChance} or lower). Movement ends and the action is delayed +${checked.delay}.`);
+  const log = [...(moved.log || []), ...(result.path.length ? [movement] : []),
+    ...(shallows ? [shallows] : []), ...(message ? [message] : [])].slice(-18);
+  return { ...result, battle: { ...moved, log,
+    ...(checked ? { chartedBattlefield: { ...moved.chartedBattlefield, shallowsControlLast: checked } } : {}),
+    combatants: moved.combatants.map(unit => unit.id === actor.id
     ? { ...unit, pendingFormationRecovery: Number(unit.pendingFormationRecovery || 0) + recovery } : unit) } };
 }
 

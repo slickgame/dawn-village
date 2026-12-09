@@ -217,7 +217,15 @@ function DisplacementRead({ direction, plans, actors, seen, surveyed, casterPosi
   );
 }
 
-function TechniqueReachReadout({ reach, command, moveDraft, hazardName }) {
+function ShallowsMoveForecast({ check }) {
+  if (!check) return null;
+  return <span className="charted-shallows-forecast" data-shallows-forecast="">
+    <strong>Shallows Control check at {chartedTileLabel(check.tile)}</strong>
+    <span>Control {check.control} · {check.successChance}% success · Slip: +{check.delay} delay. Cross shallows commits the move and rolls now.</span>
+  </span>;
+}
+
+function TechniqueReachReadout({ reach, command, moveDraft, hazardName, shallowsCheck }) {
   const area = reach.kind === 'area';
   const count = area ? reach.tiles.size : reach.targetIds.size;
   const noun = area ? 'aim tile' : 'target';
@@ -225,8 +233,9 @@ function TechniqueReachReadout({ reach, command, moveDraft, hazardName }) {
     <span className="charted-reach-stage">{moveDraft.confirmed ? 'Move confirmed' : 'Move preview'}</span>
     <strong>{command.label} <small>from {chartedTileLabel(reach.origin)}</small></strong>
     <span className="charted-reach-count">Known reach · {count} {noun}{count !== 1 && 's'}</span>
-    <span>{moveDraft.confirmed ? 'Undo until you act.' : 'Confirm move to act.'}
+    <span>{moveDraft.confirmed ? 'Undo until you act.' : shallowsCheck ? 'Confirm move to roll.' : 'Confirm move to act.'}
       {hazardName && ' ' + hazardName + ' on landing.'}</span>
+    <ShallowsMoveForecast check={shallowsCheck}/>
   </p>;
 }
 
@@ -391,6 +400,10 @@ export default function ChartedBattlefield({
   const inspectedKey = inspectedPoint && chartedTileKey(inspectedPoint);
   const inspectedKnown = inspectedPoint && inspectedPoint.row >= grid.chartedNorthRow && surveyed.has(inspectedKey);
   const hazardName = moveDraft?.hazard && surveyed.has(chartedTileKey(moveDraft.hazard)) && CHARTED_TERRAIN[chartedTile(battle, moveDraft.hazard)]?.label;
+  const shallowRoute = moveDraft?.shallowsCheck;
+  const shallowsCheck = shallowRoute?.tile && surveyed.has(chartedTileKey(shallowRoute.tile)) ? shallowRoute : null;
+  const shallowOutcome = moveNotice?.kind === 'shallows-control' ? moveNotice : null;
+  const shallowFallKey = shallowOutcome?.outcome === 'slipped' && chartedTileKey(shallowOutcome.tile);
   const movePath = new Set((moveDraft?.path || []).map(chartedTileKey));
   const moveKey = moveDraft && chartedTileKey(moveDraft.to);
   const moveStartKey = moveDraft && chartedTileKey(moveDraft.from);
@@ -782,7 +795,7 @@ export default function ChartedBattlefield({
   const moveMessage = moveDraft
     ? moveDraft.confirmed
       ? `Movement spent at ${chartedTileLabel(moveDraft.to)}. Undo until you act.${hazardName ? ' ' + hazardName + ' resolves on commitment.' : ''}`
-      : [`${chartedTileLabel(moveDraft.to)} · ${moveDraft.path.length} tiles · Confirm or undo`,
+      : [`${chartedTileLabel(moveDraft.to)} · ${moveDraft.path.length} tiles · ${shallowsCheck ? 'Confirm to roll or undo' : 'Confirm or undo'}`,
           hazardName && hazardName + ' on landing'].filter(Boolean).join(' · ')
     : movingNow ? 'Choose a highlighted tile. You can move through allies, but can’t stop on their tile.'
       : earthWallAiming ? 'Raise Earth Wall on a highlighted soil or stone tile.'
@@ -836,8 +849,9 @@ export default function ChartedBattlefield({
               </details>}
             </div>
             {moveControlHost ? createPortal(movementControl, moveControlHost) : movementControl}
-            <button type="button" className="charted-confirm" disabled={inspectMode || !canAct || !moveDraft || moveDraft.confirmed || busy}
-              onClick={() => { onConfirmMove?.(); setMoving(false); }}><MapGlyph kind="confirm"/>Confirm move</button>
+            <button type="button" className="charted-confirm" data-confirm-shallows={shallowsCheck ? '' : undefined}
+              disabled={inspectMode || !canAct || !moveDraft || moveDraft.confirmed || busy}
+              onClick={() => { onConfirmMove?.(); setMoving(false); }}><MapGlyph kind="confirm"/>{shallowsCheck ? 'Cross shallows' : 'Confirm move'}</button>
             <button type="button" className="charted-undo" disabled={inspectMode || !canAct || !moveDraft || busy}
               onClick={undoMove}><MapGlyph kind="undo"/>Undo move</button>
             <button type="button" className="charted-center"
@@ -905,6 +919,7 @@ export default function ChartedBattlefield({
                   && areaAim?.legal === false ? areaAim.reason : null;
                 const coverAim = cover && !inspectMode && !movingNow && !command?.chartedArea && coverTargetOk?.(cover.id);
                 const impact = !archiveReach && key === impactKey;
+                const shallowFall = known && !inspectMode && !archiveReach && key === shallowFallKey;
                 const inspectingHere = inspectMode && !archiveReach && key === inspectedKey;
                 const pillar = terrain === 'wall' && presentation.pillar;
                 const detected = actor?.side === 'enemy' && (!visible || hidden(actor));
@@ -954,6 +969,7 @@ export default function ChartedBattlefield({
                     data-escort-carrier={carrierHere || undefined}
                     data-field-object={object?.kind} data-object-open={object?.opened || undefined}
                     data-inspected={inspectingHere || undefined} data-cover-impact={impact || undefined} data-cover-target={coverAim || undefined}
+                    data-shallows-fall={shallowFall || undefined}
                     data-actor-id={detected ? undefined : actor?.id} data-actor-side={actor?.side} data-camera-locked={locked || undefined}
                     data-reachable={reachable || undefined} data-path={pathHere || undefined}
                     data-ally-transit={allyTransit || undefined}
@@ -1012,6 +1028,7 @@ export default function ChartedBattlefield({
                     {!pillar && sprite && !(reedIslet && terrain === 'water') && <img className="charted-terrain-art" aria-hidden="true" alt=""
                       src={`/images/battlefields/terrain/${sprite}.webp`} draggable={false}/>}
                     {!archiveReach && cover?.kind === 'earth-wall' && cover.hp > 0 && <EarthWallHealth hp={cover.hp} maxHp={cover.maxHp}/>}
+                    {shallowFall && <span className="charted-shallows-fall-ring" aria-hidden="true"/>}
                     {terrain === 'fire' && <img className="charted-terrain-art charted-fire" src="/images/map-objects/fire.webp" alt="" draggable={false}/>}
                     {object && !(courierHere || exitHere) && <img className="charted-field-object-art" src={fieldObjectImage(object)} alt="" draggable={false}/>}
                     {courierHere && <><img className="lantern-run-courier-prop" src={fieldObjectImage(object)} alt="" draggable={false}/>
@@ -1094,10 +1111,14 @@ export default function ChartedBattlefield({
           cover={inspectedKnown ? chartedCoverObject(battle, inspectedPoint) : null} object={objectTiles.get(inspectedKey)?.object}
           impact={inspectedKey && inspectedKey === impactKey ? impactLabel : null} wallLabel={presentation.wallLabel}/>
         : <>
-        {reach && <TechniqueReachReadout reach={reach} command={command} moveDraft={moveDraft} hazardName={hazardName}/>}
-        {displacementPlans.length ? <DisplacementRead direction={direction} plans={displacementPlans} actors={actors}
-            seen={seen} surveyed={surveyed} battle={battle} casterPosition={position} wallLabel={presentation.wallLabel}/>
-          : !reach && <p role="status">{moveNotice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}</p>}
+        {reach && <TechniqueReachReadout reach={reach} command={command} moveDraft={moveDraft} hazardName={hazardName} shallowsCheck={shallowsCheck}/>}
+        {displacementPlans.length > 0 && <DisplacementRead direction={direction} plans={displacementPlans} actors={actors}
+            seen={seen} surveyed={surveyed} battle={battle} casterPosition={position} wallLabel={presentation.wallLabel}/>}
+        {!reach && (!displacementPlans.length || shallowsCheck || shallowOutcome) &&
+          <p role="status" data-shallows-outcome={shallowOutcome?.outcome}>
+            {shallowOutcome?.message || moveNotice || moveMessage || actionSummary || (unitActive ? unitActive.name + ' is ready.' : 'Survey the battlefield.')}
+            <ShallowsMoveForecast check={shallowsCheck}/>
+          </p>}
         {onInteract && <FieldActions entries={nearbyObjects} canInteract={canAct && !busy} onInteract={onInteract}
           moveDraft={moveDraft} notice={fieldNotice} loot={loot}/>}
         {!reach && !nearbyObjects.length && !fieldNotice && <TerrainLegend legend={legend} reedIslet={reedIslet}/>}

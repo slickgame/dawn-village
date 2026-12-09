@@ -1,5 +1,7 @@
 import { consciousSensor, detectedFor, sensoryVisibleTo } from './sensory.js';
 import { breakHidden } from './stealth.js';
+import { rngFromSeed } from './generator.js';
+import { illusionStat } from './illusionStats.js';
 import { LANTERN_RUN_BATTLEFIELD_ID, lanternEscortObjects } from './lanternEscort.js';
 export { LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 
@@ -10,6 +12,7 @@ export const CHARTED_BATTLEFIELD_VERSION = 1;
 export const CHARTED_MOVE_RANGE = 3;
 export const CHARTED_SIGHT_RANGE = 4;
 export const CHARTED_SENSE_RANGE = 5;
+export const SHALLOWS_ACTION_DELAY = 10;
 
 export const CHARTED_TERRAIN = Object.freeze({
   open: { label: 'Clear' },
@@ -468,8 +471,19 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
 export function chartedMovePlan(battle, actorId, to, options) {
   const from = chartedPosition(battle, actorId);
   if (!chartedOnBoard(battle, to)) return failedPlan(from, 'That tile is outside the battlefield.');
-  return chartedMoves(battle, actorId, options).get(chartedTileKey(to))
+  const plan = chartedMoves(battle, actorId, options).get(chartedTileKey(to))
     || failedPlan(from, 'That tile is unavailable for this move.');
+  if (!plan.legal || chart(battle).shallowsControlPrototype !== true) return plan;
+  const actor = actorById(battle, actorId);
+  const view = movementContext(battle, actor, options?.knownOnly !== false);
+  const firstShallow = plan.path.find(point => view.tile(point) === 'water');
+  return firstShallow ? { ...plan, shallowsCheck: shallowsOdds(actor, firstShallow) } : plan;
+}
+
+function shallowsOdds(actor, tile) {
+  const control = illusionStat(actor, 'Control');
+  const successChance = Math.round(Math.max(25, Math.min(95, 30 + .7 * control)));
+  return { tile, control, successChance, delay: SHALLOWS_ACTION_DELAY };
 }
 
 /** Rank surveyed approach routes without moving the actor or uncovering new tiles. */
@@ -499,12 +513,15 @@ export function chartedKnownApproachPath(battle, actor, goals, { maxSteps, openW
   return null;
 }
 function followPath(battle, actor, from, steps) {
+  const grid = chart(battle);
   const { tile, occupied, transitBlocked } = movementContext(battle, actor, false);
   const path = [];
   let lastFreeLanding = 0;
+  let shallowsCheck = null;
   // If the actual move discovers an obstruction past an allied transit
   // step, stop at the last legal landing, never on a teammate.
-  const obstructed = () => makePlan(from, path.slice(0, lastFreeLanding), null, 'obstruction');
+  const complete = plan => shallowsCheck ? { ...plan, shallowsCheck: { ...shallowsCheck, landing: plan.to } } : plan;
+  const obstructed = () => complete(makePlan(from, path.slice(0, lastFreeLanding), null, 'obstruction'));
   for (const step of steps) {
     if (!chartedOnBoard(battle, step)) return obstructed();
     const key = chartedTileKey(step);
@@ -513,9 +530,18 @@ function followPath(battle, actor, from, steps) {
     if (blocks(feature) || transitBlocked.has(key) || (landingBlocked && stops(feature))) return obstructed();
     path.push(step);
     if (!landingBlocked) lastFreeLanding = path.length;
-    if (stops(feature)) return makePlan(from, path, step, feature);
+    if (!shallowsCheck && grid.shallowsControlPrototype === true && feature === 'water') {
+      const odds = shallowsOdds(actor, step);
+      const count = Number(grid.shallowsControlRolls || 0);
+      const random = typeof grid.shallowsControlSeed === 'string'
+        ? rngFromSeed(`${grid.shallowsControlSeed}:${count}`) : Math.random;
+      const rolled = Math.floor(random() * 100) + 1;
+      shallowsCheck = { ...odds, rolled, passed: rolled <= odds.successChance };
+      if (!shallowsCheck.passed) return complete(makePlan(from, path.slice(0, lastFreeLanding), null, 'shallows-control'));
+    }
+    if (stops(feature)) return complete(makePlan(from, path, step, feature));
   }
-  return lastFreeLanding === path.length ? makePlan(from, path) : obstructed();
+  return lastFreeLanding === path.length ? complete(makePlan(from, path)) : obstructed();
 }
 function updateLocation(battle, actor, plan, spendMove) {
   const grid = chart(battle);
@@ -527,7 +553,8 @@ function updateLocation(battle, actor, plan, spendMove) {
     chartedBattlefield: {
       ...grid,
       positions: { ...grid.positions, [actor.id]: plan.to },
-      spentMoves: spendMove ? { ...grid.spentMoves, [actor.id]: actorTurn(actor) } : grid.spentMoves
+      spentMoves: spendMove ? { ...grid.spentMoves, [actor.id]: actorTurn(actor) } : grid.spentMoves,
+      ...(plan.shallowsCheck ? { shallowsControlRolls: Number(grid.shallowsControlRolls || 0) + 1 } : {})
     }
   });
 }

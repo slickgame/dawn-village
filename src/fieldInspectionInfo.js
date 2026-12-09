@@ -113,9 +113,11 @@ function terrainDossier(battle, point, known) {
   const reedIslet = grid.id === REED_ISLET_BATTLEFIELD_ID;
   const roughCurrent = reedIslet && terrain === 'deep-water';
   const shallows = reedIslet && terrain === 'water';
+  const shallowsCheck = shallows && grid.shallowsControlPrototype === true;
   const title = cover?.name || (roughCurrent ? 'Rough current' : shallows ? 'Walkable shallows'
     : terrain === 'open' ? 'Clear ground' : feature.label);
-  const rows = [row('Movement', cover || roughCurrent ? 'Impassable' : feature.stops ? 'Stops on entry' : 'Passable')];
+  const rows = [row('Movement', cover || roughCurrent ? 'Impassable' : feature.stops ? 'Stops on entry'
+    : shallowsCheck ? 'Passable · Control check' : 'Passable')];
   if (grid.earthWallPrototype === true) {
     const material = chartedTerrainMaterialLabel(chartedTerrainMaterial(battle, point));
     if (material !== null) rows.push(row('Material', material));
@@ -132,6 +134,7 @@ function terrainDossier(battle, point, known) {
     notes.push('Neither side can enter rough current. It does not cause a fall or status roll.');
   } else if (shallows) {
     notes.push('Fighters can enter or cross these shallows. They have an open line of sight. Fire fizzles against targets here.');
+    if (shallowsCheck) notes.push('Crossing checks Control on the first shallows tile. A slip stops movement and delays the next action without spending it.');
   } else if (feature.damage) {
     rows.push(row('Entry damage', feature.damage + ' HP'));
     notes.push('The hazard resolves when movement is committed. Previewing a destination costs no health.');
