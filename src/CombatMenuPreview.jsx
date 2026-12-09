@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import CombatSandbox from './CombatSandbox.jsx';
 import { combatPracticeCast, makeCombatMenuPractice } from './combatMenuPractice.js';
-import { makeExtractionLanePractice } from './extractionLanePractice.js';
+import { makeExtractionHandoffPractice, makeExtractionLanePractice } from './extractionLanePractice.js';
 import { makeHoshinoScoutingPractice } from './hoshinoScoutingPractice.js';
 import { makeLanternRunPractice } from './lanternRunPractice.js';
 
@@ -25,7 +25,8 @@ const modes = [
   [scoutingOn, 'Hoshino scouting with Chakra Pulse'],
   [scoutingOff, 'Hoshino scouting without Chakra Pulse'],
   ['lantern-run', 'Lantern Run: courier extraction'],
-  ['extraction-lanes', 'Lantern Run: two-lane extraction']
+  ['extraction-lanes', 'Lantern Run: two-lane extraction'],
+  ['extraction-handoff', 'Lantern Run: carrier handoff']
 ];
 
 const tricksterInspection = { point: { row: 5, col: 1 }, subjectKind: 'unit' };
@@ -66,7 +67,20 @@ function ExtractionLaneGuide() {
       <p><b>Breach the center.</b> Break the rock at the choke point to open a shorter route. That takes attacks and removes cover. <b>Go west.</b> Take the longer way around and leave the rock standing.</p>
       <p>If the carrier goes down, another shinobi can recover the courier. If nobody is left to carry them, the attempt fails.</p>
       <p>Reset Practice returns to the same setup. This run does not save injuries, supplies or rewards.</p>
-      <p><a href="?preview=combat&amp;scenario=lantern-run">Try the original Lantern Run practice</a></p>
+      <p><a href="?preview=combat&amp;scenario=extraction-handoff">Test a carrier knockout</a> · <a href="?preview=combat&amp;scenario=lantern-run">Try the original Lantern Run practice</a></p>
+    </div>
+  </details>;
+}
+
+function ExtractionHandoffGuide() {
+  return <details className="hud-practice-hint" data-extraction-handoff-practice="">
+    <summary>Practice Guide</summary>
+    <div><strong>Roadblock Escape · Carrier Handoff</strong>
+      <p>For this drill, move wounded Rin from <b>D8</b> onto the wire snare at <b>D10</b>. Confirm the move and commit an action to trigger the knockout.</p>
+      <p>On the adjacent teammate’s turn, choose <b>Recover courier</b> at D10. That spends the teammate’s action and makes them the new carrier.</p>
+      <p>Try the center breach or the west detour, then use <b>Extract courier</b> at the lantern. You can leave with enemies still standing.</p>
+      <p>Reset Practice restores the same opening for the other route. Nothing in this drill changes campaign saves.</p>
+      <p><a href="?preview=combat&amp;scenario=extraction-lanes">Return to the normal two-lane drill</a></p>
     </div>
   </details>;
 }
@@ -76,6 +90,7 @@ export default function CombatMenuPreview() {
   const scenario = new URLSearchParams(window.location.search).get('scenario');
   const lanternRun = scenario === 'lantern-run';
   const extractionLanes = scenario === 'extraction-lanes';
+  const extractionHandoff = scenario === 'extraction-handoff';
   const withSensory = scenario === scoutingOn;
   const scouting = withSensory || scenario === scoutingOff;
   const area = scenario === 'area';
@@ -92,21 +107,22 @@ export default function CombatMenuPreview() {
   const field = scenario === 'field' || inspect;
   const setupFindings = findings || ally || pendingCast || interrupt;
   const { run, battle, openingAim } = useMemo(() => {
+    if (extractionHandoff) return makeExtractionHandoffPractice();
     if (extractionLanes) return makeExtractionLanePractice();
     if (lanternRun) return makeLanternRunPractice();
     if (scouting) return makeHoshinoScoutingPractice({ withSensory });
     return makeCombatMenuPractice({ area, defenses, reach, field, findings:setupFindings,
       castArea, interrupt, blockedInterrupt, hazardInterrupt });
-  }, [extractionLanes, lanternRun, scouting, withSensory, area, defenses, reach, field, setupFindings,
+  }, [extractionHandoff, extractionLanes, lanternRun, scouting, withSensory, area, defenses, reach, field, setupFindings,
     castArea, interrupt, blockedInterrupt, hazardInterrupt, revision]);
   const leader = ally && battle.combatants.find(actor => actor.side === 'ally' && actor.kind === 'jonin');
   const openingInspection = leader
     ? { point: battle.chartedBattlefield.positions[leader.id], subjectKind: 'unit', fullProfile: true }
     : inspect || findings ? tricksterInspection : null;
-  const cast = !scouting && !lanternRun && !extractionLanes && combatPracticeCast(battle);
+  const cast = !scouting && !lanternRun && !extractionLanes && !extractionHandoff && combatPracticeCast(battle);
   const reset = () => setRevision(value => value + 1);
   const exit = () => { window.location.assign(window.location.pathname); };
-  const hint = extractionLanes ? <ExtractionLaneGuide/> : lanternRun ? <LanternRunGuide/>
+  const hint = extractionHandoff ? <ExtractionHandoffGuide/> : extractionLanes ? <ExtractionLaneGuide/> : lanternRun ? <LanternRunGuide/>
     : scouting ? <ScoutingGuide withSensory={withSensory}/> : <details className="hud-practice-hint">
     <summary>Practice Guide</summary>
     <div><strong>Combat Menu Practice</strong>

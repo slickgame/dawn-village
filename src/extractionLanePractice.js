@@ -9,6 +9,13 @@ export const extractionLane = Object.freeze({
   exit: Object.freeze({ row: 14, col: 1 }), // B15
 });
 
+export const extractionHandoff = Object.freeze({
+  start: Object.freeze({ row: 7, col: 3 }), // D8
+  drop: Object.freeze({ row: 9, col: 3 }), // D10, beside both lanes
+  recover: Object.freeze({ row: 9, col: 2 }), // C10
+  carrierHp: 8,
+});
+
 /** Only called by the disposable combat preview. Stock Lantern Run is not changed. */
 export function makeExtractionLanePractice() {
   const { run, battle: opening } = makeLanternRunPractice();
@@ -40,4 +47,30 @@ export function makeExtractionLanePractice() {
     id: LANTERN_COURIER_ID,
   });
   return { run, battle: refreshChartedSurvey(carried), openingAim: null };
+}
+
+/** Match the fork on both replays. The real move, knockout and pickup still have to happen. */
+export function makeExtractionHandoffPractice() {
+  const base = makeExtractionLanePractice();
+  const grid = base.battle.chartedBattlefield;
+  const carrierId = grid.lanternEscort.carrierId;
+  const rescuer = base.battle.combatants.find(unit => unit.side === 'ally' && unit.id !== carrierId);
+  const { start, drop, recover, carrierHp } = extractionHandoff;
+  const battle = refreshChartedSurvey({
+    ...base.battle,
+    missionEncounter: {
+      ...base.battle.missionEncounter,
+      title: 'Roadblock Escape · Carrier Handoff',
+      subtitle: 'Hoshino Crossing · recover and extract',
+    },
+    combatants: base.battle.combatants.map(unit => unit.id === carrierId ? { ...unit, hp: carrierHp } : unit),
+    chartedBattlefield: {
+      ...grid,
+      positions: { ...grid.positions, [carrierId]: { ...start }, [rescuer.id]: { ...recover } },
+      lanternEscort: { ...grid.lanternEscort, courierAt: { ...start } },
+      tiles: { ...grid.tiles, [chartedTileKey(drop)]: 'snare' },
+    },
+    log: [...base.battle.log, 'Rin is wounded. A wire snare lies beside the fork.'],
+  });
+  return { ...base, battle };
 }
