@@ -1,6 +1,7 @@
 import {lanternEscortWinner, reconcileLanternEscort, recordLanternSupplyCommit} from './lanternEscort.js';
 import {cocoonEligible,expireCocoons} from './sanctuarySlug.js';
-import {chartedAttackCover,chartedCoverPoint,isChartedBattlefield,chartedMovePlan} from './chartedBattlefield.js';
+import {chartedAttackCover,chartedCoverPoint,isChartedBattlefield,chartedMovePlan,chartedVisible} from './chartedBattlefield.js';
+import {chartedBreachAttack,chartedClearPressure,chartedEarthWallResponse,directChartedAttack,isChartedEarthWallResponse} from './chartedAI.js';
 import {
   adaptChartedAction,chartedActionUnavailable,chartedApproach,chartedAreaPlan,chartedPointFromTarget,
   commitChartedMove,getChartedDisplacementPreview
@@ -323,6 +324,16 @@ function resolveAllySingle(state, actor, action, targetId, executionClock = terr
 }
 
 function resolveEnemySingle(state, actor, action, targetId) {
+  if (isChartedEarthWallResponse(state) && chartedCoverPoint(targetId)) {
+    const cover = chartedAttackCover(state, actor, action, targetId);
+    if (cover?.kind !== 'earth-wall' || cover.id !== targetId) return state;
+    const actions = [action, ...actor.actions.filter(move => move.id !== action.id)];
+    const tempState = replaceActor(state, { ...actor, actions });
+    const result = base.resolveSingleAction(tempState, actor.id, action.id, targetId);
+    const combatants = mergeTempCombatants(state, result, { actionsActorId: actor.id });
+    return { ...result, combatants, winner: winnerFor(state, combatants), order: state.order,
+      turnIndex: state.turnIndex + 1, round: state.round };
+  }
   if(action.waterPrisonCommand||action.effect==='flowing-guard-current'){
     const target=action.waterPrisonCommand?actor:state.combatants.find(member=>member.id===targetId);
     if(!waterTargetValid(actor,target,action))return state;
@@ -879,24 +890,49 @@ function resolveEnemyTurn(state, actor) {
     const after = startTerrainFollowup(state, actor, followup);
     if (after) return finishTimelineStep(state, after);
   }
+  let wallResponse = null;
   if (isChartedBattlefield(state)) {
     const targets = living(state.combatants, 'ally');
-    const ready = getAvailableActions(actor,state).some(action => action.targetType === 'enemy' &&
+    const available = getAvailableActions(actor,state);
+    const ready = available.some(action => action.targetType === 'enemy' &&
       !action.disabled && !action.chartedArea && legalFormationTargets(state,actor,action,targets).length);
-    const next = ready ? null : chartedApproach(state,actor);
+    const ordinaryDestination = ready ? null : chartedApproach(state,actor);
+    wallResponse = chartedEarthWallResponse(state, actor, available, targets, ordinaryDestination);
+    const next = wallResponse ? wallResponse.destination : ordinaryDestination;
     if (next) {
       const movement = commitChartedMove(state,actor,next);
       if (movement.ok) {
         state = resolveSensoryEvents(resolveStealthEvents(movement.battle));
         actor = state.combatants.find(candidate => candidate.id === actor.id);
+        if (wallResponse?.kind === 'detour' && movement.path.length && chartedVisible(state, 'ally', actor)) {
+          state = { ...state, log: [...state.log, `${actor.name} goes around the Earth Wall.`].slice(-18) };
+        }
       }
     }
     if (actor.hp <= 0) return finishTimelineStep(state,{ ...state,turnIndex:state.turnIndex+1 });
   }
-  const intent = chooseEnemyIntent(state, actor);
+  let intent = null;
+  if (wallResponse) {
+    const available = getAvailableActions(actor,state);
+    const clear = wallResponse.intent && wallResponse.kind === 'pressure' ? wallResponse.intent
+      : chartedClearPressure(state, actor, available, living(state.combatants, 'ally'));
+    if (clear) {
+      const usual = chooseEnemyIntent(state, actor);
+      const target = state.combatants.find(candidate => candidate.id === usual?.targetId);
+      intent = directChartedAttack(state, actor, usual?.action, target) ? usual : clear;
+    } else if (wallResponse.kind === 'breach') {
+      intent = chartedBreachAttack(state, actor, available, wallResponse.wallId);
+    }
+    if (!intent) {
+      const guard = available.find(action => action.id === 'guard' && !action.disabled);
+      if (guard) intent = { action: guard, targetId: null };
+    }
+  } else {
+    intent = chooseEnemyIntent(state, actor);
+  }
   if (!intent) return finishTimelineStep(state,{ ...state, turnIndex: state.turnIndex + 1 });
   const { action, targetId } = intent;
-  if(action.targetType==='enemy'){
+  if(action.targetType==='enemy' && !(wallResponse?.kind === 'breach' && targetId === wallResponse.wallId)){
     const target=state.combatants.find(candidate=>candidate.id===targetId&&candidate.hp>0);
     const formation=formationPlanForAction(state,actor,action,target);
     if(!formation.legal)return finishTimelineStep(state,{...state,turnIndex:state.turnIndex+1});

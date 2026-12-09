@@ -294,7 +294,10 @@ export function damageChartedCover(battle, point, amount) {
   const underlay = grid.coverUnderlay?.[key];
   if (underlay) tiles[key] = underlay;
   else delete tiles[key];
-  return refreshChartedSurvey({ ...battle, chartedBattlefield: { ...grid, tiles, coverHp } });
+  const wallContacts = grid.earthWallLastSeen ? { ...grid.earthWallLastSeen } : null;
+  if (wallContacts) delete wallContacts[key];
+  return refreshChartedSurvey({ ...battle, chartedBattlefield: { ...grid, tiles, coverHp,
+    ...(wallContacts ? { earthWallLastSeen: wallContacts } : {}) } });
 }
 
 export function chartedTilesInSight(battle, side) {
@@ -467,6 +470,33 @@ export function chartedMovePlan(battle, actorId, to, options) {
   if (!chartedOnBoard(battle, to)) return failedPlan(from, 'That tile is outside the battlefield.');
   return chartedMoves(battle, actorId, options).get(chartedTileKey(to))
     || failedPlan(from, 'That tile is unavailable for this move.');
+}
+
+/** Rank surveyed approach routes without moving the actor or uncovering new tiles. */
+export function chartedKnownApproachPath(battle, actor, goals, { maxSteps, openWall, dryOnly = true }) {
+  const from = chartedPosition(battle, actor.id);
+  if (!from || !goals.length) return null;
+  const goalKeys = new Set(goals.map(chartedTileKey));
+  const known = chartedSurveyedTiles(battle, actor.side);
+  const { tile, occupied, transitBlocked } = movementContext(battle, actor, true);
+  const openAt = openWall && chartedTileKey(openWall);
+  const visited = new Set([chartedTileKey(from)]);
+  const queue = [{ point: from, path: [] }];
+  for (const { point, path } of queue) {
+    const key = chartedTileKey(point);
+    if (goalKeys.has(key) && !occupied.has(key)) return path;
+    if (path.length >= maxSteps) continue;
+    for (const next of chartedNeighbors(battle, point)) {
+      const nextKey = chartedTileKey(next);
+      if (visited.has(nextKey) || !known.has(nextKey) || transitBlocked.has(nextKey)) continue;
+      const feature = nextKey === openAt && tile(next) === 'earth-wall'
+        ? battle.chartedBattlefield.coverUnderlay?.[nextKey] || 'open' : tile(next);
+      if (blocks(feature) || stops(feature) || dryOnly && feature === 'water') continue;
+      visited.add(nextKey);
+      queue.push({ point: next, path: [...path, next] });
+    }
+  }
+  return null;
 }
 function followPath(battle, actor, from, steps) {
   const { tile, occupied, transitBlocked } = movementContext(battle, actor, false);

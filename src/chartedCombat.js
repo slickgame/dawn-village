@@ -126,12 +126,17 @@ export function placeChartedEarthWall(battle, actor, action, point) {
   if (!plan.legal) return battle;
   const grid = battle.chartedBattlefield;
   const key = chartedTileKey(point);
+  // An enemy can pursue a sighted caster's last position if the new wall obscures them.
+  // Remember it only on this opted-in field, and only while this particular wall remains.
+  const seenCaster = grid.earthWallResponsePrototype === true && actor.side === 'ally' && chartedVisible(battle, 'enemy', actor)
+    ? chartedPosition(battle, actor.id) : null;
   return refreshChartedSurvey({
     ...battle, chartedBattlefield: {
       ...grid,
       tiles: { ...grid.tiles, [key]: 'earth-wall' },
       coverHp: { ...grid.coverHp, [key]: plan.wallIntegrity },
       coverUnderlay: { ...grid.coverUnderlay, [key]: chartedTile(battle, point) },
+      ...(seenCaster ? { earthWallLastSeen: { ...grid.earthWallLastSeen, [key]: { ...seenCaster } } } : {})
     }
   });
 }
