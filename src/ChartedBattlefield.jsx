@@ -126,8 +126,8 @@ const mapPresentation = {
   'lantern-run': lanternRunPresentation,
   [REED_ISLET_BATTLEFIELD_ID]: {
     name: 'Reed Islet', kicker: 'Reed Crossing Survey · Toll at the Footbridge', system: 'Charted Advance',
-    art: [{ section: 'reed-islet', src: '/images/backgrounds/reed-islet-combat.webp' }],
-    wallLabel: CHARTED_TERRAIN.wall.label, fitBoard: true,
+    art: [{ section: 'reed-islet', src: '/images/backgrounds/reed-islet-river-combat.webp' }],
+    wallLabel: CHARTED_TERRAIN.wall.label,
     legend: Object.entries(reedIsletTerrainLabels)
   },
   [DOJO_BATTLEFIELD_ID]: {
@@ -783,7 +783,7 @@ export default function ChartedBattlefield({
             <i aria-hidden="true"/>{inspecting ? 'Exit inspect' : 'Inspect'}
           </button>}
           <button type="button" className="map-first-survey-trigger" aria-haspopup="dialog"
-            onClick={() => surveyDialog.current?.showModal()}>{presentation.pillar ? 'Arena' : 'Survey'}</button>
+            onClick={() => surveyDialog.current?.showModal()}>{presentation.fitBoard ? 'Arena' : 'Survey'}</button>
         </div>
       </header>
       <div className="charted-content">
@@ -996,7 +996,7 @@ export default function ChartedBattlefield({
             onBlur={stopEdgePan} onClick={() => scrollMap(2)}>↓ <span>Survey south</span></button>}
         </div>
         <dialog className="map-first-survey" ref={surveyDialog} aria-labelledby="charted-survey-heading">
-          <header><h3 id="charted-survey-heading">{presentation.pillar ? 'Training floor' : reedIslet ? 'Reed Islet survey' : 'Field survey'}</h3>
+          <header><h3 id="charted-survey-heading">{presentation.fitBoard ? 'Training floor' : 'Field survey'}</h3>
             <form method="dialog"><button type="submit">Close</button></form>
           </header>
           <div className="charted-brief">
@@ -1024,10 +1024,10 @@ export default function ChartedBattlefield({
           <p className="charted-instructions">{(!presentation.fitBoard || zoom > defaultZoom) &&
             <span className="charted-pan-tip">Drag the map to pan. </span>}{reedIslet
               ? 'Deep channels block movement. Flooded shallows are walkable and protect against Fire damage. The bridge and gravel islet are dry.'
-              : presentation.pillar ? 'The pillar blocks movement and line of sight.'
+              : presentation.fitBoard ? 'The pillar blocks movement and line of sight.'
               : zoom > defaultZoom ? 'Pan sideways to see the whole map width.'
                 : 'Advance to chart the road. Contacts depend on sight and squad detection.'}</p>
-          <div className="charted-contacts"><span className="charted-kicker">{presentation.pillar ? 'Opponents' : 'Enemy intel'}</span>
+          <div className="charted-contacts"><span className="charted-kicker">{presentation.fitBoard ? 'Opponents' : 'Enemy intel'}</span>
             {enemies.length ? <ul>{enemies.flatMap(actor => {
               const point = chartedPosition(battle, actor.id);
               if (!point || point.row < grid.chartedNorthRow) return [];

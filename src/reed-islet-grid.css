@@ -1,9 +1,6 @@
 /* Reed Islet uses the common battle HUD. This file only registers its painted
    world and clarifies terrain that can be hard to read through water art. */
 .dv-charted-board[data-charted-map="reed-islet"] {
-  --charted-cream: #f7ead5;
-  --charted-gold: #ebc67e;
-  --charted-line: #b6985f8c;
   --reed-bank: #a58e63;
   --reed-bridge: #bc925d;
   --reed-islet: #8f876a;
@@ -11,33 +8,9 @@
   --reed-deep: #193e54;
 }
 
-.dv-charted-board[data-charted-map="reed-islet"] .charted-content {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-viewport {
-  container-type: size;
-  /* Diffuse shore and channel colors fill the stage gutters without copying
-     a bridge, extending playable terrain, or altering camera geometry. */
-  background:
-    radial-gradient(ellipse at 50% -18%, #8d6a4242 0%, transparent 66%),
-    radial-gradient(ellipse at 50% 126%, #92704a48 0%, transparent 67%),
-    radial-gradient(ellipse at 50% 51%, #26485c 0%, #162a3b 58%, #101d2b 92%);
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-world {
-  --charted-gap: 0px;
-  --charted-base-row: max(28px, min(calc(100cqh / var(--charted-rows)), calc(100cqw / var(--charted-cols))));
-  width: calc(var(--charted-row-height) * var(--charted-cols));
-  min-width: 0;
-  max-width: none;
-  outline: 1px solid #9e9875;
-  outline-offset: -1px;
-  box-shadow: 0 0 24px #070d1679;
-}
-
 /* The art plate is drawn against these exact eight columns and ten rows.
-   Use the same world bounds for the image, tiles and camera at every zoom. */
+   The shared Lantern Run camera owns sizing; the plate fills the same
+   registered world bounds as the tiles at every zoom. */
 .dv-charted-board[data-charted-map="reed-islet"] .charted-world-art {
   display: block;
   background: #233e47;
@@ -51,7 +24,6 @@
   height: 100%;
   object-fit: fill;
   transform: none;
-  filter: saturate(.8) brightness(.86);
 }
 
 .dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="open"], [data-terrain="cover"], [data-reed-terrain="open"], [data-reed-terrain="cover"]) {
@@ -95,11 +67,6 @@
   --reed-tile-overlay: repeating-linear-gradient(139deg, #acd3dd21 0 1px, transparent 1px 10px);
 }
 
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-terrain] {
-  border: 1px solid #d1c3a261;
-  background: transparent;
-}
-
 .reed-islet-surface {
   position: absolute;
   z-index: -1;
@@ -111,15 +78,9 @@
   pointer-events: none;
 }
 
-.reed-islet-surface::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
 .reed-islet-ripples {
-  width: 39%;
-  height: 34%;
+  width: clamp(14px, 31%, 33px);
+  height: clamp(10px, 26%, 24px);
   transform: translateY(8%);
   color: #d1fff4;
   filter: drop-shadow(0 1px 2px #073138ae);
@@ -134,76 +95,11 @@
   font: 600 clamp(10px, 1.1vw, 16px)/1 Georgia, serif;
 }
 
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-terrain="cover"] .charted-terrain-art {
-  inset: 11% 9%;
-  width: 82%;
-  height: 78%;
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile:is([data-current], [data-area], [data-reachable], [data-path], [data-intel="detected"]) .reed-islet-surface {
+  opacity: .64;
 }
 
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-intel="charted"] .reed-islet-surface { opacity: .9; }
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-intel="detected"] .reed-islet-surface::after {
-  background: repeating-linear-gradient(138deg, #b07fe438 0 3px, #5b398651 3px 8px);
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-reachable] { border-color: #72d6bd; }
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-reachable] .reed-islet-surface::after {
-  background: #39dab648;
-  box-shadow: inset 0 0 0 1px #a1f2dc7d, inset 0 0 13px #3cf2c952;
-}
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-path] { border-color: #b7f6e3; }
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-path] .reed-islet-surface::after { background: #67edc86b; }
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-area] { border-color: #f6ad90; }
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-area] .reed-islet-surface::after { background: #e86f5e73; }
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-current] {
-  border-color: #a6f0db;
-  outline: 2px solid #a6f0db;
-  outline-offset: -3px;
-}
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-cover-target] { border-color: #ebac8d; }
-.dv-charted-board[data-charted-map="reed-islet"] .charted-tiles > .charted-tile[data-selectable]:focus-visible {
-  outline: 3px solid #fff1c6;
-  outline-offset: -4px;
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-coordinate {
-  inset-block-start: 3px;
-  inset-inline-start: 4px;
-  color: #fff1d3;
-  text-shadow: 0 1px 2px #161915, 0 0 2px #111821;
-  font-size: clamp(8px, .75vw, 12px);
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-unit-name {
-  padding-inline: 3px;
-  font-size: clamp(8px, .76vw, 12px);
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-footer {
-  flex-wrap: wrap;
-  gap: 3px 10px;
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px 9px;
-  color: #f2e6ce;
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] :is(.charted-key i[data-terrain], .charted-minimap > [data-reed-terrain]) {
+.dv-charted-board[data-charted-map="reed-islet"] :is(.charted-key i[data-terrain], .charted-minimap > [data-reed-terrain]:not([data-side])) {
   background-color: var(--reed-tile-color, #536c75);
   background-image: var(--reed-tile-pattern, none);
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-key i[data-terrain] {
-  width: 10px;
-  height: 10px;
-  border-color: #d8c397a8;
-}
-
-.dv-charted-board[data-charted-map="reed-islet"] .charted-minimap > [data-side] {
-  box-shadow: inset 0 0 0 2px #89ead2;
-}
-.dv-charted-board[data-charted-map="reed-islet"] .charted-minimap > [data-side="enemy"] {
-  box-shadow: inset 0 0 0 2px #f39b89;
 }
