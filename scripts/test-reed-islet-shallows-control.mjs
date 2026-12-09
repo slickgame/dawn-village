@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyChartedDisplacement, chartedPosition, chartedTile, chartedTileKey, refreshChartedSurvey } from '../src/chartedBattlefield.js';
+import { applyChartedDisplacement, chartedPosition, chartedTile, chartedTileKey, chartedVisible, refreshChartedSurvey } from '../src/chartedBattlefield.js';
+import { chartedPlayerLog, commitChartedMove } from '../src/chartedCombat.js';
 import { createChartedMoveDraft, previewChartedMoveDraft, resolveChartedMoveDraft } from '../src/chartedMoveDraft.js';
-import { meterSpeed } from '../src/combatConditions.js';
-import { getChartedMovePreview, getCurrentActor, playerAct, playerMoveOnChart } from '../src/combat.js';
+import { meterSpeed, orderGauge } from '../src/combatConditions.js';
+import { advanceEnemies, getChartedMovePreview, getCurrentActor, playerAct, playerMoveOnChart } from '../src/combat.js';
 import { makeReedShallowsPractice } from '../src/reedIsletPreview.js';
 import { projectedTimeline } from '../src/stableTimeline.js';
 
@@ -140,4 +141,62 @@ test('dry movement, rough current, forced movement and stock Reed do not roll; a
   const pushed = applyChartedDisplacement(forcedBase, foe.id, rinId, { direction: 'push', steps: 1 });
   assert.deepEqual(chartedPosition(pushed.battle, rinId), h7);
   assert.equal(pushed.battle.chartedBattlefield.shallowsControlRolls, undefined);
+});
+
+test('an enemy taking the shallow route also pauses the same action, then acts without moving again', () => {
+  const { battle } = makeReedShallowsPractice('fall');
+  const lookout = battle.combatants.find(unit => unit.name === 'Reed Lookout');
+  const readyAt = Object.fromEntries(battle.combatants.map(actor => [actor.id, 2]));
+  // A melee-only test unit must approach; its next action is normally due first.
+  const opening = orderGauge(refreshChartedSurvey({ ...battle,
+    combatants: battle.combatants.map(unit => unit.id === lookout.id
+      ? { ...unit, actions: unit.actions.filter(action => ['straight-punch', 'guard'].includes(action.id)) } : unit),
+    gauge: { ...battle.gauge, readyAt: { ...readyAt, [lookout.id]: 1, [rinId]: 1 + 5 / meterSpeed(lookout) } },
+    chartedBattlefield: { ...battle.chartedBattlefield,
+      positions: { ...battle.chartedBattlefield.positions, [lookout.id]: h8, [rinId]: point('H4') } },
+  }));
+  const slipped = advanceEnemies(opening);
+  assert.equal(getCurrentActor(slipped).id, rinId);
+  assert.deepEqual(chartedPosition(slipped, lookout.id), h7);
+  assert.equal(slipped.gauge.turns?.[lookout.id], undefined);
+  assert.equal(slipped.gauge.readyAt[lookout.id], 1 + 10 / meterSpeed(lookout));
+  assert.equal(slipped.chartedBattlefield.shallowsControlLast, undefined);
+  assert.ok(slipped.log.includes('An enemy slips in the shallows. Their action is delayed.'));
+  assert.equal(slipped.combatants.find(unit => unit.id === lookout.id).hp, lookout.hp);
+  const resumed = playerAct(slipped, 'guard', rinId);
+  assert.deepEqual(chartedPosition(resumed, lookout.id), h7, 'The resumed enemy turn has no second move');
+  assert.equal(resumed.gauge.turns[lookout.id], 1);
+  assert.equal(resumed.chartedBattlefield.shallowsControlRolls, 1);
+  assert.ok(resumed.log.some(line => line.startsWith('Reed Lookout uses Guard')));
+  assert.equal(resumed.combatants.find(unit => unit.id === lookout.id).shallowsActionDelay, undefined);
+});
+
+test('shallow checks do not disclose a detected hidden enemy’s identity or odds, and visible foes get a generic notice', () => {
+  const { battle } = makeReedShallowsPractice('fall');
+  const enemy = battle.combatants.find(unit => unit.name === 'Reed Lookout');
+  const allyEvent = { actorId: rinId, tile: point('H4'), passed: true };
+  for (const hidden of [true, false]) {
+    const scout = { ...enemy, hidden, detectedBy: ['ally'] };
+    const opening = refreshChartedSurvey({ ...battle,
+      combatants: battle.combatants.map(unit => unit.id === scout.id ? scout : unit),
+      chartedBattlefield: { ...battle.chartedBattlefield, shallowsControlLast: allyEvent,
+        positions: { ...battle.chartedBattlefield.positions, [rinId]: point('H4'), [scout.id]: h8 } },
+    });
+    assert.equal(chartedVisible(opening, 'ally', scout), true, 'Detected grants access without identifying a hidden unit');
+    const moved = commitChartedMove(opening, scout, h5);
+    assert.equal(moved.stopped, 'shallows-control');
+    assert.equal(moved.shallowsCheck.rolled, 97, 'AI still receives the real private roll');
+    assert.equal(moved.shallowsCheck.passed, false);
+    assert.deepEqual(moved.battle.chartedBattlefield.shallowsControlLast, allyEvent);
+    const appended = moved.battle.log.slice(opening.log.length);
+    const shown = chartedPlayerLog(moved.battle).slice(opening.log.length);
+    if (hidden) {
+      assert.deepEqual(appended, ['Movement beyond current squad sight.']);
+      assert.deepEqual(shown, appended);
+    } else {
+      assert.deepEqual(appended, ['Reed Lookout changes position.', 'An enemy slips in the shallows. Their action is delayed.']);
+      assert.deepEqual(shown, appended);
+    }
+    assert.doesNotMatch(shown.join(' '), /\b(rolled|Control|needed|97|66)\b/i);
+  }
 });

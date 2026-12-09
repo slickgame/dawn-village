@@ -63,6 +63,7 @@ export default function MapFirstTurnOrder({ entries, actor, resolving, ended, be
   const delayedActors = new Set();
   const delayByEvent = new Map();
   for (const event of now.kind === 'now' ? [now, ...upcoming] : upcoming) {
+    if (event.actor?.side !== 'ally') continue;
     const amount = event.actor?.shallowsActionDelay?.amount;
     if (event.kind === 'pending' || event.kind === 'projected' || !(amount > 0) || delayedActors.has(event.actor.id)) continue;
     delayedActors.add(event.actor.id);
