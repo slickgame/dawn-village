@@ -149,3 +149,62 @@ export function makeReedBridgeCoverPractice({ setup, cover } = {}) {
   const battle = cover === 'stock' ? opening : withReedBridgeMantlets(opening);
   return { run, battle, pilot };
 }
+
+export function reedRouteTacticsSetup(value) {
+  return value === 'flank' ? 'flank' : 'bridge';
+}
+
+/** Editable positions and turn order for technique practice, never new moves or rules. */
+export function stageReedRouteTactics(original, { setup, sample } = {}) {
+  const grid = original.chartedBattlefield;
+  const allies = original.combatants.filter(actor => actor.side === 'ally');
+  const rin = allies.find(actor => actor.id === casterId);
+  const lookout = original.combatants.find(actor => actor.name === 'Reed Lookout');
+  const enforcer = original.combatants.find(actor => actor.name === 'Toll Enforcer');
+  const flank = reedRouteTacticsSetup(setup) === 'flank';
+  const genin = allies.filter(actor => actor.id !== casterId);
+  const knows = id => genin.find(actor => actor.actions?.some(action => action.id === id));
+  const sweep = !flank && knows('sweeping-kick');
+  const opener = flank ? rin : sweep || knows('guard-break');
+  const openingMove = flank ? 'ember-shot' : sweep ? 'sweeping-kick' : 'guard-break';
+  const others = allies.filter(actor => actor.id !== opener?.id && actor.id !== rin?.id);
+  const seats = flank
+    ? [[rin, 'H8'], [others[0], 'D8'], [others[1], 'E8'], [others[2], 'E9'], [lookout, 'G3'], [enforcer, 'C2']]
+    : [[opener, 'C7'], [rin, 'C5'], [others[0], 'C8'], [others[1], 'D8'], [lookout, 'G6'], [enforcer, 'C6']];
+  const positions = { ...grid?.positions };
+  for (const [actor, tile] of seats) {
+    const at = point(tile);
+    if (!actor || !chartedTile(original, at) || chartedBlocksAt(original, at)) {
+      throw new Error(`Reed route tactics requires a clear ${tile} start and the stock squad techniques.`);
+    }
+    positions[actor.id] = at;
+  }
+
+  const readyAt = { ...original.gauge.readyAt };
+  const firstReady = Math.min(...Object.values(readyAt));
+  readyAt[opener.id] = firstReady;
+  // Give the two displayed actors consecutive opening opportunities. Nothing
+  // reserves either action, and all later turns use the regular scheduler.
+  const next = flank ? others[0] : rin;
+  readyAt[next.id] = firstReady + 5 / meterSpeed(opener);
+  const earliestOther = Math.min(...original.combatants.filter(a => a.id !== opener.id && a.id !== next.id)
+    .map(a => readyAt[a.id]));
+  if (earliestOther <= readyAt[next.id]) {
+    readyAt[next.id] = (firstReady + earliestOther) / 2;
+  }
+  const replay = flank && shallowsSamples[reedShallowsSample(sample)];
+  const battle = withReedBridgeMantlets(orderGauge(refreshChartedSurvey({
+    ...original, gauge: { ...original.gauge, readyAt },
+    combatants: !flank && !sweep
+      ? original.combatants.map(actor => actor.id === enforcer.id
+        ? { ...actor, guarding: true, guardSource: 'guard' } : actor) : original.combatants,
+    chartedBattlefield: { ...grid, positions, shallowsControlPrototype: true,
+      ...(replay ? { shallowsControlSeed: replay } : {}) }
+  })));
+  return { battle, opener, openingMove };
+}
+
+export function makeReedRouteTacticsPractice(options) {
+  const run = makeReedIsletPractice();
+  return { run, ...stageReedRouteTactics(restartCombat(run), options) };
+}
