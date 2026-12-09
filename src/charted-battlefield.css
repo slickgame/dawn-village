@@ -412,6 +412,10 @@
   top: 4px;
   bottom: auto;
 }
+.map-first-hud [data-charted-zoom="75"] .charted-tile[data-terrain="earth-wall"] > .charted-impact-mark {
+  padding-inline: 3px;
+  font-size: 9px;
+}
 @media (prefers-reduced-motion: reduce) {
   .charted-earth-wall-health-track > span { transition: none; }
 }
