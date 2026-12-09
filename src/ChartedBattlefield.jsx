@@ -4,6 +4,7 @@ import {
   DOJO_BATTLEFIELD_ID,
   HOSHINO_BATTLEFIELD_ID,
   REED_ISLET_BATTLEFIELD_ID,
+  REED_BRIDGE_MANTLET_TERRAIN,
   CHARTED_TERRAIN,
   chartedCoverObject,
   chartedDistance,
@@ -92,12 +93,20 @@ function LanternRunGlyph({ kind, ...props }) {
 
 const terrainSymbols = { cover: '◩', rock: '◩', tree: '♠', wall: '▦', snare: '⌁', water: '≈', mist: '≋' };
 
-function EarthWallHealth({ hp, maxHp }) {
+function ChartedCoverHealth({ cover }) {
+  const { hp, maxHp, kind } = cover;
+  const earthWall = kind === 'earth-wall';
+  const mantlet = kind === REED_BRIDGE_MANTLET_TERRAIN;
+  if ((!earthWall && !mantlet) || !(hp > 0 && maxHp > 0)) return null;
   const remaining = Math.min(1, Math.max(0, hp / maxHp));
-  return <span className="charted-earth-wall-health" data-earth-wall-health="" data-hp={hp} data-max-hp={maxHp}
-    data-critical={remaining <= 0.25 || undefined} aria-hidden="true" style={{ '--earth-wall-health': `${remaining * 100}%` }}>
-    <span className="charted-earth-wall-health-track"><span data-earth-wall-health-fill=""/></span>
-    <span className="charted-earth-wall-health-count">{hp}/{maxHp}</span>
+  return <span className={earthWall ? 'charted-cover-health charted-earth-wall-health' : 'charted-cover-health'}
+    data-earth-wall-health={earthWall ? '' : undefined} data-bridge-mantlet-health={mantlet ? '' : undefined}
+    data-hp={hp} data-max-hp={maxHp} data-critical={remaining <= 0.25 || undefined}
+    aria-hidden="true" style={{ '--charted-cover-health': `${remaining * 100}%` }}>
+    <span className={earthWall ? 'charted-cover-health-track charted-earth-wall-health-track' : 'charted-cover-health-track'}>
+      <span data-earth-wall-health-fill={earthWall ? '' : undefined} data-bridge-mantlet-health-fill={mantlet ? '' : undefined}/>
+    </span>
+    <span className={earthWall ? 'charted-earth-wall-health-count' : 'charted-bridge-mantlet-health-count'}>{hp}/{maxHp}</span>
   </span>;
 }
 
@@ -370,7 +379,7 @@ export default function ChartedBattlefield({
   const interruptEndpoint = interruptPath.at(-1);
   const interruptLimit = activeInterrupt?.status === 'range' && !interruptRoute?.gap && interruptEndpoint && interruptPath.length > 1
     ? chartedTileKey(interruptEndpoint) : null;
-  const legend = [...presentation.legend, ...['tree', 'water', 'mist', 'fire'].filter(kind =>
+  const legend = [...presentation.legend, ...['tree', 'water', 'mist', 'fire', REED_BRIDGE_MANTLET_TERRAIN].filter(kind =>
     !presentation.legend.some(([terrain]) => terrain === kind) &&
     Object.entries(grid.tiles).some(([key, terrain]) => terrain === kind && surveyed.has(key))).map(kind => [kind, CHARTED_TERRAIN[kind].label])];
   const pillarPosition = presentation.pillar && tiles.find(point =>
@@ -945,6 +954,7 @@ export default function ChartedBattlefield({
                 const canInspectDisplacement = !inspectMode && selectable && !movingNow && previewsDisplacement;
                 const terrainLabel = terrain === 'wall' ? presentation.wallLabel
                   : (reedIslet && reedIsletTerrainLabels[terrain]) || CHARTED_TERRAIN[terrain]?.label;
+                const reedMantlet = reedIslet && terrain === REED_BRIDGE_MANTLET_TERRAIN;
                 const sprite = terrain !== 'fire' && CHARTED_TERRAIN[terrain]?.sprite;
                 const label = [chartedTileLabel(point), locked ? 'Beyond survey limit' : terrainLabel || 'Unsurveyed',
                   inspectMode && !archiveReach ? 'Inspect tile' : null, object?.label, cover && cover.hp + '/' + cover.maxHp + ' cover HP', impact && impactLabel,
@@ -999,7 +1009,7 @@ export default function ChartedBattlefield({
                     } : undefined}
                     onBlur={canInspectDisplacement ? () => clearDisplacement(key) : undefined}
                     onClick={() => selectTile(point, key, actor)}>
-                    {reedIslet && reedIsletTerrainLabels[terrain] && <ReedIsletSurface terrain={terrain}/>}
+                    {reedIslet && (reedIsletTerrainLabels[terrain] || reedMantlet) && <ReedIsletSurface terrain={terrain}/>}
                     <span className="charted-coordinate">{chartedTileLabel(point)}</span>
                     {archiveMark && <span className="archive-reach-wash" aria-hidden="true"/>}
                     {castFootprint && <span className="archive-cast-footprint" aria-hidden="true"/>}
@@ -1025,9 +1035,9 @@ export default function ChartedBattlefield({
                     {reach && (fromHere || reachTarget || key === moveStartKey) && <span className="charted-reach-mark" aria-hidden="true">
                       {fromHere ? 'Origin' : reachTarget ? 'In reach' : 'Start'}
                     </span>}
-                    {!pillar && sprite && !(reedIslet && terrain === 'water') && <img className="charted-terrain-art" aria-hidden="true" alt=""
+                    {!pillar && sprite && !(reedIslet && terrain === 'water') && <img className="charted-terrain-art" data-bridge-mantlet-art={reedMantlet ? '' : undefined} aria-hidden="true" alt=""
                       src={`/images/battlefields/terrain/${sprite}.webp`} draggable={false}/>}
-                    {!archiveReach && cover?.kind === 'earth-wall' && cover.hp > 0 && <EarthWallHealth hp={cover.hp} maxHp={cover.maxHp}/>}
+                    {!archiveReach && cover && <ChartedCoverHealth cover={cover}/>}
                     {shallowFall && <span className="charted-shallows-fall-ring" aria-hidden="true"/>}
                     {terrain === 'fire' && <img className="charted-terrain-art charted-fire" src="/images/map-objects/fire.webp" alt="" draggable={false}/>}
                     {object && !(courierHere || exitHere) && <img className="charted-field-object-art" src={fieldObjectImage(object)} alt="" draggable={false}/>}

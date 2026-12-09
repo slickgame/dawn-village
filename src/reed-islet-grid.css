@@ -80,6 +80,38 @@
   --reed-tile-overlay: repeating-linear-gradient(139deg, #acd3dd21 0 1px, transparent 1px 10px);
 }
 
+/* These low shields sit on rough-water side tiles, never on the dry deck.
+   Keep the dark channel readable around the prop and restore its X if broken. */
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="bridge-mantlet"], [data-reed-terrain="bridge-mantlet"]) {
+  --reed-tile-color: #aa8151;
+  --reed-tile-wash: #09254166;
+  --reed-tile-pattern: repeating-linear-gradient(165deg, #d2a47235 0 2px, transparent 2px 5px);
+  --reed-tile-overlay: repeating-linear-gradient(139deg, #acd3dd16 0 1px, transparent 1px 10px);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] [data-bridge-mantlet-art] {
+  inset: 4px auto auto 4px;
+  width: min(67%, 76px);
+  height: calc(100% - 24px);
+  object-position: center;
+  transform: scaleX(-1);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] [data-bridge-mantlet-health] {
+  inset: auto auto 3px 4px;
+  width: min(calc(100% - 8px), 76px);
+  margin: 0;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-col="1"] > [data-bridge-mantlet-art] {
+  inset-inline: auto 4px;
+  transform: none;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-col="1"] > [data-bridge-mantlet-health] {
+  inset-inline: auto 4px;
+}
+
 .reed-islet-surface {
   position: absolute;
   z-index: -1;

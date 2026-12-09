@@ -1,5 +1,5 @@
 import {
-  REED_ISLET_BATTLEFIELD_ID, chartedBlocksAt, chartedTile, chartedTileKey, refreshChartedSurvey
+  REED_ISLET_BATTLEFIELD_ID, chartedBlocksAt, chartedTile, chartedTileKey, refreshChartedSurvey, withReedBridgeMantlets
 } from './chartedBattlefield.js';
 import { restartCombat } from './combat.js';
 import { meterSpeed, orderGauge } from './combatConditions.js';
@@ -59,6 +59,9 @@ const shallowsSamples = { steady: 'reed-shallows-3', fall: 'reed-shallows-fall',
 const casterId = 'player-jonin';
 const eastBank = { row: 7, col: 7 }; // H8, immediately south of the shallow entry.
 const bridgeWatch = { row: 2, col: 1 }; // B3, leaves both routes to H3 clear.
+const lowestControlGenin = battle => battle.combatants.filter(actor => actor.side === 'ally' && actor.kind === 'genin')
+  .sort((a, b) => a.stats.Control - b.stats.Control || a.id.localeCompare(b.id))[0];
+const point = label => ({ row: Number(label.slice(1)) - 1, col: label.charCodeAt(0) - 65 });
 
 export function reedShallowsSample(value) {
   return Object.hasOwn(shallowsSamples, value) ? value : 'random';
@@ -73,9 +76,7 @@ export function makeReedShallowsPractice(sample, unit) {
   const original = restartCombat(run);
   const grid = original.chartedBattlefield;
   const caster = original.combatants.find(actor => actor.id === casterId);
-  const lowestControl = original.combatants.filter(actor => actor.side === 'ally' && actor.kind === 'genin')
-    .sort((a, b) => a.stats.Control - b.stats.Control || a.id.localeCompare(b.id))[0];
-  const pilot = reedShallowsUnit(unit) === 'genin' ? lowestControl : caster;
+  const pilot = reedShallowsUnit(unit) === 'genin' ? lowestControlGenin(original) : caster;
   const bridgeGuard = original.combatants.find(actor => actor.side === 'enemy' && actor.name === 'Toll Enforcer');
   const everyOccupied = new Set(Object.values(grid?.positions || {}).map(chartedTileKey));
   if (!grid || !caster || !pilot || !bridgeGuard || [eastBank, bridgeWatch].some(point =>
@@ -104,5 +105,47 @@ export function makeReedShallowsPractice(sample, unit) {
     chartedBattlefield: { ...grid, positions, shallowsControlPrototype: true,
       ...(replay ? { shallowsControlSeed: replay } : {}) }
   }));
+  return { run, battle, pilot };
+}
+
+export function reedBridgeCoverSetup(value) {
+  return value === 'contact' ? 'contact' : 'approach';
+}
+
+/** Two positions in the same fight, with an isolated stock-cover comparison. */
+export function makeReedBridgeCoverPractice({ setup, cover } = {}) {
+  const run = makeReedIsletPractice();
+  const original = restartCombat(run);
+  const grid = original.chartedBattlefield;
+  const squad = original.combatants.filter(actor => actor.side === 'ally');
+  const rin = squad.find(actor => actor.id === casterId);
+  const lookout = original.combatants.find(actor => actor.name === 'Reed Lookout');
+  const enforcer = original.combatants.find(actor => actor.name === 'Toll Enforcer');
+  const contact = reedBridgeCoverSetup(setup) === 'contact';
+  const pilot = contact ? rin : lowestControlGenin(original);
+  const others = squad.filter(actor => actor.id !== pilot?.id && actor.id !== rin?.id);
+  const seats = contact
+    ? [[rin, 'C6'], [others[0], 'C8'], [others[1], 'D8'], [others[2], 'C9'], [lookout, 'G6'], [enforcer, 'C2']]
+    : [[pilot, 'F8'], [rin, 'E8'], [others[0], 'D8'], [others[1], 'E9'], [lookout, 'G6'], [enforcer, 'A3']];
+  const positions = { ...grid?.positions };
+  for (const [actor, tile] of seats) {
+    const at = point(tile);
+    if (!actor || !chartedTile(original, at) || chartedBlocksAt(original, at)) {
+      throw new Error(`Bridge cover practice needs a clear ${tile} start for each fighter.`);
+    }
+    positions[actor.id] = at;
+  }
+  const readyAt = { ...original.gauge.readyAt };
+  if (!contact && pilot.id !== rin.id) {
+    // Put the flank/bridge decision on the Genin's first turn, with the
+    // leader close behind. Neither pilot nor opponent gains different stats.
+    readyAt[pilot.id] = readyAt[rin.id];
+    readyAt[rin.id] += 5 / meterSpeed(pilot);
+  }
+  const opening = orderGauge(refreshChartedSurvey({
+    ...original, gauge: { ...original.gauge, readyAt },
+    chartedBattlefield: { ...grid, positions, shallowsControlPrototype: true }
+  }));
+  const battle = cover === 'stock' ? opening : withReedBridgeMantlets(opening);
   return { run, battle, pilot };
 }

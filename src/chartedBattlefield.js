@@ -13,6 +13,11 @@ export const CHARTED_MOVE_RANGE = 3;
 export const CHARTED_SIGHT_RANGE = 4;
 export const CHARTED_SENSE_RANGE = 5;
 export const SHALLOWS_ACTION_DELAY = 10;
+export const REED_BRIDGE_MANTLET_TERRAIN = 'bridge-mantlet';
+export const REED_BRIDGE_MANTLET_TILES = Object.freeze([
+  Object.freeze({ row: 4, col: 1 }), // B5, west of the bridge
+  Object.freeze({ row: 5, col: 3 }), // D6, east of the bridge
+]);
 
 export const CHARTED_TERRAIN = Object.freeze({
   open: { label: 'Clear' },
@@ -21,6 +26,8 @@ export const CHARTED_TERRAIN = Object.freeze({
   tree: { label: 'Tree', sprite: 'tree', blocks: true, opaque: true, maxHp: 60 },
   wall: { label: 'Barrier', sprite: 'barrier', blocks: true, opaque: true, maxHp: 100 },
   'earth-wall': { label: 'Earth Wall', sprite: 'barrier', cover: true, blocks: true, opaque: true, maxHp: 40 },
+  [REED_BRIDGE_MANTLET_TERRAIN]: { label: 'Timber mantlet', sprite: 'bridge-mantlet', cover: true, blocks: true,
+    maxHp: 50, destroyedTerrain: 'deep-water' },
   snare: { label: 'Wire snare', sprite: 'snare', stops: true, damage: 12 },
   fire: { label: 'Ground fire', sprite: 'fire', stops: true, damage: 10 },
   water: { label: 'Shallow water', sprite: 'water' },
@@ -294,7 +301,7 @@ export function damageChartedCover(battle, point, amount) {
   if (hp) return { ...battle, chartedBattlefield: { ...grid, coverHp } };
   delete coverHp[key];
   const tiles = { ...grid.tiles };
-  const underlay = grid.coverUnderlay?.[key];
+  const underlay = CHARTED_TERRAIN[cover.kind]?.destroyedTerrain || grid.coverUnderlay?.[key];
   if (underlay) tiles[key] = underlay;
   else delete tiles[key];
   const wallContacts = grid.earthWallLastSeen ? { ...grid.earthWallLastSeen } : null;
@@ -342,6 +349,24 @@ export function refreshChartedSurvey(battle) {
   });
   const chartedNorthRow = Math.min(grid.chartedNorthRow, ...northRows);
   return { ...battle, chartedBattlefield: { ...grid, surveyed, chartedNorthRow } };
+}
+
+/** Install the practice mantlets once, without changing the default Reed layout. */
+export function withReedBridgeMantlets(battle) {
+  const grid = chart(battle);
+  if (!isChartedBattlefield(battle) || grid.id !== REED_ISLET_BATTLEFIELD_ID || grid.reedBridgeMantlets ||
+      REED_BRIDGE_MANTLET_TILES.some(point => chartedTile(battle, point) !== 'deep-water')) return battle;
+  const tiles = { ...grid.tiles };
+  const coverUnderlay = { ...grid.coverUnderlay };
+  const coverHp = { ...grid.coverHp };
+  for (const point of REED_BRIDGE_MANTLET_TILES) {
+    const key = chartedTileKey(point);
+    coverUnderlay[key] = tiles[key];
+    tiles[key] = REED_BRIDGE_MANTLET_TERRAIN;
+    delete coverHp[key];
+  }
+  return refreshChartedSurvey({ ...battle, chartedBattlefield: { ...grid, tiles, coverUnderlay, coverHp,
+    reedBridgeMantlets: true } });
 }
 
 export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, {

@@ -369,7 +369,7 @@
   pointer-events: none;
   user-select: none;
 }
-.charted-earth-wall-health {
+.charted-cover-health {
   position: absolute;
   z-index: 3;
   inset: auto 0 3px;
@@ -390,7 +390,7 @@
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-.charted-earth-wall-health-track {
+.charted-cover-health-track {
   flex: 1 1 0;
   min-width: 0;
   height: 5px;
@@ -398,26 +398,26 @@
   border-radius: 1px;
   background: #50413b;
 }
-.charted-earth-wall-health-track > span {
+.charted-cover-health-track > span {
   display: block;
-  width: var(--earth-wall-health);
+  width: var(--charted-cover-health);
   height: 100%;
   background: linear-gradient(180deg, #ffe1a0, #c59349);
   transition: width 160ms ease-out;
 }
-.charted-earth-wall-health[data-critical] .charted-earth-wall-health-track > span {
+.charted-cover-health[data-critical] .charted-cover-health-track > span {
   background: linear-gradient(180deg, #ffb58a, #dc7151);
 }
-.map-first-hud .charted-tile[data-terrain="earth-wall"] > .charted-impact-mark {
+.map-first-hud .charted-tile:is([data-terrain="earth-wall"], [data-terrain="bridge-mantlet"]) > .charted-impact-mark {
   top: 4px;
   bottom: auto;
 }
-.map-first-hud [data-charted-zoom="75"] .charted-tile[data-terrain="earth-wall"] > .charted-impact-mark {
+.map-first-hud [data-charted-zoom="75"] .charted-tile:is([data-terrain="earth-wall"], [data-terrain="bridge-mantlet"]) > .charted-impact-mark {
   padding-inline: 3px;
   font-size: 9px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .charted-earth-wall-health-track > span { transition: none; }
+  .charted-cover-health-track > span { transition: none; }
 }
 .dv-charted-board .charted-tile[data-terrain="tree"] { background-color: #1b332bd9; }
 .dv-charted-board .charted-tile[data-terrain="water"] { background-color: #173c59aa; }

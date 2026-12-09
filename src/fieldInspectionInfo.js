@@ -1,5 +1,5 @@
 import {
-  CHARTED_TERRAIN, REED_ISLET_BATTLEFIELD_ID, chartedCoverObject, chartedDistance, chartedOnBoard,
+  CHARTED_TERRAIN, REED_ISLET_BATTLEFIELD_ID, REED_BRIDGE_MANTLET_TERRAIN, chartedCoverObject, chartedDistance, chartedOnBoard,
   chartedPosition, chartedSurveyedTiles, chartedTile, chartedTileKey,
   chartedTileLabel, chartedTilesInSight, chartedVisible, isChartedBattlefield
 } from './chartedBattlefield.js';
@@ -112,23 +112,26 @@ function terrainDossier(battle, point, known) {
   const grid = battle.chartedBattlefield;
   const reedIslet = grid.id === REED_ISLET_BATTLEFIELD_ID;
   const roughCurrent = reedIslet && terrain === 'deep-water';
+  const mantlet = reedIslet && terrain === REED_BRIDGE_MANTLET_TERRAIN;
   const shallows = reedIslet && terrain === 'water';
   const shallowsCheck = shallows && grid.shallowsControlPrototype === true;
   const title = cover?.name || (roughCurrent ? 'Rough current' : shallows ? 'Walkable shallows'
     : terrain === 'open' ? 'Clear ground' : feature.label);
   const rows = [row('Movement', cover || roughCurrent ? 'Impassable' : feature.stops ? 'Stops on entry'
     : shallowsCheck ? 'Passable · Control check' : 'Passable')];
-  if (grid.earthWallPrototype === true) {
+  if (grid.earthWallPrototype === true || mantlet) {
     const material = chartedTerrainMaterialLabel(chartedTerrainMaterial(battle, point));
     if (material !== null) rows.push(row('Material', material));
   }
   const notes = [];
   if (cover) {
     rows.push(row('Integrity', cover.hp + '/' + cover.maxHp + ' HP'), row('Line of sight', feature.opaque ? 'Blocked' : 'Clear across this tile'));
-    const brokenGround = terrain === 'earth-wall' ? 'At zero HP the original terrain is restored.'
+    const brokenGround = mantlet ? 'At zero HP it breaks, exposing impassable rough current.'
+      : terrain === 'earth-wall' ? 'At zero HP the original terrain is restored.'
       : reedIslet && grid.coverUnderlay?.[chartedTileKey(point)] === 'deep-water'
         ? 'At zero HP the tile returns to impassable rough current.' : 'At zero HP the tile becomes open ground.';
-    notes.push('Intercepts direct, tangible attacks along this line. Piercing techniques can pass through. ' + brokenGround);
+    notes.push((mantlet ? 'The low timber shield catches direct, tangible attacks without blocking sight. '
+      : 'Intercepts direct, tangible attacks along this line. ') + 'Piercing techniques can pass through. ' + brokenGround);
   } else if (roughCurrent) {
     rows.push(row('Line of sight', 'Clear across this tile'));
     notes.push('Neither side can enter rough current. It does not cause a fall or status roll.');
