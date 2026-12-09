@@ -3,6 +3,7 @@ import { hoshinoField } from './hoshinoField.js';
 import { LANTERN_RUN_ARCHETYPE } from './missionGeneration.js';
 import { LANTERN_COURIER_ID, LANTERN_EXTRACTED, LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 import { REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from './chartedBattlefield.js';
+import { ROADBLOCK_ESCAPE_LAYOUT, ROADBLOCK_ESCAPE_PREVIEW_RULES, ROADBLOCK_ESCAPE_TITLE } from './roadblockEscapePreviewRules.js';
 
 const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 const ROUTINE_NAMES = {
@@ -202,14 +203,15 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
       : [];
   if (mission.archetype === LANTERN_RUN_ARCHETYPE && active.reason === LANTERN_RUN_ARCHETYPE
       && active.id === `${mission.id}:escort`) {
+    const roadblockEscape = mission.roadblockEscapePreview === ROADBLOCK_ESCAPE_PREVIEW_RULES;
     const lookout = { ...enemyTemplate(rng, rank, 'Scout', 0), name: 'Roadblock Lookout', affinity: 'Wind' };
     const guard = { ...enemyTemplate(rng, rank, 'Trickster', 1), name: 'Roadblock Shinobi', affinity: 'Wind' };
     return {
-      id: active.id, missionId: mission.id, kind: 'routine', title: 'Lantern Run',
+      id: active.id, missionId: mission.id, kind: 'routine', title: roadblockEscape ? ROADBLOCK_ESCAPE_TITLE : 'Lantern Run',
       subtitle: 'Hoshino Crossing · escort the courier south',
       trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
       enemyCount: 2, enemies: [lookout, guard], chartedMapId: LANTERN_RUN_BATTLEFIELD_ID,
-      lanternEscort: { layout: 'extended', courierAt: {row:6,col:3}, exitAt: {row:14,col:1} },
+      lanternEscort: { layout: roadblockEscape ? ROADBLOCK_ESCAPE_LAYOUT : 'extended', courierAt: {row:6,col:3}, exitAt: {row:14,col:1} },
       initialLog: ['A courier is stranded at the old Hoshino roadblock. Reach the courier, then escort them to the lantern.']
     };
   }

@@ -3,6 +3,7 @@ import { breakHidden } from './stealth.js';
 import { rngFromSeed } from './generator.js';
 import { illusionStat } from './illusionStats.js';
 import { LANTERN_RUN_BATTLEFIELD_ID, lanternEscortObjects } from './lanternEscort.js';
+import { ROADBLOCK_ESCAPE_LAYOUT, ROADBLOCK_ESCAPE_ROCK_HP, ROADBLOCK_ESCAPE_ROCK_KEY } from './roadblockEscapePreviewRules.js';
 export { LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
@@ -99,6 +100,17 @@ const LANTERN_RUN_EXTENDED = {
   tiles: { ...LANTERN_RUN.tiles, '10,3': 'rock', '11,1': 'rock' },
   spawns: { ...LANTERN_RUN.spawns,
     ally: [{ row: 9, col: 2 }, { row: 9, col: 3 }, { row: 12, col: 3 }, { row: 11, col: 3 }] }
+};
+
+const ROADBLOCK_ESCAPE = {
+  ...LANTERN_RUN_EXTENDED,
+  lanternLayout: ROADBLOCK_ESCAPE_LAYOUT,
+  tiles: { ...LANTERN_RUN_EXTENDED.tiles, [ROADBLOCK_ESCAPE_ROCK_KEY]: 'rock' },
+  initialCoverHp: { [ROADBLOCK_ESCAPE_ROCK_KEY]: ROADBLOCK_ESCAPE_ROCK_HP },
+  spawns: {
+    ally: [{ row: 9, col: 2 }, { row: 8, col: 3 }, { row: 9, col: 1 }, { row: 8, col: 2 }],
+    enemy: [{ row: 13, col: 3 }, { row: 4, col: 2 }]
+  }
 };
 
 // North to south, columns A–H. Confirmed Reed Islet preview concept B.
@@ -369,9 +381,11 @@ export function withReedBridgeMantlets(battle) {
 export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, {
   moveRange, tiles: authoredTiles, rearMist = false, objects: authoredObjects = {}, openingKeys = {}, lanternLayout
 } = {}) {
-  const preset = mapId === LANTERN_RUN_BATTLEFIELD_ID && lanternLayout === 'extended' ? LANTERN_RUN_EXTENDED : presets.get(mapId);
+  const preset = mapId === LANTERN_RUN_BATTLEFIELD_ID && lanternLayout === ROADBLOCK_ESCAPE_LAYOUT
+    ? ROADBLOCK_ESCAPE
+    : mapId === LANTERN_RUN_BATTLEFIELD_ID && lanternLayout === 'extended' ? LANTERN_RUN_EXTENDED : presets.get(mapId);
   if (!preset) return null;
-  const { spawns, fullSurvey, initialNorthRow = 0, moveRange: defaultMoveRange, ...layout } = preset;
+  const { spawns, fullSurvey, initialNorthRow = 0, moveRange: defaultMoveRange, initialCoverHp = {}, ...layout } = preset;
   const openingMoveRange = moveRange === 2 || moveRange === CHARTED_MOVE_RANGE ? moveRange : defaultMoveRange;
   const mistEnabled = rearMist === true && mapId === HOSHINO_BATTLEFIELD_ID;
   const tiles = { ...layout.tiles };
@@ -416,7 +430,7 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
     }
   }
   const grid = {
-    ...layout, tiles, coverHp: {}, ...(Object.keys(objects).length ? {objects, openingKeys:{...openingKeys}} : {}), version: CHARTED_BATTLEFIELD_VERSION, positions,
+    ...layout, tiles, coverHp: { ...initialCoverHp }, ...(Object.keys(objects).length ? {objects, openingKeys:{...openingKeys}} : {}), version: CHARTED_BATTLEFIELD_VERSION, positions,
     surveyed: { ally: [...knownTiles], enemy: [...knownTiles] }, chartedNorthRow: initialNorthRow, spentMoves: {},
     ...(openingMoveRange === undefined ? {} : { moveRange: openingMoveRange }),
     ...(mistEnabled ? { rearMist: true } : {})

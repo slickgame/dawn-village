@@ -1,0 +1,64 @@
+.roadblock-campaign-preview {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 4rem);
+  background: radial-gradient(ellipse at 50% 10%, #203544, #0a1723 65%, #060d17);
+  color: #f5ead6;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.roadblock-campaign-panel {
+  box-sizing: border-box;
+  width: min(740px, 100%);
+  padding: clamp(1.2rem, 4vw, 2.6rem);
+  border: 1px solid #a98c5c;
+  background: #0d1d2be8;
+  box-shadow: 0 20px 55px #020a14bd, inset 0 0 0 4px #ae8f6029;
+}
+
+.roadblock-campaign-kicker {
+  margin: 0;
+  color: #ebcb90;
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.roadblock-campaign-preview h1,
+.roadblock-campaign-preview h2 {
+  font-family: Georgia, serif;
+  line-height: 1.1;
+}
+.roadblock-campaign-preview h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); margin: .5rem 0; }
+.roadblock-campaign-preview h2 { font-size: 1.4rem; margin: 0; }
+
+.roadblock-campaign-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .9rem;
+  margin: 1.25rem 0;
+}
+.roadblock-campaign-slots section {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  border: 1px solid #506678;
+  background: #172b38;
+}
+.roadblock-campaign-slots p { flex: 1; margin: .6rem 0 .9rem; color: #c4d1d7; }
+.roadblock-campaign-slots button {
+  align-self: start;
+  padding: .55rem .85rem;
+  border: 1px solid #dbb880;
+  border-radius: 3px;
+  background: #382d25;
+  color: #ffedcf;
+  font: 700 .95rem/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.roadblock-campaign-slots button:hover { background: #523e2c; }
+.roadblock-campaign-slots button:focus-visible { outline: 2px solid #ffe5af; outline-offset: 3px; }
+.roadblock-campaign-note { margin: 0; color: #afbfc9; font-size: .86rem; }
+.roadblock-campaign-preview [role="alert"] { color: #ffc1ad; }

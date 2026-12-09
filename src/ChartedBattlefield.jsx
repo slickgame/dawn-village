@@ -19,6 +19,7 @@ import {
 import { chartedFieldLoot, chartedObjectAt, chartedObjectInteraction, fieldObjectiveProgress } from './chartedObjects.js';
 import { hoshinoFieldObjectives } from './hoshinoField.js';
 import { getLanternEscort, lanternEscortObjectives } from './lanternEscort.js';
+import { ROADBLOCK_ESCAPE_LAYOUT, ROADBLOCK_ESCAPE_TITLE } from './roadblockEscapePreviewRules.js';
 import { FieldActions, FieldInspection, fieldObjectImage } from './ChartedFieldDetails.jsx';
 import { ArchiveReachReadout, archiveCastAimLabel, archiveReachRangeLabel, archiveReachTileLabels } from './ArchiveReachMap.jsx';
 import { getFieldArchiveReach } from './fieldArchiveReach.js';
@@ -146,6 +147,7 @@ const hoshinoPresentation = {
 const lanternRunPresentation = {
   ...hoshinoPresentation, name: 'Lantern Run', kicker: 'Hoshino Crossing · Courier extraction', objectives: undefined
 };
+const roadblockEscapePresentation = { ...lanternRunPresentation, name: ROADBLOCK_ESCAPE_TITLE };
 const extendedLanternRunArt = [
   ...hoshinoPresentation.art.slice(0, 2),
   { section: 'lower-road', src: '/images/battlefields/lantern-run-lower-road.webp' },
@@ -266,7 +268,8 @@ export default function ChartedBattlefield({
   moveControlHost, moveModeRevision, turnPortrait, turnEquipment = [], turnSupply
 }) {
   const grid = battle.chartedBattlefield;
-  const presentation = mapPresentation[grid.id] || hoshinoPresentation;
+  const presentation = grid.id === 'lantern-run' && grid.lanternLayout === ROADBLOCK_ESCAPE_LAYOUT
+    ? roadblockEscapePresentation : mapPresentation[grid.id] || hoshinoPresentation;
   const reedIslet = grid.id === REED_ISLET_BATTLEFIELD_ID;
   const escort = getLanternEscort(committedBattle);
   const objectives = escort ? lanternEscortObjectives(committedBattle)

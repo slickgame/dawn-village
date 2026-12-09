@@ -1,6 +1,7 @@
 import { rngFromSeed } from './generator.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { currentReadingAssignment } from './currentReading.js';
+import { ROADBLOCK_ESCAPE_PREVIEW_RULES, ROADBLOCK_ESCAPE_TITLE } from './roadblockEscapePreviewRules.js';
 
 export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
 export const REED_CROSSING_ARCHETYPE = 'reed-survey';
@@ -346,15 +347,18 @@ export function lanternRunContract(run, { preview = false } = {}) {
   const day = run.day || 1;
   const id = `lantern-run-${run.seed || 'dawn'}-${day}`;
   const terrain = 'Woodland';
+  const roadblockEscape = run.roadblockEscapePreview === ROADBLOCK_ESCAPE_PREVIEW_RULES;
   return {
     id, generatedDay: day, rank: 'D', archetype: LANTERN_RUN_ARCHETYPE, archetypeLabel: 'Courier Extraction',
-    title: 'Lantern Run', client: 'Dawn road wardens', destination: 'Hoshino Crossing',
+    title: roadblockEscape ? ROADBLOCK_ESCAPE_TITLE : 'Lantern Run', client: 'Dawn road wardens', destination: 'Hoshino Crossing',
+    ...(roadblockEscape ? { roadblockEscapePreview: ROADBLOCK_ESCAPE_PREVIEW_RULES } : {}),
     objective: 'Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.',
     terrain, distanceDays: 1, reward: 425, civilianRisk: 'One adult courier stranded north of the lantern line',
     expectedOpposition: 'Roadblock stragglers', publicRisk: 'Low', briefingConfidence: 'Confirmed',
     briefingNotes: [
       'The courier was last seen near the old roadblock. The wardens are waiting at the lantern line to the south.',
-      'Getting the courier to the lantern is the objective. Defeating all hostiles by itself does not complete the rescue.'
+      'Getting the courier to the lantern is the objective. Defeating all hostiles by itself does not complete the rescue.',
+      ...(roadblockEscape ? ['Break the cracked rock to open a shorter lane, or take the west detour without breaching.'] : [])
     ],
     requestedUtility: ['medical', 'defense', 'scouting'],
     route: { routeId: 'lantern-run-escort', routeName: 'Hoshino lantern line', terrain,
