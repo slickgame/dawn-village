@@ -80,10 +80,15 @@ export function upgradeCombatRules(battle){
     actorChanged=true;
     const updated={
      ...action, sourceId:LOW_SWEEP.sourceId, sourceName:LOW_SWEEP.sourceName, canonicalTrip:true,
+     menu:LOW_SWEEP.menu, tab:LOW_SWEEP.tab,
      tags:[...new Set([...(action.tags||[]),...LOW_SWEEP.tags])], description:LOW_SWEEP.description,
     };
     delete updated.debuff;
     return updated;
+   }
+   if(action.id===LOW_SWEEP.id&&(action.menu!==LOW_SWEEP.menu||action.tab!==LOW_SWEEP.tab)){
+    actorChanged=true;
+    return {...action,menu:LOW_SWEEP.menu,tab:LOW_SWEEP.tab};
    }
    const current=revised.get(action.id);
    if(!current)return action;

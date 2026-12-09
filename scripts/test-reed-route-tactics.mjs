@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chartedBlocksAt, chartedCoverObject, chartedMovePlan, chartedPosition, chartedTileLabel } from '../src/chartedBattlefield.js';
-import { getActionPreview, getCurrentActor, playerAct, playerMoveOnChart, restartCombat } from '../src/combat.js';
+import { getActionPreview, getAvailableActions, getCurrentActor, playerAct, playerMoveOnChart, restartCombat } from '../src/combat.js';
+import { upgradeCombatRules } from '../src/combatRulesMigration.js';
 import { rngFromSeed } from '../src/generator.js';
 import { makeReedBridgeCoverPractice, makeReedIsletPractice, makeReedRouteTacticsPractice, stageReedRouteTactics } from '../src/reedIsletPreview.js';
 import { TECHNIQUE_LIBRARY } from '../src/techniques.js';
@@ -54,6 +55,9 @@ test('a stock Sweeping Kick loadout selects the trip and the next physical hit c
   const {battle,opener,openingMove}=stageReedRouteTactics(native,{setup:'bridge'});
   const target=foe(battle,'Toll Enforcer').id;
   assert.equal(openingMove,'sweeping-kick');
+  const inMenu = getAvailableActions(opener,battle).find(action => action.id===openingMove);
+  assert.equal(inMenu.menu,'Fight');
+  assert.equal(inMenu.tab,'Taijutsu');
   let tripped;
   for(let i=0;i<20 && !tripped;i++) withSeed('reed-trip-'+i,() => {
     const state=playerAct(battle,openingMove,target);
@@ -70,6 +74,15 @@ test('a stock Sweeping Kick loadout selects the trip and the next physical hit c
     assert.equal(actor(after,target).conditions?.['off-balance'],undefined);
     assert.ok(after.log.some(line=>line.startsWith(opener.name+' uses Sweeping Kick')));
   });
+});
+
+test('saved Sweeping Kick commands recover their menu placement without changing combat data', () => {
+  const original = restartCombat(makeReedIsletPractice());
+  const { menu, tab, ...previous } = TECHNIQUE_LIBRARY['Sweeping Kick'];
+  const [first, ...other] = original.combatants;
+  const old = {...original,combatants:[{...first,actions:[...first.actions,previous]},...other]};
+  const restored = upgradeCombatRules(old).combatants[0].actions.find(action => action.id===previous.id);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored)),{...previous,menu,tab});
 });
 
 test('crossing to H6 earns an Ember Shot on dry G3 without striking either mantlet', () => {
