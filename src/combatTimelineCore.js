@@ -55,7 +55,7 @@ import {elementalTargetReason} from './elementalInteractions.js';
 import {disguiseChoice,disguiseContext} from './transformation.js';
 import {clonePriority,expireAcademyPreparations} from './academyDefenses.js';
 import {breakQuietPreparations,expireContactCoverAtOwnTurn,expireFootingAtOwnTurn,expireOwnTurnStartConditions,needsLockCheck,lockToken,controlSkips,supportTargetValid} from './combatConditions.js';
-import {initializeGauge,advanceGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
+import {initializeGauge,advanceGauge,meterSpeed,orderGauge,hasCondition,canCure,cureCondition,startCooldown,endConditionTurn,paralysisSkips} from './combatConditions.js';
 import {resolveHerbMedic} from './herbThreat.js';
 import {resolveSupplyBandit} from './supplyBandits.js';
 import { projectedTimeline, castProjectionForAction, rebuildTimelineOrder } from './stableTimeline.js';
@@ -146,6 +146,20 @@ function replaceActor(state, nextActor) {
     ...state,
     combatants: state.combatants.map(actor => actor.id === nextActor.id ? nextActor : actor)
   };
+}
+
+// A slip postpones the open main action. It is not a finished turn and must
+// not tick conditions, cooldowns, pending casts, or grant another movement.
+function postponeShallowsAction(state, actorId, check) {
+  if (!check || check.passed || !state.gauge || !Number.isFinite(state.gauge.readyAt[actorId])) return state;
+  const actor = state.combatants.find(unit => unit.id === actorId);
+  const previousReadyAt = state.gauge.readyAt[actorId];
+  const readyAt = Math.max(state.gauge.clock, previousReadyAt) + check.delay / meterSpeed(actor);
+  return orderGauge({
+    ...replaceActor(state, { ...actor, shallowsActionDelay: { tile: check.tile, amount: check.delay,
+      conditionTurn: Number(actor.conditionTurn || 0), previousReadyAt, readyAt } }),
+    gauge: { ...state.gauge, readyAt: { ...state.gauge.readyAt, [actorId]: readyAt } }
+  });
 }
 
 function appendedLogs(beforeLog = [], afterLog = []) {
@@ -888,6 +902,9 @@ function resolveEnemyTurn(state, actor) {
       if (movement.ok) {
         state = resolveSensoryEvents(resolveStealthEvents(movement.battle));
         actor = state.combatants.find(candidate => candidate.id === actor.id);
+        if (movement.shallowsCheck?.passed === false && state.gauge) {
+          return postponeShallowsAction(state, actor.id, movement.shallowsCheck);
+        }
       }
     }
     if (actor.hp <= 0) return finishTimelineStep(state,{ ...state,turnIndex:state.turnIndex+1 });
@@ -946,7 +963,9 @@ export function advanceEnemies(inputState) {
   while (!state?.winner && safety++ < 40) {
     let actor = getCurrentActor(state);
     if (!actor) break;
-    state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
+    if (actor.shallowsActionDelay?.conditionTurn !== Number(actor.conditionTurn || 0)) {
+      state=processMedicalStart(state,actor);actor=state.combatants.find(a=>a.id===actor.id);
+    }
     if(actor.hp<=0){
       if(actor.casting?.terrainFollowupId) state=endTerrainCast(state,actor,'The caster was knocked out.');
       state=normalizeTimeline({...state,turnIndex:state.turnIndex+1});continue;
@@ -1073,9 +1092,13 @@ export function playerMoveOnChart(inputState,destination,{actorId=null}={}){
  const moved = commitChartedMove(state,actor,destination);
  if(!moved.ok)return {ok:false,state:inputState,reason:moved.reason};
  const traveler = moved.battle.combatants.find(unit=>unit.id===actor.id);
- const result = traveler.hp<=0
+  let result = traveler.hp<=0
    ? advanceEnemies(finishTimelineStep(state,{...moved.battle,turnIndex:state.turnIndex+1}))
    : resolveSensoryEvents(resolveStealthEvents(moved.battle));
+  if (moved.shallowsCheck?.passed === false && traveler.hp > 0) {
+    result = postponeShallowsAction(result, actor.id, moved.shallowsCheck);
+    if (getCurrentActor(result)?.side === 'enemy') result = advanceEnemies(result);
+  }
  return {...moved,state:result};
 }
 

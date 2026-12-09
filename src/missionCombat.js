@@ -9,7 +9,10 @@ import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
 import { applyMissionResourcesToBattle } from './missionPersistence.js';
 import { medicalStartByActor } from './campaignInjuries.js';
-import { createChartedBattlefield, HOSHINO_BATTLEFIELD_ID } from './chartedBattlefield.js';
+import {
+  createChartedBattlefield, HOSHINO_BATTLEFIELD_ID, REED_ISLET_BATTLEFIELD_ID,
+  REED_ISLET_CAMPAIGN_RULES, withReedBridgeMantlets
+} from './chartedBattlefield.js';
 import { initializeLanternEscort } from './lanternEscort.js';
 
 function initiative(actor) {
@@ -147,7 +150,14 @@ export function createMissionCombat(run, encounterSpec) {
     medicalStartByActor: medicalStartByActor(ready.combatants),
     gauge: null
   };
-  const initialized = initializeGauge(encounterSpec.lanternEscort ? initializeLanternEscort(charted, encounterSpec.lanternEscort) : charted);
+  // Only the rules recorded in the encounter spec apply. Existing legacy
+  // specs and resumed battles keep the map and terrain they already saved.
+  const reedIslet = encounterSpec.kind === 'routine' && chartedBattlefield?.id === REED_ISLET_BATTLEFIELD_ID
+    && encounterSpec.reedIsletRules === REED_ISLET_CAMPAIGN_RULES;
+  const withTerrain = reedIslet
+    ? withReedBridgeMantlets({ ...charted, chartedBattlefield: { ...chartedBattlefield, shallowsControlPrototype: true } })
+    : charted;
+  const initialized = initializeGauge(encounterSpec.lanternEscort ? initializeLanternEscort(withTerrain, encounterSpec.lanternEscort) : withTerrain);
   if (!encounterSpec.openingDelays?.length) return initialized;
   const log = [...initialized.log];
   for (const opening of encounterSpec.openingDelays) {

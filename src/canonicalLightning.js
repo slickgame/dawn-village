@@ -1,5 +1,6 @@
 import { effectiveValue } from './medicalMath.js';
 import { illusionStat } from './illusionStats.js';
+import { reedIsletShallows } from './fireEnvironment.js';
 
 const base = {
   category: 'Ninjutsu', type: 'Lightning Release', element: 'Lightning',
@@ -57,7 +58,7 @@ export function conductiveBand(state, band) {
   return [environment?.conductiveBands, environment?.waterBands].some(bands => Array.isArray(bands) && bands.includes(band));
 }
 export function lightningConductive(state, target, band = target?.formationBand || 'Front') {
-  return isWetForLightning(target) || target?.conductive === true || target?.metallic === true || conductiveBand(state, band);
+  return isWetForLightning(target) || target?.conductive === true || target?.metallic === true || reedIsletShallows(state, target) || conductiveBand(state, band);
 }
 export function lightningNumbChance(precision, target, conductive, base = 25) {
   if (!target || target.controlImmune || target.lightningNumbImmune) return 0;

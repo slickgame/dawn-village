@@ -63,6 +63,7 @@ function CompactInspection({ subject, onOpenProfile, focusProfile, onDismiss }) 
   const [scrolls, setScrolls] = useState(false);
   const heading = useId();
   const seal = subject.seal;
+  const terrain = subject.kind === 'terrain';
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal();
@@ -88,7 +89,7 @@ function CompactInspection({ subject, onOpenProfile, focusProfile, onDismiss }) 
       return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
     });
   };
-  return <dialog ref={dialog} className="field-info-dialog" data-field-info-dialog="" data-sensory-seal=""
+  return <dialog ref={dialog} className="field-info-dialog" data-field-info-dialog="" data-sensory-seal="" data-subject-kind={subject.kind}
     aria-labelledby={heading}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onDismiss(); }}
     onKeyDown={event => {
@@ -127,7 +128,10 @@ function CompactInspection({ subject, onOpenProfile, focusProfile, onDismiss }) 
           tabIndex={scrolls ? 0 : -1}>
           <div className="sensory-ledger-content" ref={ledgerContent}>
             {seal.groups.map(group => <InspectionGroup key={group.title} group={group}/>)}
-            {subject.notes.map(note => <p key={note} className="sensory-note">{note}</p>)}
+            {terrain && subject.notes.length > 0 ? <div className="sensory-terrain-notes">
+              <p className="sensory-terrain-notes-label">Field notes</p>
+              {subject.notes.map(note => <p key={note} className="sensory-note">{note}</p>)}
+            </div> : subject.notes.map(note => <p key={note} className="sensory-note">{note}</p>)}
           </div>
         </div>
       </div>

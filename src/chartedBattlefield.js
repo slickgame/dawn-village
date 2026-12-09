@@ -1,14 +1,24 @@
 import { consciousSensor, detectedFor, sensoryVisibleTo } from './sensory.js';
 import { breakHidden } from './stealth.js';
+import { rngFromSeed } from './generator.js';
+import { illusionStat } from './illusionStats.js';
 import { LANTERN_RUN_BATTLEFIELD_ID, lanternEscortObjects } from './lanternEscort.js';
 export { LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
 export const DOJO_BATTLEFIELD_ID = 'sparring-dojo';
+export const REED_ISLET_BATTLEFIELD_ID = 'reed-islet';
+export const REED_ISLET_CAMPAIGN_RULES = 'footbridge-v1';
 export const CHARTED_BATTLEFIELD_VERSION = 1;
 export const CHARTED_MOVE_RANGE = 3;
 export const CHARTED_SIGHT_RANGE = 4;
 export const CHARTED_SENSE_RANGE = 5;
+export const SHALLOWS_ACTION_DELAY = 10;
+export const REED_BRIDGE_MANTLET_TERRAIN = 'bridge-mantlet';
+export const REED_BRIDGE_MANTLET_TILES = Object.freeze([
+  Object.freeze({ row: 4, col: 1 }), // B5, west of the bridge
+  Object.freeze({ row: 5, col: 3 }), // D6, east of the bridge
+]);
 
 export const CHARTED_TERRAIN = Object.freeze({
   open: { label: 'Clear' },
@@ -16,9 +26,14 @@ export const CHARTED_TERRAIN = Object.freeze({
   rock: { label: 'Low rock cover', sprite: 'rock', cover: true, blocks: true, maxHp: 80 },
   tree: { label: 'Tree', sprite: 'tree', blocks: true, opaque: true, maxHp: 60 },
   wall: { label: 'Barrier', sprite: 'barrier', blocks: true, opaque: true, maxHp: 100 },
+  [REED_BRIDGE_MANTLET_TERRAIN]: { label: 'Timber mantlet', sprite: 'bridge-mantlet', cover: true, blocks: true,
+    maxHp: 50, destroyedTerrain: 'deep-water' },
   snare: { label: 'Wire snare', sprite: 'snare', stops: true, damage: 12 },
   fire: { label: 'Ground fire', sprite: 'fire', stops: true, damage: 10 },
   water: { label: 'Shallow water', sprite: 'water' },
+  'deep-water': { label: 'Deep channel', blocks: true },
+  bridge: { label: 'Dry footbridge' },
+  'raised-ground': { label: 'Dry gravel islet' },
   mist: { label: 'Rear mist', sprite: 'mist' }
 });
 const blocks = kind => CHARTED_TERRAIN[kind]?.blocks === true;
@@ -86,7 +101,39 @@ const LANTERN_RUN_EXTENDED = {
     ally: [{ row: 9, col: 2 }, { row: 9, col: 3 }, { row: 12, col: 3 }, { row: 11, col: 3 }] }
 };
 
-const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN]]);
+// North to south, columns A–H. Confirmed Reed Islet preview concept B.
+const reedIsletRows = [
+  '..#.....',
+  '.....#..',
+  '........',
+  '~~=~~~~w',
+  '~~=~~~#i',
+  '~~=~~~ii',
+  '~~=~~~~w',
+  '.#......',
+  '......#.',
+  '........'
+];
+const reedIsletTerrain = { '#': 'cover', '~': 'deep-water', '=': 'bridge', i: 'raised-ground', w: 'water' };
+const REED_ISLET = {
+  id: REED_ISLET_BATTLEFIELD_ID,
+  rows: reedIsletRows.length,
+  cols: reedIsletRows[0].length,
+  enemyRows: 3,
+  squadStartRow: 8,
+  fullSurvey: true,
+  tiles: Object.fromEntries(reedIsletRows.flatMap((line, row) => [...line].flatMap((symbol, col) =>
+    reedIsletTerrain[symbol] ? [[`${row},${col}`, reedIsletTerrain[symbol]]] : []))),
+  // G5 is a rock over the channel; breaking it does not create dry ground.
+  coverUnderlay: { '4,6': 'deep-water' },
+  spawns: {
+    ally: [{ row: 8, col: 2 }, { row: 8, col: 3 }, { row: 8, col: 4 }, { row: 9, col: 3 }],
+    // The authored contact's enemy order is Reed Lookout, Toll Enforcer.
+    enemy: [{ row: 5, col: 6 }, { row: 2, col: 2 }]
+  }
+};
+
+const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN], [REED_ISLET.id, REED_ISLET]]);
 
 const otherSides = ['ally', 'enemy'];
 const chart = battle => battle?.chartedBattlefield;
@@ -254,7 +301,9 @@ export function damageChartedCover(battle, point, amount) {
   if (hp) return { ...battle, chartedBattlefield: { ...grid, coverHp } };
   delete coverHp[key];
   const tiles = { ...grid.tiles };
-  delete tiles[key];
+  const underlay = CHARTED_TERRAIN[cover.kind]?.destroyedTerrain || grid.coverUnderlay?.[key];
+  if (underlay) tiles[key] = underlay;
+  else delete tiles[key];
   return refreshChartedSurvey({ ...battle, chartedBattlefield: { ...grid, tiles, coverHp } });
 }
 
@@ -297,6 +346,24 @@ export function refreshChartedSurvey(battle) {
   });
   const chartedNorthRow = Math.min(grid.chartedNorthRow, ...northRows);
   return { ...battle, chartedBattlefield: { ...grid, surveyed, chartedNorthRow } };
+}
+
+/** Install the mantlets once, without changing unversioned Reed layouts. */
+export function withReedBridgeMantlets(battle) {
+  const grid = chart(battle);
+  if (!isChartedBattlefield(battle) || grid.id !== REED_ISLET_BATTLEFIELD_ID || grid.reedBridgeMantlets ||
+      REED_BRIDGE_MANTLET_TILES.some(point => chartedTile(battle, point) !== 'deep-water')) return battle;
+  const tiles = { ...grid.tiles };
+  const coverUnderlay = { ...grid.coverUnderlay };
+  const coverHp = { ...grid.coverHp };
+  for (const point of REED_BRIDGE_MANTLET_TILES) {
+    const key = chartedTileKey(point);
+    coverUnderlay[key] = tiles[key];
+    tiles[key] = REED_BRIDGE_MANTLET_TERRAIN;
+    delete coverHp[key];
+  }
+  return refreshChartedSurvey({ ...battle, chartedBattlefield: { ...grid, tiles, coverUnderlay, coverHp,
+    reedBridgeMantlets: true } });
 }
 
 export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD_ID, {
@@ -360,15 +427,25 @@ export function createChartedBattlefield(combatants, mapId = HOSHINO_BATTLEFIELD
 function movementContext(battle, actor, knownOnly) {
   const known = knownOnly ? chartedSurveyedTiles(battle, actor.side) : null;
   const tile = point => !known || known.has(chartedTileKey(point)) ? chartedTile(battle, point) : 'open';
-  const occupied = new Set(living(battle)
-    .filter(unit => unit.id !== actor.id && (!knownOnly || chartedVisible(battle, actor.side, unit)))
-    .map(unit => chartedPosition(battle, unit.id)).filter(Boolean).map(chartedTileKey));
+  const occupied = new Set();
+  const transitBlocked = new Set();
+  for (const unit of living(battle)) {
+    if (unit.id === actor.id || (knownOnly && !chartedVisible(battle, actor.side, unit))) continue;
+    const point = chartedPosition(battle, unit.id);
+    if (!point) continue;
+    const key = chartedTileKey(point);
+    occupied.add(key);
+    if (unit.side !== actor.side) transitBlocked.add(key);
+  }
   const fieldObjects = chart(battle).lanternEscort
     ? { ...chart(battle).objects, ...lanternEscortObjects(battle) } : chart(battle).objects;
   for (const [key, object] of Object.entries(fieldObjects || {})) {
-    if (object.blocks && (!known || known.has(key))) occupied.add(key);
+    if (object.blocks && (!known || known.has(key))) {
+      occupied.add(key);
+      transitBlocked.add(key);
+    }
   }
-  return { tile, occupied };
+  return { tile, occupied, transitBlocked };
 }
 function unspentMove(battle, actor, from) {
   return isChartedBattlefield(battle) && consciousSensor(actor) && from && !immobilized(actor)
@@ -391,7 +468,7 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
   if (!unspentMove(battle, mover, from)) return moves;
   const range = chartedMoveRange(battle);
   const maxSteps = Number.isInteger(stepLimit) ? Math.min(range, stepLimit) : range;
-  const { tile, occupied } = movementContext(battle, mover, knownOnly);
+  const { tile, occupied, transitBlocked } = movementContext(battle, mover, knownOnly);
   const visited = new Set([chartedTileKey(from)]);
   const pending = [{ point: from, path: [] }];
   for (const { point, path } of pending) {
@@ -399,11 +476,14 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
     for (const next of chartedNeighbors(battle, point)) {
       const key = chartedTileKey(next);
       const feature = tile(next);
-      if (visited.has(key) || occupied.has(key) || blocks(feature)) continue;
+      const landingBlocked = occupied.has(key);
+      // Allies are intermediate steps only. A hazard that forces a stop
+      // cannot be crossed if its landing tile is already occupied.
+      if (visited.has(key) || transitBlocked.has(key) || blocks(feature) || (landingBlocked && stops(feature))) continue;
       visited.add(key);
       const steps = [...path, next];
       const snare = stops(feature) ? next : null;
-      moves.set(key, makePlan(from, steps, snare, snare ? feature : null));
+      if (!landingBlocked) moves.set(key, makePlan(from, steps, snare, snare ? feature : null));
       if (!snare) pending.push({ point: next, path: steps });
     }
   }
@@ -413,20 +493,50 @@ export function chartedMoves(battle, actorId, { knownOnly = true, stepLimit } = 
 export function chartedMovePlan(battle, actorId, to, options) {
   const from = chartedPosition(battle, actorId);
   if (!chartedOnBoard(battle, to)) return failedPlan(from, 'That tile is outside the battlefield.');
-  return chartedMoves(battle, actorId, options).get(chartedTileKey(to))
+  const plan = chartedMoves(battle, actorId, options).get(chartedTileKey(to))
     || failedPlan(from, 'That tile is unavailable for this move.');
+  if (!plan.legal || chart(battle).shallowsControlPrototype !== true) return plan;
+  const actor = actorById(battle, actorId);
+  const view = movementContext(battle, actor, options?.knownOnly !== false);
+  const firstShallow = plan.path.find(point => view.tile(point) === 'water');
+  return firstShallow ? { ...plan, shallowsCheck: shallowsOdds(actor, firstShallow) } : plan;
+}
+
+function shallowsOdds(actor, tile) {
+  const control = illusionStat(actor, 'Control');
+  const successChance = Math.round(Math.max(25, Math.min(95, 30 + .7 * control)));
+  return { tile, control, successChance, delay: SHALLOWS_ACTION_DELAY };
 }
 function followPath(battle, actor, from, steps) {
-  const { tile, occupied } = movementContext(battle, actor, false);
+  const grid = chart(battle);
+  const { tile, occupied, transitBlocked } = movementContext(battle, actor, false);
   const path = [];
+  let lastFreeLanding = 0;
+  let shallowsCheck = null;
+  // If the actual move discovers an obstruction past an allied transit
+  // step, stop at the last legal landing, never on a teammate.
+  const complete = plan => shallowsCheck ? { ...plan, shallowsCheck: { ...shallowsCheck, landing: plan.to } } : plan;
+  const obstructed = () => complete(makePlan(from, path.slice(0, lastFreeLanding), null, 'obstruction'));
   for (const step of steps) {
-    if (!chartedOnBoard(battle, step) || blocks(tile(step)) || occupied.has(chartedTileKey(step))) {
-      return makePlan(from, path, null, 'obstruction');
-    }
+    if (!chartedOnBoard(battle, step)) return obstructed();
+    const key = chartedTileKey(step);
+    const feature = tile(step);
+    const landingBlocked = occupied.has(key);
+    if (blocks(feature) || transitBlocked.has(key) || (landingBlocked && stops(feature))) return obstructed();
     path.push(step);
-    if (stops(tile(step))) return makePlan(from, path, step, tile(step));
+    if (!landingBlocked) lastFreeLanding = path.length;
+    if (!shallowsCheck && grid.shallowsControlPrototype === true && feature === 'water') {
+      const odds = shallowsOdds(actor, step);
+      const count = Number(grid.shallowsControlRolls || 0);
+      const random = typeof grid.shallowsControlSeed === 'string'
+        ? rngFromSeed(`${grid.shallowsControlSeed}:${count}`) : Math.random;
+      const rolled = Math.floor(random() * 100) + 1;
+      shallowsCheck = { ...odds, rolled, passed: rolled <= odds.successChance };
+      if (!shallowsCheck.passed) return complete(makePlan(from, path.slice(0, lastFreeLanding), null, 'shallows-control'));
+    }
+    if (stops(feature)) return complete(makePlan(from, path, step, feature));
   }
-  return makePlan(from, path);
+  return lastFreeLanding === path.length ? complete(makePlan(from, path)) : obstructed();
 }
 function updateLocation(battle, actor, plan, spendMove) {
   const grid = chart(battle);
@@ -438,7 +548,8 @@ function updateLocation(battle, actor, plan, spendMove) {
     chartedBattlefield: {
       ...grid,
       positions: { ...grid.positions, [actor.id]: plan.to },
-      spentMoves: spendMove ? { ...grid.spentMoves, [actor.id]: actorTurn(actor) } : grid.spentMoves
+      spentMoves: spendMove ? { ...grid.spentMoves, [actor.id]: actorTurn(actor) } : grid.spentMoves,
+      ...(plan.shallowsCheck ? { shallowsControlRolls: Number(grid.shallowsControlRolls || 0) + 1 } : {})
     }
   });
 }

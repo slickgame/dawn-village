@@ -253,7 +253,7 @@ export function orderGauge(state){
  return {...state,order,turnIndex:0};
 }
 function clearFormationRecovery(actor){
- if(!actor)return actor;const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;delete next.pendingGaugeAdvance;return next;
+ if(!actor)return actor;const next={...actor};delete next.formationShiftBandsThisTurn;delete next.pendingFormationRecovery;delete next.pendingGaugeAdvance;delete next.shallowsActionDelay;return next;
 }
 export function advanceGauge(before,after,actorId){
  if(!before.gauge)return {...after,combatants:after.combatants.map(a=>a.id===actorId?clearFormationRecovery(a):a)};

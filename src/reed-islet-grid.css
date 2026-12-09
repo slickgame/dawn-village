@@ -1,0 +1,186 @@
+/* Reed Islet uses the common battle HUD. This file only registers its painted
+   world and clarifies terrain that can be hard to read through water art. */
+.dv-charted-board[data-charted-map="reed-islet"] {
+  --reed-bank: #a58e63;
+  --reed-bridge: #bc925d;
+  --reed-islet: #8f876a;
+  --reed-flood: #3b7981;
+  --reed-deep: #193e54;
+}
+
+/* The art plate is drawn against these exact eight columns and ten rows.
+   The shared Lantern Run camera owns sizing; the plate fills the same
+   registered world bounds as the tiles at every zoom. */
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world-art {
+  display: block;
+  background: #233e47;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world-art::after { content: none; }
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world-art img[data-charted-art="reed-islet"] {
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transform: none;
+}
+
+/* An independently painted deck occupies all of C4–C7. Neither the main
+   painting's shoreline outline nor the camera can shift its registration. */
+.dv-charted-board[data-charted-map="reed-islet"] .charted-world-art img[data-reed-islet-bridge-deck] {
+  position: absolute;
+  left: 25%;
+  top: 30%;
+  width: 12.5%;
+  height: 40%;
+  object-fit: fill;
+  transform: none;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="open"], [data-terrain="cover"], [data-reed-terrain="open"], [data-reed-terrain="cover"]) {
+  --reed-tile-color: var(--reed-bank);
+  --reed-tile-wash: #3f2a1a16;
+  --reed-tile-pattern:
+    radial-gradient(ellipse 2px 1px at 24% 27%, #deca9b6b 90%, transparent),
+    radial-gradient(ellipse 3px 1px at 70% 69%, #d8c19187 90%, transparent),
+    radial-gradient(ellipse 2px 1px at 86% 38%, #7d6b4a75 90%, transparent),
+    radial-gradient(ellipse 3px 1px at 34% 82%, #695b4154 90%, transparent);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="bridge"], [data-reed-terrain="bridge"]) {
+  --reed-tile-color: var(--reed-bridge);
+  --reed-tile-wash: #e9bd7940;
+  --reed-tile-pattern:
+    linear-gradient(90deg, #77573b 0 5%, #dbc090 5% 10%, transparent 10% 90%, #dbc090 90% 95%, #76583c 95% 100%),
+    repeating-linear-gradient(180deg, #77553c 0 1px, #d3aa72 1px 2px, transparent 2px 17%);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="raised-ground"], [data-reed-terrain="raised-ground"]) {
+  --reed-tile-color: var(--reed-islet);
+  --reed-tile-wash: #cfb1783b;
+  --reed-tile-pattern:
+    radial-gradient(ellipse 3px 2px at 34% 36%, #d8c49f96 87%, transparent),
+    radial-gradient(ellipse 4px 2px at 71% 72%, #4d4d3d87 87%, transparent),
+    radial-gradient(ellipse 3px 1px at 17% 78%, #45493b63 87%, transparent),
+    radial-gradient(ellipse 3px 2px at 87% 41%, #c9b68a82 87%, transparent);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="water"], [data-reed-terrain="water"]) {
+  --reed-tile-color: var(--reed-flood);
+  --reed-tile-wash: #2a71961f;
+  --reed-tile-overlay: radial-gradient(ellipse at center, #72c4ed58, #72c4ed14 73%);
+  --reed-tile-pattern: linear-gradient(160deg, #b3e2dc34, transparent 60%);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="deep-water"], [data-reed-terrain="deep-water"]) {
+  --reed-tile-color: var(--reed-deep);
+  --reed-tile-wash: #09254166;
+  --reed-tile-pattern: repeating-linear-gradient(139deg, #88b2c111 0 1px, transparent 1px 9px);
+  --reed-tile-overlay: repeating-linear-gradient(139deg, #acd3dd21 0 1px, transparent 1px 10px);
+}
+
+/* These low shields sit on rough-water side tiles, never on the dry deck.
+   Keep the dark channel readable around the prop and restore its X if broken. */
+.dv-charted-board[data-charted-map="reed-islet"] :is([data-terrain="bridge-mantlet"], [data-reed-terrain="bridge-mantlet"]) {
+  --reed-tile-color: #aa8151;
+  --reed-tile-wash: #09254166;
+  --reed-tile-pattern: repeating-linear-gradient(165deg, #d2a47235 0 2px, transparent 2px 5px);
+  --reed-tile-overlay: repeating-linear-gradient(139deg, #acd3dd16 0 1px, transparent 1px 10px);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] [data-bridge-mantlet-art] {
+  inset: 4px auto auto 4px;
+  width: min(67%, 76px);
+  height: calc(100% - 24px);
+  object-position: center;
+  transform: scaleX(-1);
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] [data-bridge-mantlet-health] {
+  inset: auto auto 3px 4px;
+  width: min(calc(100% - 8px), 76px);
+  margin: 0;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-col="1"] > [data-bridge-mantlet-art] {
+  inset-inline: auto 4px;
+  transform: none;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile[data-col="1"] > [data-bridge-mantlet-health] {
+  inset-inline: auto 4px;
+}
+
+.reed-islet-surface {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--reed-tile-wash);
+  background-image: var(--reed-tile-overlay, none);
+  pointer-events: none;
+}
+
+.reed-islet-water-mark {
+  position: absolute;
+  z-index: 4;
+  inset: 6px 6px auto auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 75%;
+  padding: 2px 4px;
+  border: 1px solid #9fd6f29c;
+  border-radius: 2px;
+  background-color: #112e48f5;
+  color: #dcf5ff;
+  pointer-events: none;
+}
+
+.reed-islet-water-mark b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font: 750 10px/1.1 system-ui, sans-serif;
+}
+
+.reed-islet-water-mark[data-reed-water="blocked"] {
+  inset: auto 6px 5px auto;
+  padding: 1px;
+  color: #e5edf5;
+  border-color: transparent;
+  background: #101c29ab;
+}
+
+.reed-islet-water-mark svg {
+  flex: none;
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.reed-islet-water-mark .reed-islet-ripples { color: #a8e0ff; }
+
+.reed-islet-legend-mark { color: #a8e0ff; }
+.reed-islet-legend-mark[data-reed-water-legend="blocked"] { color: #e5edf5; }
+.reed-islet-legend-mark svg { flex: none; width: 12px; height: 12px; }
+
+@media (max-width: 900px) {
+  .reed-islet-water-mark { inset-block-start: 4px; inset-inline-end: 4px; padding-inline: 2px; }
+  .reed-islet-water-mark b { display: none; }
+  .reed-islet-water-mark[data-reed-water="blocked"] { inset: auto 4px 3px auto; }
+}
+
+@media (max-width: 500px) {
+  .reed-islet-water-mark svg { width: 13px; height: 13px; }
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] .charted-tile:is([data-current], [data-area], [data-reachable], [data-path], [data-intel="detected"]) .reed-islet-surface {
+  opacity: .64;
+}
+
+.dv-charted-board[data-charted-map="reed-islet"] :is(.charted-key i[data-terrain], .charted-minimap > [data-reed-terrain]:not([data-side])) {
+  background-color: var(--reed-tile-color, #536c75);
+  background-image: var(--reed-tile-pattern, none);
+}

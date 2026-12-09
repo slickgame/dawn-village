@@ -6,6 +6,7 @@ import {
 import { isBandMovementAction } from './bodyFlicker.js';
 import { sealingAnchorReady } from './sealing.js';
 import { windPullChance } from './windMovement.js';
+import { concealed } from './sensory.js';
 
 export const CHARTED_PULL_STEPS = 2;
 
@@ -161,14 +162,26 @@ export function commitChartedMove(battle, actor, destination) {
   if (!result.ok) return result;
   const recovery = chartedMoveRecovery(result.path);
   const moved = applyChartedHazard(result.battle, actor.id, result.hazard);
-  const hiddenMovement = actor.side === 'enemy' && !chartedVisible(moved, 'ally', actor);
+  const current = result.shallowsCheck ? moved.combatants.find(unit => unit.id === actor.id) : actor;
+  // Detection allows targeting but is not a sighting and does not identify a
+  // concealed unit. No opposing roll or Control reading belongs in public intel.
+  const hiddenMovement = actor.side === 'enemy' && (!chartedVisible(moved, 'ally', current) ||
+    result.shallowsCheck && (concealed(current) || !chartedTilesInSight(moved, 'ally').has(chartedTileKey(result.to))));
   const message = result.hazard && !hiddenMovement
     ? chartedHazardMessage(moved, actor.name, result.hazard)
     : result.stopped === 'obstruction' ? 'The route is obstructed.' : null;
   const movement = actor.side === 'ally' ? `${actor.name} moves to ${chartedTileLabel(result.to)} (+${recovery} recovery).`
     : hiddenMovement ? 'Movement beyond current squad sight.' : `${actor.name} changes position.`;
-  const log = [...(moved.log || []), ...(result.path.length ? [movement] : []), ...(message ? [message] : [])].slice(-18);
-  return { ...result, battle: { ...moved, log, combatants: moved.combatants.map(unit => unit.id === actor.id
+  const checked = result.shallowsCheck && actor.side === 'ally' ? { actorId: actor.id, ...result.shallowsCheck } : null;
+  const shallows = checked ? (checked.passed
+    ? `${actor.name} keeps their footing at ${chartedTileLabel(checked.tile)} (rolled ${checked.rolled}, needed ${checked.successChance} or lower).`
+    : `${actor.name} slips at ${chartedTileLabel(checked.tile)} (rolled ${checked.rolled}, needed ${checked.successChance} or lower). Movement ends and the action is delayed +${checked.delay}.`)
+    : result.shallowsCheck?.passed === false && !hiddenMovement ? 'An enemy slips in the shallows. Their action is delayed.' : null;
+  const log = [...(moved.log || []), ...(result.path.length ? [movement] : []),
+    ...(shallows ? [shallows] : []), ...(message ? [message] : [])].slice(-18);
+  return { ...result, battle: { ...moved, log,
+    ...(checked ? { chartedBattlefield: { ...moved.chartedBattlefield, shallowsControlLast: checked } } : {}),
+    combatants: moved.combatants.map(unit => unit.id === actor.id
     ? { ...unit, pendingFormationRecovery: Number(unit.pendingFormationRecovery || 0) + recovery } : unit) } };
 }
 

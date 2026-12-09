@@ -13,6 +13,7 @@ const contact = {
 // The campaign already ships this low sweep under its older label and ID.
 export const LOW_SWEEP = {
   ...contact, id: 'sweeping-kick', label: 'Sweeping Kick', sourceId: 'TAI-002', sourceName: 'Low Sweep',
+  menu: 'Fight', tab: 'Taijutsu',
   rank: 'D', tp: 1, cooldown: 2, basePower: 9, accuracyBase: 92,
   tags: [...contact.tags, 'Control'], requires: 'straight-punch', canonicalTrip: true, mobilityAccess: true,
   prerequisiteText: 'Straight Punch · Taijutsu or Agility 75 and Control 65',

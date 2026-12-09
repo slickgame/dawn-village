@@ -235,6 +235,122 @@
 }
 @media (pointer: coarse) { .map-first-hud .dv-charted-board .field-info-button { min-height: 44px; min-width: 44px; } }
 
+/* Terrain needs more room for rules than a character-sized portrait.
+   Keep the common scroll and native dialog, with a shorter desktop sheet. */
+@media (min-width: 701px) and (min-height: 593px) {
+  .map-first-hud:has(.field-info-dialog[data-subject-kind="terrain"][open]) {
+    --terrain-inspect-height: clamp(208px, 25.5dvh, 248px);
+    --sensory-map-height: calc(100dvh - var(--terrain-inspect-height) - clamp(52px, 11.7dvh, 124px));
+  }
+  .map-first-hud .field-info-dialog[data-subject-kind="terrain"] {
+    --seal-height: var(--terrain-inspect-height, 222px);
+    --seal-diameter: clamp(122px, 18.5dvh, 176px);
+  }
+  .map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-layout {
+    inset: 11% 8.7% 10% 6%;
+    grid-template-columns: var(--seal-diameter) minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: clamp(15px, 1.7vw, 30px);
+  }
+}
+
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-medallion {
+  transform: none;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-identity {
+  padding-bottom: 0;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-seal-title {
+  font-size: clamp(25px, 2.55vw, 44px);
+  text-wrap: pretty;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-subtitle {
+  margin-top: .42em;
+  color: #e9ca96;
+  font: 700 clamp(12px, 1vw, 16px)/1.15 system-ui, sans-serif;
+  letter-spacing: .055em;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-vital {
+  width: min(100%, 224px);
+  min-height: 35px;
+  margin-top: 14px;
+  padding: 0 10px;
+  border: 1px solid #d2bd8988;
+  border-radius: 3px;
+  overflow: hidden;
+  font: 700 clamp(13px, 1.15vw, 17px)/1.15 system-ui, sans-serif;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-vital::before {
+  background: #191923;
+  filter: none;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-vital::after {
+  background: linear-gradient(95deg,#40594d,#58735e);
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group {
+  display: block;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group .sensory-stamp {
+  display: none;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group-content h4,
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-terrain-notes-label {
+  margin: 0;
+  color: #edcd98;
+  font: 760 clamp(10px, .85vw, 13px)/1.2 system-ui, sans-serif;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
+  gap: 6px;
+  margin: 7px 0 0;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group dl div {
+  display: block;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-block-end: 1px solid #aa91657d;
+  background: #17121ac7;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group dt {
+  color: #e2c49a;
+  font-size: clamp(11px, .83vw, 13px);
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group dd {
+  margin-top: 2px;
+  color: #fff0d8;
+  font-size: clamp(14px, 1.02vw, 17px);
+  line-height: 1.22;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-terrain-notes {
+  display: grid;
+  gap: 4px;
+  margin: 11px 0 0;
+}
+.map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-terrain-notes .sensory-note {
+  max-width: 70ch;
+  margin: 0;
+  color: #f1dfc5;
+  font: 520 clamp(13px, .98vw, 16px)/1.35 system-ui, sans-serif;
+}
+@media (max-width: 700px) {
+  .map-first-hud .field-info-dialog[data-subject-kind="terrain"] {
+    --seal-diameter: clamp(50px, 19vw, 86px);
+  }
+  .map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-seal-title {
+    font-size: clamp(20px, 4.8vw, 27px);
+  }
+  .map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-vital {
+    min-height: 27px;
+    margin-block-start: 7px;
+  }
+  .map-first-hud .field-info-dialog[data-subject-kind="terrain"] .sensory-group dl {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 93px), 1fr));
+  }
+}
+
 .map-first-hud .sensory-fractured {
   position: relative;
   background: none;

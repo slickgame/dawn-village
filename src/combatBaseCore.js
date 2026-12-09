@@ -10,7 +10,7 @@ import {
 } from './canonicalTaijutsu.js';
 import {bodyFlickerAvailable,bodyFlickerPlan,executeBodyFlicker,expireFlickerEvasion,flickerEvasion,flickerOpening,isBandMovementAction,spendFlickerEvasion} from './bodyFlicker.js';
 import {steamAccuracyPenalty} from './steamZones.js';
-import {fireIntensity} from './fireEnvironment.js';
+import {fireIntensity,reedIsletShallows} from './fireEnvironment.js';
 import {phoenixVolleyForTarget} from './fireTechniques.js';
 import {CINDER_UTILITIES,cinderCommands,cinderReason,placeCinderMine,inspectCinder,disarmCinder,detonationTarget,detonateMine} from './cinderMines.js';
 import {placeFireWall} from './fireWall.js';
@@ -854,6 +854,10 @@ function previewEnemyPacket(state, actor, sourceAction, target, targetId) {
   if(sourceAction.id==='ricochet-throw'&&!ricochetPath(state,actor,target))return null;
   if(sourceAction.projectileCopies)sourceAction={...sourceAction,previewOriginal:target.id===(sourceAction.originalTargetId||sourceAction.committedTargetIds?.[0]||bandChoices(state,actor,sourceAction,targetId)[0])};
   const action = displayAction(actor, sourceAction);
+  if (sourceAction.element === 'Fire' && reedIsletShallows(state, target)) {
+    const read = 'Standing water extinguishes Fire. No damage or Burn.';
+    return {action,target,minDamage:0,maxDamage:0,hitChance:0,debuffChance:null,element:'Fire',supportLabel:read,interactionLabel:read};
+  }
   const taijutsuPreview=sourceAction.canonicalTaijutsu?canonicalTaijutsuPreview(state,actor,target,sourceAction,formationPlanForAction(state,actor,sourceAction,intendedTarget)):null;
   const redirected = routing.target.id !== intendedTarget.id;
   let [minDamage, maxDamage] = hitCount(sourceAction) > 1
@@ -1755,6 +1759,10 @@ function resolveAction(state, actorId, requestedActionId, preferredTargetId, imp
     const intended=nextTarget;nextTarget=disguiseRedirect(nextCombatants,nextActor,nextTarget,action);if(nextTarget!==intended)logs.push(`${nextActor.name} mistakes ${nextTarget.name} for ${intended.name}; the attack is redirected.`);
     if(action.id==='ricochet-throw'&&!ricochetPath(state,nextActor,nextTarget)){logs.push('The bank path cannot reach the redirected target.');continue;}
     if(elementalTargetReason(nextTarget,action)){logs.push(`${nextActor.name} uses ${action.label}, but the committed target is no longer valid.`);continue;}
+    if(action.element==='Fire'&&reedIsletShallows({...state,chartedBattlefield:nextChartedBattlefield},nextTarget)){
+      logs.push(`Standing water extinguishes ${nextActor.name}'s ${action.label} before it reaches ${nextTarget.name}.`);
+      continue;
+    }
     const delayBonusActive=action.timelineDelayBonusIfCondition?.id&&hasCondition(nextTarget,action.timelineDelayBonusIfCondition.id);
     action.relayAttempt.bonuses[nextTarget.id]=commitRelayCallout(nextActor,nextTarget,action);
     const tactical=consumeOpening(nextActor,nextTarget,action);tactical.damageMultiplier=Math.max(tactical.damageMultiplier,ambushProfile(nextActor,nextTarget,action).damage);

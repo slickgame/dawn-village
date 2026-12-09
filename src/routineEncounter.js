@@ -2,6 +2,7 @@ import { rngFromSeed } from './generator.js';
 import { hoshinoField } from './hoshinoField.js';
 import { LANTERN_RUN_ARCHETYPE } from './missionGeneration.js';
 import { LANTERN_COURIER_ID, LANTERN_EXTRACTED, LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
+import { REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from './chartedBattlefield.js';
 
 const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 const ROUTINE_NAMES = {
@@ -223,7 +224,8 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
       title: 'Toll at the Footbridge', subtitle: 'Reed Crossing · two toll poachers',
       trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
       enemyCount: 2, enemies: [{ ...scout, name: 'Reed Lookout' }, { ...bruiser, name: 'Toll Enforcer' }],
-      environment: { waterBands: ['Mid'] },
+      chartedMapId: REED_ISLET_BATTLEFIELD_ID, reedIsletRules: REED_ISLET_CAMPAIGN_RULES,
+      environment: { waterBands: [] },
       ...(openingDelays.length ? { openingDelays } : {}),
       initialLog: ['Two poachers block the footbridge with a toll rope. The squad moves to reopen the crossing.']
     };
