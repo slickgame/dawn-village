@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import {
   chartedBlocksAt, chartedMovePlan, chartedNeighbors, chartedPosition, chartedTile, chartedTileKey, chartedTileLabel
 } from '../src/chartedBattlefield.js';
-import { getCurrentActor, restartCombat } from '../src/combat.js';
+import { getCurrentActor, playerAct, playerMoveOnChart, restartCombat } from '../src/combat.js';
 import { meterSpeed } from '../src/combatConditions.js';
+import { rngFromSeed } from '../src/generator.js';
 import { makeReedIsletPractice, makeReedShallowsPractice, reedShallowsSample } from '../src/reedIsletPreview.js';
 
 const rin = 'player-jonin';
@@ -65,4 +66,39 @@ test('replays keep identical stats and a real near-ready teammate on the gauge',
   assert.equal(next.side, 'ally');
   const gap = steady.gauge.readyAt[next.id] - steady.gauge.readyAt[first.id];
   assert.ok(gap > 0 && gap < 10 / meterSpeed(first));
+});
+
+test('the native lower-Control Genin takes the same roll and route without changing the water rules', () => {
+  const { battle: standard } = makeReedShallowsPractice('compare', 'rin');
+  const { battle: start, pilot } = makeReedShallowsPractice('compare', 'genin');
+  const genin = standard.combatants.filter(actor => actor.side === 'ally' && actor.kind === 'genin');
+  assert.equal(pilot.stats.Control, Math.min(...genin.map(actor => actor.stats.Control)));
+  assert.deepEqual(pilot, genin.find(actor => actor.id === pilot.id), 'No artificial Control debuff');
+  assert.equal(getCurrentActor(start).id, pilot.id);
+  assert.equal(chartedTileLabel(chartedPosition(start, pilot.id)), 'H8');
+  assert.deepEqual(start.chartedBattlefield.tiles, standard.chartedBattlefield.tiles);
+  assert.equal(chartedMovePlan(start, pilot.id, point('G7')).legal, false);
+  assert.equal(chartedMovePlan(start, pilot.id, point('E8')).shallowsCheck, undefined);
+
+  const rinMove = playerMoveOnChart(standard, point('H5'));
+  const geninMove = playerMoveOnChart(start, point('H5'));
+  assert.equal(rinMove.shallowsCheck.rolled, 80);
+  assert.equal(geninMove.shallowsCheck.rolled, 80);
+  assert.equal(rinMove.shallowsCheck.passed, true);
+  assert.equal(geninMove.shallowsCheck.passed, false);
+  assert.equal(geninMove.shallowsCheck.delay, 10);
+  assert.equal(chartedTileLabel(geninMove.to), 'H7');
+  const delayed = geninMove.state;
+  assert.equal(delayed.gauge.turns?.[pilot.id] || 0, 0);
+  assert.equal(delayed.combatants.find(actor => actor.id === pilot.id).hp, pilot.hp);
+  const teammate = getCurrentActor(delayed);
+  assert.notEqual(teammate.id, pilot.id);
+  const random = Math.random;
+  try {
+    Math.random = rngFromSeed('test-control');
+    const returned = playerAct(delayed, 'guard', teammate.id);
+    assert.equal(getCurrentActor(returned).id, pilot.id);
+    const acted = playerAct(returned, 'guard', pilot.id);
+    assert.equal(acted.gauge.turns[pilot.id], 1);
+  } finally { Math.random = random; }
 });

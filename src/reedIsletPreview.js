@@ -55,41 +55,54 @@ export function makeReedIsletPractice() {
     routineEncounters: { ...mission.routineEncounters, active: { ...encounter, spec } } } } };
 }
 
-const shallowsSamples = { steady: 'reed-shallows-3', fall: 'reed-shallows-fall' };
+const shallowsSamples = { steady: 'reed-shallows-3', fall: 'reed-shallows-fall', compare: 'reed-shallows-match-376' };
 const casterId = 'player-jonin';
 const eastBank = { row: 7, col: 7 }; // H8, immediately south of the shallow entry.
 const bridgeWatch = { row: 2, col: 1 }; // B3, leaves both routes to H3 clear.
 
 export function reedShallowsSample(value) {
-  return value === 'steady' || value === 'fall' ? value : 'random';
+  return Object.hasOwn(shallowsSamples, value) ? value : 'random';
 }
 
-export function makeReedShallowsPractice(sample) {
+export function reedShallowsUnit(value) {
+  return value === 'genin' ? 'genin' : 'rin';
+}
+
+export function makeReedShallowsPractice(sample, unit) {
   const run = makeReedIsletPractice();
   const original = restartCombat(run);
   const grid = original.chartedBattlefield;
   const caster = original.combatants.find(actor => actor.id === casterId);
+  const lowestControl = original.combatants.filter(actor => actor.side === 'ally' && actor.kind === 'genin')
+    .sort((a, b) => a.stats.Control - b.stats.Control || a.id.localeCompare(b.id))[0];
+  const pilot = reedShallowsUnit(unit) === 'genin' ? lowestControl : caster;
   const bridgeGuard = original.combatants.find(actor => actor.side === 'enemy' && actor.name === 'Toll Enforcer');
   const everyOccupied = new Set(Object.values(grid?.positions || {}).map(chartedTileKey));
-  if (!grid || !caster || !bridgeGuard || [eastBank, bridgeWatch].some(point =>
+  if (!grid || !caster || !pilot || !bridgeGuard || [eastBank, bridgeWatch].some(point =>
     !chartedTile(original, point) || chartedBlocksAt(original, point) || everyOccupied.has(chartedTileKey(point)))) {
     throw new Error('Reed shallows practice requires clear H8 and B3 starts.');
   }
   const positions = { ...grid.positions, [casterId]: eastBank, [bridgeGuard.id]: bridgeWatch };
-  // Stage one ready teammate just behind Rin. The native gauge then makes
-  // a 10-point Delay visibly change the order without consuming Rin's action.
+  if (pilot.id !== casterId) {
+    positions[casterId] = positions[pilot.id];
+    positions[pilot.id] = eastBank;
+  }
+  // Swap the test pilot into the opening slot, and stage a teammate just behind
+  // them. Native readiness and actions take over when the first command is used.
   const { readyAt } = original.gauge;
   const nextAlly = original.order.map(id => original.combatants.find(actor => actor.id === id))
-    .find(actor => actor?.side === 'ally' && actor.id !== casterId);
-  const nearby = readyAt[casterId] + 5 / meterSpeed(caster);
+    .find(actor => actor?.side === 'ally' && actor.id !== pilot.id);
+  const openingReady = readyAt[casterId];
+  const nearby = openingReady + 5 / meterSpeed(pilot);
   if (!nextAlly || original.order[0] !== casterId || !Number.isFinite(nearby)) {
-    throw new Error('Reed shallows practice requires an opening Rin turn and a ready teammate.');
+    throw new Error('Reed shallows practice requires an opening pilot turn and a ready teammate.');
   }
+  const followerReady = readyAt[nextAlly.id] > openingReady ? Math.min(nearby, readyAt[nextAlly.id]) : nearby;
   const replay = shallowsSamples[reedShallowsSample(sample)];
   const battle = orderGauge(refreshChartedSurvey({ ...original,
-    gauge: { ...original.gauge, readyAt: { ...readyAt, [nextAlly.id]: Math.min(nearby, readyAt[nextAlly.id]) } },
+    gauge: { ...original.gauge, readyAt: { ...readyAt, [pilot.id]: openingReady, [nextAlly.id]: followerReady } },
     chartedBattlefield: { ...grid, positions, shallowsControlPrototype: true,
       ...(replay ? { shallowsControlSeed: replay } : {}) }
   }));
-  return { run, battle };
+  return { run, battle, pilot };
 }
