@@ -175,7 +175,7 @@
 }
 .debrief-c .dc-portrait-tile > .field-portrait { display: grid; place-items: center; }
 .debrief-c .dc-squad-member[data-tone="warning"] { border-color: #ac675e88; }
-.debrief-c .dc-squad-member .dc-squad-select {
+.debrief-c .dc-squad-member .dc-squad-select[aria-pressed] {
   position: static;
   padding: 0;
   max-width: 100%;
