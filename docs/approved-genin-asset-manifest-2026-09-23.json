@@ -1,0 +1,417 @@
+{
+  "schemaVersion": 1,
+  "approvedDate": "2026-09-23",
+  "agePolicy": "18+",
+  "designStatus": "locked",
+  "referenceArchiveStatus": "saved-in-drive",
+  "repositoryImageImportStatus": "pending",
+  "repositoryImageImportNote": "Earlier import attempt was tool-blocked. Portrait and turnaround approvals save PNGs in Drive and records in GitHub; no binary/LFS import is claimed.",
+  "rosterStatus": "not-registered",
+  "generatedProductionImageCount": 23,
+  "approvedTurnaroundMasterCount": 4,
+  "approvedPortraitMasterCount": 10,
+  "productionExportReadyImageCount": 0,
+  "remainingUngeneratedPlannedImageCount": 157,
+  "namingScope": "Stable art-library names, not fixed generated recruit identities or ability kits.",
+  "driveFolderId": "1-3MGlBG8RTjKSjzAFyiJ3stYV0ctwMlV",
+  "driveArchiveFileId": "1LqB1mUUdUVG7lE38t28G4giCryMcbGoM",
+  "driveArchiveScope": "Initial five-design archive only; later Azami turnaround and portrait archives are in her character record.",
+  "sourceProperties": {
+    "width": 1024,
+    "height": 1536,
+    "mode": "RGBA",
+    "alphaExtrema": [
+      0,
+      254
+    ],
+    "immutableOriginal": true
+  },
+  "sourcePropertiesScope": "Five initial reference masters and Azami turnarounds; portrait-specific properties are in the Azami record.",
+  "productionPlan": {
+    "statusForAllPlannedImages": "see-character-overrides",
+    "defaultPlannedImageStatus": "not-generated",
+    "perCharacterImageCount": 36,
+    "allFiveImageCount": 180,
+    "runtimeCoverageImageCount": 29,
+    "turnarounds": [
+      "front_neutral",
+      "side_left_neutral",
+      "side_right_neutral",
+      "rear_neutral"
+    ],
+    "portraits": [
+      "neutral",
+      "confident",
+      "happy",
+      "focused",
+      "angry",
+      "injured",
+      "exhausted",
+      "surprised",
+      "concerned",
+      "determined"
+    ],
+    "runtimePortraits": [
+      "neutral",
+      "confident",
+      "happy",
+      "focused",
+      "angry",
+      "injured",
+      "exhausted"
+    ],
+    "battlePerspectives": [
+      "front",
+      "rear"
+    ],
+    "battleStateToFileSuffix": {
+      "idle": "idle",
+      "attack": "taijutsu_attack",
+      "dodge": "dodge",
+      "guard": "guard",
+      "handSign": "hand_sign",
+      "hitLight": "hit_light",
+      "hitHeavy": "hit_heavy",
+      "exhausted": "exhausted_low_hp",
+      "knockedDown": "knocked_down",
+      "ko": "ko_final",
+      "victory": "victory"
+    },
+    "fileTemplates": {
+      "turnaround": "poses/{id}_{view}.png",
+      "portrait": "portraits/{id}_portrait_{expression}.png",
+      "battle": "battle_{perspective}/{id}_battle_{perspective}_{suffix}.png"
+    },
+    "transparent": true,
+    "oneImagePerFile": true,
+    "spriteSheets": false
+  },
+  "characters": [
+    {
+      "order": 1,
+      "id": "azami",
+      "name": "Azami",
+      "assetFolder": "public/assets/genin/Azami",
+      "headbandPlacement": "left upper arm",
+      "driveFolderId": "1UnfXIPfpDi6aK0De7FDnrWY60phOlx-3",
+      "driveReferenceFileId": "1RZTtgU7bRdPLT6brk6RVgUwLsVdyQwzo",
+      "referenceFilename": "azami_reference_approved_v01.png",
+      "plannedRepositoryReferencePath": "public/assets/genin/Azami/reference/azami_reference_approved_v01.png",
+      "sha256": "bf3029c72c65a72101f89ab63c87e95d10c1a36d0233c4ae66085d1d66f0b571",
+      "sizeBytes": 1082906,
+      "productionStatus": "four-turnarounds-ten-portraits-and-nine-front-combat-masters-approved-and-saved-in-drive",
+      "approvedTurnaroundCount": 4,
+      "generatedPortraitCount": 10,
+      "approvedPortraitCount": 10,
+      "generatedCombatImageCount": 9,
+      "remainingCombatImageCount": 13,
+      "productionExportStatus": "edge-cleanup-and-scale-QA-pending",
+      "driveTurnaroundFolderId": "1tf4f9qOWfw8ILqlMVDtgbAntyAEOzAba",
+      "driveTurnaroundArchiveFileId": "14amcS4gT0KxZDxLNLa2mdOUxiOuJEcH9",
+      "driveTurnaroundManifestFileId": "1BnWLHcpA6M3Cx2mLcaap9fXmbZ3d0-aM",
+      "drivePortraitBriefFileId": "1ggFAEA6CU9xT0uEPPspTmpL8zkNIMtib",
+      "drivePortraitBriefScope": "Historical proposal, superseded by approved portraits and current combat plan.",
+      "drivePortraitFolderId": "1Z1XxYoGI5Pj5f9SdcC5dnwiBRwnE4ubE",
+      "drivePortraitArchiveFileId": "1ILzy_7iyfJPcFkMw-y98k9nBK2aKG7Do",
+      "drivePortraitManifestFileId": "11tsxnXgWG-oKsHyzh7g9cQjBFQ0AuOHj",
+      "drivePortraitLockAndCombatPlanFileId": "16l9j2XBrIrRRCDmibr0EMG8aaDhNJOJ6",
+      "turnarounds": [
+        {
+          "view": "side_right_neutral",
+          "filename": "azami_turnaround_right_profile_approved_v01.png",
+          "driveFileId": "1JRy59WX67GM09S0CRMXQAKY6yBwX6p7E",
+          "sha256": "566bd45e0561359f72e8ff4c977bbc0d3deafb667940d318e2ffdb36ea54b65a",
+          "sizeBytes": 797169,
+          "status": "approved-master-saved-in-drive",
+          "facing": "screen-right",
+          "visibleAnatomicalSide": "right",
+          "nearUpperArmProtector": false
+        },
+        {
+          "view": "side_left_neutral",
+          "filename": "azami_turnaround_left_profile_approved_v02.png",
+          "driveFileId": "16a5-FCYdXIv8pEzyU1LkHAJZMaT3GR1u",
+          "sha256": "1104c8d7daff3679646b41313ed3aa6dfa44d2aaffa04953e5be268ec9c5985c",
+          "sizeBytes": 861218,
+          "status": "approved-master-saved-in-drive",
+          "facing": "screen-left",
+          "visibleAnatomicalSide": "left",
+          "nearUpperArmProtector": true,
+          "headbandOrientation": "Plate wraps toward the character front/torso, screen-left, and its emblem is foreshortened instead of facing the camera.",
+          "plannedRepositoryMasterPath": "public/assets/genin/Azami/reference/turnarounds/azami_turnaround_left_profile_approved_v02.png",
+          "version": "v02",
+          "previousVersions": [
+            {
+              "view": "side_left_neutral",
+              "filename": "azami_turnaround_left_profile_approved_v01.png",
+              "driveFileId": "1hxbYAJkxqxYzI3TDdoW2UJ0cRWmc6rMI",
+              "sha256": "933c5ceb102e41954194bec95c4d7cfcd0e99df990d12794a728b4d270df766b",
+              "sizeBytes": 828598,
+              "status": "superseded-retained-in-drive",
+              "facing": "screen-left",
+              "visibleAnatomicalSide": "left",
+              "nearUpperArmProtector": true
+            }
+          ]
+        },
+        {
+          "view": "front_neutral",
+          "filename": "azami_turnaround_front_approved_v01.png",
+          "driveFileId": "1tTxGhsvKu94vpn-F7O3z66WPAXIr95NE",
+          "sha256": "c8f386df3750a61193012b3f4c640fbb1b1a1c966dced06c9d8f5588fb2decd5",
+          "sizeBytes": 1017549,
+          "status": "approved-master-saved-in-drive",
+          "facing": "front"
+        },
+        {
+          "view": "rear_neutral",
+          "filename": "azami_turnaround_rear_approved_v02.png",
+          "driveFileId": "1e3UhuaDJP5eYag6xj8fSuQdnMzczKJnW",
+          "sha256": "0333e92bb8b137a8e12545753b7b259ac22f1bbc03672c0940b791cde50ec0e1",
+          "sizeBytes": 1006570,
+          "status": "approved-master-saved-in-drive",
+          "facing": "away",
+          "headbandOrientation": "Plate faces the character front, away from the rear-view camera. Mostly cloth band and a narrow metal edge are visible; no readable rear-facing emblem.",
+          "plannedRepositoryMasterPath": "public/assets/genin/Azami/reference/turnarounds/azami_turnaround_rear_approved_v02.png",
+          "version": "v02",
+          "previousVersions": [
+            {
+              "view": "rear_neutral",
+              "filename": "azami_turnaround_rear_approved_v01.png",
+              "driveFileId": "1_84lxpP_-T7_VynvoiHbyAuh7-wjdljr",
+              "sha256": "a7b465dc831f11f9fe759abda8cc09289708cc535db3046f1f457dd7b2f6314d",
+              "sizeBytes": 994238,
+              "status": "superseded-retained-in-drive",
+              "facing": "away"
+            }
+          ]
+        }
+      ],
+      "portraitPlanStatus": "ten-generated-masters-approved",
+      "approvedPortraits": [
+        "neutral",
+        "confident",
+        "happy",
+        "determined",
+        "angry",
+        "sad",
+        "concerned",
+        "surprised",
+        "injured",
+        "exhausted"
+      ],
+      "approvedPortraitChange": "Sad replaces focused; determined remains. No separate focused image. Review legacy focused requests at integration; deliberate reuse of determined must be explicit and is not another portrait.",
+      "portraitSourceProperties": {
+        "width": 1122,
+        "height": 1402,
+        "mode": "RGBA",
+        "alphaExtrema": [
+          0,
+          255
+        ],
+        "immutableOriginal": true
+      },
+      "portraitMasterFilenameTemplate": "azami_portrait_{expression}_approved_v01.png",
+      "plannedRepositoryPortraitMasterTemplate": "public/assets/genin/Azami/reference/portraits/azami_portrait_{expression}_approved_v01.png",
+      "portraitRepositoryImportStatus": "not-imported",
+      "portraitRecords": [
+        {
+          "expression": "neutral",
+          "driveFileId": "1CvROpSm827rBglpViowaJITR-MAWHgCJ",
+          "sha256": "07585709454bb467c2135ff8036d27c469e4b4f9864b659406e209adc411ea5c",
+          "sizeBytes": 1346300
+        },
+        {
+          "expression": "confident",
+          "driveFileId": "1gPEd2uLLBcUla1u5osLr9MkIuQ39ZhkG",
+          "sha256": "0addf0a82374f97eac699ebbfc5b4199b070dc1513a2c6b873e31b056540d102",
+          "sizeBytes": 1355608
+        },
+        {
+          "expression": "happy",
+          "driveFileId": "1aFCZAdP3jAa2I1oFM3_kAvtbiu-OG6Va",
+          "sha256": "6913e17eb6672bd830c629e48ad043a5f2f7e70486d779385c5f76b82db3fb70",
+          "sizeBytes": 1363663
+        },
+        {
+          "expression": "determined",
+          "driveFileId": "1Pl4qld_T1n7rgKIhWA4htQoPRGd54DwE",
+          "sha256": "3abd7142c1c6f65a2b4df1a330637b9d78d0621144dcae134629d4e8655e4831",
+          "sizeBytes": 1363573
+        },
+        {
+          "expression": "angry",
+          "driveFileId": "11qRnZRxTozRKEoBZA-ZVssV69ZYyfEAZ",
+          "sha256": "e32f7c5e3ab53a94924e18ecde910374b47871f46a36f0e4e6c98f7390086f09",
+          "sizeBytes": 1386148
+        },
+        {
+          "expression": "sad",
+          "driveFileId": "1-duqOCwUL3fxazl_9yx7SaPVa-mzEFvF",
+          "sha256": "1144017b459ebd1d525e8a46fd3de03f984310b0c0871b2c5764b96dca539324",
+          "sizeBytes": 1340260
+        },
+        {
+          "expression": "concerned",
+          "driveFileId": "1cE-liCgOWimehuN8MrqCjyIznCLbLLGM",
+          "sha256": "140b4c988d2adff67cb9dc0b2b2494cc9487a7b3c91b0ee3c78981ad697f3558",
+          "sizeBytes": 1402724
+        },
+        {
+          "expression": "surprised",
+          "driveFileId": "1_nERhF5_sO7byyhJf9MaW6nKFYaK1usU",
+          "sha256": "2ca877b76f99b136c18e49d0f0f2ce6dfb172fe3230644bec6611c37c493c761",
+          "sizeBytes": 1362807
+        },
+        {
+          "expression": "injured",
+          "driveFileId": "1h24I5nnOhiRFC4p_ZTk87l1b7ztJsRtc",
+          "sha256": "ae929b62f10198e9306a433985eab8529a43671492c6caae1aeb1d487ef86604",
+          "sizeBytes": 1401114
+        },
+        {
+          "expression": "exhausted",
+          "driveFileId": "1T7WujFEXttLua450actHOg7Rmb7dUq8J",
+          "sha256": "644d21e38d30506a9a86a5c3d320d3126fa8893766ea05357c1aa5d8d94079bf",
+          "sizeBytes": 1350443
+        }
+      ],
+      "optionalPortraits": [
+        "afraid",
+        "relieved"
+      ],
+      "optionalPortraitStatus": "not-generated",
+      "nextArtTask": "Revise front dodge pose, then create front victory/recovery; after that begin the eleven rear-combat states.",
+      "driveTurnaroundFolderScope": "v01 archive; current left/rear masters are in driveTurnaroundRevisionFolderId.",
+      "driveTurnaroundArchiveScope": "Historical v01 snapshot; current left/rear masters are v02.",
+      "driveTurnaroundManifestScope": "Historical v01 snapshot; consult driveTurnaroundRevisionManifestFileId for replacements.",
+      "driveTurnaroundRevisionFolderId": "1dqwbOqpbjWKFVFkgD7FcnkmIIwRN8Nqs",
+      "driveTurnaroundRevisionManifestFileId": "1AXyjBfDftVDU0Uj495GjwbpdpzeSAJYf",
+      "headbandPlateOrientation": "One protector on her LEFT upper arm. The metal plate faces her front/torso and turns with her arm; never rotate it toward the viewer solely for symbol readability. Preserve the Dawn horizon and exactly three separated rays as depicted, with perspective and occlusion.",
+      "turnaroundRevision": "front/right v01, left/rear v02",
+      "runtimeMappingChanged": false,
+      "approvedFrontCombatCount": 9,
+      "driveFrontCombatFolderId": "1_M3_iEBEDTyNS4x2-T9RFk4QYLJHCqGV",
+      "frontCombatPending": [
+        "dodge",
+        "victory"
+      ],
+      "frontCombatRecords": [
+        {
+          "state": "idle",
+          "driveFileId": "1C-ZvSg0BqYU3dBExHYxLUXKoqTnwperE",
+          "sha256": "2b9d8ab9a0989a4e7750c80815f80edbcce7898e8d6328519fe2451fb676bea8",
+          "sizeBytes": 1058644
+        },
+        {
+          "state": "taijutsu_attack",
+          "driveFileId": "1Vk_iaFsHI30fDNm_Pe_PQDJsNQapOakl",
+          "sha256": "b1f6246bb898c7c5239ca8d4cd1202d8035b7d329308b8177e297731b79bc559",
+          "sizeBytes": 1197880
+        },
+        {
+          "state": "guard",
+          "driveFileId": "1udjb7bnqTYJK6kWw-Kuk4GqqDDXqeyjk",
+          "sha256": "947816b0eaaf2087fea9a549bd4aaf7814350a2d736d10bf1bed59dc316da4a2",
+          "sizeBytes": 1095175
+        },
+        {
+          "state": "hand_sign",
+          "driveFileId": "1Qp9lSTP-saJDNsc3dWVQLUiN_BcwkATZ",
+          "sha256": "a0e814aa1d55b92e26e1307c6816395d1bc21d41c23104988f5857342415d82c",
+          "sizeBytes": 1118768
+        },
+        {
+          "state": "hit_light",
+          "driveFileId": "1PKKjZ1SqaviafzvpOj38zyLcEocxn5pN",
+          "sha256": "9884eb2d05958c34bdbf932292bbac58472305846ee229890125d3183eb6978f",
+          "sizeBytes": 1143796
+        },
+        {
+          "state": "hit_heavy",
+          "driveFileId": "1LbKt4SdhiLJc3XGgvGQ35RRwrHQ0ZWsF",
+          "sha256": "47b76b0a41e7e56d374e169659bae2a3a4f94bc7b7fda8b2f9eb416106c9555d",
+          "sizeBytes": 1341806
+        },
+        {
+          "state": "exhausted_low_hp",
+          "driveFileId": "1OQPEDJP8JwDoz60EsWd9lg45YRWDegRo",
+          "sha256": "c02357fc796dfcd9502ea23a819eaf880b7fed684fe45d2ea65e2ff2068531a1",
+          "sizeBytes": 1060975
+        },
+        {
+          "state": "knocked_down",
+          "driveFileId": "1lKv3wtB1VtirDeDfedlBuoqaUh4yJWGj",
+          "sha256": "02f494563e750f3e92babcf4a655df3922d047e145ba45c2805e9056e960e450",
+          "sizeBytes": 1577931
+        },
+        {
+          "state": "ko_final",
+          "driveFileId": "1jKhqMO5cDEyRCrt4jy0itBD2_E71t-zb",
+          "sha256": "9583664f54942aac2a0e6848e2446daf799a5a8afba60f2eb61e3c363b884c19",
+          "sizeBytes": 1350642
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "id": "suzume",
+      "name": "Suzume",
+      "assetFolder": "public/assets/genin/Suzume",
+      "headbandPlacement": "forehead",
+      "driveFolderId": "1McYXeSrwdcjOY9pBNaVCXuI-10z8TGVb",
+      "driveReferenceFileId": "1oObJdcd2QefwQdDxqucmCALNulSlABle",
+      "referenceFilename": "suzume_reference_approved_v01.png",
+      "plannedRepositoryReferencePath": "public/assets/genin/Suzume/reference/suzume_reference_approved_v01.png",
+      "sha256": "8c0e7cde4a5584ecebb107ee37b07c24ba8a147a7bb09ba34ef075b32a659eb0",
+      "sizeBytes": 886604
+    },
+    {
+      "order": 3,
+      "id": "hiyori",
+      "name": "Hiyori",
+      "assetFolder": "public/assets/genin/Hiyori",
+      "headbandPlacement": "neck",
+      "driveFolderId": "16oEwKxKp8IDoLpTWvg55QiNnkCVTy6vK",
+      "driveReferenceFileId": "1ICfQtJcVOs6S8xoxOBPt6GB9qfFIZeEm",
+      "referenceFilename": "hiyori_reference_approved_v01.png",
+      "plannedRepositoryReferencePath": "public/assets/genin/Hiyori/reference/hiyori_reference_approved_v01.png",
+      "sha256": "6f5a264a4c2473cccd9b4bf0e6010dd840bb7f7268cdb415d9bee4eace19e2c1",
+      "sizeBytes": 1076656
+    },
+    {
+      "order": 4,
+      "id": "chisato",
+      "name": "Chisato",
+      "assetFolder": "public/assets/genin/Chisato",
+      "headbandPlacement": "left upper arm",
+      "driveFolderId": "1xrKPJud9vFqET_WgcrZwQHVzHz8RbKQY",
+      "driveReferenceFileId": "1OM8hEnV7RNjGcqYSHDnsnEuVRlGxbZgG",
+      "referenceFilename": "chisato_reference_approved_v01.png",
+      "plannedRepositoryReferencePath": "public/assets/genin/Chisato/reference/chisato_reference_approved_v01.png",
+      "sha256": "1304db9afb4e1d5762bd6239f93fd107f1a2a8f535f30335401a355b12c143a1",
+      "sizeBytes": 848764
+    },
+    {
+      "order": 5,
+      "id": "arata",
+      "name": "Arata",
+      "assetFolder": "public/assets/genin/Arata",
+      "headbandPlacement": "forehead",
+      "driveFolderId": "1e_Z8G2GTJg5cZCsDx5lH_rEIsUU74p21",
+      "driveReferenceFileId": "12OP1WKgdHgZ2KsDK_nBOt1LIVN9_txGl",
+      "referenceFilename": "arata_reference_approved_v01.png",
+      "plannedRepositoryReferencePath": "public/assets/genin/Arata/reference/arata_reference_approved_v01.png",
+      "sha256": "b06b67a3358eec556af9a504aab64a996b3f070b051f1de5ff0abbd06a21198b",
+      "sizeBytes": 1118928
+    }
+  ],
+  "integrationFilesToReviewWhenReady": [
+    "src/geninAssetsCurated.js",
+    "src/geninAssets.js",
+    "src/geninRoster.js"
+  ],
+  "preserveExistingArtAssignments": true,
+  "keepPullRequestDraft": true,
+  "doNotMerge": true
+}

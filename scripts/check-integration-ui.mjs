@@ -9,12 +9,13 @@ globalThis.localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=
 globalThis.window={matchMedia:()=>({matches:false}),innerWidth:1280};
 const server=await createServer({server:{middlewareMode:true,watch:null},appType:'custom'});
 try {
- const {HomeHub,TrainingPlanScreen,TrainingResultsScreen}=await server.ssrLoadModule('/src/M2Hub.jsx');
+ const {HomeHub}=await server.ssrLoadModule('/src/OverlookHub.jsx');
+ const {TrainingPlanScreen,TrainingResultsScreen}=await server.ssrLoadModule('/src/TrainingScreens.jsx');
  const {default:CombatSandbox}=await server.ssrLoadModule('/src/CombatSandbox.jsx');
  const {getJoninBattleAsset,getJoninPortrait}=await server.ssrLoadModule('/src/joninAssets.js');
  const run=ensureIntegratedRun({seed:'ui-integration',day:1,trainingBlock:0,squadNumber:28,jonin:{name:'Sensei Test',primary:'Ninjutsu',secondary:'Taijutsu',affinity:'Wind',priorities:{},specialty:'Ninja Tools'},squad:generateSquad('ui-integration')});
  const noop=()=>{};
- const hub=renderToString(React.createElement(HomeHub,{run,onTraining:noop,onSquad:noop,onBattlePreview:noop,onTitle:noop,onNavigate:{missions:noop,bingo:noop,relationships:noop,equipment:noop}}));
+ const hub=renderToString(React.createElement(HomeHub,{run,onTraining:noop,onSquad:noop,onBattlePreview:noop,onTitle:noop,onNavigate:{missions:noop,bingo:noop,relationships:noop,equipment:noop,travel:noop}}));
  for(const label of ['COMMAND MENU','Training','Bingo Book','Mission Board','Equipment'])assert.ok(hub.includes(label),label);
  assert.ok(!hub.includes('disabled=""'),'All integrated hub entries must be reachable');
  const planner=renderToString(React.createElement(TrainingPlanScreen,{run,onBack:noop,onComplete:noop}));
@@ -35,3 +36,4 @@ try {
  assert.ok(!report.includes('Five Days Later'));
  console.log('Hub, approved training planner/report, combat categories, and Jonin registration render together.');
 } finally {await server.close();}
+

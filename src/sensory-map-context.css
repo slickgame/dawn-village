@@ -1,0 +1,116 @@
+/* Keep the actual inspected battlefield visible behind its lower scroll. */
+.map-first-hud:has([data-sensory-seal][open]) {
+  --sensory-map-height: calc(100dvh - clamp(214px,min(20vw,35.5dvh),392px) - clamp(52px,11.7dvh,124px));
+}
+.map-first-hud:has([data-sensory-seal][open]) .charted-footer {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.map-first-hud:has([data-sensory-seal][open]) .charted-footer > :not(dialog),
+.map-first-hud:has([data-sensory-seal][open]) .charted-edge {
+  display: none;
+}
+.map-first-hud:has([data-sensory-seal][open]) .dv-charted-board {
+  grid-template-rows: auto minmax(0,1fr) 0;
+}
+.map-first-hud:has([data-sensory-seal][open]) .dv-charted-board .charted-map {
+  grid-template-rows: auto minmax(0,1fr);
+}
+
+@media (min-width: 701px) and (min-height: 593px) {
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) .dv-charted-board {
+    height: calc(var(--sensory-map-height) - 3px);
+    inset-block-end: auto;
+  }
+  .map-first-hud:has([data-sensory-seal][open]) .charted-world {
+    --charted-base-row: clamp(58px,9.9dvh,108px);
+  }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) > .hud-turn-order {
+    align-self: start;
+    height: calc(var(--sensory-map-height) - 14px);
+    box-sizing: border-box;
+    margin-block: 3px 0;
+    padding-block: 6px 8px;
+    gap: 4px;
+  }
+  .map-first-hud:has([data-sensory-seal][open]) .hud-order-stack .hud-order-card {
+    min-height: clamp(40px,6.6dvh,65px);
+    padding-block: 2px;
+  }
+  .map-first-hud:has([data-sensory-seal][open]) .hud-order-stack .hud-order-portrait {
+    height: clamp(29px,4.8dvh,48px);
+  }
+}
+
+@media (max-width: 700px), (max-height: 592px) {
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) {
+    --sensory-mobile-sheet-height: clamp(265px,40dvh,350px);
+    --sensory-mobile-sheet-bottom: max(8px,env(safe-area-inset-bottom));
+    --sensory-map-height: calc(100dvh - var(--sensory-mobile-sheet-height) - var(--sensory-mobile-sheet-bottom));
+    --sensory-turn-height: 31px;
+  }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) > .hud-turn-order {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 12;
+    width: 100%;
+    max-width: none;
+    height: var(--sensory-turn-height);
+    margin: 0;
+    padding: 3px 7px;
+    box-sizing: border-box;
+    background: #1a1d2b;
+  }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile { display: block; max-height: none; padding: 0; }
+  .map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile > div { display: flex; gap: 5px; }
+  .map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile p { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .map-first-hud:has([data-sensory-seal][open]) .hud-order-mobile p b { width: auto; }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) :is(.dv10-combat-tools,.hud-order-mobile button,.charted-header-meta,.charted-objective-tracker,.charted-controls) { display: none; }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) > .m31-command-panel { visibility: hidden; }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) .dv-charted-board {
+    position: fixed;
+    inset: var(--sensory-turn-height) 0 auto;
+    z-index: 11;
+    width: 100%;
+    height: calc(var(--sensory-map-height) - var(--sensory-turn-height));
+    box-sizing: border-box;
+    padding: 2px 6px 0;
+    background: url('/images/ui/map-first/night-ink.webp') center / cover,#202638;
+  }
+  .map-first-hud:has([data-sensory-seal][open]) .charted-header { display: block; padding-block: 1px 3px; }
+  .map-first-hud:has([data-sensory-seal][open]) .charted-header > div:first-child { padding-block: 0; }
+  .map-first-hud:has([data-sensory-seal][open]) .charted-header h2 { font-size: clamp(18px,5vw,26px); }
+  .map-first-hud:has([data-sensory-seal][open]) .dv-charted-board .charted-map { grid-template-rows: minmax(0,1fr); }
+  .map-first-hud:has([data-sensory-seal][open]) .charted-world { --charted-base-row: clamp(43px,8.1dvh,74px); }
+}
+@media (max-width: 700px) and (max-height: 530px) {
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) {
+    --sensory-mobile-sheet-height: 78dvh;
+    --sensory-mobile-sheet-bottom: 3dvh;
+    --sensory-turn-height: 0px;
+  }
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) > .hud-turn-order,
+  .map-first-hud:has([data-sensory-seal][open]) .charted-header { display: none; }
+}
+@media (min-width: 701px) and (max-height: 520px) {
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) {
+    --sensory-map-height: calc(93dvh - min(51dvh,238px));
+  }
+}
+@media (max-width: 420px) and (max-height: 740px) {
+  .map-first-hud .dv-charted-board:not(:has([data-sensory-seal][open])) {
+    height: max(610px,96dvh);
+    min-height: 0;
+    grid-template-rows: auto minmax(190px,1fr) auto;
+  }
+}
+@media (orientation: landscape) and (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+  .m3-shell.dv10-combat.map-first-hud:not(:has([data-sensory-seal][open])) > .hud-turn-order {
+    position: relative;
+    inset: auto;
+    min-height: 62px;
+    box-sizing: border-box;
+  }
+  .m3-shell.dv10-combat.map-first-hud > .hud-turn-order > .hud-order-mobile { max-height: none; }
+}

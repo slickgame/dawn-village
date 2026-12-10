@@ -1,0 +1,38 @@
+name: Dawn Village C-rank command integration
+on:
+  push:
+    branches: [feature/mission-routes-v33]
+    paths: ['src/**', 'scripts/test-summon*.mjs', 'scripts/test-formation-substrate.mjs', '.github/workflows/summon-c-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c_runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Approved physical controls and retained summon regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/test-summon-support-v87.mjs scripts/test-summon-physical-control.mjs scripts/test-summon-hostile-commands.mjs scripts/test-summon-c-runtime.mjs scripts/test-summon-c-boundaries.mjs scripts/test-summon-control.mjs scripts/test-summon-control-compatibility.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs | tee /tmp/dawn-c-runtime.tap
+      - name: Preserve test result without artifact dependencies
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '# Approved physical controls v83'
+            echo "Source: $GITHUB_SHA"
+            echo 'Normal player/enemy execution and checkpoint tests. Cross-contract balance and actual-game screenshot review are separate.'
+            echo '```text'
+            tail -12 /tmp/dawn-c-runtime.tap || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+

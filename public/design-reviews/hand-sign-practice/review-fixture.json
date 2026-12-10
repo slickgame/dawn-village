@@ -1,0 +1,959 @@
+{
+  "title": "Hand-sign Practice",
+  "mission": {
+    "title": "Medicinal Herb Gathering",
+    "rank": "D",
+    "day": 3,
+    "location": "Silverleaf Stream",
+    "stage": 11,
+    "stages": 12,
+    "nextStage": 12,
+    "expectedReturn": 4,
+    "completedBefore": 10,
+    "visited": [
+      {
+        "id": "1:2",
+        "stage": 1
+      },
+      {
+        "id": "2:1",
+        "stage": 2
+      },
+      {
+        "id": "3:0",
+        "stage": 3
+      },
+      {
+        "id": "4:0",
+        "stage": 4
+      },
+      {
+        "id": "5:0",
+        "stage": 5
+      },
+      {
+        "id": "6:0",
+        "stage": 6
+      },
+      {
+        "id": "7:0",
+        "stage": 7
+      },
+      {
+        "id": "8:0",
+        "stage": 8
+      },
+      {
+        "id": "9:0",
+        "stage": 9
+      },
+      {
+        "id": "10:0",
+        "stage": 10
+      }
+    ]
+  },
+  "default": {
+    "exercise": "steady",
+    "actorId": "genin-2-130085090",
+    "partnerId": "genin-0-535659672"
+  },
+  "actors": [
+    {
+      "id": "player-jonin",
+      "name": "Rin",
+      "rank": "Jōnin",
+      "artId": "jonin",
+      "portrait": "/assets/jonin_portrait_neutral-DjNuj_Zs.png",
+      "handSigns": 78,
+      "fatigue": 0,
+      "chakra": 151,
+      "maxChakra": 151
+    },
+    {
+      "id": "genin-0-535659672",
+      "name": "Sumi Aven",
+      "rank": "Genin",
+      "artId": "nobu",
+      "portrait": "/assets/genin/Nobu/Nobu_Game_Ready_Assets/portraits/nobu_portrait_neutral.png",
+      "handSigns": 67,
+      "fatigue": 0,
+      "chakra": 92,
+      "maxChakra": 92
+    },
+    {
+      "id": "genin-1-199847748",
+      "name": "Yuzu Kaji",
+      "rank": "Genin",
+      "artId": "kiko",
+      "portrait": "/assets/genin/Kiko/Kiko_Game_Ready_Assets/portraits/kiko_portrait_neutral.png",
+      "handSigns": 42,
+      "fatigue": 0,
+      "chakra": 72,
+      "maxChakra": 72
+    },
+    {
+      "id": "genin-2-130085090",
+      "name": "Akira Ibara",
+      "rank": "Genin",
+      "artId": "ren",
+      "portrait": "/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+      "handSigns": 60,
+      "fatigue": 0,
+      "chakra": 77,
+      "maxChakra": 77
+    }
+  ],
+  "exercises": {
+    "steady": {
+      "title": "Keep the rhythm",
+      "gain": [
+        1,
+        1
+      ],
+      "fatigue": [
+        3,
+        3
+      ],
+      "count": 1
+    },
+    "push": {
+      "title": "Push the sequence",
+      "gain": [
+        0.5,
+        3
+      ],
+      "fatigue": [
+        4,
+        6
+      ],
+      "count": 1
+    },
+    "pair": {
+      "title": "Practice together",
+      "gain": [
+        0.5,
+        0.5
+      ],
+      "fatigue": [
+        2,
+        2
+      ],
+      "count": 2
+    }
+  },
+  "candidates": {
+    "steady": [
+      "player-jonin",
+      "genin-0-535659672",
+      "genin-1-199847748",
+      "genin-2-130085090"
+    ],
+    "push": [
+      "player-jonin",
+      "genin-0-535659672",
+      "genin-1-199847748",
+      "genin-2-130085090"
+    ],
+    "pair": [
+      "player-jonin",
+      "genin-0-535659672",
+      "genin-1-199847748",
+      "genin-2-130085090"
+    ]
+  },
+  "defaultChoices": {
+    "steady": {
+      "mode": "hands",
+      "exercise": "steady",
+      "actorId": "genin-2-130085090"
+    },
+    "push": {
+      "mode": "hands",
+      "exercise": "push",
+      "actorId": "genin-2-130085090"
+    },
+    "pair": {
+      "mode": "hands",
+      "exercise": "pair",
+      "actorId": "genin-2-130085090",
+      "partnerId": "genin-0-535659672"
+    }
+  },
+  "previews": {
+    "steady": {
+      "player-jonin": {
+        "ok": true,
+        "actorId": "player-jonin",
+        "name": "Rin",
+        "label": "Hand-sign speed",
+        "before": 78,
+        "after": 79,
+        "afterMin": 79,
+        "fatigueBefore": 0,
+        "fatigue": 3,
+        "fatigueMin": 3,
+        "chakraBefore": 151,
+        "chakra": 0,
+        "exercise": "steady",
+        "participants": [
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 79,
+            "afterMin": 79,
+            "fatigueBefore": 0,
+            "fatigue": 3,
+            "fatigueMin": 3,
+            "chakraBefore": 151,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-0-535659672": {
+        "ok": true,
+        "actorId": "genin-0-535659672",
+        "name": "Sumi Aven",
+        "label": "Hand-sign speed",
+        "before": 67,
+        "after": 68,
+        "afterMin": 68,
+        "fatigueBefore": 0,
+        "fatigue": 3,
+        "fatigueMin": 3,
+        "chakraBefore": 92,
+        "chakra": 0,
+        "exercise": "steady",
+        "participants": [
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 68,
+            "afterMin": 68,
+            "fatigueBefore": 0,
+            "fatigue": 3,
+            "fatigueMin": 3,
+            "chakraBefore": 92,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-1-199847748": {
+        "ok": true,
+        "actorId": "genin-1-199847748",
+        "name": "Yuzu Kaji",
+        "label": "Hand-sign speed",
+        "before": 42,
+        "after": 43,
+        "afterMin": 43,
+        "fatigueBefore": 0,
+        "fatigue": 3,
+        "fatigueMin": 3,
+        "chakraBefore": 72,
+        "chakra": 0,
+        "exercise": "steady",
+        "participants": [
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 43,
+            "afterMin": 43,
+            "fatigueBefore": 0,
+            "fatigue": 3,
+            "fatigueMin": 3,
+            "chakraBefore": 72,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-2-130085090": {
+        "ok": true,
+        "actorId": "genin-2-130085090",
+        "name": "Akira Ibara",
+        "label": "Hand-sign speed",
+        "before": 60,
+        "after": 61,
+        "afterMin": 61,
+        "fatigueBefore": 0,
+        "fatigue": 3,
+        "fatigueMin": 3,
+        "chakraBefore": 77,
+        "chakra": 0,
+        "exercise": "steady",
+        "participants": [
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 61,
+            "afterMin": 61,
+            "fatigueBefore": 0,
+            "fatigue": 3,
+            "fatigueMin": 3,
+            "chakraBefore": 77,
+            "chakra": 0
+          }
+        ]
+      }
+    },
+    "push": {
+      "player-jonin": {
+        "ok": true,
+        "actorId": "player-jonin",
+        "name": "Rin",
+        "label": "Hand-sign speed",
+        "before": 78,
+        "after": 81,
+        "afterMin": 78.5,
+        "fatigueBefore": 0,
+        "fatigue": 6,
+        "fatigueMin": 4,
+        "chakraBefore": 151,
+        "chakra": 0,
+        "exercise": "push",
+        "participants": [
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 81,
+            "afterMin": 78.5,
+            "fatigueBefore": 0,
+            "fatigue": 6,
+            "fatigueMin": 4,
+            "chakraBefore": 151,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-0-535659672": {
+        "ok": true,
+        "actorId": "genin-0-535659672",
+        "name": "Sumi Aven",
+        "label": "Hand-sign speed",
+        "before": 67,
+        "after": 70,
+        "afterMin": 67.5,
+        "fatigueBefore": 0,
+        "fatigue": 6,
+        "fatigueMin": 4,
+        "chakraBefore": 92,
+        "chakra": 0,
+        "exercise": "push",
+        "participants": [
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 70,
+            "afterMin": 67.5,
+            "fatigueBefore": 0,
+            "fatigue": 6,
+            "fatigueMin": 4,
+            "chakraBefore": 92,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-1-199847748": {
+        "ok": true,
+        "actorId": "genin-1-199847748",
+        "name": "Yuzu Kaji",
+        "label": "Hand-sign speed",
+        "before": 42,
+        "after": 45,
+        "afterMin": 42.5,
+        "fatigueBefore": 0,
+        "fatigue": 6,
+        "fatigueMin": 4,
+        "chakraBefore": 72,
+        "chakra": 0,
+        "exercise": "push",
+        "participants": [
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 45,
+            "afterMin": 42.5,
+            "fatigueBefore": 0,
+            "fatigue": 6,
+            "fatigueMin": 4,
+            "chakraBefore": 72,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-2-130085090": {
+        "ok": true,
+        "actorId": "genin-2-130085090",
+        "name": "Akira Ibara",
+        "label": "Hand-sign speed",
+        "before": 60,
+        "after": 63,
+        "afterMin": 60.5,
+        "fatigueBefore": 0,
+        "fatigue": 6,
+        "fatigueMin": 4,
+        "chakraBefore": 77,
+        "chakra": 0,
+        "exercise": "push",
+        "participants": [
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 63,
+            "afterMin": 60.5,
+            "fatigueBefore": 0,
+            "fatigue": 6,
+            "fatigueMin": 4,
+            "chakraBefore": 77,
+            "chakra": 0
+          }
+        ]
+      }
+    },
+    "pair": {
+      "player-jonin|genin-0-535659672": {
+        "ok": true,
+        "actorId": "player-jonin",
+        "name": "Rin",
+        "label": "Hand-sign speed",
+        "before": 78,
+        "after": 78.5,
+        "afterMin": 78.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 151,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 78.5,
+            "afterMin": 78.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 151,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 67.5,
+            "afterMin": 67.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 92,
+            "chakra": 0
+          }
+        ]
+      },
+      "player-jonin|genin-1-199847748": {
+        "ok": true,
+        "actorId": "player-jonin",
+        "name": "Rin",
+        "label": "Hand-sign speed",
+        "before": 78,
+        "after": 78.5,
+        "afterMin": 78.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 151,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 78.5,
+            "afterMin": 78.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 151,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 42.5,
+            "afterMin": 42.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 72,
+            "chakra": 0
+          }
+        ]
+      },
+      "player-jonin|genin-2-130085090": {
+        "ok": true,
+        "actorId": "player-jonin",
+        "name": "Rin",
+        "label": "Hand-sign speed",
+        "before": 78,
+        "after": 78.5,
+        "afterMin": 78.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 151,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 78.5,
+            "afterMin": 78.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 151,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 60.5,
+            "afterMin": 60.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 77,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-0-535659672|player-jonin": {
+        "ok": true,
+        "actorId": "genin-0-535659672",
+        "name": "Sumi Aven",
+        "label": "Hand-sign speed",
+        "before": 67,
+        "after": 67.5,
+        "afterMin": 67.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 92,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 67.5,
+            "afterMin": 67.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 92,
+            "chakra": 0
+          },
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 78.5,
+            "afterMin": 78.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 151,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-0-535659672|genin-1-199847748": {
+        "ok": true,
+        "actorId": "genin-0-535659672",
+        "name": "Sumi Aven",
+        "label": "Hand-sign speed",
+        "before": 67,
+        "after": 67.5,
+        "afterMin": 67.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 92,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 67.5,
+            "afterMin": 67.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 92,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 42.5,
+            "afterMin": 42.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 72,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-0-535659672|genin-2-130085090": {
+        "ok": true,
+        "actorId": "genin-0-535659672",
+        "name": "Sumi Aven",
+        "label": "Hand-sign speed",
+        "before": 67,
+        "after": 67.5,
+        "afterMin": 67.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 92,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 67.5,
+            "afterMin": 67.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 92,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 60.5,
+            "afterMin": 60.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 77,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-1-199847748|player-jonin": {
+        "ok": true,
+        "actorId": "genin-1-199847748",
+        "name": "Yuzu Kaji",
+        "label": "Hand-sign speed",
+        "before": 42,
+        "after": 42.5,
+        "afterMin": 42.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 72,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 42.5,
+            "afterMin": 42.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 72,
+            "chakra": 0
+          },
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 78.5,
+            "afterMin": 78.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 151,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-1-199847748|genin-0-535659672": {
+        "ok": true,
+        "actorId": "genin-1-199847748",
+        "name": "Yuzu Kaji",
+        "label": "Hand-sign speed",
+        "before": 42,
+        "after": 42.5,
+        "afterMin": 42.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 72,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 42.5,
+            "afterMin": 42.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 72,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 67.5,
+            "afterMin": 67.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 92,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-1-199847748|genin-2-130085090": {
+        "ok": true,
+        "actorId": "genin-1-199847748",
+        "name": "Yuzu Kaji",
+        "label": "Hand-sign speed",
+        "before": 42,
+        "after": 42.5,
+        "afterMin": 42.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 72,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 42.5,
+            "afterMin": 42.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 72,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 60.5,
+            "afterMin": 60.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 77,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-2-130085090|player-jonin": {
+        "ok": true,
+        "actorId": "genin-2-130085090",
+        "name": "Akira Ibara",
+        "label": "Hand-sign speed",
+        "before": 60,
+        "after": 60.5,
+        "afterMin": 60.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 77,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 60.5,
+            "afterMin": 60.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 77,
+            "chakra": 0
+          },
+          {
+            "actorId": "player-jonin",
+            "name": "Rin",
+            "label": "Hand-sign speed",
+            "before": 78,
+            "after": 78.5,
+            "afterMin": 78.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 151,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-2-130085090|genin-0-535659672": {
+        "ok": true,
+        "actorId": "genin-2-130085090",
+        "name": "Akira Ibara",
+        "label": "Hand-sign speed",
+        "before": 60,
+        "after": 60.5,
+        "afterMin": 60.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 77,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 60.5,
+            "afterMin": 60.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 77,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-0-535659672",
+            "name": "Sumi Aven",
+            "label": "Hand-sign speed",
+            "before": 67,
+            "after": 67.5,
+            "afterMin": 67.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 92,
+            "chakra": 0
+          }
+        ]
+      },
+      "genin-2-130085090|genin-1-199847748": {
+        "ok": true,
+        "actorId": "genin-2-130085090",
+        "name": "Akira Ibara",
+        "label": "Hand-sign speed",
+        "before": 60,
+        "after": 60.5,
+        "afterMin": 60.5,
+        "fatigueBefore": 0,
+        "fatigue": 2,
+        "fatigueMin": 2,
+        "chakraBefore": 77,
+        "chakra": 0,
+        "exercise": "pair",
+        "participants": [
+          {
+            "actorId": "genin-2-130085090",
+            "name": "Akira Ibara",
+            "label": "Hand-sign speed",
+            "before": 60,
+            "after": 60.5,
+            "afterMin": 60.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 77,
+            "chakra": 0
+          },
+          {
+            "actorId": "genin-1-199847748",
+            "name": "Yuzu Kaji",
+            "label": "Hand-sign speed",
+            "before": 42,
+            "after": 42.5,
+            "afterMin": 42.5,
+            "fatigueBefore": 0,
+            "fatigue": 2,
+            "fatigueMin": 2,
+            "chakraBefore": 72,
+            "chakra": 0
+          }
+        ]
+      }
+    }
+  },
+  "wording": {
+    "chakra": "Chakra unchanged · no cost",
+    "push": "Variable progress and fatigue. The preview shows the possible range.",
+    "pair": "Rapport depends on the pair’s personalities and past interactions. It is not guaranteed."
+  },
+  "provenance": {
+    "syntheticDisposableSample": true,
+    "sourceCommit": "2615234aa18276d9cf27cf3f811e1a7ad1ef4aae",
+    "source": "Current game APIs and fixed Day3 roster; no gameplay changes.",
+    "forecastOnly": true,
+    "previewKey": "actorId for solo exercises; actorId|partnerId for pair"
+  }
+}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { missionFieldLeaderName, missionIncludesShinobi } from './missionDeployment.js';
 import {
   attemptDangerousWithdrawal,
   beginDangerousEncounter,
@@ -10,13 +11,15 @@ export default function DangerousEncounter({ run, onChange, onOpenCombat, onClos
   const encounter = mission?.encounterState;
   const [message, setMessage] = useState('');
   if (!mission || !encounter) return null;
+  const hasJonin = missionIncludesShinobi(run, 'player-jonin');
+  const leader = mission.deployment?.leaderId ? missionFieldLeaderName(run) : 'The Jōnin';
 
   if (encounter.status === 'combat') {
     return (
       <section className="m40c-danger-panel combat-ready">
         <p className="m40c-eyebrow">Dangerous Encounter</p>
         <h1>{encounter.spec?.title || 'Unexpected Shinobi Contact'}</h1>
-        <p>The squad is committed. This mission encounter uses the existing combat system, but the player Jonin is tuned as the squad's professional anchor and the opposition exceeds the posted mission assumptions.</p>
+        <p>The squad is committed. The opposition exceeds the threat described in the briefing.</p>
         <div className="m40c-danger-actions"><button type="button" onClick={() => onOpenCombat?.(run)}>Enter Combat</button></div>
       </section>
     );
@@ -48,7 +51,7 @@ export default function DangerousEncounter({ run, onChange, onOpenCombat, onClos
     return (
       <section className="m40c-danger-panel aftermath withdrawn">
         <p className="m40c-eyebrow">Emergency Withdrawal</p>
-        <h1>The Jonin gets the squad out.</h1>
+        <h1>{leader} gets the squad out.</h1>
         <p>The mission is abandoned, but the Genin avoid a fight against opposition far beyond the briefing. M4.0D will score this as a retreat rather than a combat loss.</p>
         <div className="m40c-danger-actions"><button type="button" onClick={onClose}>Return to Game</button></div>
       </section>
@@ -82,10 +85,14 @@ export default function DangerousEncounter({ run, onChange, onOpenCombat, onClos
         <div><span>Squad readiness</span><b>{mission.fieldState?.readiness || 0}</b></div>
         <div><span>Advance warning</span><b>{encounter.detectedEarly ? 'Yes' : 'No'}</b></div>
       </div>
-      <div className="m40c-rule-callout"><b>Jonin responsibility:</b> these encounters are designed around a major power gap between the player Jonin and fresh Genin. The Jonin should take the lead while protecting students from opponents who can seriously threaten them.</div>
+      <div className="m40c-rule-callout">{hasJonin
+        ? 'The Jōnin can take point and draw attention away from the Genin.'
+        : 'The field cell faces the same opposition without Jōnin backup.'}</div>
       {message && <p className="m40c-message">{message}</p>}
       <div className="m40c-prep-grid">
-        <button type="button" onClick={() => start('jonin-lead')}><b>Jonin Takes Point</b><span>The Jonin steps forward and begins the fight guarded, deliberately drawing the dangerous opponent's attention.</span></button>
+        {hasJonin
+          ? <button type="button" onClick={() => start('jonin-lead')}><b>Jonin Takes Point</b><span>The Jōnin begins guarded and draws the opponent’s attention.</span></button>
+          : <button type="button" onClick={() => start('none')}><b>Face the Opposition</b><span>{leader} commits the field cell to the encounter.</span></button>}
         <button type="button" disabled={!encounter.detectedEarly} onClick={() => start('defensive-formation')}><b>Defensive Formation</b><span>{encounter.detectedEarly ? 'Use the warning to start the entire squad braced for the first exchange.' : 'Requires advance warning from field intelligence.'}</span></button>
         <button type="button" onClick={withdraw}><b>Attempt Emergency Withdrawal</b><span>Try to get the Genin/client away instead of proving the squad can win. Intel, readiness, and early detection improve the chance.</span></button>
       </div>

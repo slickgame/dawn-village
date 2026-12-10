@@ -1,0 +1,260 @@
+/* B · Twin Packboard. This skin belongs to the isolated transfer preview. */
+.stp-dialog.tpb-dialog {
+  --tpb-gold:#ebc180;
+  --tpb-ink:#09171c;
+  --tpb-frame:url('/images/transfer-supplies/packboard-frame.svg');
+  --tpb-cut:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px);
+  --tpb-tile:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
+  width:100vw; max-width:none; height:100svh; max-height:100svh; border:0;
+  padding:0; margin:0; color:#ffebc7; background:#142027; box-shadow:none;
+  overflow:auto; scrollbar-width:thin; scrollbar-color:#b28f59 #122229;
+}
+.tpb-dialog .tpb-surface {
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; position:relative; isolation:isolate;
+  height:100%; min-height:max(715px,100svh); padding-block:0 8px;
+  background:
+    linear-gradient(180deg,#11202903 2%,#0e202252 30%,#09171bdf 56%,#1226247a 91%),
+    url('/images/transfer-supplies/twin-packboard-dusk.webp') center 45% / cover,
+    url('/images/wayside-cache/chest-packboard-creek.webp') center / cover;
+}
+.tpb-dialog .tpb-top {
+  height:clamp(145px,23vh,218px); position:relative; display:flex; flex-direction:column; justify-content:end; align-items:center; padding:0;
+  background:
+    linear-gradient(180deg,#111b2100,#121f221a 60%,#111f2360),
+    url('/images/transfer-supplies/twin-packboard-dusk.webp') center 28% / cover,
+    url('/images/wayside-cache/chest-packboard-creek.webp') center 41% / cover;
+}
+.tpb-dialog .tpb-brand {
+  position:absolute; z-index:1; top:0; left:0; display:flex; gap:11px; align-items:center; width:min(27vw,314px);
+  padding:8px 28px 8px 12px; color:#ecd5a8; background:#0e1920ed; border-bottom:3px double #be945b;
+  clip-path:polygon(0 0,100% 0,91% 100%,0 100%);
+}
+.tpb-dialog .tpb-brand svg { flex:0 0 42px; width:42px; height:28px; color:#ba5948; }
+.tpb-dialog .tpb-brand strong,.tpb-dialog .tpb-brand span { display:block; text-transform:uppercase; letter-spacing:.07em; line-height:1.02; white-space:nowrap; }
+.tpb-dialog .tpb-brand strong { font-size:clamp(13px,1.85vw,28px); }
+.tpb-dialog .tpb-brand span { font-size:clamp(10px,1.37vw,18px); border-top:1px solid #c19659a8; margin-top:3px; padding-top:3px; font-style:italic; }
+.tpb-dialog .tpb-preview {
+  position:absolute; top:12px; right:17px; background:#101b20d9; padding:4px 10px; border-block:1px solid #ab8c58c9;
+  color:#eacd9b; font:750 10px/1.35 system-ui,sans-serif; letter-spacing:.1em; text-transform:uppercase;
+}
+.tpb-dialog .tpb-title { position:relative; z-index:1; text-align:center; width:min(63%,930px); margin:0 auto -3px; }
+.tpb-dialog .tpb-title h1,.tpb-dialog .tpb-lane h3 {
+  position:relative; isolation:isolate; color:#211707; font:800 italic clamp(35px,6.05vw,94px)/.97 var(--stp-serif);
+  text-shadow:0 1px 1px #fff5cba0;
+}
+.tpb-dialog .tpb-title h1 { padding:11px 5% 20px; white-space:nowrap; }
+.tpb-dialog .tpb-title p {
+  position:relative; isolation:isolate; width:min(62%,504px); margin:-10px auto 1px; padding:6px 14px 7px;
+  color:#fff0c8; font:800 italic clamp(14px,1.86vw,29px)/1.02 var(--stp-serif);
+  letter-spacing:.075em; text-transform:uppercase; text-shadow:0 2px 3px #341a14;
+}
+.tpb-dialog .tpb-board {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(166px,.46fr) minmax(0,1fr); grid-template-areas:"left bridge right";
+  gap:9px; align-items:stretch; min-width:0; min-height:0; padding:2px clamp(8px,1vw,18px) 0;
+  width:min(100%,1800px); margin:auto; height:100%;
+}
+.tpb-dialog .tpb-framed {
+  position:relative; isolation:isolate; min-width:0; clip-path:var(--tpb-cut);
+  background:
+    linear-gradient(160deg,#203035bb,#07161be8 51%,#112027ef),
+    url('/images/ui/map-first/night-ink.webp') center / cover;
+  box-shadow:inset 0 0 30px #07151d;
+}
+.tpb-dialog .tpb-framed::after {
+  content:""; position:absolute; inset:0; z-index:3; pointer-events:none;
+  border:1px solid transparent; border-image:var(--tpb-frame) 33 / 25px / 0 stretch;
+}
+.tpb-dialog .tpb-pack { display:grid; grid-template-rows:minmax(125px,.48fr) minmax(0,.72fr); }
+.tpb-dialog .tpb-pack[data-side=left] { grid-area:left; }.tpb-dialog .tpb-pack[data-side=right] { grid-area:right; }
+.tpb-dialog .tpb-pack .stp-pack-head {
+  display:grid; grid-template-columns:minmax(0,51%) minmax(0,1fr); gap:1px; padding:4px 14px 0 4px;
+  min-height:clamp(137px,23vh,231px); align-items:center; border:0; box-shadow:none;
+  border-bottom:3px double #c79d65;
+  background:
+    linear-gradient(90deg,#1825294c,#18282fa6 47%,#09181de7 67%,#0e1b20a6),
+    url('/images/transfer-supplies/twin-packboard-dusk.webp') left 52% / auto 160%,
+    url('/images/wayside-cache/chest-packboard-creek.webp') left 42% / auto 160%;
+}
+.tpb-dialog .tpb-pack[data-side=right] .stp-pack-head { background-position:center,right 51%,right 43%; }
+.tpb-dialog .tpb-pack .stp-pack-head label { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
+.tpb-dialog .tpb-pack .stp-pack-head :is(select,.tpb-fixed-name) {
+  text-align:center; padding:6px 12px; border:0; border-radius:0;
+  font:800 italic clamp(18px,2.63vw,45px)/1.06 var(--stp-serif); color:#ffebc6;
+  text-shadow:0 2px 2px #351913;
+}
+.tpb-dialog .tpb-pack .stp-pack-head .tpb-fixed-name { display:block; padding-inline:8px; overflow-wrap:anywhere; }
+.tpb-dialog .tpb-pack .stp-pack-head select option { color:#ffeac0; background:#142831; font-size:16px; }
+.tpb-dialog .tpb-pack .stp-pack-head select:focus-visible { outline-offset:0; }
+.tpb-dialog .tpb-pack .stp-pack-head p {
+  margin:4px 0 0; color:#ffecc9; flex-direction:column; align-items:center; gap:4px; width:100%;
+  font:750 italic clamp(15px,1.82vw,25px)/1.06 var(--stp-serif); text-shadow:0 2px 3px #0009;
+}
+.tpb-dialog .tpb-pack .stp-capacity { border-top:1px solid #c5a775a1; padding:5px 1px 0; margin-top:2px; width:90%; justify-content:center; font-size:clamp(24px,3.07vw,52px); line-height:.98; }
+.tpb-dialog .tpb-pack .stp-capacity[data-over=true] { color:#ffae93; }
+.tpb-dialog .tpb-pack .stp-capacity > span,.tpb-dialog .tpb-pack .stp-capacity > b { font-size:.58em; }
+.tpb-dialog .tpb-pack .stp-portrait {
+  min-height:0; height:100%; align-self:stretch; mask-image:linear-gradient(90deg,#000 87%,#0009 96%,transparent);
+  background:radial-gradient(ellipse at 47% 51%,#9a995868,transparent 78%);
+}
+.tpb-dialog .tpb-pack .stp-portrait img {
+  height:108%; width:100%; inset:auto 0 -4%; object-fit:contain; object-position:center bottom; filter:drop-shadow(2px 5px 4px #0008);
+}
+.tpb-dialog .tpb-pack .stp-pack-items {
+  background:none; border:0; box-shadow:none; min-height:0; padding:11px clamp(10px,1.35vw,22px) 16px;
+}
+.tpb-dialog .tpb-pack .stp-slots {
+  height:100%; gap:8px; grid-template-rows:repeat(2,minmax(82px,1fr)); grid-auto-rows:minmax(85px,1fr);
+}
+.tpb-dialog .tpb-pack .stp-slots button,.tpb-dialog .tpb-pack .stp-empty-slot {
+  clip-path:var(--tpb-tile); padding:6px clamp(3px,.6vw,11px);
+}
+.tpb-dialog .tpb-pack .stp-slots button {
+  border:2px solid #b59764; color:#fff0ce;
+  box-shadow:inset 0 0 0 2px #121a20,inset 0 0 0 3px #a0835949;
+  background:radial-gradient(ellipse at 53% 41%,#4e5142a1,#12232a 68%,#0b1a23);
+  font:750 italic clamp(13px,1.42vw,23px)/1.03 var(--stp-serif);
+  text-shadow:0 2px 2px #0009;
+}
+.tpb-dialog .tpb-pack .stp-slots button:enabled:hover {
+  color:#fff0ce; background:radial-gradient(ellipse at 53% 41%,#75654f,#1d3035 80%);
+  border-color:#f8d28c;
+}
+.tpb-dialog .tpb-pack .stp-slots button[aria-pressed=true] {
+  color:#fff2c9; border-color:#ffdb85;
+  box-shadow:inset 0 0 0 2px #3b2c1f,inset 0 0 0 4px #f1bf64,inset 0 0 14px #966638;
+  background:radial-gradient(ellipse at 50% 46%,#6c563c,#263431 74%,#171f24);
+}
+.tpb-dialog .tpb-pack .stp-slots button:focus-visible { outline:2px solid #fff1bd; outline-offset:-5px; }
+.tpb-dialog .tpb-pack .stp-slots button > b {
+  top:4px; left:4px; right:auto; z-index:1; padding:4px 12px 4px 9px; color:#211707;
+  background:transparent; text-shadow:none; font:800 italic clamp(12px,1vw,18px)/1 var(--stp-serif);
+}
+.tpb-dialog .tpb-pack .stp-slots .stp-item-art { height:100%; width:100%; background:none; }
+.tpb-dialog .tpb-pack .stp-slots .stp-item-art img { height:100%; max-height:none; width:100%; max-width:112px; filter:drop-shadow(0 6px 4px #02070ab0); }
+.tpb-dialog .tpb-pack .stp-empty-slot { border:2px dashed #b59b66a2; font:750 italic clamp(13px,1.3vw,18px)/1.12 var(--stp-serif); color:#dcccaa; background:#14252bd9; }
+.tpb-dialog .tpb-bridge {
+  grid-area:bridge; display:flex; flex-direction:column; gap:5px; align-self:stretch;
+  margin:clamp(13px,2.55vh,32px) 0; padding:clamp(14px,2.5vh,35px) clamp(10px,1.05vw,18px) 14px;
+}
+.tpb-dialog .tpb-bridge h2 { font:800 italic clamp(13px,1.25vw,20px)/1.08 var(--stp-serif); color:#ffda91; text-align:center; }
+.tpb-dialog .tpb-lane { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; align-items:center; gap:4px; padding:4px 0; }
+.tpb-dialog .tpb-lane h3 {
+  width:100%; padding:6px 8px 7px; text-align:center;
+  font-size:clamp(15px,1.7vw,29px); line-height:1.07; white-space:nowrap; margin:0;
+}
+.tpb-dialog .tpb-lane-empty {
+  display:grid; place-items:center; min-height:48px; flex:1; padding:5px; text-align:center; color:#ccba96; font-style:italic; font-size:14px;
+}
+.tpb-dialog .tpb-outgoing {
+  display:grid; align-items:center; width:100%; flex:1; min-height:0; list-style:none; padding:2px 0;
+  background:radial-gradient(ellipse,#78352e9a 0%,#64292660 51%,transparent 73%);
+}
+.tpb-dialog .tpb-outgoing li { display:grid; justify-items:center; align-content:center; text-align:center; gap:0; padding:0 2px; color:#ffeac5; font:750 italic clamp(12px,1.16vw,17px)/1.12 var(--stp-serif); text-shadow:0 2px 1px #0b1112; }
+.tpb-dialog .tpb-outgoing .stp-item-art { background:none; }
+.tpb-dialog .tpb-outgoing img { max-height:clamp(36px,9vh,96px); height:auto; width:100%; object-fit:contain; filter:drop-shadow(0 4px 4px #0b151c99); }
+.tpb-dialog .tpb-outgoing b { white-space:nowrap; color:#ffd38a; }
+.tpb-dialog .tpb-outgoing[data-many=true] {
+  display:flex; flex-direction:column; justify-content:flex-start; overflow-y:auto;
+  padding:3px 3px 0; scrollbar-width:thin; scrollbar-color:#a98d56 #0f1e23;
+}
+.tpb-dialog .tpb-outgoing[data-many=true] li { display:grid; grid-template-columns:31px 1fr; align-items:center; text-align:left; width:100%; min-height:28px; padding:2px 0; border-bottom:1px solid #ac885a54; }
+.tpb-dialog .tpb-outgoing[data-many=true] img { max-height:29px; }
+.tpb-dialog .tpb-arrow { width:96%; height:clamp(15px,2.55vh,27px); flex-shrink:0; color:#f0cb82; filter:drop-shadow(0 2px 1px #281a0e); }
+.tpb-dialog .tpb-arrow[data-backward=true] { transform:scaleX(-1); }
+.tpb-dialog .tpb-lane[data-populated=false] .tpb-arrow { color:#aa9261; opacity:.53; }
+.tpb-dialog .tpb-review-note { margin:0; text-align:center; color:#e5d7b8; font-size:clamp(11px,.93vw,15px); line-height:1.23; }
+.tpb-dialog .tpb-clear {
+  align-self:center; padding:2px 6px; border:0; border-bottom:1px solid #ae8a55;
+  color:#f4d6a0; background:transparent; font-size:12px;
+}
+.dv14-root .stp-dialog.tpb-dialog .tpb-footer {
+  display:block !important; padding:6px 12px 0; text-align:center; align-self:end; width:100%;
+  background:transparent !important; border:0; margin:0; color:#efdab5;
+}
+.tpb-dialog .tpb-footer > p { padding-top:4px; text-shadow:0 2px 2px #070e10; font-size:clamp(10px,.94vw,14px); }
+.tpb-dialog .tpb-actions { display:flex; justify-content:center; align-items:stretch; gap:clamp(12px,3.8vw,64px); }
+.tpb-dialog .tpb-actions > button {
+  position:relative; z-index:1; width:min(30%,374px); min-height:53px; padding:7px 14px;
+  color:#ffeac0; background:linear-gradient(125deg,#24323a,#10222a 70%); clip-path:var(--tpb-cut);
+  border:0; font:800 italic clamp(19px,2.62vw,39px)/1.01 var(--stp-serif); text-shadow:0 2px 2px #050b0d;
+}
+.tpb-dialog .tpb-actions > button::after {
+  content:""; position:absolute; z-index:2; pointer-events:none; inset:0; border:1px solid transparent;
+  border-image:var(--tpb-frame) 33 / 20px / 0 stretch;
+}
+.tpb-dialog .tpb-actions > button:focus-visible { outline:2px solid #eedcb0; outline-offset:-6px; }
+.tpb-dialog .tpb-actions > button.stp-confirm {
+  width:min(40%,485px); color:#23190b; text-shadow:0 1px 0 #ffe5aa;
+  background:linear-gradient(115deg,#b27b3c,#f1cd84 20%,#d8a85f 49%,#f4d38e 81%,#aa713c);
+}
+.tpb-dialog .tpb-actions > button.stp-confirm:disabled {
+  color:#e7d1a9; text-shadow:0 1px 1px #000; background:#45443a; opacity:.7;
+}
+@media(max-height:780px) and (min-width:891px) {
+  .tpb-dialog .tpb-top { height:151px; }
+  .tpb-dialog .tpb-title h1 { font-size:clamp(35px,5.3vw,74px); }
+  .tpb-dialog .tpb-pack .stp-pack-head { min-height:132px; }
+  .tpb-dialog .tpb-bridge { padding-top:14px; padding-bottom:10px; }
+}
+@media(max-width:890px) {
+  .tpb-dialog .tpb-surface { height:auto; min-height:100svh; grid-template-rows:auto auto auto; }
+  .tpb-dialog .tpb-top { height:139px; }
+  .tpb-dialog .tpb-brand { width:auto; max-width:46vw; gap:4px; padding:6px 20px 6px 7px; }
+  .tpb-dialog .tpb-brand svg { width:24px; flex-basis:24px; height:18px; }
+  .tpb-dialog .tpb-board { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"left right" "bridge bridge"; height:auto; gap:7px; }
+  .tpb-dialog .tpb-pack { display:flex; flex-direction:column; }
+  .tpb-dialog .tpb-pack .stp-pack-head { min-height:124px; }
+  .tpb-dialog .tpb-pack .stp-slots { min-height:180px; }
+  .tpb-dialog .tpb-bridge { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 12px; margin:0; padding:12px; }
+  .tpb-dialog .tpb-bridge h2,.tpb-dialog .tpb-review-note,.tpb-dialog .tpb-clear { grid-column:1/-1; justify-self:center; }
+  .tpb-dialog .tpb-lane h3 { white-space:normal; }
+  .tpb-dialog .tpb-bridge .tpb-lane { min-height:92px; }
+  .tpb-dialog .tpb-outgoing[data-many=true] { max-height:162px; }
+  .tpb-dialog .tpb-arrow { width:72%; }
+  .tpb-dialog .tpb-actions > button { width:43%; }
+  .tpb-dialog .tpb-actions > button.stp-confirm { width:50%; }
+}
+@media(max-width:540px) {
+  .tpb-dialog .tpb-surface { padding:0 0 4px; }
+  .tpb-dialog .tpb-top { height:106px; }
+  .tpb-dialog .tpb-title { width:98%; }
+  .tpb-dialog .tpb-title h1 { padding:10px 4% 15px; font-size:clamp(26px,8vw,40px); }
+  .tpb-dialog .tpb-title p { padding:4px 7px 5px; font-size:13px; }
+  .tpb-dialog .tpb-preview { right:7px; top:5px; padding:2px 6px; font-size:8px; }
+  .tpb-dialog .tpb-pack .stp-pack-head { min-height:115px; grid-template-columns:minmax(0,44%) minmax(0,1fr); padding:4px 7px 1px 3px; }
+  .tpb-dialog .tpb-pack .stp-pack-head :is(select,.tpb-fixed-name) { font-size:clamp(12px,3.35vw,18px); padding:5px 2px; }
+  .tpb-dialog .tpb-pack .stp-pack-head p { font-size:12px; }
+  .tpb-dialog .tpb-pack .stp-capacity { font-size:18px; }
+  .tpb-dialog .tpb-pack .stp-pack-items { padding:6px 5px 10px; }
+  .tpb-dialog .tpb-pack .stp-slots { gap:4px; grid-template-rows:repeat(2,73px); min-height:150px; }
+  .tpb-dialog .tpb-pack .stp-slots button,.tpb-dialog .tpb-pack .stp-empty-slot { padding:3px 1px; font-size:11px; line-height:1.02; }
+  .tpb-dialog .tpb-pack .stp-slots button > b { top:1px; left:1px; padding:2px 3px; font-size:9px; }
+  .tpb-dialog .tpb-lane-empty { font-size:11px; min-height:32px; }
+  .tpb-dialog .tpb-actions > button { min-height:39px; font-size:17px; padding:7px 6px; }
+  .tpb-dialog .tpb-actions > button::after { border-image-width:13px; }
+  .dv14-root .stp-dialog.tpb-dialog .tpb-footer { position:sticky; bottom:0; z-index:5; background:#0b1921f5 !important; padding-bottom:4px; }
+}
+
+/* The legacy preview places the portrait and inventory by named areas.
+   The selected skin nests them in one board per carrier instead. */
+.tpb-dialog .tpb-pack .stp-pack-head[data-side] { grid-area:auto; grid-column:1; grid-row:1; }
+.tpb-dialog .tpb-pack .stp-pack-items[data-side] { grid-area:auto; grid-column:1; grid-row:2; }
+.dv14-root .stp-dialog.tpb-dialog .tpb-actions > button {
+  font:800 italic clamp(20px,2.52vw,38px)/1.01 var(--stp-serif);
+}
+.dv14-root .stp-dialog.tpb-dialog .stp-slots button {
+  font:750 italic clamp(13px,1.42vw,23px)/1.03 var(--stp-serif);
+}
+@media(max-width:540px) {
+  .dv14-root .stp-dialog.tpb-dialog .tpb-actions > button { font-size:17px; }
+  .dv14-root .stp-dialog.tpb-dialog .stp-slots button { font-size:11px; }
+}
+
+/* Keep the subtitle under the parchment title even inside the Recovery shell. */
+.dv14-root .stp-dialog.tpb-dialog .tpb-title > p {
+  left:50%; transform:translateX(-50%);
+  margin:-10px 0 1px !important; text-align:center;
+}
+@media(max-width:540px) {
+  .dv14-root .stp-dialog.tpb-dialog .tpb-title > p { margin-top:-6px !important; }
+}

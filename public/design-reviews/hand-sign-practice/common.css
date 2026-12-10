@@ -1,0 +1,154 @@
+:root { color-scheme:dark; font-family:system-ui,sans-serif; background:#142132; color:#ffebc4; }
+* { box-sizing:border-box; }
+body { margin:0; }
+button,select { font:inherit; }
+button { cursor:pointer; }
+button:focus-visible,select:focus-visible,a:focus-visible { outline:2px solid #c3e1b6; outline-offset:3px; }
+.hands-review {
+  --serif:'P052','Palatino Linotype',Palatino,Georgia,serif; --cream:#ffebc4; --muted:#ddcbae; --jade:#cee2b8; --gold:#d6b27a; --line:#b3955c66;
+  --plate:url('https://dawn-village-playtest.vercel.app/images/ui/map-first/plate.webp');
+  --brush:url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/brush-jade.webp');
+  position:relative;isolation:isolate;display:grid;grid-template-rows:137px minmax(0,1fr) 64px;gap:14px;min-height:790px;height:100dvh;padding:14px 3% 16px;
+  background:linear-gradient(180deg,#17233785,#14203240 60%,#18233466),url('https://dawn-village-playtest.vercel.app/images/ui/map-first/night-ink.webp') center/cover;
+  color:var(--cream);
+}
+.hands-review::before { content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('https://dawn-village-playtest.vercel.app/images/ui/map-first/foliage-nw.webp') left top/250px auto no-repeat,url('https://dawn-village-playtest.vercel.app/images/ui/map-first/foliage-ne.webp') right top/235px auto no-repeat,url('https://dawn-village-playtest.vercel.app/images/ui/map-first/foliage-se.webp') right bottom/235px auto no-repeat;opacity:.85; }
+.hands-review p,.hands-review h1,.hands-review h2,.hands-review h3,.hands-review figure,.hands-review ol,.hands-review dl,.hands-review dd { margin:0; }
+.hands-review img { display:block;max-width:100%; }
+.hands-review button { color:inherit;border:0;border-radius:0; }
+.hands-review .glyph { width:17px;height:17px;flex:none;vertical-align:middle; }
+.hands-review .kicker { font:800 10px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e5b979; }
+.hands-review .plate { background:var(--plate) center/100% 100% no-repeat;padding:7px 13px;color:#f3dbaf;font:700 13px/1.1 var(--serif);text-shadow:0 1px 2px #101b2a; }
+.hands-review .brush { display:flex;align-items:center;justify-content:center;gap:8px;min-width:174px;padding:8px 20px;color:#ffedc4;background:var(--brush) center/100% 100% no-repeat;font:750 18px/1 var(--serif);text-shadow:0 1px 2px #0d2724; }
+.hands-review .brush:hover { filter:brightness(1.15); }
+.hands-review .brass { position:relative;isolation:isolate;box-shadow:0 5px 20px #070f1c70; }
+.hands-review .brass::after { content:'';position:absolute;inset:0;z-index:5;pointer-events:none;border:1px solid transparent;border-image:url('https://dawn-village-playtest.vercel.app/images/field-dispatch/stop-folio/picture-frame.webp') 42/24px stretch; }
+.hands-review .review-header { position:relative;z-index:10;display:grid;grid-template-rows:29px 60px 40px;gap:4px;min-width:0; }
+.hands-review .top-row { display:flex;align-items:center;justify-content:space-between;gap:15px; }
+.hands-review .brand { display:flex;align-items:center;gap:8px;white-space:nowrap;color:#eed7a7;font:700 14px/1 var(--serif);letter-spacing:.04em; }
+.hands-review .brand .glyph { width:15px;height:15px;color:#e3b77b; }
+.hands-review .brand i { width:5px;height:5px;background:#d5ac70;transform:rotate(45deg);margin-inline:2px; }
+.hands-review .concept-tabs { display:flex;align-items:center;gap:8px; }
+.hands-review .concept-tabs button { background:var(--plate) center/100% 100% no-repeat;padding:7px 13px;min-height:29px;color:#f4ddb0;font:700 13px/1.1 var(--serif); }
+.hands-review .concept-tabs button b { color:#efd197; }
+.hands-review .concept-tabs button[aria-current] { background:var(--brush) center/100% 100% no-repeat;filter:brightness(1.1); }
+.hands-review .title-row { display:flex;align-items:center;gap:13px;min-width:0; }
+.hands-review .rank { width:54px;height:54px;flex:none;display:grid;place-content:center;justify-items:center;background:url('https://dawn-village-playtest.vercel.app/images/mission-briefing/rank-wax-v231.webp') center/contain no-repeat;filter:grayscale(1) sepia(.6) saturate(2) hue-rotate(175deg);color:#d2e4ed; }
+.hands-review .rank b { font:750 25px/.95 var(--serif); }
+.hands-review .rank small { font:800 7px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;margin-top:3px; }
+.hands-review .screen-title h1 { position:relative;isolation:isolate;color:var(--cream);font:760 clamp(34px,3.55vw,52px)/.97 var(--serif);letter-spacing:-.035em;text-shadow:0 3px 7px #0a1823; }
+.hands-review .screen-title h1::after { content:'';position:absolute;left:-5px;right:-20px;bottom:-7px;height:16px;z-index:-1;background:url('https://dawn-village-playtest.vercel.app/images/ui/map-first/underline.webp') center/100% 100% no-repeat; }
+.hands-review .destination { margin-left:auto;display:flex;align-items:center;gap:10px;min-width:210px; }
+.hands-review .destination b { display:block;font:750 19px/1 var(--serif); }
+.hands-review .destination small { display:block;margin-top:4px;font:650 10px/1 system-ui;color:#e4c99f; }
+.hands-review .route-rail { display:grid;grid-template-columns:128px minmax(120px,1fr) max-content 110px;align-items:center;gap:10px;padding:0 13px;min-height:40px;border:1px solid #a18458;background:linear-gradient(100deg,#202d3ee8,#242332e8);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px); }
+.hands-review .route-rail>span:first-child { display:flex;align-items:center;gap:7px;font:700 13px/1 var(--serif); }
+.hands-review .route-rail ol { display:grid;grid-template-columns:repeat(12,1fr);align-items:center;justify-items:center;height:37px;list-style:none;padding:0;position:relative;isolation:isolate; }
+.hands-review .route-rail ol::before { content:'';position:absolute;left:4%;right:4%;top:50%;height:1px;background:#9f8d66;z-index:-1; }
+.hands-review .route-rail li { position:relative;display:grid;place-items:center;width:27px;height:27px;border:1px solid #9c8155;border-radius:50%;background:radial-gradient(#293a43,#182531);box-shadow:0 0 0 3px #1a2630;color:#e0c79c;font:750 12px/1 var(--serif); }
+.hands-review .route-rail li.visited { background:radial-gradient(#567363,#344a46);color:#f1e2c2; }
+.hands-review .route-rail li>.glyph { position:absolute;right:-5px;top:-4px;width:12px;height:12px;background:#223b35;border:1px solid #93af8d;border-radius:50%;padding:1px;color:#c9dfb4; }
+.hands-review .route-rail li[aria-current] { width:34px;height:34px;color:#f5f8db;border-color:#bbd6af;background:radial-gradient(#408575,#285950);box-shadow:0 0 0 3px #1b493e,0 0 0 4px #7f9d7f,0 0 9px #c0e9ad30;font-size:16px; }
+.hands-review .route-phase { display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #8f825266;font:700 12px/1 var(--serif); }
+.hands-review .stage-read { border-left:1px solid #a58a5d77;padding-left:10px; }
+.hands-review .stage-read b,.hands-review .stage-read small { display:block; }
+.hands-review .stage-read b { font:750 15px/1 var(--serif); }
+.hands-review .stage-read small { margin-top:3px;font:500 9px/1 system-ui;color:#d7c4a2; }
+.hands-review .practice-scene { position:relative;isolation:isolate;width:100%;height:100%;min-height:0;overflow:hidden;background:#243b40; }
+.hands-review .scene-background { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center; }
+.hands-review .scene-character { position:absolute;left:50%;top:5%;width:79%;height:110%;object-fit:contain;object-position:center top;transform:translateX(-50%);filter:drop-shadow(0 8px 8px #0a202765); }
+.hands-review .is-paired .scene-character { left:30%;width:58%;height:106%; }
+.hands-review .is-paired .scene-character.partner { left:72%;width:55%;transform:translateX(-50%) scaleX(-1); }
+.hands-review .scene-place { position:absolute;left:15px;top:15px;display:flex;align-items:center;gap:6px;background:#172c30de;border:1px solid #bba16b70; }
+.hands-review .scene-caption { position:absolute;inset:auto 4px 4px;z-index:2;padding:48px 19px 18px;background:linear-gradient(0deg,#101d27f4,#182d3a88 65%,transparent);text-shadow:0 1px 3px #0b191a; }
+.hands-review .scene-caption h2 { font:750 33px/1.04 var(--serif);letter-spacing:-.025em;margin-top:5px; }
+.hands-review .scene-caption>p:last-child { color:#ebdcc0;font:650 13px/1.3 system-ui;margin-top:7px; }
+.hands-review .drill-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px; }
+.hands-review .drill-card { position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:138px;padding:12px 10px;background:url('https://dawn-village-playtest.vercel.app/images/ui/map-first/turn-card.webp') center/100% 100% no-repeat;text-align:center; }
+.hands-review .drill-card[aria-pressed=true] { background:url('https://dawn-village-playtest.vercel.app/images/ui/map-first/selected.webp') center/100% 100% no-repeat; }
+.hands-review .drill-art { display:block;flex:none;width:64px;height:60px;object-fit:contain;overflow:hidden;pointer-events:none; }
+.hands-review .drill-copy { display:block;min-width:0; }
+.hands-review .drill-copy b { display:block;font:750 19px/1.05 var(--serif); }
+.hands-review .drill-copy>small { display:block;margin-top:5px;color:#dccbab;font:650 11px/1.2 system-ui; }
+.hands-review .drill-forecast { display:block;margin-top:7px;font:650 11px/1.25 system-ui;color:#c9dcb8; }
+.hands-review .drill-forecast i { font-style:normal;color:#b39864;margin-inline:3px; }
+.hands-review .drill-selected { position:absolute;right:10px;top:10px;color:#cce4b9; }
+.hands-review .drill-selected .glyph { width:13px;height:13px; }
+.hands-review .participants-heading { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px; }
+.hands-review .participants-heading>small { font:650 10px/1 system-ui;color:#d5c5aa; }
+.hands-review .participant-slots { display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px; }
+.hands-review .participant-slot { min-width:0;display:grid;grid-template-columns:43px minmax(0,1fr);column-gap:8px;row-gap:7px;align-items:center;padding:9px 10px;background:linear-gradient(95deg,#234342c2,#28303b60);border:1px solid #8f956e66; }
+.hands-review .participant-portrait { position:relative;width:43px;height:43px;grid-row:1; }
+.hands-review .participant-portrait>img:first-child { position:absolute;inset:8%;width:84%;height:84%;object-fit:cover;object-position:center 15%;border-radius:50%; }
+.hands-review .participant-portrait .portrait-ring { position:absolute;inset:0;width:100%;height:100%; }
+.hands-review .participant-copy b { display:block;font:750 20px/1 var(--serif); }
+.hands-review .participant-copy small { display:block;color:#d9cfb0;font:650 10px/1.25 system-ui;margin-top:5px; }
+.hands-review .participant-slot select { grid-column:1/-1;width:100%;min-width:0;background:#1e2d3a;color:#f3e4c4;border:1px solid #9b8e6770;padding:6px 7px;font:650 12px/1.1 system-ui; }
+.hands-review .practice-forecast { min-width:0; }
+.hands-review .forecast-heading { padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:8px; }
+.hands-review .forecast-heading h2 { font:750 27px/1 var(--serif);letter-spacing:-.025em;margin-top:4px; }
+.hands-review .forecast-person + .forecast-person { border-top:1px solid var(--line);padding-top:8px;margin-top:8px; }
+.hands-review .forecast-name { display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px; }
+.hands-review .forecast-name b { color:#ecd9af;font:750 16px/1 var(--serif); }
+.hands-review .forecast-name small { color:#c6c9ad;font:650 10px/1.2 system-ui; }
+.hands-review .forecast-metrics { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px; }
+.hands-review .forecast-metrics>div { min-width:0; }
+.hands-review .forecast-metrics dt { color:#dcccaa;font:650 11px/1.2 system-ui; }
+.hands-review .forecast-metrics dd { display:flex;align-items:baseline;gap:7px;margin-top:4px;font-variant-numeric:tabular-nums; }
+.hands-review .forecast-metrics dd>span { font:750 27px/1 var(--serif);color:#cfbd96; }
+.hands-review .forecast-metrics dd>i { font:500 18px/1 var(--serif);font-style:normal;color:#c0a677; }
+.hands-review .forecast-metrics dd>b { font:750 35px/1 var(--serif);color:#e8edc7; }
+.hands-review .forecast-metrics dd>small { margin-left:auto;font:750 11px/1 system-ui;color:#cee1b8; }
+.hands-review .metric-fatigue dd>span { font-size:21px; }
+.hands-review .metric-fatigue dd>b { font-size:27px;color:#ecd3a9; }
+.hands-review .metric-fatigue dd>small { color:#dabb8c; }
+.hands-review .no-chakra { display:flex;align-items:center;gap:7px;padding-top:9px;margin-top:10px;border-top:1px solid var(--line);font:650 11px/1.2 system-ui;color:#cce2bd; }
+.hands-review .no-chakra .glyph { width:12px;height:12px; }
+.hands-review .no-chakra span { margin-left:auto;font-size:10px;color:#d8ccb0; }
+.hands-review .practice-note { display:flex;gap:10px;align-items:center;padding:12px 15px;background:url('https://dawn-village-playtest.vercel.app/images/ui/map-first/tray.webp') center/100% 100% no-repeat; }
+.hands-review .practice-note p { color:#e2d4b7;font:650 12px/1.4 system-ui; }
+.hands-review .note-mark .glyph { width:26px;height:26px;color:#d8bd82; }
+.hands-review .review-footer { display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:2px solid #4d8d80a6;padding:7px 3px 0;background:linear-gradient(90deg,#142b3390,transparent);min-width:0; }
+.hands-review .footer-summary { display:flex;align-items:center;gap:10px;min-width:0; }
+.hands-review .footer-summary>.drill-art { width:44px;height:44px; }
+.hands-review .footer-summary>span { min-width:0; }
+.hands-review .footer-summary b { display:block;margin-top:3px;font:750 16px/1.1 var(--serif);color:#e8e5bc; }
+.hands-review .footer-summary span>small:last-child { display:block;font:650 10px/1 system-ui;color:#bacfad;margin-top:4px; }
+.hands-review .footer-actions { display:flex;align-items:center;gap:13px;flex:none; }
+.hands-review .footer-actions>button { min-height:42px;white-space:nowrap; }
+.hands-review .secondary small { display:block;font:650 9px/1.1 system-ui;color:#d9c49c;margin-top:3px; }
+.hands-review .review-notice { width:min(440px,90vw);border:1px solid #c4a36b;padding:24px;background:#192533;color:var(--cream); }
+.hands-review .review-notice::backdrop { background:#091424c9; }
+.hands-review .review-notice h2 { margin:8px 0;font:750 30px/1 var(--serif); }
+.hands-review .review-notice p:not(.kicker) { font:14px/1.5 system-ui;color:#e5d2af; }
+.hands-review .review-notice form { text-align:right;margin-top:20px; }
+@media(max-width:1300px) {
+  .hands-review { gap:12px;padding-inline:3%; }
+  .hands-review .drill-card { padding-inline:7px; }
+  .hands-review .drill-copy b { font-size:18px; }
+  .hands-review .drill-copy>small,.hands-review .drill-forecast { font-size:10px; }
+  .hands-review .forecast-metrics dd>span { font-size:24px; }
+  .hands-review .forecast-metrics dd>b { font-size:31px; }
+  .hands-review .footer-summary b { font-size:14px; }
+}
+@media(max-width:1000px) {
+  .hands-review { height:auto;min-height:100dvh;grid-template-rows:auto 1fr auto;padding:12px 16px; }
+  .hands-review .review-header { grid-template-rows:auto auto auto;gap:12px; }
+  .hands-review .top-row { flex-wrap:wrap; }
+  .hands-review .route-rail { grid-template-columns:86px minmax(120px,1fr) 93px; }
+  .hands-review .route-phase { display:none; }
+  .hands-review .route-rail li { width:21px;height:21px;font-size:10px; }
+  .hands-review .route-rail li[aria-current] { width:27px;height:27px;font-size:13px; }
+  .hands-review .review-footer { flex-wrap:wrap; }
+  .hands-review .footer-actions { margin-left:auto; }
+}
+@media(max-width:650px) {
+  .hands-review .destination { display:none; }
+  .hands-review .concept-tabs { width:100%;gap:3px; }
+  .hands-review .concept-tabs button { flex:1;font-size:11px;padding-inline:6px; }
+  .hands-review .route-rail { grid-template-columns:minmax(120px,1fr) 85px;padding-inline:7px;gap:7px; }
+  .hands-review .route-rail>span:first-child { display:none; }
+  .hands-review .drill-grid { grid-template-columns:1fr; }
+  .hands-review .drill-card { flex-direction:row;text-align:left;justify-content:start;min-height:100px;gap:15px;padding:15px; }
+  .hands-review .participant-slots { grid-template-columns:1fr; }
+}

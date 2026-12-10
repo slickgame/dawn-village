@@ -1,0 +1,182 @@
+/* The modal, date grid, and stacked event dialog share the terrace's palette. */
+.dv-campaign-calendar {
+  --cream: #f6e7c9;
+  color-scheme: dark;
+  color: var(--cream);
+  font: 16px Georgia, 'Times New Roman', serif;
+}
+.dv-campaign-calendar * { box-sizing: border-box; }
+.dv-campaign-calendar h2, .dv-campaign-calendar h3, .dv-campaign-calendar h4, .dv-campaign-calendar p { margin: 0; }
+.dv-campaign-calendar button { font: inherit; color: inherit; cursor: pointer; }
+.dv-campaign-calendar button:disabled { cursor: default; opacity: .46; }
+.dv-campaign-calendar button:focus-visible { outline: 2px solid #ffe4a9; outline-offset: 2px; }
+.dv-campaign-calendar .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a47b4a;
+  border-radius: 3px;
+  background: linear-gradient(150deg, #273848, #10212c);
+  color: #ffe4ac;
+  box-shadow: inset 0 0 0 2px #101a22, inset 0 0 0 3px #9f744a37;
+}
+.dv-campaign-calendar .icon-button:hover:not(:disabled) { background: #344855; }
+.dv-campaign-calendar .frame:not([open]) { display: none; }
+.dv-campaign-calendar .related-dates { max-height: 250px; overflow-y: auto; }
+.dv-campaign-calendar .frame {
+  border: 1px solid #e4b574;
+  border-radius: 5px;
+  padding: 0;
+  margin: auto;
+  color: var(--cream);
+  background: linear-gradient(145deg,#102434b0,#07141ff2 73%), var(--cloth) center / cover;
+  box-shadow: 0 14px 54px #01060fbd, 0 0 0 2px #352619, 0 0 0 3px #a88252, inset 0 0 0 3px #0d1821, inset 0 0 0 4px #907044;
+  max-height: calc(100svh - 40px);
+  overflow: auto;
+}
+.dv-campaign-calendar .calendar { width: 1046px; max-width: calc(100vw - 42px); }
+.dv-campaign-calendar .calendar::backdrop { background: #040d18a0; }
+.dv-campaign-calendar .masthead, .dv-campaign-calendar .event-masthead {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  padding: 19px 25px 17px;
+  border-bottom: 1px solid #876440;
+  background: linear-gradient(84deg,#172c3a91,#10202cad 72%,#1e2b3440);
+}
+.dv-campaign-calendar .crest {
+  flex: 0 0 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #b28653;
+  border-radius: 5px;
+  color: #f0c984;
+  background: linear-gradient(145deg,#294657,#12232e);
+  box-shadow: inset 0 0 0 3px #15222e,0 2px 6px #05070b9e;
+}
+.dv-campaign-calendar .masthead h2 { color: #ffe2ab; font-size: 34px; line-height: 1.06; font-style: italic; }
+.dv-campaign-calendar .masthead p { margin-top: 4px; color: #dbc59e; font: 500 13px/1.12 system-ui,sans-serif; }
+.dv-campaign-calendar .icon-button { width: 38px; height: 38px; padding: 0; flex-shrink: 0; }
+.dv-campaign-calendar .close-button { margin-left: auto; }
+.dv-campaign-calendar .calendar-body { display: grid; grid-template-columns: minmax(0,1fr) 265px; gap: 19px; padding: 19px 25px 21px; }
+.dv-campaign-calendar .paper {
+  min-width: 0;
+  padding: 12px 13px 14px;
+  border: 1px solid #9e773f;
+  border-radius: 2px;
+  background: linear-gradient(120deg,#fdedc66b,transparent 29%,#ad7b3612 88%), var(--paper) 50% 45% / 106% 186%, #eddbb1;
+  box-shadow: inset 0 0 0 3px #60401a22,0 3px 10px #030d169e;
+  color: #38271c;
+}
+.dv-campaign-calendar .period, .dv-campaign-calendar .period-controls { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.dv-campaign-calendar .period { margin-bottom: 9px; }
+.dv-campaign-calendar .period h3 { font-size: 24px; line-height: 1; font-style: italic; }
+.dv-campaign-calendar .paper .icon-button { width: 33px; height: 31px; border-color: #855b39; color: #5b341f; background: #815e2f16; box-shadow: none; }
+.dv-campaign-calendar .paper .icon-button:hover:not(:disabled) { background: #815e2f30; }
+.dv-campaign-calendar .paper button:focus-visible { outline-color: #633d1d; outline-offset: 1px; }
+.dv-campaign-calendar table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid #9f7b57; }
+.dv-campaign-calendar th { height: 28px; border: 1px solid #6d4b36; color: #ffe4ad; background: #442f26; text-align: left; padding: 0 7px; font: 700 11px/1 system-ui,sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.dv-campaign-calendar td { height: 96px; padding: 5px; vertical-align: top; border: 1px solid #9b7a58a6; background: #fff8df16; }
+.dv-campaign-calendar td:nth-last-child(-n+2) { background: #6b351a0b; }
+.dv-campaign-calendar td.is-today { box-shadow: inset 0 0 0 2px #8e6029; background: #82502015; }
+.dv-campaign-calendar td.is-selected:not(.is-today) { box-shadow: inset 0 0 0 2px #a56d34; background: #ba7f3330; }
+.dv-campaign-calendar .date-head { display: flex; align-items: center; justify-content: space-between; gap: 2px; margin-bottom: 3px; }
+.dv-campaign-calendar .day-number { display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 3px; border: 0; border-radius: 3px; background: transparent; color: #36251c; font: 700 19px/1 Georgia,serif; }
+.dv-campaign-calendar .day-number:hover, .dv-campaign-calendar .day-number[aria-pressed='true'] { background: #b57b4534; }
+.dv-campaign-calendar .today-label { padding: 3px 4px; border-radius: 2px; background: #74481e; color: #fff3cc; font: 700 9px/1 system-ui,sans-serif; text-transform: uppercase; }
+.dv-campaign-calendar .event-chip, .dv-campaign-calendar .overflow-chip {
+  min-height: 22px;
+  padding: 3px 4px;
+  border-radius: 2px;
+  border: 1px solid #83582c70;
+  background: #b282353d;
+  color: #412619;
+}
+.dv-campaign-calendar .event-chip { display: block; width: 100%; text-align: left; border-left: 2px solid #866421; font: 700 12px/1.08 Georgia,serif; overflow-wrap: anywhere; }
+.dv-campaign-calendar .event-chip span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.dv-campaign-calendar .event-chip.deadline { border-left-color: #8c321e; background: #a8452630; }
+.dv-campaign-calendar .event-chip.exam { border-left-color: #3a5063; background: #233f4d; color: #ffedc5; }
+.dv-campaign-calendar .overflow-chip { display: block; margin: 2px 0 0 auto; min-height: 21px; min-width: 30px; font: 800 11px/1 system-ui,sans-serif; }
+.dv-campaign-calendar .event-chip:hover, .dv-campaign-calendar .overflow-chip:hover { filter: brightness(1.18); box-shadow: inset 0 0 0 1px #76523678; }
+.dv-campaign-calendar .day-panel { min-width: 0; padding: 16px 16px 12px; border: 1px solid #9a7245; border-top: 2px solid #cf9b55; border-radius: 4px; background: linear-gradient(155deg,#111f2bf0,#1c2f3bee); box-shadow: inset 0 0 0 2px #101923; }
+.dv-campaign-calendar .eyebrow, .dv-campaign-calendar .other-dates { color: #e9c88c; font: 700 11px/1.3 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .09em; }
+.dv-campaign-calendar .day-panel h3 { margin-top: 8px; color: #ffdfab; font: 700 italic 25px/1.08 Georgia,serif; }
+.dv-campaign-calendar .day-panel h3 button { border: 0; padding: 0; text-align: left; background: transparent; color: inherit; font: inherit; }
+.dv-campaign-calendar .day-panel h3 button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dv-campaign-calendar .day-summary, .dv-campaign-calendar .event-details p { margin-top: 10px; color: #eddfc2; font: 400 14px/1.5 system-ui,sans-serif; }
+.dv-campaign-calendar .day-panel .side-overflow { margin: 13px 0 0; min-height: 32px; padding: 4px 9px; border: 1px solid #9b744b; border-radius: 3px; background: #29404b; color: #ffe4b3; font: 650 12px/1.2 system-ui,sans-serif; }
+.dv-campaign-calendar .side-overflow:hover { background: #344f5c; }
+.dv-campaign-calendar .other-dates { margin-top: 18px; padding-top: 13px; border-top: 1px solid #95724a88; }
+.dv-campaign-calendar .related-date { display: grid; grid-template-columns: 45px 1fr; align-items: center; gap: 7px; width: 100%; min-height: 42px; padding: 6px 0; border: 0; border-bottom: 1px solid #95724a60; background: none; color: #f9e7c5; text-align: left; font-size: 15px; }
+.dv-campaign-calendar .related-date span { color: #e1bc83; font: 700 11px/1 system-ui,sans-serif; white-space: nowrap; }
+.dv-campaign-calendar .related-date:hover { color: #ffdc98; }
+.dv-campaign-calendar .foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 11px 25px 14px; border-top: 1px solid #765b3b; }
+.dv-campaign-calendar .brass-button { min-height: 40px; padding: 7px 17px; border: 0; background: var(--key) center / 100% 100% no-repeat; color: #ffe3ad; font: 700 15px/1.15 Georgia,serif; }
+.dv-campaign-calendar .brass-button:hover { filter: brightness(1.18); }
+.dv-campaign-calendar .event-dialog { width: 482px; max-width: calc(100vw - 36px); }
+.dv-campaign-calendar .event-dialog::backdrop { background: #050b16aa; }
+.dv-campaign-calendar .event-masthead { align-items: flex-start; padding: 18px 22px; }
+.dv-campaign-calendar .event-masthead h2 { margin-top: 5px; color: #ffe1ab; font: 700 italic 30px/1.09 Georgia,serif; }
+.dv-campaign-calendar .event-details { display: grid; gap: 10px; padding: 16px 22px 18px; }
+.dv-campaign-calendar .event-details article { padding: 13px 14px; border: 1px solid #89663e; background: #24384798; }
+.dv-campaign-calendar .event-details h3 { color: #ffdfab; font-size: 20px; }
+.dv-campaign-calendar .event-details p { margin-top: 4px; }
+.dv-campaign-calendar .event-details > p { margin: 2px 0 4px; }
+.dv-campaign-calendar .event-foot { justify-content: flex-end; padding-inline: 22px; }
+.mb-calendar .calendar-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0; }
+.mb-calendar .paper { padding: 7px 6px 8px; }
+.mb-calendar .period { margin-bottom: 5px; }
+.mb-calendar .period h3 { font-size: 19px; white-space: nowrap; }
+.mb-calendar .period .icon-button { width: 27px; height: 27px; }
+.mb-calendar th { height: 20px; padding: 0; text-align: center; }
+.mb-calendar td { height: 42px; padding: 2px; }
+.mb-calendar .date-head { flex-wrap: wrap; margin: 0; gap: 0; }
+.mb-calendar .day-number { min-width: 17px; height: 20px; font-size: 15px; }
+.mb-calendar .today-label { font-size: 7px; padding: 2px; }
+.mb-calendar .event-chip { min-height: 18px; padding: 2px; font-size: 11px; }
+.mb-calendar .event-chip span { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.mb-calendar .overflow-chip { min-height: 18px; min-width: 22px; padding: 1px 3px; }
+.mb-calendar td.mission-away, .mb-calendar .projection-key .mission-away { background: #25515a29; }
+.mb-calendar td.mission-window, .mb-calendar .projection-key .mission-window { background: #a4662845; }
+.mb-calendar .projection-marker { border: 1px solid #8c5529; border-radius: 2px; padding: 2px 3px; background: #ead09d; color: #442512; font: 750 8px/1.1 system-ui,sans-serif; }
+.mb-calendar .projection-marker.mission-departure { border-color: #295560; background: #31525b; color: #fff4d9; }
+.mb-calendar .projection-marker:hover { filter: brightness(1.12); }
+.mb-calendar .projection-key { display: flex; flex-wrap: wrap; gap: 4px; font: 650 10px/1.25 system-ui,sans-serif; }
+.mb-calendar .projection-key span { padding: 3px 5px; border: 1px solid #8f674680; border-radius: 2px; }
+.mb-calendar .day-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; padding: 8px 10px; }
+.mb-calendar .day-panel h3 { margin-top: 0; font-size: 17px; }
+.mb-calendar .day-summary { margin-top: 0; font-size: 11px; }
+.mb-calendar .day-panel .side-overflow { margin: 0 0 0 auto; min-height: 27px; }
+.mb-calendar .other-dates { margin: 4px 0 0; padding-top: 6px; font-size: 10px; }
+.mb-calendar .related-dates { max-height: 110px; }
+.mb-calendar .related-date { min-height: 29px; font-size: 12px; }
+@media (max-width: 1219px) {
+  .mb-calendar .day-panel :is(.day-summary, .other-dates, .related-dates) { display: none; }
+}
+@media (max-width: 800px) {
+  .dv-campaign-calendar .calendar { max-width: calc(100vw - 20px); max-height: calc(100svh - 25px); }
+  .dv-campaign-calendar .calendar-body { grid-template-columns: 1fr; padding: 12px; gap: 13px; }
+  .dv-campaign-calendar .masthead { padding: 14px 12px; gap: 9px; }
+  .dv-campaign-calendar .masthead h2 { font-size: 26px; }
+  .dv-campaign-calendar .crest { flex-basis: 36px; height: 36px; }
+  .dv-campaign-calendar .crest svg { width: 23px; }
+  .dv-campaign-calendar .foot { padding-inline: 12px; }
+}
+@media (max-width: 460px) {
+  .dv-campaign-calendar .paper { padding: 8px 4px 5px; }
+  .dv-campaign-calendar .period { padding: 0 3px; }
+  .dv-campaign-calendar .period h3 { font-size: 20px; }
+  .dv-campaign-calendar th { padding: 0 1px; text-align: center; font-size: 9px; letter-spacing: 0; }
+  .dv-campaign-calendar td { padding: 3px 1px; height: 73px; }
+  .dv-campaign-calendar .date-head { justify-content: start; flex-wrap: wrap; margin: 0; }
+  .dv-campaign-calendar .day-number { font-size: 17px; }
+  .dv-campaign-calendar .today-label { font-size: 7px; }
+  .dv-campaign-calendar .event-chip { font-size: 11px; }
+  .dv-campaign-calendar .event-chip span { display: block; white-space: nowrap; text-overflow: ellipsis; }
+  .dv-campaign-calendar .overflow-chip { margin-right: 1px; }
+  .mb-calendar .period { flex-wrap: wrap; }
+  .mb-calendar .period-controls { margin-left: auto; }
+  .mb-calendar .projection-key { order: 3; }
+  .mb-calendar .projection-marker { padding-inline: 2px; }
+}

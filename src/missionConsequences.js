@@ -3,7 +3,7 @@ import {rngFromSeed} from './generator.js';
 export function consequenceChoices(run,choices) {
   const m=run?.missions?.activeMission,s=m?.fieldState;if(!s)return choices;
   const result=choices.map(c=>{
-    if(c.source?.source==='Clone Technique')return {...c,label:'Scout behind a visual decoy',detail:'The student checks the route while a decoy draws attention. It cannot carry people or supplies.'};
+    if(c.source?.source==='Clone Technique'&&!c.id?.startsWith('reed-flood-markers-'))return {...c,label:'Scout behind a visual decoy',detail:'The student checks the route while a decoy draws attention. It cannot carry people or supplies.'};
     if(c.id?.endsWith('delivery-verify')&&s.discoveries?.recipient)return {...c,label:'Match the recipient to the dispatch record',detail:'Use the name and seal learned on the route before handing over the cargo.',requirement:'Recipient details recorded',unavailableReason:c.available?null:c.unavailableReason};
     return c;
   });
@@ -29,14 +29,16 @@ export function applyFieldConsequence(before,result) {
   const scout=['scouting','tracking','sensing','routefinding','ambush-warning'].includes(result.outcome.requirement);
   if(scout){
     const opening=source.source==='Clone Technique'?`${source.actorName} moves ahead while a visual decoy distracts attention.`:`${source.actorName} checks the route using ${source.source}.`;
-    if(m.archetype==='delivery'&&!discoveries.recipient){
+    if(node.scenario?.id==='reed-flood-markers'){
+      discoveries.route=true;narrative=`${opening} The squad marks firm ground on the chart and spots a lookout behind the flood marker.`;
+    }else if(m.archetype==='delivery'&&!discoveries.recipient){
       discoveries.recipient=true;narrative=`${opening} At a route checkpoint, the student confirms the recipient's name and dispatch seal. The squad can now check those details at the handoff.`;
     }else if(!discoveries.route){
       discoveries.route=true;narrative=`${opening} The student marks a sheltered approach and checks the blind corner before the squad enters. This reconnaissance will support the final approach.`;
     }else{
       narrative=`${opening} The next stretch is checked without uncovering a new lead. The squad advances with its earlier findings intact.`;
     }
-    if(!cache&&m.resources){
+    if(!cache&&m.resources&&node.scenario?.id!=='reed-flood-markers'){
       const found=rngFromSeed(`${m.hidden?.generationSeed||m.id}|roadside-pouch-v16`)()<.35;
       cache={status:found?'spotted':'absent'};
       if(found)extra=' A discarded equipment pouch lies below the trail. Recovering it is optional and will take extra time.';

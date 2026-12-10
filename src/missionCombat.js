@@ -1,3 +1,6 @@
+import { prepareChartedObjects } from './chartedObjects.js';
+import {initializeGauge,meterSpeed,orderGauge} from './combatConditions.js';
+import {applyInstantDelay} from './instantDelay.js';
 import {herbMoves} from './herbThreat.js';
 import { applyCatPreparation } from './catFieldChoices.js';
 import { MUTANT_CAT_ID, CAT_MOVES } from './mutantCat.js';
@@ -5,6 +8,12 @@ import { advanceEnemies, applyPlaytestCombatFixes, createCombat } from './combat
 import { buildEnemyCombatProfile } from './techniques.js';
 import { defaultProjectileSupplies } from './fieldInventory.js';
 import { applyMissionResourcesToBattle } from './missionPersistence.js';
+import { medicalStartByActor } from './campaignInjuries.js';
+import {
+  createChartedBattlefield, HOSHINO_BATTLEFIELD_ID, REED_ISLET_BATTLEFIELD_ID,
+  REED_ISLET_CAMPAIGN_RULES, withReedBridgeMantlets
+} from './chartedBattlefield.js';
+import { initializeLanternEscort } from './lanternEscort.js';
 
 function initiative(actor) {
   return (actor.stats?.Agility || 0) + (actor.stats?.Perception || 0) * 0.35;
@@ -28,7 +37,7 @@ function scaleJonin(actor) {
     disciplines,
     tool: Math.min(105, Math.round(Number(actor.tool || 70) * 1.08)),
     maxHp,
-    hp: maxHp,
+    hp: Math.round(maxHp * (actor.hp / actor.maxHp)),
     maxChakra,
     chakra: maxChakra,
     missionLead: true
@@ -95,9 +104,15 @@ export function createMissionCombat(run, encounterSpec) {
   const baseEnemies = base.combatants.filter(actor => actor.side === 'enemy');
   const templates = encounterSpec.enemies || [];
   const count = Math.max(1, Math.min(baseEnemies.length, Number(encounterSpec.enemyCount || templates.length || baseEnemies.length)));
-  const enemies = baseEnemies.slice(0, count).map((actor, index) => enemyFromTemplate(actor, templates[index], index));
+  const enemies = baseEnemies.slice(0, count).map((actor, index) => {
+    const enemy = enemyFromTemplate(actor, templates[index], index);
+    return (encounterSpec.chartedMapId === HOSHINO_BATTLEFIELD_ID || encounterSpec.lanternEscort) && enemy.role === 'Scout'
+      ? { ...enemy, hidden: true, concealmentRevision: 1 }
+      : enemy;
+  });
   const prepared = applyMissionResourcesToBattle(run, {
     ...base,
+    environment:fireEnvironment(encounterSpec.environment||run.environment),
     combatants: [...allies, ...enemies],
     turnIndex: 0,
     round: 1,
@@ -109,20 +124,52 @@ export function createMissionCombat(run, encounterSpec) {
       dangerous: !!encounterSpec.dangerous,
       trueThreatRank: encounterSpec.trueThreatRank,
       title: encounterSpec.title || 'Mission Combat',
-      subtitle: encounterSpec.subtitle || null
+      subtitle: encounterSpec.subtitle || null,
+      ...(encounterSpec.lanternEscort ? { lanternEscort: true } : {})
     },
     log: [...(encounterSpec.initialLog || ['A mission encounter begins.'])]
   });
-  return applyCatPreparation(run, applyPlaytestCombatFixes({
+  const ready = applyCatPreparation(run, applyPlaytestCombatFixes({
     ...prepared,
     order: rebuildOrder(prepared.combatants),
     turnIndex: 0,
     round: 1,
     winner: null
   }));
+  const chartedBattlefield = encounterSpec.chartedMapId
+    ? createChartedBattlefield(ready.combatants, encounterSpec.chartedMapId, {
+      moveRange: encounterSpec.chartedMoveRange, tiles: encounterSpec.chartedTerrain,
+      objects: prepareChartedObjects(encounterSpec.chartedObjects), openingKeys: run.fieldInventory?.keys,
+      rearMist: encounterSpec.kind !== 'tournament' && encounterSpec.chartedRearMist,
+      lanternLayout: encounterSpec.lanternEscort?.layout
+    })
+    : null;
+  const charted = {
+    ...ready,
+    ...(chartedBattlefield ? { chartedBattlefield } : {}),
+    medicalStartByActor: medicalStartByActor(ready.combatants),
+    gauge: null
+  };
+  // Only the rules recorded in the encounter spec apply. Existing legacy
+  // specs and resumed battles keep the map and terrain they already saved.
+  const reedIslet = encounterSpec.kind === 'routine' && chartedBattlefield?.id === REED_ISLET_BATTLEFIELD_ID
+    && encounterSpec.reedIsletRules === REED_ISLET_CAMPAIGN_RULES;
+  const withTerrain = reedIslet
+    ? withReedBridgeMantlets({ ...charted, chartedBattlefield: { ...chartedBattlefield, shallowsControlPrototype: true } })
+    : charted;
+  const initialized = initializeGauge(encounterSpec.lanternEscort ? initializeLanternEscort(withTerrain, encounterSpec.lanternEscort) : withTerrain);
+  if (!encounterSpec.openingDelays?.length) return initialized;
+  const log = [...initialized.log];
+  for (const opening of encounterSpec.openingDelays) {
+    const recipient = initialized.combatants.find(actor=>actor.id===opening.actorId && actor.hp>0);
+    if (recipient && applyInstantDelay(initialized.gauge,recipient,opening.points,meterSpeed(recipient))) log.push(opening.text);
+  }
+  return orderGauge({...initialized,log});
 }
 
 export function restartMissionCombat(run, encounterSpec) {
   return advanceEnemies(createMissionCombat(run, encounterSpec));
 }
 
+
+import {fireEnvironment} from './fireEnvironment.js';

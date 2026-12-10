@@ -156,7 +156,7 @@ function developmentSummary(student, techniques, discoveries, combatRecord) {
   sentences.push(`Hand Sign Speed is ${speed}, currently read as ${handSignRead(speed).toLowerCase()}.`);
 
   const confirmed = discoveries.filter(row => row.status === 'Confirmed');
-  if (confirmed.length) sentences.push(`Confirmed training reads include ${confirmed.slice(0, 2).map(row => `${row.label}: ${row.read}`).join(' and ')}.`);
+  if (confirmed.length) sentences.push(`Confirmed insights include ${confirmed.slice(0, 2).map(row => `${row.label}: ${row.read}`).join(' and ')}.`);
   else if (student?.visible?.affinity && student.visible.affinity !== 'Untested') sentences.push(`${student.visible.affinity} affinity is confirmed, while other aptitude reads remain incomplete.`);
 
   if ((combatRecord?.battles || 0) > 0) sentences.push(`Field record: ${combatRecord.battles} battle${combatRecord.battles === 1 ? '' : 's'}, ${combatRecord.kos || 0} KO${combatRecord.kos === 1 ? '' : 's'}, ${combatRecord.timesKnockedOut || 0} time${combatRecord.timesKnockedOut === 1 ? '' : 's'} knocked out.`);
@@ -218,3 +218,4 @@ export function buildStudentDevelopmentRecord(run, student) {
     affinity: student?.visible?.affinity || 'Untested'
   };
 }
+

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import MissionReport from './MissionReport.jsx';
+import { REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from './chartedBattlefield.js';
 import {
   avoidRoutineEncounter,
   beginRoutineEncounter,
@@ -11,16 +12,26 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
   const active = mission?.routineEncounters?.active;
   const [message, setMessage] = useState('');
   if (!mission || !active) return null;
+  const reedFootbridge = active.reason === 'reed-footbridge';
+  const reedIslet = reedFootbridge && active.spec?.chartedMapId === REED_ISLET_BATTLEFIELD_ID;
+  const reedIsletRules = reedIslet && active.spec?.reedIsletRules === REED_ISLET_CAMPAIGN_RULES;
+  const ferryLanding = active.reason === 'ferry-landing';
+  const lanternRun = active.reason === 'lantern-run';
+  const flooded = reedFootbridge || (ferryLanding && mission.reedChartStatus === 'surveyed');
 
   if (active.status === 'combat') {
     return (
       <section className="m41a-contact combat-ready">
-        <p className="m41a-eyebrow">Expected Mission Combat</p>
+        <p className="m41a-eyebrow">{lanternRun ? 'Courier Extraction' : 'Expected Mission Combat'}</p>
         <h1>{active.spec?.title || 'Routine Hostile Contact'}</h1>
         <p>{active.spec?.subtitle || 'Opposition appears consistent with the posted mission threat.'}</p>
         <div className="m41a-contact-callout">
-          <b>Genin development opportunity</b>
-          <span>This is not a hidden mission escalation. The player Jonin remains much stronger than a fresh Genin, but routine opposition is where the students should increasingly contribute under supervision.</span>
+          <b>{lanternRun ? 'Southbound escort' : reedIslet ? 'Reed Islet terrain' : flooded ? 'Flooded ground' : ferryLanding ? 'Dry landing' : 'Genin development opportunity'}</b>
+          <span>{lanternRun ? 'Reach the courier and bring them to the lantern exit. Clearing the opposition does not extract the courier.' : reedIsletRules
+            ? 'Breakable timber mantlets flank the dry bridge. Walkable shallows test Chakra Control. A slip ends movement and adds +10 Delay without spending your action. Fire fizzles against targets in the shallows. Rough current is impassable.'
+            : reedIslet ? 'The bridge is dry, the shallows are walkable, and rough current is impassable. Fire fizzles against targets in the shallows.' : flooded ? 'Standing water fills the Mid band. Fire deals no damage to targets there.' : ferryLanding
+            ? 'The high-bank landing has no flooded bands. Mina keeps the passengers clear of the fight.'
+            : 'This is not a hidden mission escalation. The player Jonin remains much stronger than a fresh Genin, but routine opposition is where the students should increasingly contribute under supervision.'}</span>
         </div>
         <div className="m41a-actions"><button type="button" onClick={() => onOpenCombat?.(run)}>Enter Combat</button></div>
       </section>
@@ -30,9 +41,11 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
   if (active.status === 'victory') {
     return (
       <section className="m41a-contact aftermath victory">
-        <p className="m41a-eyebrow">Hostiles Cleared</p>
-        <h1>The squad wins the expected engagement.</h1>
-        <p>HP, Chakra, items, and projectile stock used in the fight remain spent for the rest of the mission.</p>
+        <p className="m41a-eyebrow">{lanternRun ? 'Courier Extracted' : 'Hostiles Cleared'}</p>
+        <h1>{lanternRun ? 'The courier reaches the lantern.' : reedFootbridge ? 'The footbridge is open.' : ferryLanding ? 'The landing is clear.' : 'The squad wins the expected engagement.'}</h1>
+        <p>{lanternRun ? `${active.extraction?.actorName || 'The squad'} brought the courier to the road wardens. Return to Dawn to file the rescue.` : reedFootbridge ? 'The squad drops the toll rope and checks the route notes for Tomoe.' : ferryLanding
+          ? 'Mina retrieves the lines and waves the passengers toward the ferry.'
+          : 'HP, Chakra, items, and projectile stock used in the fight remain spent for the rest of the mission.'}</p>
         <div className="m41a-actions"><button type="button" onClick={() => onChange?.(continueAfterRoutineEncounter(run))}>Continue Mission</button></div>
       </section>
     );
@@ -59,9 +72,15 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
   return (
     <section className="m41a-contact reveal">
       <div className="m41a-contact-mark">⚔</div>
-      <p className="m41a-eyebrow">Routine Hostile Contact</p>
-      <h1>Opposition ahead matches the mission’s expected threat.</h1>
-      <p>{active.detectedEarly
+      <p className="m41a-eyebrow">{lanternRun ? 'Hoshino Crossing · Lantern Run' : reedFootbridge ? 'Reed Footbridge' : ferryLanding ? mission.destination : 'Routine Hostile Contact'}</p>
+      <h1>{lanternRun ? 'The courier is stranded at the roadblock.' : reedFootbridge ? 'A toll rope blocks the footbridge.' : ferryLanding ? 'Rope thieves block the landing.' : 'Opposition ahead matches the mission’s expected threat.'}</h1>
+      <p>{lanternRun ? 'The wardens hold the lantern line to the south. Get the courier back to them safely.' : reedFootbridge ? active.detectedEarly
+        ? 'The squad spots a lookout behind the flood marker. The poachers are still watching the high bank, giving the squad time to prepare.'
+        : 'As the squad rounds the high bank, the poachers pull their rope across the footbridge and step into the path.'
+        : ferryLanding ? active.detectedEarly
+          ? 'The squad spots the thieves before they reach the passengers. Mina keeps everyone back while you set the opening formation.'
+          : 'Two thieves move in to cut the mooring lines. Mina stops the passengers and asks the squad to clear a path.'
+        : active.detectedEarly
         ? 'The squad’s field work catches the hostile group before they can force the engagement. You have time to choose the opening formation or take a slower route around them.'
         : 'Armed opposition moves into the squad’s path. Their ability looks consistent with what Dawn warned you could encounter on this assignment.'}</p>
 
@@ -72,16 +91,17 @@ export default function RoutineEncounter({ run, onChange, onOpenCombat, onClose 
         <div><span>Objective fight</span><b>{active.mandatory ? 'Required' : 'No'}</b></div>
       </div>
 
-      <div className="m41a-contact-callout">
+      {!lanternRun && !reedFootbridge && !ferryLanding && <div className="m41a-contact-callout">
         <b>Routine fights are different from dangerous escalations.</b>
         <span>The Jonin can dominate weaker threats if necessary, but these engagements are intended to give the Genin meaningful field combat experience without pretending they are already Jonin-level fighters.</span>
-      </div>
+      </div>}
 
       {message && <p className="m41a-message">{message}</p>}
       <div className="m41a-prep-grid">
-        <button type="button" onClick={() => start('standard')}><b>Standard Squad Formation</b><span>Let the Genin engage normally while the Jonin supervises and intervenes as needed.</span></button>
+        <button type="button" onClick={() => start('standard')}><b>{lanternRun ? 'Begin the rescue' : 'Standard Squad Formation'}</b><span>{lanternRun ? 'Approach the roadblock with your selected squad and ordinary gear.' : 'Let the Genin engage normally while the Jonin supervises and intervenes as needed.'}</span></button>
         <button type="button" onClick={() => start('jonin-overwatch')}><b>Jonin Overwatch</b><span>The Jonin begins guarded and ready to absorb pressure if the students get in trouble.</span></button>
-        <button type="button" disabled={!active.detectedEarly} onClick={() => start('prepared-ambush')}><b>Prepared Opening</b><span>{active.detectedEarly ? 'Use the advance warning to begin with the squad braced for the first exchange.' : 'Requires advance warning from field Intel or Readiness.'}</span></button>
+        <button type="button" disabled={!active.detectedEarly} onClick={() => start('prepared-ambush')}><b>Prepared Opening</b><span>{active.detectedEarly ? reedFootbridge ? 'Begin with the squad guarded and delay the Reed Lookout’s first move.' : ferryLanding
+          ? 'Begin with the squad guarded and delay the Rope Thief’s first move.' : 'Use the advance warning to begin with the squad braced for the first exchange.' : 'Requires advance warning from field Intel or Readiness.'}</span></button>
         <button type="button" disabled={!active.detectedEarly || active.mandatory} onClick={avoid}><b>Avoid Contact</b><span>{active.mandatory ? 'This opposition is tied directly to the mission objective.' : active.detectedEarly ? 'Take a slower route around the hostile group and preserve combat resources.' : 'The contact was not detected early enough to bypass safely.'}</span></button>
       </div>
     </section>

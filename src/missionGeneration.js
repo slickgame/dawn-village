@@ -1,6 +1,11 @@
 import { rngFromSeed } from './generator.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
+import { currentReadingAssignment } from './currentReading.js';
 
 export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
+export const REED_CROSSING_ARCHETYPE = 'reed-survey';
+export const FERRY_ESCORT_ARCHETYPE = 'ferry-escort';
+export const LANTERN_RUN_ARCHETYPE = 'lantern-run';
 
 export const MISSION_ARCHETYPES = {
   escort: {
@@ -112,6 +117,8 @@ const RISK_BY_RANK = {
   S: { label: 'Extreme', expectedOpposition: 'Village-level strategic threat', baseReward: 16000, distance: [5, 9] }
 };
 
+const LANTERN_ROAD_PATROL_BASE_PAY = 300;
+
 const FIELD_UTILITY_BY_TECHNIQUE = {
   Transformation: ['infiltration', 'deception'],
   'Clone Technique': ['scouting', 'trap-testing', 'deception'],
@@ -128,12 +135,17 @@ const FIELD_UTILITY_BY_TECHNIQUE = {
   'Flash Step': ['traversal', 'mobility'],
   'False Sound': ['deception', 'distraction'],
   'Distracting Image': ['deception', 'infiltration'],
-  'Minor Veil': ['concealment', 'infiltration']
+  'Minor Veil': ['concealment', 'infiltration'],
+  'Distant Voice': ['deception', 'scouting'],
+  'Looping Corridor': ['control', 'infiltration'],
+  'Chakra Pulse: Scan': ['sensing', 'ambush-warning'],
+  'Chakra Suppression: Signature Control': ['concealment', 'scouting'],
+  'Concealment Veil: Squad': ['concealment', 'infiltration']
 };
 
 const SPECIALTY_UTILITY = {
   'Sensory Arts': ['sensing', 'tracking', 'ambush-warning', 'routefinding'],
-  'Medical': ['medical', 'stabilization'],
+  'Medical Arts': ['medical', 'stabilization'],
   'Ninja Tools': ['traps', 'breaching', 'climbing'],
   'Sealing Arts': ['sealing', 'containment', 'trap-disarm'],
   'Summoning': ['scouting', 'tracking', 'transport'],
@@ -220,18 +232,33 @@ export function fieldUtilityTagsForTechnique(label) {
   return [...(FIELD_UTILITY_BY_TECHNIQUE[label] || [])];
 }
 
+export function fieldUtilitySpecialtyName(specialty) {
+  return specialty === 'Medical' ? 'Medical Arts' : specialty;
+}
+
+export function fieldUtilityTagsForSpecialty(specialty) {
+  const name = fieldUtilitySpecialtyName(specialty);
+  return Object.hasOwn(SPECIALTY_UTILITY, name) ? [...SPECIALTY_UTILITY[name]] : [];
+}
+
 export function fieldUtilityProfileForRun(run) {
-  const joninKnown = run?.jonin?.knownTechniques || [];
-  const squadKnown = (run?.squad || []).flatMap(student => student?.visible?.techniques || []);
+  const jonin = campaignFighterUnavailable(run?.jonin) ? null : run?.jonin;
+  const joninKnown = jonin?.knownTechniques || [];
+  const squadKnown = (run?.squad || []).filter(student => !campaignFighterUnavailable(student))
+    .flatMap(student => student?.visible?.techniques || []);
   const techniqueTags = unique([...joninKnown, ...squadKnown].flatMap(fieldUtilityTagsForTechnique));
-  const specialtyTags = SPECIALTY_UTILITY[run?.jonin?.specialty] || [];
-  const tags = unique([...techniqueTags, ...specialtyTags]);
+  const specialtyTags = fieldUtilityTagsForSpecialty(jonin?.specialty);
+  const currentReading = currentReadingAssignment(run);
+  const tags = unique([...techniqueTags, ...specialtyTags, ...(currentReading ? ['current-reading'] : [])]);
   return {
     tags,
     sensory: tags.includes('sensing') || tags.includes('ambush-warning'),
     sources: {
-      joninSpecialty: run?.jonin?.specialty || null,
-      taggedTechniques: unique([...joninKnown, ...squadKnown].filter(label => fieldUtilityTagsForTechnique(label).length))
+      joninSpecialty: jonin?.specialty || null,
+      taggedTechniques: unique([
+        ...[...joninKnown, ...squadKnown].filter(label => fieldUtilityTagsForTechnique(label).length),
+        ...(currentReading ? ['Current Reading'] : [])
+      ])
     }
   };
 }
@@ -284,6 +311,152 @@ export function generateMission(run, slot = 0, boardCycle = 0) {
   };
 }
 
+export function lanternRoadPatrol(run) {
+  const day = run?.day || 1;
+  const id = `lantern-road-patrol-${run?.seed || 'dawn'}-${day}`;
+  const route = ROUTES.find(candidate => candidate.id === 'east-forest');
+  return {
+    id, generatedDay:day, rank:'D', archetype:'patrol', archetypeLabel:'Patrol',
+    title:'Lantern Road Patrol', client:'Dawn road wardens', destination:route.destination,
+    objective:'Check the lookout near Pine Marker and clear the roadblock before filing the route report.',
+    terrain:route.terrain, distanceDays:1, reward:LANTERN_ROAD_PATROL_BASE_PAY,
+    civilianRisk:'Low', expectedOpposition:'Roadside lookout and a bandit roadblock', publicRisk:'Low',
+    briefingConfidence:'Confirmed',
+    briefingNotes:['A side trail off Pine Marker could let the squad pass the lookout.', 'The roadblock at the crossing must be secured.'],
+    requestedUtility:['sensing','scouting','deception','control'],
+    route:makeRouteShell(route,rngFromSeed(id),'patrol'),
+    status:'available', hidden:{generationSeed:id,escalation:{active:false}},
+    routineEncounters:{
+      plan:[
+        {id:`${id}:lookout`,nodeIndex:2,mandatory:false,reason:'route-contact',seed:17901},
+        {id:`${id}:roadblock`,nodeIndex:4,mandatory:true,reason:'mission-objective',seed:17902}
+      ],
+      history:[], resolvedIds:[], active:null
+    }
+  };
+}
+
+export function lanternRunContract(run, { preview = false } = {}) {
+  const ledger = run?.missions;
+  const patrolFiled = ledger?.lanternRoadPatrolCleared || (ledger?.history || []).some(report =>
+    report.outcome === 'Success' && report.missionId?.startsWith('lantern-road-patrol-'));
+  const escortFiled = ledger?.lanternRunRecord || (ledger?.history || []).some(report =>
+    report.outcome === 'Success' && report.missionId?.startsWith('lantern-run-'));
+  if (!run || !preview && (!patrolFiled || escortFiled)) return null;
+  const day = run.day || 1;
+  const id = `lantern-run-${run.seed || 'dawn'}-${day}`;
+  const terrain = 'Woodland';
+  return {
+    id, generatedDay: day, rank: 'D', archetype: LANTERN_RUN_ARCHETYPE, archetypeLabel: 'Courier Extraction',
+    title: 'Lantern Run', client: 'Dawn road wardens', destination: 'Hoshino Crossing',
+    objective: 'Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.',
+    terrain, distanceDays: 1, reward: 425, civilianRisk: 'One adult courier stranded north of the lantern line',
+    expectedOpposition: 'Roadblock stragglers', publicRisk: 'Low', briefingConfidence: 'Confirmed',
+    briefingNotes: [
+      'The courier was last seen near the old roadblock. The wardens are waiting at the lantern line to the south.',
+      'Getting the courier to the lantern is the objective. Defeating all hostiles by itself does not complete the rescue.'
+    ],
+    requestedUtility: ['medical', 'defense', 'scouting'],
+    route: { routeId: 'lantern-run-escort', routeName: 'Hoshino lantern line', terrain,
+      hazards: ['Exposed road', 'Old roadblock'], nodes: [
+        { id: 'departure', type: 'departure', label: 'Dawn East Gate', status: 'known' },
+        { id: 'objective', type: 'objective', label: 'Hoshino Crossing', status: 'known' },
+        { id: 'return', type: 'return', label: 'Dawn East Gate', status: 'known' }
+      ] },
+    status: 'available', hidden: { generationSeed: id, escalation: { active: false } },
+    routineEncounters: {
+      plan: [{ id: `${id}:escort`, nodeIndex: 1, mandatory: true, reason: LANTERN_RUN_ARCHETYPE, seed: 27019 }],
+      history: [], resolvedIds: [], active: null
+    }
+  };
+}
+
+export function reedCrossingSurvey(run) {
+  if (!run || run.missions?.reedCrossingMap) return null;
+  const day = run.day || 1;
+  const id = `reed-crossing-survey-${run.seed || 'dawn'}-${day}`;
+  const terrain = 'Riverland';
+  return {
+    id, generatedDay: day, rank: 'D', archetype: REED_CROSSING_ARCHETYPE, archetypeLabel: 'Route Survey',
+    title: 'Reed Crossing Survey', client: 'Tomoe, village cartographer', destination: 'Reed Crossing',
+    objective: 'Clear the footbridge and bring Tomoe a safe route for the ferry families.',
+    terrain, distanceDays: 1, reward: 400,
+    civilianRisk: 'Ferry families are waiting for a marked path', expectedOpposition: 'Two toll poachers', publicRisk: 'Low',
+    briefingConfidence: 'Confirmed',
+    briefingNotes: [
+      'The high bank is passable without spending Chakra. Surveying the flood marks can reveal the poachers before contact.',
+      'Tomoe can post a temporary detour, or publish a permanent chart if the squad surveys the crossing.'
+    ],
+    requestedUtility: ['scouting', 'sensing', 'tracking'],
+    route: {
+      routeId: 'reed-crossing', routeName: 'Reed Crossing', terrain,
+      hazards: ['Flood-damaged route posts', 'Standing water under the footbridge'],
+      nodes: [
+        { id: 'departure', type: 'departure', label: 'Dawn South Gate', status: 'known' },
+        { id: 'flood-markers', type: 'event', label: 'Flood Markers', status: 'unresolved' },
+        { id: 'objective', type: 'objective', label: 'Reed Footbridge', status: 'known' },
+        { id: 'return', type: 'return', label: 'Dawn Map Room', status: 'known' }
+      ]
+    },
+    status: 'available', hidden: { generationSeed: id, escalation: { active: false } },
+    routineEncounters: {
+      plan: [{ id: `${id}:footbridge`, nodeIndex: 2, mandatory: true, reason: 'reed-footbridge', seed: 20501 }],
+      history: [], resolvedIds: [], active: null
+    }
+  };
+}
+
+export function reedFootbridgeCleared(mission) {
+  return (mission?.routineEncounters?.history || []).some(contact =>
+    contact.id === `${mission.id}:footbridge` && contact.result === 'victory');
+}
+
+export function ferryEscort(run) {
+  const chart = run?.missions?.reedCrossingMap;
+  if (!['surveyed', 'detour'].includes(chart?.status) || run.missions.ferryEscortRecord) return null;
+  const surveyed = chart.status === 'surveyed';
+  const day = run.day || 1;
+  const id = `ferry-at-first-light-${run.seed || 'dawn'}-${day}`;
+  const approach = surveyed ? 'Surveyed Waterline' : 'High-Bank Detour';
+  const landing = surveyed ? 'Lower Ferry Landing' : 'High-Bank Landing';
+  const terrain = surveyed ? 'Riverland' : 'Rocky Hills';
+  return {
+    id, generatedDay: day, rank: 'D', archetype: FERRY_ESCORT_ARCHETYPE, archetypeLabel: 'Ferry Escort',
+    title: 'Ferry at First Light', client: 'Mina Sazanami, ferry keeper', destination: landing,
+    objective: 'Escort the first market passengers to Mina and help her reopen the ferry.',
+    terrain, distanceDays: 1, reward: 450, reedChartStatus: chart.status,
+    civilianRisk: 'Adult market passengers are waiting on the bank', expectedOpposition: 'Two rope thieves', publicRisk: 'Low',
+    briefingConfidence: 'Confirmed',
+    briefingNotes: [
+      surveyed
+        ? 'The verified chart opens a shorter shoreline approach, but part of the landing is flooded.'
+        : 'Tomoe’s temporary detour climbs to a dry landing and takes longer. The lower waterline remains closed.',
+      'An assigned Current Reading user can check the river from the approach, pick a sheltered mooring, and spot the thieves.'
+    ],
+    requestedUtility: ['current-reading'],
+    route: {
+      routeId: surveyed ? 'ferry-waterline' : 'ferry-high-bank', routeName: approach, terrain,
+      hazards: surveyed ? ['Flooded shore at the landing', 'Obscured mooring posts'] : ['Steep footpath', 'Dry exposed landing'],
+      nodes: [
+        { id: 'departure', type: 'departure', label: 'Dawn South Gate', status: 'known' },
+        { id: 'ferry-approach', type: 'event', label: approach, status: 'unresolved' },
+        { id: 'objective', type: 'objective', label: landing, status: 'known' },
+        { id: 'return', type: 'return', label: 'Dawn Map Room', status: 'known' }
+      ]
+    },
+    status: 'available', hidden: { generationSeed: id, escalation: { active: false } },
+    routineEncounters: {
+      plan: [{ id: `${id}:landing`, nodeIndex: 2, mandatory: true, reason: 'ferry-landing', seed: surveyed ? 20601 : 20602 }],
+      history: [], resolvedIds: [], active: null
+    }
+  };
+}
+
+export function ferryLandingCleared(mission) {
+  return (mission?.routineEncounters?.history || []).some(contact =>
+    contact.id === `${mission.id}:landing` && contact.result === 'victory');
+}
+
 export function ensureMissionState(runInput) {
   if (!runInput) return runInput;
   const existing = runInput.missions || {};
@@ -299,7 +472,11 @@ export function ensureMissionState(runInput) {
       generatedDay: runInput.day || 1,
       board,
       activeMission: existing.activeMission || null,
-      history: [...(existing.history || [])]
+      history: [...(existing.history || [])],
+      ...(existing.lanternRoadPatrolCleared ? { lanternRoadPatrolCleared: true } : {}),
+      ...(existing.lanternRunRecord ? { lanternRunRecord: existing.lanternRunRecord } : {}),
+      ...(existing.reedCrossingMap ? { reedCrossingMap: existing.reedCrossingMap } : {}),
+      ...(existing.ferryEscortRecord ? { ferryEscortRecord: existing.ferryEscortRecord } : {})
     }
   };
 }
@@ -321,13 +498,15 @@ export function refreshMissionBoard(runInput) {
 
 export function acceptMission(runInput, missionId) {
   const run = ensureMissionState(runInput);
-  const mission = run.missions.board.find(item => item.id === missionId);
+  const mission = run.missions.board.find(item => item.id === missionId) ||
+    [lanternRoadPatrol(run), lanternRunContract(run), reedCrossingSurvey(run), ferryEscort(run)].find(offer => offer && offer.id === missionId);
   if (!mission) return { run, ok: false, reason: 'Mission is no longer available.' };
   if (run.missions.activeMission) return { run, ok: false, reason: 'A mission is already active.' };
   const accepted = {
     ...mission,
     status: 'accepted',
     acceptedDay: run.day || 1,
+    ...(mission.archetype === FERRY_ESCORT_ARCHETYPE ? { assignedCurrentReader: currentReadingAssignment(run) } : {}),
     fieldUtilityAtAcceptance: fieldUtilityProfileForRun(run)
   };
   return {
@@ -357,3 +536,4 @@ export function releaseAcceptedMission(runInput) {
     }
   };
 }
+

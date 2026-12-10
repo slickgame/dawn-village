@@ -1,0 +1,417 @@
+/* Duel Pavilion: the pair take the stage; the exercise and its record stay below. */
+.sparring-review.variant-c {
+  --pavilion-paper: #f5dca9;
+  --pavilion-ink: #4c3227;
+  --pavilion-stroke: url('/images/ui/seal-archive/brush-jade.webp');
+  --pavilion-scroll: url('/images/ui/seal-archive/archive-scroll.webp');
+  --pavilion-page: url('/images/ui/seal-archive/folio-page.webp');
+}
+.sparring-review.variant-c .pavilion-workspace {
+  display: grid;
+  grid-template-rows: minmax(230px,.94fr) minmax(0,1fr);
+  gap: 13px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.sparring-review.variant-c .pavilion-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #1b3032;
+  box-shadow: 0 8px 20px #080e1b80;
+}
+.sparring-review.variant-c .pavilion-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-image: url('/images/field-dispatch/stop-folio/picture-frame.webp') 42 / 24px stretch;
+}
+.sparring-review.variant-c .pavilion-stage .bout-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+.sparring-review.variant-c .pavilion-stage .scene-landscape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
+}
+.sparring-review.variant-c .pavilion-stage .stance {
+  position: absolute;
+  top: auto;
+  bottom: 0;
+  width: 31%;
+  height: 103%;
+  max-width: 355px;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 4px 4px #162d2d87);
+}
+.sparring-review.variant-c .pavilion-stage .stance.left {
+  left: 28%;
+  right: auto;
+  transform: translateX(-50%);
+}
+.sparring-review.variant-c .pavilion-stage .stance.right {
+  left: 72%;
+  right: auto;
+  transform: translateX(-50%);
+}
+.sparring-review.variant-c .pavilion-stage .stance[data-mirror=true] {
+  transform: translateX(-50%) scaleX(-1);
+}
+.sparring-review.variant-c .pavilion-stage .bout-scene figcaption {
+  position: absolute;
+  z-index: 3;
+  inset: 17px auto auto 50%;
+  width: 32%;
+  padding: 9px 15px 12px;
+  transform: translateX(-50%);
+  color: #ffedc5;
+  text-align: center;
+  background: radial-gradient(ellipse,#14332dd9,#15312aa6 60%,transparent 75%);
+  text-shadow: 0 2px 3px #10251e;
+}
+.sparring-review.variant-c .pavilion-stage .bout-scene figcaption h2 {
+  margin-block: 4px 6px;
+  font: 750 29px/1.04 var(--serif,Georgia,serif);
+  color: #fff0c6;
+}
+.sparring-review.variant-c .pavilion-stage .bout-scene figcaption > p:last-child {
+  color: #f4dfb7;
+  font: 650 12px/1.3 system-ui,sans-serif;
+}
+.sparring-review.variant-c .pavilion-participants {
+  position: absolute;
+  z-index: 6;
+  left: 17px;
+  right: 17px;
+  bottom: 13px;
+}
+.sparring-review.variant-c .pavilion-participants .participant-slots {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 24%;
+}
+.sparring-review.variant-c .pavilion-participants .participants-heading {
+  display: none;
+}
+.sparring-review.variant-c .pavilion-participants .participant-slot {
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr) 44%;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 66px;
+  padding: 10px 13px;
+  color: #ffedc5;
+  background: linear-gradient(100deg,#193a34f5,#1d303bee 75%,#232b3be5);
+  border: 1px solid #b49b6b94;
+  box-shadow: 0 4px 8px #0b171e77, inset 0 0 0 2px #0f27256b;
+}
+.sparring-review.variant-c .pavilion-participants .participant-slot select {
+  grid-column: 3;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 21px 7px 7px;
+  color: #ffedc5;
+  border: 1px solid #bd9d6866;
+  border-radius: 0;
+  background: #152b2def;
+  font: 650 12px/1.15 system-ui,sans-serif;
+}
+.sparring-review.variant-c .pavilion-participants .participant-copy b {
+  display: block;
+  color: #ffebc4;
+  font: 750 19px/1.05 var(--serif,Georgia,serif);
+}
+.sparring-review.variant-c .pavilion-participants .participant-copy small {
+  display: block;
+  margin-top: 4px;
+  color: #dfd0a7;
+  font: 650 10px/1.15 system-ui,sans-serif;
+}
+.sparring-review.variant-c .pavilion-bench {
+  display: grid;
+  grid-template-columns: minmax(0,1.4fr) minmax(375px,.85fr);
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+.sparring-review.variant-c .pavilion-exercises {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+}
+.sparring-review.variant-c .pavilion-section-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-inline: 8px;
+}
+.sparring-review.variant-c .pavilion-section-heading h2 {
+  margin: 0;
+  color: #ffebc4;
+  font: 750 25px/1.05 var(--serif,Georgia,serif);
+  letter-spacing: -.02em;
+}
+.sparring-review.variant-c .pavilion-section-heading .kicker {
+  color: #ddbd83;
+  font-size: 9px;
+}
+.sparring-review.variant-c .pavilion-exercise-options {
+  min-width: 0;
+  min-height: 0;
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-section {
+  display: grid;
+  grid-template-rows: minmax(0,1fr) auto;
+  gap: 7px;
+  height: 100%;
+  min-height: 0;
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-section > .kicker {
+  display: none;
+}
+.sparring-review.variant-c .pavilion-exercise-options .coached-reason {
+  color: #dac59f;
+  padding-inline: 8px;
+  font: 600 11px/1.3 system-ui,sans-serif;
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-grid {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 17px 17px 18px;
+  color: #ffebc4;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  background: var(--pavilion-scroll) center / 100% 100% no-repeat;
+  box-shadow: 0 5px 10px #080d1b6e;
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card > img {
+  display: block;
+  width: 100%;
+  height: 99px;
+  min-height: 58px;
+  max-height: 130px;
+  flex: 1 1 85px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px #120b1e88);
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card :is(b,strong,h3) {
+  display: block;
+  color: #ffebc4;
+  font: 750 21px/1.06 var(--serif,Georgia,serif);
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card[aria-pressed=true] :is(b,strong,h3) {
+  margin-inline: -5px;
+  padding: 3px 6px;
+  background: var(--pavilion-stroke) center / 100% 100% no-repeat;
+  text-shadow: 0 1px 2px #16382f;
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card :is(small,p) {
+  color: #e6d0aa;
+  font: 600 12px/1.3 system-ui,sans-serif;
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card:disabled {
+  opacity: .7;
+  filter: saturate(.55);
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card:enabled:hover {
+  filter: brightness(1.08);
+}
+.sparring-review.variant-c .pavilion-exercise-options .exercise-card[aria-pressed=true] {
+  box-shadow: 0 0 0 1px #96b89a, 0 5px 10px #080d1b85;
+}
+.sparring-review.variant-c .pavilion-forecast {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  padding: 29px 28px 25px;
+  color: #ffebc4;
+  background: var(--pavilion-scroll) center / 100% 100% no-repeat;
+  box-shadow: 0 7px 18px #080d1f80;
+}
+.sparring-review.variant-c .pavilion-forecast .practice-forecast {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-heading {
+  margin-bottom: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #b5946066;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-heading h2 {
+  margin: 4px 0 0;
+  color: #ffebc4;
+  font: 750 25px/1.04 var(--serif,Georgia,serif);
+  letter-spacing: -.02em;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-heading .kicker {
+  color: #dec18a;
+  font-size: 9px;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-rows {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: start;
+  gap: 9px;
+  min-width: 0;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-rows > * {
+  min-width: 0;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-person,
+.sparring-review.variant-c .pavilion-forecast .forecast-person + .forecast-person {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-name {
+  display: block;
+  margin-bottom: 8px;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-name small {
+  display: none;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-name b {
+  color: #ffebc4;
+  font: 750 19px/1.05 var(--serif,Georgia,serif);
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-metrics {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-metrics > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 6px;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-metrics dd {
+  gap: 5px;
+  margin: 0;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-metrics dd > span {
+  font-size: 21px;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-metrics dd > i {
+  font-size: 15px;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-metrics dd > b {
+  font-size: 25px;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-metrics dd > small {
+  margin-left: 0;
+  font-size: 10px;
+}
+.sparring-review.variant-c .pavilion-forecast :is(.hp-record,.practice-safety,.chakra-note) {
+  margin-top: 8px;
+  color: #dacaab;
+  font: 650 11px/1.3 system-ui,sans-serif;
+}
+.sparring-review.variant-c .pavilion-forecast .practice-safety {
+  color: #d9d8b4;
+  padding-top: 8px;
+  border-top: 1px solid #b5946050;
+}
+.sparring-review.variant-c .pavilion-forecast .chakra-note {
+  margin-top: 5px;
+  color: #bdd8ae;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-rows :is(h3,.forecast-name) {
+  color: #ffebc4;
+  font: 750 19px/1.05 var(--serif,Georgia,serif);
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-rows :is(dt,small) {
+  color: #e2cda6;
+  font: 650 11px/1.25 system-ui,sans-serif;
+}
+.sparring-review.variant-c .pavilion-forecast .forecast-rows dd {
+  color: #eef0cd;
+  font: 750 23px/1.05 var(--serif,Georgia,serif);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width:1001px) and (max-width:1300px) {
+  .sparring-review.variant-c .pavilion-workspace { gap: 11px; }
+  .sparring-review.variant-c .pavilion-bench { grid-template-columns: minmax(0,1.4fr) minmax(370px,.85fr); gap: 11px; }
+  .sparring-review.variant-c .pavilion-participants { left: 15px; right: 15px; bottom: 12px; }
+  .sparring-review.variant-c .pavilion-participants .participant-slots { gap: 19%; }
+  .sparring-review.variant-c .pavilion-participants .participant-slot { gap: 7px; padding: 8px 10px; grid-template-columns: 37px minmax(0,1fr) 42%; }
+  .sparring-review.variant-c .pavilion-participants .participant-copy b { font-size: 18px; }
+  .sparring-review.variant-c .pavilion-participants .participant-slot select { font-size: 11px; }
+  .sparring-review.variant-c .pavilion-exercise-options .exercise-card { padding: 15px 14px 16px; gap: 6px; }
+  .sparring-review.variant-c .pavilion-exercise-options .exercise-card > img { height: 80px; max-height: 102px; }
+  .sparring-review.variant-c .pavilion-exercise-options .exercise-card :is(b,strong,h3) { font-size: 19px; }
+  .sparring-review.variant-c .pavilion-exercise-options .exercise-card :is(small,p) { font-size: 11px; }
+  .sparring-review.variant-c .pavilion-forecast { padding: 26px 24px 23px; }
+  .sparring-review.variant-c .pavilion-forecast .forecast-heading h2 { font-size: 23px; }
+  .sparring-review.variant-c .pavilion-forecast .forecast-rows dd { font-size: 21px; }
+}
+@media (min-width:1001px) and (max-height:850px) {
+  .sparring-review.variant-c .pavilion-workspace { grid-template-rows: minmax(205px,.91fr) minmax(0,1fr); }
+  .sparring-review.variant-c .pavilion-section-heading .kicker { display: none; }
+  .sparring-review.variant-c .pavilion-section-heading h2 { font-size: 23px; }
+  .sparring-review.variant-c .pavilion-exercise-options .exercise-card > img { height: 70px; max-height: 82px; }
+}
+@media (max-width:1000px) {
+  .sparring-review.variant-c .pavilion-workspace { height: auto; grid-template-rows: 330px auto; }
+  .sparring-review.variant-c .pavilion-bench { grid-template-columns: minmax(0,1fr); }
+  .sparring-review.variant-c .pavilion-exercises { min-height: 325px; }
+  .sparring-review.variant-c .pavilion-forecast { min-height: 290px; }
+  .sparring-review.variant-c .pavilion-participants .participant-slots { gap: 10%; }
+}
+@media (max-width:600px) {
+  .sparring-review.variant-c .pavilion-workspace { grid-template-rows: 380px auto; }
+  .sparring-review.variant-c .pavilion-participants { left: 12px; right: 12px; }
+  .sparring-review.variant-c .pavilion-participants .participant-slots { gap: 7px; }
+  .sparring-review.variant-c .pavilion-participants .participant-slot { grid-template-columns: 32px minmax(0,1fr); padding: 8px; gap: 6px; }
+  .sparring-review.variant-c .pavilion-participants .participant-slot select { grid-column: 1 / -1; grid-row: auto; }
+  .sparring-review.variant-c .pavilion-participants .participant-copy b { font-size: 16px; }
+  .sparring-review.variant-c .pavilion-stage .stance { width: 46%; height: 95%; }
+  .sparring-review.variant-c .pavilion-stage .stance.left { left: 26%; }
+  .sparring-review.variant-c .pavilion-stage .stance.right { left: 74%; }
+  .sparring-review.variant-c .pavilion-exercise-options .exercise-grid { grid-template-columns: minmax(0,1fr); }
+  .sparring-review.variant-c .pavilion-exercise-options .exercise-card { min-height: 230px; }
+  .sparring-review.variant-c .pavilion-forecast { padding: 29px 26px; }
+}

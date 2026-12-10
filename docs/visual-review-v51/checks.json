@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "checks": [
+    "three distinct no-damage previews",
+    "repeat exposure is visible",
+    "Minor Veil selects an enemy observer",
+    "caster-specific and area limits in details",
+    "Release counter on an actual illusion",
+    "browsing/reload preserve exposure, conditions, resources and gauge",
+    "1440/768/390 original-art screens",
+    "confirmation reachable and no horizontal overflow"
+  ],
+  "errors": []
+}

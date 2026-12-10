@@ -1,0 +1,32 @@
+{
+  "assets": [
+    {
+      "path": "public/images/summons/v86/gamae-idle.png",
+      "width": 1312,
+      "height": 1199,
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "bytes": 883077,
+      "sha256": "34862c897c6a65c5e72757808688d22a1d613c6c55ee88a64cc120934952e1bc",
+      "unchangedGeneratedOriginal": true
+    },
+    {
+      "path": "public/images/summons/v86/seki-idle.png",
+      "width": 1312,
+      "height": 1199,
+      "mode": "RGBA",
+      "alphaExtrema": [
+        0,
+        255
+      ],
+      "bytes": 917430,
+      "sha256": "222d5a77ff7dbd7bf6d0cd2571719bd4ebb2dd53f0a380e51e864fdb90629fa7",
+      "unchangedGeneratedOriginal": true
+    }
+  ],
+  "poses": "One original full-body idle sprite per summon; motion uses the existing transform system and new code-rendered physical effects. Not a multi-pose sprite sheet.",
+  "designApproval": "New draft designs; style follows the approved reference. User continued the explicit sprite/animation next step."
+}

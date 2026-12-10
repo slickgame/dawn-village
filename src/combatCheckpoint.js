@@ -1,5 +1,12 @@
+import { restoreChartedCover } from './chartedBattlefield.js';
+import { LEGACY_CAMPAIGN_ID } from './campaignSaves.js';
+
 const COMBAT_CHECKPOINT_KEY = 'dawn-village-m3-combat-checkpoint';
 const CHECKPOINT_VERSION = 1;
+
+function checkpointKey(campaignId) {
+  return campaignId && campaignId !== LEGACY_CAMPAIGN_ID ? `${COMBAT_CHECKPOINT_KEY}:${campaignId}` : COMBAT_CHECKPOINT_KEY;
+}
 
 function encounterSpec(run) {
   const mission = run?.missions?.activeMission;
@@ -8,6 +15,21 @@ function encounterSpec(run) {
   const routine = mission?.routineEncounters?.active;
   if (routine?.status === 'combat' && routine.spec) return routine.spec;
   return null;
+}
+
+export function matchesActiveMissionCombat(run, encounter) {
+  const missionId = run?.missions?.activeMission?.id;
+  const spec = encounterSpec(run);
+  return Boolean(missionId && spec?.id && encounter &&
+    encounter.missionId === missionId && encounter.id === spec.id &&
+    encounter.kind === (spec.kind || (spec.dangerous ? 'dangerous' : 'routine')));
+}
+
+export function canApplyCombatReport(run, report) {
+  if (!run || !report?.id || !report.completed) return false;
+  const { missionId, missionEncounterId, missionEncounterKind } = report;
+  if (!missionId && !missionEncounterId && !missionEncounterKind) return true;
+  return matchesActiveMissionCombat(run, { missionId, id: missionEncounterId, kind: missionEncounterKind });
 }
 
 export function combatCheckpointIdentity(run) {
@@ -19,38 +41,42 @@ export function combatCheckpointIdentity(run) {
   return `sandbox:${seed}:day-${Number(run.day || 0)}`;
 }
 
-function readRawCheckpoint() {
+function readRawCheckpoint(campaignId) {
   try {
-    return JSON.parse(localStorage.getItem(COMBAT_CHECKPOINT_KEY));
+    return JSON.parse(localStorage.getItem(checkpointKey(campaignId)));
   } catch {
     return null;
   }
 }
 
-export function loadCombatCheckpoint(run) {
+export function loadCombatCheckpoint(run, campaignId) {
   const identity = combatCheckpointIdentity(run);
   if (!identity) return null;
-  const saved = readRawCheckpoint();
+  const saved = readRawCheckpoint(campaignId);
   if (!saved || saved.version !== CHECKPOINT_VERSION || saved.identity !== identity) return null;
-  if (!saved.battle || saved.battle.winner) return null;
+  if (!saved.battle || saved.battle.winner || saved.battle.chartedMovePreview) return null;
   return {
-    battle: saved.battle,
+    battle: restoreChartedCover(saved.battle),
     telemetry: saved.telemetry || null,
+    inspectionReads: saved.inspectionReads || {},
     savedAt: saved.savedAt || null,
     identity
   };
 }
 
-export function saveCombatCheckpoint(run, snapshot) {
+export function saveCombatCheckpoint(run, snapshot, campaignId) {
   const identity = combatCheckpointIdentity(run);
-  if (!identity || !snapshot?.battle || snapshot.battle.winner) return false;
+  if (!identity || !snapshot?.battle || snapshot.battle.winner || snapshot.battle.chartedMovePreview) return false;
+  const encounter = snapshot.battle.missionEncounter;
+  if (encounter && !matchesActiveMissionCombat(run, encounter)) return false;
   try {
-    localStorage.setItem(COMBAT_CHECKPOINT_KEY, JSON.stringify({
+    localStorage.setItem(checkpointKey(campaignId), JSON.stringify({
       version: CHECKPOINT_VERSION,
       identity,
       savedAt: new Date().toISOString(),
       battle: snapshot.battle,
-      telemetry: snapshot.telemetry || null
+      telemetry: snapshot.telemetry || null,
+      inspectionReads: snapshot.inspectionReads || {}
     }));
     return true;
   } catch {
@@ -58,16 +84,17 @@ export function saveCombatCheckpoint(run, snapshot) {
   }
 }
 
-export function clearCombatCheckpoint(run = null) {
+export function clearCombatCheckpoint(run = null, campaignId) {
   try {
+    const key = checkpointKey(campaignId);
     if (!run) {
-      localStorage.removeItem(COMBAT_CHECKPOINT_KEY);
+      localStorage.removeItem(key);
       return true;
     }
-    const existing = readRawCheckpoint();
+    const existing = readRawCheckpoint(campaignId);
     const identity = combatCheckpointIdentity(run);
     if (!existing || !identity || existing.identity === identity) {
-      localStorage.removeItem(COMBAT_CHECKPOINT_KEY);
+      localStorage.removeItem(key);
       return true;
     }
     return false;
@@ -76,8 +103,8 @@ export function clearCombatCheckpoint(run = null) {
   }
 }
 
-export function combatCheckpointStatus(run) {
-  const checkpoint = loadCombatCheckpoint(run);
+export function combatCheckpointStatus(run, campaignId) {
+  const checkpoint = loadCombatCheckpoint(run, campaignId);
   if (!checkpoint) return null;
   return {
     identity: checkpoint.identity,

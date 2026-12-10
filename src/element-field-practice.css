@@ -1,0 +1,1158 @@
+/* Elemental Development uses the illustrated Waterline full-screen layout. */
+.dv14-root:has(.element-waterline) {
+  padding: 0;
+  background: #0a101c;
+}
+
+.dv14-root:has(.element-waterline) > .dv14-shell {
+  width: 100%;
+  max-width: none;
+  gap: 0;
+}
+
+.dv14-root:has(.element-waterline) :is(.dv14-header, .dv14-field-tools) {
+  display: none !important;
+}
+
+.dv14-root .dv14-content:has(> .element-waterline) {
+  padding: 0;
+  overflow: auto;
+}
+
+.dv14-root .element-waterline {
+  --edge: 38px;
+  --line: rgba(207, 154, 81, .49);
+  --waterline-cloth: url('/images/route-recovery/style/field-cloth.webp');
+  --waterline-corner: url('/images/element-development/ledger-corner.webp');
+  --waterline-fallback: url('/images/route-recovery/clearing.webp');
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 25px var(--edge) 0;
+  border: 1px solid #988154;
+  color-scheme: dark;
+  font: 16px/normal system-ui, sans-serif;
+  color: #f4e5c6;
+  background: #0c1320 var(--waterline-cloth) center bottom / 100% auto;
+}
+
+.dv14-root .element-waterline [hidden] {
+  display: none !important;
+}
+
+.dv14-root .element-waterline :is(button, summary) {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.dv14-root .element-waterline button[disabled] {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.dv14-root .element-waterline :is(button, summary, input, select):focus-visible {
+  outline: 2px solid #aeead5;
+  outline-offset: 3px;
+}
+
+.dv14-root .element-waterline button:enabled:hover {
+  filter: brightness(1.17);
+}
+
+.dv14-root .element-waterline svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vertical-align: middle;
+}
+
+.dv14-root .element-waterline .sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.dv14-root .element-waterline .scene {
+  position: absolute;
+  z-index: -1;
+  inset: 15px 14px auto;
+  height: 640px;
+  border: 1px solid var(--line);
+  box-shadow: 0 0 0 3px rgba(5,11,18,.55),inset 0 0 0 3px rgba(5,11,18,.45);
+  background: linear-gradient(0deg,#0c1320 0%,rgba(12,19,32,.92) 10%,rgba(11,16,23,.34) 31%,transparent 57%),
+    linear-gradient(90deg,rgba(6,13,19,.82),rgba(7,15,22,.53) 35%,rgba(7,15,22,.05) 63%,transparent),
+    var(--waterline-scene, none) center 29% / cover,
+    var(--waterline-fallback) center 29% / cover;
+  mask-image: linear-gradient(black 80%,transparent 100%);
+}
+
+.dv14-root .element-waterline .masthead {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 19px max-content max-content 1fr;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid rgba(223,187,108,.38);
+}
+
+.dv14-root .element-waterline .mast-rule {
+  width: 12px;
+  height: 12px;
+  rotate: 45deg;
+  border: 1px solid #daa64f;
+  box-shadow: inset 0 0 0 2px #222d2a;
+  background: #77a393;
+}
+
+.dv14-root .element-waterline .mast-label {
+  font: 700 23px/1 'Watch Serif',Georgia,serif;
+  color: #f7e0ac;
+}
+
+.dv14-root .element-waterline .mast-location {
+  border-left: 1px solid rgba(229,193,122,.44);
+  padding-left: 14px;
+  font-size: 12px;
+  letter-spacing: .135em;
+  text-transform: uppercase;
+  font-weight: 720;
+  color: #eadab6;
+}
+
+.dv14-root .element-waterline .mast-location b {
+  color: #e2b962;
+  margin: 0 6px;
+}
+
+.dv14-root .element-waterline .mission-menu {
+  position: relative;
+  justify-self: end;
+  z-index: 2;
+}
+
+.dv14-root .element-waterline .pause {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 37px;
+  list-style: none;
+  border: 1px solid #a3834c;
+  box-shadow: inset 0 0 0 2px #16262c;
+  background: #101826b8;
+  color: #f3cf8a;
+}
+
+.dv14-root .element-waterline .pause svg {
+  font-size: 20px;
+}
+
+.dv14-root .element-waterline .pause::-webkit-details-marker {
+  display: none;
+}
+
+.dv14-root .element-waterline .mission-menu > div {
+  display: grid;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  padding: 5px;
+  width: max-content;
+  min-width: 150px;
+  border: 1px solid #ae8c56;
+  background: #132231;
+  box-shadow: 0 5px 16px #0009;
+}
+
+.dv14-root .element-waterline .mission-menu button {
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.dv14-root .element-waterline .mission-menu button:hover {
+  background: #263947;
+}
+
+.dv14-root .element-waterline main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.dv14-root .element-waterline .hero {
+  height: 374px;
+  display: flex;
+  align-items: center;
+  padding: 14px 23px 2px;
+}
+
+.dv14-root .element-waterline .hero-copy {
+  position: relative;
+  width: min(800px,75%);
+  padding: 25px 28px 32px 13px;
+}
+
+.dv14-root .element-waterline .hero-copy::before {
+  content: "";
+  position: absolute;
+  inset: 7% -9% 9% -10%;
+  z-index: -1;
+  background: linear-gradient(112deg,rgba(13,22,28,.8),rgba(14,22,29,.51) 56%,transparent 92%);
+  clip-path: polygon(0 25%,13% 11%,6% 8%,34% 8%,32% 1%,93% 0,96% 15%,90% 20%,95% 28%,89% 38%,100% 45%,87% 54%,93% 60%,83% 66%,94% 71%,88% 79%,73% 80%,87% 85%,69% 86%,82% 92%,6% 100%,0 85%,4% 68%,0 63%);
+}
+
+.dv14-root .element-waterline .field-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 25px 7px 10px;
+  color: #ffe4af;
+  background: repeating-linear-gradient(130deg,transparent 0 5px,#f7c16e0a 5px 6px),linear-gradient(90deg,#6b2d26,#3f2227);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  border-top: 1px solid #c78d55;
+  border-bottom: 1px solid #5e3329;
+  border-left: 2px solid #f5bc6b;
+  clip-path: polygon(0 0,100% 0,94% 50%,100% 100%,0 100%);
+}
+
+.dv14-root .element-waterline .field-tag svg {
+  width: 21px;
+  height: 21px;
+}
+
+.dv14-root .element-waterline h1 {
+  margin: 13px 0 9px;
+  font: 400 clamp(48px,6vw,100px)/.9 'Trade Winds',Georgia,serif;
+  letter-spacing: -.055em;
+  color: #fff1cc;
+  text-shadow: 0 3px #63452b,0 7px 18px #050c10,0 1px 30px #050a10;
+}
+
+.dv14-root .element-waterline .hero-copy p {
+  font-size: 19px;
+  margin: 19px 0 0;
+  font-weight: 480;
+  color: #faedcf;
+  text-shadow: 0 2px 3px #0c1520;
+}
+
+.dv14-root .element-waterline .nature-heading {
+  height: 29px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 8px;
+}
+
+.dv14-root .element-waterline .nature-heading h2,
+.dv14-root .element-waterline .ledger h2 {
+  font: 700 26px/1 'Watch Serif',Georgia,serif;
+  letter-spacing: normal;
+  margin: 0;
+  color: #f4d89d;
+}
+
+.dv14-root .element-waterline .nature-heading>span {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg,#e9b96f8a,#e9b96f22);
+}
+
+.dv14-root .element-waterline .nature-tabs {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dv14-root .element-waterline .nature-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  padding: 9px 15px;
+  height: 70px;
+  background: radial-gradient(ellipse at left center,#314051c9,transparent 72%),linear-gradient(110deg,#202635,#0e181f);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 3px #14222aa8,0 2px 6px #0006;
+}
+
+.dv14-root .element-waterline .nature-tabs button[aria-pressed="true"] {
+  color: inherit;
+  font-weight: 400;
+  border-color: #e1ba77;
+  background: radial-gradient(ellipse at left center,#41798180,transparent 94%),linear-gradient(110deg,#203a3c,#142b34);
+  box-shadow: inset 0 0 0 3px #14282bad,0 0 22px #92b6a83b,0 2px 4px #0008;
+}
+
+.dv14-root .element-waterline .nature-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  background: #c0ebcb;
+  border: 1px solid #8ba991;
+  box-shadow: 0 0 9px #b4efc4a0;
+}
+
+.dv14-root .element-waterline .nature-tabs button:disabled {
+  opacity: .62;
+  box-shadow: inset 0 0 0 3px #131f29;
+}
+
+.dv14-root .element-waterline .nature-tabs strong {
+  display: block;
+  font: 700 28px/1 'Watch Serif',Georgia,serif;
+  letter-spacing: .005em;
+}
+
+.dv14-root .element-waterline .nature-tabs small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #c8d0cc;
+}
+
+.dv14-root .element-waterline .glyph {
+  --hue: #dba477;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--hue);
+  background: radial-gradient(circle, color-mix(in srgb,var(--hue) 14%,#162632),#101c2a 71%);
+  box-shadow: inset 0 0 0 3px #101923,0 0 0 1px #1c1612;
+  text-shadow: 0 0 4px #000a;
+}
+
+.dv14-root .element-waterline .glyph svg {
+  font-size: 26px;
+  filter: drop-shadow(0 0 5px #f4d8b23d);
+}
+
+.dv14-root .element-waterline .fire {
+  --hue: #ef986c;
+}
+
+.dv14-root .element-waterline .wind {
+  --hue: #b4e9c7;
+}
+
+.dv14-root .element-waterline .lightning {
+  --hue: #d3bafa;
+}
+
+.dv14-root .element-waterline .earth {
+  --hue: #d4ad71;
+}
+
+.dv14-root .element-waterline .water {
+  --hue: #a1d4ef;
+}
+
+.dv14-root .element-waterline .ledger-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.14fr) minmax(0,.65fr) minmax(0,1.59fr);
+  gap: 12px;
+}
+
+.dv14-root .element-waterline .ledger {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 3px #101a27,0 3px 10px #02070d7d;
+  background: linear-gradient(116deg,#192839eb 1%,#17202bd9 100%),
+    var(--waterline-cloth) center / cover;
+}
+
+.dv14-root .element-waterline .ledger::before,
+.dv14-root .element-waterline .ledger::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 19px;
+  height: 12px;
+  background: var(--waterline-corner) 0 0 / 100% 100% no-repeat;
+}
+
+.dv14-root .element-waterline .ledger::before {
+  top: 3px;
+  left: 3px;
+}
+
+.dv14-root .element-waterline .ledger::after {
+  bottom: 3px;
+  right: 3px;
+  rotate: 180deg;
+}
+
+.dv14-root .element-waterline .ledger h2 {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dv14-root .element-waterline .ledger h2::after {
+  content: "";
+  background: linear-gradient(90deg,#d2ae6f5c,#d2ae6f00);
+  height: 1px;
+  flex: 1;
+}
+
+.dv14-root .element-waterline .modes {
+  display: grid;
+  gap: 5px;
+}
+
+.dv14-root .element-waterline .modes button {
+  min-height: 41px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 11px minmax(120px,1fr) auto;
+  gap: 9px;
+  text-align: left;
+  padding: 6px 10px;
+  background: linear-gradient(90deg,#1c2d3b,#142330);
+  border: 1px solid #a8834e57;
+}
+
+.dv14-root .element-waterline .modes button[aria-pressed="true"] {
+  color: #ffedbc;
+  font-weight: 400;
+  border-color: #bd975a;
+  background: repeating-linear-gradient(137deg,#fec57c05 0 1px,transparent 1px 7px),linear-gradient(90deg,#543d2b,#253941);
+}
+
+.dv14-root .element-waterline .modes button:disabled {
+  background: #141d2875;
+  color: #b7bdbf;
+}
+
+.dv14-root .element-waterline .modes i {
+  width: 6px;
+  height: 6px;
+  rotate: 45deg;
+  border: 1px solid #aa936b;
+}
+
+.dv14-root .element-waterline .modes button[aria-pressed="true"] i {
+  background: #ffda8e;
+  box-shadow: 0 0 6px #f7c985;
+}
+
+.dv14-root .element-waterline .modes strong {
+  font: 700 19px/1 'Watch Serif',Georgia,serif;
+}
+
+.dv14-root .element-waterline .modes span {
+  font-size: 11px;
+  color: #c5d0d1;
+  text-align: right;
+}
+
+.dv14-root .element-waterline .participant {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.dv14-root .element-waterline .portrait {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 75px;
+  height: 75px;
+  border-radius: 50%;
+  padding: 3px;
+  border: 1px solid #e2be76;
+  box-shadow: 0 0 0 2px #121927,0 0 0 3px #9d764b;
+  overflow: hidden;
+  background: radial-gradient(circle at 60% 40%,#5a857e,#203241);
+}
+
+.dv14-root .element-waterline .portrait img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 10%;
+}
+
+.dv14-root .element-waterline .portrait > .field-portrait {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.dv14-root .element-waterline .portrait > .field-portrait > span {
+  font: 700 25px/1 'Watch Serif', Georgia, serif;
+}
+
+.dv14-root .element-waterline .participant-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.dv14-root .element-waterline .participant-copy strong {
+  font: 700 34px/1 'Watch Serif',Georgia,serif;
+  color: #f7e6c4;
+}
+
+.dv14-root .element-waterline .participant-copy span {
+  font-size: 12px;
+  color: #c7dbce;
+  white-space: nowrap;
+}
+
+.dv14-root .element-waterline .participant-copy span svg {
+  color: #95d6ae;
+  margin-right: 3px;
+  font-size: 15px;
+}
+
+.dv14-root .element-waterline .participant-button {
+  border: 1px solid #957c4e75;
+  background: #111c2aaf;
+  padding: 6px 9px;
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 700 17px/1.15 'Watch Serif',Georgia,serif;
+  text-align: left;
+  color: #ead8aa;
+}
+
+.dv14-root .element-waterline .participant-button span {
+  font: 400 17px/.8 system-ui;
+}
+
+.dv14-root .element-waterline .report {
+  background: radial-gradient(ellipse at left center,#293e36aa,transparent 64%),
+    linear-gradient(124deg,#182337db,#14202def),
+    var(--waterline-cloth) 50% 70% / cover;
+}
+
+.dv14-root .element-waterline .receipt-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr .87fr;
+  gap: 6px;
+}
+
+.dv14-root .element-waterline .receipt-grid > div {
+  min-width: 0;
+  height: 85px;
+  padding: 11px 9px 8px;
+  border-top: 1px solid #b18f59a1;
+  border-bottom: 1px solid #8873488a;
+  background: linear-gradient(180deg,#0c151b6b,#111a279e);
+}
+
+.dv14-root .element-waterline .receipt-grid span {
+  display: block;
+  font-weight: 650;
+  font-size: 12px;
+  color: #d3d5cc;
+}
+
+.dv14-root .element-waterline .receipt-grid span svg {
+  color: var(--signal);
+  font-size: 15px;
+  margin-right: 3px;
+}
+
+.dv14-root .element-waterline .receipt-grid strong {
+  font: 700 clamp(22px,1.77vw,31px)/1 'Watch Serif',Georgia,serif;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  color: #f7edd5;
+  white-space: nowrap;
+}
+
+.dv14-root .element-waterline .receipt-grid i {
+  font: 400 17px/.9 system-ui,sans-serif;
+  color: #ad9668;
+}
+
+.dv14-root .element-waterline .receipt-grid b {
+  margin-left: auto;
+  border: 1px solid color-mix(in srgb,var(--signal) 60%,transparent);
+  background: color-mix(in srgb,var(--signal) 12%,transparent);
+  font: 650 13px/1 system-ui,sans-serif;
+  color: var(--signal);
+  padding: 5px 6px;
+}
+
+.dv14-root .element-waterline .gain {
+  --signal: #a5e2c0;
+}
+
+.dv14-root .element-waterline .chakra {
+  --signal: #a9d9ed;
+}
+
+.dv14-root .element-waterline .fatigue {
+  --signal: #f2ba83;
+}
+
+.dv14-root .element-waterline .report p,
+.dv14-root .element-waterline .result-exercise p {
+  font-size: 13px;
+  margin: 13px 0 0;
+  color: #ccd3cc;
+}
+
+.dv14-root .element-waterline .actions {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-height: 73px;
+  border-top: 1px solid #b88a50b5;
+  margin: 24px calc(-1 * var(--edge)) 0;
+  padding: 9px var(--edge);
+  background: repeating-linear-gradient(130deg,#ead08b08 0 .5px,transparent .5px 6px),
+    linear-gradient(96deg,#1e232d,#101c26 50%,#1e282c);
+  box-shadow: inset 0 4px 0 #080e17,0 -5px 14px #0005;
+}
+
+.dv14-root .element-waterline .actions>span,
+.dv14-root .element-waterline .actions .skip-area>span {
+  color: #cacecf;
+  font-size: 13px;
+}
+
+.dv14-root .element-waterline .actions > .outcome-next {
+  width: auto;
+}
+
+.dv14-root .element-waterline .actions .skip-area {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.dv14-root .element-waterline .quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #111b2ae0;
+  border: 1px solid #a98a54;
+  padding: 9px 13px;
+  color: #f3dfb0;
+  font: 700 17px/1.1 'Watch Serif',Georgia,serif;
+}
+
+.dv14-root .element-waterline .quiet svg {
+  font-size: 13px;
+}
+
+.dv14-root .element-waterline .primary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  min-width: 250px;
+  min-height: 49px;
+  padding: 8px 18px;
+  position: relative;
+  color: #211c16;
+  margin-left: auto;
+  border: 1px solid #e9bc69;
+  box-shadow: inset 0 0 0 2px #88623d,inset 0 0 0 4px #ffdf9bc2,0 5px 12px #010912c9;
+  background: repeating-linear-gradient(137deg,#6c4b2416 0 1px,transparent 1px 5px),
+    linear-gradient(102deg,#bc8b52,#f8dc99 36%,#e4b970 72%,#c08e53);
+  font: 700 25px/.95 'Watch Serif',Georgia,serif;
+}
+
+.dv14-root .element-waterline .primary svg {
+  font-size: 19px;
+}
+
+.dv14-root .element-waterline .primary:hover {
+  transform: none;
+}
+
+.dv14-root .element-waterline .primary:disabled {
+  opacity: .55;
+}
+
+.dv14-root .element-waterline .result-grid {
+  grid-template-columns: minmax(0,.75fr) minmax(0,1fr) minmax(0,1.65fr);
+}
+
+.dv14-root .element-waterline .result-grid .ledger {
+  min-height: 207px;
+  padding: 17px 18px;
+}
+
+.dv14-root .element-waterline .result-grid .receipt-grid>div {
+  height: 106px;
+  padding-top: 16px;
+}
+
+.dv14-root .element-waterline .result-grid .receipt-grid strong {
+  margin-top: 13px;
+}
+
+.dv14-root .element-waterline .result-person .participant {
+  margin: 18px 5px 0;
+}
+
+.dv14-root .element-waterline .result-person .portrait {
+  width: 94px;
+  height: 94px;
+}
+
+.dv14-root .element-waterline .result-person .participant-copy strong {
+  font-size: 40px;
+}
+
+.dv14-root .element-waterline .result-exercise .result-mode {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 700 30px/1.05 'Watch Serif',Georgia,serif;
+  margin-top: 20px;
+}
+
+.dv14-root .element-waterline .result-mode svg {
+  color: #b8e8c5;
+}
+
+.dv14-root .element-waterline .recorded {
+  color: #c1edd0;
+  font: 700 15px/1 system-ui,sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dv14-root .element-waterline .recorded svg {
+  width: 19px;
+  height: 19px;
+}
+
+.dv14-root .element-waterline[data-phase="result"] .hero {
+  height: 444px;
+}
+
+.dv14-root .element-waterline[data-phase="result"] .scene {
+  height: 705px;
+  background-position: center 29%;
+}
+
+.dv14-root .element-waterline[data-phase="result"] .hero-copy {
+  width: min(1080px,88%);
+}
+
+.dv14-root .element-waterline[data-phase="result"] .hero-copy p {
+  max-width: 585px;
+}
+
+.dv14-root .element-waterline[data-phase="result"] h1 {
+  font-size: clamp(53px,6vw,100px);
+}
+
+.dv14-root .element-waterline .picker {
+  width: min(460px, calc(100% - 30px));
+  max-width: none;
+  max-height: calc(100dvh - 30px);
+  overflow: auto;
+  background: linear-gradient(120deg, #192b3df2, #111e2cf2), var(--waterline-cloth) center / cover;
+  color: #f7e5bf;
+  padding: 20px;
+  border: 1px solid #bc9a62;
+  box-shadow: inset 0 0 0 3px #1f2b34, 0 18px 49px #000c;
+}
+
+.dv14-root .element-waterline .picker::backdrop {
+  background: #050d16b5;
+  backdrop-filter: blur(3px);
+}
+
+.dv14-root .element-waterline .picker::before,
+.dv14-root .element-waterline .picker::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  background: var(--waterline-corner) 0 0 / contain no-repeat;
+}
+
+.dv14-root .element-waterline .picker::before {
+  top: 3px;
+  left: 3px;
+}
+
+.dv14-root .element-waterline .picker::after {
+  bottom: 3px;
+  right: 3px;
+  rotate: 180deg;
+}
+
+.dv14-root .element-waterline .picker header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+  gap: 20px;
+}
+
+.dv14-root .element-waterline .picker h2 {
+  margin: 0;
+  font: 700 28px/1 'Watch Serif', Georgia, serif;
+  letter-spacing: normal;
+}
+
+.dv14-root .element-waterline .picker header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 21px;
+  background: #101a29;
+  border: 1px solid #9b7e50;
+}
+
+.dv14-root .element-waterline :is(.picker-search, .technique-choice) {
+  display: grid;
+  gap: 7px;
+  color: #e8d7b3;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.dv14-root .element-waterline :is(.picker-search input, .technique-choice select) {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #917649;
+  border-radius: 0;
+  color: #f8e8c9;
+  font: inherit;
+  background: #101b2a;
+}
+
+.dv14-root .element-waterline .technique-choice {
+  margin-top: 10px;
+}
+
+.dv14-root .element-waterline .picker-roster {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.dv14-root .element-waterline .picker-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #99794bb5;
+  color: #f8e8c9;
+  background: linear-gradient(100deg, #263f46, #152630);
+  text-align: left;
+}
+
+.dv14-root .element-waterline .picker-entry .field-portrait {
+  width: 56px;
+  height: 56px;
+}
+
+.dv14-root .element-waterline .picker-entry-copy {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dv14-root .element-waterline .picker-entry-copy strong {
+  font: 700 24px/1 'Watch Serif', Georgia, serif;
+}
+
+.dv14-root .element-waterline .picker-entry-copy small {
+  font-size: 12px;
+  color: #cad9d5;
+}
+
+.dv14-root .element-waterline .waterline-error[role='alert'] {
+  border-left: 2px solid #deb47c;
+  background: #412b29;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+}
+
+@media (max-width: 1200px) {
+  .dv14-root .element-waterline {
+    --edge: 22px;
+  }
+
+  .dv14-root .element-waterline .hero {
+    height: 360px;
+  }
+
+  .dv14-root .element-waterline .ledger-grid,
+  .dv14-root .element-waterline .result-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dv14-root .element-waterline .report {
+    grid-column: 1/-1;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .dv14-root .element-waterline .nature-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .dv14-root .element-waterline {
+    --edge: 12px;
+    padding-top: 12px;
+    background-size: auto 941px;
+    background-position: center top;
+    background-repeat: repeat-y;
+  }
+
+  .dv14-root .element-waterline .masthead {
+    gap: 8px;
+    grid-template-columns: 12px 1fr 40px;
+    background: linear-gradient(90deg, #0d1c29e6, #0b1620c7);
+  }
+
+  .dv14-root .element-waterline .mast-label {
+    font-size: 20px;
+  }
+
+  .dv14-root .element-waterline .mast-location {
+    grid-row: 2;
+    grid-column: 2;
+    border-left: 0;
+    padding: 0 0 7px;
+    text-shadow: 0 1px 3px #04090d;
+  }
+
+  .dv14-root .element-waterline .mission-menu {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .dv14-root .element-waterline .pause {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dv14-root .element-waterline .hero,
+  .dv14-root .element-waterline[data-phase="result"] .hero {
+    height: 310px;
+    padding-left: 7px;
+  }
+
+  .dv14-root .element-waterline .scene,
+  .dv14-root .element-waterline[data-phase="result"] .scene {
+    background-position: center, center, 68% 29%, 68% 29%;
+  }
+
+  .dv14-root .element-waterline .hero-copy,
+  .dv14-root .element-waterline[data-phase="result"] .hero-copy {
+    width: 98%;
+    padding: 12px 3px;
+  }
+
+  .dv14-root .element-waterline h1,
+  .dv14-root .element-waterline[data-phase="result"] h1 {
+    font-size: clamp(32px, 11vw, 48px);
+  }
+
+  .dv14-root .element-waterline .hero-copy p {
+    font-size: 15px;
+  }
+
+  .dv14-root .element-waterline .nature-tabs {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 5px;
+  }
+
+  .dv14-root .element-waterline .nature-tabs button {
+    padding: 5px;
+    gap: 5px;
+    height: 52px;
+  }
+
+  .dv14-root .element-waterline .nature-tabs strong {
+    font-size: 18px;
+  }
+
+  .dv14-root .element-waterline .nature-tabs small {
+    font-size: 9px;
+  }
+
+  .dv14-root .element-waterline .glyph {
+    min-width: 24px;
+    height: 24px;
+  }
+
+  .dv14-root .element-waterline .glyph svg {
+    font-size: 15px;
+  }
+
+  .dv14-root .element-waterline .ledger-grid,
+  .dv14-root .element-waterline .result-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .dv14-root .element-waterline .result-grid .ledger {
+    min-height: auto;
+  }
+
+  .dv14-root .element-waterline .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .dv14-root .element-waterline .actions .skip-area>span {
+    display: none;
+  }
+
+  .dv14-root .element-waterline .primary {
+    min-width: 0;
+    font-size: 20px;
+    gap: 6px;
+    padding-inline: 13px;
+  }
+
+  .dv14-root .element-waterline .quiet {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+
+  .dv14-root .element-waterline .outcome-next {
+    max-width: 50%;
+  }
+}
+
+@media (max-width: 450px) {
+  .dv14-root .element-waterline .nature-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dv14-root .element-waterline .receipt-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dv14-root .element-waterline :is(.receipt-grid, .result-grid .receipt-grid) > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    height: auto;
+    min-height: 55px;
+    padding: 10px 8px;
+  }
+
+  .dv14-root .element-waterline :is(.receipt-grid, .result-grid .receipt-grid) strong {
+    margin-top: 0;
+  }
+}
+
+.dv14-root .element-waterline .glyph img {
+  width: 37px;
+  height: 37px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #000b);
+}
+
+@media (max-width: 600px) {
+  .dv14-root .element-waterline .glyph img {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (min-width: 1201px) {
+  .dv14-root .element-waterline .hero {
+    height: 401px;
+  }
+
+  .dv14-root .element-waterline[data-phase="result"] .hero {
+    height: 471px;
+  }
+
+  .dv14-root .element-waterline .ledger {
+    padding: 18px 18px 15px;
+  }
+
+  .dv14-root .element-waterline .modes button {
+    min-height: 48px;
+  }
+
+  .dv14-root .element-waterline .receipt-grid>div {
+    height: 102px;
+    padding: 13px 12px;
+  }
+
+  .dv14-root .element-waterline .receipt-grid strong {
+    margin-top: 11px;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .dv14-root .element-waterline .result-grid .ledger {
+    min-height: 234px;
+    padding: 18px 19px;
+  }
+
+  .dv14-root .element-waterline .result-grid .receipt-grid>div {
+    height: 120px;
+    padding-top: 18px;
+  }
+
+  .dv14-root .element-waterline .participant-panel .participant {
+    margin-top: 6px;
+  }
+
+  .dv14-root .element-waterline .result-person.participant-panel .participant {
+    margin-top: 19px;
+  }
+}
+
+.dv14-root .element-waterline .primary {
+  clip-path: polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+}

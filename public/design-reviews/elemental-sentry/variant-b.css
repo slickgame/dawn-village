@@ -1,0 +1,187 @@
+/* Sentry Ink: the approved composition, dressed in the combat slate materials. */
+#element-review[data-concept=b] .affinity-ledger {
+  --sentry-slate: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/plate.webp');
+  --sentry-brush: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/brush-jade.webp');
+  background: url('https://dawn-village-playtest.vercel.app/images/mission-preparation/supply-slate-frame.webp') center/100% 100% no-repeat #171d29;
+  box-shadow: 0 8px 24px #050a17b8,inset 0 0 36px #080e1980;
+  scrollbar-color: #b28d61 #1a1c29;
+}
+#element-review[data-concept=b] .affinity-ledger::before {
+  display: none;
+}
+#element-review[data-concept=b] .affinity-ledger::after {
+  display: none;
+}
+#element-review[data-concept=b] .element-scene::after {
+  border-image: url('https://dawn-village-playtest.vercel.app/images/sparring/brass-frame.webp') 86/25px stretch;
+  filter: sepia(.25) saturate(1.15) brightness(1.14);
+}
+#element-review[data-concept=b] .element-scene figcaption {
+  background: linear-gradient(0deg,#131a28f7,#1a2433c9 61%,transparent);
+}
+#element-review[data-concept=b] .element-scene figcaption h2 {
+  color: #fff0cf;
+  text-shadow: 0 3px 4px #080d18;
+}
+#element-review[data-concept=b] .scene-place {
+  border-color: transparent;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/tray.webp') center/100% 100% no-repeat;
+  color: #f7e1ba;
+  text-shadow: 0 2px 2px #0b1420;
+}
+#element-review[data-concept=b] .affinity-bench {
+  position: relative;
+  isolation: isolate;
+  border-color: #b79c6770;
+  background: linear-gradient(100deg,#252330e0,#172431ed),url('https://dawn-village-playtest.vercel.app/images/squad-instruction/ledger-lacquer.webp') center/cover;
+  box-shadow: 0 5px 14px #070d1c70;
+}
+#element-review[data-concept=b] .affinity-bench::before {
+  position: absolute;
+  content: '';
+  inset: 2px 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg,transparent,#c39c69a3 20%,#ddbd8c5c 63%,transparent);
+  pointer-events: none;
+}
+#element-review[data-concept=b] .section-label .kicker,
+#element-review[data-concept=b] .ledger-title .kicker,
+#element-review[data-concept=b] .participant-summary .kicker,
+#element-review[data-concept=b] .forecast-head .kicker {
+  color: #eac38d;
+}
+#element-review[data-concept=b] .ledger-title { position: relative; }
+#element-review[data-concept=b] .ledger-title::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 180px;
+  height: 7px;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/underline.webp') center/100% 100% no-repeat;
+  filter: hue-rotate(165deg) saturate(.8);
+  opacity: .7;
+  pointer-events: none;
+}
+#element-review[data-concept=b] .ledger-title h2,
+#element-review[data-concept=b] .forecast-head h2 { color: #fff0cf; text-shadow: 0 2px 3px #080e19; }
+#element-review[data-concept=b] .participant-picker {
+  border-color: transparent;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/tray.webp') center/100% 100% no-repeat;
+  box-shadow: 0 3px 8px #070c185e;
+}
+#element-review[data-concept=b] .participant-summary b { color: #fff0ce; }
+#element-review[data-concept=b] .participant-summary small:not(.kicker) { color: #ddcaa6; }
+#element-review[data-concept=b] .participant-change { border-color: #b08a5c57; }
+#element-review[data-concept=b] .participant-change > span { color: #e2be87; }
+#element-review[data-concept=b] .participant-change select,
+#element-review[data-concept=b] .technique-picker select {
+  color: #ffebc6;
+  border-color: #b28b5b96;
+  background: linear-gradient(105deg,#282835,#1b2733);
+  box-shadow: inset 0 1px 5px #080e1a7d;
+}
+#element-review[data-concept=b] .participant-change option,
+#element-review[data-concept=b] .technique-picker option { color: #ffebc6; background: #202838; }
+#element-review[data-concept=b] .nature-tabs button,
+#element-review[data-concept=b] .exercise-modes button {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/plate.webp') center/100% 100% no-repeat;
+  color: #ffedca;
+  box-shadow: 0 3px 7px #080d195e;
+  text-shadow: 0 2px 2px #0d1421;
+}
+#element-review[data-concept=b] .exercise-modes button {
+  background-image: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/turn-card.webp');
+}
+#element-review[data-concept=b] .nature-tabs button[aria-pressed=true],
+#element-review[data-concept=b] .exercise-modes button[aria-pressed=true] {
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/selected.webp') center/100% 100% no-repeat;
+  border-color: transparent;
+  box-shadow: 0 3px 7px #080d1978;
+  color: #fff1d0;
+}
+#element-review[data-concept=b] .nature-tabs button[aria-pressed=true]::after,
+#element-review[data-concept=b] .exercise-modes button[aria-pressed=true]::after {
+  display: none;
+}
+#element-review[data-concept=b] .nature-tabs button b,
+#element-review[data-concept=b] .exercise-modes button b { color: #ffedca; }
+#element-review[data-concept=b] .nature-tabs button small,
+#element-review[data-concept=b] .exercise-modes button small { color: #dfcfb0; }
+#element-review[data-concept=b] .nature-tabs button[aria-pressed=true] small,
+#element-review[data-concept=b] .exercise-modes button[aria-pressed=true] small { color: #d8e8c9; }
+#element-review[data-concept=b] .nature-tabs button:disabled { opacity: .48; }
+#element-review[data-concept=b] .exercise-modes button > .glyph { color: #b6e0c2; }
+#element-review[data-concept=b] .technique-picker {
+  border-color: #b08a5c60;
+  background: linear-gradient(105deg,#3a2d3a7a,#2027348c);
+}
+#element-review[data-concept=b] .forecast-head { border-color: #c49c6973; }
+#element-review[data-concept=b] .growth-label { color: #e9d0aa; }
+#element-review[data-concept=b] .growth-values > span { color: #d2ba95; }
+#element-review[data-concept=b] .growth-values > i { color: #dcb87e; }
+#element-review[data-concept=b] .growth-values > b {
+  color: #f1f1cc;
+  text-shadow: 0 2px 3px #14332e;
+}
+#element-review[data-concept=b] .growth-values { position: relative; isolation: isolate; }
+#element-review[data-concept=b] .growth-values::before {
+  position: absolute;
+  content: '';
+  left: -8px;
+  top: -2px;
+  width: 102px;
+  height: 38px;
+  z-index: -1;
+  opacity: .76;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/brush-jade.webp') center/100% 100% no-repeat;
+  pointer-events: none;
+}
+#element-review[data-concept=b] .affinity-ledger:has(.exercise-modes [data-mode=known][aria-pressed=true]) .growth-values::before,
+#element-review[data-concept=b] .affinity-ledger:has(.exercise-modes [data-mode=learn][aria-pressed=true]) .growth-values::before { width: 153px; }
+#element-review[data-concept=b] .growth-values > small {
+  border-color: transparent;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/plate.webp') center/100% 100% no-repeat;
+  color: #c8e7bd;
+}
+#element-review[data-concept=b] .growth-track { border-color: #bc9a6378; background: #101a23; }
+#element-review[data-concept=b] .forecast-fill {
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/brush-jade.webp') left center/100% 150% no-repeat #5e9c87;
+}
+#element-review[data-concept=b] .current-fill { background: #bba474; }
+#element-review[data-concept=b] .growth-note { color: #d7c7aa; }
+#element-review[data-concept=b] .costs { border-color: #c29b665e; }
+#element-review[data-concept=b] .cost-row dt { color: #e8cc9f; }
+#element-review[data-concept=b] .cost-row dd { position: relative; isolation: isolate; }
+#element-review[data-concept=b] .cost-row dd::before {
+  content: '';
+  position: absolute;
+  inset: -4px -7px;
+  z-index: -1;
+  opacity: .43;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/brush-jade.webp') center/100% 100% no-repeat;
+  pointer-events: none;
+}
+#element-review[data-concept=b] .cost-row[data-metric=fatigue] dd::before { filter: hue-rotate(155deg) saturate(.55); opacity: .3; }
+#element-review[data-concept=b] .cost-row dd > span { color: #cdbd9d; }
+#element-review[data-concept=b] .cost-row dd > b { color: #f8ebc8; }
+#element-review[data-concept=b] .cost-row em { color: #e3c48a; }
+#element-review[data-concept=b] .cost-row[data-metric=fatigue] em { color: #e4b391; }
+#element-review[data-concept=b] .requirements { color: #b9d9aa; }
+#element-review[data-concept=b] .review-footer {
+  border-color: #b6916070;
+  background: linear-gradient(100deg,#252232bf,#17263266 68%,#41283736);
+}
+#element-review[data-concept=b] .footer-summary b { color: #f6e8be; }
+#element-review[data-concept=b] .footer-actions .secondary {
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/map-first/plate.webp') center/100% 100% no-repeat;
+  color: #ffedca;
+}
+#element-review[data-concept=b] .footer-actions .primary {
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/brush-jade.webp') center/100% 100% no-repeat;
+  color: #fff0cc;
+  text-shadow: 0 2px 3px #102e29;
+}

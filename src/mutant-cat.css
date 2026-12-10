@@ -12,13 +12,57 @@
 @media(max-width:750px){.dv21-containment{height:auto}.dv21-containment-body{grid-template-columns:1fr}.dv21-containment figure img{min-height:220px}.dv21-containment header{flex-wrap:wrap}}
 .dv14-root:has(.dv21-containment){background:linear-gradient(#081a2be8,#081a2bf0),url('/images/missions/cat_market_v18.png') center/cover}
 .dv14-root:has(.dv21-containment) .dv14-header{display:none}
-.m3-shell.dv10-combat .m3-battlefield:has([data-creature="chakra-mutated-cat"]){background-image:linear-gradient(#10213225,#10213255),url('/images/missions/cat_market_v18.png')!important}
-.m3-shell.dv10-combat .m3-fighter-row.enemies:has([data-creature="chakra-mutated-cat"]){left:48%;right:7%;top:55px;height:55%}
-.m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter[data-creature="chakra-mutated-cat"]{width:330px;max-width:100%;flex:0 1 330px}
-.m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter[data-creature="chakra-mutated-cat"] .m3-fighter-art{height:clamp(165px,23vh,240px)!important}
+.m3-shell.dv10-combat .m3-battlefield[data-encounter="mutant-cat"] {
+  background-image: url('/images/missions/lantern-trail/containment-market-dusk.webp');
+}
+
+/* The common pose canvases leave a small clear margin below the paws. */
+.m3-cat-contact-shadow {
+  position: absolute;
+  inset: auto 12% 1% 12%;
+  height: 13%;
+  background: radial-gradient(ellipse, #040912cc 10%, #04091288 36%, #04091200 72%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Anchor the cat's art box to the paving independent of its status panel. */
+@media (min-width: 501px) and (min-height: 501px),
+  (min-width: 1025px), (min-width: 501px) and (pointer: fine),
+  (min-width: 501px) and (pointer: none) {
+  .m3-shell.dv10-combat .m3-battlefield[data-encounter="mutant-cat"] .m3-fighter-row.enemies {
+    --cat-art-height: clamp(123px, 20vh, 220px);
+    --cat-card-width: clamp(150px, 21vw, 315px);
+    left: 51%;
+    right: 9%;
+    top: max(64px, calc(64% - var(--cat-art-height)));
+    height: auto;
+  }
+
+  .m3-shell.dv10-combat [data-encounter="mutant-cat"] .enemies > .m3-fighter[data-creature="chakra-mutated-cat"] {
+    width: var(--cat-card-width);
+    max-width: 100%;
+    flex: 0 1 var(--cat-card-width);
+  }
+
+  .m3-shell.dv10-combat [data-encounter="mutant-cat"] .enemies > .m3-fighter[data-creature="chakra-mutated-cat"] .m3-fighter-art {
+    height: var(--cat-art-height) !important;
+  }
+
+  .m3-shell.dv10-combat [data-encounter="mutant-cat"] .enemies > .m3-fighter[data-creature="chakra-mutated-cat"] .m3-fighter-copy {
+    max-width: clamp(120px, 16vw, 245px);
+  }
+}
+
+@media (max-width: 500px) {
+  .m3-shell.dv10-combat .m3-battlefield[data-encounter="mutant-cat"] {
+    background-position: 58% bottom;
+    background-size: auto 130%;
+  }
+}
+
 .m3-shell.dv10-combat .m3-fighter[data-creature="chakra-mutated-cat"] .m3-status-row{display:flex}
 .m3-shell.dv10-combat .m3-fighter[data-creature="chakra-mutated-cat"] .dv21-intent{font-size:12px;color:#ffe1a4;line-height:1.4}
 .m3-shell.dv10-combat .m3-fighter[data-creature="chakra-mutated-cat"].ko .m3-fighter-art{opacity:.85;filter:none}
-@media(max-width:800px){.m3-shell.dv10-combat .m3-fighter-row.enemies:has([data-creature="chakra-mutated-cat"]){left:135px;right:8px;top:50px;height:45%}.m3-shell.dv10-combat .m3-fighter-row.enemies>.m3-fighter[data-creature="chakra-mutated-cat"] .m3-fighter-art{height:150px!important}}
 
 .dv21-report-condition{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dv21-report-condition p{font:14px/1.4 system-ui;margin:0}.dv18-report-body:has(.dv21-report-condition)>img{object-fit:contain}

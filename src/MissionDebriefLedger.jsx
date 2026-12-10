@@ -1,0 +1,145 @@
+import React,{useEffect,useId,useRef,useState} from 'react';
+import DawnVillageCrest from './DawnVillageCrest.jsx';
+import InkRecordCarousel from './InkRecordCarousel.jsx';
+import {FieldConditionPortrait,fieldPortraitRoster} from './FieldPortrait.jsx';
+import {fieldPackItem} from './cacheEquipment.js';
+import {chestItemArt} from './chestItemArt.js';
+import {treasureArtSrc} from './TreasureArt.jsx';
+import {campaignMedicalReportRows} from './campaignInjuries.js';
+import {hospitalPatients} from './hospitalCare.js';
+import MissionPayout from './MissionPayout.jsx';
+import CampaignMedicalReport from './CampaignMedicalReport.jsx';
+import MissionAttributeGains from './MissionAttributeGains.jsx';
+import {FiledPackHandoff} from './PackHandoffLedger.jsx';
+import {FieldFinds} from './MissionRewards.jsx';
+import {missionDebriefFinds,missionDebriefVitals} from './missionDebriefLedger.js';
+import './mission-debrief-ledger.css';
+
+// Presentation-only variants do not replace the shared equipment art.
+const ledgerArt='/images/mission-debrief/';
+const ledgerGearArt={'silverleaf-hand-wraps':ledgerArt+'silverleaf-wraps.webp'};
+
+function FindCard({card,index,total}){
+  const item=card.id&&['gear','supply'].includes(card.kind)?fieldPackItem(card.kind==='gear'?'gear:'+card.id:card.id):null;
+  const stockArt=card.kind==='key'?treasureArtSrc(card.id,'key'):item&&chestItemArt(card.id,item.equipment?item.art:null);
+  const art=(card.kind==='gear'&&ledgerGearArt[card.id])||stockArt;
+  const name=item?.label||card.label||(card.kind==='key'?card.id+' Key':card.id);
+  return <article className="mdl-find" role="group" aria-roledescription="slide" aria-label={name+', '+(index+1)+' of '+total}>
+    <div className="mdl-find-art">{art?<img src={art} alt="" draggable={false}/>:<span aria-hidden="true">{card.kind==='insight'?'✧':card.kind==='scroll'?'▤':'◇'}</span>}</div>
+    <h3>{name}{card.count!==undefined&&' ×'+card.count}</h3>
+    <p className="mdl-paper mdl-find-detail">{card.detail}</p>
+  </article>;
+}
+
+const ryo=n=>Number(n||0).toLocaleString()+' ryō';
+const longName=person=>person?.name||'Squad member';
+const short=name=>name.trim().split(/\s+/)[0];
+const statusTone=outcome=>outcome==='Success'?'success':['Partial success','Humanitarian aid','Justified Withdrawal'].includes(outcome)?'partial':'return';
+
+export default function MissionDebriefLedger({run,report,onFile,onBoard,onVillage,onClose,onBingo,onRewards,error}) {
+  const heading=useRef(null),dialog=useRef(null),dialogTitle=useId();
+  const [person,setPerson]=useState(null);
+  const people=fieldPortraitRoster(run,report.actors||[]);
+  const cards=missionDebriefFinds(report);
+  const medical=report.medicalRecords||campaignMedicalReportRows(report);
+  const patients=hospitalPatients(run);
+  const getBadge=actor=>patients.some(p=>p.id===actor.id&&p.stay)?'Hospitalized':
+    actor.hp===0?'Knocked out':medical.some(r=>r.actorId===actor.id&&r.injury)?'Battle wound':null;
+  const [panel,setPanel]=useState('');
+  useEffect(()=>{heading.current?.focus({preventScroll:true});},[report.finalized]);
+  useEffect(()=>{if(panel&&!dialog.current?.open)dialog.current?.showModal();},[panel]);
+  const show=(section,actor)=>{setPerson(actor||null);setPanel(section);};
+  const close=()=>dialog.current?.close();
+  const {gross,squad,dawn}=report.reward||{};
+  const squadTotal=Number(squad||0)+Number(report.foundRyo||0);
+  const stage=report.routeMap?.visited?.length;
+  const title=report.title||'Mission report';
+  const rank=report.actualRank!==report.postedRank?report.postedRank+' → '+report.actualRank:report.postedRank;
+  const elder=person?.id==='player-jonin'?run.jonin:run.squad?.find(s=>s.id===person?.id);
+  const fatigue=person?.fatigue??elder?.development?.fatigue??elder?.fatigue;
+  return <section className="mdl" aria-label="Mission Ledger">
+    <header className="mdl-hero">
+      <div className="mdl-mast">
+        <div className="mdl-brand"><DawnVillageCrest width="57" height="43"/><strong>Dawn Village</strong></div>
+      </div>
+      <h1 ref={heading} tabIndex={-1}>Mission Debrief</h1>
+      <p className="mdl-day mdl-paper">Day {run.day}</p>
+      <div className="mdl-reportline">
+        <h2 className="mdl-paper">{title}</h2>
+        <div className="mdl-stage"><strong>Stage {stage} of 12</strong>
+          {report.actualRank!==report.postedRank&&<small>{rank} rank</small>}</div>
+        <strong className="mdl-stamp" data-tone={statusTone(report.outcome)}>{report.outcome}</strong>
+      </div>
+    </header>
+    <div className="mdl-panels">
+      <section className="mdl-frame mdl-pay" aria-label="Contract pay">
+        <h2 className="mdl-paper">Contract Pay</h2>
+        <img className="mdl-coins" src={ledgerArt+'contract-coins.webp'} alt="" draggable={false}/>
+        <div className="mdl-rule" aria-hidden="true">◆</div>
+        <strong className="mdl-wallet">{ryo(squadTotal)}</strong>
+        {report.finalized&&<p>Credited to squad wallet</p>}
+        {!!gross&&<p className="mdl-split">{ryo(gross)} gross · {ryo(dawn)} to Dawn</p>}
+      </section>
+      <section className="mdl-frame mdl-loot" aria-label="Field finds">
+        <h2 className="mdl-paper">Field Finds</h2>
+        {cards.length?<InkRecordCarousel label="Field finds" positionLabel="Find">
+          {cards.map((card,i)=><FindCard key={card.key} card={card} index={i} total={cards.length}/>)}
+        </InkRecordCarousel>:<div className="mdl-empty"><span aria-hidden="true">◇</span><p>No field finds to file.</p></div>}
+      </section>
+      <section className="mdl-frame mdl-crew" aria-label="Squad condition">
+        <h2 className="mdl-paper">Squad Condition</h2>
+        <div className="mdl-roster" data-count={people.length}>
+          {people.map(actor=>{
+            const {hp,maxHp,ratio,tone}=missionDebriefVitals(actor);
+            const name=longName(actor),badge=getBadge(actor);
+            return <button type="button" key={actor.id} className="mdl-person" onClick={()=>show('condition',actor)}
+              data-tone={tone} aria-label={name+' condition'+(ratio===null?'':', '+hp+' of '+maxHp+' HP')+(badge?', '+badge:'')} aria-haspopup="dialog">
+              <span className="mdl-portrait"><FieldConditionPortrait run={run} person={actor}/></span>
+              <strong className="mdl-paper">{short(name)}</strong>
+              {ratio!==null&&<span className="mdl-vitals"><span aria-hidden="true" className="mdl-hp"><i style={{width:(100*ratio)+'%'}}/></span><small>HP {hp}/{maxHp}</small></span>}
+              {badge&&<span className="mdl-badge">{badge}</span>}
+            </button>;
+          })}
+          {!people.length&&<p className="mdl-empty">No squad condition was recorded.</p>}
+        </div>
+      </section>
+    </div>
+    <footer className="mdl-footer">
+      <span className="mdl-filing" aria-live="polite">{report.finalized?'Report filed':'Ready to file'}</span>
+      {error&&<p role="alert">{error}</p>}
+      <button type="button" className="mdl-action" onClick={()=>show('journal')} aria-haspopup="dialog">Mission Journal</button>
+      {report.finalized?<><button type="button" className="mdl-action" onClick={onBoard}>Mission Board</button>
+        <button type="button" className="mdl-action mdl-primary" onClick={onVillage}>Return to Village</button></>:
+        <button type="button" className="mdl-action mdl-primary" onClick={onFile}>File Mission Report</button>}
+    </footer>
+    <dialog ref={dialog} className="mdl-dialog" aria-labelledby={dialogTitle} onClose={()=>{setPanel('');setPerson(null);}}>
+      <header><h2 id={dialogTitle}>{panel==='condition'&&person?longName(person)+' · Squad Condition':'Mission Journal'}</h2>
+        <button type="button" autoFocus onClick={close} aria-label="Close details">Close</button></header>
+      {panel==='condition'&&person?<div className="mdl-details-body">
+        {missionDebriefVitals(person).ratio!==null&&<p><b>HP</b> {person.hp} / {person.maxHp}</p>}
+        {Number.isFinite(person.chakra)&&Number.isFinite(person.maxChakra)&&<p><b>Chakra</b> {person.chakra} / {person.maxChakra}</p>}
+        {Number.isFinite(fatigue)&&<p><b>Fatigue</b> {fatigue} / 100</p>}
+        {getBadge(person)&&<p><strong>{getBadge(person)}</strong></p>}
+        <CampaignMedicalReport report={{...report,medicalRecords:medical.filter(row=>row.actorId===person.id)}}/>
+      </div>:<div className="mdl-details-body">
+        <nav className="mdl-tools" aria-label="Mission tools">
+          {onRewards&&<button type="button" onClick={()=>{close();onRewards();}}>Quests &amp; Rewards</button>}
+          {onBingo&&<button type="button" onClick={()=>{close();onBingo();}}>Bingo Book</button>}
+          {onClose&&<button type="button" onClick={()=>{close();onClose();}}>Back to Hub</button>}
+        </nav>
+        <p>Mission rank · {rank}</p>
+        <MissionPayout report={report}/>
+        {report.engine==='herb-v28'&&<p>Dawn’s leaves {report.leaves} / 4 · Nao’s leaves {report.naoLeaves} / 4 · Herb patch {report.rootsIntact?'intact':'lost'}</p>}
+        {!!report.repair&&<p>Cracked roof tiles repaired · {report.repair} minutes included.</p>}
+        {report.contaminationLead&&<p><b>{report.contaminationLead.title}</b> · {report.contaminationLead.note}</p>}
+        <FiledPackHandoff report={report}/>
+        <FieldFinds state={report}/>
+        <CampaignMedicalReport report={report}/>
+        <MissionAttributeGains report={report}/>
+        {Object.entries(report.gains||{}).filter(([,gains])=>Object.values(gains||{}).some(n=>n>0)).map(([id,gains])=>
+          <p key={id}><b>{people.find(p=>p.id===id)?.name||id}</b> · {Object.entries(gains).filter(([,n])=>n>0).map(([skill,n])=>skill+' +'+n).join(' · ')}</p>)}
+        {(report.log||[]).length>0&&<ol>{report.log.map((entry,i)=><li key={i}>{typeof entry==='string'?entry:entry.text}</li>)}</ol>}
+      </div>}
+    </dialog>
+  </section>;
+}

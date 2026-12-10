@@ -1,0 +1,82 @@
+.mb-rank-stamp {
+  --seal-size: clamp(77px, 9.4vw, 135px);
+  --seal-filter: saturate(1);
+  --seal-recess: #421711;
+  --seal-glint: #e6a388;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  flex: none;
+  align-self: center;
+  inline-size: var(--seal-size);
+  aspect-ratio: 1.04;
+}
+
+.mb-rank-stamp::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('/images/mission-briefing/rank-wax-v231.webp') center / contain no-repeat;
+  filter: var(--seal-filter) drop-shadow(0 4px 4px #09080dd1);
+  pointer-events: none;
+}
+
+.mb-rank-stamp[data-rank='D'] {
+  --seal-filter: grayscale(1) sepia(.65) saturate(2.5) hue-rotate(175deg) brightness(1.2);
+  --seal-recess: #142438;
+  --seal-glint: #aac3d9;
+}
+
+.mb-rank-stamp[data-rank='C'] {
+  --seal-filter: grayscale(1) sepia(.65) saturate(2.4) hue-rotate(102deg) brightness(1.12);
+  --seal-recess: #162c23;
+  --seal-glint: #a9ccaa;
+}
+
+.mb-rank-stamp[data-rank='B'] {
+  --seal-filter: grayscale(1) sepia(.65) saturate(2.5) hue-rotate(248deg) brightness(1.15);
+  --seal-recess: #302039;
+  --seal-glint: #d5b4dd;
+}
+
+.mb-rank-stamp[data-rank='S'] {
+  --seal-filter: hue-rotate(337deg) saturate(.82) brightness(.83);
+  --seal-recess: #32101f;
+  --seal-glint: #cf919c;
+}
+
+.mb-rank-stamp-imprint {
+  display: grid;
+  place-items: center;
+  gap: calc(var(--seal-size) * .014);
+  color: var(--seal-glint);
+  text-shadow: 0 -1px 0 color-mix(in srgb, var(--seal-glint) 72%, #fff), 0 1px 1px var(--seal-recess), 0 2px 2px #17060a9c;
+}
+
+.mb-rank-stamp-letter {
+  color: color-mix(in srgb, var(--seal-glint) 76%, var(--seal-recess));
+  font: 900 calc(var(--seal-size) * .40)/.87 'P052', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+.mb-rank-stamp-label {
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  font: 850 clamp(6px, calc(var(--seal-size) * .075), 10px)/1 system-ui, sans-serif;
+}
+
+@media (max-width: 760px) {
+  .mb-rank-stamp { --seal-size: clamp(61px, 15.5vw, 83px); }
+}
+
+@media (forced-colors: active) {
+  .mb-rank-stamp {
+    border: 1px solid CanvasText;
+    border-radius: 50%;
+    background: Canvas;
+  }
+
+  .mb-rank-stamp::before { display: none; }
+  .mb-rank-stamp-imprint, .mb-rank-stamp-letter { color: CanvasText; text-shadow: none; }
+}

@@ -1,0 +1,185 @@
+/* Sentry Ink refinement: physical route nodes and illustration-led choices. */
+#element-review[data-concept=b] .review-header {
+  grid-template-rows: 25px 58px 46px;
+}
+#element-review[data-concept=b] .route-rail {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: 105px minmax(0,1fr) max-content 108px;
+  gap: 12px;
+  padding: 0 15px;
+  min-height: 46px;
+  border: 1px solid #bb9667b0;
+  border-radius: 2px;
+  background: linear-gradient(100deg,#1c2938f5,#151f2def 56%,#252736f3),url('https://dawn-village-playtest.vercel.app/images/squad-instruction/ledger-lacquer.webp') center/cover;
+  clip-path: polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+  box-shadow: inset 0 0 0 3px #111b297a,inset 0 0 0 4px #bd976126,0 3px 8px #080d1b66;
+}
+#element-review[data-concept=b] .route-rail > span:first-child {
+  color: #f5dfb9;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#element-review[data-concept=b] .route-rail ol {
+  height: 44px;
+  align-items: center;
+  gap: 0;
+}
+#element-review[data-concept=b] .route-rail ol::before {
+  left: 4.2%;
+  right: 4.2%;
+  top: 50%;
+  height: 2px;
+  background: #a88b5b7d;
+  box-shadow: 0 1px #0a1420;
+}
+#element-review[data-concept=b] .route-rail li {
+  justify-self: center;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid #aa8c5c9c;
+  border-radius: 50%;
+  background: #182434;
+  color: #dbc8a4;
+  font: 750 13px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #081421;
+  box-shadow: 0 0 0 3px #182433, inset 0 0 0 2px #9a7c4730;
+}
+#element-review[data-concept=b] .route-rail li::after { display: none; }
+#element-review[data-concept=b] .route-rail .route-number { display: block; line-height: 1; }
+#element-review[data-concept=b] .route-rail li.visited {
+  color: #efe9c4;
+  border-color: #9eae7fa8;
+  background: #2e4f48;
+}
+#element-review[data-concept=b] .route-rail li > .glyph {
+  position: absolute;
+  display: block;
+  top: -3px;
+  right: -5px;
+  width: 12px;
+  height: 12px;
+  padding: 1px;
+  border: 1px solid #9ab48e;
+  border-radius: 50%;
+  background: #263e36;
+  color: #d7e6b4;
+  box-shadow: 0 0 0 1px #172333;
+}
+#element-review[data-concept=b] .route-rail li[aria-current=step] {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #a9e1be;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 30%,#4b8d76,#1e5b50 74%);
+  color: #fff1cc;
+  font-size: 17px;
+  box-shadow: 0 0 0 3px #1a3034,0 0 0 4px #9ac4a15e,0 0 10px #8dcbb231,inset 0 0 0 2px #badcc13b;
+}
+#element-review[data-concept=b] .route-rail li[aria-current=step]::after { display: none; }
+#element-review[data-concept=b] .route-phase {
+  border: 1px solid #a98d5d47;
+  border-radius: 1px;
+  background: #152d3573;
+  padding: 7px 9px;
+  color: #deceac;
+  font-size: 12px;
+}
+#element-review[data-concept=b] .stage-read {
+  padding-left: 12px;
+  border-color: #bd97626e;
+}
+#element-review[data-concept=b] .stage-read b { color: #ffebc3; font-size: 15px; }
+#element-review[data-concept=b] .stage-read small { color: #ccb78f; font-size: 9px; }
+#element-review[data-concept=b] .ledger-title { display: none; }
+#element-review[data-concept=b] .participant-picker {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 40%;
+  align-items: center;
+  gap: 12px;
+}
+#element-review[data-concept=b] .participant-summary .kicker { display: none; }
+#element-review[data-concept=b] .participant-summary b { margin-block: 0 4px; }
+#element-review[data-concept=b] .participant-affinity { display: none; }
+#element-review[data-concept=b] .participant-change {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#element-review[data-concept=b] .participant-change select { width: 100%; }
+#element-review[data-concept=b] .nature-tabs button { min-height: 105px; gap: 4px; }
+#element-review[data-concept=b] .nature-tabs button > img {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #080f1a9c);
+}
+#element-review[data-concept=b] .nature-tabs button b { font-size: 18px; }
+#element-review[data-concept=b] .nature-tabs button small { font-size: 10px; }
+#element-review[data-concept=b] .exercise-modes { gap: 8px; }
+#element-review[data-concept=b] .exercise-modes button {
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 148px;
+  padding: 12px 9px 10px;
+  gap: 7px;
+  text-align: center;
+}
+#element-review[data-concept=b] .exercise-modes button > img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px #080f1b9c);
+}
+#element-review[data-concept=b] .exercise-modes button > span {
+  flex: 0;
+  display: block;
+  width: 100%;
+}
+#element-review[data-concept=b] .exercise-modes button b { font-size: 17px; line-height: 1.05; }
+#element-review[data-concept=b] .exercise-modes button small { font-size: 10px; line-height: 1.2; margin-top: 4px; }
+#element-review[data-concept=b] .exercise-modes button > .glyph { top: 11px; right: 10px; }
+@media (min-width:1001px) and (max-height:850px) {
+  #element-review[data-concept=b] .affinity-ledger { gap: 9px; }
+  #element-review[data-concept=b] .participant-picker { grid-template-columns: minmax(0,1fr) 42%; gap: 9px; }
+  #element-review[data-concept=b] .exercise-modes button { min-height: 128px; padding: 10px 7px 9px; gap: 6px; }
+  #element-review[data-concept=b] .exercise-modes button > img { width: 52px; height: 52px; }
+  #element-review[data-concept=b] .exercise-modes button b { font-size: 16px; }
+  #element-review[data-concept=b] .exercise-modes button small { font-size: 10px; }
+  #element-review[data-concept=b] .nature-tabs button { min-height: 104px; }
+  #element-review[data-concept=b] .nature-tabs button > img { width: 48px; height: 48px; }
+}
+@media (max-width:1000px) {
+  #element-review[data-concept=b] .review-header { grid-template-rows: auto auto 46px; }
+  #element-review[data-concept=b] .route-rail { grid-template-columns: minmax(0,1fr) max-content; gap: 9px; padding-inline: 13px; }
+  #element-review[data-concept=b] .route-rail > span:first-child,
+  #element-review[data-concept=b] .route-phase { display: none; }
+  #element-review[data-concept=b] .route-rail li { width: 25px; height: 25px; font-size: 12px; }
+  #element-review[data-concept=b] .route-rail li[aria-current=step] { width: 31px; height: 31px; font-size: 16px; }
+}
+@media (max-width:560px) {
+  #element-review[data-concept=b] .route-rail { padding-inline: 7px; gap: 6px; grid-template-columns: minmax(0,1fr) 75px; }
+  #element-review[data-concept=b] .route-rail li { width: 17px; height: 22px; font-size: 10px; border-radius: 3px; box-shadow: 0 0 0 1px #182433; }
+  #element-review[data-concept=b] .route-rail li[aria-current=step] { width: 23px; height: 29px; font-size: 13px; border-radius: 4px; box-shadow: 0 0 0 1px #a1c8a8; }
+  #element-review[data-concept=b] .route-rail li > .glyph { width: 9px; height: 9px; right: -3px; padding: 0; }
+  #element-review[data-concept=b] .stage-read { padding-left: 7px; }
+  #element-review[data-concept=b] .stage-read b { font-size: 12px; }
+  #element-review[data-concept=b] .stage-read small { font-size: 8px; }
+  #element-review[data-concept=b] .participant-picker { grid-template-columns: minmax(0,1fr); }
+  #element-review[data-concept=b] .participant-summary .portrait { width: 48px; height: 48px; }
+  #element-review[data-concept=b] .nature-tabs button { min-height: 99px; padding-inline: 3px; }
+  #element-review[data-concept=b] .nature-tabs button > img { width: 44px; height: 44px; }
+  #element-review[data-concept=b] .nature-tabs button b { font-size: 16px; }
+  #element-review[data-concept=b] .nature-tabs button small { font-size: 9px; }
+  #element-review[data-concept=b] .exercise-modes button { min-height: 96px; flex-direction: row; gap: 12px; padding: 13px; text-align: left; }
+  #element-review[data-concept=b] .exercise-modes button > img { width: 60px; height: 60px; }
+  #element-review[data-concept=b] .exercise-modes button > span { flex: 1; }
+  #element-review[data-concept=b] .exercise-modes button > .glyph { position: absolute; top: 11px; right: 10px; }
+}

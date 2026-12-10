@@ -1,0 +1,93 @@
+{
+  "passed": true,
+  "scope": "Controlled production previews and resolver examples; not encounter-frequency or whole-economy validation.",
+  "comparisons": [
+    {
+      "stat": 35,
+      "action": "kunai-throw",
+      "baselineHit": 91,
+      "markedHit": 99,
+      "combinedHit": 99
+    },
+    {
+      "stat": 35,
+      "action": "straight-punch",
+      "baselineHit": 95,
+      "markedHit": 95,
+      "combinedHit": 99
+    },
+    {
+      "stat": 35,
+      "action": "static-pulse",
+      "baselineHit": 91,
+      "markedHit": 91,
+      "combinedHit": 99
+    },
+    {
+      "stat": 35,
+      "action": "bitterleaf-flick",
+      "damage": 5,
+      "kunaiDamage": 24,
+      "poisonChance": 35,
+      "packetSpent": 1
+    },
+    {
+      "stat": 50,
+      "action": "kunai-throw",
+      "baselineHit": 92,
+      "markedHit": 99,
+      "combinedHit": 99
+    },
+    {
+      "stat": 50,
+      "action": "straight-punch",
+      "baselineHit": 96,
+      "markedHit": 96,
+      "combinedHit": 99
+    },
+    {
+      "stat": 50,
+      "action": "static-pulse",
+      "baselineHit": 92,
+      "markedHit": 92,
+      "combinedHit": 99
+    },
+    {
+      "stat": 50,
+      "action": "bitterleaf-flick",
+      "damage": 6,
+      "kunaiDamage": 28,
+      "poisonChance": 35,
+      "packetSpent": 1
+    },
+    {
+      "stat": 80,
+      "action": "kunai-throw",
+      "baselineHit": 94,
+      "markedHit": 99,
+      "combinedHit": 99
+    },
+    {
+      "stat": 80,
+      "action": "straight-punch",
+      "baselineHit": 98,
+      "markedHit": 98,
+      "combinedHit": 99
+    },
+    {
+      "stat": 80,
+      "action": "static-pulse",
+      "baselineHit": 94,
+      "markedHit": 94,
+      "combinedHit": 99
+    },
+    {
+      "stat": 80,
+      "action": "bitterleaf-flick",
+      "damage": 8,
+      "kunaiDamage": 36,
+      "poisonChance": 35,
+      "packetSpent": 1
+    }
+  ]
+}

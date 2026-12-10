@@ -1,0 +1,695 @@
+name: Dawn Village visual review
+on:
+  push:
+    branches: [feature/mission-routes-v33]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dawn-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - name: Focused gameplay checks
+        run: node --test scripts/test-illusion-reconciliation.mjs scripts/test-materials-batch.mjs scripts/test-disruption-batch.mjs scripts/test-accuracy-team-batch.mjs scripts/test-contact-cover-batch.mjs scripts/test-defense-illusion-batch.mjs scripts/test-weapon-team-batch.mjs scripts/test-support-batch.mjs scripts/test-elemental-batch.mjs scripts/test-physical-batch.mjs scripts/test-physical-teaching.mjs scripts/test-heel-pivot.mjs scripts/test-combat-animation.mjs scripts/test-shuriken-fan.mjs scripts/test-transformation.mjs scripts/test-beginner-genjutsu.mjs scripts/test-academy-defenses.mjs scripts/test-beginner-batch.mjs scripts/test-status-expansion.mjs scripts/test-combat-conditions.mjs scripts/test-mission-route-v33.mjs scripts/test-cat-search.mjs scripts/test-mutant-cat.mjs scripts/test-nao*.mjs scripts/test-mission-packing.mjs scripts/test-carried-supplies.mjs scripts/test-field-treasure.mjs scripts/test-fundamental-practice.mjs scripts/test-d-rank-balance.mjs scripts/test-integration.mjs scripts/test-v11.mjs scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs
+      - name: Existing illusion role comparisons
+        run: node scripts/compare-illusion-reconciliation.mjs
+      - name: Materials batch controlled comparisons
+        run: node scripts/compare-materials-batch.mjs
+      - name: Heel Pivot repeated pressure and earned learning
+        run: node scripts/playtest-heel-pressure.mjs
+      - name: Whole-mission loot calibration
+        run: node scripts/audit-d-rank-loot.mjs
+      - name: Paired supply pressure playthroughs
+        run: node scripts/playtest-supply-pressure.mjs
+      - name: Save supply pressure evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-supply-pressure-${{ github.sha }}
+          path: docs/balance-review-v56/comparison.json
+          retention-days: 14
+      - name: Five consecutive production mission playthrough
+        run: node scripts/playtest-five-missions.mjs
+      - name: Full game production build
+        run: npm run build
+      - name: Existing illusion previews and persistence
+        run: node scripts/visual-review/check-illusion-reconciliation.mjs
+      - name: Save illusion reconciliation evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-illusion-reconciliation-${{ github.sha }}
+          path: docs/visual-review-v73/**
+          retention-days: 14
+      - name: Title screen and campaign save preservation
+        run: node scripts/visual-review/check-title-screen.mjs
+      - name: Save title screen evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-title-screen-${{ github.sha }}
+          path: docs/visual-review-title-screen/**
+          retention-days: 14
+      - name: Materials batch preview, learning and persistence
+        run: node scripts/visual-review/check-materials-batch.mjs
+      - name: Save materials batch evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-materials-batch-${{ github.sha }}
+          path: docs/visual-review-v72/**
+          retention-days: 14
+      - name: Disruption batch preview and persistence
+        run: node scripts/visual-review/check-disruption-batch.mjs
+      - name: Save disruption batch evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-disruption-batch-${{ github.sha }}
+          path: docs/visual-review-v71/**
+          retention-days: 14
+      - name: Accuracy and teamwork batch preview and persistence
+        run: node scripts/visual-review/check-accuracy-team-batch.mjs
+      - name: Save accuracy and teamwork evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-accuracy-team-batch-${{ github.sha }}
+          path: docs/visual-review-v70/**
+          retention-days: 14
+      - name: Contact and cover batch preview and persistence
+        run: node scripts/visual-review/check-contact-cover-batch.mjs
+      - name: Save contact and cover evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-contact-cover-batch-${{ github.sha }}
+          path: docs/visual-review-v69/**
+          retention-days: 14
+      - name: Defense and illusion batch preview and persistence
+        run: node scripts/visual-review/check-defense-illusion-batch.mjs
+      - name: Save defense and illusion evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-defense-illusion-batch-${{ github.sha }}
+          path: docs/visual-review-v68/**
+          retention-days: 14
+      - name: Physical teaching practice preview and persistence
+        run: node scripts/visual-review/check-physical-teaching.mjs
+      - name: Save physical teaching evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-physical-teaching-${{ github.sha }}
+          path: docs/visual-review-v61/**
+          retention-days: 14
+      - name: Heel Pivot recovery and retained action
+        run: node scripts/visual-review/check-heel-pivot.mjs
+      - name: Save Heel Pivot evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-heel-pivot-${{ github.sha }}
+          path: docs/visual-review-v60/**
+          retention-days: 14
+  combat_regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - name: Weapon and teamwork batch preview and persistence
+        run: node scripts/visual-review/check-weapon-team-batch.mjs
+      - name: Save weapon and teamwork evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-weapon-team-batch-${{ github.sha }}
+          path: docs/visual-review-v67/**
+          retention-days: 14
+      - name: Support move batch preview and persistence
+        run: node scripts/visual-review/check-support-batch.mjs
+      - name: Save support batch evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-support-batch-${{ github.sha }}
+          path: docs/visual-review-v66/**
+          retention-days: 14
+      - name: Elemental move batch preview and persistence
+        run: node scripts/visual-review/check-elemental-batch.mjs
+      - name: Save elemental batch evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-elemental-batch-${{ github.sha }}
+          path: docs/visual-review-v65/**
+          retention-days: 14
+      - name: Physical move batch preview and persistence
+        run: node scripts/visual-review/check-physical-batch.mjs
+      - name: Save physical batch evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-physical-batch-${{ github.sha }}
+          path: docs/visual-review-v64/**
+          retention-days: 14
+      - name: Phone battlefield and simultaneous spread
+        run: node scripts/visual-review/check-phone-combat.mjs
+      - name: Save phone combat evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-phone-combat-${{ github.sha }}
+          path: docs/visual-review-v55/**
+          retention-days: 14
+      - name: Nao herb learning and preparation
+        run: node scripts/visual-review/check-nao-herb-learning.mjs
+      - name: Save Nao learning evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-nao-learning-review-${{ github.sha }}
+          path: docs/visual-review-v54/**
+          retention-days: 14
+      - name: Shuriken Fan target selection
+        run: node scripts/visual-review/check-shuriken-fan.mjs
+      - name: Save Shuriken Fan review evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-fan-review-${{ github.sha }}
+          path: docs/visual-review-v53/**
+          retention-days: 14
+      - name: Transformation disguise controls
+        run: node scripts/visual-review/check-transformation.mjs
+      - name: Save Transformation review evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-transformation-review-${{ github.sha }}
+          path: docs/visual-review-v52/**
+          retention-days: 14
+      - name: Beginner Genjutsu roles and counters
+        run: node scripts/visual-review/check-beginner-genjutsu.mjs
+      - name: Save Genjutsu review evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-genjutsu-review-${{ github.sha }}
+          path: docs/visual-review-v51/**
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Academy decoy and substitution controls
+        run: node scripts/visual-review/check-academy-defenses.mjs
+      - name: Save Academy review evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-academy-review-${{ github.sha }}
+          path: docs/visual-review-v50/**
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Combat cooldowns, conditions and medical cures
+        run: |
+          node scripts/visual-review/check-combat-conditions.mjs
+          node scripts/visual-review/check-status-expansion.mjs
+          node scripts/visual-review/check-beginner-batch.mjs
+      - name: Save combat review evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-combat-review-${{ github.sha }}
+          path: |
+            docs/visual-review-v47/**
+            docs/visual-review-v48/**
+            docs/visual-review-v49/**
+          if-no-files-found: warn
+          retention-days: 14
+  field_supplies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - name: D-rank lessons and elemental unlocks
+        run: |
+          node scripts/visual-review/check-balance-events.mjs
+          node scripts/visual-review/check-element-unlocks.mjs
+      - name: Live chest and key encounters
+        run: node scripts/visual-review/check-treasure.mjs
+      - name: Simple field practice events
+        run: node scripts/visual-review/check-fundamentals.mjs
+      - name: Full game navigation, portraits and saved outcomes
+        run: |
+          node scripts/visual-review/check-full-game.mjs
+          SPAR_EXERCISE=hard node scripts/visual-review/check-full-game.mjs
+          SPAR_EXERCISE=coached node scripts/visual-review/check-full-game.mjs
+          BREAKTHROUGH_REVIEW=1 node scripts/visual-review/check-full-game.mjs
+      - name: Shared field practice comparisons
+        run: |
+          node scripts/visual-review/check.cjs
+          node scripts/visual-review/check-paired.cjs
+      - name: Supply screens and chest design review
+        run: node scripts/visual-review/check-loot.mjs
+      - name: Mission supply preparation
+        run: node scripts/visual-review/check-packing.mjs
+      - name: Carried supplies and loot decisions
+        run: node scripts/visual-review/check-carried.mjs
+      - name: Save review evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-visual-review-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            docs/visual-review-v34/*.png
+            docs/visual-review-v35/*.png
+            docs/visual-review-v36/*
+            docs/visual-review-v37/**
+            docs/visual-review-v38/**
+            docs/visual-review-v39/**
+            docs/visual-review-v40/**
+            docs/visual-review-v41/**
+            docs/visual-review-v42/**
+            docs/visual-review-v43/**
+            docs/visual-review-v44/**
+            docs/visual-review-v45/**
+            docs/visual-review-v47/**
+            docs/visual-review-v48/**
+            docs/visual-review-v49/**
+
+
+
+
+
+  overlook_hub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - name: Full game production build
+        run: npm run build
+      - name: Overlook hub, adaptable squad panel and navigation
+        run: node scripts/visual-review/check-overlook-hub.mjs
+      - name: Save overlook hub evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-overlook-hub-${{ github.sha }}
+          path: docs/visual-review-overlook-hub/**
+          retention-days: 14
+
+  jonin_creator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify original artwork
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install game and browser dependencies
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - name: Creator rules and legacy compatibility
+        run: node scripts/test-jonin-creation.mjs
+      - name: Full game production build
+        run: npm run build
+      - name: Five-step creator and confirmed campaign
+        run: node scripts/visual-review/check-creator.mjs
+      - name: Save creator evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-creator-${{ github.sha }}
+          path: docs/visual-review-creator/**
+          retention-days: 14
+
+
+  summon_balance_foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Announce SUM-SIM-001 run
+        run: |
+          echo "SUM-SIM-001 v78: retained foundation tests, then six independent 3,000-trial variant runners."
+          echo "Artifact storage and Actions-token PR comments are not part of the evidence transport path."
+      - name: Retained summon foundation tests
+        run: node --test scripts/test-summoning-persistence.mjs scripts/test-summoning-actors.mjs scripts/test-formation-substrate.mjs scripts/test-summon-d-rank.mjs
+
+  summon_balance_baseline:
+    needs: summon_balance_foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+      calibrated: ${{ steps.sim.outputs.calibrated }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — baseline
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="baseline" \
+            --output="/tmp/dawn-sum-sim-001/baseline.json" \
+            --markdown="/tmp/dawn-sum-sim-001/baseline.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/baseline.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+          node --input-type=module - <<'NODE' >> "$GITHUB_OUTPUT"
+          import fs from 'node:fs';
+          const report=JSON.parse(fs.readFileSync('/tmp/dawn-sum-sim-001/baseline.json','utf8'));
+          const observed=Number(report.variantResult.geninIncapPct||0);
+          const reference=10.6;
+          const delta=Math.abs(observed-reference);
+          console.log('calibrated='+(delta<=10?'true':'false'));
+          console.error('SUM-SIM-001 baseline calibration: observed '+observed+'% vs locked '+reference+'% (|delta| '+delta.toFixed(1)+' pp).');
+          NODE
+
+
+  summon_balance_mito:
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Mito
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="mito" \
+            --output="/tmp/dawn-sum-sim-001/mito.json" \
+            --markdown="/tmp/dawn-sum-sim-001/mito.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/mito.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_nagi:
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Nagi
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="nagi" \
+            --output="/tmp/dawn-sum-sim-001/nagi.json" \
+            --markdown="/tmp/dawn-sum-sim-001/nagi.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/nagi.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_mitsu:
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Mitsu
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="mitsu" \
+            --output="/tmp/dawn-sum-sim-001/mitsu.json" \
+            --markdown="/tmp/dawn-sum-sim-001/mitsu.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/mitsu.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_kobu:
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Kobu
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="kobu" \
+            --output="/tmp/dawn-sum-sim-001/kobu.json" \
+            --markdown="/tmp/dawn-sum-sim-001/kobu.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/kobu.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+
+  summon_balance_maro:
+    needs: [summon_balance_foundation, summon_balance_baseline]
+    if: needs.summon_balance_baseline.outputs.calibrated == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      result: ${{ steps.sim.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run SUM-SIM-001 shard — Maro
+        id: sim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dawn-sum-sim-001
+          node scripts/sim-summon-d-neutral.mjs \
+            --trials=3000 \
+            --variant="maro" \
+            --output="/tmp/dawn-sum-sim-001/maro.json" \
+            --markdown="/tmp/dawn-sum-sim-001/maro.md"
+          {
+            echo 'result<<SUM_SIM_EOF'
+            cat "/tmp/dawn-sum-sim-001/maro.json"
+            echo 'SUM_SIM_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+  summon_balance:
+    needs:
+      - summon_balance_baseline
+      - summon_balance_mito
+      - summon_balance_nagi
+      - summon_balance_mitsu
+      - summon_balance_kobu
+      - summon_balance_maro
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Materialize SUM-SIM-001 shard outputs
+        shell: bash
+        env:
+          BASELINE_JSON: ${{ needs.summon_balance_baseline.outputs.result }}
+          MITO_JSON: ${{ needs.summon_balance_mito.outputs.result }}
+          NAGI_JSON: ${{ needs.summon_balance_nagi.outputs.result }}
+          MITSU_JSON: ${{ needs.summon_balance_mitsu.outputs.result }}
+          KOBU_JSON: ${{ needs.summon_balance_kobu.outputs.result }}
+          MARO_JSON: ${{ needs.summon_balance_maro.outputs.result }}
+        run: |
+          set -euo pipefail
+          mkdir -p docs/summon-validation-v78/partials
+          printf '%s\n' "$BASELINE_JSON" > docs/summon-validation-v78/partials/baseline.json
+          printf '%s\n' "$MITO_JSON" > docs/summon-validation-v78/partials/mito.json
+          printf '%s\n' "$NAGI_JSON" > docs/summon-validation-v78/partials/nagi.json
+          printf '%s\n' "$MITSU_JSON" > docs/summon-validation-v78/partials/mitsu.json
+          printf '%s\n' "$KOBU_JSON" > docs/summon-validation-v78/partials/kobu.json
+          printf '%s\n' "$MARO_JSON" > docs/summon-validation-v78/partials/maro.json
+      - name: Merge SUM-SIM-001 D-rank neutral rotation
+        run: |
+          node scripts/sim-summon-d-neutral.mjs \
+            --merge=docs/summon-validation-v78/partials \
+            --output=docs/summon-validation-v78/sum-sim-001.json \
+            --markdown=docs/summon-validation-v78/sum-sim-001.md
+      - name: Print merged SUM-SIM-001 evidence
+        run: |
+          cat docs/summon-validation-v78/sum-sim-001.md
+          echo "SUM_SIM_001_JSON_BEGIN"
+          cat docs/summon-validation-v78/sum-sim-001.json
+          echo "SUM_SIM_001_JSON_END"
+          cat docs/summon-validation-v78/sum-sim-001.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save SUM-SIM-001 evidence when artifact quota permits
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawn-sum-sim-001-${{ github.sha }}
+          path: |
+            docs/summon-validation-v78/sum-sim-001.json
+            docs/summon-validation-v78/sum-sim-001.md
+          if-no-files-found: warn
+          retention-days: 14

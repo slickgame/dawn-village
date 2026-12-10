@@ -1,0 +1,27 @@
+.dv-campaign-save-warning {
+  position: fixed;
+  z-index: 10000;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(36rem, calc(100vw - 2rem));
+  padding: 0.75rem 1rem;
+  border: 1px solid #c8a979;
+  border-radius: 0.4rem;
+  background: #142437;
+  color: #fff0da;
+  box-shadow: 0 0.35rem 1.25rem #0009;
+}
+
+.dv-campaign-save-warning button {
+  flex: 0 0 auto;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #dfb775;
+  border-radius: 0.25rem;
+  background: #ebc68f;
+  color: #141f2c;
+  font: inherit;
+  font-weight: 700;
+}

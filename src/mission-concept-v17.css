@@ -13,3 +13,12 @@
 
 @media(min-width:761px){.dv14-field-side .dv14-squad{padding:8px 10px;margin-bottom:8px}.dv14-field-side .dv14-squad h2{margin-bottom:3px}.dv14-field-side .dv14-actor{min-height:0;padding:3px 0}.dv14-field-side .dv14-actor img{height:55px;width:52px}.dv14-field-side .dv14-actor>.dv14-icon{width:34px;height:34px}.dv14-field-side .dv14-meter{margin-top:3px}.dv14-field-side .dv14-supplies>span{padding:4px}.dv14-field-side .dv14-objective h2{font-size:20px}.dv14-field-side .dv14-chips{margin:5px 0;gap:4px}.dv14-field-side .dv14-chips span{font-size:12px;padding:3px 5px}}
 .dv15-actor>div{flex:1;min-width:0}.dv15-actor .dv14-meter small{font-size:12px}
+
+@media (max-width: 440px) {
+  .dv14-filters button {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+}

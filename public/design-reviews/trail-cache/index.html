@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Trail Cache · Dawn Village Concept Review</title>
+  <link rel="stylesheet" href="./review.css">
+  <link rel="stylesheet" href="./a.css">
+  <link rel="stylesheet" href="./b.css">
+  <link rel="stylesheet" href="./c.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header class="review-head">
+    <div class="review-brand"><span aria-hidden="true">☀</span><div><small>Village in the Dawn</small><b>Mission route concepts</b></div></div>
+    <nav class="design-nav" aria-label="Choose a concept">
+      <button data-design="a"><b>A</b> Wayside Cache</button>
+      <button data-design="b"><b>B</b> Quartermaster’s Ledger</button>
+      <button data-design="c"><b>C</b> Keyring Tray</button>
+    </nav>
+  </header>
+  <div class="review-strip">
+    <div class="review-stops" role="group" aria-label="Encounter"><button data-stop="chest">Treasure chest</button><button data-stop="key">Loose key</button></div>
+    <div class="sample-controls"><label>Tier <select id="metal"><option>Bronze</option><option>Silver</option><option>Gold</option></select></label>
+      <label>Sample <select id="scenario"><option value="standard">Standard</option><option value="missing">Missing key</option><option value="full">Full packs</option></select></label>
+      <button id="restart" aria-label="Restart this sample">Reset</button>
+    </div>
+  </div>
+  <main id="encounter" tabindex="-1" aria-label="Encounter preview"></main>
+  <p id="notice" class="sr-only" role="status" aria-live="polite"></p>
+</body>
+</html>

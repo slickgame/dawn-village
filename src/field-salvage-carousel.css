@@ -1,0 +1,42 @@
+.fsv .fsv-item-carousel {
+  display:flex; flex-direction:column; flex:1 1 0; min-height:0; min-width:0; width:100%;
+  gap:clamp(3px,.4cqw,7px);
+}
+.fsv .fsv-carousel-window {
+  flex:1 1 0; min-height:0; min-width:0; overflow:clip; touch-action:pan-y pinch-zoom; cursor:grab;
+  user-select:none; -webkit-user-select:none;
+}
+.fsv .fsv-carousel-window:has([data-dragging=true]) {cursor:grabbing;}
+.fsv .fsv-carousel-window:focus-visible {outline:2px solid #ffe09a;outline-offset:-3px;}
+.fsv .fsv-carousel-track {
+  display:flex; width:100%; height:100%;
+  transform:translate3d(calc(-100% * var(--fsv-slide) + var(--fsv-drag,0px)),0,0);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .fsv .fsv-carousel-track:not([data-dragging]) {transition:transform 235ms cubic-bezier(.2,.65,.25,1);}
+}
+.fsv .fsv-carousel-slide {flex:0 0 100%; min-width:0; height:100%;}
+.fsv .fsv-carousel-slide .fsv-item {height:100%;}
+.fsv .fsv-carousel-slide .fsv-item img {pointer-events:none;}
+.fsv .fsv-carousel-controls {display:flex;align-items:center;justify-content:center;gap:clamp(7px,.7cqw,14px);}
+.dv14-root .fsv .fsv-carousel-controls button {
+  flex:none; display:grid; place-items:center; width:clamp(37px,3.1cqw,49px); height:clamp(30px,2.2cqw,38px);
+  padding:3px 6px; color:#ffe6b0; border:1px solid #b98e56; border-radius:4px;
+  background:linear-gradient(160deg,#233648,#0c1725);
+  box-shadow:inset 0 0 0 1px #090f19;
+}
+.dv14-root .fsv .fsv-carousel-controls button:disabled {opacity:.48;cursor:default;}
+.fsv .fsv-carousel-controls svg {width:100%;height:100%;}
+.fsv .fsv-carousel-count {flex:none; margin:0; white-space:nowrap;color:#ffe9bd;font:700 clamp(12px,1cqw,17px)/1 Georgia,serif;}
+.fsv .fsv-carousel-hint {font-style:italic;font-weight:400;color:#dcc8a2;}
+.fsv .fsv-carousel-a11y {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.fsv-root .fsv-concept .fsv-items[data-item-count]:not([data-item-count="1"]) .fsv-item h3 {
+  font-size:clamp(23px,calc(46 * var(--v)),48px);
+}
+@media(max-width:800px) {
+  .fsv .fsv-item-carousel {flex:none;height:clamp(190px,53vw,340px);}
+  .fsv .fsv-carousel-controls button {min-width:44px;min-height:44px;}
+  .fsv-root .fsv-concept .fsv-items[data-item-count]:not([data-item-count="1"]) .fsv-item h3 {
+    font-size:clamp(22px,5.7vw,43px);
+  }
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field First Aid · Desktop concepts</title>
+<link rel="stylesheet" href="./common.css">
+<link rel="stylesheet" href="./b.css">
+<link rel="stylesheet" href="./c.css">
+<script src="./fixture.js" defer></script>
+<script src="./review.js" defer></script>
+</head>
+<body>
+<main class="aid-review" data-variant="a">
+  <header class="mast">
+    <div class="brand"><span aria-hidden="true">☀</span> Village in the Dawn <i></i><span id="campaign-day"></span></div>
+    <span class="review-tag">Desktop concept review</span>
+    <div class="title"><span class="rank" aria-label="D rank"><b>D</b><small>RANK</small></span><div><p class="kicker">Squad care · Medicinal Herb Gathering</p><h1>Field First Aid</h1></div></div>
+    <nav aria-label="Compare layouts" class="concept-tabs">
+     <button type="button" data-variant-choice="a"><b>A</b> · Creekside Station</button>
+     <button type="button" data-variant-choice="b"><b>B</b> · Field Triage Board</button>
+     <button type="button" data-variant-choice="c"><b>C</b> · Medic’s Folio</button>
+    </nav>
+    <div class="route"><span>◇ &nbsp;Field route</span><ol aria-label="12 mission stages" id="route-stages"></ol><aside><strong id="route-caption"></strong><small>Silverleaf Stream</small></aside></div>
+  </header>
+  <div class="workspace">
+    <figure class="scene brass" aria-label="Silverleaf trailside aid station">
+      <span class="scene-place">Silverleaf Stream · Trailslope shelter</span>
+      <figcaption class="scene-caption"><p class="kicker">A pause on the trail</p><h2>A steady hand</h2><p>Tend to the squad before pressing on.</p></figcaption>
+    </figure>
+    <section class="roster panel" aria-labelledby="roster-heading">
+      <header><p class="kicker">Field cell</p><h2 id="roster-heading">Squad condition</h2></header>
+      <div class="roster-list"></div>
+    </section>
+    <section class="treatments panel" aria-labelledby="treatment-heading">
+      <header><p class="kicker">Choose an action</p><h2 id="treatment-heading">Field care</h2></header>
+      <div class="treatment-list"></div>
+    </section>
+    <section class="forecast panel" aria-labelledby="forecast-heading">
+      <header><p class="kicker">Before → after</p><h2 id="forecast-heading">Care forecast</h2></header>
+      <div class="participants"></div>
+      <div class="metrics" aria-live="polite"></div>
+      <p class="forecast-note"></p>
+    </section>
+  </div>
+  <footer class="review-footer">
+    <div class="footer-summary"><img class="footer-icon" src="./assets/bandage.webp" alt=""><div><p class="kicker" id="footer-label">Care forecast</p><strong id="footer-summary"></strong><small id="footer-caption">One action at this stop</small></div></div>
+    <div class="footer-actions"><button class="quiet" id="skip" type="button">Continue onward<small>Skip without spending resources</small></button><button class="primary" id="apply" type="button">Preview result <span aria-hidden="true">→</span></button></div>
+  </footer>
+</main>
+</body>
+</html>

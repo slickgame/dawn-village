@@ -1,3 +1,5 @@
+import {chanceRows, summonRange} from './summonPresentation.js';
+import {CONDITIONS} from './combatConditions.js';
 import React, {useEffect, useRef, useId} from 'react';
 import {createPortal} from 'react-dom';
 import './combat-details.css';
@@ -29,17 +31,23 @@ export default function CombatDetailsModal({command, menu, preview, cast, target
   <header><div><h1 id={titleId}>{command.label}</h1><p>{[command.rank&&`Rank ${command.rank}`,command.category||command.type||menu,targetLabel].filter(Boolean).join(' · ')}</p></div><button className="dv12-close" aria-label="Close action details" onClick={onClose}>×</button></header>
   <div className="dv12-scroll">
    <dl className="dv12-metrics"><div><dt>{item?'Carried':'Chakra'}</dt><dd>{item?command.quantity:command.cost||0}</dd></div>
-    {fight&&preview?.minDamage!=null&&<div><dt>Estimated damage</dt><dd className="damage">{preview.minDamage}–{preview.maxDamage}</dd></div>}
-    {preview?.hitChance!=null&&<div><dt>Hit chance</dt><dd className="good">{preview.hitChance}%</dd></div>}
+    {fight&&preview?.minDamage!=null&&<div><dt>{preview.supportLabel?'Effect':preview.cure?'Removes':preview.healing!=null?'HP restored':'Estimated damage'}</dt><dd className="damage">{preview.supportLabel||(preview.cure?CONDITIONS[preview.cure]?.label:preview.healing??`${preview.minDamage}–${preview.maxDamage}`)}</dd></div>}
+    {preview?.followUpTargetId&&<div><dt>Strike damage</dt><dd className="damage">{preview.minDamage}–{preview.maxDamage}</dd></div>}
+    {chanceRows(preview).map(row=><div key={row.label}><dt>{row.label}</dt><dd className="good">{row.value}</dd></div>)}
     {item&&preview?.amount!=null&&<div><dt>{preview.item?.effect==='heal'?'HP restored':preview.item?.effect==='chakra'?'Chakra restored':preview.item?.effect==='damage'?'Damage':'Amount'}</dt><dd>{preview.amount}</dd></div>}
     {command.supplyCost&&<div><dt>Supply</dt><dd>{command.supplyCost}</dd></div>}
     {command.element&&<div><dt>Element</dt><dd>{command.element}</dd></div>}
    </dl>
    <p className="dv13-effect">{effect}</p>
+   {preview?.defenseLabel&&<p>{preview.defenseLabel}</p>}
+   {preview?.interactionLabel&&<p>{preview.interactionLabel}</p>}
    {preview?.effectLabel&&preview.effectLabel!==effect&&<p>{preview.effectLabel}</p>}
    <dl className="dv13-facts">
-    <div><dt>Target</dt><dd>{target?.name||'Choose a target'}</dd></div>
-    <div><dt>Timing</dt><dd>{delay>0?`After ${delay} action${delay===1?'':'s'}`:'Immediate'}{cast?.handSigns>0&&<small>{cast.handSigns} hand signs</small>}</dd></div>
+    <div><dt>Target</dt><dd>{preview?.cover ? preview.cover.name + ' · ' + preview.cover.hp + '/' + preview.cover.maxHp + ' HP'
+      : target?.name || 'Choose a target'}{!preview?.cover&&preview?.resolvedTargetId&&preview.resolvedTargetId!==target?.id&&<small>Actual recipient: {preview.target.name}</small>}</dd></div>
+    {command.cooldown>0&&<div><dt>Cooldown</dt><dd>{command.cooldown} subsequent own turns</dd></div>}
+    {command.tags?.includes('Summon')&&<div><dt>Range</dt><dd>{summonRange(command)}</dd></div>}
+    <div><dt>Timing</dt><dd>{delay>0?`After ${delay} action${delay===1?'':'s'}`:'Immediate'}{fight&&<small>{cast?.handSigns ?? command.handSigns ?? 0} hand signs</small>}</dd></div>
     {profile&&<div><dt>Proficiency</dt><dd>{profile.tier} · {profile.score}%</dd></div>}
     {preview?.debuffChance>0&&<div><dt>Extra effect</dt><dd>{preview.debuffChance}% {preview.debuffLabel}</dd></div>}
    </dl>
@@ -52,3 +60,4 @@ export default function CombatDetailsModal({command, menu, preview, cast, target
   <footer><p>Viewing details uses no turn.</p><button className="dv12-back" onClick={onClose}>Back to Action</button></footer>
  </section></div>,document.body);
 }
+

@@ -1,0 +1,319 @@
+{
+  "originalRun": 36084743692,
+  "originalConclusion": "cancelled",
+  "originalSource": "8763f8c4dec1c81f338a5798af9fe6e969c957d4",
+  "cause": "Elapsed job duration matched the configured 35-minute limit; no assertion failure was logged at cancellation.",
+  "recoveryCommit": "26a24c4259bb994f6d2a593cd91f88a3508e59b6",
+  "recoveryRun": 36122666965,
+  "conclusion": "success",
+  "jobTimeoutMinutes": 25,
+  "jobs": [
+    {
+      "id": 108031566355,
+      "name": "field_supplies",
+      "startedAt": "2026-09-25T10:12:02Z",
+      "completedAt": "2026-09-25T10:26:33Z",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify original artwork",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install game and browser dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "D-rank lessons and elemental unlocks",
+          "conclusion": "success"
+        },
+        {
+          "name": "Live chest and key encounters",
+          "conclusion": "success"
+        },
+        {
+          "name": "Simple field practice events",
+          "conclusion": "success"
+        },
+        {
+          "name": "Full game navigation, portraits and saved outcomes",
+          "conclusion": "success"
+        },
+        {
+          "name": "Shared field practice comparisons",
+          "conclusion": "success"
+        },
+        {
+          "name": "Supply screens and chest design review",
+          "conclusion": "success"
+        },
+        {
+          "name": "Mission supply preparation",
+          "conclusion": "success"
+        },
+        {
+          "name": "Carried supplies and loot decisions",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save review evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 108031566487,
+      "name": "combat_regression",
+      "startedAt": "2026-09-25T10:12:01Z",
+      "completedAt": "2026-09-25T10:24:31Z",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify original artwork",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install game and browser dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Phone battlefield and simultaneous spread",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save phone combat evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Nao herb learning and preparation",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Nao learning evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Shuriken Fan target selection",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Shuriken Fan review evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Transformation disguise controls",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Transformation review evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Beginner Genjutsu roles and counters",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Genjutsu review evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Academy decoy and substitution controls",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Academy review evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Combat cooldowns, conditions and medical cures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save combat review evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 108031566563,
+      "name": "review",
+      "startedAt": "2026-09-25T10:12:02Z",
+      "completedAt": "2026-09-25T10:26:25Z",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify original artwork",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install game and browser dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Focused gameplay checks",
+          "conclusion": "success"
+        },
+        {
+          "name": "Heel Pivot repeated pressure and earned learning",
+          "conclusion": "success"
+        },
+        {
+          "name": "Whole-mission loot calibration",
+          "conclusion": "success"
+        },
+        {
+          "name": "Paired supply pressure playthroughs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save supply pressure evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Five consecutive production mission playthrough",
+          "conclusion": "success"
+        },
+        {
+          "name": "Full game production build",
+          "conclusion": "success"
+        },
+        {
+          "name": "Contact and cover batch preview and persistence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save contact and cover evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Defense and illusion batch preview and persistence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save defense and illusion evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Weapon and teamwork batch preview and persistence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save weapon and teamwork evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Support move batch preview and persistence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save support batch evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Elemental move batch preview and persistence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save elemental batch evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Physical move batch preview and persistence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save physical batch evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Physical teaching practice preview and persistence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save physical teaching evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Heel Pivot recovery and retained action",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Heel Pivot evidence",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

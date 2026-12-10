@@ -1,0 +1,228 @@
+.wayside {
+  --wa-brass: #c9a568;
+  --wa-cream: #f6e7c7;
+  --wa-mint: #b8dbbe;
+  --wa-muted: #c8c3ad;
+  --wa-serif: P052, "Palatino Linotype", Palatino, Georgia, serif;
+  --wa-sans: system-ui, -apple-system, sans-serif;
+  --wa-frame: url("../field-first-aid/assets/picture-frame.webp");
+  display: grid;
+  grid-template-columns: minmax(0,1.29fr) minmax(0,1fr);
+  gap: clamp(10px,1.1vw,22px);
+  align-items: stretch;
+  margin: clamp(12px,1.7vh,24px) auto;
+  width: calc(100% - 2 * clamp(16px,3.15vw,65px));
+  max-width: 1880px;
+  color: var(--wa-cream);
+}
+.wayside :is(h1,h2,h3,p,figure) { margin: 0; }
+.wayside-scene, .wayside-ledger {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  border: 1px solid #806b45;
+}
+.wayside-scene::after, .wayside-ledger::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  inset: 0;
+  border: 1px solid transparent;
+  border-image: var(--wa-frame) 42 / 15px stretch;
+}
+.wayside-scene {
+  margin: 0;
+  min-height: clamp(530px, calc(100svh - 176px), 860px);
+  overflow: hidden;
+  background: #49524a url("./art/scene.webp") 50% 54% / cover no-repeat;
+}
+.wayside-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #14242e4d 0%, transparent 20%, transparent 60%, #0d1b27ae 84%, #0d1d28fb 100%);
+}
+.wayside-scene::after { border-image-width: 23px; }
+.wayside-location {
+  position: absolute;
+  top: clamp(15px,1.5vw,28px);
+  left: clamp(15px,1.65vw,32px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-block: 1px solid #cfb17c95;
+  color: #f8e1ac;
+  background: #11232ddf;
+  font: 700 clamp(12px,.9vw,15px)/1.15 var(--wa-serif);
+}
+.wayside-location i { font: inherit; color: var(--wa-brass); }
+.wayside-object {
+  position: absolute;
+  left: 50%;
+  bottom: 27%;
+  display: block;
+  width: min(43%, 350px);
+  height: min(51%, 350px);
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateX(-50%);
+  filter: drop-shadow(-4px 7px 3px #1819108c);
+}
+.wayside-scene[data-find="key"] .wayside-object {
+  width: min(30%,250px);
+  height: min(32%,240px);
+  bottom: 26.7%;
+  transform: translateX(-50%) rotate(-9deg) scaleY(.81);
+  transform-origin: center bottom;
+}
+.wayside-scene figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  padding: 26px clamp(22px,2.4vw,46px) clamp(21px,2.3vw,42px);
+  text-shadow: 0 2px 6px #0e1926;
+}
+.wayside .wayside-eyebrow {
+  color: #e6c380;
+  font: 750 10px/1.25 var(--wa-sans);
+  text-transform: uppercase;
+  letter-spacing: .145em;
+}
+.wayside-eyebrow span { margin: 0 5px; font-size: .7em; vertical-align: 1px; }
+.wayside-scene h1 {
+  margin-top: 7px;
+  max-width: 14em;
+  text-wrap: balance;
+  color: #fff0cf;
+  font: 700 clamp(34px,3.3vw,66px)/.98 var(--wa-serif);
+  letter-spacing: -.032em;
+}
+.wayside .wayside-inscription {
+  margin-top: 9px;
+  color: #ece1c7;
+  font: italic 600 clamp(14px,1.15vw,20px)/1.2 var(--wa-serif);
+}
+.wayside-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(19px,2.15vh,29px);
+  padding: clamp(22px,2.15vw,41px);
+  background: linear-gradient(140deg,#19323ae9 0%,#13252eed 46%,#101d29f8 100%), url("../field-first-aid/assets/lacquer.webp") center / cover;
+}
+.wayside-heading { position: relative; padding-bottom: clamp(15px,1.6vh,24px); border-bottom: 1px solid #a48e614d; }
+.wayside-heading::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 44%;
+  height: 3px;
+  background: url("../field-first-aid/assets/wash.webp") 0 50%/100% 100% no-repeat;
+}
+.wayside-heading h2 {
+  margin: 5px 0 7px;
+  color: var(--wa-cream);
+  font: 700 clamp(33px,3vw,55px)/1.03 var(--wa-serif);
+  letter-spacing: -.035em;
+}
+.wayside-heading > :last-child:not(h2) { color: #d6ddcd; }
+.wayside-ledger h3 {
+  color: var(--wa-cream);
+  font: 700 clamp(20px,1.48vw,29px)/1.1 var(--wa-serif);
+  letter-spacing: -.015em;
+}
+.wayside-ring, .wayside-assignment { display: grid; gap: 12px; min-width: 0; }
+.wayside .tc-ring { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(4px,.5vw,10px); }
+.wayside .tc-key {
+  min-width: 0;
+  padding: clamp(5px,.7vw,11px);
+  border: 1px solid #ab926452;
+  background: linear-gradient(130deg,#293a40,#1d2c37);
+}
+.wayside .tc-key[data-active=true] { border-color: #c1a377; background: linear-gradient(130deg,#47403b,#2a353a); }
+.wayside .tc-key strong { color: #e6d9bc; font: 700 clamp(14px,1.05vw,20px)/1.05 var(--wa-serif); }
+.wayside .tc-key b { color: #ffedc8; font: 700 clamp(18px,1.3vw,25px)/1 var(--wa-serif); }
+.wayside .tc-key img { width: clamp(28px,2.9vw,55px); height:clamp(32px,3.2vw,55px); }
+.wayside .tc-key img { object-fit: contain; filter: drop-shadow(1px 2px 1px #09121e82); }
+.wayside .tc-people { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.wayside .tc-person {
+  display: grid;
+  grid-template-columns: minmax(41px,31%) minmax(0,1fr);
+  grid-template-rows: 1fr 1fr;
+  align-items: end;
+  column-gap: clamp(6px,.75vw,13px);
+  padding: 0;
+  overflow: hidden;
+  min-width: 0;
+  text-align: start;
+  border-color: #ad946766;
+  background: linear-gradient(110deg,#203641,#1b2b35);
+}
+.wayside .tc-person img { grid-row: 1 / 3; align-self: stretch; height: clamp(55px,5.3vw,78px); border-right: 1px solid #a18b6466; }
+.wayside .tc-person strong { margin: 0; padding-right: 3px; font: 700 clamp(13px,1.13vw,20px)/1.1 var(--wa-serif); }
+.wayside .tc-person small { align-self: start; margin-top: 3px; color: #baCABB; }
+.wayside .tc-person[aria-pressed="true"] {
+  border-color: #a3c5a3;
+  background: linear-gradient(110deg,#2d5250,#213d40);
+  box-shadow: inset 3px 0 #a6c7a7;
+}
+.wayside-actions { margin-top: auto; border-top: 1px solid #9b8a5e65; padding-top: clamp(13px,1.5vh,22px); }
+.wayside-actions .tc-actions { justify-content: flex-end; }
+.wayside-actions .tc-actions button {
+  min-height: 45px;
+  border: 0;
+  padding-inline: 19px;
+  background: transparent url("../field-first-aid/assets/plate.webp") center / 100% 100% no-repeat;
+  font: 700 clamp(15px,1.15vw,20px)/1.15 var(--wa-serif);
+}
+.wayside-actions .tc-actions .tc-primary {
+  min-width: 135px;
+  background-image: url("../field-first-aid/assets/jade.webp");
+}
+.wayside-contents, .wayside-receipt { min-width: 0; }
+.wayside-receipt {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: clamp(12px,1.15vw,22px);
+  border: 1px solid #a68a565c;
+  background: linear-gradient(105deg,#294642,#1a3038);
+}
+.wayside-receipt .tc-receipt strong { color: var(--wa-cream); font: 700 clamp(19px,1.55vw,29px)/1.1 var(--wa-serif); }
+.wayside-receipt .tc-receipt p { margin-top: 5px; color: #d4dbca; }
+.wayside-witnesses { display: flex; }
+.wayside-witnesses img { width: clamp(38px,3.4vw,65px); height: auto; align-self: flex-end; object-fit: contain; }
+.wayside:has(.wayside-contents) .wayside-ledger { gap: 14px; }
+@media (max-width: 1100px) {
+  .wayside { grid-template-columns: minmax(0,1.03fr) minmax(0,1fr); }
+  .wayside-ledger { padding: 22px; }
+}
+@media (max-width: 780px) {
+  .wayside { grid-template-columns: minmax(0,1fr); }
+  .wayside-scene { min-height: 0; aspect-ratio: 1.65; }
+  .wayside-scene figcaption { padding: 20px; }
+  .wayside-scene h1 { font-size: clamp(27px,5.2vw,40px); }
+  .wayside-scene .wayside-inscription { margin-top: 4px; font-size: 14px; }
+  .wayside-ledger { padding: 22px 19px; gap: 18px; }
+  .wayside-actions { margin-top: 0; }
+}
+@media (max-width: 440px) {
+  .wayside-scene { aspect-ratio: 1.24; }
+  .wayside-scene figcaption { padding: 14px; }
+  .wayside-scene h1 { max-width: 12em; }
+  .wayside .wayside-eyebrow { font-size: 9px; }
+  .wayside-location { top: 12px; left: 12px; font-size: 11px; }
+  .wayside-object, .wayside-scene[data-find="key"] .wayside-object { bottom: 31%; }
+  .wayside-ledger { padding: 18px 13px; }
+  .wayside .tc-people { gap: 5px; }
+  .wayside .tc-key { grid-template-columns: 1fr auto; gap: 1px 4px; padding: 5px 7px; }
+  .wayside .tc-key strong { grid-column: 1 / 3; grid-row: 2; font-size: 14px; }
+  .wayside .tc-key b { grid-column: 2; grid-row: 1; }
+  .wayside .tc-key img { width: 28px; height: 28px; }
+  .wayside .wayside-witnesses { flex-direction:column; }
+}

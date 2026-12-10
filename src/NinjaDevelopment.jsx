@@ -42,8 +42,8 @@ function Empty({ children }) {
   return <p className="m33e-empty">{children}</p>;
 }
 
-export default function NinjaDevelopment({ run, onClose }) {
-  const [selectedId, setSelectedId] = useState(run?.squad?.[0]?.id || null);
+export default function NinjaDevelopment({ run, onClose, initialStudentId = null }) {
+  const [selectedId, setSelectedId] = useState(initialStudentId || run?.squad?.[0]?.id || null);
   const student = run?.squad?.find(member => member.id === selectedId) || run?.squad?.[0] || null;
   const record = useMemo(() => buildStudentDevelopmentRecord(run, student), [run, student]);
 
@@ -56,7 +56,7 @@ export default function NinjaDevelopment({ run, onClose }) {
           <div>
             <p className="m33e-eyebrow">M3.3E · Ninja Development</p>
             <h1>Squad Development Records</h1>
-            <p>Observed growth, field evidence, and confirmed training reads. Hidden aptitude numbers remain hidden.</p>
+            <p>Growth, field experience, and confirmed aptitude assessments.</p>
           </div>
           <button className="m33e-close" type="button" onClick={onClose}>×</button>
         </header>
@@ -80,7 +80,7 @@ export default function NinjaDevelopment({ run, onClose }) {
           </div>
           <div className="m33e-identity-metrics">
             <Metric label="Hand Sign Speed" value={record.casting.handSignSpeed} note={record.casting.handSignRead}/>
-            <Metric label="Fatigue" value={`${record.fatigue}/100`} note={`${record.trainingBlocks} training block${record.trainingBlocks === 1 ? '' : 's'}`}/>
+            <Metric label="Fatigue" value={`${record.fatigue}/100`} note={record.fatigue > 0 ? 'Recover at the hospital' : 'Rested'}/>
             <Metric label="Affinity" value={record.affinity} note={record.affinity === 'Untested' ? 'Not yet confirmed' : 'Confirmed read'}/>
           </div>
         </section>
@@ -128,9 +128,9 @@ export default function NinjaDevelopment({ run, onClose }) {
           </article>
 
           <article className="m33e-panel">
-            <header><div><p className="m33e-eyebrow">Discovered Aptitudes</p><h2>What the Jonin Actually Knows</h2></div></header>
-            {record.discoveries.length ? <div className="m33e-discovery-list">{record.discoveries.map((row, index) => <div key={`${row.label}-${index}`} className={row.status.toLowerCase()}><span>{row.label}</span><b>{row.status}: {row.read}</b></div>)}</div> : <Empty>No aptitude assessments have reached Suspected or Confirmed status yet.</Empty>}
-            <p className="m33e-note">This section intentionally reflects only discovered reads. Hidden generation values are never displayed here.</p>
+            <header><div><p className="m33e-eyebrow">Student insights</p><h2>What the Jōnin Knows</h2></div></header>
+            {record.discoveries.length ? <div className="m33e-discovery-list">{record.discoveries.map((row, index) => <div key={`${row.label}-${index}`} className={row.status.toLowerCase()}><span>{row.label}</span><b>{row.status}: {row.read}</b></div>)}</div> : <Empty>No insights have been recorded for this student yet.</Empty>}
+            <p className="m33e-note">A student’s ambition appears here after they share it with their Jōnin.</p>
           </article>
         </section>
 
@@ -142,10 +142,10 @@ export default function NinjaDevelopment({ run, onClose }) {
             <p className="m33e-note">Familiarity is shown as an evidence-based read, not the hidden numeric tool-familiarity value.</p>
           </article>
 
-          <article className="m33e-panel">
-            <header><div><p className="m33e-eyebrow">Training Record</p><h2>Recent Development</h2></div></header>
-            {record.trainingHistory.length ? <div className="m33e-history-list">{record.trainingHistory.map((row, index) => <div key={`${row.day}-${row.label}-${index}`}><span><b>{row.label}</b><small>{row.kind} · {row.day}</small></span>{row.detail && <strong>{row.detail}</strong>}</div>)}</div> : <Empty>No recent advanced-training history is recorded yet.</Empty>}
-          </article>
+          {record.trainingHistory.length > 0 && <article className="m33e-panel">
+            <header><h2>Past Practice</h2></header>
+            <div className="m33e-history-list">{record.trainingHistory.map((row, index) => <div key={`${row.day}-${row.label}-${index}`}><span><b>{row.label}</b><small>{row.kind} · {row.day}</small></span>{row.detail && <strong>{row.detail}</strong>}</div>)}</div>
+          </article>}
         </section>
 
         <footer className="m33e-footer"><button type="button" onClick={onClose}>Return to Game</button></footer>
@@ -153,3 +153,4 @@ export default function NinjaDevelopment({ run, onClose }) {
     </div>
   );
 }
+

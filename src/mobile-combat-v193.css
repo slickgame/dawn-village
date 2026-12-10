@@ -1,0 +1,573 @@
+/* The phone timeline and action dock share the live combat controls. */
+.m3-shell.dv10-combat > .m31-turn-order > .m193-turn-summary,
+.m193-dock-action,
+.m3-shell.dv10-combat .m193-mobile-shortcut,
+.m193-mobile-target-label {
+  display: none;
+}
+
+@media (max-width: 500px), (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) and (pointer: coarse) {
+  .m3-backdrop:has(> .dv10-combat) {
+    overflow: auto;
+    backdrop-filter: none;
+    overscroll-behavior: contain;
+    scroll-padding-block: calc(83px + env(safe-area-inset-top, 0px))
+      calc(105px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .m3-shell.dv10-combat > .m31-turn-order {
+    position: sticky;
+    top: 0;
+    inset-inline: auto;
+    z-index: 75;
+    padding: calc(7px + env(safe-area-inset-top, 0px))
+      max(8px, env(safe-area-inset-right, 0px)) 7px
+      max(8px, env(safe-area-inset-left, 0px));
+    border: 0;
+    border-bottom: 1px solid #ad905e;
+    border-image: none;
+    background: #0c1f2a;
+    box-shadow: 0 3px 9px #050d13b8;
+  }
+
+  .m3-shell.dv10-combat > .m31-turn-order > span,
+  .m3-shell.dv10-combat > .m31-turn-order::after,
+  .m3-shell.dv10-combat > .m31-turn-order > .m193-desktop-timeline {
+    display: none;
+  }
+
+  .m3-shell.dv10-combat > .m31-turn-order > .m193-turn-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 57px;
+    gap: 5px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .m193-turn-event {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    align-content: center;
+    min-height: 53px;
+    padding: 4px 6px;
+    border: 1px solid #617788;
+    border-radius: 7px;
+    background: #173144;
+    color: #f8eedc;
+    line-height: 1.15;
+  }
+
+  .m193-turn-event:first-child {
+    border-color: #d5b273;
+    background: linear-gradient(120deg, #5b482f, #27323a);
+  }
+
+  .m193-turn-event small {
+    color: #f2d393;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-size: 10px;
+    font-weight: 750;
+  }
+
+  .m193-turn-event b {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .m193-turn-event span {
+    color: #d3dce0;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .m193-turn-event .m193-combo-cue {
+    color: #ffe0a4;
+    font-weight: 700;
+  }
+
+  .m3-shell.dv10-combat .m193-full-order {
+    align-self: stretch;
+    min-height: 44px;
+    border: 1px solid #807158;
+    border-radius: 7px;
+    padding: 4px;
+    background: #152d3d;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+    touch-action: manipulation;
+  }
+
+  /* Keep the separately mounted mission info control clear of the timeline. */
+  body:has(.m4-mission-info-button) .m3-shell.dv10-combat > .m31-turn-order > .m193-turn-summary {
+    padding-inline-end: 38px;
+  }
+
+  body:has(.dv10-combat .m193-turn-summary) .m4-mission-info-button.visible {
+    inset: calc(18px + env(safe-area-inset-top, 0px))
+      max(9px, env(safe-area-inset-right, 0px)) auto auto;
+    width: 32px;
+    height: 32px;
+    transform: none;
+  }
+
+  .m3-shell.dv10-combat .m3-battlefield {
+    min-height: 0;
+    gap: 12px;
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) 12px
+      max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .m3-shell.dv10-combat .dv10-combat-tools {
+    position: relative;
+    inset: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .dv10-combat-tools button,
+  .dv10-combat-tools .m7-preview summary {
+    min-height: 44px;
+    padding: 7px 5px;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  .dv10-combat-tools .m7-preview summary {
+    align-content: center;
+  }
+
+  .dv10-combat-tools #dv10-terrain-slot {
+    min-height: 44px;
+    width: auto;
+  }
+
+  .dv10-combat-tools .m7-preview {
+    min-width: 0;
+  }
+
+  .dv10-combat-tools .m7-preview[open] {
+    left: 0;
+    right: auto;
+    width: min(265px, 92vw);
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.enemies {
+    gap: 6px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.enemies:has(> .m3-fighter:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.allies {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 5px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.enemies > .m3-fighter .m3-fighter-art {
+    height: clamp(90px, 14dvh, 128px) !important;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.allies > .m3-fighter:nth-child(n) .m3-fighter-art {
+    height: clamp(55px, 10dvh, 88px) !important;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row .m3-fighter .m3-fighter-copy {
+    padding: 5px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.allies .m3-fighter .m3-fighter-copy h3 {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.allies .m3-meter-label {
+    flex-wrap: wrap;
+    column-gap: 2px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row .m3-fighter.selected-target .m3-fighter-copy {
+    outline: 2px solid #ffdb91;
+    outline-offset: -2px;
+  }
+
+  .m3-shell.dv10-combat .m3-target-tag,
+  .m3-shell.dv10-combat .m3-turn-tag {
+    top: 2px;
+    font-size: 9px;
+    padding: 3px 5px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter.current.selected-target .m3-target-tag {
+    top: 21px;
+  }
+
+  .m3-shell.dv10-combat .m31-command-panel {
+    min-height: 0;
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .m3-shell.dv10-combat .m31-main-nav button,
+  .m3-shell.dv10-combat .m31-subtabs button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .m3-shell.dv10-combat .m193-mobile-shortcut {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 5px 8px;
+    border: 1px solid #a88c5b;
+    border-radius: 6px;
+    background: #173144;
+    color: #f6e8c9;
+    font-size: 11px;
+    font-weight: 700;
+    touch-action: manipulation;
+  }
+
+  .m3-shell.dv10-combat .dv10-combat-tools .m193-mobile-shortcut {
+    padding-inline: 5px;
+  }
+
+  .m3-shell.dv10-combat .dv10-command-confirm {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 72;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 7px max(9px, env(safe-area-inset-right, 0px))
+      calc(7px + env(safe-area-inset-bottom, 0px))
+      max(9px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid #bc9a62;
+    background: #0c1d29;
+    box-shadow: 0 -5px 17px #050c14b8;
+  }
+
+  .dv10-command-confirm .m193-dock-target {
+    max-height: 64px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    color: #fff0cf;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+
+  .m193-dock-action {
+    display: block;
+    margin-bottom: 3px;
+    color: #efcc8a;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .m193-mobile-target-label {
+    display: inline;
+  }
+
+  .m193-desktop-target-label {
+    display: none;
+  }
+
+  .m3-shell.dv10-combat .dv10-command-confirm button {
+    min-height: 49px;
+    min-width: 118px;
+    padding: 5px 9px;
+    color: #172433;
+    touch-action: manipulation;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) > .m33c-warning-backdrop {
+    grid-template-rows: minmax(0, 1fr);
+    padding: calc(8px + env(safe-area-inset-top, 0px))
+      max(8px, env(safe-area-inset-right, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning {
+    box-sizing: border-box;
+    width: min(100%, 520px);
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning-actions {
+    flex-wrap: wrap;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning-actions button {
+    min-height: 44px;
+  }
+}
+
+/* Landscape phones keep both formations beside each other below the timeline. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) and (pointer: coarse) {
+  .m3-backdrop:has(> .dv10-combat) {
+    padding: 0;
+    scroll-padding-block: calc(68px + env(safe-area-inset-top, 0px))
+      calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .m3-shell.dv10-combat {
+    height: auto;
+    max-height: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .m3-shell.dv10-combat > .m31-turn-order {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .m3-shell.dv10-combat > .m31-turn-order > .m193-turn-summary {
+    max-height: none;
+  }
+
+  .m3-shell.dv10-combat > .m3-combat-layout,
+  .m3-shell.dv10-combat > .m3-combat-layout.m31-log-collapsed {
+    height: auto;
+  }
+
+  .m3-shell.dv10-combat .m3-battlefield {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-areas: 'tools tools' 'enemies allies';
+    align-items: start;
+    height: auto;
+    min-height: max(0px, calc(100dvh - 133px));
+    gap: 7px;
+  }
+
+  .m3-shell.dv10-combat .dv10-combat-tools {
+    grid-area: tools;
+  }
+
+  .m3-shell.dv10-combat.m4-animated .m3-battlefield .m3-fighter-row.enemies,
+  .m3-shell.dv10-combat .m3-fighter-row.allies {
+    position: relative;
+    inset: auto;
+    display: grid;
+    align-items: start;
+    height: auto;
+    min-height: 0;
+    width: 100%;
+    gap: 7px 5px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.enemies {
+    grid-area: enemies;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.enemies:has(> .m3-fighter:only-child) {
+    grid-template-columns: minmax(0, 180px);
+    justify-content: start;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.allies {
+    grid-area: allies;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row:is(.enemies, .allies) > .m3-fighter:nth-child(n) {
+    display: grid;
+    grid-area: auto;
+    grid-template-columns: minmax(24px, 28%) minmax(0, 1fr);
+    align-items: start;
+    justify-self: stretch;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    transform: none;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.enemies > .m3-fighter:nth-child(n) .m3-fighter-art,
+  .m3-shell.dv10-combat .m3-fighter-row.allies > .m3-fighter:nth-child(n) .m3-fighter-art {
+    height: clamp(33px, 12dvh, 55px) !important;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-art:has(> :is(.m3-target-tag, .m3-turn-tag)) {
+    z-index: 9;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-art .m3-placeholder-art {
+    width: 100%;
+    height: 100%;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-art .m3-placeholder-art span {
+    width: min(100%, 38px);
+    height: auto;
+    aspect-ratio: 1;
+    font-size: 14px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row.enemies .m3-fighter-copy h3,
+  .m3-shell.dv10-combat .m3-fighter-row.allies .m3-fighter-copy h3 {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter-row .m3-fighter .m3-meter-label,
+  .m3-shell.dv10-combat .m3-fighter-row .m3-fighter .m3-meter-label b,
+  .m3-shell.dv10-combat .m3-status-row span {
+    font-size: 9px;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter .m3-meter {
+    margin-top: 3px;
+  }
+
+  .m3-shell.dv10-combat .m3-target-tag,
+  .m3-shell.dv10-combat .m3-turn-tag {
+    left: 0;
+    top: 0;
+    transform: none;
+    padding: 2px 3px;
+    font-size: 8px;
+  }
+
+  .m3-shell.dv10-combat .m3-fighter.current.selected-target .m3-target-tag {
+    top: 15px;
+  }
+
+  .m3-shell.dv10-combat .m31-command-panel {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding-inline: max(10px, env(safe-area-inset-left, 0px))
+      max(10px, env(safe-area-inset-right, 0px));
+  }
+
+  .m3-shell.dv10-combat .m31-active-unit {
+    display: none;
+  }
+
+  .m3-shell.dv10-combat .m31-command-center {
+    height: auto;
+  }
+
+  .m3-shell.dv10-combat .dv10-command-content {
+    grid-template-columns: minmax(145px, 34%) minmax(0, 1fr);
+  }
+
+  .m3-shell.dv10-combat .m31-action-list,
+  .m3-shell.dv10-combat .dv10-command-inspector {
+    max-height: 200px;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning {
+    padding: 12px 16px;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning h2 {
+    margin: 4px 0 6px;
+    font-size: 20px;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning p,
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning .risk-list {
+    margin-block: 6px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning .m3-eyebrow {
+    font-size: 12px;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning .risk-list {
+    padding: 7px 10px;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning-actions {
+    margin-top: 9px;
+  }
+
+  .m3-backdrop:has(> .dv10-combat) .m33c-warning-actions button {
+    padding-block: 6px;
+  }
+}
+
+.m193-order-sheet {
+  box-sizing: border-box;
+  inset-inline: max(9px, env(safe-area-inset-left, 0px)) max(9px, env(safe-area-inset-right, 0px));
+  width: auto;
+  max-width: 460px;
+  max-height: calc(85dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  margin: auto auto max(9px, env(safe-area-inset-bottom, 0px));
+  padding: 12px;
+  border: 1px solid #bd9b62;
+  border-radius: 12px;
+  background: #102635;
+  color: #f6ead4;
+  box-shadow: 0 8px 36px #050b13c4;
+  overflow: auto;
+}
+
+.m193-order-sheet::backdrop {
+  background: #050e17b8;
+}
+
+.m193-order-sheet > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.m193-order-sheet > header h2 {
+  margin: 0;
+  font: bold 21px/1.15 Georgia, serif;
+  color: #f4d598;
+}
+
+.m3-shell.dv10-combat .m193-order-sheet button,
+.m193-order-sheet button {
+  min-height: 44px;
+  border: 1px solid #8e7955;
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: #1b3546;
+  color: #f6ead4;
+  font: 650 13px system-ui, sans-serif;
+  touch-action: manipulation;
+}
+
+.m193-order-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m193-order-list > li {
+  display: grid;
+  gap: 3px;
+  padding: 7px 5px;
+  border-top: 1px solid #657888;
+}
+
+.m193-order-list > li > small,
+.m193-order-list > li > span {
+  color: #efce91;
+}

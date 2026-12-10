@@ -1,6 +1,8 @@
 const ROADSIDE_SCOUT_NAMES = new Set([
   'Roadside Scout',
   'Roadside Lookout',
+  'Roadblock Lookout',
+  'Reed Lookout',
   'Bandit Scout',
   'Trail Runner'
 ]);
@@ -8,12 +10,14 @@ const ROADSIDE_SCOUT_NAMES = new Set([
 const ROADSIDE_BRUISER_NAMES = new Set([
   'Roadside Bruiser',
   'Roadside Enforcer',
+  'Toll Enforcer',
   'Bandit Heavy',
   'Armed Raider'
 ]);
 
 const ROADSIDE_TRICKSTER_NAMES = new Set([
-  'Roadside Trickster'
+  'Roadside Trickster',
+  'Roadblock Shinobi'
 ]);
 
 const BANDIT_LEADER_NAMES = new Set([

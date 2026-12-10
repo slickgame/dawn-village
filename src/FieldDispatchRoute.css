@@ -1,0 +1,162 @@
+/* The native Cat and Silverleaf decisions now use the main shared Guided Rows
+   screen. Keep the outer campaign's optional reserve-release control intact. */
+.dv14-root:has(.field-dispatch-route) {
+  padding: 0;
+  background: #131b29;
+  overflow: hidden;
+}
+.dv14-root:has(.field-dispatch-route) > .dv14-shell { width: 100%; max-width: none; gap: 0; }
+.dv14-root:has(.field-dispatch-route) > .dv14-shell > :is(.dv14-header, .dv14-field-tools) { display: none !important; }
+.dv14-root .dv14-content:has(> .field-dispatch-route) { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: auto; }
+.dv14-content:has(> .field-dispatch-route) > section[aria-label='Prepared Chakra reserves'] {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 7px max(16px, 2vw);
+  background: #1a2535;
+  border-bottom: 1px solid #b49760;
+}
+.dv14-content:has(> .field-dispatch-route) > section[aria-label='Prepared Chakra reserves'] > h3 { margin: 0; font: 700 15px Georgia, serif; }
+.dv14-content:has(> .field-dispatch-route) > section[aria-label='Prepared Chakra reserves'] > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  font-size: 11px;
+}
+.field-dispatch-route { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; min-width: 0; }
+.field-dispatch-route > .guided-rows-route { flex: 1 1 0; min-height: 0; }
+
+.guided-field-menu { position: relative; z-index: 5; }
+.guided-field-menu > summary,
+.guided-field-menu button {
+  padding: 6px 10px;
+  border: 1px solid #9e875e;
+  border-radius: 4px;
+  background: linear-gradient(#253747, #162334);
+  color: #fff0cd;
+  font: 700 13px/1 Georgia, serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.guided-field-menu > summary { display: flex; align-items: center; gap: 7px; min-height: 31px; list-style: none; }
+.guided-field-menu > summary::-webkit-details-marker { display: none; }
+.guided-field-menu > summary > span { color: #e0b974; }
+.guided-field-menu > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  display: grid;
+  min-width: 126px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #a98c57;
+  border-radius: 4px;
+  background: #071c27;
+  box-shadow: 0 4px 14px #0007;
+}
+.guided-field-menu button { min-height: 28px; text-align: left; }
+.guided-field-menu :is(summary, button):hover { border-color: #e6c385; }
+
+.guided-field-notes {
+  color: #f0e5c9;
+  border: 1px solid #a68d56;
+  border-radius: 6px;
+  background: #071e2ac2;
+  font: 500 14px/1.25 Georgia, 'Times New Roman', serif;
+}
+.guided-field-notes + .guided-field-notes { margin-top: 5px; }
+.guided-field-notes > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 9px;
+  list-style: none;
+  cursor: pointer;
+}
+.guided-field-notes > summary::-webkit-details-marker { display: none; }
+.guided-field-notes > summary::after { content: '›'; font-size: 19px; line-height: 1; color: #dcbe85; }
+.guided-field-notes[open] > summary::after { transform: rotate(90deg); }
+.guided-field-notes > summary > :is(img, svg) { width: 23px; height: 23px; object-fit: contain; }
+.guided-field-notes > summary > span { flex: 1; }
+.guided-field-notes > summary > small { border-radius: 999px; padding: 1px 5px; background: #253944; color: #f8daa0; }
+.guided-field-sheet { margin: 0; padding: 7px 9px 9px; border-top: 1px solid #a68d566f; }
+.guided-field-sheet :is(p, dl) { margin: 0; }
+.guided-field-sheet p + p { margin-top: 4px; }
+.guided-field-sheet ul { margin: 5px 0 0; padding-inline-start: 17px; }
+.guided-field-sheet li + li { margin-top: 4px; }
+.guided-field-sheet > div + div { margin-top: 5px; }
+.guided-field-sheet dt { font-weight: 700; color: #f9db9f; }
+.guided-field-sheet dd { margin: 1px 0 0; }
+.guided-field-error { margin: 0 0 4px; color: #ffd4b5; font-size: 13px; }
+
+.guided-rows-route .guided-rows-footer > .guided-squad-status {
+  display: grid;
+  grid-template-columns: max-content repeat(var(--guided-squad-size, 4), minmax(0, 1fr));
+  gap: 0;
+  align-items: stretch;
+  justify-content: stretch;
+  inline-size: 100%;
+  min-width: 0;
+  padding: 4px 0;
+  margin: 0;
+  border: 0;
+  color: #f4dfb7;
+  font: 650 13px/1.12 Georgia, 'Times New Roman', serif;
+}
+.guided-squad-title { align-self: center; padding: 0 14px 0 4px; white-space: nowrap; color: #efce8f; }
+.guided-squad-member {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  border-inline-start: 1px solid #a38d6266;
+}
+.guided-squad-member > div { flex: 1; min-width: 0; }
+.guided-squad-member > div > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guided-squad-member .field-portrait {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  height: 31px;
+  overflow: hidden;
+  border: 1px solid #ae9461;
+  border-radius: 4px;
+  background: #172c3a;
+}
+.guided-squad-member .field-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 23%; }
+.guided-vital {
+  --vital-color: #83b480;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 31px;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  color: #ddd4bb;
+  font: 650 8px/1.18 system-ui, sans-serif;
+}
+.guided-vital.chakra { --vital-color: #73b5bd; }
+.guided-vital.fatigue { --vital-color: #bb9360; }
+.guided-vital small { text-align: right; white-space: nowrap; font: inherit; }
+.guided-vital meter { appearance: none; width: 100%; height: 4px; margin: 0; background: #253946; }
+.guided-vital meter::-webkit-meter-bar { height: 4px; border: 0; border-radius: 1px; background: #253946; }
+.guided-vital meter::-webkit-meter-optimum-value { background: var(--vital-color); }
+.guided-vital meter::-moz-meter-bar { background: var(--vital-color); }
+
+@media (max-width: 850px) {
+  .guided-squad-title { padding-inline: 3px 6px; }
+  .guided-squad-member { padding-inline: 5px; }
+  .guided-squad-member .field-portrait { display: none; }
+  .guided-vital { grid-template-columns: 29px minmax(0, 1fr) 25px; font-size: 7px; }
+}
+@media (max-width: 660px) {
+  .field-dispatch-route { flex: 1 0 auto; }
+  .field-dispatch-route > .guided-rows-route { flex: 1 0 auto; }
+  .guided-rows-route .guided-rows-footer > .guided-squad-status { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .guided-squad-title { grid-column: 1 / -1; padding: 1px 0; }
+  .guided-squad-member { padding-inline: 4px; }
+}

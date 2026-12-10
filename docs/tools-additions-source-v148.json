@@ -1,0 +1,50 @@
+{
+  "range": "'Ninja Tools Simple Pool'!A61:T62",
+  "verifiedLive": "2026-10-10",
+  "values": [
+    [
+      "PLN-TOOL-008",
+      "Smoke Withdrawal",
+      "Ninja Tools",
+      "Shared Fieldcraft",
+      "C",
+      "2",
+      "Yes",
+      "Rare C",
+      "0",
+      "0",
+      "2",
+      "Self / Ally",
+      "0",
+      "0",
+      "Automatic",
+      "Ninja Tools Proficiency / formation control.",
+      "Consume 1 Smoke Bomb. Shift self or one willing ally not already Back 1 formation band toward Back with no Formation Shift recovery, then cover the destination band in smoke until the end of the user's next turn. Direct attacks targeting a unit in that smoke band suffer -10 Accuracy unless they explicitly ignore smoke.",
+      "Until end of user's next turn",
+      "1 Smoke Bomb packed",
+      "Genin Rare C | Jōnin Creation | Later Training — fieldcraft extraction drills; requires packed Smoke Bombs."
+    ],
+    [
+      "PLN-TOOL-045",
+      "Interception Thrust",
+      "Ninja Tools",
+      "Staff",
+      "B",
+      "3",
+      "Conditional",
+      "No",
+      "0",
+      "0",
+      "3",
+      "Enemy / Reaction",
+      "14",
+      "0",
+      "88",
+      "Strength + Staff Proficiency for physical damage; Agility + Perception for reaction timing.",
+      "Reaction when an enemy voluntarily enters Front or commits to an eligible Contact attack inside staff reach. Resolve Power 14 / Accuracy 88. On a landed hit, Push the enemy 1 formation band toward Back. If that displacement makes the triggering Contact action illegal, the action fails. If the target cannot be displaced, the hit deals damage but does not cancel the action.",
+      "One reaction",
+      "Staff Priority + Staff Jab + defensive staff training",
+      "Jōnin Creation (Conditional) | Later Training | Derived/Mastery | Mission/NPC/Event — advanced guard/staff mentor or defensive mission training."
+    ]
+  ]
+}

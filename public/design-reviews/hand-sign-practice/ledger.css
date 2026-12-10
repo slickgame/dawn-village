@@ -1,0 +1,37 @@
+.hands-review.variant-ledger .ledger-workspace { min-height:0;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px; }
+.hands-review.variant-ledger .ledger-scene { min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px; }
+.hands-review.variant-ledger .scene-frame { min-height:0; }
+.hands-review.variant-ledger .ledger-panel { min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;padding:20px;background:#162231 url('https://dawn-village-playtest.vercel.app/images/squad-instruction/ledger-lacquer.webp') center/cover; }
+.hands-review.variant-ledger .ledger-panel::after { border-image:url('https://dawn-village-playtest.vercel.app/images/sparring/brass-frame.webp') 60/30px stretch; }
+.hands-review.variant-ledger .ledger-heading h2 { font:750 31px/1.03 var(--serif);margin-top:4px; }
+.hands-review.variant-ledger .drill-grid { gap:10px; }
+.hands-review.variant-ledger .drill-card { min-height:146px; }
+.hands-review.variant-ledger .practice-forecast { margin-top:0; }
+.hands-review.variant-ledger .scene-note .practice-note { min-height:66px; }
+.hands-review.variant-ledger[data-exercise=pair] .ledger-panel { gap:10px; }
+.hands-review.variant-ledger[data-exercise=pair] .ledger-heading { display:none; }
+.hands-review.variant-ledger[data-exercise=pair] .drill-card { min-height:126px;gap:4px; }
+.hands-review.variant-ledger[data-exercise=pair] .drill-art { width:54px;height:50px; }
+.hands-review.variant-ledger[data-exercise=pair] .participant-slot { padding:7px;row-gap:5px; }
+.hands-review.variant-ledger[data-exercise=pair] .forecast-heading { padding-bottom:5px;margin-bottom:5px; }
+.hands-review.variant-ledger[data-exercise=pair] .forecast-person+.forecast-person { padding-top:6px;margin-top:6px; }
+.hands-review.variant-ledger[data-exercise=pair] .forecast-metrics dd { margin-top:2px; }
+.hands-review.variant-ledger[data-exercise=pair] .forecast-metrics dd>b { font-size:29px; }
+@media(max-height:830px) and (min-width:1001px) {
+  .hands-review.variant-ledger .ledger-panel { gap:10px;padding:16px; }
+  .hands-review.variant-ledger .ledger-heading h2 { font-size:27px; }
+  .hands-review.variant-ledger .drill-card { min-height:128px;gap:5px; }
+  .hands-review.variant-ledger .drill-art { width:53px;height:49px; }
+  .hands-review.variant-ledger .participant-slot { padding:7px;row-gap:5px; }
+  .hands-review.variant-ledger[data-exercise=pair] .drill-card { min-height:112px; }
+  .hands-review.variant-ledger[data-exercise=pair] .drill-card .drill-copy>small { display:none; }
+  .hands-review.variant-ledger[data-exercise=pair] .forecast-heading h2 { font-size:24px; }
+  .hands-review.variant-ledger[data-exercise=pair] .forecast-name small { display:none; }
+  .hands-review.variant-ledger[data-exercise=pair] .forecast-name { margin-bottom:3px; }
+  .hands-review.variant-ledger[data-exercise=pair] .forecast-metrics dd>b { font-size:26px; }
+}
+@media(max-width:1000px) {
+  .hands-review.variant-ledger .ledger-workspace { grid-template-columns:1fr; }
+  .hands-review.variant-ledger .scene-frame { height:470px; }
+  .hands-review.variant-ledger .ledger-panel { min-height:570px; }
+}

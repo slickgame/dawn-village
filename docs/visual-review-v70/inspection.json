@@ -1,0 +1,24 @@
+{
+  "source": "5f57fe256854d04f6750471a34cff6475331f566",
+  "run": 36125057665,
+  "artifact": 10858977137,
+  "inspected": [
+    "call-the-opening-1440.webp",
+    "call-the-opening-390.webp",
+    "call-the-opening-768.webp",
+    "clearing-gust-1440.webp",
+    "clearing-gust-390.webp",
+    "clearing-gust-768.webp",
+    "quiet-footfall-1440.webp",
+    "quiet-footfall-390.webp",
+    "quiet-footfall-768.webp"
+  ],
+  "findings": [
+    "All three actions fit at desktop/tablet/phone widths.",
+    "Counter guidance, View Details and Confirm are visible.",
+    "Original navy/gold/cream panels and character artwork are retained.",
+    "Call the Opening is disabled before Analyze and enabled after live analysis.",
+    "All three confirmations and reloads passed; no browser errors."
+  ],
+  "scope": "Command previews with controlled knowledge and conditions; not a full real-time animation or balance review."
+}

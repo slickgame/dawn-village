@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "checks": [
+    "original portraits and rear sprites decode",
+    "four live squad members",
+    "five responsive layouts and touch targets",
+    "expanded details",
+    "range, arrow-key and pointer resize",
+    "bounded persisted preferences",
+    "collapse and restore",
+    "campaign unchanged by panel controls",
+    "member opens their own record",
+    "navigation: Mission Board",
+    "navigation: Training",
+    "navigation: Squad Records",
+    "navigation: Equipment",
+    "navigation: Relationships",
+    "navigation: Bingo Book",
+    "navigation: Travel",
+    "pending battle resume remains reachable",
+    "13-member fixture, scroll and long names",
+    "terrace group paging",
+    "future roster capacity without gameplay changes"
+  ],
+  "errors": [],
+  "failedResources": []
+}

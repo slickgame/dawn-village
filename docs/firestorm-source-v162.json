@@ -1,0 +1,140 @@
+{
+  "workbookId": "1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0",
+  "release": "v162",
+  "combo": {
+    "range": "'Combination Jutsu'!A1:V2",
+    "majorDimension": "ROWS",
+    "values": [
+      [
+        "Combo ID",
+        "Combo Name",
+        "Combo Type",
+        "Result Move ID",
+        "Component Move IDs",
+        "Component Move Names",
+        "Participants",
+        "Trigger / Timing Window",
+        "Target / Area Compatibility",
+        "Min Chemistry",
+        "Min Drill Mastery",
+        "Discovery / Learn Route",
+        "Combo Chemistry Definition",
+        "Team Technique Score",
+        "Output / Damage Accounting",
+        "Failure / Partial Result",
+        "UI / Queue Behavior",
+        "AI Use Logic",
+        "Training Drill Hook",
+        "Status",
+        "Recipe Difficulty",
+        "Base Combo Accuracy"
+      ],
+      [
+        "CJ-001",
+        "Firestorm Vortex",
+        "Queued Fusion",
+        "COM-001",
+        "NIN-112 + NIN-414",
+        "Fire Release: Fire Wall + Wind Release: Vacuum Pull",
+        "2 teammates",
+        "The first participant primes their component; the fusion must resolve when the intended partner reaches their compatible action before the priming participant's next main turn, unless the recipe explicitly allows a longer hold.",
+        "Fire Wall placement and Vacuum Pull point must overlap a legal medium-area target zone.",
+        "35",
+        "20",
+        "Rare Combo Breakthrough from overlapping Fire/pressure techniques; then Squad Drill to make reliable. Can also be intentionally taught by an advanced elemental team mentor.",
+        "Use pair Chemistry between the Fire and Wind users.",
+        "TTS = 60% average component execution + 25% pair Chemistry + 15% recipe Drill Mastery. Recipe Difficulty 42; Base Combo Accuracy 75.",
+        "Successful fusion uses base Power 28 × average component Output Mult × Coordination Mult, then normal AoE efficiency. It also pulls targets 1 step, applies Burn II on hit, and leaves a 1-turn hazardous fire zone. Do not also resolve full Fire Wall/Vacuum Pull.",
+        "Failure: no vortex. Resolve shortened/reduced component effects at roughly 60% normal non-combo magnitude where legally possible; no Burn II fusion rider. Interrupted prime follows normal combo reservation rules.",
+        "Compatible components show Combo Available. Queue preview shows both users, costs, vortex area, Chemistry, Drill Mastery, success estimate, and interruption risk; timeline marks first user as Primed until partner acts.",
+        "AI prefers clustered enemies and area-denial situations; avoids combo if allies are inside the vortex, interruption risk is high, or separate actions have higher expected value.",
+        "Paired drill: hold a stable Fire Wall while the Wind user gradually shapes pull direction and rotation; advanced drills add moving targets and ally-safe boundaries.",
+        "Working",
+        "42",
+        "75"
+      ]
+    ]
+  },
+  "scaling": {
+    "range": "'Scaling Rules'!A41:H45",
+    "majorDimension": "ROWS",
+    "values": [
+      [
+        "GLOBAL - Pair / Squad Chemistry",
+        "0–100 relationship/synchronization metric; not an eighth personal stat.",
+        "Team-technique reliability, coordination, and some AI willingness to cooperate.",
+        "N/A",
+        "Combination Jutsu, formations, coordinated reactions.",
+        "2-person combo uses pair chemistry. 3+ participant combo uses average pairwise chemistry among all participants.",
+        "Rises through shared missions, relationship events, successful cooperation, and squad drills; conflict can reduce it.",
+        "Working"
+      ],
+      [
+        "GLOBAL - Combo Drill Mastery",
+        "0–100 mastery tracked per combo recipe + participant set.",
+        "Timing consistency, failure resistance, and coordination output.",
+        "N/A",
+        "Combination Jutsu only.",
+        "Improves through dedicated Squad Drills and meaningful successful combo use. Replacing a participant reduces or resets team-specific drill mastery.",
+        "Individual familiarity may later allow partial transfer, but stable squads should have a real advantage.",
+        "Working"
+      ],
+      [
+        "GLOBAL - Team Technique Score",
+        "60% Avg Component Execution + 25% Combo Chemistry + 15% Combo Drill Mastery",
+        "Combination timing and synchronization success.",
+        "Compared with recipe difficulty and situational modifiers, not result rank.",
+        "All coordinated combination techniques.",
+        "TTS = 0.60×Avg(Component Execution Scores) + 0.25×Chemistry + 0.15×Drill Mastery.",
+        "Component techniques still use their own stats; chemistry cannot rescue participants who fundamentally cannot perform their moves.",
+        "Working"
+      ],
+      [
+        "GLOBAL - Combo Coordination Multiplier",
+        "Chemistry + Combo Drill Mastery",
+        "Final combo magnitude after component performance.",
+        "N/A",
+        "Combination damage, control strength, zone size/duration, barriers, healing/support.",
+        "Coord Mult = clamp(0.85, 1.20, 0.80 + 0.0025×Chemistry + 0.0015×Drill Mastery). Combo magnitude uses Avg Component Output Mult × Coord Mult.",
+        "At roughly 50 Chemistry / 50 Drill Mastery, coordination is about 1.00×; exceptional practiced pairs can reach about 1.20×.",
+        "Working"
+      ],
+      [
+        "GLOBAL - Combo Success / Damage Accounting",
+        "Team Technique Score + recipe timing",
+        "Prevents combination techniques from double-dipping full component damage.",
+        "Failure/partial outcome is recipe-specific.",
+        "Queued Fusion, Follow-Up, Formation / Support combos.",
+        "Combo Success % = clamp(10,95, Base Combo Accuracy + (TTS - Recipe Difficulty) + Situational Mods). Fusion combos convert component outputs into one authored result; they do NOT deal both full component damage and full combo damage. Follow-Up combos may preserve the setup effect, but add only the recipe's defined bonus/result.",
+        "Recipe Difficulty is authored independently of E–S rank. All component chakra/item costs and cooldowns are still paid unless a recipe explicitly says otherwise.",
+        "Working"
+      ]
+    ]
+  },
+  "primed": {
+    "markdown": "| Row | Effect ID | UI Name | Class | Family | Polarity | Player Facing | Primary Gameplay Effect | Working Magnitude | Default Duration | Stacking / Refresh Rule | Resistance / Removal | Hard Control? | UI / Icon Rule | Flavor Aliases / Maps From | Design Notes |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n|  | Effect ID | UI Name | Class | Family | Polarity | Player Facing | Primary Gameplay Effect | Working Magnitude | Default Duration | Stacking / Refresh Rule | Resistance / Removal | Hard Control? | UI / Icon Rule | Flavor Aliases / Maps From | Design Notes |\n| 25 | FX-INTERRUPT | Interrupt | Instant Effect | Action Control | Negative | Context | Cancels an eligible maintained, charging, or Primed action/effect. | Contest-based | Instant | N/A | Move-specific stability/resistance. | No | Timeline/action break animation; no persistent icon. | Break Concentration, Disrupt Cast | Do not treat all interruptions as Stun. |\n| 32 | STATE-PRIMED | Primed | State / Tag | Combination Jutsu | Neutral | Context | Participant is holding a technique/action for synchronized Combination Jutsu resolution. | Recipe-specific | Until partner resolution, cancellation, or interruption | One incompatible Primed action per actor by default. | Interrupt, cancellation, invalid recipe state. | No | Action-timeline marker and command-area label. | Charging Combo, Holding Technique | Never consume a normal buff/debuff icon slot. |",
+    "scanned_range": "A1:O120",
+    "scanned_row_count": 120,
+    "scanned_column_count": 15,
+    "matched_row_count": 2,
+    "returned_matching_row_count": 2,
+    "truncated": false,
+    "truncated_rows": false,
+    "truncated_columns": false,
+    "truncated_row_count": 0,
+    "truncated_column_count": 0
+  },
+  "damage": {
+    "markdown": "| Row | Column A | Column B | Column C | Column D | Column E | Column F | Column G | Column H |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 104 | GLOBAL - Canonical Damage Formula | One offense value + one relevant proficiency | HP damage from ordinary attacks/techniques. | Hit chance is resolved separately. | Ninja Tools, Taijutsu, Ninjutsu and other direct damage. | Final Damage = round(Power × [1+E(Offense)/100] × [1+0.004×E(Proficiency)] × Effective Equipment Modifier × move-specific modifier × outgoing/situational modifiers × target vulnerability × mitigation × variance × critical multiplier). | Current balance calibration assumes baseline/common equipment Q=1.00, so equipment does not alter today's reference numbers. A landed positive-power attack deals at least 1 HP unless explicitly canceled. | Locked |\n| 105 | GLOBAL - Hybrid Offense Value | Weighted effective attributes only when explicitly authored | Provides the single offense value used by the canonical damage formula for true hybrid attacks. | N/A | Chakra Blades and rare mixed physical/chakra attacks. | Hybrid Offense = Σ(weight × E(attribute)); Attribute Multiplier = 1 + Hybrid Offense/100. Chakra Blades default hybrid = 70% Strength / 30% Control. | Do not use hybrid weighting merely to make a move scale from more stats. Ordinary physical weapons remain Strength-based. | Locked |",
+    "scanned_range": "A62:H152",
+    "scanned_row_count": 91,
+    "scanned_column_count": 8,
+    "matched_row_count": 2,
+    "returned_matching_row_count": 2,
+    "truncated": false,
+    "truncated_rows": false,
+    "truncated_columns": false,
+    "truncated_row_count": 0,
+    "truncated_column_count": 0
+  }
+}

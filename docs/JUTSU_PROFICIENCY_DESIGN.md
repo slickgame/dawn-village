@@ -9,6 +9,20 @@ A character may **know** a jutsu but still perform it inconsistently. Repeated r
 
 M3.3A supplies the persistent per-technique use counters. M3.3B turns those counters into combat consequences.
 
+## Broad specialty proficiency versus technique mastery
+
+The newer broad-proficiency planning layer does **not** replace this per-technique system.
+
+For Medical Arts in particular:
+
+- **Medical Arts** is the character's broad trained medical specialty.
+- **Control** is the underlying chakra-precision attribute.
+- **Technique proficiency/mastery** remains the character's experience with one specific technique such as Healing Palm, Nerve Release or a future chakra-scalpel technique.
+
+A high Medical Arts score can satisfy prerequisites, improve broad medical potency and unlock branches/passives, while a newly learned medical technique can still begin at low specific mastery. Preserve this separation when the broader proficiency framework is implemented.
+
+See [Medical Arts specialty framework](medical-arts-specialty-framework-2026-09-27.md). The new planning layer does not retroactively claim changes to the current M3.3B implementation.
+
 ## Current eligible techniques
 The first pass applies to Chakra-forming Fight techniques:
 

@@ -47,7 +47,11 @@ export function addCombatReactions(beats, before, after, lines) {
       const completed = [...beats].reverse().find(candidate => candidate.actorId === find(m[1]) && candidate.action === m[2] && !candidate.beginsCast);
       if (completed) completed.endsCast = true;
     }
-    if ((m = line.match(/^(.+?)'s defense absorbs part of the attack\.$/))) {
+    if ((m = line.match(/^(.+?)'s Substitution cancels \d+ damage and the hit's effects\.$/))) {
+      const hit = lastHit.get(find(m[1]));
+      if (hit) hit.defense = { kind: 'smoke', label: 'SUBSTITUTION' };
+    }
+    if ((m = line.match(/^(.+?)'s (?:defense absorbs part of the attack|prepared defense is spent on the hit)\.$/))) {
       const targetId = find(m[1]), hit = lastHit.get(targetId);
       if (hit) hit.defense = { ...(defenses.get(targetId) || { kind: 'guard', label: 'GUARDED' }) };
     }
@@ -86,6 +90,7 @@ export function addCombatReactions(beats, before, after, lines) {
 export function reactionLabel(beat, actorId, phase) {
   if (!beat || phase === 'recover') return '';
   if (phase === 'impact' && beat.targetId === actorId) {
+    if(beat.supportOutcome)return beat.supportOutcome;
     if (beat.interrupted) return 'INTERRUPTED';
     if (beat.failed) return 'JUTSU DISSIPATES';
     if (beat.defense) return beat.defense.label;
@@ -104,6 +109,7 @@ export function reactionAnnouncement(beat, actors, phase) {
   if (!beat) return '';
   const name = id => actors?.find(a => a.id === id)?.name || 'A teammate';
   const action = `${name(beat.actorId)}: ${beat.action || (beat.type === 'heal' ? 'Recovery' : 'Impact')}`;
+  if(phase==='impact'&&beat.supportOutcome)return `${name(beat.targetId)}: ${beat.supportOutcome}.`;
   if (phase === 'impact' && beat.interrupted) return `${name(beat.targetId)}: ${beat.interrupted} interrupted.`;
   if (phase === 'impact' && beat.failed) return `${action} dissipates.`;
   if (phase === 'impact' && beat.defense) return `${name(beat.targetId)}: ${beat.defense.label.toLowerCase()}, ${beat.damage} damage taken.`;
@@ -111,3 +117,4 @@ export function reactionAnnouncement(beat, actors, phase) {
   if (beat.type === 'protect') return `${name(beat.actorId)} protects ${name(beat.targetId)}.`;
   return beat.instinct ? `${name(beat.actorId)} acts on instinct: ${beat.action}.` : action;
 }
+

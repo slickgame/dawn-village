@@ -1,4 +1,5 @@
 import { rngFromSeed } from './generator.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
 
 function addHooks(runInput, hooks) {
   const mission = runInput?.missions?.activeMission;
@@ -17,7 +18,7 @@ function addHooks(runInput, hooks) {
 }
 
 function observerFor(run, actorId, seed) {
-  const candidates = (run?.squad || []).filter(student => student.id !== actorId);
+  const candidates = (run?.squad || []).filter(student => student.id !== actorId && !campaignFighterUnavailable(student));
   if (!candidates.length) return null;
   const rng = rngFromSeed(`${run?.missions?.activeMission?.id || 'mission'}|observer|${seed}`);
   return candidates[Math.floor(rng() * candidates.length)];

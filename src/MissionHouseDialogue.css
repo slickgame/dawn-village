@@ -1,0 +1,131 @@
+.mission-house {
+  --house-gold: #c79c60;
+  --house-cream: #fff0d4;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #ac804f;
+  color: var(--house-cream);
+  background: radial-gradient(ellipse at 46% 37%, transparent 34%, #10131745 100%),
+    url('/images/missions/mission-house/interior.webp') center / cover no-repeat, #101c29;
+}
+
+.mission-house::backdrop { background: #101c29; }
+
+.mission-house-title {
+  position: absolute;
+  z-index: 1;
+  inset: clamp(12px, 2.7vh, 28px) auto auto clamp(12px, 2.7vw, 40px);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px clamp(16px, 2vw, 29px);
+  border: 1px solid var(--house-gold);
+  box-shadow: inset 0 0 0 3px #bc955c30, 0 3px 14px #1017248c;
+  background: linear-gradient(115deg, #243549, #111d2b);
+}
+
+.mission-house-title .dv14-icon { width: 42px; height: 35px; color: #f6d696; }
+.mission-house-title h2 { margin: 0; font: 700 clamp(23px, 2.6vw, 38px)/1.15 var(--display); }
+
+.mission-house-portrait {
+  position: absolute;
+  z-index: -1;
+  bottom: -8%;
+  left: clamp(28px, 11.3vw, 198px);
+  height: min(96%, 810px);
+  max-width: 53%;
+  width: auto;
+  object-fit: contain;
+  object-position: bottom left;
+  filter: drop-shadow(8px 7px 12px #100e1372);
+}
+
+.mission-house-actions {
+  position: absolute;
+  inset: 24% clamp(20px, 3.3vw, 55px) auto auto;
+  display: grid;
+  gap: 9px;
+  width: clamp(190px, 22vw, 360px);
+}
+
+.mission-house .mission-house-actions button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 9px 15px;
+  border: 1px solid var(--house-gold);
+  box-shadow: inset 0 0 0 3px #c79c6033, 0 4px 10px #070f16a8;
+  background: linear-gradient(118deg, #243649, #101b29);
+  color: var(--house-cream);
+  text-align: left;
+  font: 700 clamp(18px, 1.9vw, 29px)/1.2 var(--display);
+}
+
+.mission-house .mission-house-actions button.mission-house-primary {
+  background: linear-gradient(118deg, #f8e1b4, #c99a59);
+  box-shadow: inset 0 0 0 3px #58342c40, 0 4px 10px #070f16a8;
+  color: #302417;
+}
+
+.mission-house-actions button:not(:disabled):hover { filter: brightness(1.14); }
+.mission-house-actions button:disabled { opacity: .6; }
+.mission-house-actions button span { color: #f2cc8b; }
+.mission-house-actions .mission-house-primary span { color: #66401a; }
+
+.mission-house-line {
+  position: absolute;
+  inset: auto clamp(12px, 4vw, 66px) clamp(16px, 4vh, 45px);
+  min-height: 112px;
+  padding: 26px clamp(14px, 2.3vw, 40px) 20px;
+  border: 1px solid var(--house-gold);
+  box-shadow: inset 0 0 0 3px #bc955c35, 0 4px 15px #080f18bb;
+  background: linear-gradient(114deg, #142536f2, #111b27f5 70%);
+}
+
+.mission-house-line h3 {
+  position: absolute;
+  inset: -17px auto auto 14px;
+  min-width: 128px;
+  padding: 4px 15px;
+  margin: 0;
+  border: 1px solid var(--house-gold);
+  box-shadow: inset 0 0 0 2px #bc955c35;
+  background: linear-gradient(114deg, #2a3e52, #142232);
+  color: #ffe3aa;
+  font: 700 21px/1.15 var(--display);
+}
+
+.mission-house-line p { margin: 0; font: 600 clamp(17px, 1.65vw, 27px)/1.45 var(--display); }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .mission-house { background-position: 53% center; }
+  .mission-house-title .dv14-icon { width: 27px; height: 26px; }
+  .mission-house-portrait {
+    bottom: 17%;
+    left: 4%;
+    height: min(76%, 590px);
+    max-width: 92%;
+  }
+  .mission-house-line { bottom: 88px; min-height: 110px; padding-bottom: 13px; }
+  .mission-house-actions {
+    inset: auto 12px 18px;
+    width: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mission-house .mission-house-actions button {
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 8px;
+    white-space: nowrap;
+    font-size: clamp(16px, 4.6vw, 18px);
+  }
+}

@@ -3,7 +3,7 @@ export const PRIORITIES = ['Exceptional', 'Strong', 'Standard', 'Weak'];
 export const PRIORITY_LIMITS = { Exceptional: 2, Strong: 2, Standard: 2, Weak: 1 };
 
 export const DISCIPLINES = ['Ninjutsu', 'Taijutsu', 'Genjutsu'];
-export const SPECIALTIES = ['Ninja Tools', 'Summoning', 'Medical Arts', 'Sensory Arts', 'Sealing Arts', 'Generalist'];
+export const SPECIALTIES = ['Puppetry', 'Ninja Tools', 'Summoning', 'Medical Arts', 'Sensory Arts', 'Sealing Arts', 'Generalist'];
 export const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 export const DOCTRINES = ['Aggressive', 'Defensive', 'Tactical', 'Adaptive', 'Precision', 'Attrition'];
 export const MENTOR_STYLES = ['Protective', 'Demanding', 'Patient', 'Independent', 'Adaptive'];
@@ -26,6 +26,7 @@ export const MENTOR_COPY = {
 };
 
 export const SPECIALTY_COPY = {
+  Puppetry:'Control one carried puppet through your own actions; maintain its Integrity and Chakra upkeep.',
   'Ninja Tools': 'Turn weapons, wire, tags, and battlefield equipment into a true fighting style.',
   Summoning: 'Fight beside contracted creatures and gain scouting or support options.',
   'Medical Arts': 'Stabilize the wounded, treat status effects, and reduce lasting injuries.',
@@ -50,3 +51,4 @@ export const TECHNIQUES = {
   Taijutsu: ['Sweeping Kick', 'Driving Strike'],
   Genjutsu: ['False Sound', 'Phantom Double']
 };
+

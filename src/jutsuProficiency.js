@@ -160,6 +160,7 @@ export function decorateActionWithProficiency(actor, action) {
     ...action,
     originalCost,
     originalAccuracyBase,
+    ...(action.effect==='band-wall'?{environmentPrepared:false}:{}),
     proficiencySpikeApplied: false,
     proficiencyFailureApplied: false
   };
@@ -224,3 +225,4 @@ export function proficiencySummaryFromAction(action) {
   const practice = profile.practiceXp > 0 ? ` · ${profile.practiceXp} practice` : '';
   return `${profile.tier} · ${profile.score}% · ${profile.uses} field use${profile.uses === 1 ? '' : 's'}${practice}`;
 }
+

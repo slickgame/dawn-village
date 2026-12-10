@@ -1,0 +1,85 @@
+{
+  "source": "ffe6282cd192852cf2392ffb24e38353baa5820c",
+  "workflow": 36165186129,
+  "artifact": 10877236408,
+  "captures": [
+    {
+      "file": "desktop.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "4628f3c64790d2e78d4f70dc751490dfacf6aa2231242c37a92124bb53f542e7",
+      "visuallyInspected": true
+    },
+    {
+      "file": "expanded-details.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "89941e832b6062d7a5c6f6bf9e8aaaefee61b9aaa7c8786984e5123da39391f4",
+      "visuallyInspected": true
+    },
+    {
+      "file": "landscape.webp",
+      "width": 844,
+      "height": 540,
+      "sha256": "a0e458ef4c001b4b8df8a74ebd4e4bc201bd3e738ca2563eb2f781d97ed3e234",
+      "visuallyInspected": true
+    },
+    {
+      "file": "large-roster-phone.webp",
+      "width": 390,
+      "height": 1385,
+      "sha256": "4b8a51e329a9a6e0d187c3ed2bc18a81a4c7147771a61471587ed3dea46e24e4",
+      "visuallyInspected": true
+    },
+    {
+      "file": "large-roster.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "c95fc6072fdbf457c63f526c88c12075cd938a927a2a2b8d0de7932075c539b5",
+      "visuallyInspected": true
+    },
+    {
+      "file": "pending-battle.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "9ca19cde24cda844d0e5438db725c5d03d9729507603afc6c804ab6c8ea99390",
+      "visuallyInspected": true
+    },
+    {
+      "file": "phone.webp",
+      "width": 390,
+      "height": 1355,
+      "sha256": "8ef30ebc9a9e741883ccf9cf6804d84cf0bf88e932016ed36cb1db8bbe2d98a2",
+      "visuallyInspected": true
+    },
+    {
+      "file": "resized-panel.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "e7871492e736a3d6bc90bce07f6f0c3d20795a6240dc81af4fd6cd3d617d5ea6",
+      "visuallyInspected": true
+    },
+    {
+      "file": "small-phone.webp",
+      "width": 320,
+      "height": 1331,
+      "sha256": "f228cbfb41d72bebe382fe25c87fa55c674ffc86dbe73065b9a00a3bcc1f838e",
+      "visuallyInspected": true
+    },
+    {
+      "file": "tablet.webp",
+      "width": 768,
+      "height": 1332,
+      "sha256": "5d9ac197579bbd97bf648f36b9e48e6e8491c7014f17195fa6628bc3d6b87be4",
+      "visuallyInspected": true
+    }
+  ],
+  "findings": [
+    "Village overlook, live original portraits and separate rear sprites are present.",
+    "Roster details, width/height controls, long names and scroll remain readable.",
+    "Narrow-phone navigation labels fit; controls wrap into two columns.",
+    "Pending combat action stays inside the right hub area."
+  ],
+  "artLimitation": "Existing rear battle-idle poses are reused; relaxed overlook poses remain a later art refinement.",
+  "broaderWorkflow": "Other combat and field/supply jobs were still running when this review was recorded."
+}

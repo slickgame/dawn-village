@@ -384,18 +384,19 @@ function applyRelationshipCoverAdjustment(referenceState, afterState) {
     if (!cover || !before.guarding || before.hp <= 0) continue;
     const after = actorById(state, before.id);
     if (!after || after.hp >= before.hp || after.guarding) continue;
+    const resolved=Number(after.coverResolvedCount||0)>Number(before.coverResolvedCount||0);
 
     const observedDamage = Math.max(0, before.hp - after.hp);
     const multiplier = clamp(Number(cover.multiplier || 0.5), 0.3, 0.5);
     const desiredDamage = Math.max(1, Math.round(observedDamage * (multiplier / 0.5)));
-    const refund = Math.max(0, observedDamage - desiredDamage);
+    const refund = resolved?Number(after.coverResolvedSaved||0):Math.max(0, observedDamage - desiredDamage);
     if (!refund) continue;
 
     state = {
       ...state,
       combatants: state.combatants.map(actor => actor.id !== after.id ? actor : ({
         ...actor,
-        hp: clamp(actor.hp + refund, 0, actor.maxHp),
+        hp: resolved?actor.hp:clamp(actor.hp + refund, 0, actor.maxHp),
         relationshipCover: null
       }))
     };
@@ -429,8 +430,8 @@ export const getCastProjection = timeline.getCastProjection;
 export const getTimelineEntries = timeline.getTimelineEntries;
 export const getCurrentActor = timeline.getCurrentActor;
 
-export function getAvailableActions(actor) {
-  const rows = timeline.getAvailableActions(actor);
+export function getAvailableActions(actor,state=null) {
+  const rows = timeline.getAvailableActions(actor,state);
   const effects = actor?.relationshipEffects || [];
   if (!effects.length) return rows;
   const labels = effects.map(effect => effect.label).filter(Boolean).join(' · ');
@@ -441,9 +442,9 @@ export function getAvailableActions(actor) {
   }));
 }
 
-export function getActionPreview(state, actorId, actionId, targetId) {
+export function getActionPreview(state, actorId, actionId, targetId, options) {
   const prepared = prepareActorForRelationshipEffects(state, actorId);
-  const preview = timeline.getActionPreview(prepared, actorId, actionId, targetId);
+  const preview = timeline.getActionPreview(prepared, actorId, actionId, targetId, options);
   if (!preview) return preview;
   const actor = actorById(state, actorId);
   const effects = actor?.relationshipEffects || [];
@@ -458,6 +459,14 @@ export function playerAct(inputState, actionId, targetId) {
   const before = pruneExpiredEffects(inputState);
   const actor = timeline.getCurrentActor(before);
   if (!actor || actor.side !== 'ally' || actor.casting) return before;
+
+  if(actor.actions?.find(a=>a.id===actionId)?.effect==='pivot'){
+    const after=timeline.playerAct(before,actionId,targetId);
+    // Recovery keeps the same opportunity; reserve relationship bonuses for
+    // the real action. A control-induced skipped turn still settles normally.
+    return after.combatants.find(a=>a.id===actor.id)?.conditionTurn===actor.conditionTurn
+      ?after:finalizeRelationshipStep(before,before,after,actor.id);
+  }
 
   const overreach = relationshipOverreach(actor, actionId);
   const requestedActionId = overreach?.id || actionId;
@@ -492,6 +501,27 @@ export function playerUseItem(inputState, itemId, targetId) {
   if (!actor || actor.side !== 'ally' || actor.casting) return before;
   const after = timeline.playerUseItem(before, itemId, targetId);
   return finalizeRelationshipStep(before, before, after, actor.id);
+}
+
+export function playerTerrainFollowup(inputState, request) {
+  const before = pruneExpiredEffects(inputState);
+  const actor = timeline.getCurrentActor(before);
+  if (!actor || actor.id !== request?.actorId || actor.side !== 'ally') return inputState;
+  const prepared = prepareActorForRelationshipEffects(before, actor.id);
+  const after = timeline.playerTerrainFollowup(prepared, request);
+  if (after === prepared) return inputState;
+  return finalizeRelationshipStep(before, before, restoreActorTransientFields(after, before, actor.id), actor.id);
+}
+
+export const playerCancelTerrainFollowup = timeline.playerCancelTerrainFollowup;
+
+export function playerQueuedFusion(inputState, command, choice) {
+  const before = pruneExpiredEffects(inputState);
+  const actor = timeline.getCurrentActor(before);
+  if (!actor || actor.side !== 'ally') return inputState;
+  const after = timeline.playerQueuedFusion(before, command, choice);
+  if (after === before) return inputState;
+  return command === 'cancel' ? after : finalizeRelationshipStep(before, before, after, actor.id);
 }
 
 export function advanceEnemies(inputState) {

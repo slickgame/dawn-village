@@ -1,0 +1,111 @@
+{
+  "status": "Unapproved concept review. Main game remains v246.",
+  "scene": {
+    "prompt": "Use case: stylized-concept. Asset type: production-ready game environment illustration, a wide background plate for Dawn Village, an early shinobi-anime inspired squad-management game. Primary request: a quiet forest roadside rain shelter where the squad can practice hand signs while waiting out a passing shower. Wide 16:9 landscape, beautifully painted early-2000s cel-shaded anime environment, confident fine ink contours, rich mossy forest greens and cool indigo rain, warm aged cedar and restrained amber highlights, matte hand-painted foliage and natural stone. The viewer stands just inside a simple open-sided wooden waystation looking out at a wet forest footpath and a small stream. Cropped cedar roof/eaves across the upper edge; a strong wooden post at each far edge, spacious dry wooden/stone floor in the foreground and middle, no furniture blocking the central foreground, misty forest with diagonal fine rain outside, rainwater dripping from the eaves. Natural believable perspective, enough central negative space to later overlay separate adult character sprites. The shelter feels safe and peaceful without looking like a temple interior. Soft green daylight through the shower, readable midtones, cinematic depth and polished detailed scenery, consistent with illustrated navy, aged gold, jade and purple game UI. No characters, no humans, no animals, no hands, no signs, no text, no letters, no UI boxes, no logos, no emblems, no screens, no border. Not photographic, not 3D, no glossy plastic.",
+    "method": "built-in image generation",
+    "source": "art/rain-shelter-original.png",
+    "delivery": "public/assets/rain-shelter.webp",
+    "purpose": "Unapproved desktop concept review; reusable background plate only, no gameplay change",
+    "sourcePreserved": true
+  },
+  "icons": [
+    {
+      "key": "push",
+      "prompt": "Edit the reference hand-seal icon into a coordinated PUSH THE SEQUENCE drill icon. Preserve the approved intertwined hand pose exactly: same clasp, visible crossing-finger contours, natural occlusion, nails, joints and two upright fingers, purple cuffs, warm cel-shaded skin and dark plum ink outline. Do not redraw, merge, separate, distort or add fingers. Change only the surrounding jade motion effect: three bold flowing jade/sage brush arcs sweep rapidly around the single clasp, with one clean ivory highlight, conveying a faster hand-sign sequence. Make the single seal large and centered with a readable silhouette. NO motion blur, NO duplicated or ghost hands, no circular badge, no square panel, no words, no text, no background. Early shinobi-anime cel shading, crisp at64px, genuinely transparent alpha.",
+      "source": "art/practice-push-original.png",
+      "delivery": "WebP quality96, max384/512px, alpha preserved; original PNG retained",
+      "method": "built-in image edit",
+      "reference": "approved practice-refine-v3.webp",
+      "changes": "Surrounding speed arcs, or two distinct copies of the same approved intertwined seal; no gameplay change"
+    },
+    {
+      "key": "pair",
+      "prompt": "Edit the reference icon by composing TWO separately readable copies of its approved intertwined hand seal side by side as a coordinated PRACTICE TOGETHER drill icon. Each complete seal is formed by two clasped hands with the EXACT reference arrangement: purple cuffs, two upright fingers together, naturally interlaced lower fingers with the same contours and occlusion. Preserve the correct source anatomy; never merge one seal's fingers with the other seal. Leave a clear transparent gap between the two seals. Show the two independent seals at equal size, centered, with gentle pale-jade airflow accents around their outer sides only. This should read immediately as two shinobi rehearsing the same sequence. Warm skin, dark plum outlines, purple cuffs, early cel-shaded shinobi-anime illustration. Crisp bold readable silhouette at64px. No people or portraits, no extra hands beyond the two complete source seals, no blurred or ghost fingers, no words, no text, no badge, no plate, no background, genuinely transparent alpha.",
+      "source": "art/practice-pair-original.png",
+      "delivery": "WebP quality96, max384/512px, alpha preserved; original PNG retained",
+      "method": "built-in image edit",
+      "reference": "approved practice-refine-v3.webp",
+      "changes": "Surrounding speed arcs, or two distinct copies of the same approved intertwined seal; no gameplay change"
+    }
+  ],
+  "iconDelivery": [
+    {
+      "key": "push",
+      "source": "art/practice-push-original.png",
+      "source_sha256": "b73c37599a7ad7de0f9554940a7add41b9285c71ca419e9d4a1f5a3ed4a76e76",
+      "source_bytes": 1061809,
+      "delivery": "public/assets/practice-push.webp",
+      "delivery_sha256": "11d3f3b9f050579386cbbd3f65e366a852206a29e6e90ac04e9f2aa32e5a1fed",
+      "delivery_bytes": 50326,
+      "size": [
+        384,
+        351
+      ],
+      "alpha_preserved": true
+    },
+    {
+      "key": "pair",
+      "source": "art/practice-pair-original.png",
+      "source_sha256": "65e6f52e918881eff5176b727872f278a7ba9fffeded1f1fecbe1bfd0d3e4e7c",
+      "source_bytes": 962597,
+      "delivery": "public/assets/practice-pair.webp",
+      "delivery_sha256": "08f97de0806925450ae8c05eaac538bfe5b603cfea402919e832dce2dc337952",
+      "delivery_bytes": 44710,
+      "size": [
+        512,
+        256
+      ],
+      "alpha_preserved": true
+    }
+  ],
+  "screenshots": [
+    {
+      "key": "before",
+      "source": "baseline/Dawn_Hand_Signs_v246_Before_1440.png",
+      "image": "review-images/before.webp",
+      "bytes": 213668,
+      "sha256": "c3144ab82b59c1bd84c2d5d5626c50c2a8d4d3a1dc4b2ce32af21dc271f583dc",
+      "size": [
+        1440,
+        900
+      ],
+      "fragment_bytes": 286904
+    },
+    {
+      "key": "concept-a",
+      "source": "final-evidence/concept-a-1440.png",
+      "image": "review-images/concept-a.webp",
+      "bytes": 264990,
+      "sha256": "0bae4f8aed683ab7f2fc5fce01bd73b50195f591b4966402a73ee9054f369a60",
+      "size": [
+        1440,
+        900
+      ],
+      "fragment_bytes": 355314
+    },
+    {
+      "key": "concept-b",
+      "source": "final-evidence/concept-b-1440.png",
+      "image": "review-images/concept-b.webp",
+      "bytes": 275572,
+      "sha256": "f6325c1d5bd8279efdade48691bb648c3b8115d10da74a9cbbd96acb58d19178",
+      "size": [
+        1440,
+        900
+      ],
+      "fragment_bytes": 369469
+    },
+    {
+      "key": "concept-c",
+      "source": "final-evidence/concept-c-1440.png",
+      "image": "review-images/concept-c.webp",
+      "bytes": 300834,
+      "sha256": "3e4da05e01a7500ab2b1e2fb5564c070cf9608adc835a8250d43a2968d89627d",
+      "size": [
+        1440,
+        900
+      ],
+      "fragment_bytes": 403137
+    }
+  ]
+}

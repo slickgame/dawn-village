@@ -1,0 +1,117 @@
+{
+  "screenshots": [
+    {
+      "path": "gamae/clone-1440-details.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "0dc3f28df7484bc45f14fb430441f2fed1bd1c9ab8fb8c27767fff673169cbcc",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/pull-delay-outcome.jpg",
+      "source": "c4a8b540b6da16ee876de02d2e8b9b2433d1e1a6",
+      "run": 37180630267,
+      "sha256": "7b396303a995c9dd66721b5b013ec1d3c99bf4d7fd9d15ccb52ffc70e5c46b06",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/pull-shift-1440-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "4591ae04d757eab9610b2c03558431e2e8fc783d6071f3048ef460ec74a240f9",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/pull-shift-390-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "3a70757b39072d4a774c1c77517f15d8a6718636cef220f6c1e62f4a412e69e4",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/pull-shift-768-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "87f3ad1750e47d918ef9ef3e274ec6dec7b90afc958ec13ecb9f4a9adcfb29ea",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/rescue-1440-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "acec693e1c59a773c832afe2834650b50c22293f23f1a83b44270924be0859e8",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/snare-1440-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "d0c58d76561f22eac91f4b5538625053c14161a3d8f9ad07b2a3c7de73c640ee",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/snare-390-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "4f74deba8538586bbe7fccdde921bd3b3dff488ba725befcc6951e31cfde5fa5",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/snare-768-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "73041a851674585e245d1b75d06e7138dd36d21c3b53a58c47c8083937b07b73",
+      "manuallyInspected": true
+    },
+    {
+      "path": "gamae/snare-outcome.jpg",
+      "source": "c4a8b540b6da16ee876de02d2e8b9b2433d1e1a6",
+      "run": 37180630267,
+      "sha256": "9dbd3111db1e80b412377e089f6deb9d9099b14eb12964d86875817471791a37",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/advance-strike-1440-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "ed3a95d73e057ff74b17b0fe414c37f14aa5bce7c9d7a8ca9df9742b8d744466",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/coil-1440-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "8784131b55a949d0ae6042880d4ddb9604816ee10829c3d5115fd1992ca80ac8",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/coil-390-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "08ee60424868c6585a9777869f008f5ca2dbd687874105bef67dc1b7e70c3e91",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/coil-768-preview.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "941ad49db9d7ae0f7696de42055496d02f5facc8aada574d4dd9f1dbf3a0ea70",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/protect-1440-details.jpg",
+      "source": "1961c393ff520b91afc0210425d5787387fecb44",
+      "run": 37180139182,
+      "sha256": "35cf7fefa3ff59d0cf241e4e54a68ebe5b79cb3e20e7eb4749a9b8a2e99bf2c5",
+      "manuallyInspected": true
+    },
+    {
+      "path": "seki/protect-outcome.jpg",
+      "source": "c4a8b540b6da16ee876de02d2e8b9b2433d1e1a6",
+      "run": 37180630267,
+      "sha256": "ec95a682d080bdb85d1d7b087fd842842a5705ebeb30ee6cf98a69d2840ab2ad",
+      "manuallyInspected": true
+    }
+  ],
+  "note": "Original-art production captures. Outcome images may show settled state; live cues asserted before capture. Full-motion pending."
+}

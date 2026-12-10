@@ -1,4 +1,8 @@
 import { rngFromSeed } from './generator.js';
+import { hoshinoField } from './hoshinoField.js';
+import { LANTERN_RUN_ARCHETYPE } from './missionGeneration.js';
+import { LANTERN_COURIER_ID, LANTERN_EXTRACTED, LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
+import { REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from './chartedBattlefield.js';
 
 const AFFINITIES = ['Fire', 'Water', 'Wind', 'Earth', 'Lightning'];
 const ROUTINE_NAMES = {
@@ -156,12 +160,15 @@ export function checkForRoutineEncounter(runInput) {
   const planned = (state.plan || []).find(entry => !resolved.has(entry.id) && Number(entry.nodeIndex) <= currentIndex);
   if (!planned) return { run: ensured, triggered: false };
 
+  const approach = field.nodes?.[currentIndex-1]?.outcome?.fieldTechnique;
+  const prepared = approach?.encounterId === planned.id;
   const active = {
     ...planned,
     status: 'revealed',
     detectedEarly: detectedEarly(mission),
     preparation: null,
-    result: null
+    result: null,
+    ...(prepared ? {fieldTechnique:approach} : {})
   };
   const nextMission = {
     ...mission,
@@ -187,6 +194,62 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
   if (!mission || !active) return null;
   const rank = mission.rank === 'C' ? 'C' : 'D';
   const rng = rngFromSeed(`${active.seed || active.id}|m41a|routine-combat`);
+  const approach = active.fieldTechnique;
+  const openingDelays = approach?.delayPoints>0
+    ? [{actorId:approach.delayTargetId,points:approach.delayPoints,text:'Looping Corridor slows the lookout’s arrival.'}]
+    : approach?.exposure
+      ? [{actorId:approach.casterId,points:5,text:'The lookout reacts to the caster’s exposed Chakra signature.'}]
+      : [];
+  if (mission.archetype === LANTERN_RUN_ARCHETYPE && active.reason === LANTERN_RUN_ARCHETYPE
+      && active.id === `${mission.id}:escort`) {
+    const lookout = { ...enemyTemplate(rng, rank, 'Scout', 0), name: 'Roadblock Lookout', affinity: 'Wind' };
+    const guard = { ...enemyTemplate(rng, rank, 'Trickster', 1), name: 'Roadblock Shinobi', affinity: 'Wind' };
+    return {
+      id: active.id, missionId: mission.id, kind: 'routine', title: 'Lantern Run',
+      subtitle: 'Hoshino Crossing · escort the courier south',
+      trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
+      enemyCount: 2, enemies: [lookout, guard], chartedMapId: LANTERN_RUN_BATTLEFIELD_ID,
+      lanternEscort: { layout: 'extended', courierAt: {row:6,col:3}, exitAt: {row:14,col:1} },
+      initialLog: ['A courier is stranded at the old Hoshino roadblock. Reach the courier, then escort them to the lantern.']
+    };
+  }
+  if (active.reason === 'reed-footbridge') {
+    const scout = enemyTemplate(rng, rank, 'Scout', 0);
+    const bruiser = enemyTemplate(rng, rank, 'Bruiser', 1);
+    if (preparation === 'prepared-ambush' && !openingDelays.some(delay => delay.actorId === scout.id)) {
+      openingDelays.push({ actorId: scout.id, points: 8, text: 'Reconnaissance delays the lookout’s first move.' });
+    }
+    return {
+      id: active.id, missionId: mission.id, kind: 'routine',
+      title: 'Toll at the Footbridge', subtitle: 'Reed Crossing · two toll poachers',
+      trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
+      enemyCount: 2, enemies: [{ ...scout, name: 'Reed Lookout' }, { ...bruiser, name: 'Toll Enforcer' }],
+      chartedMapId: REED_ISLET_BATTLEFIELD_ID, reedIsletRules: REED_ISLET_CAMPAIGN_RULES,
+      environment: { waterBands: [] },
+      ...(openingDelays.length ? { openingDelays } : {}),
+      initialLog: ['Two poachers block the footbridge with a toll rope. The squad moves to reopen the crossing.']
+    };
+  }
+  if (active.reason === 'ferry-landing') {
+    const surveyed = mission.reedChartStatus === 'surveyed';
+    const scout = enemyTemplate(rng, rank, 'Scout', 0);
+    const partner = enemyTemplate(rng, rank, surveyed ? 'Trickster' : 'Bruiser', 1);
+    if (preparation === 'prepared-ambush' && !openingDelays.some(delay => delay.actorId === scout.id)) {
+      openingDelays.push({ actorId: scout.id, points: 8, text: 'Advance warning delays the rope thief’s first move.' });
+    }
+    return {
+      id: active.id, missionId: mission.id, kind: 'routine',
+      title: 'Rope Thieves at the Landing', subtitle: `${mission.destination} · two rope thieves`,
+      trueThreatRank: rank, dangerous: false, powerGap: 'baseline', preparation,
+      enemyCount: 2, enemies: [{ ...scout, name: 'Rope Thief' }, { ...partner, name: surveyed ? 'Slipway Trickster' : 'Ridge Strongarm' }],
+      environment: { waterBands: surveyed ? ['Mid'] : [] },
+      ...(openingDelays.length ? { openingDelays } : {}),
+      initialLog: ['Mina keeps the passengers behind the squad while two thieves hold the mooring ropes.']
+    };
+  }
+  const chartedRoadblock = mission.id?.startsWith('lantern-road-patrol-') && mission.destination === 'Hoshino Crossing'
+    && active.id === `${mission.id}:roadblock` && active.mandatory === true && active.reason === 'mission-objective'
+    && active.nodeIndex === 4 && active.seed === 17902;
   const objectiveFight = active.mandatory || active.reason === 'mission-objective';
   const leaderFight = rank === 'C' && objectiveFight && mission?.archetype === 'suppression';
   const roles = encounterRoles(rank, rng, leaderFight);
@@ -195,13 +258,15 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
     id: active.id,
     missionId: mission.id,
     kind: 'routine',
-    title: leaderFight ? 'Bandit Leader Confrontation' : objectiveFight ? 'Mission Opposition' : 'Routine Hostile Contact',
+    title: chartedRoadblock ? 'Hoshino Crossing Roadblock' : leaderFight ? 'Bandit Leader Confrontation' : objectiveFight ? 'Mission Opposition' : 'Routine Hostile Contact',
+    ...(chartedRoadblock ? { chartedMapId: 'hoshino-crossing', ...hoshinoField } : {}),
     subtitle: leaderFight
       ? `${mission.rank}-rank suppression · a veteran bandit captain commands the final resistance`
       : `${mission.rank}-rank mission · opposition consistent with the posting`,
     trueThreatRank: rank,
     enemyCount: enemies.length,
     enemies,
+    ...(openingDelays.length ? {openingDelays} : {}),
     preparation,
     powerGap: 'baseline',
     dangerous: false,
@@ -220,6 +285,12 @@ export function beginRoutineEncounter(runInput, preparation = 'standard') {
   const active = state?.active;
   if (!mission || !active || active.status !== 'revealed') {
     return { run: ensured, ok: false, reason: 'No routine encounter is waiting.' };
+  }
+  if (active.reason === 'reed-footbridge' && preparation === 'prepared-ambush' && !active.detectedEarly) {
+    return { run: ensured, ok: false, reason: 'Survey the flood markers to prepare this opening.' };
+  }
+  if (active.reason === 'ferry-landing' && preparation === 'prepared-ambush' && !active.detectedEarly) {
+    return { run: ensured, ok: false, reason: 'Detect the rope thieves to prepare this opening.' };
   }
   const spec = buildRoutineEncounterSpec(mission, active, preparation);
   const nextActive = { ...active, status: 'combat', preparation, spec };
@@ -267,21 +338,45 @@ export function applyRoutineEncounterCombatResult(runInput, report) {
   if (!mission || !state || !active || active.status !== 'combat' || !report?.completed) return runInput;
   if (report.missionEncounterKind !== 'routine' || report.missionEncounterId !== active.id) return runInput;
 
+  const lantern = active.reason === LANTERN_RUN_ARCHETYPE && mission.archetype === LANTERN_RUN_ARCHETYPE;
+  const exit = active.spec?.lanternEscort?.exitAt;
+  const receipt = lantern && exit && report.outcomeReason === LANTERN_EXTRACTED && report.endingState?.fieldReceipts?.find(entry =>
+    entry.kind === 'courier-extraction' && entry.objectId === LANTERN_COURIER_ID && entry.tile === `${exit.row},${exit.col}`
+      && report.endingState.allies?.some(actor => actor.id === entry.actorId));
+  // A completed enemy sweep is not a completed Lantern Run mission.
+  if (lantern && report.winner === 'ally' && !receipt) return runInput;
   const victory = report.winner === 'ally';
+  const extracted = victory && !!receipt;
+  const extraction = extracted ? {
+    actorId: receipt.actorId,
+    actorName: report.endingState.allies?.find(actor => actor.id === receipt.actorId)?.name || 'The squad',
+    tile: receipt.tile
+  } : null;
   const nextActive = {
     ...active,
     status: victory ? 'victory' : 'defeat',
     result: victory ? 'victory' : 'defeat',
     combatReportId: report.id,
-    round: report.round
+    round: report.round,
+    ...(lantern ? { outcomeReason: extracted ? LANTERN_EXTRACTED : 'courier-not-extracted' } : {}),
+    ...(extraction ? { extraction } : {})
   };
   const nextMission = {
     ...mission,
     status: victory ? 'routine-cleared' : 'failed-combat',
+    ...(lantern ? { objectiveState: {
+      ...mission.objectiveState, archetype: LANTERN_RUN_ARCHETYPE, title: 'Evacuate the Courier',
+      primaryLabel: 'Courier', secondaryLabel: 'Carrier', resolved: true,
+      result: extracted ? 'Secure' : 'Failed', quality: extracted ? 80 : 0,
+      choiceLabel: extracted ? 'Courier extracted' : 'Courier not extracted',
+      narrative: extracted ? receipt.message : 'The squad did not get the courier to the lantern exit.',
+      extraction
+    } } : {}),
     fieldState: {
       ...mission.fieldState,
       readiness: Number(mission.fieldState?.readiness || 0) + (victory ? 1 : 0),
-      log: [...(mission.fieldState?.log || []), victory
+      log: [...(mission.fieldState?.log || []), lantern
+        ? extracted ? receipt.message : 'The squad could not extract the courier.' : victory
         ? 'The squad clears the expected hostile contact and regroups.'
         : 'The squad is overwhelmed by opposition that was within the mission’s expected threat range.'].slice(-24)
     },
@@ -301,7 +396,9 @@ export function continueAfterRoutineEncounter(runInput) {
     nodeIndex: active.nodeIndex,
     round: active.round || null,
     combatReportId: active.combatReportId || null,
-    day: runInput.day || 1
+    day: runInput.day || 1,
+    ...(active.outcomeReason ? {outcomeReason:active.outcomeReason} : {}),
+    ...(active.extraction ? {extraction:active.extraction} : {})
   };
   const nextMission = {
     ...mission,
@@ -325,3 +422,4 @@ export function routineEncounterSummary(mission) {
     active: state?.active || null
   };
 }
+

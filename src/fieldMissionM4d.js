@@ -1,5 +1,7 @@
 import * as base from './fieldMission.js';
 import { techniqueByLabel } from './techniques.js';
+import { CURRENT_READING_COST } from './currentReading.js';
+import { fieldUtilitySpecialtyName } from './missionGeneration.js';
 
 export const currentFieldNode = base.currentFieldNode;
 export const fieldUtilitySourcesForRun = base.fieldUtilitySourcesForRun;
@@ -7,7 +9,7 @@ export const startMissionField = base.startMissionField;
 
 const SPECIALTY_FIELD_COST = {
   'Sensory Arts': 4,
-  Medical: 3,
+  'Medical Arts': 3,
   'Ninja Tools': 0,
   'Sealing Arts': 4,
   Summoning: 5,
@@ -16,7 +18,8 @@ const SPECIALTY_FIELD_COST = {
 
 function fieldCostForSource(source) {
   if (!source) return 0;
-  if (source.kind === 'specialty') return Number(SPECIALTY_FIELD_COST[source.source] || 0);
+  if (source.tag === 'current-reading') return CURRENT_READING_COST;
+  if (source.kind === 'specialty') return Number(SPECIALTY_FIELD_COST[fieldUtilitySpecialtyName(source.source)] || 0);
   const technique = techniqueByLabel(source.source);
   if (!technique) return 3;
   return Math.max(2, Math.round(Number(technique.cost || 4) * 0.55));
@@ -29,7 +32,7 @@ function resourceFor(run, actorId) {
 function sourceUsable(run, source) {
   if (!source) return false;
   const resource = resourceFor(run, source.actorId);
-  if (!resource) return true;
+  if (!resource) return source.tag !== 'current-reading';
   if (Number(resource.hp || 0) <= 0) return false;
   return Number(resource.chakra || 0) >= fieldCostForSource(source);
 }
@@ -90,13 +93,17 @@ export function fieldChoicesForCurrentNode(run) {
     if (!choice.requirement) return { ...choice, fieldChakraCost: 0 };
     const candidates = utility.byTag?.[choice.requirement] || [];
     const source = candidates.find(candidate => sourceUsable(run, candidate)) || candidates[0] || null;
-    const chakraCost = fieldCostForSource(source);
+    const chakraCost = choice.requirement === 'current-reading' ? CURRENT_READING_COST : fieldCostForSource(source);
     const resource = source ? resourceFor(run, source.actorId) : null;
+    const absent = source?.tag === 'current-reading' && !resource;
     const knockedOut = !!resource && Number(resource.hp || 0) <= 0;
     const enoughChakra = !resource || Number(resource.chakra || 0) >= chakraCost;
-    const available = !!source && !knockedOut && enoughChakra;
+    const available = !!source && !absent && !knockedOut && enoughChakra;
     let unavailableReason = null;
-    if (!source) unavailableReason = `The squad lacks documented ${choice.requirement} capability.`;
+    if (!source) unavailableReason = choice.requirement === 'current-reading'
+      ? 'Learn and assign Current Reading in Tomoe’s Map Room before accepting this escort.'
+      : `The squad lacks documented ${choice.requirement} capability.`;
+    else if (absent) unavailableReason = `${source.actorName} must deploy with the squad to read the current.`;
     else if (knockedOut) unavailableReason = `${source.actorName} is unable to perform field utility after being knocked out.`;
     else if (!enoughChakra) unavailableReason = `${source.actorName} lacks the ${chakraCost} Chakra needed for this field application.`;
     return { ...choice, source, fieldChakraCost: chakraCost, available, unavailableReason };

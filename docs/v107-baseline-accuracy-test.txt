@@ -1,0 +1,58 @@
+✔ Clearing Gust spends a turn and four chakra to remove only tagged smoke/dust (15.928851ms)
+✔ Clearing Gust rejects illusions, injuries, powder, lightning, unknown sources, enemies and fallen allies without payment (3.014555ms)
+✔ actual Soot Wisp carries an obscurant source; Spark Flinch stays ineligible, including old action metadata (2.220286ms)
+✔ Clearing Gust rechecks its committed condition after paid casting; no free replacement target or second charge (3.049787ms)
+✔ Quiet Footfall limits one observer, shares non-stacking penalties and preserves stronger Minor Veil (1.088992ms)
+✔ Quiet Footfall expires on observer turns and is spent by its matching attack attempt, including misses (3.694159ms)
+✔ Quiet Footfall breaks on caster attack commitment, even misses or delayed casts; support and invalid commands preserve it (4.783752ms)
+✔ Call the Opening requires the caller to Analyze this battle target; old profiles, other analysts and preview cannot satisfy it (2.382184ms)
+✔ called opening gives another ally +10 before the cap; no damage boost or stacked Accuracy Up; caller and status-only actions cannot spend it (4.518997ms)
+✔ called opening is consumed once by an eligible attempt, including misses, clones and Substitution; expiry and reload retain bounds (4.623581ms)
+✔ three lessons use gradual existing paths; Wind affinity and earlier prerequisites remain, hydration adds nothing (4.259616ms)
+✔ direct offensive items break Quiet Footfall but cannot consume a called technique opening (1.815721ms)
+✖ enemy support rejects missing, friendly or fallen targets before payment in both resolvers; input and checkpoint state remain intact (9.208535ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 12
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 181.426983
+
+✖ failing tests:
+
+test at base-v106/scripts/test-accuracy-team-batch.mjs:77:1
+✖ enemy support rejects missing, friendly or fallen targets before payment in both resolvers; input and checkpoint state remain intact (9.208535ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bandWalls: {},
+      combatRulesVersion: 53,
+      combatants: [
+        {
+  ...
+          tool: 50,
+  -       toxinCoating: undefined,
+          training: {},
+          weakened: 0,
+          weakenedLabel: null
+        },
+        {
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/6f1005e4dc0b/base-v106/scripts/test-accuracy-team-batch.mjs:79:84)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { combatants: [ [Object], [Object], [Object] ], order: [ 'player-jonin', 'player-jonin' ], turnIndex: 1, round: 1, winner: null, log: [ 'A small group of road thieves blocks the patrol route. This M3 encounter is a non-persistent combat test.', 'Sensei uses Call the Opening on Target.' ], lastImpulse: null, elementReads: {}, formationBlockedBoundaries: [], formationBoundaryHazards: [], environment: { waterSource: false, groundAvailable: true }, inventory: { 'first-aid-kit': 2, 'chakra-ration': 2, 'stabilizing-salve': 1, 'smoke-bomb': 2, 'explosive-tag': 2 }, bandWalls: {}, combatRulesVersion: 53 },
+    expected: { combatants: [ [Object], [Object], [Object] ], order: [ 'player-jonin', 'player-jonin' ], turnIndex: 1, round: 1, winner: null, log: [ 'A small group of road thieves blocks the patrol route. This M3 encounter is a non-persistent combat test.', 'Sensei uses Call the Opening on Target.' ], lastImpulse: null, elementReads: {}, formationBlockedBoundaries: [], formationBoundaryHazards: [], environment: { waterSource: false, groundAvailable: true }, inventory: { 'first-aid-kit': 2, 'chakra-ration': 2, 'stabilizing-salve': 1, 'smoke-bomb': 2, 'explosive-tag': 2 }, bandWalls: {}, combatRulesVersion: 53 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

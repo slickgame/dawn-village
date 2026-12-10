@@ -1,0 +1,81 @@
+.dv-queued-fusion-picker,
+.dv-queued-fusion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+
+.dv-queued-fusion-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: .4rem .65rem;
+  margin: 0;
+}
+
+.dv-queued-fusion-stats dt {
+  font-size: .82em;
+}
+
+.dv-queued-fusion-stats dd {
+  margin: .1rem 0 0;
+  font-weight: 650;
+}
+
+.dv-queued-fusion-steam {
+  min-inline-size: 0;
+  max-inline-size: min(100%, 24rem);
+}
+
+.dv-queued-fusion-steam summary {
+  cursor: pointer;
+}
+
+.dv-queued-fusion-steam small {
+  display: block;
+  margin-block-start: .2rem;
+}
+
+.m3-shell.dv10-combat .dv10-command-confirm:has(> .dv-queued-fusion-outcome) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.dv-queued-fusion-outcome {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid #c9a45b;
+  border-radius: 6px;
+  background: #243443;
+  color: #f8eedc;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.dv-queued-fusion-outcome strong {
+  color: #ffe0a4;
+}
+
+.dv-queued-fusion-outcome p {
+  margin: 2px 0;
+}
+
+.dv-queued-fusion-outcome small {
+  font-size: 11px;
+  color: #e4ecf1;
+}
+
+.m3-shell.dv10-combat .dv10-command-confirm .dv-queued-fusion-outcome button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 9px;
+  border-color: #718b9d;
+  background: #142a3b;
+  color: #f8eedc;
+  font: 700 12px/1.2 system-ui;
+}

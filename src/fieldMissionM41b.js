@@ -1,5 +1,6 @@
 import {fieldApplicationChoices,resolveFieldApplication} from './fieldApplications.js';
 import {consequenceChoices,collectFieldCache,applyFieldConsequence} from './missionConsequences.js';
+import {resolveRouteTechnique,routeTechniqueChoices} from './routeTechniques.js';
 import * as base from './fieldMissionM41bBase.js';
 
 export const currentFieldNode = base.currentFieldNode;
@@ -53,7 +54,7 @@ function patchSuppressionChoices(run, choices) {
 }
 
 export function fieldChoicesForCurrentNode(runInput) {
-  return [...consequenceChoices(runInput, patchSuppressionChoices(runInput, base.fieldChoicesForCurrentNode(runInput))),...fieldApplicationChoices(runInput)];
+  return [...consequenceChoices(runInput, patchSuppressionChoices(runInput, base.fieldChoicesForCurrentNode(runInput))),...routeTechniqueChoices(runInput),...fieldApplicationChoices(runInput)];
 }
 
 function postCombatSuppressionNarrative(choiceId, quality, escapeRoutesCovered) {
@@ -151,6 +152,8 @@ function reconcileSuppressionOutcome(runInput, choiceId, result) {
 }
 
 export function resolveFieldChoice(runInput, choiceId) {
+  const technique = resolveRouteTechnique(runInput,choiceId,base);
+  if(technique)return technique;
   const application=resolveFieldApplication(runInput,choiceId,base);
   if(application)return application;
   const event=collectFieldCache(runInput,choiceId);
@@ -162,4 +165,5 @@ export function resolveFieldChoice(runInput, choiceId) {
   result = applyFieldConsequence(runInput,result);
   return result;
 }
+
 

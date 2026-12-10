@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "checks": [
+    "two explicit targets and individual damage/hit previews",
+    "single-target option",
+    "selection and reload preserve ammo, chakra, conditions and gauge",
+    "1440/768/390 original-art controls",
+    "confirmation reachable with no horizontal overflow"
+  ],
+  "errors": []
+}

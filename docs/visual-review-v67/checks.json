@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "move": "prepared-draw",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "prepared-draw",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "prepared-draw",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "prepared-draw",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "double-needle",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "double-needle",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "double-needle",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "double-needle",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "rallying-signal",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "rallying-signal",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "rallying-signal",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "rallying-signal",
+      "confirmed": true,
+      "reload": true
+    }
+  ],
+  "errors": []
+}

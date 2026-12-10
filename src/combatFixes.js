@@ -1,5 +1,9 @@
 import * as relationships from './combatRelationships.js';
 import { itemById } from './fieldInventory.js';
+import { activeQueuedFusion } from './queuedFusions.js';
+import { getChartedActionPreview, getChartedMovePreview, playerMoveOnChart } from './combatTimelineCore.js';
+import { chartedTargetCode } from './chartedCombat.js';
+export { getChartedActionPreview, getChartedMovePreview, playerMoveOnChart };
 
 const KO_STABILIZE_RATIO = 0.12;
 const JONIN_EARLY_BALANCE = {
@@ -13,7 +17,7 @@ function clamp(value, min = 0, max = 9999) {
 }
 
 function weaponBalanceBonus(action) {
-  if (!action || action.formula !== 'weapon' || action._playtestWeaponBalanceV2) return 0;
+  if (!action || action.id === 'dust-marker' || action.formula !== 'weapon' || action._playtestWeaponBalanceV2) return 0;
 
   const tags = new Set(action.tags || []);
   const rankBonus = action.rank === 'D' ? 2 : 0;
@@ -27,6 +31,9 @@ function weaponBalanceBonus(action) {
 }
 
 function balanceAction(action) {
+  // Utility powder is not an equipped-weapon strike. Also repair a checkpoint
+  // decorated by the initial v72 preview without touching resources or order.
+  if (action?.id === 'dust-marker' && action.basePower !== 0) return {...action,basePower:0,description:action.description.split(' Playtest balance:')[0]};
   const bonus = weaponBalanceBonus(action);
   if (!bonus) return action;
   return {
@@ -155,12 +162,12 @@ export const getCastProjection = relationships.getCastProjection;
 export const getTimelineEntries = relationships.getTimelineEntries;
 export const getCurrentActor = relationships.getCurrentActor;
 
-export function getAvailableActions(actor) {
-  return relationships.getAvailableActions(balanceActor(actor));
+export function getAvailableActions(actor,state=null) {
+  return relationships.getAvailableActions(balanceActor(actor),state);
 }
 
-export function getActionPreview(state, actorId, actionId, targetId) {
-  return relationships.getActionPreview(applyPlaytestCombatFixes(state), actorId, actionId, targetId);
+export function getActionPreview(state, actorId, actionId, targetId, options) {
+  return relationships.getActionPreview(applyPlaytestCombatFixes(state), actorId, actionId, targetId, options);
 }
 
 export function getAvailableItems(state, actorId) {
@@ -176,7 +183,28 @@ export function playerAct(inputState, actionId, targetId) {
   return relationships.playerAct(applyPlaytestCombatFixes(inputState), actionId, targetId);
 }
 
+export function playerTargetChartedArea(battle,actionId,destination) {
+  const actor = getCurrentActor(battle);
+  if(!getChartedActionPreview(battle,actor?.id,actionId,destination).legal)return battle;
+  return playerAct(battle,actionId,chartedTargetCode(destination));
+}
+
+export function playerTerrainFollowup(inputState, request) {
+  const state = applyPlaytestCombatFixes(inputState);
+  const result = relationships.playerTerrainFollowup(state, request);
+  return result === state ? inputState : result;
+}
+
+export const playerCancelTerrainFollowup = relationships.playerCancelTerrainFollowup;
+
+export function playerQueuedFusion(inputState, command, choice) {
+  const state = applyPlaytestCombatFixes(inputState);
+  const result = relationships.playerQueuedFusion(state, command, choice);
+  return result === state ? inputState : result;
+}
+
 export function playerUseItem(inputState, itemId, targetId) {
+  if (activeQueuedFusion(inputState, inputState.order?.[inputState.turnIndex])) return inputState;
   const state = applyPlaytestCombatFixes(inputState);
   const actor = relationships.getCurrentActor(state);
   const target = state?.combatants?.find(candidate => candidate.id === targetId);

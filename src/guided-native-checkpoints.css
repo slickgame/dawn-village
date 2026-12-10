@@ -1,0 +1,211 @@
+.guided-native-checkpoint {
+  --atlas-ink: #0b1e2a;
+  --atlas-line: #b29258;
+  --atlas-muted: #d2d7cf;
+  --atlas-gold: #ecd197;
+  --atlas-green: #aac89a;
+  --rfr-muted: #d2d7cf;
+}
+
+.guided-native-actions {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  text-align: left;
+}
+.guided-native-checkpoint .dv-route-decision {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  border-radius: 5px;
+  background: #0a202e;
+}
+.guided-native-checkpoint .dv-route-decision > .dv-route-commit {
+  padding: 9px;
+  gap: 7px;
+  border: 0;
+  border-top: 1px solid #826a46;
+  background: #122c3d;
+}
+.guided-native-checkpoint .dv-route-fork {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-areas: "origin next" "lanes lanes";
+  gap: 7px;
+  padding: 8px;
+}
+.guided-native-checkpoint .dv-route-terminal.is-origin { grid-area: origin; }
+.guided-native-checkpoint .dv-route-terminal.is-next { grid-area: next; }
+.guided-native-checkpoint .dv-route-terminal {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  text-align: left;
+  gap: 1px;
+}
+.guided-native-checkpoint .dv-route-terminal b { padding: 0; }
+.guided-native-checkpoint .dv-route-terminal :is(small,b) { transform: none; }
+.guided-native-checkpoint .dv-route-terminal span,
+.guided-native-checkpoint .dv-route-terminal::after,
+.guided-native-checkpoint .dv-route-lanes::before,
+.guided-native-checkpoint .dv-route-lanes::after,
+.guided-native-checkpoint .dv-route-lane::before,
+.guided-native-checkpoint .dv-route-lane::after { display: none; }
+.guided-native-checkpoint .dv-route-lanes { grid-area: lanes; padding: 0; gap: 4px; }
+.dv14-root .guided-native-checkpoint .dv-route-lanes .dv-route-branch {
+  display: grid;
+  min-height: 34px;
+  padding-block: 4px;
+  text-align: left;
+  color: #f1e5ce;
+  background: #1b3448;
+  box-shadow: none;
+}
+.dv14-root .guided-native-checkpoint .dv-route-lanes .dv-route-branch[aria-pressed="true"] {
+  color: #183444;
+  background: #f0d79e;
+  text-shadow: none;
+}
+.dv14-root .guided-native-checkpoint .dv-route-choice-read h3 {
+  font-size: clamp(16px, 1.6vw, 21px);
+}
+.dv14-root .guided-native-checkpoint .dv-route-choice-read p {
+  margin-block: 3px;
+}
+.guided-native-checkpoint .dv-route-direct,
+.guided-native-checkpoint .dv-route-stop-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 2px 0;
+}
+.dv14-root .guided-native-checkpoint button.dv-route-take {
+  min-height: 36px;
+  width: 100%;
+  padding: 5px 10px;
+  color: var(--gr-paper);
+  background: var(--gr-action) center/100% 100% no-repeat, #123350;
+  text-shadow: 0 1px 2px #000c;
+}
+.dv14-root .guided-native-checkpoint button.dv-route-take:hover:enabled {
+  color: var(--gr-paper);
+  background: var(--gr-action) center/100% 100% no-repeat, #123350;
+}
+.dv14-root .guided-native-checkpoint button.dv-route-take:disabled {
+  background: #26394a;
+  border-color: #67717a;
+  color: #ced0c0;
+  cursor: not-allowed;
+}
+.guided-native-dialogue,
+.guided-native-outcome {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 9px;
+  border-inline-start: 2px solid #b29258;
+  border-radius: 0 3px 3px 0;
+  background: #253748;
+  color: #f1e3c2;
+}
+.guided-native-dialogue figcaption,
+.guided-native-outcome b {
+  color: #f1d398;
+  font-weight: 700;
+}
+.guided-native-dialogue blockquote,
+.dv14-root .guided-native-outcome p {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.35;
+}
+.guided-native-outcome strong { color: #ffcfb9; }
+.guided-native-notes { display: grid; gap: 4px; }
+.guided-native-notes > details {
+  min-width: 0;
+  border: 1px solid #7e6a4e;
+  border-radius: 4px;
+  background: #0d2331;
+  color: #f2e5c7;
+}
+.guided-native-notes > details > summary {
+  min-height: 30px;
+  padding: 5px 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.guided-native-notes > details > summary .guided-native-prop {
+  width: 18px;
+  height: 18px;
+  margin-inline: 4px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+.guided-native-note-sheet {
+  display: grid;
+  gap: 5px;
+  padding: 6px 8px 8px;
+  border-top: 1px solid #7e6a4e;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+.dv14-root .guided-native-note-sheet p { margin: 0; }
+.guided-native-note-sheet ul { margin: 0; padding-inline-start: 1rem; }
+.guided-native-note-sheet ul:empty { display: none; }
+.guided-native-note-sheet .guided-native-terrain { display: grid; gap: 6px; padding: 0; list-style: none; }
+.guided-native-terrain li {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 7px;
+  padding: 4px 0;
+}
+.guided-native-terrain li > div { display: grid; gap: 2px; }
+.guided-native-terrain small { color: #d3e2e4; }
+.guided-native-terrain-swatch {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1px solid #d7c6a4;
+}
+.guided-native-terrain [data-terrain="bridge"] .guided-native-terrain-swatch {
+  background: repeating-linear-gradient(0deg,#a97442 0 3px,#594737 3px 5px);
+}
+.guided-native-terrain [data-terrain="shallows"] .guided-native-terrain-swatch {
+  background: repeating-linear-gradient(145deg,#39a8b4 0 3px,#86d8d2 3px 4px,#49a0a7 4px 6px);
+}
+.guided-native-terrain [data-terrain="rough"] .guided-native-terrain-swatch {
+  background: repeating-linear-gradient(145deg,#112c3e 0 4px,#d6eced 4px 5px,#24526e 5px 7px);
+}
+.guided-native-terrain-tag {
+  padding: 2px 4px;
+  border: 1px solid #7e6a4e;
+  border-radius: 3px;
+  color: #f1d398;
+  font-size: .7rem;
+  text-align: center;
+}
+.guided-native-tools { display: flex; flex-wrap: wrap; }
+
+/* Story stops carry a briefing, sometimes dialogue, and their own prompt.
+   Give that extra copy room beside the route rather than burying its action. */
+@media (min-width: 701px) {
+  .guided-native-checkpoint .guided-rows-title h2 {
+    font-size: clamp(21px, 2.08vw, 35px);
+  }
+  .guided-native-checkpoint .guided-rows-vista {
+    height: clamp(89px, 19dvh, 198px);
+  }
+  .guided-native-checkpoint .guided-rows-report h3 {
+    font-size: clamp(19px, 1.72vw, 28px);
+  }
+  .guided-native-dialogue,
+  .guided-native-outcome { padding-block: 5px; }
+  .guided-native-dialogue blockquote { font-size: .83rem; }
+}
+
+@media (max-width: 700px) {
+  .dv14-root .guided-native-checkpoint .dv-route-lanes .dv-route-branch {
+    min-height: 44px;
+  }
+  .dv14-root .guided-native-checkpoint button.dv-route-take { min-height: 44px; }
+}

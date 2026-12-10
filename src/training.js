@@ -1,4 +1,6 @@
+import {attributeGain,ensureAttributeGrowth} from './attributeGrowth.js';
 import { rngFromSeed } from './generator.js';
+import { campaignDowntimeReason, campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
 import {
   ensureJoninTechniqueLearning,
   ensureStudentTechniqueLearning,
@@ -66,7 +68,7 @@ export function ensureRunDevelopment(run) {
     day: run.day ?? 1,
     trainingBlock: run.trainingBlock ?? 0,
     teamwork: run.teamwork ?? 0,
-    squad: run.squad.map(ensureDevelopment)
+    squad: run.squad.map(s=>ensureDevelopment(ensureAttributeGrowth(s)))
   };
 }
 
@@ -74,6 +76,8 @@ function mentorModifier(jonin, activity) {
   let growth = 1;
   let evidence = 1;
   let fatigue = 1;
+
+  if (!jonin) return { growth, evidence, fatigue };
 
   if (activity.aptitude === 'discipline') {
     if (activity.focus[0] === jonin.primary) growth += 0.18;
@@ -154,7 +158,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier) {
   if (activity.aptitude === 'growth') {
     const hidden = { ...student.hidden, attributes: { ...student.hidden.attributes } };
     activity.focus.forEach(key => {
-      hidden.attributes[key] = clamp(hidden.attributes[key] + gain / activity.focus.length, 20, 99);
+      hidden.attributes[key] = attributeGain(student,key,gain / activity.focus.length).after;
     });
 
     const visible = { ...student.visible, attributes: { ...student.visible.attributes } };
@@ -162,7 +166,7 @@ function applyGrowth(student, activity, aptitude, rng, modifier) {
       if (visible.attributes[key] !== 'Unknown') visible.attributes[key] = currentAssessment(hidden.attributes[key]);
     });
 
-    return { student: { ...student, hidden, visible }, gain };
+    return { student: { ...student, hidden, visible }, gain:activity.focus.reduce((n,k)=>n+hidden.attributes[k]-student.hidden.attributes[k],0) };
   }
 
   return { student, gain };
@@ -218,15 +222,25 @@ function instructionNarrative(student, techniqueLabel, instruction) {
   return `${student.name} spends the block drilling ${techniqueLabel} under the Jonin's direct instruction. Progress reaches ${instruction.progress}% toward a reliable field-ready version.`;
 }
 
-function resolveStudent(studentInput, activity, run, index, instructionTechniqueLabel = null) {
+function resolveStudent(studentInput, activity, run, mentor, index, instructionTechniqueLabel = null) {
   let student = ensureDevelopment(studentInput);
   const rng = rngFromSeed(`${run.seed}|m2|${run.trainingBlock}|${student.id}|${activity.id}|${instructionTechniqueLabel || 'none'}|${index}`);
-  const mod = mentorModifier(run.jonin, activity);
+  const mod = mentorModifier(mentor, activity);
   const beforeFatigue = student.development.fatigue;
 
   if (activity.id === 'instruction') {
+    if (!mentor) return {
+      student,
+      result: {
+        studentId: student.id,
+        activity: activity.label,
+        narrative: 'The Jōnin was unavailable to teach during this block.',
+        discoveries: [],
+        fatigue: Math.round(beforeFatigue)
+      }
+    };
     const instruction = instructionTechniqueLabel
-      ? resolveJoninInstruction(student, run.jonin, instructionTechniqueLabel, { roll: rng(), day: run.day + 5 })
+      ? resolveJoninInstruction(student, mentor, instructionTechniqueLabel, { roll: rng(), day: run.day + 5 })
       : { student, error: 'No technique was selected for instruction.', gained: 0, progress: 0, learned: false };
     student = instruction.student;
     student = {
@@ -326,31 +340,36 @@ function resolveStudent(studentInput, activity, run, index, instructionTechnique
   };
 }
 
-function resolveSquadDrill(run, squadActivity) {
+function resolveSquadDrill(squadActivity, mentor, hasParticipants) {
   if (!squadActivity || squadActivity.id === 'none') {
     return { teamworkGain: 0, note: 'No formal squad drill was scheduled.' };
   }
+  if (!hasParticipants) return { teamworkGain: 0, note: 'No Genin were available for the squad drill.' };
 
   const base = squadActivity.id === 'formation' ? 3 : squadActivity.id === 'survival' ? 2 : 2;
-  const mentor = run.jonin.mentorStyle === 'Adaptive' || run.jonin.mentorStyle === 'Patient' ? 1 : 0;
-  return { teamworkGain: base + mentor, note: `${squadActivity.label} improved the squad's shared routines and familiarity.` };
+  const mentorBonus = mentor?.mentorStyle === 'Adaptive' || mentor?.mentorStyle === 'Patient' ? 1 : 0;
+  return { teamworkGain: base + mentorBonus, note: `${squadActivity.label} improved the squad's shared routines and familiarity.` };
 }
 
 export function resolveTrainingBlock(runInput, plans, squadActivityId = 'formation', instructionSelections = {}) {
-  const run = ensureRunDevelopment(runInput);
+  const blocked = campaignDowntimeReason(runInput);
+  if (blocked) throw new Error(blocked);
+  const run = ensureRunDevelopment(ensureHospitalCareState(runInput));
+  const mentor = campaignFighterUnavailable(run.jonin) ? null : run.jonin;
   const results = [];
 
   const squad = run.squad.map((student, index) => {
+    if (campaignFighterUnavailable(student)) return student;
     const activity = TRAINING_ACTIVITIES.find(a => a.id === plans[student.id]) || TRAINING_ACTIVITIES[0];
-    const resolved = resolveStudent(student, activity, run, index, instructionSelections[student.id] || null);
+    const resolved = resolveStudent(student, activity, run, mentor, index, instructionSelections[student.id] || null);
     results.push(resolved.result);
     return resolved.student;
   });
 
   const squadActivity = SQUAD_ACTIVITIES.find(a => a.id === squadActivityId) || SQUAD_ACTIVITIES[0];
-  const squadResult = resolveSquadDrill(run, squadActivity);
+  const squadResult = resolveSquadDrill(squadActivity, mentor, results.length > 0);
 
-  const updatedSquad = squad.map(student => ({
+  const updatedSquad = squad.map(student => campaignFighterUnavailable(student) ? student : ({
     ...student,
     development: {
       ...student.development,
@@ -363,7 +382,7 @@ export function resolveTrainingBlock(runInput, plans, squadActivityId = 'formati
   }));
 
   return {
-    run: {
+    run: ensureHospitalCareState({
       ...run,
       day: run.day + 5,
       trainingBlock: run.trainingBlock + 1,
@@ -375,7 +394,7 @@ export function resolveTrainingBlock(runInput, plans, squadActivityId = 'formati
         squadNote: squadResult.note,
         completedDay: run.day + 5
       }
-    },
+    }),
     report: {
       results,
       squadActivity: squadActivity.label,
@@ -389,3 +408,4 @@ export function getDiscoveryRows(student) {
   const discoveries = student.development?.discoveries || {};
   return Object.values(discoveries).filter(d => d.status !== 'Unknown');
 }
+

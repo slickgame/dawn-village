@@ -1,0 +1,106 @@
+.dv14-root.fsv-root {
+  --fsv-gold:#eec278;
+  --fsv-cream:#ffebc3;
+  --fsv-ink:url('/images/ui/map-first/night-ink.webp');
+  --fsv-paper:url('/images/field-ink/label-parchment.webp');
+  --fsv-frame:url('/images/mission-debrief/brass-ledger-frame.webp');
+  padding:0;
+  background:#0e1a28 var(--fsv-ink) center/cover;
+  color:var(--fsv-cream);
+  font-family:Georgia,'Times New Roman',serif;
+}
+.fsv-root .fsv {
+  box-sizing:border-box;
+  height:100svh;
+  min-height:670px;
+  max-width:none;
+  margin:auto;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:clamp(8px,1.1svh,16px) clamp(10px,1.1vw,20px) clamp(8px,1.3svh,16px);
+  gap:clamp(8px,1.1svh,13px);
+}
+.fsv-root .fsv[hidden] {display:none;}
+.fsv-root .fsv-mast {
+  display:grid;
+  grid-template-columns:minmax(130px,1fr) auto minmax(130px,1fr);
+  align-items:center;
+  gap:clamp(8px,1.1vw,18px);
+  border-bottom:1px solid #b4854a8c;
+  padding:0 clamp(5px,1vw,14px) 5px;
+}
+.fsv .fsv-brand {display:flex; flex-direction:column; align-items:center; justify-self:start; color:#f56d4f; margin-left:4px;}
+.fsv .fsv-brand svg { height:clamp(23px,4.5svh,50px); max-width:70px; }
+.fsv .fsv-brand span {color:var(--fsv-cream); font:bold italic clamp(17px,2.9vw,38px)/.95 Georgia,serif; max-width:6ch;}
+.fsv .fsv-paper {position:relative; isolation:isolate; color:#25180d; text-shadow:none;}
+.fsv .fsv-paper::before {content:''; position:absolute; inset:0; z-index:-1; background:var(--fsv-paper) center/100% 100% no-repeat;}
+.fsv .fsv-paper::after {content:''; position:absolute; left:14%; right:10%; bottom:5%; height:10%; background:#a82c1c; mask:url('/images/field-ink/oxide-brush.webp') center/100% 100%;}
+.fsv-root .fsv-mast h1 {margin:0; padding:.07em .65em .17em; text-align:center; font:900 italic clamp(47px,6.1vw,114px)/1.05 Georgia,serif; letter-spacing:-.035em;}
+.fsv-root .fsv-mast h1:focus {outline:none;}
+.fsv .fsv-tools {display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px;}
+.fsv-root .fsv-tools button {border:1px solid #a783518f; border-radius:0; padding:7px 9px; background:#101d28; color:var(--fsv-cream); font:700 clamp(11px,1vw,15px)/1.1 Georgia,serif;}
+.fsv .fsv-board {display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); min-height:0; gap:clamp(9px,1vw,17px);}
+.fsv .fsv-scene {position:relative; isolation:isolate; overflow:hidden; margin:0; min-height:0; border-block:2px solid #b98849;}
+.fsv-scene .fsv-backdrop {z-index:-3; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:72% 50%;}
+.fsv-scene .fsv-support,.fsv-scene .fsv-subject {position:absolute; height:auto; pointer-events:none; object-fit:contain;}
+.fsv-scene .fsv-support {right:4.5%; bottom:24%; width:36%; z-index:-2; filter:brightness(.86) drop-shadow(0 8px 5px #07101baf);}
+.fsv-scene .fsv-subject {left:4%; bottom:22%; width:77%; z-index:-1; filter:drop-shadow(0 8px 4px #07101bb5);}
+.fsv .fsv-scene::after {content:''; z-index:-1; position:absolute; inset:0; background:linear-gradient(180deg,transparent 53%,#08111b95 81%,#07121bed);}
+.fsv .fsv-scene figcaption {position:absolute; bottom:0; left:0; right:0; color:#ffedc7; padding:clamp(12px,2.6vw,36px);}
+.fsv .fsv-scene figcaption span {display:inline-block; font:700 11px/1.2 Georgia,serif; text-transform:uppercase; letter-spacing:.15em; color:#f7cd87; }
+.fsv-root .fsv-scene h2 {margin:2px 0 4px; font:700 italic clamp(29px,3.3vw,58px)/1.04 Georgia,serif; color:inherit;}
+.fsv .fsv-scene p {margin:0; max-width:52ch; font:500 clamp(14px,1.28vw,20px)/1.35 Georgia,serif;}
+.fsv .fsv-panel {
+  position:relative; isolation:isolate; min-width:0; min-height:0; overflow:hidden;
+  display:flex; flex-direction:column;
+  padding:clamp(13px,1.5vw,28px); gap:clamp(5px,1svh,12px);
+  background:linear-gradient(132deg,#14202da6,#071422cc),var(--fsv-ink) center/cover;
+}
+.fsv .fsv-panel::before {
+  content:''; position:absolute; pointer-events:none; z-index:3; inset:0; border:24px solid transparent;
+  border-image:var(--fsv-frame) 39 / clamp(17px,2vw,30px) stretch;
+}
+.fsv-root .fsv-panel h2 {margin:0 auto; text-align:center; padding:.16em .64em .23em; font:900 italic clamp(25px,3.1vw,55px)/1.03 Georgia,serif;}
+.fsv .fsv-items {flex:1 1 240px; min-height:120px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+.fsv .fsv-item {height:100%; min-height:0; width:100%; margin:0; display:grid; grid-template-rows:minmax(48px,1fr) auto; justify-items:center;}
+.fsv .fsv-item img {min-height:0; width:min(72%,360px); height:100%; object-fit:contain; filter:drop-shadow(0 8px 4px #02070d9a);}
+.fsv .fsv-fallback {align-self:center; font:700 clamp(34px,9svh,100px)/1 Georgia,serif; color:var(--fsv-gold);}
+.fsv-root .fsv-item h3 {margin:.08em 0 .1em; text-align:center; font:700 italic clamp(25px,2.8vw,49px)/1.06 Georgia,serif; color:var(--fsv-cream);}
+.fsv .fsv-item h3 span {white-space:nowrap;}
+.fsv .fsv-source {
+  align-self:center; display:block; margin:0 auto; background:#f0d099 var(--fsv-paper) center/100% 100%;
+  color:#382112; font:bold italic clamp(12px,1.2vw,20px)/1 Georgia,serif;
+  padding:.35em 1em; clip-path:polygon(4% 0,96% 0,100% 25%,100% 75%,96% 100%,4% 100%,0 75%,0 25%);
+}
+.fsv .fsv-error {font:400 clamp(12px,1.1vw,16px)/1.22 Georgia,serif; margin:5px 0 2px; color:#ffc1ac;}
+.fsv .fsv-actions {display:grid; grid-template-columns:1fr 1fr; gap:clamp(5px,1vw,13px); margin-top:auto; flex:none;}
+.fsv-root .fsv-actions button {
+  min-height:clamp(38px,5.7svh,62px); padding:.3em .38em;
+  border:3px double #c89456; border-radius:5px; background:linear-gradient(#192d40,#091622);
+  color:var(--fsv-cream); font:700 italic clamp(17px,2.03vw,33px)/1.03 Georgia,serif;
+}
+.fsv-root .fsv button:focus-visible,.fsv-root .fsv summary:focus-visible,.fsv-root .fsv input:focus-visible {outline:2px solid #ffe09a;outline-offset:1px;}
+.fsv-root .fsv button:not(:disabled):hover {filter:brightness(1.14);}
+@media(max-width:800px) {
+  .fsv-root .fsv {height:auto; min-height:100svh;grid-template-rows:auto auto auto;}
+  .fsv-root .fsv-mast {grid-template-columns:auto 1fr;align-items:center;}
+  .fsv-root .fsv-mast h1 {font-size:clamp(29px,8vw,55px); justify-self:center;}
+  .fsv .fsv-tools {grid-column:1/-1; margin-bottom:3px;}
+  .fsv .fsv-brand span {font-size:17px;}
+  .fsv .fsv-board {grid-template-columns:minmax(0,1fr);}
+  .fsv .fsv-scene {min-height:clamp(245px,52vw,410px);}
+  .fsv-scene .fsv-support {width:33%; bottom:37%;}
+  .fsv-scene .fsv-subject {width:68%; bottom:37%;}
+  .fsv .fsv-panel {min-height:0;}
+  .fsv .fsv-items {flex-basis:auto;}
+  .fsv .fsv-item {height:220px;}
+  .fsv .fsv-item img {max-width:245px;}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .fsv .fsv-item img {animation:fsv-settle 280ms ease-out both;}
+  @keyframes fsv-settle {from {opacity:0; transform:translateY(7px);} to {opacity:1; transform:none;}}
+}
+
+/* Salvage uses the chest board with the current encounter art, not the chest hero. */
+.fsv-root .cpb-drag-board[data-field-salvage] .cpb-hero {background-size:cover;background-position:center,center 50%;}
+

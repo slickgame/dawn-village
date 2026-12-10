@@ -1,0 +1,204 @@
+{
+  "version": "v87",
+  "date": "2026-10-04",
+  "gameplaySource": "1582c45f60305c58378496af89dbfe36049298fb",
+  "reviewSource": "4365383f397eb9bd8ca7b2c3c860546a50f0e910",
+  "localTests": {
+    "tests": 279,
+    "pass": 279,
+    "fail": 0,
+    "skip": 0,
+    "newTests": 20
+  },
+  "runtimeCI": {
+    "run": 37213992057,
+    "job": 111470672395,
+    "pass": 207,
+    "fail": 0,
+    "skip": 0
+  },
+  "foundationCI": {
+    "run": 37213992136,
+    "conclusion": "success"
+  },
+  "supportUI": {
+    "run": 37214289128,
+    "jobs": [
+      {
+        "id": 111471548426,
+        "name": "support (yura-regenerative-coat)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111471548520,
+        "name": "support (yura-protective-mucus)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111471548536,
+        "name": "support (roku-staff-thrust)",
+        "conclusion": "success"
+      },
+      {
+        "id": 111471548576,
+        "name": "support (rinbo-loyal-rush)",
+        "conclusion": "success"
+      }
+    ],
+    "results": [
+      {
+        "passed": true,
+        "source": "4365383f397eb9bd8ca7b2c3c860546a50f0e910",
+        "checks": [
+          {
+            "id": "yura-regenerative-coat",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-regenerative-coat",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "4365383f397eb9bd8ca7b2c3c860546a50f0e910",
+        "checks": [
+          {
+            "id": "yura-protective-mucus",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-protective-mucus",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "yura-protective-mucus",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "4365383f397eb9bd8ca7b2c3c860546a50f0e910",
+        "checks": [
+          {
+            "id": "roku-staff-thrust",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-staff-thrust",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "roku-staff-thrust",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      },
+      {
+        "passed": true,
+        "source": "4365383f397eb9bd8ca7b2c3c860546a50f0e910",
+        "checks": [
+          {
+            "id": "rinbo-loyal-rush",
+            "width": 1440,
+            "noOverflow": true
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "width": 390,
+            "noOverflow": true
+          },
+          {
+            "id": "rinbo-loyal-rush",
+            "confirmed": true,
+            "onePayment": true,
+            "oneTurn": true,
+            "reload": true
+          }
+        ],
+        "errors": []
+      }
+    ],
+    "build": "success with full original assets",
+    "viewports": [
+      1440,
+      390
+    ],
+    "screenshots": [
+      "yura-regenerative-coat-1440.jpg",
+      "yura-regenerative-coat-390.jpg",
+      "yura-protective-mucus-1440.jpg",
+      "yura-protective-mucus-390.jpg",
+      "roku-staff-thrust-1440.jpg",
+      "roku-staff-thrust-390.jpg",
+      "rinbo-loyal-rush-1440.jpg",
+      "rinbo-loyal-rush-390.jpg"
+    ],
+    "manuallyInspected": [
+      "yura-protective-mucus-390.jpg",
+      "roku-staff-thrust-1440.jpg",
+      "rinbo-loyal-rush-390.jpg",
+      "yura-regenerative-coat-1440.jpg",
+      "roku-staff-thrust-390.jpg"
+    ]
+  },
+  "retainedPresentation": {
+    "run": 37213992074,
+    "jobs": [
+      {
+        "id": 111470672378,
+        "name": "presentation (gamae-control)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 111470672605,
+        "name": "presentation (gamae-utility)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 111470672626,
+        "name": "presentation (seki)",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ]
+  },
+  "broader": {
+    "id": 37213992119,
+    "status": "completed",
+    "conclusion": "cancelled"
+  },
+  "knownLimitations": [
+    "Legacy test-timeline-projection-v10.mjs pending-cast assertion fails identically against unchanged v86; excluded from passing total.",
+    "First two support UI attempts timed out at screenshot/reopen; isolated fresh-page scenarios passed.",
+    "SUM-SIM-001 remains blocked; no balance pass or retuning.",
+    "Yura/Roku/Rinbo retain named placeholders; no new creature artwork or bespoke effect approval.",
+    "Only the support suite tracks page errors; no claim of a new HTTP-error audit."
+  ]
+}

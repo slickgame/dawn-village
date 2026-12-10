@@ -1,4 +1,4 @@
-import portraitNeutral from '../Jonin/Player_Jonin_Game_Ready_Assets/portraits/jonin_portrait_neutral.png';
+import { joninPortrait as portraitNeutral } from './joninPortrait.js';
 import fullBodyReference from '../Jonin/Player_Jonin_Game_Ready_Assets/reference/jonin_fullbody_reference.png';
 
 import rearIdle from '../Jonin/Player_Jonin_Game_Ready_Assets/battle_rear/jonin_battle_rear_idle.png';

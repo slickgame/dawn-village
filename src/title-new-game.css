@@ -1,0 +1,224 @@
+.dv-title-dialog.dvr-dialog {
+  --dvr-cream: #ffe1b1;
+  --dvr-engraved: 'DejaVu Dossier', Georgia, serif;
+  --dvr-lettering: 'Bitstream Charter', Georgia, serif;
+  --dvr-frame: url('/images/title/new-game/register-frame.webp');
+  --dvr-brass: url('/images/title/dossier/plate.webp');
+  --dvr-back: url('/images/title/dossier/back.webp');
+  box-sizing: border-box;
+  isolation: isolate;
+  width: min(924px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100svh - 28px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--dvr-cream);
+  background: transparent;
+  box-shadow: none;
+  scrollbar-color: #b4864c #111a26;
+}
+
+.dv-title-dialog.dvr-dialog::backdrop { background: #091825b8; }
+.dv-title.dv-title-register-open .dv-title-option.is-selected { outline: 2px solid #e3c783; outline-offset: -2px; }
+
+.dvr-dialog::before,
+.dvr-dialog::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: var(--dvr-frame) center / 100% 100% no-repeat;
+}
+.dvr-dialog::before { z-index: -1; }
+.dvr-dialog::after { z-index: 1; clip-path: polygon(0 20%, 8.3% 20%, 7.8% 47%, 0 47%); }
+
+.dvr-dialog .dv-title-dialog-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 153px;
+  padding: 27px 86px 21px 113px;
+}
+.dvr-dialog .dv-title-dialog-top h2 {
+  color: #f4d294;
+  font: italic 700 clamp(32px, 6.75vw, 68px)/1.04 var(--dvr-engraved);
+  letter-spacing: -.032em;
+}
+@supports (background-clip: text) {
+  .dvr-dialog .dv-title-dialog-top h2 {
+    background: linear-gradient(170deg, #fff0c882, #c987312b), url('/images/title/dossier/brass.webp') center 45% / 100% auto;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(1px 3px 1px #0c0807);
+  }
+}
+
+.dv-title-dialog.dvr-dialog button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  color: var(--dvr-cream);
+  cursor: pointer;
+}
+.dv-title-dialog.dvr-dialog button,
+.dv-title-dialog.dvr-dialog button:hover {
+  background: var(--dvr-back) center / 100% 100% no-repeat;
+}
+.dv-title-dialog.dvr-dialog button:focus-visible { outline: 2px solid #fff0c9; outline-offset: -5px; }
+.dv-title-dialog.dvr-dialog button:hover:not([aria-disabled='true']) { filter: brightness(1.13); }
+.dv-title-dialog.dvr-dialog button[aria-disabled='true'] { opacity: .54; cursor: default; }
+
+.dv-title-dialog.dvr-dialog .dv-title-dialog-top button {
+  position: absolute;
+  top: 25px;
+  right: 18px;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  background-image: url('/images/title/dossier/close.webp');
+  font: 700 29px/1 Georgia, serif;
+}
+
+.dvr-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 3px;
+  min-height: 423px;
+  padding: 0 21px 0 13px;
+}
+.dvr-assignment, .dvr-saves {
+  box-sizing: border-box;
+  min-width: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.dvr-assignment {
+  min-height: 423px;
+  padding: 33px 31px 109px 44px;
+  background-image: url('/images/title/new-game/assignment-panel.webp');
+}
+.dvr-saves {
+  margin: 26px 0 29px;
+  padding: 20px 30px 28px;
+  background-image: url('/images/title/new-game/saved-campaigns-panel.webp');
+}
+.dvr-nameplate {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 27px 12px;
+  color: #221209;
+  overflow-wrap: anywhere;
+  background: var(--dvr-brass) center / 100% 100% no-repeat;
+  font: italic 700 clamp(24px, 4.05vw, 37px)/1.02 var(--dvr-engraved);
+  letter-spacing: -.026em;
+}
+.dvr-saves .dvr-nameplate {
+  padding-inline: 18px;
+  font-size: clamp(22px, 3.65vw, 34px);
+  white-space: nowrap;
+}
+.dvr-assignment-copy { padding-left: 23px; }
+.dvr-dialog .dvr-assignment-copy p {
+  margin: 14px 0 0;
+  color: #ffe7bc;
+  font: 600 clamp(22px, 3.4vw, 30px)/1.2 var(--dvr-lettering);
+  text-shadow: 0 1px 2px #130b06;
+}
+.dvr-dialog .dvr-assignment-copy p + p { margin-top: 18px; }
+
+.dvr-save-list { margin: 13px 0 0; padding: 0; list-style: none; }
+.dvr-save-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 14px;
+  min-height: 79px;
+  padding: 12px 1px 11px;
+  border-bottom: 1px solid #e4c086a8;
+  box-sizing: border-box;
+}
+.dvr-save-list strong { color: #ffe0af; overflow-wrap: anywhere; font: italic 700 clamp(22px, 3.9vw, 35px)/1.12 var(--dvr-engraved); }
+.dvr-save-list li > span { font: 700 clamp(18px, 3vw, 28px)/1.12 var(--dvr-lettering); white-space: nowrap; }
+.dvr-saves:has(.dvr-pager) { padding-bottom: 15px; }
+.dvr-save-list:has(+ .dvr-pager) { min-height: 210px; }
+.dvr-save-list:has(+ .dvr-pager) li { min-height: 70px; }
+.dvr-pager { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin-top: 9px; }
+.dvr-pager > span { padding: 0 2px; text-align: center; font: 700 16px/1.2 var(--dvr-lettering); }
+.dv-title-dialog.dvr-dialog .dvr-pager button { width: 44px; padding: 0 0 2px; font: 700 30px/1 Georgia, serif; }
+.dvr-dialog .dvr-empty { margin: 15px 0 0; font: 600 19px/1.3 var(--dvr-lettering); }
+.dvr-dialog .dvr-error { margin: 6px 30px 8px; padding: 8px 12px; background: #401e21; color: #ffe5c9; }
+
+.dvr-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 23px;
+  padding: 11px 34px 27px 70px;
+}
+.dv-title-dialog.dvr-dialog .dvr-actions button {
+  min-width: min(100%, 230px);
+  min-height: 78px;
+  padding: 12px 28px;
+  font: italic 700 clamp(22px, 4vw, 35px)/1.12 var(--dvr-engraved);
+}
+.dv-title-dialog.dvr-dialog .dvr-actions .dvr-primary {
+  min-width: min(100%, 483px);
+  min-height: 83px;
+  color: #211309;
+  background-image: var(--dvr-brass);
+}
+.dv-title-dialog.dvr-dialog .dvr-primary:focus-visible { outline-color: #27170d; }
+
+@media (max-width: 780px) {
+  .dvr-dialog .dv-title-dialog-top { min-height: 114px; padding: 20px 63px 14px 63px; }
+  .dv-title-dialog.dvr-dialog .dv-title-dialog-top button { top: 16px; right: 12px; width: 44px; height: 44px; font-size: 24px; }
+  .dvr-panels { min-height: 0; padding: 0 14px 0 10px; }
+  .dvr-assignment { min-height: 350px; padding: 23px 20px 82px 30px; }
+  .dvr-assignment-copy { padding-left: 10px; }
+  .dvr-saves { margin: 15px 0; padding: 16px 19px 19px; }
+  .dvr-nameplate { padding: 8px 17px 11px; }
+  .dvr-saves .dvr-nameplate { padding-inline: 15px; font-size: clamp(22px, 3.5vw, 29px); }
+  .dvr-save-list li { min-height: 61px; }
+  .dvr-save-list:has(+ .dvr-pager) { min-height: 183px; }
+  .dvr-save-list:has(+ .dvr-pager) li { min-height: 61px; }
+  .dvr-actions { gap: 12px; padding: 8px 20px 22px 36px; }
+  .dv-title-dialog.dvr-dialog .dvr-actions button { min-width: 0; min-height: 58px; padding: 10px 20px; }
+  .dv-title-dialog.dvr-dialog .dvr-actions .dvr-primary { min-width: 0; min-height: 60px; }
+}
+
+@media (max-width: 600px) {
+  .dv-title-dialog.dvr-dialog { width: calc(100vw - 16px); max-height: calc(100svh - 16px); }
+  .dvr-dialog::after { display: none; }
+  .dvr-dialog .dv-title-dialog-top { min-height: 100px; padding: 23px 55px 16px 44px; }
+  .dvr-dialog .dv-title-dialog-top h2 { font-size: clamp(24px, 7.2vw, 37px); }
+  .dv-title-dialog.dvr-dialog .dv-title-dialog-top button { top: 14px; right: 10px; }
+  .dvr-panels { grid-template-columns: 1fr; gap: 7px; padding: 0 13px; }
+  .dvr-assignment { min-height: 0; padding: 13px 17px 54px; }
+  .dvr-saves { margin: 0; padding: 14px 17px 14px; }
+  .dvr-nameplate { padding: 6px 15px 8px; font-size: 22px; }
+  .dvr-saves .dvr-nameplate { font-size: 22px; }
+  .dvr-assignment-copy { padding-left: 4px; }
+  .dvr-dialog .dvr-assignment-copy p { margin-top: 8px; font-size: 17px; }
+  .dvr-dialog .dvr-assignment-copy p + p { margin-top: 8px; }
+  .dvr-save-list { margin-top: 5px; }
+  .dvr-save-list li { min-height: 38px; padding-block: 7px; }
+  .dvr-save-list:has(+ .dvr-pager) { min-height: 114px; }
+  .dvr-save-list:has(+ .dvr-pager) li { min-height: 38px; }
+  .dvr-save-list strong { font-size: 20px; }
+  .dvr-save-list li > span { font-size: 16px; }
+  .dvr-actions { flex-wrap: nowrap; gap: 6px; padding: 7px 14px 16px; }
+  .dv-title-dialog.dvr-dialog .dvr-actions button { min-height: 44px; padding: 9px 15px; font-size: 16px; }
+  .dv-title-dialog.dvr-dialog .dvr-actions .dvr-primary { min-height: 48px; font-size: clamp(14px, 4.5vw, 20px); }
+}
+
+@media (forced-colors: active) {
+  .dv-title-dialog.dvr-dialog { background: Canvas; border: 2px solid CanvasText; }
+  .dvr-dialog::before, .dvr-dialog::after { display: none; }
+  .dvr-dialog .dv-title-dialog-top h2 { color: CanvasText; }
+  .dv-title-dialog.dvr-dialog button { border: 1px solid ButtonText; }
+}

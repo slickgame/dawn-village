@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": [
+    "five responsive layouts",
+    "original art loads",
+    "disabled no-save actions",
+    "hover and arrow/Home/End navigation",
+    "native modal focus and Escape",
+    "persistent appearance controls",
+    "current campaign preview",
+    "Continue and Load Game reach real hub",
+    "pending combat resume remains available",
+    "unchanged saved campaign and checkpoint",
+    "cancel and return from creation preserve save",
+    "replacement only after completing new assignment"
+  ],
+  "errors": [],
+  "failedResources": []
+}

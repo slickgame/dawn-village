@@ -1,0 +1,2095 @@
+{
+  "scope": "v246 local actual component and unchanged engine, before branch publication",
+  "browser": {
+    "url": "http://127.0.0.1:5193",
+    "passed": true,
+    "disposableSavedCampaigns": true,
+    "cases": [
+      {
+        "case": "1440x900-nature",
+        "passed": true,
+        "forecast": [
+          0,
+          2
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1440x900-known",
+        "passed": true,
+        "forecast": [
+          8,
+          21
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1440x900-learn",
+        "passed": true,
+        "forecast": [
+          0,
+          25
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1440x900-unlock",
+        "passed": true,
+        "forecast": [
+          75,
+          100
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1440x900-skip",
+        "passed": true,
+        "forecast": {
+          "beforeSkipping": [
+            0,
+            2
+          ],
+          "appliedDevelopment": null
+        },
+        "displayCosts": {
+          "chakra": [
+            77,
+            77
+          ],
+          "fatigue": [
+            0,
+            0
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1280x800-nature",
+        "passed": true,
+        "forecast": [
+          0,
+          2
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1280x800-known",
+        "passed": true,
+        "forecast": [
+          8,
+          21
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1280x800-learn",
+        "passed": true,
+        "forecast": [
+          0,
+          25
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1280x800-unlock",
+        "passed": true,
+        "forecast": [
+          75,
+          100
+        ],
+        "displayCosts": {
+          "chakra": [
+            77,
+            71
+          ],
+          "fatigue": [
+            0,
+            4
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "1280x800-skip",
+        "passed": true,
+        "forecast": {
+          "beforeSkipping": [
+            0,
+            2
+          ],
+          "appliedDevelopment": null
+        },
+        "displayCosts": {
+          "chakra": [
+            77,
+            77
+          ],
+          "fatigue": [
+            0,
+            0
+          ]
+        },
+        "savedReceiptReloaded": true,
+        "oneCommitment": true,
+        "continuedStage": 5,
+        "sentinelPreserved": true,
+        "images": [
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/stream-wind.webp",
+            "width": 1672,
+            "height": 941
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-fire.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-lightning.webp",
+            "width": 256,
+            "height": 253
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-earth.webp",
+            "width": 256,
+            "height": 251
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-water.webp",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "src": "http://127.0.0.1:5193/assets/genin/Ren/Ren_Game_Ready_Assets/portraits/portrait_neutral.png",
+            "width": 1254,
+            "height": 1254
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/ui/seal-archive/jade-ring.webp",
+            "width": 640,
+            "height": 640
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-shape-wind.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-refine-v3.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/practice-learn.webp",
+            "width": 256,
+            "height": 234
+          },
+          {
+            "src": "http://127.0.0.1:5193/images/element-development/sentry-v246/element-wind.webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "bounds": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "pageErrors": 0,
+        "HTTPerrors": 0,
+        "APIwrites": 0
+      },
+      {
+        "case": "ten-character-assets",
+        "passed": true,
+        "decoded": [
+          {
+            "src": "/images/squad-instruction/field-signs/jonin.webp",
+            "width": 825,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/kaori.webp",
+            "width": 568,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/toma.webp",
+            "width": 834,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/minori.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/sora.webp",
+            "width": 743,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/kohana.webp",
+            "width": 880,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/nobu.webp",
+            "width": 814,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/kiko.webp",
+            "width": 737,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/ren.webp",
+            "width": 798,
+            "height": 1100
+          },
+          {
+            "src": "/images/squad-instruction/field-signs/sade.webp",
+            "width": 825,
+            "height": 1100
+          }
+        ]
+      },
+      {
+        "case": "incapacitated-actor-excluded",
+        "passed": true,
+        "WindDisabled": true,
+        "noAward": true
+      },
+      {
+        "case": "isolated-preview-no-save",
+        "passed": true,
+        "unrelatedSentinelPreserved": true,
+        "campaignWrites": 0,
+        "APIwrites": 0
+      }
+    ]
+  },
+  "engine": {
+    "passed": true,
+    "source": "/workspace/scratch/de28174de1af/element-v246",
+    "fixtureProvenance": "Synthetic Day3 review specimen reconstructed through real route/progression APIs; no user campaign accessed.",
+    "cases": [
+      {
+        "mode": "nature",
+        "choice": {
+          "actorId": "genin-2-130085090",
+          "element": "Wind",
+          "mode": "nature"
+        },
+        "preview": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Wind nature proficiency",
+          "before": 0,
+          "after": 2,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": false,
+          "research": false
+        },
+        "receipt": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Wind nature proficiency",
+          "before": 0,
+          "after": 2,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": false,
+          "research": false,
+          "element": "Wind",
+          "mode": "nature",
+          "text": "Akira Ibara repeats the exercise until the chakra flow becomes steadier."
+        },
+        "before": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 77,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 71,
+            "fatigue": 4,
+            "nature": {
+              "Wind": 2
+            },
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "reload": true,
+        "repeatRejected": true,
+        "nextStage": 5,
+        "sentinelPreserved": true
+      },
+      {
+        "mode": "known",
+        "choice": {
+          "actorId": "genin-2-130085090",
+          "element": "Wind",
+          "mode": "known",
+          "technique": "Wind Cutter"
+        },
+        "preview": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Wind Cutter proficiency",
+          "before": 8,
+          "after": 21,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": false,
+          "research": false
+        },
+        "receipt": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Wind Cutter proficiency",
+          "before": 8,
+          "after": 21,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": false,
+          "research": false,
+          "element": "Wind",
+          "mode": "known",
+          "text": "Akira Ibara practices Wind Cutter, improving the control of its release."
+        },
+        "before": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 77,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 71,
+            "fatigue": 4,
+            "nature": {},
+            "practiceXp": {
+              "Wind Cutter": 3
+            },
+            "progress": {
+              "Wind Cutter": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "reload": true,
+        "repeatRejected": true,
+        "nextStage": 5,
+        "sentinelPreserved": true
+      },
+      {
+        "mode": "learn",
+        "choice": {
+          "actorId": "genin-2-130085090",
+          "element": "Wind",
+          "mode": "learn"
+        },
+        "preview": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Focused Gust learning",
+          "before": 0,
+          "after": 25,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": true,
+          "research": false
+        },
+        "receipt": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Focused Gust learning",
+          "before": 0,
+          "after": 25,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": true,
+          "research": false,
+          "element": "Wind",
+          "mode": "learn",
+          "text": "Akira Ibara practices Focused Gust. Further practice is needed."
+        },
+        "before": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 77,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 71,
+            "fatigue": 4,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100,
+              "Focused Gust": 25
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "reload": true,
+        "repeatRejected": true,
+        "nextStage": 5,
+        "sentinelPreserved": true
+      },
+      {
+        "mode": "unlock",
+        "choice": {
+          "actorId": "genin-2-130085090",
+          "element": "Wind",
+          "mode": "learn"
+        },
+        "preview": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Focused Gust learning",
+          "before": 75,
+          "after": 100,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": true,
+          "research": false
+        },
+        "receipt": {
+          "ok": true,
+          "actorId": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "label": "Focused Gust learning",
+          "before": 75,
+          "after": 100,
+          "chakra": 6,
+          "fatigue": 4,
+          "chakraBefore": 77,
+          "fatigueBefore": 0,
+          "learning": true,
+          "research": false,
+          "element": "Wind",
+          "mode": "learn",
+          "text": "Akira Ibara practices Focused Gust. The technique is now available in combat."
+        },
+        "before": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 77,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100,
+              "Focused Gust": 75
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 71,
+            "fatigue": 4,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100,
+              "Focused Gust": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter",
+              "Focused Gust"
+            ]
+          }
+        ],
+        "reload": true,
+        "repeatRejected": true,
+        "nextStage": 5,
+        "sentinelPreserved": true
+      },
+      {
+        "mode": "skip",
+        "choice": {
+          "mode": "skip"
+        },
+        "preview": null,
+        "receipt": {
+          "text": "The squad continues without practicing or gathering supplies."
+        },
+        "before": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 77,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "player-jonin",
+            "hp": 231,
+            "chakra": 151,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Straight Punch",
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Genjutsu Release",
+              "Distant Voice",
+              "Ember Shot"
+            ]
+          },
+          {
+            "id": "genin-0-535659672",
+            "hp": 157,
+            "chakra": 92,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Chakra Diagnostic",
+              "Wound Closure"
+            ]
+          },
+          {
+            "id": "genin-1-199847748",
+            "hp": 162,
+            "chakra": 72,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {},
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Sweeping Kick",
+              "Driving Strike"
+            ]
+          },
+          {
+            "id": "genin-2-130085090",
+            "hp": 143,
+            "chakra": 77,
+            "fatigue": 0,
+            "nature": {},
+            "practiceXp": {},
+            "progress": {
+              "Wind Cutter": 100
+            },
+            "known": [
+              "Clone Technique",
+              "Transformation",
+              "Substitution",
+              "Projected Strike",
+              "Chakra Burst",
+              "Wind Cutter"
+            ]
+          }
+        ],
+        "reload": true,
+        "repeatRejected": true,
+        "nextStage": 5,
+        "sentinelPreserved": true
+      }
+    ],
+    "constraints": [
+      {
+        "name": "incapacitated",
+        "reason": "Choose an available deployed ninja with the required affinity.",
+        "resolveRejected": true
+      },
+      {
+        "name": "injured",
+        "reason": "Choose an available deployed ninja with the required affinity.",
+        "resolveRejected": true
+      },
+      {
+        "name": "chakra",
+        "reason": "Not enough chakra for this exercise.",
+        "resolveRejected": true
+      },
+      {
+        "name": "fatigue",
+        "reason": "This ninja needs rest before practicing.",
+        "resolveRejected": true
+      },
+      {
+        "name": "natureCap",
+        "reason": "No further development is available from this exercise.",
+        "resolveRejected": true
+      },
+      {
+        "name": "control",
+        "reason": "Requires chakra control 25 for this exercise.",
+        "resolveRejected": true
+      },
+      {
+        "name": "wrongAffinity",
+        "reason": "Choose an available deployed ninja with the required affinity.",
+        "resolveRejected": true
+      },
+      {
+        "name": "notDeployed",
+        "reason": "Choose an available deployed ninja with the required affinity.",
+        "resolveRejected": true
+      },
+      {
+        "name": "unknownJutsu",
+        "reason": "Choose a compatible known jutsu.",
+        "resolveRejected": true
+      },
+      {
+        "name": "alreadyKnown",
+        "reason": "This technique is already known. Choose known-jutsu practice.",
+        "resolveRejected": true
+      }
+    ],
+    "nearCap": {
+      "before": 99,
+      "after": 100
+    },
+    "allEligibleActualGrants": [
+      {
+        "actor": "Rin",
+        "element": "Fire",
+        "mode": "nature",
+        "technique": "",
+        "after": 2
+      },
+      {
+        "actor": "Akira Ibara",
+        "element": "Wind",
+        "mode": "nature",
+        "technique": "",
+        "after": 2
+      },
+      {
+        "actor": "Akira Ibara",
+        "element": "Wind",
+        "mode": "known",
+        "technique": "Wind Cutter",
+        "after": 21
+      },
+      {
+        "actor": "Akira Ibara",
+        "element": "Wind",
+        "mode": "learn",
+        "technique": "",
+        "after": 25
+      },
+      {
+        "actor": "Sumi Aven",
+        "element": "Earth",
+        "mode": "nature",
+        "technique": "",
+        "after": 2
+      },
+      {
+        "actor": "Sumi Aven",
+        "element": "Earth",
+        "mode": "learn",
+        "technique": "",
+        "after": 25
+      },
+      {
+        "actor": "Yuzu Kaji",
+        "element": "Water",
+        "mode": "nature",
+        "technique": "",
+        "after": 2
+      },
+      {
+        "actor": "Yuzu Kaji",
+        "element": "Water",
+        "mode": "learn",
+        "technique": "",
+        "after": 25
+      }
+    ]
+  },
+  "mission_route_tests": {
+    "passed": 67,
+    "failed": 0
+  },
+  "production_build": "passed",
+  "asset_integrity": "no unresolved image pointers",
+  "screenshots": {
+    "before-1440.webp": "element-v246-qa/baseline/Dawn_Elemental_v245_Before_1440x900-nature_forecast.png",
+    "after-1440.webp": "element-v246-qa/visual-sentry-final/Dawn_Elemental_v246-final_1440x900-nature_forecast.png",
+    "known-1280.webp": "element-v246-qa/evidence/Dawn_Elemental_v246_1280x800-known_forecast.png",
+    "unlock-result-1440.webp": "element-v246-qa/visual-sentry-final/Dawn_Elemental_v246-final_1440x900-unlock_result.png",
+    "learning-result-1440.webp": "element-v246-qa/evidence/Dawn_Elemental_v246_1440x900-learn_result.png",
+    "skip-result-1280.webp": "element-v246-qa/evidence/Dawn_Elemental_v246_1280x800-skip_result.png"
+  }
+}

@@ -4,6 +4,7 @@ import {
   SQUAD_ACTIVITIES,
   resolveTrainingBlock
 } from './training.js';
+import { campaignFighterUnavailable } from './hospitalCare.js';
 import { getTeachableTechniquesForStudent } from './techniqueLearning.js';
 import {
   practiceRowsForJonin,
@@ -44,7 +45,7 @@ function TechniqueSelect({ rows, value, onChange, label = 'Technique to practice
   );
 }
 
-function GeneralPlanner({ run, plans, setPlans, instructions, setInstructions, squadActivity, setSquadActivity }) {
+function GeneralPlanner({ run, students, joninAvailable, plans, setPlans, instructions, setInstructions, squadActivity, setSquadActivity }) {
   const setPlan = (student, activity) => {
     setPlans(current => ({ ...current, [student.id]: activity }));
     if (activity === 'instruction' && !instructions[student.id]) {
@@ -56,8 +57,8 @@ function GeneralPlanner({ run, plans, setPlans, instructions, setInstructions, s
   return (
     <>
       <section className="m4ut-student-grid">
-        {run.squad.map(student => {
-          const teachable = getTeachableTechniquesForStudent(run.jonin, student);
+        {students.map(student => {
+          const teachable = joninAvailable ? getTeachableTechniquesForStudent(run.jonin, student) : [];
           const eligible = teachable.filter(item => item.teachable);
           const selectedTechnique = teachable.find(item => item.label === instructions[student.id]);
           const activity = TRAINING_ACTIVITIES.find(row => row.id === plans[student.id]);
@@ -69,7 +70,7 @@ function GeneralPlanner({ run, plans, setPlans, instructions, setInstructions, s
               </div>
               <label className="m4ut-label">Primary focus
                 <select value={plans[student.id]} onChange={event => setPlan(student, event.target.value)}>
-                  {TRAINING_ACTIVITIES.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
+                  {TRAINING_ACTIVITIES.map(row => <option key={row.id} value={row.id} disabled={row.id === 'instruction' && !joninAvailable}>{row.label}</option>)}
                 </select>
               </label>
               <p className="m4ut-copy">{activity?.description}</p>
@@ -105,7 +106,7 @@ function GeneralPlanner({ run, plans, setPlans, instructions, setInstructions, s
   );
 }
 
-function MasteryPlanner({ run, plans, setPlans, joninRows, studentRows }) {
+function MasteryPlanner({ run, students, joninAvailable, plans, setPlans, joninRows, studentRows }) {
   const setJoninType = type => setPlans(current => ({
     ...current,
     jonin: { ...current.jonin, type, techniqueLabel: current.jonin.techniqueLabel || joninRows[0]?.label || '' }
@@ -126,20 +127,22 @@ function MasteryPlanner({ run, plans, setPlans, joninRows, studentRows }) {
     <>
       <section className="m4ut-mentor-card">
         <div className="m4ut-card-head"><div><span>Player Jonin</span><h2>Sensei Focus</h2></div><b>Hand Sign Speed {Math.round(run.jonin?.handSignSpeed || 78)}</b></div>
-        <div className="m4ut-focus-buttons">
-          {[
-            ['mentor', 'Mentor Squad'],
-            ['technique', 'Technique Practice'],
-            ['handsigns', 'Hand Sign Drills']
-          ].map(([id, label]) => <button type="button" key={id} className={plans.jonin.type === id ? 'active' : ''} onClick={() => setJoninType(id)}>{label}</button>)}
-        </div>
-        {plans.jonin.type === 'mentor' && <p className="m4ut-copy">The Jonin spends the block correcting all three Genin. Students receive the strongest practice bonus when working on a jutsu the Jonin also knows.</p>}
-        {plans.jonin.type === 'handsigns' && <p className="m4ut-copy">The Jonin gives up the active mentoring bonus this block to improve personal Hand Sign Speed.</p>}
-        {plans.jonin.type === 'technique' && <TechniqueSelect rows={joninRows} value={plans.jonin.techniqueLabel} onChange={techniqueLabel => setPlans(current => ({ ...current, jonin: { ...current.jonin, techniqueLabel } }))} />}
+        {joninAvailable ? <>
+          <div className="m4ut-focus-buttons">
+            {[
+              ['mentor', 'Mentor Squad'],
+              ['technique', 'Technique Practice'],
+              ['handsigns', 'Hand Sign Drills']
+            ].map(([id, label]) => <button type="button" key={id} className={plans.jonin.type === id ? 'active' : ''} onClick={() => setJoninType(id)}>{label}</button>)}
+          </div>
+          {plans.jonin.type === 'mentor' && <p className="m4ut-copy">The Jonin spends the block correcting participating Genin. Students receive the strongest practice bonus when working on a jutsu the Jonin also knows.</p>}
+          {plans.jonin.type === 'handsigns' && <p className="m4ut-copy">The Jonin gives up the active mentoring bonus this block to improve personal Hand Sign Speed.</p>}
+          {plans.jonin.type === 'technique' && <TechniqueSelect rows={joninRows} value={plans.jonin.techniqueLabel} onChange={techniqueLabel => setPlans(current => ({ ...current, jonin: { ...current.jonin, techniqueLabel } }))} />}
+        </> : <p className="m4ut-copy">The Jōnin is unavailable for this block.</p>}
       </section>
 
       <section className="m4ut-student-grid">
-        {run.squad.map(student => {
+        {students.map(student => {
           const rows = studentRows[student.id] || [];
           const plan = plans.students[student.id] || { type: rows.length ? 'technique' : 'handsigns', techniqueLabel: rows[0]?.label || '' };
           return (
@@ -184,6 +187,7 @@ function ResultCard({ result, student }) {
 export default function UnifiedTraining({ run, onChange, onClose, initialMode = 'general' }) {
   const [mode, setMode] = useState(initialMode);
   const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
   const [generalPlans, setGeneralPlans] = useState(() => Object.fromEntries((run?.squad || []).map(student => [student.id, student.visible.affinity === 'Untested' ? 'affinity' : 'control'])));
   const [instructions, setInstructions] = useState(() => Object.fromEntries((run?.squad || []).map(student => {
     const first = getTeachableTechniquesForStudent(run.jonin, student).find(item => item.teachable);
@@ -203,26 +207,37 @@ export default function UnifiedTraining({ run, onChange, onClose, initialMode = 
 
   if (!run) return null;
 
+  const joninAvailable = !campaignFighterUnavailable(run.jonin);
+  const students = run.squad.filter(student => !campaignFighterUnavailable(student));
+  const unavailableNames = run.squad.filter(campaignFighterUnavailable).map(student => student.name);
+  if (!joninAvailable && mode === 'general') unavailableNames.unshift(run.jonin.name || 'Jōnin');
+
   const resolveBlock = () => {
     if (report) return;
-    if (mode === 'mastery') {
-      const resolved = resolveMasteryTrainingBlock(run, masteryPlans);
+    try {
+      if (mode === 'mastery') {
+        const resolved = resolveMasteryTrainingBlock(run, masteryPlans);
+        onChange?.(resolved.run);
+        const squadNote = !resolved.report.joninResult
+          ? 'The Jōnin was unavailable during this mastery block.'
+          : resolved.report.mentorActive
+            ? 'The Jonin remained available for active corrections throughout the block.'
+            : 'The Jonin used the block for personal practice, so students trained with less direct correction.';
+        setReport({
+          ...resolved.report,
+          mode,
+          completedDay: resolved.run.day,
+          squadActivity: 'Focused Mastery Block',
+          squadNote
+        });
+        return;
+      }
+      const resolved = resolveTrainingBlock(run, generalPlans, squadActivity, instructions);
       onChange?.(resolved.run);
-      setReport({
-        ...resolved.report,
-        mode,
-        completedDay: resolved.run.day,
-        squadActivity: 'Focused Mastery Block',
-        squadNote: resolved.report.mentorActive
-          ? 'The Jonin remained available for active corrections throughout the block.'
-          : 'The Jonin used the block for personal practice, so students trained with less direct correction.'
-      });
-      return;
+      setReport({ ...resolved.report, mode });
+    } catch (failure) {
+      setError(failure.message);
     }
-
-    const resolved = resolveTrainingBlock(run, generalPlans, squadActivity, instructions);
-    onChange?.(resolved.run);
-    setReport({ ...resolved.report, mode });
   };
 
   return (
@@ -235,10 +250,12 @@ export default function UnifiedTraining({ run, onChange, onClose, initialMode = 
 
         {!report ? <>
           <FocusTabs mode={mode} onChange={setMode}/>
+          {unavailableNames.length > 0 && <p className="m4ut-copy">Unavailable for this block — {unavailableNames.join(', ')}.</p>}
           {mode === 'general'
-            ? <GeneralPlanner run={run} plans={generalPlans} setPlans={setGeneralPlans} instructions={instructions} setInstructions={setInstructions} squadActivity={squadActivity} setSquadActivity={setSquadActivity}/>
-            : <MasteryPlanner run={run} plans={masteryPlans} setPlans={setMasteryPlans} joninRows={joninRows} studentRows={studentRows}/>
+            ? <GeneralPlanner run={run} students={students} joninAvailable={joninAvailable} plans={generalPlans} setPlans={setGeneralPlans} instructions={instructions} setInstructions={setInstructions} squadActivity={squadActivity} setSquadActivity={setSquadActivity}/>
+            : <MasteryPlanner run={run} students={students} joninAvailable={joninAvailable} plans={masteryPlans} setPlans={setMasteryPlans} joninRows={joninRows} studentRows={studentRows}/>
           }
+          {error && <p className="m4ut-copy" role="alert">{error}</p>}
           <footer className="m4ut-footer"><button type="button" className="secondary" onClick={onClose}>Not Now</button><button type="button" className="primary" onClick={resolveBlock}>Advance 5 Days</button></footer>
         </> : <>
           {report.joninResult && <section className="m4ut-jonin-result"><ResultCard result={report.joninResult}/></section>}

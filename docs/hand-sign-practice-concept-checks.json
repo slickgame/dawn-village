@@ -1,0 +1,456 @@
+{
+  "url": "http://127.0.0.1:36553/",
+  "passed": true,
+  "checks": [
+    {
+      "concept": "a",
+      "width": 1440,
+      "mode": "steady",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n61\n+1",
+      "fatigue": "0\n\u2192\n3\n+3",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-a-1440-steady.png"
+    },
+    {
+      "concept": "a",
+      "width": 1440,
+      "mode": "push",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n60.5\u201363\n+0.5\u20133",
+      "fatigue": "0\n\u2192\n4\u20136\n+4\u20136",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-a-1440-push.png"
+    },
+    {
+      "concept": "a",
+      "width": 1440,
+      "mode": "pair",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 11,
+      "forecast": "60\n\u2192\n60.5\n+0.5",
+      "fatigue": "0\n\u2192\n2\n+2",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-a-1440-pair.png"
+    },
+    {
+      "concept": "b",
+      "width": 1440,
+      "mode": "steady",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n61\n+1",
+      "fatigue": "0\n\u2192\n3\n+3",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-b-1440-steady.png"
+    },
+    {
+      "concept": "b",
+      "width": 1440,
+      "mode": "push",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n60.5\u201363\n+0.5\u20133",
+      "fatigue": "0\n\u2192\n4\u20136\n+4\u20136",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-b-1440-push.png"
+    },
+    {
+      "concept": "b",
+      "width": 1440,
+      "mode": "pair",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 11,
+      "forecast": "60\n\u2192\n60.5\n+0.5",
+      "fatigue": "0\n\u2192\n2\n+2",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-b-1440-pair.png"
+    },
+    {
+      "concept": "c",
+      "width": 1440,
+      "mode": "steady",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n61\n+1",
+      "fatigue": "0\n\u2192\n3\n+3",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-c-1440-steady.png"
+    },
+    {
+      "concept": "c",
+      "width": 1440,
+      "mode": "push",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n60.5\u201363\n+0.5\u20133",
+      "fatigue": "0\n\u2192\n4\u20136\n+4\u20136",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-c-1440-push.png"
+    },
+    {
+      "concept": "c",
+      "width": 1440,
+      "mode": "pair",
+      "dimensions": {
+        "w": 1440,
+        "h": 900,
+        "sw": 1440,
+        "sh": 900
+      },
+      "action": {
+        "x": 1212.296875,
+        "y": 835.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 11,
+      "forecast": "60\n\u2192\n60.5\n+0.5",
+      "fatigue": "0\n\u2192\n2\n+2",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-c-1440-pair.png"
+    },
+    {
+      "concept": "a",
+      "width": 1280,
+      "mode": "steady",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n61\n+1",
+      "fatigue": "0\n\u2192\n3\n+3",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-a-1280-steady.png"
+    },
+    {
+      "concept": "a",
+      "width": 1280,
+      "mode": "push",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n60.5\u201363\n+0.5\u20133",
+      "fatigue": "0\n\u2192\n4\u20136\n+4\u20136",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-a-1280-push.png"
+    },
+    {
+      "concept": "a",
+      "width": 1280,
+      "mode": "pair",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 11,
+      "forecast": "60\n\u2192\n60.5\n+0.5",
+      "fatigue": "0\n\u2192\n2\n+2",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-a-1280-pair.png"
+    },
+    {
+      "concept": "b",
+      "width": 1280,
+      "mode": "steady",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n61\n+1",
+      "fatigue": "0\n\u2192\n3\n+3",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-b-1280-steady.png"
+    },
+    {
+      "concept": "b",
+      "width": 1280,
+      "mode": "push",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n60.5\u201363\n+0.5\u20133",
+      "fatigue": "0\n\u2192\n4\u20136\n+4\u20136",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-b-1280-push.png"
+    },
+    {
+      "concept": "b",
+      "width": 1280,
+      "mode": "pair",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 11,
+      "forecast": "60\n\u2192\n60.5\n+0.5",
+      "fatigue": "0\n\u2192\n2\n+2",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-b-1280-pair.png"
+    },
+    {
+      "concept": "c",
+      "width": 1280,
+      "mode": "steady",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n61\n+1",
+      "fatigue": "0\n\u2192\n3\n+3",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-c-1280-steady.png"
+    },
+    {
+      "concept": "c",
+      "width": 1280,
+      "mode": "push",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 8,
+      "forecast": "60\n\u2192\n60.5\u201363\n+0.5\u20133",
+      "fatigue": "0\n\u2192\n4\u20136\n+4\u20136",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-c-1280-push.png"
+    },
+    {
+      "concept": "c",
+      "width": 1280,
+      "mode": "pair",
+      "dimensions": {
+        "w": 1280,
+        "h": 800,
+        "sw": 1280,
+        "sh": 800
+      },
+      "action": {
+        "x": 1057.09375,
+        "y": 735.5,
+        "width": 181.515625,
+        "height": 42
+      },
+      "textOverflow": [],
+      "imagesDecoded": 11,
+      "forecast": "60\n\u2192\n60.5\n+0.5",
+      "fatigue": "0\n\u2192\n2\n+2",
+      "pageErrors": [],
+      "HTTPerrors": [],
+      "writes": [],
+      "screenshot": "concept-c-1280-pair.png"
+    }
+  ]
+}

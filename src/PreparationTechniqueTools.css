@@ -1,0 +1,165 @@
+.technique-tools {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.technique-tools__item { position: relative; min-width: 0; }
+.prep-techniques .technique-tools__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid #96754f;
+  border-radius: 4px;
+  background: linear-gradient(150deg, #2b3e4a, #142532 63%, #10202d);
+  box-shadow: inset 0 0 0 2px #12202a, 0 2px 5px #07101a7e;
+  color: #efd3a2;
+  cursor: pointer;
+  font: 700 15px/1.15 var(--profile-display);
+  white-space: nowrap;
+}
+.prep-techniques .technique-tools__trigger:hover,
+.prep-techniques .technique-tools__trigger[aria-expanded='true'],
+.prep-techniques .technique-tools__trigger[data-active='true'] {
+  border-color: #dbb67e;
+  background: linear-gradient(155deg, #3b4548, #253440 60%, #182832);
+  color: #ffe2ae;
+}
+.prep-techniques .technique-tools__text { color: inherit; font: inherit; }
+.prep-techniques .technique-tools__glyph {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: #e6ba7a;
+}
+.technique-tools__glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prep-techniques .technique-tools__chevron {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  margin: -3px 2px 0 1px;
+  border-right: 1px solid #d1a86f;
+  border-bottom: 1px solid #d1a86f;
+  transform: rotate(45deg);
+}
+.technique-tools__trigger[aria-expanded='true'] .technique-tools__chevron {
+  margin-top: 2px;
+  transform: rotate(225deg);
+}
+.technique-tools__badge {
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  min-height: 17px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #e9c281;
+  color: #242232;
+  font: 750 10px/1 var(--profile-copy);
+}
+
+.technique-tools__popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 9px;
+  width: 229px;
+  max-width: calc(100vw - 54px);
+  padding: 11px;
+  border: 1px solid #c39c69;
+  border-radius: 5px;
+  background: linear-gradient(147deg, #283a47, #152532 70%);
+  box-shadow: 0 9px 22px #030b16db, inset 0 0 0 2px #11212a, inset 0 0 0 3px #a183553e;
+}
+.technique-tools__popover[hidden] { display: none; }
+.technique-tools__popover > [role='group'] { display: grid; gap: 9px; }
+.technique-tools__filter {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.prep-techniques .technique-tools__filter span {
+  color: #f6dcb4;
+  font: 700 12px/1.15 var(--profile-copy);
+}
+.technique-tools__filter select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid #ad8961;
+  border-radius: 3px;
+  background: #0f202c;
+  color: #f0dcbd;
+  font: 600 12px/1.15 var(--profile-copy);
+  color-scheme: dark;
+}
+.technique-tools__filter select:focus-visible {
+  outline: 2px solid #ffde9d;
+  outline-offset: 2px;
+}
+.technique-tools__clear {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  color: #f7d6a3;
+  background: transparent;
+  cursor: pointer;
+  font: 700 12px/1.2 var(--profile-copy);
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.technique-tools__sort-options {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.technique-tools__sort-options label {
+  display: flex;
+  min-height: 29px;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.technique-tools__sort-options label:has(input:checked),
+.technique-tools__sort-options label:hover {
+  border-color: #94744c;
+  background: #12232f;
+}
+.technique-tools__sort-options input { margin: 0; accent-color: #efc486; }
+.prep-techniques .technique-tools__sort-options span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: #f6dcb4;
+  font: 650 12px/1.2 var(--profile-copy);
+}
+
+@media (max-width: 510px) {
+  .technique-tools__item { position: static; }
+  .prep-techniques .technique-tools__trigger { min-height: 37px; }
+}

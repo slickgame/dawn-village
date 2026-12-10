@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": [
+    "natural generated key-to-chest route",
+    "key discovery and normal reload",
+    "real finder/opener/carrier portraits",
+    "locked/opened contents fixed through reload",
+    "matching key consumed once",
+    "higher-tier mismatch and unopened leave",
+    "full-pack explicit swap",
+    "opened contents leave without refund",
+    "withdrawal and report totals",
+    "desktop/tablet/phone actions and HUD"
+  ],
+  "errors": [],
+  "failed": []
+}

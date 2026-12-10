@@ -1,0 +1,13 @@
+const staff={category:'Weapon Arts',type:'Weapon Arts',formula:'taijutsu',pose:'attack',targetType:'enemy',handSigns:0,tags:['Weapon Arts','Reach','Staff','Summon']};
+export const GAKU_ACTIONS=[
+ {...staff,id:'gaku-heavy-smash',label:'Heavy Staff Smash',cost:0,cooldown:0,basePower:15,accuracyBase:84,description:'Reach Power15/Accuracy84. Front or Mid against the frontmost occupied enemy band; Back requires ordinary movement. No rider.'},
+ {...staff,id:'gaku-linked-assault',label:'Linked Assault',cost:4,cooldown:2,basePower:10,accuracyBase:88,linkedAssault:true,description:'Reach Power10/Accuracy88. On hit, Linked Opening until the target begins its next turn. Another ally’s next Contact/Reach attempt gains10 Accuracy and15% final damage on landing; spent on hit or miss. Costs4 own Chakra,CD2.'},
+ {...staff,id:'gaku-warstaff-sweep',label:'Warstaff Sweep',cost:4,cooldown:2,basePower:9,accuracyBase:82,bandTargets:true,frontmostBandOnly:true,maxTargets:2,area:true,description:'Reach: select up to2 enemies in their frontmost occupied band. Independent Power9/Accuracy82 hits,one4-Chakra payment,CD2. No Push,Bind or status rider.'}
+];
+const command={category:'Tactics',type:'Tactics',formula:'support',pose:'cast',targetType:'ally',handSigns:0,basePower:0,accuracyBase:100,cooldown:2,remoteSupport:true,commandSupport:true,tags:['Summon']};
+export const TETSU_ACTIONS=[
+ {...staff,id:'tetsu-masterstaff-crush',label:'Masterstaff Crush',cost:0,cooldown:0,basePower:18,accuracyBase:85,description:'Reach Power18/Accuracy85. Front or Mid against the frontmost occupied enemy band; Back requires ordinary movement. No rider.'},
+ {...command,id:'tetsu-commanders-call',label:"Commander's Call",effect:'commanded-strike',cost:6,bandTargets:true,friendlyBand:true,anyFriendlyBand:true,maxTargetBands:3,maxTargets:2,description:'Choose up to2 conscious allies across allied bands,not Tetsu. Next Contact/Reach attempt gains10 Accuracy and10% final damage;spent on hit or miss,expires at end of recipient next turn. Refreshes,never stacks. Costs6 own Chakra,CD2.'},
+ {...staff,id:'tetsu-grand-staff-arc',label:'Grand Staff Arc',cost:6,cooldown:2,basePower:11,accuracyBase:83,bandTargets:true,frontmostBandOnly:true,maxTargets:3,area:true,description:'Reach: up to3 selected enemies in frontmost occupied band. Independent Power11/Accuracy83 hits,one6-Chakra payment,CD2. No control rider.'},
+ {...command,id:'tetsu-brace-command',label:'Brace Command',effect:'brace-command',cost:5,description:'One conscious ally in any band gains standard Guarding until one eligible direct hit or next main action. No ally action spent,no3-Chakra refund;does not stack. Costs5 own Chakra,CD2.'}
+];

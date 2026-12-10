@@ -1,0 +1,261 @@
+{
+  "method": "Matched 35/50/80 stat fixtures; production preview and immediate resolver at random=0.1. Legacy command fields reproduce v70 action rules. Unknown elemental affinity keeps the preview uncertainty band. No encounter-frequency or population-balance inference.",
+  "source": "a278c690e7ccd3ce55f1ac9db230350c8786ea55",
+  "rows": [
+    {
+      "stat": 35,
+      "label": "Kunai Feint",
+      "previous": {
+        "cost": 0,
+        "cooldown": 0,
+        "damageRange": [
+          17,
+          22
+        ],
+        "hitChance": 93,
+        "effect": "Off-Balance",
+        "effectChance": 42,
+        "deterministicHitDamage": 18,
+        "conditions": {
+          "off-balance": {
+            "remaining": 1,
+            "source": "physical",
+            "revision": 1
+          }
+        }
+      },
+      "revised": {
+        "cost": 0,
+        "cooldown": 2,
+        "damageRange": [
+          9,
+          11
+        ],
+        "hitChance": 93,
+        "effect": "Defense Down",
+        "effectChance": 35,
+        "deterministicHitDamage": 9,
+        "conditions": {
+          "defense-down": {
+            "remaining": 1,
+            "source": "physical",
+            "revision": 1,
+            "turns": 1
+          }
+        }
+      }
+    },
+    {
+      "stat": 35,
+      "label": "Static Touch",
+      "previous": {
+        "cost": 7,
+        "cooldown": 0,
+        "damageRange": [
+          22,
+          27
+        ],
+        "hitChance": 93,
+        "effect": "Paralysis",
+        "effectChance": 36,
+        "deterministicHitDamage": 22,
+        "conditions": {
+          "paralysis": {
+            "remaining": 4,
+            "source": "chakra",
+            "revision": 1
+          }
+        }
+      },
+      "revised": {
+        "cost": 6,
+        "cooldown": 3,
+        "damageRange": [
+          5,
+          7
+        ],
+        "hitChance": 93,
+        "effect": "Paralysis",
+        "effectChance": 31,
+        "deterministicHitDamage": 6,
+        "conditions": {
+          "paralysis": {
+            "remaining": 4,
+            "source": "chakra",
+            "revision": 1
+          }
+        }
+      }
+    },
+    {
+      "stat": 50,
+      "label": "Kunai Feint",
+      "previous": {
+        "cost": 0,
+        "cooldown": 0,
+        "damageRange": [
+          21,
+          27
+        ],
+        "hitChance": 94,
+        "effect": "Off-Balance",
+        "effectChance": 42,
+        "deterministicHitDamage": 22,
+        "conditions": {
+          "off-balance": {
+            "remaining": 1,
+            "source": "physical",
+            "revision": 1
+          }
+        }
+      },
+      "revised": {
+        "cost": 0,
+        "cooldown": 2,
+        "damageRange": [
+          11,
+          13
+        ],
+        "hitChance": 94,
+        "effect": "Defense Down",
+        "effectChance": 35,
+        "deterministicHitDamage": 11,
+        "conditions": {
+          "defense-down": {
+            "remaining": 1,
+            "source": "physical",
+            "revision": 1,
+            "turns": 1
+          }
+        }
+      }
+    },
+    {
+      "stat": 50,
+      "label": "Static Touch",
+      "previous": {
+        "cost": 7,
+        "cooldown": 0,
+        "damageRange": [
+          28,
+          36
+        ],
+        "hitChance": 94,
+        "effect": "Paralysis",
+        "effectChance": 37,
+        "deterministicHitDamage": 29,
+        "conditions": {
+          "paralysis": {
+            "remaining": 4,
+            "source": "chakra",
+            "revision": 1
+          }
+        }
+      },
+      "revised": {
+        "cost": 6,
+        "cooldown": 3,
+        "damageRange": [
+          7,
+          9
+        ],
+        "hitChance": 94,
+        "effect": "Paralysis",
+        "effectChance": 32,
+        "deterministicHitDamage": 7,
+        "conditions": {
+          "paralysis": {
+            "remaining": 4,
+            "source": "chakra",
+            "revision": 1
+          }
+        }
+      }
+    },
+    {
+      "stat": 80,
+      "label": "Kunai Feint",
+      "previous": {
+        "cost": 0,
+        "cooldown": 0,
+        "damageRange": [
+          29,
+          37
+        ],
+        "hitChance": 96,
+        "effect": "Off-Balance",
+        "effectChance": 42,
+        "deterministicHitDamage": 30,
+        "conditions": {
+          "off-balance": {
+            "remaining": 1,
+            "source": "physical",
+            "revision": 1
+          }
+        }
+      },
+      "revised": {
+        "cost": 0,
+        "cooldown": 2,
+        "damageRange": [
+          15,
+          18
+        ],
+        "hitChance": 96,
+        "effect": "Defense Down",
+        "effectChance": 35,
+        "deterministicHitDamage": 15,
+        "conditions": {
+          "defense-down": {
+            "remaining": 1,
+            "source": "physical",
+            "revision": 1,
+            "turns": 1
+          }
+        }
+      }
+    },
+    {
+      "stat": 80,
+      "label": "Static Touch",
+      "previous": {
+        "cost": 7,
+        "cooldown": 0,
+        "damageRange": [
+          41,
+          53
+        ],
+        "hitChance": 96,
+        "effect": "Paralysis",
+        "effectChance": 38,
+        "deterministicHitDamage": 42,
+        "conditions": {
+          "paralysis": {
+            "remaining": 4,
+            "source": "chakra",
+            "revision": 1
+          }
+        }
+      },
+      "revised": {
+        "cost": 6,
+        "cooldown": 3,
+        "damageRange": [
+          10,
+          13
+        ],
+        "hitChance": 96,
+        "effect": "Paralysis",
+        "effectChance": 33,
+        "deterministicHitDamage": 11,
+        "conditions": {
+          "paralysis": {
+            "remaining": 4,
+            "source": "chakra",
+            "revision": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "source": "71d8fc0e68d68d312069e46364e12d768cdc46fb",
+  "run": 36132922072,
+  "artifact": 10862247315,
+  "inspected": [
+    "kunai-feint-1440.webp",
+    "kunai-feint-390.webp",
+    "kunai-feint-768.webp",
+    "static-touch-1440.webp",
+    "static-touch-390.webp",
+    "static-touch-768.webp",
+    "swaying-floor-1440.webp",
+    "swaying-floor-390.webp",
+    "swaying-floor-768.webp"
+  ],
+  "findings": [
+    "All nine command previews retain original artwork and navy/gold/cream styling.",
+    "Phone cooldown clipping fixed; complete fact values, guidance, View Details and Confirm are visible.",
+    "Kunai expenditure, reduced chakra cost, zero-damage illusion and condition readouts agree with the rules.",
+    "All three confirmations and exact combatant reload checks passed; no browser errors."
+  ],
+  "scope": "Controlled command previews; scrolled viewport captures at tablet/phone sizes. Not a real-time animation-film or final balance review."
+}

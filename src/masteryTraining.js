@@ -1,5 +1,7 @@
+import {joninAttribute} from './joninAttributes.js';
 import { rngFromSeed } from './generator.js';
 import { ensureHandSignGrowthState } from './handSignTimeline.js';
+import { campaignDowntimeReason, campaignFighterUnavailable, ensureHospitalCareState } from './hospitalCare.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
 import { techniqueByLabel } from './techniques.js';
 import {
@@ -281,8 +283,8 @@ function resolveJoninPlan(joninInput, run, plan) {
 
   if (plan.type === 'handsigns') {
     const before = Number(jonin.handSignSpeed || 78);
-    const priority = jonin?.priorities?.Control === 'Exceptional' ? 92 : jonin?.priorities?.Control === 'Strong' ? 82 : jonin?.priorities?.Control === 'Weak' ? 64 : 72;
-    const agility = jonin?.priorities?.Agility === 'Exceptional' ? 92 : jonin?.priorities?.Agility === 'Strong' ? 82 : jonin?.priorities?.Agility === 'Weak' ? 64 : 72;
+    const priority = joninAttribute(jonin, 'Control');
+    const agility = joninAttribute(jonin, 'Agility');
     const aptitude = priority * 0.7 + agility * 0.3;
     const gained = handSignGain(before, aptitude, 0, rng, 1);
     const after = clamp(before + gained, 20, 100);
@@ -342,7 +344,7 @@ function resolveJoninPlan(joninInput, run, plan) {
     result: {
       type: 'mentor',
       label: 'Active Mentorship',
-      narrative: 'The Jonin spends the block circulating between the three Genin, correcting technique mechanics and hand-sign form.'
+      narrative: 'The Jonin spends the block correcting technique mechanics and hand-sign form with the participating Genin.'
     }
   };
 }
@@ -357,16 +359,20 @@ function compactHistory(report) {
 }
 
 export function resolveMasteryTrainingBlock(runInput, plansInput = {}) {
-  const run = ensureMasteryTrainingState(runInput);
+  const blocked = campaignDowntimeReason(runInput);
+  if (blocked) throw new Error(blocked);
+  const run = ensureMasteryTrainingState(ensureHospitalCareState(runInput));
   const plans = {
     jonin: plansInput.jonin || { type: 'mentor' },
     students: plansInput.students || {}
   };
-  const activeMentor = plans.jonin.type === 'mentor';
+  const joninAvailable = !campaignFighterUnavailable(run.jonin);
+  const activeMentor = joninAvailable && plans.jonin.type === 'mentor';
 
-  const joninResolution = resolveJoninPlan(run.jonin, run, plans.jonin);
+  const joninResolution = joninAvailable ? resolveJoninPlan(run.jonin, run, plans.jonin) : { jonin: run.jonin, result: null };
   const results = [];
   const squad = run.squad.map((student, index) => {
+    if (campaignFighterUnavailable(student)) return student;
     const rows = practiceRowsForStudent(student);
     const fallback = rows.length ? { type: 'technique', techniqueLabel: rows[0].label } : { type: 'handsigns' };
     const plan = plans.students[student.id] || fallback;
@@ -405,5 +411,6 @@ export function resolveMasteryTrainingBlock(runInput, plansInput = {}) {
     }
   };
 
-  return { run: updatedRun, report };
+  return { run: ensureHospitalCareState(updatedRun), report };
 }
+

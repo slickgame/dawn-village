@@ -1,0 +1,115 @@
+{
+  "spreadsheetId": "1GGhfbDhGUc7GDM_yEaE5FJYZsGfOtkZhPOpxJilsWe0",
+  "range": "'Summoning Rebuild'!A263:F278",
+  "readDate": "2026-10-10",
+  "values": [
+    [
+      "Field",
+      "Working Value",
+      "Purpose",
+      "Status",
+      "Notes"
+    ],
+    [
+      "Technique",
+      "Summoning: Nuri",
+      "Calls the B-rank Colony Slug, the first distributed-support specialist in the Slug contract.",
+      "LOCKED",
+      "Slug contract only; separate named summon rather than a Yura upgrade."
+    ],
+    [
+      "Rank / creator cost",
+      "B-rank / 3 TP",
+      "Matches the creator curve while introducing multi-ally support without full party-wide coverage.",
+      "LOCKED"
+    ],
+    [
+      "Call cost / cast",
+      "16 Chakra / 5 hand signs / Standard Wind-Up",
+      "B-rank cost supports cross-band distributed sustain and protection.",
+      "LOCKED"
+    ],
+    [
+      "Size / tempo",
+      "Medium / ×0.70 summon tempo",
+      "Nuri acts at normal Medium summon pace; her strength comes from effects continuing on multiple allies between turns.",
+      "LOCKED",
+      "Final gauge = normal calculation from Nuri's low-to-moderate Agility ×0.70."
+    ],
+    [
+      "HP",
+      "102",
+      "Durable enough to function as a persistent support hub without becoming a frontline tank.",
+      "LOCKED"
+    ],
+    [
+      "Chakra",
+      "38",
+      "Supports repeated two-target sustain/protection actions.",
+      "LOCKED"
+    ],
+    [
+      "Combat identity",
+      "Distributed sustain + dual-target protection",
+      "Nuri splits off small non-turn-taking sluglets that carry support effects to multiple allies across formation bands.",
+      "LOCKED",
+      "High Control/Chakra/Resolve, low offense; exact raw attributes later."
+    ],
+    [
+      "Colony Renewal",
+      "6 Chakra; choose up to 2 conscious allies in any allied formation bands; apply Regeneration Tier I for 2 target turns to each; cooldown 2 Nuri turns.",
+      "Creates the first true distributed Slug sustain without granting whole-party healing.",
+      "LOCKED",
+      "Sluglet visuals are effect markers only: they do not create units, HP bars, turns, summon slots, or independent targeting. Each target receives ordinary HOT-REGEN Tier I."
+    ],
+    [
+      "Colony Guard",
+      "6 Chakra; choose up to 2 conscious allies in any allied formation bands; create 14 Barrier integrity on each until broken or 2 target turns; cooldown 2 Nuri turns.",
+      "Lets Nuri spread modest protection rather than concentrating Yura's stronger 18 Barrier on one ally.",
+      "LOCKED",
+      "Each ally gets a separate Barrier14. Ordinary barrier stacking rules apply; Nuri cannot layer repeated fresh Colony Guard barriers infinitely."
+    ],
+    [
+      "Remote Purge",
+      "5 Chakra; choose one ally in any allied formation band; remove one eligible Burn or Poison up to Tier II; cooldown 2 Nuri turns.",
+      "Makes distributed sluglets useful for cross-band cleansing without upgrading the debuff coverage beyond Yura.",
+      "LOCKED",
+      "Still only Burn/Poison up to Tier II; does not remove Bind, Paralysis, Sleep, Freeze, Chakra Seal, or unrelated debuffs."
+    ],
+    [
+      "Mucus Pellet",
+      "0 Chakra; Ranged single enemy; Power 4 / Accuracy 82.",
+      "Low-value fallback offense.",
+      "LOCKED",
+      "No status rider."
+    ],
+    [
+      "Innate — Colony Division",
+      "Nuri's detached support sluglets are not independent summons or combat units. They exist only as attached visual/state markers for Nuri's active support effects and disappear when those effects expire, are dispelled, or Nuri leaves the encounter.",
+      "Makes distributed support readable without violating summon action economy.",
+      "LOCKED",
+      "Destroying/targeting individual sluglets is not a default combat interaction unless a future technique explicitly creates a targetable fragment."
+    ],
+    [
+      "Innate — Adhesive Body",
+      "Nuri gains +25 resistance points against ordinary hostile Push/Pull/forced formation shifts.",
+      "Keeps the support hub hard to dislodge without granting full Anchored immunity.",
+      "LOCKED",
+      "Voluntary movement remains normal."
+    ],
+    [
+      "Innate — Clinging Crawl",
+      "Ignores ordinary minor penalties from slick surfaces, mud, low obstacles, and climbable walls/vertical surfaces where a Medium slug can physically adhere.",
+      "Preserves Slug traversal identity.",
+      "LOCKED",
+      "Does not bypass barriers, impassable terrain, or spaces too small for Nuri."
+    ],
+    [
+      "Role distinction",
+      "Mitsu = cheap heal/cleanse; Yura = stronger single-target sustain/protection; Nuri = weaker-per-target but cross-band support for up to 2 allies.",
+      "Keeps rank progression horizontal as well as stronger.",
+      "LOCKED",
+      "Nuri still has no stabilization and no full-party heal."
+    ]
+  ]
+}

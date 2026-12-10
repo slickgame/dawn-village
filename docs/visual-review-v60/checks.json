@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "animatedRecovery": true,
+      "sameActor": true,
+      "noExtraTicks": true,
+      "reload": true,
+      "normalActionConfirmed": true
+    }
+  ],
+  "errors": []
+}

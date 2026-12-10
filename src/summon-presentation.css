@@ -1,0 +1,47 @@
+/* Named contract marker until authored summon sprites are available. */
+.dv84-summon-token{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;width:min(90%,150px);min-height:100px;margin:auto;padding:14px 8px;border:2px solid #c8b17a;border-radius:50% 50% 12px 12px;background:linear-gradient(#303b31,#18261f);color:#f3e7c5;box-shadow:0 6px 18px #0005;text-align:center}
+.dv84-summon-token b{font-size:1.2rem}.dv84-summon-token span{font-size:.85rem}.dv84-summon-token small{font-size:.65rem}.dv84-formation{margin:2px 0 5px!important;font-size:.65rem!important;color:#d9caa5!important}
+.dv10-facts>div{min-width:0;overflow-wrap:anywhere}
+
+/* A fifth allied actor needs an explicit slot outside the timeline rail. */
+@media(min-width:501px){
+ .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter[data-kind="summon"]{left:70%;bottom:115px;width:clamp(105px,12vw,175px);z-index:6}
+ .m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter[data-kind="summon"] .m3-fighter-art{height:110px!important}
+}
+.m3-shell.dv10-combat .m3-fighter-row.allies>.m3-fighter[data-kind="summon"] .m3-fighter-copy{width:100%;margin-inline:auto}
+.m3-shell.dv10-combat .m31-active-unit>.dv84-summon-token{width:66px;min-width:66px;flex-shrink:0;padding:6px}
+.m31-active-unit .dv84-summon-token b{font-size:.85rem}
+.dv10-command-heading:has(>.dv12-open){justify-content:space-between;align-items:start;gap:8px}
+.dv10-command-heading>.dv12-open{flex-shrink:0;padding:6px 9px}
+
+/* Creature sprites and physical control strokes; original character art is unchanged. */
+.m31-shell .m4-motion>.dv86-summon-art{width:auto!important;height:100%!important;max-width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 2px #0005)}
+.m31-active-portrait-fallback:has(.dv86-summon-art){width:76px;height:90px;flex-shrink:0}
+.m31-active-portrait-fallback>.dv86-summon-art{width:100%;height:100%;object-fit:contain}
+[data-kind="summon"] .m4-motion[data-motion]:not([data-motion=""]){animation:none}
+.dv86-summon-fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.dv86-summon-fx path,.dv86-summon-fx ellipse{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dv86-summon-fx .outline{stroke:#30252c;stroke-width:9px}
+.dv86-summon-fx .core{stroke:#bb777c;stroke-width:5px}
+.dv86-summon-fx.coil .outline{stroke:#292737;stroke-width:13px}
+.dv86-summon-fx.coil .core{stroke:#81758f;stroke-width:9px}
+.dv86-tongue path{stroke-dasharray:1;stroke-dashoffset:0}
+.phase-release .dv86-tongue path{animation:dv86-extend var(--travel) ease-out both}
+.phase-recover .dv86-tongue{animation:dv86-retract 110ms ease-in both;transform-box:fill-box;transform-origin:left center}
+.dv86-wrap{opacity:.92;animation:dv86-tighten 240ms ease-out both;transform-box:fill-box;transform-origin:center}
+@keyframes dv86-tighten{from{opacity:.25;scale:1.18}to{opacity:.92;scale:1}}
+@keyframes dv86-extend{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes dv86-retract{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){[data-kind="summon"] .m4-motion{animation:none!important;transition:none!important;transform:none!important}.dv86-summon-fx{display:none}}
+
+/* Exact-recipient support feedback; no health gain is implied by Coat application. */
+.dv88-support-fx .dv88-shield{fill:#83caca22;stroke:#bde9dd;stroke-width:4px}
+.dv88-support-fx.protect .dv88-shield,.dv88-support-fx.intercept .dv88-shield{fill:#d5b77522;stroke:#edc879}
+.dv88-support-fx .dv88-sustain path,.dv88-support-fx .dv88-sustain ellipse{stroke:#9adeb0;stroke-width:4px}
+.dv88-support-fx.cleanse .dv88-sustain path,.dv88-support-fx.cleanse .dv88-sustain ellipse{stroke:#c3e9f5}
+.dv88-support-fx .dv88-staff{stroke:#dcac70;stroke-width:8px}
+.dv88-support-fx .dv88-rush{stroke:#ebce93;stroke-width:4px}
+.dv88-support-fx.phase-impact{animation:dv88-support-pulse 300ms ease-out both}
+@keyframes dv88-support-pulse{from{opacity:.4}to{opacity:1}}
+
+.dv89-tactical-choice{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid #9d8a57;background:#172e3e;color:#eee4c8;line-height:1.4}.dv10-combat .dv89-tactical-choice button{flex-shrink:0;padding:8px 12px;background:#d9bd73;color:#152637;border:1px solid #ead58e;border-radius:4px;font-weight:700;cursor:pointer}.dv89-tactical-choice button:disabled{opacity:.5;cursor:default}.dv89-tactical-choice span{min-width:0;overflow-wrap:anywhere;font-size:12px}@media(max-width:520px){.dv89-tactical-choice{align-items:stretch;flex-direction:column;gap:5px}}

@@ -1,0 +1,39 @@
+.dv-terrain-followup-queue,
+.dv-terrain-followup {
+  display: grid;
+  gap: .55rem;
+  min-inline-size: 0;
+}
+
+.dv-terrain-followup {
+  padding: .7rem;
+  border: 1px solid currentColor;
+  border-radius: .45rem;
+}
+
+.dv-terrain-followup p,
+.dv-terrain-followup ul {
+  margin: 0;
+}
+
+.dv-terrain-followup label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.dv-terrain-followup label > select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.dv-terrain-followup-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .3rem .6rem;
+}
+
+.dv-terrain-followup-risk {
+  font-weight: 650;
+}

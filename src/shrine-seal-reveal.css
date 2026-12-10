@@ -1,0 +1,113 @@
+/* Same camera, title plaque and center point as the locked encounter. */
+.wayside-shell.shrine-seal.ss-reveal {
+  --ss-emission:255 192 90;
+  --ss-spark:#fff0b3;
+  isolation:isolate;
+}
+.wayside-shell.ss-reveal[data-tier=silver] { --ss-emission:166 217 247; --ss-spark:#e8f6ff; }
+.wayside-shell.ss-reveal[data-tier=bronze] { --ss-emission:239 138 83; --ss-spark:#ffd7a7; }
+.shrine-seal.ss-reveal::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 47%,transparent 24%,#060f1975 86%);
+  animation:ss-dim-to-center var(--ss-duration) ease-out both;
+}
+@keyframes ss-dim-to-center { 0% {opacity:0} 30%,86% {opacity:1} 100% {opacity:.78} }
+
+.dv14-root .wayside-shell.ss-reveal .ss-reveal-skip {
+  margin-left:auto; padding:7px clamp(9px,1.45vw,22px); min-height:34px;
+  border:1px solid #d7b479bd; background:linear-gradient(134deg,#112630e8,#091821eb);
+  color:#ffe9bd; font:800 italic clamp(13px,1.28vw,22px)/1.1 var(--ss-type);
+}
+.shrine-seal.ss-reveal .ss-reveal-skip:hover { background:#22414e; }
+.shrine-seal.ss-reveal .ss-reveal-skip span { margin-left:4px; color:#e4b971; }
+.shrine-seal.ss-reveal .ss-art { container-type:size; }
+.shrine-seal.ss-reveal .ss-ring-art {
+  transform-origin:center;
+  animation:ss-ring-breathe var(--ss-duration) ease-in-out both;
+}
+@keyframes ss-ring-breathe {
+  0%,24% {opacity:1;scale:1}
+  49% {opacity:.82;scale:1}
+  58% {opacity:1;scale:1.025}
+  73%,100% {opacity:1;scale:1}
+}
+.shrine-seal.ss-reveal[data-phase=release] .ss-chest-art {
+  animation:ss-unlock-nudge 124ms ease-out both;
+}
+@keyframes ss-unlock-nudge { 0%,100% {transform:none} 35% {transform:translateX(.7%) rotate(.6deg)} 68% {transform:translateX(-.7%) rotate(-.6deg)} }
+.shrine-seal.ss-reveal .ss-open-chest-art {
+  position:absolute; z-index:1; left:50%; bottom:17.3%; width:83%; height:77%;
+  transform:translateX(-50%); object-fit:contain; object-position:bottom; visibility:hidden;
+  filter:drop-shadow(1px 8px 7px #030b10c4);
+}
+.shrine-seal.ss-reveal[data-tier=gold] .ss-open-chest-art { left:52%; bottom:21.9%; width:69.2%; height:auto; }
+.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-open-chest-art { visibility:visible; }
+.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-chest-art { visibility:hidden; }
+.shrine-seal.ss-reveal .ss-ritual-key {
+  position:absolute; top:46.3%; left:40%; z-index:4; width:14.4%; aspect-ratio:1;
+  transform-origin:62% 63%; opacity:0;
+  animation:ss-key-seat var(--ss-duration) cubic-bezier(.19,.64,.32,1) both;
+}
+.shrine-seal.ss-reveal .ss-ritual-key img {
+  width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 4px #08121a) drop-shadow(0 0 4px rgb(var(--ss-emission) / .55));
+}
+@keyframes ss-key-seat {
+  0% {opacity:0;transform:translate(-340%,4%) rotate(-18deg) scale(.7)}
+  9% {opacity:1}
+  29%,36% {opacity:1;transform:translate(-70%,-69%) rotate(-12deg)}
+  45%,47% {opacity:1;transform:translate(-70%,-69%) rotate(24deg)}
+  58%,100% {opacity:0;transform:translate(-68%,-68%) rotate(26deg) scale(.84)}
+}
+.shrine-seal.ss-reveal .ss-lock-spark {
+  position:absolute; z-index:3; top:46.3%; left:40%; width:16%; aspect-ratio:1; opacity:0;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,rgb(var(--ss-emission) / .87),rgb(var(--ss-emission) / .25) 41%,transparent 89%);
+}
+.shrine-seal.ss-reveal[data-phase=release] .ss-lock-spark { animation:ss-pin-spark 225ms ease-out both; }
+@keyframes ss-pin-spark { 0% {opacity:0;scale:.65} 33% {opacity:1;scale:1} 100% {opacity:0;scale:1.18} }
+.shrine-seal.ss-reveal .ss-unlock-wash {
+  position:absolute; z-index:2; top:22%; left:22%; width:60%; height:52%; opacity:0;
+  background:radial-gradient(ellipse at 49% 62%,rgb(var(--ss-emission) / .83),rgb(var(--ss-emission) / .28) 22%,transparent 68%);
+  transform-origin:50% 62%; mix-blend-mode:screen;
+}
+.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-unlock-wash { animation:ss-gold-wash 470ms ease-out both; }
+@keyframes ss-gold-wash { 0% {opacity:0;scale:.85} 25% {opacity:.75;scale:1.14} 100% {opacity:.15;scale:1.13} }
+.shrine-seal.ss-reveal .ss-ember-field { position:absolute; inset:0; z-index:3; }
+.shrine-seal.ss-reveal .ss-ember-field i {
+  position:absolute; top:52%; left:50%; width:1.2%; aspect-ratio:1; color:var(--ss-spark);
+  background:currentColor; opacity:0; rotate:45deg; box-shadow:0 0 8px currentColor;
+}
+.shrine-seal.ss-reveal:is([data-phase=opened],[data-phase=handoff]) .ss-ember-field i {
+  animation:ss-ember 395ms cubic-bezier(.15,.65,.44,1) var(--ember-delay) both;
+}
+@keyframes ss-ember {
+  0% {opacity:0;transform:translate(0,0) scale(.65)}
+  17% {opacity:.94}
+  100% {opacity:0;transform:translate(calc(var(--ember-x) * .56),calc(var(--ember-y) * .53)) scale(.56)}
+}
+
+.dv14-root .wayside-shell.ss-reveal .ss-reveal-footer {
+  position:relative; display:grid; justify-content:center; width:100%; padding:9px 0 14px; margin:0; border:0; background:none;
+}
+.shrine-seal.ss-reveal .ss-reveal-ticket {
+  display:flex; align-items:center; justify-content:center; gap:clamp(7px,1.05vw,20px);
+  min-width:clamp(195px,29vw,500px); padding:7px 21px;
+  position:relative; isolation:isolate; color:#ffe5b6; font:850 italic clamp(15px,min(2vw,4dvh),34px)/1.08 var(--ss-type);
+}
+.shrine-seal.ss-reveal .ss-reveal-ticket::before {
+  content:""; position:absolute; inset:3px; z-index:-1; clip-path:var(--ss-row-cut);
+  background:var(--ss-navy-art) center / cover,#091723;
+}
+.shrine-seal.ss-reveal .ss-reveal-ticket img { width:clamp(24px,3.2vw,51px); height:clamp(25px,3.2vw,51px); object-fit:contain; }
+@media(min-width:851px) and (min-height:520px) {
+  .dv14-root .wayside-shell.ss-reveal .ss-reveal-footer { position:absolute; bottom:6.8%; }
+}
+@media(max-width:850px),(max-height:519px) {
+  .wayside-shell.ss-reveal { display:flex; flex-direction:column; align-items:center; min-height:100dvh; }
+  .shrine-seal.ss-reveal .ss-art { margin:10px auto; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .shrine-seal.ss-reveal::after,.shrine-seal.ss-reveal :is(.ss-ring-art,.ss-ritual-key,.ss-lock-spark,.ss-chest-art,.ss-open-chest-art,.ss-unlock-wash,.ss-ember-field i) {
+    animation:none !important; transition:none !important;
+  }
+}

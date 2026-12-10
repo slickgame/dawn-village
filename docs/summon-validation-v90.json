@@ -1,0 +1,127 @@
+{
+  "version": "v90",
+  "date": "2026-10-04",
+  "source": "f14c2c7e2ea55033a82a8771fbbed6ff53a521fa",
+  "implementationStatus": "Committed; production/browser verification pending",
+  "localTests": {
+    "tests": 317,
+    "pass": 317,
+    "fail": 0,
+    "skip": 0,
+    "newTests": 15
+  },
+  "productionReview": {
+    "run": 37220800948,
+    "url": "https://github.com/slickgame/dawn-village/actions/runs/37220800948",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 111490559791,
+        "name": "support (seki-coiling-advance)",
+        "conclusion": "failure",
+        "stepCount": 0
+      },
+      {
+        "id": 111490559981,
+        "name": "support (gamae-rescue-tongue)",
+        "conclusion": "failure",
+        "stepCount": 0
+      },
+      {
+        "id": 111490559987,
+        "name": "support (seki-venom-fang)",
+        "conclusion": "failure",
+        "stepCount": 0
+      },
+      {
+        "id": 111490560016,
+        "name": "support (seki-constricting-coil)",
+        "conclusion": "failure",
+        "stepCount": 0
+      },
+      {
+        "id": 111490560111,
+        "name": "support (gamae-tongue-pull)",
+        "conclusion": "failure",
+        "stepCount": 0
+      },
+      {
+        "id": 111490560325,
+        "name": "support (gamae-tongue-snare)",
+        "conclusion": "failure",
+        "stepCount": 0
+      }
+    ],
+    "executedBrowserScenarios": 0,
+    "executedBuilds": 0,
+    "screenshots": [],
+    "blocker": "All six jobs finished with failure and zero steps. Logs fetch returned 404 BlobNotFound. Exact startup cause is not available through the connector; do not infer billing or test failure.",
+    "annotationAccess": "Check-suite/check-runs URL rejected as unsupported by GitHub fetch connector."
+  },
+  "localBuild": {
+    "command": "npm run build",
+    "exitCode": 1,
+    "blocker": "Original LFS artwork missing locally, including Jonin/Player_Jonin_Game_Ready_Assets/reference/jonin_fullbody_reference.png."
+  },
+  "otherWorkflows": [
+    {
+      "id": 37220800944,
+      "name": "Dawn Village summon presentation",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37220800948,
+      "name": "Dawn Village summon tactical choices v90",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37220800926,
+      "name": "Dawn Village summon artwork and effects v88",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37220800869,
+      "name": "Dawn Village summon tactical choices v89",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37220801064,
+      "name": "Dawn Village support summons v87",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37220801022,
+      "name": "Dawn Village visual review",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37220800885,
+      "name": "Dawn Village summon control foundation",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 37220800958,
+      "name": "Dawn Village C-rank command integration",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "pending": [
+    "Resolve the GitHub Actions startup failure and rerun the dedicated v90 workflow.",
+    "Run production builds with original assets and all six browser scenarios.",
+    "Inspect desktop/phone and actual-effect captures before claiming visual PASS."
+  ],
+  "knownLimitations": [
+    "Tactical choice remains player-confirmed; no autonomous combat or SUM-SIM-001 AI replay claim.",
+    "SUM-SIM-001 stays blocked; no balance retuning.",
+    "Legacy pending-cast projection failure remains excluded from passing total.",
+    "No new art, runtime browser PASS, screenshots or production build PASS in this batch."
+  ]
+}

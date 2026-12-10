@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "move": "soot-wisp",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "soot-wisp",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "soot-wisp",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "soot-wisp",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "spark-flinch",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "spark-flinch",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "spark-flinch",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "spark-flinch",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "firm-grip",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "firm-grip",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "firm-grip",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "move": "firm-grip",
+      "confirmed": true,
+      "reload": true
+    }
+  ],
+  "errors": []
+}

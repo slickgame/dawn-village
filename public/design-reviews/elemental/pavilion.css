@@ -1,0 +1,311 @@
+.concept-c {
+  --pavilion-gold: #d8b576;
+  --pavilion-cream: #ffebc7;
+  --pavilion-quiet: #e0cfad;
+  --pavilion-line: #bea06b62;
+  --pavilion-jade: #a9d5b2;
+  --pavilion-serif: 'P052','Palatino Linotype',Palatino,Georgia,serif;
+  min-width: 0;
+  min-height: 0;
+}
+.concept-c .pavilion-c-workspace {
+  display: grid;
+  grid-template-columns: 230px minmax(0,1fr) 316px;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.concept-c :is(.pavilion-c-roster,.pavilion-c-ledger) {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  min-width: 0;
+  padding: 19px 15px 17px;
+  color: var(--pavilion-cream);
+  background: linear-gradient(112deg,#1b2c3aed,#172432ed 56%,#242336ef),
+    url('https://dawn-village-playtest.vercel.app/images/route-recovery/style/field-cloth.webp') center / cover;
+  box-shadow: 0 8px 19px #06121d7d;
+}
+.concept-c .pavilion-c-roster { display: flex; flex-direction: column; }
+.concept-c .pavilion-c-rail-head {
+  margin: 0 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pavilion-line);
+}
+.concept-c :is(.pavilion-c-rail-head,.pavilion-c-ledger-head) > .kicker {
+  display: block;
+  color: var(--pavilion-gold);
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+.concept-c .pavilion-c-rail-head h2 {
+  margin: 5px 0 6px;
+  color: var(--pavilion-cream);
+  font: 750 23px/1.03 var(--pavilion-serif);
+  letter-spacing: -.02em;
+}
+.concept-c .pavilion-c-rail-head p {
+  margin: 0;
+  color: var(--pavilion-quiet);
+  font: 620 12px/1.35 system-ui,sans-serif;
+}
+.concept-c .pavilion-c-roster-list { min-height: 0; overflow: auto; scrollbar-width: thin; }
+.concept-c .pavilion-c-roster .roster { display: grid; gap: 8px; }
+.concept-c .pavilion-c-roster .roster > :is(button,[data-actor]) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 78px;
+  margin: 0;
+  padding: 8px 6px;
+  text-align: left;
+  color: var(--pavilion-cream);
+  border: 1px solid #a48c6259;
+  border-radius: 0;
+  background: linear-gradient(112deg,#30414f83,#202c3c77);
+}
+.concept-c .pavilion-c-roster .roster > [aria-pressed='true'] {
+  border-color: #a7c699;
+  background: linear-gradient(110deg,#36574be8,#1b393ab8);
+  box-shadow: inset 0 0 0 1px #a7c69954;
+}
+.concept-c .pavilion-c-roster .roster > :enabled:hover {
+  border-color: #dfbc7e;
+  filter: brightness(1.1);
+}
+.concept-c .pavilion-c-roster .roster :is(b,strong) {
+  display: block;
+  color: var(--pavilion-cream);
+  font: 750 16px/1.08 var(--pavilion-serif);
+  overflow-wrap: anywhere;
+}
+.concept-c .pavilion-c-roster .roster small {
+  display: block;
+  margin-top: 4px;
+  color: var(--pavilion-quiet);
+  font: 650 11.5px/1.2 system-ui,sans-serif;
+}
+.concept-c .pavilion-c-roster .portrait { width: 37px; height: 37px; flex: none; }
+.concept-c .pavilion-c-field-mark {
+  margin-top: auto;
+  padding: 17px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  opacity: .8;
+}
+.concept-c .pavilion-c-field-mark img { display: block; width: 55px; height: 55px; object-fit: contain; }
+.concept-c .pavilion-c-field-mark span {
+  color: var(--pavilion-gold);
+  font: 700 10px/1.1 system-ui,sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.concept-c .pavilion-c-field {
+  display: grid;
+  grid-template-rows: auto minmax(230px,1fr) auto;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.concept-c .pavilion-c-affinities { min-width: 0; }
+.concept-c .pavilion-c-section-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 1px 7px;
+}
+.concept-c .pavilion-c-section-label h2 {
+  margin: 0;
+  color: var(--pavilion-cream);
+  font: 750 22px/1 var(--pavilion-serif);
+  letter-spacing: -.02em;
+}
+.concept-c .pavilion-c-small-note {
+  color: #e0c89c;
+  font: 680 10px/1.1 system-ui,sans-serif;
+  text-align: right;
+}
+.concept-c .nature-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
+.concept-c .nature-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 66px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 4px;
+  border-radius: 0;
+}
+.concept-c .nature-tabs button > img,
+.concept-c .nature-tabs button .glyph img,
+.concept-c .nature-tabs button .nature-icon { width: 29px; height: 29px; object-fit: contain; }
+.concept-c .nature-tabs :is(strong,b) { font: 750 15px/1 var(--pavilion-serif); }
+.concept-c .nature-tabs small { font-size: 9px; }
+.concept-c .pavilion-c-scene-wrap {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.concept-c .pavilion-c-scene-wrap > .element-scene { width: 100%; height: 100%; min-height: 0; margin: 0; }
+.concept-c .pavilion-c-scene .scene-character {
+  left: 28%;
+  top: auto;
+  bottom: 0;
+  width: 46%;
+  max-width: 390px;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 5px 5px #0b211aae);
+}
+.concept-c .pavilion-c-scene figcaption {
+  inset: auto 4px 103px auto;
+  width: 49%;
+  padding: 64px 18px 10px;
+  background: linear-gradient(0deg,#10252cd9,#112a304f 65%,transparent);
+}
+.concept-c .pavilion-c-scene figcaption h2 { font-size: 30px; }
+.concept-c .pavilion-c-scene figcaption p { font-size: 13px; line-height: 1.35; }
+.concept-c .pavilion-c-actor-caption {
+  position: absolute;
+  z-index: 3;
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 61px;
+  padding: 7px 10px;
+  border-top: 1px solid #c7b0798c;
+  background: linear-gradient(90deg,#1b332df2,#1d332be5 65%,#192d2bbf);
+  box-shadow: 0 3px 9px #0a181b65;
+}
+.concept-c .pavilion-c-actor-caption > span { flex: none; }
+.concept-c .pavilion-c-actor-caption .portrait { width: 41px; height: 41px; }
+.concept-c .pavilion-c-actor-caption .kicker { color: #c9ddb4; font-size: 8px; }
+.concept-c .pavilion-c-actor-caption strong {
+  display: block;
+  margin: 3px 0;
+  color: var(--pavilion-cream);
+  font: 750 22px/1 var(--pavilion-serif);
+}
+.concept-c .pavilion-c-actor-caption small { color: #e9dbb6; font: 650 10px/1.1 system-ui,sans-serif; }
+.concept-c .pavilion-c-exercises {
+  min-width: 0;
+  padding: 11px 12px 12px;
+  border-block: 1px solid var(--pavilion-line);
+  background: linear-gradient(90deg,#263847d9,#23344199);
+}
+.concept-c .exercise-modes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.concept-c .exercise-modes > button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 8px 9px;
+  margin: 0;
+  border-radius: 0;
+  text-align: left;
+}
+.concept-c .exercise-modes button :is(strong,b) { font: 750 17px/1.04 var(--pavilion-serif); }
+.concept-c .exercise-modes button small { font: 650 9.5px/1.2 system-ui,sans-serif; }
+.concept-c .exercise-modes button > img { width: 26px; height: 26px; object-fit: contain; }
+.concept-c .pavilion-c-exercises .technique-picker { margin-top: 8px; }
+.concept-c .pavilion-c-ledger {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 18px;
+  overflow: hidden;
+}
+.concept-c .pavilion-c-ledger-head { padding-bottom: 13px; border-bottom: 1px solid var(--pavilion-line); }
+.concept-c .pavilion-c-ledger-head h2 {
+  margin: 5px 0 0;
+  color: var(--pavilion-cream);
+  font: 750 29px/1.02 var(--pavilion-serif);
+  letter-spacing: -.025em;
+}
+.concept-c .pavilion-c-intent { display: flex; align-items: center; gap: 10px; padding: 15px 0; }
+.concept-c .pavilion-c-intent > img { width: 45px; height: 45px; object-fit: contain; flex: none; }
+.concept-c .pavilion-c-intent .kicker { font-size: 8px; color: #e1c48f; }
+.concept-c .pavilion-c-intent strong { display: block; margin-top: 4px; color: var(--pavilion-cream); font: 750 21px/1.04 var(--pavilion-serif); }
+.concept-c .pavilion-c-forecast { min-height: 0; overflow: auto; scrollbar-width: thin; }
+.concept-c .pavilion-c-forecast .forecast { min-height: 0; }
+.concept-c .pavilion-c-forecast .forecast > :first-child { margin-top: 0; }
+.concept-c .pavilion-c-forecast .forecast-head { padding-bottom: 10px; margin-bottom: 12px; }
+.concept-c .pavilion-c-forecast .forecast-head h2 { display: none; }
+.concept-c .pavilion-c-ledger-flourish {
+  min-height: 62px;
+  flex: 1;
+  margin-top: 8px;
+  opacity: .24;
+  background: url('https://dawn-village-playtest.vercel.app/images/ui/seal-archive/cloud-gold.webp') right bottom / 150px auto no-repeat;
+  pointer-events: none;
+}
+
+@media (min-width: 1001px) and (max-width: 1300px) {
+  .concept-c .pavilion-c-workspace { grid-template-columns: 206px minmax(0,1fr) 292px; gap: 11px; }
+  .concept-c :is(.pavilion-c-roster,.pavilion-c-ledger) { padding-inline: 13px; }
+  .concept-c .pavilion-c-roster .roster > :is(button,[data-actor]) { padding-inline: 5px; gap: 6px; }
+  .concept-c .pavilion-c-roster .roster :is(b,strong) { font-size: 15px; }
+  .concept-c .pavilion-c-roster .portrait { width: 32px; height: 32px; }
+  .concept-c .pavilion-c-roster .roster small { font-size: 11px; }
+  .concept-c .nature-tabs button { min-height: 61px; }
+  .concept-c .nature-tabs :is(strong,b) { font-size: 14px; }
+  .concept-c .nature-tabs small { font-size: 8.5px; }
+  .concept-c .exercise-modes button :is(strong,b) { font-size: 15px; }
+  .concept-c .exercise-modes button small { font-size: 9px; }
+  .concept-c .pavilion-c-ledger-head h2 { font-size: 27px; }
+  .concept-c .pavilion-c-scene figcaption { width: 49%; padding-inline: 13px; }
+  .concept-c .pavilion-c-scene figcaption h2 { font-size: 27px; }
+  .concept-c .pavilion-c-field-mark { padding-top: 9px; }
+  .concept-c .pavilion-c-field-mark img { width: 43px; height: 43px; }
+}
+@media (max-width: 1000px) {
+  .concept-c .pavilion-c-workspace { height: auto; grid-template-columns: minmax(0,1fr) minmax(260px,.8fr); }
+  .concept-c .pavilion-c-roster { grid-column: 1 / -1; }
+  .concept-c .pavilion-c-rail-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; padding-bottom: 8px; }
+  .concept-c .pavilion-c-rail-head h2 { font-size: 22px; margin: 0; }
+  .concept-c .pavilion-c-roster .roster { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .concept-c .pavilion-c-roster .roster > :is(button,[data-actor]) { min-height: 61px; }
+  .concept-c .pavilion-c-field-mark { display: none; }
+  .concept-c .pavilion-c-field { min-height: 610px; }
+  .concept-c .pavilion-c-scene-wrap { min-height: 310px; }
+}
+@media (max-width: 720px) {
+  .concept-c .pavilion-c-workspace { grid-template-columns: minmax(0,1fr); }
+  .concept-c .pavilion-c-roster .roster { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .concept-c .pavilion-c-field { min-height: 630px; }
+  .concept-c .pavilion-c-ledger { min-height: 420px; }
+  .concept-c .pavilion-c-ledger-flourish { min-height: 45px; }
+}
+@media (max-width: 440px) {
+  .concept-c .pavilion-c-workspace { gap: 10px; }
+  .concept-c .pavilion-c-roster { padding: 15px; }
+  .concept-c .pavilion-c-roster .roster :is(b,strong) { font-size: 16px; }
+  .concept-c .nature-tabs { gap: 4px; }
+  .concept-c .nature-tabs button { min-height: 64px; padding-inline: 2px; }
+  .concept-c .nature-tabs :is(strong,b) { font-size: 12px; }
+  .concept-c .nature-tabs small { font-size: 8px; }
+  .concept-c .pavilion-c-small-note { font-size: 9px; }
+  .concept-c .pavilion-c-exercises { padding: 10px; }
+  .concept-c .exercise-modes { gap: 5px; }
+  .concept-c .exercise-modes > button { min-height: 76px; padding-inline: 7px; }
+  .concept-c .exercise-modes button :is(strong,b) { font-size: 15px; }
+  .concept-c .exercise-modes button small { font-size: 9px; }
+  .concept-c .pavilion-c-actor-caption { padding-inline: 8px; }
+}

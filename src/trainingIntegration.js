@@ -1,9 +1,16 @@
 import { ensureRunDevelopment as ensureCombatDevelopment } from './training.js';
 import { ensureRunDevelopment as ensureDiscoveryDevelopment, resolveTrainingSchedule } from './trainingDiscovery.js';
 import { ensureMasteryTrainingState } from './masteryTraining.js';
+import { ensureJoninThrowingFamiliarity } from './throwingFamiliarity.js';
 
 export function ensureIntegratedRun(run) {
-  return run ? ensureDiscoveryDevelopment(ensureMasteryTrainingState(ensureCombatDevelopment(run))) : null;
+  if (!run) return null;
+  const known = {...run, jonin: ensureJoninThrowingFamiliarity(run.jonin), squad: (run.squad || []).map(s => ({
+    ...s,
+    ...(s.rank==='Genin'&&Number.isFinite(s.age)&&s.age<18?{age:18}:{}),
+    visible: {...s.visible, affinity: s.hidden?.affinity || s.visible?.affinity}
+  }))};
+  return ensureDiscoveryDevelopment(ensureMasteryTrainingState(ensureCombatDevelopment(known)));
 }
 
 // Bridge earned planner progress into the fields consumed by the combat engine.
@@ -45,3 +52,4 @@ export function trainingCombatBonuses(student) {
     weapons: Math.min(20, positive('Weapon Arts'))
   };
 }
+

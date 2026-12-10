@@ -1,0 +1,63 @@
+{
+  "batch": "v80-staged-c-rank-runtime",
+  "resultLabel": "PASS",
+  "resultScope": "Four staged live combat commands, checkpoint API and enemy-turn compatibility. Not complete C-rank kits, visual approval or cross-contract balance.",
+  "gameplaySourceSha": "0510c2655b806ace0a891bd67d37c0fc09a9a428",
+  "testedSourceSha": "e7391982cc7b8e154574ad1d16bc82fbe2ad799c",
+  "parentSourceSha": "160095c300d448a13f22faff453b2fac052152db",
+  "ci": {
+    "workflowRunId": 37148600252,
+    "workflowUrl": "https://github.com/slickgame/dawn-village/actions/runs/37148600252",
+    "jobId": 111277550881,
+    "jobName": "c_runtime",
+    "conclusion": "success",
+    "nodeVersion": "22.23.3",
+    "tests": 125,
+    "passed": 125,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "testDurationMs": 1174.34453,
+    "breakdown": {
+      "newRuntimeTests": 25,
+      "newCheckpointAndBoundaryTests": 7,
+      "retainedControlTests": 43,
+      "productionCompatibilityTests": 6,
+      "retainedSummonFormationTests": 44
+    },
+    "evidence": "Observed completed workflow, job steps and full TAP log; logs and job summary do not require artifact storage.",
+    "initialRuntimeRun": { "runId": 37148320528, "jobId": 111276725156, "passed": 118, "failed": 0 },
+    "retainedFoundationRunId": 37148600325
+  },
+  "liveCommands": [
+    { "summon": "Gamae", "id": "gamae-rescue-tongue", "scope": "One willing conscious other ally moves one band toward Back; no formation recovery; zero Chakra; shared one-turn Pull/Rescue cooldown." },
+    { "summon": "Gamae", "id": "gamae-tongue-lash", "scope": "Power 7 / Accuracy 82 ranged attack; zero Chakra; no rider." },
+    { "summon": "Seki", "id": "seki-venom-fang", "scope": "Power 8 / Accuracy 86 Contact attack; zero Chakra; one-turn cooldown; 55 percent base application of Poison I for three target turns through the existing resolver." },
+    { "summon": "Seki", "id": "seki-coiling-advance", "scope": "Two Chakra once; at most one forward band without formation recovery; Power 6 / Accuracy 84 follow-up only after reaching Front with a legal frontmost target; one main action and one finish tick." }
+  ],
+  "verified": [
+    "Immutable production previews and invalid target/path rejection before turn commitment",
+    "Exactly-once caster condition and gauge turn accounting, including paid misses",
+    "Normal Clone, Guard and Substitution interaction for the Coiling Advance strike",
+    "Poison duration/tier/tick metadata and cooldowns",
+    "No illegal Back-to-Front teleport or screened Contact strike",
+    "Actual checkpoint save/load API round-trips after all four live commands; no cross-campaign checkpoint loading",
+    "Actual enemy timeline handles Rescue Tongue and Coiling Advance with correct side and payment",
+    "Legacy placeholder metadata upgrades without resetting resources, gauge, statuses, cooldowns or flags",
+    "Paid dismiss/re-call retains the live summon state and pays the full call cost again"
+  ],
+  "gatedCommands": ["gamae-tongue-pull", "gamae-tongue-snare", "seki-constricting-coil"],
+  "gateReason": "Reviewed planning provides base application and effects but not a final forced-movement/Bind resistance and independent Bind-strength profile. The v79 foundation requires those adapter inputs. No missing coefficients were invented.",
+  "holdPosition": "Retained as a no-Chakra-recovery fallback while these two kits remain staged.",
+  "unchanged": ["Summon HP/Chakra/stat/call-cost values", "Creator and campaign unlocks", "Original artwork", "Growth rules", "Ordinary combat formulas", "Yura/Roku/Rinbo and higher-rank kits", "Named-summon AI"],
+  "preservedCoreBlobs": {
+    "src/combatBaseCore.js": "b1cce58b5c47b7e40f5fd921c4de4afae4542076",
+    "src/combatTimelineCore.js": "bac6090a7e98767e77b4c27caed17faa56887885",
+    "src/summoningCore.js": "3d5de0ff68c905559fbed9b65111cfa9fcc57657"
+  },
+  "localValidation": "Syntax checks only; no full local repository test execution claimed.",
+  "visualValidation": { "newScreenshotsReviewed": false, "fullVisualWorkflowSuccessClaimed": false, "note": "API checkpoint tests are not browser/UI validation. Inspect the latest broader workflow separately." },
+  "balanceGate": { "scenario": "SUM-SIM-001", "resultLabel": "BLOCKED", "reason": "Historical/canonical-versus-production fixture mismatch; no balance retune performed." },
+  "next": "Confirm or explicitly author the missing Pull/Bind resistance and strength profile, connect hostile delivery safely, then review actual-game targeting, confirmation, animations and reload on desktop/mobile before retiring Hold.",
+  "pr": { "number": 38, "keepDraft": true, "mergeAuthorized": false }
+}

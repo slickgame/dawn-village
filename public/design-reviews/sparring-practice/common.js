@@ -1,0 +1,50 @@
+(() => {
+  'use strict';
+  const D=window.SPAR_DATA,assets='./assets/';
+  const titles={technical:'Technical sparring',hard:'Harder sparring',coached:'Jōnin-coached practice'};
+  const subtitles={technical:'Precision before pace',hard:'Quicker exchanges · variable gains',coached:'One coach · one learner'};
+  const variants=[['a','a-ledger.html','Riverside Ledger'],['b','b-folio.html','Bout Folio'],['c','c-pavilion.html','Duel Pavilion']];
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num=n=>Number.isFinite(n)?Number(n.toFixed(2)):'—';
+  const range=(a,b)=>a===b?num(a):`${num(a)}–${num(b)}`;
+  const crest='<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M3 20h18M7 15 3 9m9 4V3m5 12 4-6"/></svg>';
+  const glyph=name=>name==='crest'?crest:name==='arrow'?'<span class="arrow" aria-hidden="true">→</span>':name==='book'?'<span aria-hidden="true">▣</span>':'<span aria-hidden="true">◇</span>';
+  const current=()=>({...D.initial});
+  function header(key){return `<header class="review-header"><div class="top-row"><div class="brand">${crest} Village in the Dawn <i></i> Day ${D.day}</div><nav class="concept-tabs" aria-label="Desktop concepts">${variants.map(([id,url,name])=>`<a class="plate" href="${url}" ${id===key?'aria-current="page"':''}>${id.toUpperCase()} · ${name}</a>`).join('')}</nav></div><div class="title-row"><span class="rank"><b>D</b><small>Rank</small></span><div class="screen-title"><p class="kicker">Field sparring · ${esc(D.mission)}</p><h1>A Friendly Bout</h1></div><div class="destination plate">${glyph('compass')}<span><b>${esc(D.destination)}</b><small>Expected return Day ${D.returnDay}</small></span></div></div><div class="route-rail" aria-label="Mission field route"><span>${glyph('compass')} Field route</span><ol>${Array.from({length:12},(_,i)=>`<li ${i+1<D.stage?'class="visited"':''} ${i+1===D.stage?'aria-current="step"':''}><span>${i+1}</span></li>`).join('')}</ol><span class="route-phase">${glyph('book')} Practice setup</span><span class="stage-read"><b>Stage ${D.stage} / 12</b><small>${D.stage-1} stop completed</small></span></div></header>`;}
+  function scene(){return `<figure class="bout-scene brass" aria-label="Selected sparring pair"><img class="scene-landscape" src="/images/sparring/silverleaf.webp" alt="Sunlit wooden veranda above Silverleaf Stream"/><span class="scene-place plate">Silverleaf practice veranda</span><img class="stance left" data-actor-slot="0" alt=""/><img class="stance right" data-actor-slot="1" alt=""/><figcaption><p class="kicker">A moment between missions</p><h2 data-exercise-title>Technical sparring</h2><p data-scene-copy>Trade controlled strikes. Keep your stance steady.</p></figcaption></figure>`;}
+  function participants(){return `<section class="participants"><div class="participants-heading"><p class="kicker">Choose the sparring pair</p><small>3 eligible students</small></div><div class="participant-slots">${[0,1].map(i=>`<label class="participant-slot"><span class="participant-portrait"><img data-portrait="${i}" alt=""/><img class="portrait-ring" src="/images/ui/seal-archive/jade-ring.webp" alt=""/></span><span class="participant-copy"><small>Shinobi ${i+1}</small><b data-person-name="${i}"></b><small data-person-details="${i}"></small></span><select data-participant="${i}" aria-label="Shinobi ${i+1}"></select></label>`).join('')}</div></section>`;}
+  function exercises(){return `<section class="exercise-section"><p class="kicker">Choose the exercise</p><div class="exercise-grid drill-grid">${Object.keys(titles).map(id=>`<button class="exercise-card drill-card" data-exercise="${id}" type="button" ${id==='coached'?'disabled aria-describedby="coached-reason"':''} aria-pressed="${id==='technical'}"><img class="drill-art" src="${assets+id}.webp" alt=""/><span class="drill-copy"><b>${titles[id]}</b><small>${subtitles[id]}</small><span class="drill-forecast">${id==='technical'?'Up to +2 Taijutsu · +4 fatigue each':id==='hard'?'+1–4 Taijutsu · +6–8 fatigue each':'Learner: up to +3 Taijutsu, +3 fatigue · Coach: +2 fatigue'}</span></span></button>`).join('')}</div><p class="coached-reason" id="coached-reason">${esc(D.coachedReason)}</p></section>`;}
+  function forecast(){return `<section class="practice-forecast" aria-live="polite"><div class="forecast-heading"><p class="kicker">Before → after practice</p><h2>Expected development</h2></div><div class="forecast-rows"></div><p class="practice-safety" data-safety></p><p class="chakra-note">Chakra unchanged for both shinobi</p></section>`;}
+  function footer(){return `<footer class="review-footer"><div class="footer-summary"><img class="drill-art" data-footer-icon src="${assets}technical.webp" alt=""/><span><small class="kicker">Practice forecast</small><b data-footer-summary>+2 Taijutsu · +4 fatigue each</b><small data-footer-detail>Controlled practice · No injury risk</small></span></div><div class="footer-actions"><button class="secondary plate" data-review-action="skip" type="button">Continue onward<small>Skip without gains or costs</small></button><button class="primary brush" data-review-action="begin" type="button">Begin sparring ${glyph('arrow')}</button></div></footer><dialog class="review-notice"><p class="kicker">Desktop concept review</p><h2 data-notice-title>Reviewing the design</h2><p>This preview compares screen designs. Your campaign has not changed.</p><form method="dialog"><button class="plate" type="submit">Return to review</button></form></dialog>`;}
+  function init(root){
+    let state=current();
+    const find=id=>D.roster.find(p=>p.id===id),students=D.roster.filter(p=>p.rank==='Genin');
+    const selectors=[...root.querySelectorAll('[data-participant]')];
+    function draw(){
+      const ids=[state.actorId,state.partnerId], people=ids.map(find),preview=D.previews[state.exercise]?.[ids.join('|')];
+      root.dataset.exercise=state.exercise;
+      selectors.forEach((select,i)=>{select.innerHTML=students.filter(p=>p.id!==ids[1-i]).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · Genin</option>`).join('');select.value=ids[i];});
+      people.forEach((p,i)=>{
+        root.querySelectorAll(`[data-person-name="${i}"]`).forEach(e=>e.textContent=p.name);
+        root.querySelectorAll(`[data-person-details="${i}"]`).forEach(e=>e.textContent=`Taijutsu ${num(p.taijutsu)} · Fatigue ${num(p.fatigue)}`);
+        root.querySelectorAll(`[data-portrait="${i}"]`).forEach(e=>{e.src=p.portrait;e.alt='';});
+        root.querySelectorAll(`[data-actor-slot="${i}"]`).forEach(e=>{e.src=['nobu','ren','kiko'].includes(p.artId)?assets+({nobu:'nobu',ren:'marek',kiko:'kiko'}[p.artId])+'-clean.webp':p.pose;e.dataset.mirror=(i===0?p.faces==='left':p.faces==='right')?'true':'false';e.dataset.art=p.artId;});
+      });
+      root.querySelectorAll('[data-exercise]').forEach(e=>{if(e.tagName==='BUTTON')e.setAttribute('aria-pressed',String(e.dataset.exercise===state.exercise));});
+      root.querySelectorAll('[data-exercise-title]').forEach(e=>e.textContent=titles[state.exercise]);
+      root.querySelectorAll('[data-scene-copy]').forEach(e=>e.textContent=state.exercise==='technical'?'Trade controlled strikes. Keep your stance steady.':'Increase the pace while keeping the exchange controlled.');
+      root.querySelectorAll('.forecast-rows').forEach(e=>{e.innerHTML=preview?preview.costs.map(cost=>{
+        const ch=preview.changes.find(c=>c.id===cost.id),p=find(cost.id),lo=ch.afterMin??ch.after;
+        return `<article class="forecast-person" data-actor-id="${esc(cost.id)}"><div class="forecast-name"><b>${esc(cost.name)}</b><small>${state.exercise==='technical'?'Permanent proficiency':'Possible range'}</small></div><dl class="forecast-metrics"><div class="metric-speed"><dt>Taijutsu proficiency</dt><dd><span>${num(ch.before)}</span><i>→</i><b>${range(lo,ch.after)}</b><small>+${range(lo-ch.before,ch.after-ch.before)}</small></dd></div><div class="metric-fatigue"><dt>Fatigue</dt><dd><span>${num(cost.fatigueBefore)}</span><i>→</i><b>${range(cost.fatigueBefore+cost.fatigueMin,cost.fatigueBefore+cost.fatigue)}</b><small>+${range(cost.fatigueMin,cost.fatigue)}</small></dd></div></dl><p class="hp-record">${cost.hpRisk?`HP ${num(cost.hpBefore)} → ${num(cost.hpBefore-cost.hpRisk)}–${num(cost.hpBefore)} · 20% chance of a glancing hit (−${num(cost.hpRisk)} HP)`:`HP ${num(p.hp)} → ${num(p.hp)} · unchanged`}</p></article>`;}).join(''):'<p>Choose two eligible shinobi.</p>';});
+      root.querySelectorAll('[data-safety]').forEach(e=>e.textContent=state.exercise==='technical'?'Controlled practice · No injury risk':'20% hit chance per student · No lasting injury');
+      root.querySelectorAll('[data-footer-icon]').forEach(e=>e.src=assets+state.exercise+'.webp');
+      root.querySelectorAll('[data-footer-summary]').forEach(e=>e.textContent=`${people.map(p=>p.name).join(' + ')} · ${state.exercise==='technical'?'+2 Taijutsu · +4 fatigue each':'+1–4 Taijutsu · +6–8 fatigue each'}`);
+      root.querySelectorAll('[data-footer-detail]').forEach(e=>e.textContent=state.exercise==='technical'?'No chakra cost · One practice decision at this stop':'20% glancing-hit chance per student · No chakra cost');
+    }
+    selectors.forEach((select,i)=>select.addEventListener('change',()=>{state[i?'partnerId':'actorId']=select.value;draw();}));
+    root.querySelectorAll('button[data-exercise]').forEach(button=>button.addEventListener('click',()=>{if(!button.disabled){state.exercise=button.dataset.exercise;draw();}}));
+    const dialog=root.querySelector('.review-notice');root.querySelectorAll('[data-review-action]').forEach(button=>button.addEventListener('click',()=>{dialog.querySelector('[data-notice-title]').textContent=button.dataset.reviewAction==='skip'?'Continue without practice':titles[state.exercise];dialog.showModal();}));
+    draw();root.dataset.reviewReady='true';
+  }
+  window.SparringReview={header,scene,participants,exercises,forecast,footer,init};
+})();

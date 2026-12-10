@@ -1,0 +1,42 @@
+name: Dawn Village summon presentation
+on:
+  push:
+    branches: [feature/mission-routes-v33]
+    paths: ['.gitattributes', 'src/**', 'scripts/summon-presentation-fixture.mjs', 'scripts/test-summon-presentation.mjs', 'scripts/visual-review/check-summon-presentation.mjs', 'scripts/visual-review/log-summon-evidence.mjs', '.github/workflows/summon-presentation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  presentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [gamae-utility, gamae-control, seki]
+    env:
+      SUMMON_REVIEW_GROUP: ${{ matrix.group }}
+      SUMMON_REVIEW_MOTION: no-preference
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Original artwork gate
+        run: |
+          git lfs fsck
+          node scripts/check-review-assets.mjs
+      - name: Install application and browser
+        run: npm install --no-save --package-lock=false playwright-core @sparticuz/chromium
+      - name: Presentation and animation regressions
+        run: node --test scripts/test-summon-presentation.mjs scripts/test-combat-animation.mjs
+      - name: Build production game
+        run: npm run build
+      - name: Actual battle UI, effects, checkpoints and three viewports
+        run: node scripts/visual-review/check-summon-presentation.mjs
+      - name: Preserve compact original-art screenshots and checks in job logs
+        if: always()
+        run: node scripts/visual-review/log-summon-evidence.mjs

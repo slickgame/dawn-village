@@ -1,0 +1,69 @@
+/* The read-only scroll leaves the actor's current command choices in view. */
+@media (max-width: 700px), (max-height: 520px) {
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) > .m31-command-panel {
+    display: none;
+  }
+}
+@media (min-width: 701px) and (min-height: 521px) {
+  .m3-shell.dv10-combat.map-first-hud:has([data-sensory-seal][open]) > .m31-command-panel {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    height: clamp(52px, 10dvh, 99px);
+    padding: 3px clamp(12px, 1.5vw, 26px) clamp(5px, 1dvh, 13px);
+    box-sizing: border-box;
+    align-content: center;
+
+    .m31-command-center {
+      display: grid;
+      grid-template: minmax(0,1fr) / minmax(0, .85fr) minmax(0, 1.4fr);
+      align-items: center;
+      gap: 1.6vw;
+      height: 100%;
+    }
+    .m31-main-nav {
+      display: grid;
+      grid-area: 1 / 1;
+      grid-template: minmax(0,1fr) / 1.25fr 1fr 1fr;
+      gap: 5px;
+      height: 80%;
+      align-self: center;
+    }
+    .m31-main-nav button { grid-area: auto; font-size: clamp(15px, 1.8vw, 30px); }
+    .dv10-command-content {
+      display: block;
+      grid-area: 1 / 2;
+      max-height: 100%;
+      overflow: hidden;
+    }
+    :is(.m31-active-unit,.map-first-move-slot,.m31-subtabs,.dv89-tactical-choice,.m193-mobile-shortcut,
+      .dv10-command-inspector,.repertoire-modes,.repertoire-disciplines,.repertoire-footer,
+      .repertoire-star,.repertoire-unavailable,.repertoire-rank,.repertoire-card-facts span:nth-child(n + 2)) {
+      display: none;
+    }
+    .m31-command-center > :not(.m31-main-nav,.dv10-command-content) { display: none; }
+    .repertoire { display: block; padding: 0; }
+    :is(.repertoire-cards,.m31-action-list) {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    :is(.repertoire-cards,.m31-action-list) > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    :is(.repertoire-cards,.m31-action-list) > :nth-child(n + 5) { display: none; }
+    .repertoire .repertoire-pick {
+      height: clamp(36px, 6.1dvh, 67px);
+      min-height: 0;
+      padding: 4px clamp(4px, .7vw, 12px);
+      grid-template-columns: auto minmax(0,1fr);
+    }
+    .repertoire-card .map-first-glyph { --glyph-size: clamp(19px, 2.5vw, 42px); }
+    .repertoire-card-copy strong { font-size: clamp(12px, 1.15vw, 21px); }
+  }
+}

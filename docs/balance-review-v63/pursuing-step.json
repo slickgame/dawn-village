@@ -1,0 +1,1280 @@
+{
+  "scope": "24 controlled matchups, four actions each, 100 exact accuracy samples each: 9600 isolated production-resolver commands. Candidates are fixture-only.",
+  "sourceHead": "e8567f707a8a3f8e581046e34faeffc832bd286f",
+  "assumptions": [
+    "Conditions and knowledge are seeded, not earned; no mission-frequency claim.",
+    "Damage RNG fixed at midpoint; meanDamageAtMidpointRoll is not a full damage-distribution expectation.",
+    "Standalone proposal uses Straight Punch damage/base accuracy, +10 percentage points before cap only on Slow or Off-Balance, cooldown 2.",
+    "Refinement keeps current Driving Strike power, Off-Balance bonus and cooldown; adds the same conditional accuracy before cap.",
+    "Target Slow does not itself reduce the Agility stat used by accuracy.",
+    "One isolated action; cooldown opportunity cost, acquisition, turn timing, kills and enemy responses are not simulated."
+  ],
+  "rows": [
+    {
+      "matchup": "favorable",
+      "targetConditions": [],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 99,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.76,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 99,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 28.71,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 99,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.76,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 99,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 28.71,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "favorable",
+      "targetConditions": [],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 84,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 20.16,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 84,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 24.36,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 84,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 20.16,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 84,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 24.36,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "favorable",
+      "targetConditions": [
+        "slow"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 99,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.76,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 99,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 28.71,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 99,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.76,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 99,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 28.71,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "favorable",
+      "targetConditions": [
+        "slow"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 84,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 20.16,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 84,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 24.36,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 84,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 20.16,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 84,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 24.36,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "favorable",
+      "targetConditions": [
+        "off-balance"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 99,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 27.72,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 99,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 34.65,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 99,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 27.72,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 99,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 34.65,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "favorable",
+      "targetConditions": [
+        "off-balance"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 84,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 23.52,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 84,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 29.4,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 84,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 23.52,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 84,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 29.4,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "favorable",
+      "targetConditions": [
+        "slow",
+        "off-balance"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 99,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 27.72,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 99,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 34.65,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 99,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 27.72,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 99,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 34.65,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "favorable",
+      "targetConditions": [
+        "slow",
+        "off-balance"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 84,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 23.52,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 84,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 29.4,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 84,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 23.52,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 84,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 29.4,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 96,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.04,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 90,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 26.1,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 96,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.04,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 90,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 26.1,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 81,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 19.44,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 75,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 21.75,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 81,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 19.44,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 75,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 21.75,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [
+        "slow"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 96,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.04,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 90,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 26.1,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 99,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 23.76,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 99,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 28.71,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [
+        "slow"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 81,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 19.44,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 75,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 21.75,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 84,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 20.16,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 84,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 24.36,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [
+        "off-balance"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 96,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 26.88,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 90,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 31.5,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 99,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 27.72,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 99,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 34.65,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [
+        "off-balance"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 81,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 22.68,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 75,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 26.25,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 84,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 23.52,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 84,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 29.4,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [
+        "slow",
+        "off-balance"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 96,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 26.88,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 90,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 31.5,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 99,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 27.72,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 99,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 34.65,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "matched",
+      "targetConditions": [
+        "slow",
+        "off-balance"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 81,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 22.68,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 75,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 26.25,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 84,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 23.52,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 84,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 29.4,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 78,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 18.72,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 72,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 20.88,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 78,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 18.72,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 72,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 20.88,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 63,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 15.12,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 57,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 16.53,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 63,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 15.12,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 57,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 16.53,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [
+        "slow"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 78,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 18.72,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 72,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 20.88,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 88,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 21.12,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 82,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 23.78,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [
+        "slow"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 63,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 15.12,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 57,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 16.53,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 73,
+          "landedDamage": 24,
+          "meanDamageAtMidpointRoll": 17.52,
+          "previewRange": [
+            21,
+            27
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 67,
+          "landedDamage": 29,
+          "meanDamageAtMidpointRoll": 19.43,
+          "previewRange": [
+            26,
+            32
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [
+        "off-balance"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 78,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 21.84,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 72,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 25.2,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 88,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 24.64,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 82,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 28.7,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [
+        "off-balance"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 63,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 17.64,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 57,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 19.95,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 73,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 20.44,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 67,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 23.45,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [
+        "slow",
+        "off-balance"
+      ],
+      "attackerAccuracyDown": false,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 78,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 21.84,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 72,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 25.2,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 88,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 24.64,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 82,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 28.7,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    },
+    {
+      "matchup": "evasive",
+      "targetConditions": [
+        "slow",
+        "off-balance"
+      ],
+      "attackerAccuracyDown": true,
+      "results": [
+        {
+          "name": "Straight Punch",
+          "hitChance": 63,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 17.64,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 0
+        },
+        {
+          "name": "Driving Strike",
+          "hitChance": 57,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 19.95,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        },
+        {
+          "name": "Standalone Pursuing Step proposal",
+          "hitChance": 73,
+          "landedDamage": 28,
+          "meanDamageAtMidpointRoll": 20.44,
+          "previewRange": [
+            24,
+            31
+          ],
+          "cooldown": 2
+        },
+        {
+          "name": "Driving Strike accuracy refinement proposal",
+          "hitChance": 67,
+          "landedDamage": 35,
+          "meanDamageAtMidpointRoll": 23.45,
+          "previewRange": [
+            31,
+            39
+          ],
+          "cooldown": 1
+        }
+      ]
+    }
+  ]
+}

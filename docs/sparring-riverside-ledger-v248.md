@@ -1,0 +1,14 @@
+# Sparring / A Friendly Bout — Riverside Ledger (v248)
+
+The user chose Concept A and asked for a clearer Jōnin coaching icon. The real mission-route stop now uses the facing Silverleaf scene, brass-framed navy ledger, illustrated exercise plates, inline participant selectors and jade confirmation. The coach and learner icon shows a mirrored guard demonstration in place of the review's footwork book. The approved Technical and Harder illustrations are unchanged. The original game art and location-specific guard poses still resolve from the selected shinobi.
+
+- [Disposable Sparring playtest](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&v=248)
+- [Qualified coach sample](https://dawn-village-playtest.vercel.app/?preview=mission-preparation&step=route&activity=sparring&state=coached&v=248): select Jōnin-coached practice. These samples use the real route and exercise rules and do not load or write a campaign. Reload resets the sample.
+- [Before](https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/view.html?image=before) · [Approved reference](https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/view.html?image=a) · [In-game setup](https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/view.html?image=after) · [Coached setup](https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/view.html?image=coached) · [Saved result](https://dawn-village-playtest.vercel.app/design-reviews/sparring-practice/view.html?image=result)
+- [Planning and release evidence](https://drive.google.com/drive/folders/1GtIZtpA7pUVCrQuNzuKZgabCCPtF2dTh)
+
+The selectors offer only pairs allowed by the current route rules. No reward is granted until the player presses Begin sparring. Technical practice shows guaranteed eligible gains; Harder shows the range, fatigue ceiling and potential HP cost; coaching separates the coach's fatigue from the learner's fatigue and proficiency. The saved record displays committed values and any teaching, discovery or relationship records earned at that stop. Skipping costs nothing. The resolver, balance, campaign schema, mission actions and twelve-stage route are unchanged.
+
+Verification: 77 existing mission-route tests, LFS/build checks and desktop browser checks at 1440×900 and 1280×800. Browser coverage includes technical, harder and coached exercises, skip, blocked pairs, separate disposable preview, campaign resume/reload, one commitment per stop, and continuing to the next route stage. Exact hosted verification and deployment source are recorded in the release archive. PR #38 remains draft and unmerged.
+
+Next proposed screen: Field First Aid. Review its existing eligibility and resource disclosures, then compare three desktop treatments before integrating a direction.

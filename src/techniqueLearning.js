@@ -1,4 +1,7 @@
+import {STARTER_STUDIES} from './starterCurriculum.js';
+import {studyPursuingStep} from './physicalRefinements.js';
 import { buildJoninCombatProfile, techniqueByLabel } from './techniques.js';
+import { techniqueReason } from './joninCreation.js';
 
 export const TECHNIQUE_SOURCE_TYPES = {
   JONIN_INSTRUCTION: 'Jonin Instruction',
@@ -30,6 +33,53 @@ const RANK_DIFFICULTY = {
   A: 2.1,
   S: 2.8
 };
+
+const BODY_FLICKER_STUDIES = {
+  Substitution: ['Body Flicker Technique'],
+  'Body Flicker Technique': ['Body Flicker: Feint Step', 'Body Flicker: Rescue Dash'],
+};
+
+const mindMedicineLessons = new Set([
+  'GEN-007','GEN-010','GEN-011','GEN-012','GEN-013','GEN-014','GEN-017',
+  'MED-001','MED-002','MED-003','MED-010','MED-011','MED-012','MED-014'
+]);
+const isMindMedicineLesson = technique => mindMedicineLessons.has(technique?.sourceId);
+const ninjutsuLessons = new Set([
+  'NIN-010','NIN-011','NIN-017','NIN-019','NIN-102','NIN-202','NIN-211','NIN-214','NIN-215',
+  'NIN-301','NIN-302','NIN-310','NIN-312','NIN-313','NIN-315','NIN-510','NIN-511','NIN-512'
+]);
+const isNinjutsuLesson = technique => ninjutsuLessons.has(technique?.sourceId);
+const hasLessonGates = technique => isMindMedicineLesson(technique) || isNinjutsuLesson(technique);
+
+function lessonPrerequisites(known, technique) {
+  const knownIds = new Set(known.map(label => techniqueByLabel(label)?.id));
+  const required = [technique.requires, ...(technique.requiresAll || [])].filter(Boolean);
+  return required.every(id => knownIds.has(id)) &&
+    (!technique.requiresAny?.length || technique.requiresAny.some(id => knownIds.has(id)));
+}
+
+function joninLessonRestriction(jonin, technique) {
+  if (!hasLessonGates(technique)) return null;
+  const selectedTechniqueIds = jonin.knownTechniques.map(label => techniqueByLabel(label)?.id).filter(Boolean);
+  return techniqueReason({ ...jonin, selectedTechniqueIds }, technique, { ignoreBudget: true });
+}
+
+function bodyFlickerStudyReason(known, stats, technique) {
+  switch (technique?.id) {
+    case 'body-flicker':
+      if (!known.includes('Substitution')) return 'Requires Substitution.';
+      if (!(stats?.Agility >= 55 && stats?.Control >= 55)) return 'Requires Agility 55 and Control 55 for movement training.';
+      return null;
+    case 'body-flicker-rescue-dash':
+      if (!(stats?.Strength >= 70)) return 'Requires Strength 70 for extraction training.';
+      // Both branches use learned Body Flicker as their movement foundation.
+      return known.includes('Body Flicker Technique') ? null : 'Requires Body Flicker Technique.';
+    case 'body-flicker-feint-step':
+      return known.includes('Body Flicker Technique') ? null : 'Requires Body Flicker Technique.';
+    default:
+      return null;
+  }
+}
 
 export const RELATED_DISCOVERY_RULES = [
   { from: 'Straight Punch', to: 'Driving Strike', minimumUses: 20, chancePerUse: 0.08, progress: 28, discipline: 'Taijutsu', minimumAptitude: 52 },
@@ -129,6 +179,44 @@ function affinityLearningFactor(student, technique) {
   return 0.8;
 }
 
+export function studentLearningRestriction(student,technique){
+ const movementReason = bodyFlickerStudyReason(student?.visible?.techniques || [], student?.hidden?.attributes, technique);
+ if (movementReason) return movementReason;
+ if (hasLessonGates(technique)) {
+  const known=student?.visible?.techniques || [];
+  const stats=student?.hidden?.attributes || {};
+  const medical=student?.hidden?.specialtyAptitudes?.['Medical Arts'] || 0;
+  if (!lessonPrerequisites(known,technique)) return 'Learn the prerequisite technique first.';
+  if (student?.rank==='Genin'&&!['D','C'].includes(technique.rank)) return 'This technique requires a higher training tier.';
+  if (isNinjutsuLesson(technique)) {
+   const ninjutsu=Number(student?.hidden?.disciplineAptitudes?.Ninjutsu||0);
+   const sensory=Number(student?.hidden?.specialtyAptitudes?.['Sensory Arts']||0);
+   if (technique.sensoryNinjutsuAccess&&ninjutsu<50&&sensory<60) return 'Requires Ninjutsu or Sensory Arts training.';
+   if (technique.sensoryPerceptionAccess&&sensory<60&&!(stats.Perception>=58)) return 'Requires Sensory Arts or strong Perception.';
+   if ((technique.requiresNinjutsu||technique.requiresCreatorNinjutsu)&&ninjutsu<50) return 'Requires basic Ninjutsu training.';
+   for (const key of ['Control','Perception','Chakra','Vitality']) {
+    const minimum=Math.floor((technique[`minimumCreator${key}`]||0)*.8);
+    if (minimum&&!(stats[key]>=minimum)) return `Requires ${key} ${minimum} for this lesson.`;
+   }
+  }
+  if (technique.category==='Genjutsu'&&!technique.teamReleaseAccess&&
+      (student?.hidden?.disciplineAptitudes?.Genjutsu||0)<(technique.rank==='D'?50:65)) return 'Requires Genjutsu training.';
+  if (technique.category==='Medical'&&(stats.Control<(technique.rank==='D'?45:55)||
+      medical<Math.max(50,technique.minimumMedical||0))) return 'Requires Medical Arts aptitude and Control for this lesson.';
+ }
+ if(technique?.id==='bitterleaf-flick'&&Number(student?.hidden?.attributes?.Control||0)<45)return 'Requires 45 Control for safe handling.';
+ if(technique?.id==='herbal-irritant'&&(Number(student?.hidden?.attributes?.Control||0)<45||Number(student?.hidden?.specialtyAptitudes?.['Medical Arts']||0)<50))return 'Requires 45 Control and 50 Medical Arts aptitude for safe preparation.';
+ if(technique?.element&&student?.hidden?.affinity!==technique.element)return `Requires ${technique.element} affinity.`;
+ if(technique?.category==='Medical'&&(Number(student?.hidden?.attributes?.Control||0)<45||Number(student?.hidden?.specialtyAptitudes?.['Medical Arts']||0)<50))return 'Requires 45 Control and 50 Medical Arts aptitude.';
+ if(technique?.weaponSkill&&Number(student?.hidden?.toolFamiliarity?.[technique.weaponSkill]||0)<55)return 'Requires 55 familiarity with this tool.';
+ return null;
+}
+
+// Use the same, narrower gates when forecasting a progress grant as when applying it.
+export function studentProgressGrantRestriction(student, technique) {
+  return hasLessonGates(technique) ? studentLearningRestriction(student, technique) : null;
+}
+
 export function canJoninTeachTechnique(jonin, techniqueLabel) {
   return getJoninKnownTechniqueLabels(jonin).includes(techniqueLabel);
 }
@@ -144,8 +232,8 @@ export function getTeachableTechniquesForStudent(jonin, student) {
     .map(technique => ({
       ...technique,
       currentProgress: Math.round(student?.development?.techniqueProgress?.[technique.label] || 0),
-      teachable: student?.rank !== 'Genin' || ['E', 'D', 'C'].includes(technique.rank || 'D'),
-      restriction: student?.rank === 'Genin' && ['B', 'A', 'S'].includes(technique.rank) ? `${technique.rank}-rank instruction is beyond this Genin's current training tier.` : null
+      teachable: !studentLearningRestriction(student,technique)&&(student?.rank !== 'Genin' || ['E', 'D', 'C'].includes(technique.rank || 'D')),
+      restriction: studentLearningRestriction(student,technique)|| (student?.rank === 'Genin' && ['B', 'A', 'S'].includes(technique.rank) ? `${technique.rank}-rank instruction is beyond this Genin's current training tier.` : null)
     }));
 }
 
@@ -170,6 +258,8 @@ export function grantStudentTechniqueProgress(studentInput, techniqueLabel, amou
   if ((student.visible?.techniques || []).includes(techniqueLabel)) {
     return { student, learned: true, progress: 100, alreadyKnown: true };
   }
+  const restriction = studentProgressGrantRestriction(student, technique);
+  if (restriction) return { student, learned:false, progress:student.development.techniqueProgress?.[techniqueLabel]||0, error:restriction };
 
   const previous = student.development.techniqueProgress?.[techniqueLabel] || 0;
   const progress = clamp(previous + Math.max(0, amount), 0, 100);
@@ -209,6 +299,8 @@ export function grantJoninTechniqueProgress(joninInput, techniqueLabel, amount, 
   if (jonin.knownTechniques.includes(techniqueLabel)) {
     return { jonin, learned: true, progress: 100, alreadyKnown: true };
   }
+  const restriction = joninLessonRestriction(jonin, technique);
+  if (restriction) return { jonin, learned:false, progress:jonin.techniqueProgress?.[techniqueLabel]||0, error:restriction };
 
   const previous = jonin.techniqueProgress?.[techniqueLabel] || 0;
   const progress = clamp(previous + Math.max(0, amount), 0, 100);
@@ -250,6 +342,8 @@ export function resolveJoninInstruction(studentInput, joninInput, techniqueLabel
     return { student, error: `${student.name} already knows ${techniqueLabel}.`, gained: 0, progress: 100, learned: true };
   }
 
+  const restriction=studentLearningRestriction(student,technique);
+  if(restriction)return {student,error:restriction,gained:0,progress:student.development.techniqueProgress?.[techniqueLabel]||0,learned:false};
   const aptitude = techniqueAptitude(student, technique);
   const fatigue = student.development?.fatigue || 0;
   const rankDifficulty = RANK_DIFFICULTY[technique.rank || 'D'] || 1;
@@ -287,6 +381,42 @@ function ruleEligibleForStudent(student, rule) {
   return true;
 }
 
+const STUDENT_USAGE_EVOLUTIONS = {
+  'Ember Shot': ['Fire Wall'],
+  'Water Jet': ['Water Bullet'],
+  'Water Bullet': ['Slick Ground', 'Water Wall'],
+  'Kunai Throw': ['Kunai Fan'],
+  ...BODY_FLICKER_STUDIES,
+};
+
+function studentUsageEvolution(student, techniqueLabel, usage, context) {
+  const discoveries = [];
+  if (usage % 4 !== 0) return { student, discoveries };
+  // Kunai Throw is granted by an equipped throwing kit; the combat report
+  // provides actual usage evidence even though it is absent from learned moves.
+  if (techniqueLabel !== 'Kunai Throw' && !student.visible.techniques.includes(techniqueLabel)) {
+    return { student, discoveries };
+  }
+  for (const label of STUDENT_USAGE_EVOLUTIONS[techniqueLabel] || []) {
+    if (student.visible.techniques.includes(label)) continue;
+    const technique = techniqueByLabel(label);
+    if (!technique || studentLearningRestriction(student, technique)) continue;
+    const aptitude = Number(student.hidden?.disciplineAptitudes?.Ninjutsu || 0);
+    const training = Number(student.development?.combatTrainingGains?.Ninjutsu || 0);
+    const effectiveNinjutsu = aptitude + Math.max(0, Math.min(20, training));
+    if (effectiveNinjutsu < Number(technique.minimumDiscipline || 0)) continue;
+    const granted = grantStudentTechniqueProgress(student, label, 25, {
+      type: TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,
+      sourceName: techniqueLabel,
+      day: context.day ?? null,
+      note: 'Technique evolution through repeated practice.'
+    });
+    student = granted.student;
+    discoveries.push({ from: techniqueLabel, to: label, progress: granted.progress, learned: granted.learned });
+  }
+  return { student, discoveries };
+}
+
 export function recordStudentTechniqueUse(studentInput, techniqueLabel, context = {}) {
   let student = ensureStudentTechniqueLearning(studentInput);
   const usage = (student.development.techniqueUsage?.[techniqueLabel] || 0) + 1;
@@ -316,6 +446,14 @@ export function recordStudentTechniqueUse(studentInput, techniqueLabel, context 
     discoveries.push({ from: techniqueLabel, to: rule.to, progress: granted.progress, learned: granted.learned });
   }
 
+  if(usage%4===0){const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>!student.visible.techniques.includes(label)&&!studentLearningRestriction(student,techniqueByLabel(label)));if(label){const granted=grantStudentTechniqueProgress(student,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,sourceName:techniqueLabel,day:context.day,note:'Four-use beginner curriculum milestone; learning is separate from mastery.'});student=granted.student;discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});}}
+  const evolution = studentUsageEvolution(student, techniqueLabel, usage, context);
+  student = evolution.student;
+  discoveries.push(...evolution.discoveries);
+
+  const refinement=studyPursuingStep(student.development,student.visible?.techniques||[],techniqueLabel);
+  student={...student,development:refinement.record};
+  if(refinement.discovery)discoveries.push(refinement.discovery);
   return { student, usage, discoveries };
 }
 
@@ -339,6 +477,39 @@ export function recordJoninTechniqueUse(joninInput, techniqueLabel, context = {}
     discoveries.push({ from: techniqueLabel, to: rule.to, progress: granted.progress, learned: granted.learned });
   }
 
+  if(usage%4===0){
+    const label=(STARTER_STUDIES[techniqueLabel]||[]).find(label=>{
+      const technique=techniqueByLabel(label);
+      if (!technique||jonin.knownTechniques.includes(label)) return false;
+      if (hasLessonGates(technique)) return !joninLessonRestriction(jonin,technique);
+      return (!technique.element||technique.element===jonin.affinity)&&
+        (technique.category!=='Medical'||['Medical','Medical Arts'].includes(jonin.specialty));
+    });
+    if(label){
+      const granted=grantJoninTechniqueProgress(jonin,label,25,{type:TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,
+        sourceName:techniqueLabel,day:context.day,note:'Four-use curriculum milestone; learning is separate from mastery.'});
+      jonin=granted.jonin;
+      discoveries.push({from:techniqueLabel,to:label,progress:granted.progress,learned:granted.learned});
+    }
+  }
+  if (usage % 4 === 0 && jonin.knownTechniques.includes(techniqueLabel)) {
+    for (const label of BODY_FLICKER_STUDIES[techniqueLabel] || []) {
+      if (jonin.knownTechniques.includes(label)) continue;
+      const technique = techniqueByLabel(label);
+      if (!technique || bodyFlickerStudyReason(jonin.knownTechniques, jonin.attributes, technique)) continue;
+      const earned = grantJoninTechniqueProgress(jonin, label, 25, {
+        type: TECHNIQUE_SOURCE_TYPES.SELF_DISCOVERY,
+        sourceName: techniqueLabel,
+        day: context.day,
+        note: 'Movement practice with a learned Body Flicker prerequisite.',
+      });
+      jonin = earned.jonin;
+      discoveries.push({ from: techniqueLabel, to: label, progress: earned.progress, learned: earned.learned });
+    }
+  }
+  const refinement=studyPursuingStep(jonin,jonin.knownTechniques,techniqueLabel);
+  jonin=refinement.record;
+  if(refinement.discovery)discoveries.push(refinement.discovery);
   return { jonin, usage, discoveries };
 }
 

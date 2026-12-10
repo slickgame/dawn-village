@@ -1,0 +1,84 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "move": "kunai-feint",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "kunai-feint",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "kunai-feint",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "kunai-feint",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "static-touch",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "static-touch",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "static-touch",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "static-touch",
+      "confirmed": true,
+      "reload": true
+    },
+    {
+      "move": "swaying-floor",
+      "width": 1440,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "swaying-floor",
+      "width": 768,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "swaying-floor",
+      "width": 390,
+      "preview": true,
+      "noHorizontalOverflow": true,
+      "noClippedFacts": true
+    },
+    {
+      "move": "swaying-floor",
+      "confirmed": true,
+      "reload": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,208 @@
+@font-face {
+  font-family: "Sentry Display";
+  src: url("/fonts/route-ink/cormorant-garamond-roman.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sentry Display";
+  src: url("/fonts/route-ink/cormorant-garamond-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+.sm-design.sm-slate {
+  --sentry-display: "Sentry Display", "Palatino Linotype", Georgia, serif;
+  --sentry-edge: #b98f55;
+  --sentry-paper: #f0dbaf;
+  --sentry-caption: url("./cast-art/sentry-caption.webp");
+}
+.sm-slate .sm-sentry-heading {
+  align-items: center;
+  margin-bottom: clamp(9px, 1.45vh, 17px);
+}
+.sm-sentry-heading-inner {display: flex; align-items: center; gap: clamp(11px, 1.1vw, 21px)}
+.sm-sentry-heading .sm-sentry-crest {
+  width: clamp(37px, 3.35vw, 61px);
+  height: auto;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 3px 3px #070c17b3);
+}
+.sm-slate .sm-sentry-heading .sm-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #f1c583;
+  letter-spacing: .18em;
+}
+.sm-slate .sm-sentry-heading .sm-label::after {
+  content: "";
+  height: 1px;
+  flex: 0 1 84px;
+  background: linear-gradient(90deg, #c79750, transparent);
+}
+.sm-slate .sm-sentry-heading h1 {
+  color: #ffedc7;
+  font: 700 clamp(44px, 4.12vw, 77px)/.99 var(--sentry-display);
+  letter-spacing: -.038em;
+  text-shadow: 0 2px 3px #151321;
+}
+.sm-slate .sm-sentry-heading h1 em {font-weight: inherit; color: #f0c985}
+.sm-slate .sm-observation {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: clamp(7px, .65vw, 12px);
+  background: #28242e url("/images/route-recovery/style/field-cloth.webp") center/cover;
+  box-shadow: 0 4px 12px #090e196b;
+}
+.sm-slate .sm-observation::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 1px solid transparent;
+  border-image: url("/images/sparring/brass-frame.webp") 65 / clamp(21px, 2.2vw, 39px) stretch;
+  pointer-events: none;
+}
+.sm-slate .sm-observe-art {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #ad8953;
+  box-shadow: 0 0 0 1px #090e18;
+}
+.sm-slate .sm-observe-art .sm-scene {
+  height: clamp(222px, 33.5vh, 428px);
+}
+.sm-slate .sm-observe-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px #eed29c35, inset 0 0 14px #38221957;
+  pointer-events: none;
+}
+.sm-slate .sm-observe-story {
+  position: relative;
+  isolation: isolate;
+  flex: 1 0 auto;
+  padding: clamp(14px, 1.2vw, 24px) clamp(18px, 1.8vw, 34px) clamp(16px, 1.2vw, 24px);
+  border-inline: 1px solid #b5925e;
+  border-block: 3px double #ab8755;
+  color: #32251f;
+  background-color: var(--sentry-paper);
+  background-image: var(--sentry-caption);
+  background-position: center;
+  background-size: 100% 100%;
+  box-shadow: inset 0 2px 4px #5c412224;
+}
+.sm-slate .sm-story-type {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sm-slate .sm-story-type::after {
+  content: "";
+  width: clamp(52px, 6.2vw, 116px);
+  height: 1px;
+  background: linear-gradient(90deg, #9b713f, transparent);
+}
+.sm-slate .sm-story-type .sm-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 18px 4px 11px;
+  color: #fff1ce;
+  background: linear-gradient(110deg, #823e34, #733329);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%);
+  font: 750 clamp(10px, .65vw, 12px)/1.1 var(--sm-sans);
+  letter-spacing: .14em;
+}
+.sm-slate .sm-observe-story .sm-incident-title {
+  margin: 6px 0 0;
+  color: #3a221e;
+  font: 700 clamp(35px, 3vw, 56px)/.98 var(--sentry-display);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.sm-slate .sm-observe-story .sm-context {
+  margin: 7px 0 0;
+  max-width: 72ch;
+  color: #5d4838;
+  font: 500 clamp(13px, .85vw, 16px)/1.42 var(--sm-sans);
+  opacity: 1;
+}
+.sm-slate .sm-observe-story .sm-body {
+  max-width: 72ch;
+  margin: 10px 0 0;
+  padding-inline-start: 11px;
+  border-inline-start: 2px solid #af8050;
+  color: #30231f;
+  font: 500 clamp(17px, 1.15vw, 21px)/1.32 Georgia, "Times New Roman", serif;
+}
+.sm-slate .sm-observe-story .sm-body em {color: #713d2d}
+.sm-slate .sm-team {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 28px);
+  padding: 7px clamp(13px, 1.5vw, 28px) 5px;
+  background: linear-gradient(105deg, #202638d9, #282837d9 47%, #192a32db), url("/images/route-recovery/style/field-cloth.webp") center/cover;
+}
+.sm-slate .sm-team .sm-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(6px, .7vw, 12px);
+  align-items: center;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+}
+.sm-slate .sm-team .sm-identity::before {
+  content: "";
+  position: absolute;
+  inset: 4% 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #42565c, #34484c 46%, #38434b40);
+  mask: url("/images/ui/map-first/turn-banner.webp") left center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.sm-slate .sm-team .sm-ring {width: clamp(38px, 3.4vw, 61px)}
+.sm-slate .sm-team .sm-name {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  padding: 3px 0 5px;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, #d5ad6b9c, #9a704340 65%, transparent) 1;
+}
+.sm-slate .sm-team .sm-name strong {
+  color: #ffebc6;
+  font: 700 clamp(21px, 1.63vw, 31px)/1.02 var(--sentry-display);
+  letter-spacing: -.02em;
+}
+.sm-slate .sm-team .sm-name small {
+  margin: 0;
+  color: #d8b57d;
+  font: 650 clamp(10px, .66vw, 12px)/1.15 var(--sm-sans);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+}
+
+@media (min-width: 761px) and (max-height: 825px) {
+  .sm-slate .sm-observe-art .sm-scene {height: clamp(211px, 29.5vh, 259px)}
+  .sm-slate .sm-observe-story {padding-block: 14px 16px}
+}
+@media (max-width: 760px) {
+  .sm-slate .sm-sentry-heading h1 {font-size: clamp(32px, 7vw, 46px)}
+  .sm-slate .sm-sentry-heading .sm-label {font-size: 9px}
+  .sm-sentry-heading .sm-sentry-crest {width: clamp(31px, 6.5vw, 42px)}
+  .sm-slate .sm-observe-art .sm-scene {height: auto; aspect-ratio: 2.18}
+  .sm-slate .sm-team {gap: 9px; padding: 6px 9px}
+  .sm-slate .sm-team .sm-ring {width: clamp(30px, 7.8vw, 44px)}
+  .sm-slate .sm-team .sm-name strong {font-size: clamp(18px, 4.8vw, 24px)}
+  .sm-slate .sm-observe-story {padding: 14px 16px 17px}
+  .sm-slate .sm-observe-story .sm-incident-title {font-size: clamp(32px, 6vw, 40px)}
+  .sm-slate .sm-observe-story .sm-body {font-size: 17px}
+}

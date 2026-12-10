@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Friendly Bout · Duel Pavilion</title>
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./c-pavilion.css">
+</head>
+<body>
+  <main id="review" class="sparring-review variant-c" aria-label="Duel Pavilion desktop concept"></main>
+  <script src="./scenario.js"></script>
+  <script src="./common.js"></script>
+  <script>
+    (() => {
+    const review = window.SparringReview;
+    const root = document.getElementById('review');
+    root.innerHTML = review.header('c') + `
+      <div class="pavilion-workspace">
+        <section class="pavilion-stage" aria-label="Sparring stage and participants">
+          ${review.scene()}
+          <div class="pavilion-participants">${review.participants()}</div>
+        </section>
+        <div class="pavilion-bench">
+          <section class="pavilion-exercises" aria-labelledby="pavilion-exercise-heading">
+            <div class="pavilion-section-heading"><span class="kicker">Controlled exchanges</span><h2 id="pavilion-exercise-heading">Choose an exercise</h2></div>
+            <div class="pavilion-exercise-options">${review.exercises()}</div>
+          </section>
+          <aside class="pavilion-forecast" aria-label="Practice forecast ledger">${review.forecast()}</aside>
+        </div>
+      </div>` + review.footer();
+    review.init(root);
+    })();
+  </script>
+</body>
+</html>

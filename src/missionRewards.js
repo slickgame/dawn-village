@@ -1,9 +1,17 @@
+import {offerFieldFind} from './carriedSupplies.js';
 import {rngFromSeed} from './generator.js';
 import {FIELD_ITEM_LIBRARY,createCombatItemInventory} from './fieldInventory.js';
+import {settleCampaignMedicalReport} from './campaignInjuries.js';
+import {applyMissionAttributeGrowth} from './missionAttributeGrowth.js';
+import {creditReturnedEquipment} from './cacheEquipment.js';
 export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
 // Basis points. Every row totals 10,000. Versioned seeds keep reloads stable.
-export const DROP_RATES={field:{None:6000,Common:3200,Rare:700,Epic:90,Legendary:10},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
-export const DROP_POOLS={Common:[['first-aid-kit',1],['chakra-ration',1],['smoke-bomb',1]],Rare:[['field-medicine',1],['concentrated-ration',1],['explosive-tag',2]],Epic:[['field-medicine',3],['concentrated-ration',3]],Legendary:[['phoenix-medicine',1],['sage-ration',1]]};
+export const DROP_RATES={field:{None:6500,Common:3000,Rare:450,Epic:45,Legendary:5},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
+export const DROP_POOLS={Common:[['poison-dose',1],['first-aid-kit',1],['chakra-ration',1],['smoke-bomb',1],['stabilizing-salve',1]],Rare:[['field-medicine',1],['concentrated-ration',1],['explosive-tag',2]],Epic:[['field-medicine',2],['concentrated-ration',2]],Legendary:[['phoenix-medicine',1],['sage-ration',1]]};
+export function splitSpecialistPay(gross) {
+  const squad = Math.round(gross * .7);
+  return {gross,squad,dawn:gross-squad};
+}
 export function repeatContractId(run,base){const used=new Set([...(run.missions?.history||[]).map(r=>r.missionId),...Object.keys(run.rewardJournal?.settled||{})]);let id=base,n=1;while(used.has(id))id=base+':repeat:'+ ++n;return id;}
 export function rollDrop(missionId,key,channel,{catBoss=false,roll,pick}={}){
  const rates=DROP_RATES[channel];if(!rates)throw new Error('Unknown reward channel');
@@ -23,10 +31,12 @@ export function rollDrop(missionId,key,channel,{catBoss=false,roll,pick}={}){
 export function grantFieldDrop(state,missionId,key,channel='field',catBoss=false){
  if((state.loot||[]).some(x=>x.id===missionId+':'+key))return state;
  const drop=rollDrop(missionId,key,channel,{catBoss});
+ const offered=offerFieldFind(state,drop);if(offered)return offered;
  const inventory={...state.inventory};for(const [id,n] of Object.entries(drop.items))inventory[id]=(inventory[id]||0)+n;
  return {...state,inventory,loot:[...(state.loot||[]),drop]};
 }
 export const QUESTS=[
+ {id:'safe-coatings',label:'Safe weapon coatings',detail:'Deliver a careful herb harvest. The village prepares three ordinary weapon-coating doses; collect and pack them before use.',metric:'herbCare',goal:1,items:{'poison-dose':3}},
  {id:'herb-care',label:'A careful harvest',detail:'Deliver a full herb harvest with roots intact.',metric:'herbCare',goal:1,items:{'field-medicine':2}},
  {id:'herb-compassion',label:'Medicine across borders',detail:'Give or share silverleaf with Nao; file the report.',metric:'herbAid',goal:1,items:{'concentrated-ration':2}},
  {id:'herb-replacement',label:'Make up the shortfall',detail:'Deliver another full herb harvest after helping Nao.',metric:'herbReplacement',goal:1,items:{'phoenix-medicine':1}},
@@ -41,7 +51,11 @@ export const QUESTS=[
  {id:'field-caster',label:'Practical jutsu',detail:'Successfully use a clone or disguise in three filed missions.',metric:'fieldCast',goal:3,items:{'concentrated-ration':2}},
 ];
 export function settleMissionRewards(run){
- const report=run.lastMissionReport;if(!report?.finalized||run.rewardJournal?.settled?.[report.missionId])return run;
+ const finalized=run.lastMissionReport;if(!finalized?.finalized||run.rewardJournal?.settled?.[finalized.missionId])return run;
+ const medical=settleCampaignMedicalReport(run,finalized);
+ const growth=applyMissionAttributeGrowth(medical.run,medical.report);
+ const report=growth.report;
+ run=creditReturnedEquipment(growth.run,report.returnedEquipment);
  const journal=structuredClone(run.rewardJournal||{settled:{},stats:{},claimed:[],pending:[],recent:[]});
  const success=report.outcome==='Success',partial=report.outcome==='Partial success';
  const drops=structuredClone(report.loot||[]);const inventory=createCombatItemInventory(run);
@@ -65,3 +79,4 @@ export function learnReward(run,dropId,studentId){const j=run.rewardJournal,drop
 }
 
 export function exchangeInsight(run,id){const j=run.rewardJournal;if(!j?.pending?.some(d=>d.id===id)||run.missions?.activeMission?.status==='deployed')return run;return {...run,fieldInventory:{...run.fieldInventory,items:{...run.fieldInventory?.items,'sage-ration':(run.fieldInventory?.items?.['sage-ration']||0)+1}},rewardJournal:{...j,pending:j.pending.filter(d=>d.id!==id),recent:[{id:id+':exchange',label:'Sage Ration ×1 (insight exchanged)',rarity:'Legendary',channel:'completion'},...j.recent].slice(0,40)}};}
+
