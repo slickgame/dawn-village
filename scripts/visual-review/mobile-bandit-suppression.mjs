@@ -43,7 +43,8 @@ try {
   const combatNav = page.getByRole('navigation', { name: 'Combat commands' });
   const fightNav = page.getByRole('navigation', { name: 'Fight disciplines' });
   const outcome = page.locator('.m3-outcome');
-  const receipt = page.locator('.dv193-mobile-receipt');
+  const receipt = page.locator('.debrief-c[data-report-finalized="true"]');
+  const receiptSuccess = receipt.locator('.dc-outcome').filter({ hasText: /^Success$/i });
   const moveButton = name => page.locator('.m31-action-list button').filter({ has: page.getByText(name, { exact: true }) });
   const read = key => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
   const readRun = async () => (await read(saveKey)).run;
@@ -232,7 +233,7 @@ try {
     assert.equal(expected.outcome, 'Success');
     assert.equal(expected.routineContacts.victories, 1);
     await exact('File Mission Report').tap();
-    await receipt.getByRole('heading', { name: 'Success', exact: true }).waitFor();
+    await receiptSuccess.waitFor();
     const filed = await readRun();
     assert.equal(filed.ryo - beforeFile.ryo, expected.reward.total);
     assert.equal(filed.comboKnowledge[knowledgeKey].drill, beforeDrill + 2);
@@ -245,7 +246,7 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await exact('Continue').tap();
     await openBoard();
-    await receipt.getByRole('heading', { name: 'Success', exact: true }).waitFor();
+    await receiptSuccess.waitFor();
     const reopened = await readRun();
     assert.equal(reopened.ryo, filed.ryo);
     assert.equal(reopened.comboKnowledge[knowledgeKey].drill, beforeDrill + 2);

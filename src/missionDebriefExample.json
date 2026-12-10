@@ -1,0 +1,554 @@
+{
+  "pending": {
+    "run": {
+      "seed": "lantern-campaign-0",
+      "squadNumber": 1,
+      "jonin": {
+        "name": "Rin"
+      },
+      "squad": [
+        {
+          "id": "genin-0-535659672",
+          "name": "Sumi Aven",
+          "rank": "Genin",
+          "age": 20,
+          "gender": "Boy",
+          "visible": {},
+          "visualProfile": {
+            "artSetId": "nobu",
+            "libraryAssetId": "nobu"
+          }
+        },
+        {
+          "id": "genin-1-199847748",
+          "name": "Yuzu Kaji",
+          "rank": "Genin",
+          "age": 19,
+          "gender": "Girl",
+          "visible": {},
+          "visualProfile": {
+            "artSetId": "kiko",
+            "libraryAssetId": "kiko"
+          }
+        },
+        {
+          "id": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "rank": "Genin",
+          "age": 20,
+          "gender": "Boy",
+          "visible": {},
+          "visualProfile": {
+            "artSetId": "ren",
+            "libraryAssetId": "ren"
+          }
+        }
+      ],
+      "day": 3,
+      "ryo": 150,
+      "missions": {
+        "activeMission": {
+          "id": "roadblock-escape-lantern-campaign-0-3",
+          "archetype": "roadblock-escape",
+          "fieldState": {
+            "currentNodeIndex": 2,
+            "nodes": [
+              {
+                "id": "departure",
+                "type": "departure",
+                "label": "Dawn East Gate",
+                "status": "known",
+                "index": 0,
+                "resolved": true,
+                "scenario": {
+                  "id": "departure",
+                  "title": "Depart Dawn Village",
+                  "text": "The squad clears the village gate and begins the assignment.",
+                  "baseline": {
+                    "label": "Begin mission",
+                    "detail": "Move onto the assigned route.",
+                    "time": 0,
+                    "intel": 0,
+                    "readiness": 0
+                  },
+                  "utility": []
+                },
+                "outcome": {
+                  "choiceId": "departure-baseline",
+                  "label": "Begin mission",
+                  "requirement": null,
+                  "source": null,
+                  "intel": 0,
+                  "readiness": 0,
+                  "time": 0,
+                  "warning": null,
+                  "narrative": "Begin mission. Move onto the assigned route."
+                }
+              },
+              {
+                "id": "objective",
+                "type": "objective",
+                "label": "Hoshino Crossing",
+                "status": "known",
+                "index": 1,
+                "resolved": true,
+                "scenario": {
+                  "id": "lantern-handoff",
+                  "title": "Lantern Handoff",
+                  "text": "The road wardens receive the courier inside the lantern line.",
+                  "baseline": {
+                    "label": "Hand off the courier",
+                    "detail": "Confirm the courier is safe with the road wardens, then prepare the return to Dawn.",
+                    "time": 0,
+                    "intel": 0,
+                    "readiness": 0
+                  },
+                  "utility": []
+                },
+                "outcome": {
+                  "choiceId": "lantern-handoff-baseline",
+                  "label": "Hand off the courier",
+                  "requirement": null,
+                  "source": null,
+                  "intel": 0,
+                  "readiness": 0,
+                  "time": 0,
+                  "warning": null,
+                  "narrative": "Hand off the courier. Confirm the courier is safe with the road wardens, then prepare the return to Dawn."
+                }
+              },
+              {
+                "id": "return",
+                "type": "return",
+                "label": "Dawn East Gate",
+                "status": "known",
+                "index": 2,
+                "resolved": true,
+                "scenario": {
+                  "id": "return",
+                  "title": "Return Route",
+                  "text": "With the objective behind them, the squad turns back toward Dawn.",
+                  "baseline": {
+                    "label": "Return to Dawn",
+                    "detail": "Finish the field route.",
+                    "time": 1,
+                    "intel": 0,
+                    "readiness": 0
+                  },
+                  "utility": []
+                },
+                "outcome": {
+                  "choiceId": "return-baseline",
+                  "label": "Return to Dawn",
+                  "requirement": null,
+                  "source": null,
+                  "intel": 0,
+                  "readiness": 0,
+                  "time": 1,
+                  "warning": null,
+                  "narrative": "Return to Dawn. Finish the field route."
+                }
+              }
+            ],
+            "intel": 0,
+            "readiness": 1,
+            "timeSpent": 1,
+            "warnings": [],
+            "log": [
+              "Day 3: squad departed Dawn Village.",
+              "Begin mission. Move onto the assigned route.",
+              "Rin extracts the courier at the lantern exit.",
+              "Hand off the courier. Confirm the courier is safe with the road wardens, then prepare the return to Dawn.",
+              "Return to Dawn. Finish the field route."
+            ],
+            "objectiveReached": true,
+            "routeComplete": true,
+            "discoveries": {
+              "witness": true
+            }
+          },
+          "objectiveState": {
+            "archetype": "roadblock-escape",
+            "title": "Evacuate the Courier",
+            "primaryLabel": "Courier",
+            "secondaryLabel": "Carrier",
+            "resolved": true,
+            "result": "Secure",
+            "quality": 80,
+            "choiceId": null,
+            "choiceLabel": "Courier extracted",
+            "narrative": "Rin extracts the courier at the lantern exit.",
+            "extraction": {
+              "actorId": "player-jonin",
+              "actorName": "Rin",
+              "tile": "14,1"
+            }
+          },
+          "deployment": {
+            "slots": [
+              "player-jonin",
+              "genin-0-535659672",
+              "genin-1-199847748",
+              "genin-2-130085090"
+            ],
+            "leaderId": "player-jonin"
+          }
+        }
+      }
+    },
+    "report": {
+      "id": "roadblock-debrief-sample-pending",
+      "missionId": "roadblock-escape-demo",
+      "title": "Roadblock Escape",
+      "postedRank": "D",
+      "archetype": "Courier Extraction",
+      "objective": "Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.",
+      "outcome": "Success",
+      "objectiveResult": {
+        "archetype": "roadblock-escape",
+        "title": "Evacuate the Courier",
+        "result": "Secure",
+        "quality": 80,
+        "resolved": true,
+        "choiceLabel": "Courier extracted",
+        "narrative": "Rin extracts the courier at the lantern exit.",
+        "primaryLabel": "Courier",
+        "secondaryLabel": "Carrier",
+        "primaryValue": "Extracted at the lantern",
+        "secondaryValue": "Rin"
+      },
+      "acceptedDay": 3,
+      "completedDay": 4,
+      "elapsedDays": 1,
+      "reward": {
+        "base": 425,
+        "objectiveAdjustment": 0,
+        "dangerBonus": 0,
+        "total": 425
+      },
+      "reputationChange": 1,
+      "dangerous": false,
+      "dangerResult": null,
+      "routineContacts": {
+        "totalResolved": 1,
+        "victories": 1,
+        "avoided": 0,
+        "defeats": 0,
+        "entries": [
+          {
+            "id": "roadblock-escape-lantern-campaign-0-3:escort",
+            "result": "victory",
+            "nodeIndex": 1,
+            "round": 3,
+            "day": 3,
+            "outcomeReason": "courier-extracted",
+            "extraction": {
+              "actorId": "player-jonin",
+              "actorName": "Rin",
+              "tile": "14,1"
+            }
+          }
+        ]
+      },
+      "intel": 0,
+      "readiness": 1,
+      "warnings": [],
+      "contributions": [
+        {
+          "node": "Hoshino Crossing",
+          "actorId": "player-jonin",
+          "actorName": "Rin",
+          "source": "Brought the courier to the lantern",
+          "capability": null,
+          "intel": 0,
+          "readiness": 0
+        }
+      ],
+      "resources": [
+        {
+          "id": "player-jonin",
+          "name": "Player Jonin",
+          "hp": 207,
+          "maxHp": 251,
+          "hpPercent": 82,
+          "chakra": 151,
+          "maxChakra": 151,
+          "chakraPercent": 100,
+          "supplies": {
+            "Kunai": 6
+          },
+          "condition": "Stable"
+        },
+        {
+          "id": "genin-0-535659672",
+          "name": "Sumi Aven",
+          "hp": 157,
+          "maxHp": 157,
+          "hpPercent": 100,
+          "chakra": 92,
+          "maxChakra": 92,
+          "chakraPercent": 100,
+          "supplies": {},
+          "condition": "Stable"
+        },
+        {
+          "id": "genin-1-199847748",
+          "name": "Yuzu Kaji",
+          "hp": 162,
+          "maxHp": 162,
+          "hpPercent": 100,
+          "chakra": 72,
+          "maxChakra": 72,
+          "chakraPercent": 100,
+          "supplies": {},
+          "condition": "Stable"
+        },
+        {
+          "id": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "hp": 143,
+          "maxHp": 143,
+          "hpPercent": 100,
+          "chakra": 68,
+          "maxChakra": 77,
+          "chakraPercent": 88,
+          "supplies": {},
+          "condition": "Stable"
+        }
+      ],
+      "injuryNotes": [],
+      "encountersCompleted": 1,
+      "recoveredItems": {},
+      "discoveries": {
+        "witness": true
+      },
+      "fieldRecoveries": {
+        "roadblock-escape-lantern-campaign-0-3:escort": [
+          {
+            "objectId": "lantern-run-courier",
+            "kind": "courier-extraction",
+            "label": "Courier extracted",
+            "actorId": "player-jonin",
+            "tile": "14,1",
+            "discovery": "witness",
+            "message": "Rin extracts the courier at the lantern exit."
+          }
+        ]
+      },
+      "finalized": false
+    }
+  },
+  "filed": {
+    "run": {
+      "seed": "lantern-campaign-0",
+      "squadNumber": 1,
+      "jonin": {
+        "name": "Rin"
+      },
+      "squad": [
+        {
+          "id": "genin-0-535659672",
+          "name": "Sumi Aven",
+          "rank": "Genin",
+          "age": 20,
+          "gender": "Boy",
+          "visible": {},
+          "visualProfile": {
+            "artSetId": "nobu",
+            "libraryAssetId": "nobu"
+          }
+        },
+        {
+          "id": "genin-1-199847748",
+          "name": "Yuzu Kaji",
+          "rank": "Genin",
+          "age": 19,
+          "gender": "Girl",
+          "visible": {},
+          "visualProfile": {
+            "artSetId": "kiko",
+            "libraryAssetId": "kiko"
+          }
+        },
+        {
+          "id": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "rank": "Genin",
+          "age": 20,
+          "gender": "Boy",
+          "visible": {},
+          "visualProfile": {
+            "artSetId": "ren",
+            "libraryAssetId": "ren"
+          }
+        }
+      ],
+      "day": 4,
+      "ryo": 575,
+      "reputation": 1,
+      "teamwork": 1,
+      "missions": {
+        "roadblockEscapeRecord": {
+          "status": "extracted",
+          "filedDay": 4,
+          "actorId": "player-jonin",
+          "actorName": "Rin",
+          "tile": "14,1"
+        }
+      }
+    },
+    "report": {
+      "id": "roadblock-debrief-sample-filed",
+      "missionId": "roadblock-escape-demo",
+      "title": "Roadblock Escape",
+      "postedRank": "D",
+      "archetype": "Courier Extraction",
+      "objective": "Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.",
+      "outcome": "Success",
+      "objectiveResult": {
+        "archetype": "roadblock-escape",
+        "title": "Evacuate the Courier",
+        "result": "Secure",
+        "quality": 80,
+        "resolved": true,
+        "choiceLabel": "Courier extracted",
+        "narrative": "Rin extracts the courier at the lantern exit.",
+        "primaryLabel": "Courier",
+        "secondaryLabel": "Carrier",
+        "primaryValue": "Extracted at the lantern",
+        "secondaryValue": "Rin"
+      },
+      "acceptedDay": 3,
+      "completedDay": 4,
+      "elapsedDays": 1,
+      "reward": {
+        "base": 425,
+        "objectiveAdjustment": 0,
+        "dangerBonus": 0,
+        "total": 425
+      },
+      "reputationChange": 1,
+      "dangerous": false,
+      "dangerResult": null,
+      "routineContacts": {
+        "totalResolved": 1,
+        "victories": 1,
+        "avoided": 0,
+        "defeats": 0,
+        "entries": [
+          {
+            "id": "roadblock-escape-lantern-campaign-0-3:escort",
+            "result": "victory",
+            "nodeIndex": 1,
+            "round": 3,
+            "day": 3,
+            "outcomeReason": "courier-extracted",
+            "extraction": {
+              "actorId": "player-jonin",
+              "actorName": "Rin",
+              "tile": "14,1"
+            }
+          }
+        ]
+      },
+      "intel": 0,
+      "readiness": 1,
+      "warnings": [],
+      "contributions": [
+        {
+          "node": "Hoshino Crossing",
+          "actorId": "player-jonin",
+          "actorName": "Rin",
+          "source": "Brought the courier to the lantern",
+          "capability": null,
+          "intel": 0,
+          "readiness": 0
+        }
+      ],
+      "resources": [
+        {
+          "id": "player-jonin",
+          "name": "Player Jonin",
+          "hp": 207,
+          "maxHp": 251,
+          "hpPercent": 82,
+          "chakra": 151,
+          "maxChakra": 151,
+          "chakraPercent": 100,
+          "supplies": {
+            "Kunai": 6
+          },
+          "condition": "Stable"
+        },
+        {
+          "id": "genin-0-535659672",
+          "name": "Sumi Aven",
+          "hp": 157,
+          "maxHp": 157,
+          "hpPercent": 100,
+          "chakra": 92,
+          "maxChakra": 92,
+          "chakraPercent": 100,
+          "supplies": {},
+          "condition": "Stable"
+        },
+        {
+          "id": "genin-1-199847748",
+          "name": "Yuzu Kaji",
+          "hp": 162,
+          "maxHp": 162,
+          "hpPercent": 100,
+          "chakra": 72,
+          "maxChakra": 72,
+          "chakraPercent": 100,
+          "supplies": {},
+          "condition": "Stable"
+        },
+        {
+          "id": "genin-2-130085090",
+          "name": "Akira Ibara",
+          "hp": 143,
+          "maxHp": 143,
+          "hpPercent": 100,
+          "chakra": 68,
+          "maxChakra": 77,
+          "chakraPercent": 88,
+          "supplies": {},
+          "condition": "Stable"
+        }
+      ],
+      "injuryNotes": [],
+      "encountersCompleted": 1,
+      "recoveredItems": {},
+      "discoveries": {
+        "witness": true
+      },
+      "fieldRecoveries": {
+        "roadblock-escape-lantern-campaign-0-3:escort": [
+          {
+            "objectId": "lantern-run-courier",
+            "kind": "courier-extraction",
+            "label": "Courier extracted",
+            "actorId": "player-jonin",
+            "tile": "14,1",
+            "discovery": "witness",
+            "message": "Rin extracts the courier at the lantern exit."
+          }
+        ]
+      },
+      "finalized": true,
+      "loot": [
+        {
+          "id": "roadblock-escape-lantern-campaign-0-3:completion",
+          "missionId": "roadblock-escape-lantern-campaign-0-3",
+          "channel": "completion",
+          "rarity": "Common",
+          "label": "First Aid Kit ×1",
+          "items": {
+            "first-aid-kit": 1
+          }
+        }
+      ]
+    }
+  }
+}

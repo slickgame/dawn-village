@@ -47,7 +47,13 @@ const outcome = page.locator('.m3-outcome');
 const summary = page.getByRole('region', { name: 'Current and next turn' });
 const fullOrder = page.getByRole('dialog', { name: 'Full turn order' });
 const confirmAction = exactButton('Confirm Action');
-const receipt = page.locator('section.dv193-mobile-receipt');
+const receipt = page.locator('.debrief-c');
+const filedReceipt = page.locator('.debrief-c[data-report-finalized="true"]');
+const squadTab = receipt.getByRole('tab', { name: 'Squad', exact: true });
+const overviewTab = receipt.getByRole('tab', { name: 'Overview', exact: true });
+const vitalityGain = () => filedReceipt.getByRole('region', { name: 'Squad Progress', exact: true })
+  .getByRole('listitem').filter({ hasText: /Lena Mizori\s*·\s*Vitality/ })
+  .getByText('+0.5', { exact: true });
 const targetCard = id => page.locator(`.m3-fighter[data-actor-id="${id}"]`);
 const missionNav = () => page.getByRole('navigation', { name: 'Village navigation' }).getByRole('button', { name: 'Mission Board', exact: true });
 const read = key => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
@@ -66,7 +72,7 @@ async function describeLayout() {
     const selectors = ['.m31-turn-order', '.m31-turn-order > div', '.m31-turn-token', '.m3-battlefield',
       '.m3-fighter-row.enemies>.m3-fighter', '.m31-main-nav button', '.m31-action-list button',
       '.m193-turn-summary', '.m193-turn-event', '.m193-order-list', '.dv10-command-confirm button',
-      '.dv14-report', '.dv193-mobile-receipt', '[aria-label="Attribute gains"]'];
+      '.debrief-c', '.dc-panel-scroll', '[aria-label="Squad Progress"]'];
     const dimensions = {};
     for (const selector of selectors) {
       const element = document.querySelector(selector);
@@ -358,17 +364,21 @@ try {
 
   const file = exactButton('File Mission Report');
   await file.waitFor();
-  const ready = receipt.getByRole('heading', { name: 'Ready to file', exact: true });
+  const ready = receipt.locator('.dc-file-state').getByText('Ready to file', { exact: true });
   await ready.waitFor();
   await visibleBounds(ready, 'Ready to file outcome');
-  assert.equal(await page.getByRole('group', { name: 'Attribute gains' }).count(), 0);
+  await squadTab.tap();
+  await receipt.getByRole('tabpanel', { name: 'Squad', exact: true }).waitFor();
+  assert.equal(await receipt.getByRole('heading', { name: 'Attribute gains', exact: true }).count(), 0);
+  await overviewTab.tap();
   await capture('06-report-ready');
   await file.tap();
-  const filedOutcome = receipt.getByRole('heading', { name: 'Success', exact: true });
+  const filedOutcome = filedReceipt.locator('.dc-outcome').filter({ hasText: /^Success$/i });
   await filedOutcome.waitFor();
-  await receipt.getByText(/350\s+ryō/).waitFor();
-  const growth = receipt.getByRole('group', { name: 'Attribute gains' });
-  await growth.getByText(/Vitality \+/).waitFor();
+  await filedReceipt.locator('.dc-pay-display').getByText(/350\s+ryō/).waitFor();
+  await squadTab.tap();
+  const growth = vitalityGain();
+  await growth.waitFor();
   const filed = await readRun();
   assert.equal(filed.lastMissionReport.finalized, true);
   assert.equal(filed.lastMissionReport.outcome, 'Success');
@@ -380,13 +390,16 @@ try {
   assert.equal(metrics.guard.hpBefore - metrics.guard.hpAfter, 15);
   metrics.debrief = await describeLayout();
   metrics.debrief.outcome = await visibleBounds(filedOutcome, 'Filed outcome');
-  metrics.debrief.gain = await visibleBounds(growth.getByText(/Vitality \+/), 'Filed Vitality gain');
+  await growth.scrollIntoViewIfNeeded();
+  metrics.debrief.gain = await visibleBounds(growth, 'Filed Vitality gain');
   await capture('07-filed-vitality');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await exactButton('Continue').tap();
   await missionNav().tap();
-  const reopenedGain = receipt.getByRole('group', { name: 'Attribute gains' }).getByText(/Vitality \+/);
+  await squadTab.tap();
+  const reopenedGain = vitalityGain();
   await reopenedGain.waitFor();
+  await reopenedGain.scrollIntoViewIfNeeded();
   await visibleBounds(reopenedGain, 'Reopened Vitality gain');
   assert.equal(await file.count(), 0);
   assert.equal((await readRun()).missions.history.filter(entry => entry.id === filed.lastMissionReport.id).length, 1);

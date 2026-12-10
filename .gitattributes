@@ -204,3 +204,7 @@ public/design-reviews/squadmates-combat/ordered-art/*/*.webp -filter -diff -merg
 
 # The approved Relationships mirror uses an optimized direct-blob scroll backdrop.
 public/images/ui/dawn-relationship-silk.webp -filter -diff -merge -text
+
+# Compact original debrief illustrations must be available without LFS hydration.
+public/images/mission-debrief/dawn-return-banner.webp -filter -diff -merge -text
+public/images/mission-debrief/debrief-pine.webp -filter -diff -merge -text

@@ -52,6 +52,13 @@ if (preview === 'combat') {
   }).catch(() => {
     root.render(<main role="alert"><h1>Reward Ledger preview could not load</h1><a href="/">Return to the game</a></main>);
   });
+} else if (preview === 'mission-debrief') {
+  import('./MissionDebriefPreview.jsx').then(({ default: MissionDebriefPreview }) => {
+    root.render(<React.StrictMode><MissionDebriefPreview /></React.StrictMode>);
+  }).catch(() => {
+    root.render(<main role="alert"><h1>Mission Debrief preview could not load</h1>
+      <p>Reload this page to retry, or return to the game.</p><a href={import.meta.env.BASE_URL}>Return to the game</a></main>);
+  });
 } else if (preview === 'roadblock-campaign') {
   import('./RoadblockCampaignPreview.jsx').then(({ default: RoadblockCampaignPreview }) => {
     root.render(<React.StrictMode><RoadblockCampaignPreview /></React.StrictMode>);

@@ -108,7 +108,8 @@ const readRun = async () => (await read(campaignKey)).run;
 const checkpoint = () => read(checkpointKey);
 const activeMission = async () => (await readRun()).missions.activeMission;
 const command = label => page.locator('.m31-action-list button').filter({ has: page.getByText(label, { exact: true }) });
-const receipt = page.locator('.dv193-mobile-receipt');
+const receipt = page.locator('.debrief-c[data-report-finalized="true"]');
+const receiptSuccess = receipt.locator('.dc-outcome').filter({ hasText: /^Success$/i });
 
 async function capture(label) {
   const filename = label + '.jpg';
@@ -304,7 +305,7 @@ try {
   assert.ok(expected.reward.total > 0);
   const file = exactButton('File Mission Report');
   await file.tap();
-  await receipt.getByRole('heading', { name: 'Success', exact: true }).waitFor();
+  await receiptSuccess.waitFor();
   await capture('04-c-rank-filed-receipt');
   const after = await readRun();
   const report = after.lastMissionReport;
@@ -334,7 +335,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await exactButton('Continue').tap();
   await openMissionBoard();
-  await receipt.getByRole('heading', { name: 'Success', exact: true }).waitFor();
+  await receiptSuccess.waitFor();
   assert.equal(await file.count(), 0);
   const reopened = await readRun();
   assert.equal(reopened.ryo, after.ryo);
