@@ -10,6 +10,7 @@ import { combineMedicalEvidence } from './campaignInjuries.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { missionIncludesShinobi } from './missionDeployment.js';
 import { mergeMissionAttributeEvidence } from './missionAttributeEvidence.js';
+import { ROADBLOCK_NO_CONSUMABLES, roadblockHasNoConsumablesObjective } from './roadblockEscapePreviewRules.js';
 import {
   ensureMissionObjectiveState,
   objectiveSummary,
@@ -168,10 +169,18 @@ export function updateMissionResourcesFromCombatReport(runInput, report) {
     campaign = {...runInput, ryo, fieldInventory:{...runInput.fieldInventory, keys}};
   }
   const summons = ending.summons ? endSummonEncounter(ending.summons) : mission.resources.summons;
+  const trackedConsumables = matchesEncounter && report.completed && report.id &&
+    report.missionId === mission.id && roadblockHasNoConsumablesObjective(mission) &&
+    Number.isSafeInteger(report.consumablesUsed) && report.consumablesUsed >= 0 &&
+    !mission.resources.consumableUseEncounterIds?.includes(report.missionEncounterId);
   const resources = {
     ...mission.resources, allies,...(ending.carriedPacks?{carriedPacks:structuredClone(ending.carriedPacks)}:{}), inventory: { ...(ending.inventory || mission.resources.inventory || {}) },...(ending.sealedPacks?{sealedPacks:structuredClone(ending.sealedPacks)}:{}),
     encountersCompleted: Number(mission.resources.encountersCompleted || 0) + 1, lastCombatReportId: report.id,
     combatReportIds: [...reportIds],
+    ...(trackedConsumables ? {
+      consumablesUsed: Number(mission.resources.consumablesUsed || 0) + report.consumablesUsed,
+      consumableUseEncounterIds: [...new Set([...(mission.resources.consumableUseEncounterIds || []), report.missionEncounterId])]
+    } : {}),
     ...(fieldRecoveries ? {fieldRecoveries} : {}),
     ...(attributeEvidence ? { attributeEvidence } : {}),
     ...(summons ? { summons } : {})
@@ -286,6 +295,21 @@ function routineContactSummary(mission) {
   };
 }
 
+function additionalObjectiveResults(mission, outcome) {
+  if (!roadblockHasNoConsumablesObjective(mission)) return {};
+  const used = Number(mission.resources?.consumablesUsed || 0);
+  const verified = mission.resources?.consumableUseEncounterIds?.includes(`${mission.id}:escort`);
+  const status = outcome === 'Incomplete' ? 'pending'
+    : outcome === 'Success' && verified && used === 0 ? 'earned' : 'missed';
+  const reason = status !== 'missed' ? null
+    : outcome !== 'Success' ? 'mission-not-completed'
+    : used > 0 ? 'consumables-used' : 'usage-not-verified';
+  return { additionalObjectives: [{
+    ...ROADBLOCK_NO_CONSUMABLES, status,
+    ...(reason ? { reason } : {})
+  }] };
+}
+
 export function buildMissionReport(run) {
   const mission = run?.missions?.activeMission;
   if (!mission) return run?.lastMissionReport || null;
@@ -299,6 +323,7 @@ export function buildMissionReport(run) {
     id: `report-${mission.id}`, missionId: mission.id, title: mission.title, postedRank: mission.rank,
     archetype: mission.archetypeLabel, objective: mission.objective, outcome,
     objectiveResult: objectiveSummary(mission),
+    ...additionalObjectiveResults(mission, outcome),
     relationshipHooks: relationshipHookSummary(mission),
     acceptedDay: mission.acceptedDay, completedDay: Number(run.day || 1) + elapsed, elapsedDays: elapsed,
     reward: rewards, reputationChange: reputationFor(mission, outcome), dangerous,

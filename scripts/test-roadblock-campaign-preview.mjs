@@ -3,9 +3,12 @@ import { test } from 'node:test';
 import { createCampaign, readCampaign, saveCampaign } from '../src/campaignSaves.js';
 import { chartedCoverObject, chartedPosition, chartedTile, chartedTileLabel } from '../src/chartedBattlefield.js';
 import { chartedObjectInteraction, interactChartedObject } from '../src/chartedObjects.js';
-import { advanceEnemies, getActionPreview, getAvailableActions, getCurrentActor, playerAct, playerMoveOnChart } from '../src/combat.js';
+import { advanceEnemies, getActionPreview, getAvailableActions, getCurrentActor, getItemPreview, playerAct, playerMoveOnChart, playerUseItem } from '../src/combat.js';
 import { canApplyCombatReport, clearCombatCheckpoint, loadCombatCheckpoint, saveCombatCheckpoint } from '../src/combatCheckpoint.js';
-import { createCombatTelemetry, finalizeCombatTelemetry } from '../src/combatGrowth.js';
+import { createCombatTelemetry, finalizeCombatTelemetry, recordCombatResolution } from '../src/combatGrowth.js';
+import { CHEST_TABLES, TREASURE_TIER_WEIGHTS } from '../src/dRankBalance.js';
+import { itemById } from '../src/fieldInventory.js';
+import { openObjectiveChest, rollDrop, settleMissionRewards } from '../src/missionRewards.js';
 import { fieldChoicesForCurrentNode, resolveFieldChoice, startMissionField } from '../src/fieldMissionM41b.js';
 import { ensurePrototypeVisuals } from '../src/geninAssets.js';
 import { generateSquad, rngFromSeed } from '../src/generator.js';
@@ -15,7 +18,7 @@ import { createMissionCombat } from '../src/missionCombat.js';
 import { beginMissionDeployment, missionDeploymentReadiness, missionDeploymentRoster, setMissionDeploymentLeader, setMissionDeploymentSlot } from '../src/missionDeployment.js';
 import { acceptMission, ensureMissionState, lanternRunContract, roadblockEscapeContract } from '../src/missionGeneration.js';
 import { buildMissionReport, finalizeMission, initializeMissionResources, updateMissionResourcesFromCombatReport } from '../src/missionPersistence.js';
-import { ROADBLOCK_ESCAPE_PREVIEW_RULES } from '../src/roadblockEscapePreviewRules.js';
+import { ROADBLOCK_ESCAPE_PREVIEW_RULES, ROADBLOCK_NO_CONSUMABLES } from '../src/roadblockEscapePreviewRules.js';
 import { applyRoutineEncounterCombatResult, beginRoutineEncounter, checkForRoutineEncounter, continueAfterRoutineEncounter } from '../src/routineEncounter.js';
 
 const seed = 'lantern-campaign-0';
@@ -68,6 +71,8 @@ test('the optional D-rank Roadblock contract and stock Lantern Run appear indepe
   assert.equal(roadblock.rank, 'D');
   assert.equal(roadblock.reward, 425);
   assert.match(roadblock.id, /^roadblock-escape-/);
+  assert.deepEqual(roadblock.additionalObjectives, [ROADBLOCK_NO_CONSUMABLES]);
+  assert.equal(lantern.additionalObjectives, undefined);
   assert.equal(lantern.title, 'Lantern Run');
   assert.equal(lantern.rank, 'D');
   assert.equal(lantern.reward, 425);
@@ -178,7 +183,7 @@ function withCampaignStorage(randomSeed, runTest) {
   }
 }
 
-function extractAndFile(input, getOffer, lane, id, storage) {
+function extractAndFile(input, getOffer, lane, id, storage, { useKit = false } = {}) {
   const { run, spec, selected, offer } = deployAndMeet(input, getOffer);
   const roadblock = getOffer === roadblockEscapeContract;
   assert.equal(spec.title, roadblock ? 'Roadblock Escape' : 'Lantern Run');
@@ -203,14 +208,29 @@ function extractAndFile(input, getOffer, lane, id, storage) {
     assert.equal(chartedTile(raw, crack), 'open');
   }
 
-  const telemetry = createCombatTelemetry(run, raw);
-  const secured = secure(raw);
+  let telemetry = createCombatTelemetry(run, raw);
+  let secured = secure(raw);
+  if (useKit) {
+    const ready = waitFor(secured, rin);
+    const patient = ready.combatants.find(actor => actor.side === 'ally' && actor.hp > 0 && actor.hp < actor.maxHp);
+    assert.ok(patient, 'The missed-objective test treats an injured squad member.');
+    const kit = itemById('first-aid-kit');
+    assert.ok(getItemPreview(ready, rin, kit.id, patient.id));
+    secured = playerUseItem(ready, kit.id, patient.id);
+    assert.equal(secured.inventory[kit.id], ready.inventory[kit.id] - 1);
+    assert.equal(getLanternEscort(secured).carrierId, rin);
+    telemetry = recordCombatResolution(telemetry, {
+      actor: getCurrentActor(ready), command: kit, targetId: patient.id, kind: 'item',
+      beforeState: ready, afterState: secured
+    });
+  }
   assert.ok(saveCampaign(id, { run }, storage));
   assert.ok(saveCombatCheckpoint(run, { battle: secured, telemetry }, id));
   const savedRun = readCampaign(id, storage).run;
   assert.deepEqual(active(savedRun).routineEncounters.active.spec, spec);
   const checkpoint = loadCombatCheckpoint(savedRun, id);
   assert.equal(getLanternEscort(checkpoint.battle).carrierId, rin);
+  assert.equal(checkpoint.telemetry.consumablesUsed, roadblock ? Number(useKit) : undefined);
   const result = escape(checkpoint.battle, lane, support);
   assert.equal(result.battle.winner, 'ally');
   assert.equal(result.battle.outcomeReason, LANTERN_EXTRACTED);
@@ -223,6 +243,7 @@ function extractAndFile(input, getOffer, lane, id, storage) {
   const report = finalizeCombatTelemetry(checkpoint.telemetry, result.battle);
   assert.ok(canApplyCombatReport(savedRun, report));
   assert.equal(report.outcomeReason, LANTERN_EXTRACTED);
+  assert.equal(report.consumablesUsed, roadblock ? Number(useKit) : undefined);
   assert.equal(applyRoutineEncounterCombatResult(savedRun, { ...report, outcomeReason: undefined }), savedRun);
   let after = applyRoutineEncounterCombatResult(updateMissionResourcesFromCombatReport(savedRun, report), report);
   assert.equal(active(after).routineEncounters.active.extraction.actorId, rin);
@@ -237,6 +258,8 @@ function extractAndFile(input, getOffer, lane, id, storage) {
   assert.equal(draft.outcome, 'Success');
   assert.equal(draft.objectiveResult.primaryValue, 'Extracted at the lantern');
   assert.equal(draft.reward.total, 425);
+  assert.equal(draft.additionalObjectives?.[0]?.status, roadblock ? useKit ? 'missed' : 'earned' : undefined);
+  assert.equal(openObjectiveChest(after, offer.id, ROADBLOCK_NO_CONSUMABLES.id).ok, false);
   const filed = finalizeMission(after);
   assert.ok(filed.ok, filed.reason);
   assert.ok(saveCampaign(id, { run: filed.run, report: filed.report }, storage));
@@ -246,7 +269,7 @@ function extractAndFile(input, getOffer, lane, id, storage) {
   assert.equal(finalizeMission(persisted).ok, false);
   const record = persisted.missions[roadblock ? 'roadblockEscapeRecord' : 'lanternRunRecord'];
   assert.equal(record.actorId, rin);
-  return { persisted, offer, record };
+  return { persisted, offer, record, report: persisted.lastMissionReport };
 }
 
 for (const [first, roadblockLane] of [['roadblock', 'center'], ['lantern', 'west']]) {
@@ -281,3 +304,105 @@ for (const [first, roadblockLane] of [['roadblock', 'center'], ['lantern', 'west
     });
   });
 }
+
+
+test('Roadblock clean and first aid playtests keep pay and existing loot, and only the clean save awards an unlocked Bronze Chest', () => {
+  withCampaignStorage('roadblock-objective-0', storage => {
+    const input = { ...fresh(), fieldInventory: { keys: { Bronze: 0, Silver: 1 } } };
+    const cleanId = createCampaign({ screen: 'squad', run: input }, storage);
+    const usedId = createCampaign({ screen: 'squad', run: input }, storage);
+    Math.random = rngFromSeed('roadblock-campaign-replay-v1');
+    const clean = extractAndFile(input, roadblockEscapeContract, 'west', cleanId, storage);
+    Math.random = rngFromSeed('roadblock-campaign-replay-v1');
+    const used = extractAndFile(input, roadblockEscapeContract, 'west', usedId, storage, { useKit: true });
+    const objectiveId = ROADBLOCK_NO_CONSUMABLES.id;
+    assert.equal(clean.offer.id, used.offer.id);
+    assert.deepEqual(clean.report.loot, [rollDrop(clean.offer.id, 'completion', 'completion')]);
+    assert.deepEqual(used.report.loot, clean.report.loot);
+    assert.deepEqual(clean.report.reward, used.report.reward);
+    assert.deepEqual(TREASURE_TIER_WEIGHTS, { Bronze: 80, Silver: 18, Gold: 2 });
+    assert.equal(clean.report.additionalObjectives[0].rewardOpened, false);
+    assert.equal(used.report.additionalObjectives[0].reason, 'consumables-used');
+    assert.equal(used.report.additionalObjectives[0].rewardDropId, undefined);
+    assert.equal(used.persisted.rewardJournal.objectiveChests, undefined);
+    assert.equal(openObjectiveChest(used.persisted, used.offer.id, objectiveId).ok, false);
+    assert.equal(clean.persisted.fieldInventory.items['first-aid-kit'], used.persisted.fieldInventory.items['first-aid-kit'] + 1);
+
+    const [cache] = Object.values(clean.persisted.rewardJournal.objectiveChests);
+    assert.equal(cache.opened, false);
+    assert.equal(cache.tier, 'Bronze');
+    assert.equal(cache.unlocked, true);
+    assert.ok(CHEST_TABLES.Bronze.some(row => JSON.stringify(row.items) === JSON.stringify(cache.contents.items)));
+    assert.equal(settleMissionRewards(clean.persisted), clean.persisted);
+    assert.equal(Object.keys(clean.persisted.rewardJournal.objectiveChests).length, 1);
+    assert.equal(clean.report.loot.some(drop => drop.id === cache.id), false);
+
+    const opened = openObjectiveChest(clean.persisted, clean.offer.id, objectiveId);
+    assert.ok(opened.ok, opened.reason);
+    assert.deepEqual(opened.run.fieldInventory.keys, input.fieldInventory.keys);
+    assert.equal(opened.run.rewardJournal.objectiveChests[cache.id].opened, true);
+    assert.equal(opened.report.additionalObjectives[0].rewardOpened, true);
+    assert.deepEqual(opened.report.loot.at(-1), { ...cache.contents, status: 'collected' });
+    assert.equal(opened.report.loot.filter(drop => drop.channel === 'objective-chest').length, 1);
+    for (const [itemId, count] of Object.entries(cache.contents.items)) {
+      assert.equal(opened.run.fieldInventory.items[itemId], (clean.persisted.fieldInventory.items[itemId] || 0) + count);
+    }
+    assert.ok(saveCampaign(cleanId, { run: opened.run, report: opened.report }, storage));
+
+    const reloaded = readCampaign(cleanId, storage);
+    assert.equal(reloaded.report.additionalObjectives[0].rewardOpened, true);
+    assert.deepEqual(reloaded.run.lastMissionReport, reloaded.report);
+    assert.deepEqual(reloaded.run.missions.history.at(-1), reloaded.report);
+    const duplicate = openObjectiveChest(reloaded.run, clean.offer.id, objectiveId);
+    assert.equal(duplicate.ok, false);
+    assert.equal(duplicate.run, reloaded.run);
+    assert.equal(settleMissionRewards(reloaded.run), reloaded.run);
+    assert.equal(finalizeMission(reloaded.run).ok, false);
+    assert.equal(reloaded.run.rewardJournal.recent.filter(drop => drop.id === cache.id).length, 1);
+  });
+});
+
+test('an unopened bonus remains claimable after Lantern Run is filed, and opening it cannot change Lantern Run', () => {
+  withCampaignStorage('roadblock-bonus-history', storage => {
+    const input = fresh();
+    const id = createCampaign({ screen: 'squad', run: input }, storage);
+    Math.random = rngFromSeed('roadblock-campaign-replay-v1');
+    const road = extractAndFile(input, roadblockEscapeContract, 'west', id, storage);
+    Math.random = rngFromSeed('roadblock-campaign-replay-v1');
+    const lantern = extractAndFile(road.persisted, lanternRunContract, 'west', id, storage);
+    const objectiveId = ROADBLOCK_NO_CONSUMABLES.id;
+    assert.equal(lantern.report.additionalObjectives, undefined);
+    const opened = openObjectiveChest(lantern.persisted, road.offer.id, objectiveId);
+    assert.ok(opened.ok, opened.reason);
+    assert.equal(opened.run.lastMissionReport, lantern.report);
+    assert.equal(opened.run.missions.history.find(entry => entry.missionId === road.offer.id)
+      .additionalObjectives[0].rewardOpened, true);
+    const archived = { ...lantern.persisted, missions: { ...lantern.persisted.missions, history: [lantern.report] } };
+    assert.equal(openObjectiveChest(archived, road.offer.id, objectiveId).ok, true);
+  });
+});
+
+test('opening the inventory or restoring a consumed item does not change the committed-use receipt', () => {
+  const { run, spec } = deployAndMeet(fresh());
+  const opening = createMissionCombat(run, spec);
+  const ready = waitFor(opening, rin);
+  const actor = getCurrentActor(ready);
+  const kit = itemById('first-aid-kit');
+  const initial = createCombatTelemetry(run, ready);
+  const invalid = playerUseItem(ready, kit.id, 'missing');
+  assert.deepEqual(invalid.inventory, ready.inventory);
+  const attempted = recordCombatResolution(initial, {
+    actor, command: kit, kind: 'item', targetId: 'missing', beforeState: ready, afterState: invalid
+  });
+  assert.equal(attempted.consumablesUsed, 0);
+
+  const used = playerUseItem(ready, kit.id, rin);
+  assert.equal(used.inventory[kit.id], ready.inventory[kit.id] - 1);
+  const consumed = recordCombatResolution(attempted, {
+    actor, command: kit, kind: 'item', targetId: rin, beforeState: ready, afterState: used
+  });
+  const refilled = { ...used, inventory: { ...ready.inventory }, winner: 'ally' };
+  const report = finalizeCombatTelemetry(consumed, refilled);
+  assert.deepEqual(report.itemSpent, {});
+  assert.equal(report.consumablesUsed, 1);
+});

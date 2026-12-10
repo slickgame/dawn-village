@@ -4,6 +4,8 @@ import {FIELD_ITEM_LIBRARY,createCombatItemInventory} from './fieldInventory.js'
 import {settleCampaignMedicalReport} from './campaignInjuries.js';
 import {applyMissionAttributeGrowth} from './missionAttributeGrowth.js';
 import {creditReturnedEquipment} from './cacheEquipment.js';
+import {CHEST_TABLES,weightedChoice} from './dRankBalance.js';
+import {ROADBLOCK_ESCAPE_LAYOUT,ROADBLOCK_NO_CONSUMABLES} from './roadblockEscapePreviewRules.js';
 export const CAT_JUTSU=['Mutant Cat Form: Swipe','Mutant Cat Form: Intimidate'];
 // Basis points. Every row totals 10,000. Versioned seeds keep reloads stable.
 export const DROP_RATES={field:{None:6500,Common:3000,Rare:450,Epic:45,Legendary:5},victory:{Common:6500,Rare:2700,Epic:700,Legendary:100},completion:{Common:7500,Rare:2000,Epic:450,Legendary:50},partial:{None:5000,Common:4500,Rare:500}};
@@ -50,6 +52,88 @@ export const QUESTS=[
  {id:'humane-containment',label:'Safe containment',detail:'Subdue and safely relocate the mutant cat twice.',metric:'containment',goal:2,items:{'phoenix-medicine':1}},
  {id:'field-caster',label:'Practical jutsu',detail:'Successfully use a clone or disguise in three filed missions.',metric:'fieldCast',goal:3,items:{'concentrated-ration':2}},
 ];
+function objectiveChestId(missionId, objectiveId) {
+  return `${missionId}:objective-chest:${objectiveId}`;
+}
+
+function isRoadblockChestObjective(missionId, objectiveId) {
+  return typeof missionId === 'string' && missionId.startsWith(`${ROADBLOCK_ESCAPE_LAYOUT}-`) &&
+    objectiveId === ROADBLOCK_NO_CONSUMABLES.id;
+}
+
+function registerObjectiveChests(report, journal) {
+  if (report.outcome !== 'Success' || !report.additionalObjectives?.length) return report;
+  const additionalObjectives = report.additionalObjectives.map(objective => {
+    if (objective.status !== 'earned' || !isRoadblockChestObjective(report.missionId, objective.id)) return objective;
+    const id = objectiveChestId(report.missionId, objective.id);
+    journal.objectiveChests ||= {};
+    if (!journal.objectiveChests[id]) {
+      // Guaranteed chest, unchanged Bronze contents table. This independent, saved
+      // draw cannot advance the route-treasure or normal mission reward streams.
+      const roll = rngFromSeed(`${id}:bronze-v1`)();
+      const items = {...weightedChoice(CHEST_TABLES.Bronze, roll).items};
+      const label = Object.entries(items).map(([itemId, count]) => `${FIELD_ITEM_LIBRARY[itemId].label} ×${count}`).join(' · ');
+      journal.objectiveChests[id] = {
+        id, missionId: report.missionId, missionTitle: report.title, reportId: report.id, objectiveId: objective.id,
+        tier: 'Bronze', unlocked: true, opened: false,
+        contents: {
+          id, missionId: report.missionId, channel: 'objective-chest', chestTier: 'Bronze',
+          unlocked: true, rarity: 'Common', items, label
+        }
+      };
+    }
+    return { ...objective, rewardDropId: id, rewardOpened: journal.objectiveChests[id].opened };
+  });
+  return { ...report, additionalObjectives };
+}
+
+export function openObjectiveChest(run, missionId, objectiveId) {
+  const unavailable = reason => ({ ok: false, run, reason });
+  if (!run || !isRoadblockChestObjective(missionId, objectiveId)) return unavailable('This bonus chest is not available.');
+  if (run.missions?.activeMission?.status === 'deployed') return unavailable('Open bonus chests after returning to Dawn.');
+  const journal = run.rewardJournal;
+  const id = objectiveChestId(missionId, objectiveId);
+  const chest = journal?.objectiveChests?.[id];
+  if (!journal?.settled?.[missionId] || !chest?.reportId || chest.missionId !== missionId ||
+      chest.objectiveId !== objectiveId || !chest.unlocked || !chest.contents) {
+    return unavailable('This bonus chest has not been earned.');
+  }
+  if (chest.opened) return unavailable('This bonus chest has already been opened.');
+
+  const history = run.missions?.history || [];
+  const latest = run.lastMissionReport;
+  const report = latest?.id === chest.reportId ? latest : history.find(entry => entry.id === chest.reportId);
+  // A chest remains claimable if its once-filed report aged out of the compact
+  // history. If present, that report must still match the reward receipt.
+  const objective = report?.additionalObjectives?.find(row => row.id === objectiveId);
+  if (report && (!report.finalized || report.outcome !== 'Success' || objective?.status !== 'earned' ||
+      objective.rewardDropId !== id || objective.rewardOpened || report.loot?.some(drop => drop.id === id))) {
+    return unavailable('This bonus chest is not available.');
+  }
+  const drop = { ...chest.contents, status: 'collected' };
+  const inventory = createCombatItemInventory(run);
+  for (const [itemId, count] of Object.entries(drop.items)) inventory[itemId] = (inventory[itemId] || 0) + count;
+  const updatedReport = report && {
+    ...report,
+    additionalObjectives: report.additionalObjectives.map(row =>
+      row.id === objectiveId ? { ...row, rewardOpened: true } : row),
+    loot: [...(report.loot || []), drop]
+  };
+  const next = {
+    ...run,
+    rewardJournal: {
+      ...journal,
+      objectiveChests: { ...journal.objectiveChests, [id]: { ...chest, opened: true } },
+      recent: [drop, ...(journal.recent || [])].slice(0, 40)
+    },
+    fieldInventory: { ...run.fieldInventory, items: inventory },
+    ...(updatedReport ? { missions: { ...run.missions,
+      history: history.map(entry => entry.id === chest.reportId ? updatedReport : entry) } } : {}),
+    ...(updatedReport && latest?.id === chest.reportId ? { lastMissionReport: updatedReport } : {})
+  };
+  return { ok: true, run: next, report: updatedReport || null };
+}
+
 export function settleMissionRewards(run){
  const finalized=run.lastMissionReport;if(!finalized?.finalized||run.rewardJournal?.settled?.[finalized.missionId])return run;
  const medical=settleCampaignMedicalReport(run,finalized);
@@ -71,7 +155,7 @@ export function settleMissionRewards(run){
  const delta={herbCare:Number(report.engine==='herb-v28'&&success&&report.rootsIntact),herbAid:Number(report.engine==='herb-v28'&&!!report.humanitarian),herbReplacement:Number(report.engine==='herb-v28'&&!!report.replacedShortfall),success:Number(success),clean:Number(success&&participants.length>0&&participants.every(conscious)&&!report.repair&&!report.environmentDamage),clues:report.searchPlan?.clues?.length||0,gentle:Number(success&&report.engine==='cat-v18'&&!report.mutated&&!report.repair),crates:Number(success&&report.crates===3&&report.driverSafe),containment:Number(success&&report.mutated),fieldCast:Number(!!report.successfulFieldCast)};
  for(const [id,n]of Object.entries(delta))journal.stats[id]=(journal.stats[id]||0)+n;
  journal.settled[report.missionId]=true;journal.recent=[...drops.filter(d=>d.rarity!=='None'),...(journal.recent||[])].slice(0,40);
- const nextReport={...report,loot:drops};return {...run,rewardJournal:journal,fieldInventory:{...run.fieldInventory,items:inventory},lastMissionReport:nextReport,missions:{...run.missions,history:run.missions.history.map(r=>r.missionId===report.missionId?nextReport:r)}};
+ const nextReport=registerObjectiveChests({...report,loot:drops},journal);return {...run,rewardJournal:journal,fieldInventory:{...run.fieldInventory,items:inventory},lastMissionReport:nextReport,missions:{...run.missions,history:run.missions.history.map(r=>r.missionId===report.missionId?nextReport:r)}};
 }
 export function claimQuest(run,id){const q=QUESTS.find(q=>q.id===id),j=run.rewardJournal;if(!q||!j||(j.stats[q.metric]||0)<q.goal||j.claimed.includes(id)||run.missions?.activeMission?.status==='deployed')return run;const items=createCombatItemInventory(run);for(const [id,n]of Object.entries(q.items))items[id]=(items[id]||0)+n;return {...run,fieldInventory:{...run.fieldInventory,items},rewardJournal:{...j,claimed:[...j.claimed,id]}};}
 export function learnReward(run,dropId,studentId){const j=run.rewardJournal,drop=j?.pending?.find(d=>d.id===dropId),student=run.squad?.find(s=>s.id===studentId);if(!drop||!drop.eligible.includes(studentId)||!student||(drop.techniques||CAT_JUTSU).every(t=>student.visible?.techniques?.includes(t))||run.missions?.activeMission?.status==='deployed')return run;

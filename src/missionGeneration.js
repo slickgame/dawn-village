@@ -1,7 +1,7 @@
 import { rngFromSeed } from './generator.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { currentReadingAssignment } from './currentReading.js';
-import { ROADBLOCK_ESCAPE_PREVIEW_RULES, ROADBLOCK_ESCAPE_TITLE } from './roadblockEscapePreviewRules.js';
+import { ROADBLOCK_ESCAPE_PREVIEW_RULES, ROADBLOCK_ESCAPE_TITLE, ROADBLOCK_NO_CONSUMABLES } from './roadblockEscapePreviewRules.js';
 
 export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
 export const REED_CROSSING_ARCHETYPE = 'reed-survey';
@@ -366,7 +366,10 @@ function courierExtractionContract(run, { preview, roadblockEscape }) {
   return {
     id, generatedDay: day, rank: 'D', archetype, archetypeLabel: 'Courier Extraction',
     title: roadblockEscape ? ROADBLOCK_ESCAPE_TITLE : 'Lantern Run', client: 'Dawn road wardens', destination: 'Hoshino Crossing',
-    ...(roadblockEscape ? { roadblockEscapePreview: ROADBLOCK_ESCAPE_PREVIEW_RULES } : {}),
+    ...(roadblockEscape ? {
+      roadblockEscapePreview: ROADBLOCK_ESCAPE_PREVIEW_RULES,
+      additionalObjectives: [ROADBLOCK_NO_CONSUMABLES]
+    } : {}),
     objective: 'Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.',
     terrain, distanceDays: 1, reward: 425, civilianRisk: 'One adult courier stranded north of the lantern line',
     expectedOpposition: 'Roadblock stragglers', publicRisk: 'Low', briefingConfidence: 'Confirmed',

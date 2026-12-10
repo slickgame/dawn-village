@@ -3,3 +3,9 @@
 .dv27-rewards .dv27-table table,.dv27-rewards .dv27-table th,.dv27-rewards .dv27-table td{color:#f1ecdc;background:transparent;font-size:15px}.dv27-rewards nav{align-items:center}.dv27-quests{grid-template-columns:repeat(3,minmax(0,1fr))}.dv27-insight{margin-bottom:20px}@media(max-width:700px){.dv27-quests{grid-template-columns:1fr}.dv27-rewards header{display:grid;grid-template-columns:36px 1fr;gap:12px}.dv27-rewards header>button{grid-column:1/-1;justify-self:start}.dv27-table table{min-width:560px}}
 
 .dv54-herb-study small{display:block;color:#cad7e2;margin:6px 0 12px}.dv54-herb-study button{max-width:100%;white-space:normal}
+
+.dv27-bonus-chest{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:clamp(10px,2vw,18px)}
+.dv27-bonus-chest img{width:100%;max-height:68px;object-fit:contain}
+.dv27-bonus-chest h4{color:#efd396;margin:0 0 4px}
+.dv27-bonus-chest p{margin:0}
+@media(max-width:540px){.dv27-bonus-chest{grid-template-columns:54px minmax(0,1fr)}.dv27-bonus-chest button{grid-column:1/-1;justify-self:start}}

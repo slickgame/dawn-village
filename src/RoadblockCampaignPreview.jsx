@@ -85,6 +85,7 @@ export default function RoadblockCampaignPreview() {
       <p className="roadblock-campaign-kicker">Dawn Village · Campaign preview</p>
       <h1>Roadblock Escape</h1>
       <p>Choose Roadblock Escape on the Mission Board, deploy your squad, and bring the stranded courier to the lantern. You can leave without defeating every enemy.</p>
+      <p>Optional objective: use no consumable items to earn an unlocked Bronze Chest.</p>
       <div className="roadblock-campaign-slots">
         {slots.map(({ id, title, summary }) => <section key={id}>
           <h2>{title}</h2>

@@ -8,12 +8,26 @@ import { clinicalBleed } from './medicalSupport.js';
 import { applyFirestormBattleLearning, firestormLearningEvidence } from './firestormLearning.js';
 import { recordMissionAttributeEvidence } from './missionAttributeEvidence.js';
 import { missionComboDrill, missionComboSuccesses } from './missionComboDrill.js';
+import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
+import { roadblockHasNoConsumablesObjective } from './roadblockEscapePreviewRules.js';
 import * as base from './combatGrowthBase.js';
+
+// Count stock actually spent, not opening an Items menu, an invalid action,
+// retrieving a sealed item, or using a ninja's normal projectile supply.
+function spentConsumables(before, after) {
+  return Object.keys(FIELD_ITEM_LIBRARY).reduce((total, id) =>
+    total + Math.max(0, Number(before?.[id] || 0) - Number(after?.[id] || 0)), 0);
+}
 
 export const appendedCombatLogs = base.appendedCombatLogs;
 export function recordCombatResolution(telemetry, details) {
   const result = base.recordCombatResolution(telemetry, details);
-  return observeCombatInjuries(result, details?.afterState, clinicalBleed);
+  const tracked = Number.isSafeInteger(telemetry?.consumablesUsed) &&
+    details?.actor?.side === 'ally' && details.beforeState && details.afterState;
+  return observeCombatInjuries(tracked ? {
+    ...result,
+    consumablesUsed: telemetry.consumablesUsed + spentConsumables(details.beforeState.inventory, details.afterState.inventory)
+  } : result, details?.afterState, clinicalBleed);
 }
 export const ensureCombatGrowthState = base.ensureCombatGrowthState;
 export function applyCombatGrowth(run, report, context = {}) {
@@ -48,11 +62,14 @@ export function applyCombatGrowth(run, report, context = {}) {
 
 export function createCombatTelemetry(run, battle) {
   const missionId = battle?.missionEncounter?.missionId || null;
+  const mission = run?.missions?.activeMission;
+  const tracked = missionId && missionId === mission?.id && roadblockHasNoConsumablesObjective(mission);
   return {
     ...base.createCombatTelemetry(run, battle?.storageAccess?{...battle,inventory:settleSealedInventory(battle).inventory}:battle),
     missionEncounterId: battle?.missionEncounter?.id || null,
     missionEncounterKind: battle?.missionEncounter?.kind || null,
     missionId,
+    ...(tracked ? { consumablesUsed: 0 } : {}),
     ...(missionId ? { medicalStartByActor: battle.medicalStartByActor || medicalStartByActor(battle.combatants) } : {})
   };
 }
@@ -103,6 +120,11 @@ export function finalizeCombatTelemetry(telemetry, battle) {
   const comboSuccesses = matchesEncounter ? missionComboSuccesses(battle) : [];
   return {
     ...report,
+    ...(matchesEncounter && Number.isSafeInteger(telemetry.consumablesUsed) ? {
+      // Net spend also covers supply costs resolved later by a queued action.
+      // It cannot erase a use when a later pickup replenishes the same item.
+      consumablesUsed: Math.max(telemetry.consumablesUsed, spentConsumables(report.itemSpent, {}))
+    } : {}),
     ...(battle.outcomeReason ? { outcomeReason: battle.outcomeReason } : {}),
     ...(matchesEncounter ? { missionComboVerified: true } : {}),
     ...(Object.keys(attributeEvidence).length ? { attributeEvidence } : {}),

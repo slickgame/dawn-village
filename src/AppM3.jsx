@@ -33,6 +33,7 @@ import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { acknowledgeMissionReport, updateMissionResourcesFromCombatReport } from './missionPersistence.js';
+import { openObjectiveChest } from './missionRewards.js';
 import { readCampaign, saveCampaign } from './campaignSaves.js';
 import {
   canApplyCombatReport,
@@ -340,6 +341,25 @@ export default function AppM3({ initialCampaignId = null, startAtMissionBoard = 
     setM2Revision(value => value + 1);
   };
 
+  const claimMissionObjectiveChest = (missionId, objectiveId) => {
+    if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) {
+      return { ok: false, reason: 'This campaign is no longer active.' };
+    }
+    // Claim from the latest campaign instead of the report snapshot so a
+    // second click cannot grant again or roll back another persisted change.
+    const latest = loadSavedRun(renderedCampaignId);
+    if (!latest || combatCheckpointStatus(latest, renderedCampaignId)) {
+      return { ok: false, reason: 'Rewards can be opened after returning to Dawn.' };
+    }
+    const result = openObjectiveChest(latest, missionId, objectiveId);
+    if (result.ok) {
+      updateMissionState(result.run);
+    } else if (latest !== missionRun) {
+      syncRunCopies(latest);
+    }
+    return result;
+  };
+
   const openMapBriefing = missionId => {
     if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) return;
     const latest = loadSavedRun();
@@ -478,7 +498,7 @@ export default function AppM3({ initialCampaignId = null, startAtMissionBoard = 
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
       {mapRoomRun && <MapRoom run={mapRoomRun} battlePending={!!resumeStatus} onChange={updateMissionState} onBriefing={openMapBriefing} onClose={() => setMapRoomRun(null)} />}
-      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onReviewEquipment={openBriefingEquipment} onClose={() => setMissionOpen(false)} />}
+      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenObjectiveChest={claimMissionObjectiveChest} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onReviewEquipment={openBriefingEquipment} onClose={() => setMissionOpen(false)} />}
       {equipmentSource === 'briefing' && equipmentRun && <BriefingEquipmentDialog run={equipmentRun}
         initialCharacterId={equipmentCharacterId} readOnly={equipmentReadOnly}
         onChange={updateEquipment} onClose={closeEquipment} />}

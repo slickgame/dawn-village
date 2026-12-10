@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import MissionHouseDialogue from './MissionHouseDialogue.jsx';
+import PostedBonusObjectives from './PostedBonusObjectives.jsx';
 import { Crest } from './missionPresentation.jsx';
 import './PhysicalMissionBoard.css';
 
@@ -44,6 +45,7 @@ function ContractDetail({ entry, onBriefing }) {
         </div>
         <div className="pmb-detail-art"><img src={entry.scene} alt="" /></div>
         <p className="pmb-objective">{entry.objective}</p>
+        <PostedBonusObjectives objectives={entry.additionalObjectives} />
         <div className="pmb-return"><span>Expected return</span><strong>{entry.returnDay}</strong></div>
         {entry.conflicts.length > 0 && (
           <div className="pmb-conflicts">

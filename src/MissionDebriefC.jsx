@@ -42,7 +42,7 @@ function objectiveLabel(report) {
 }
 
 export default function MissionDebriefC({
-  run, report, finalized, error, onFile, onReviewLater, onMissionBoard, onReturnToVillage, initialTab = 'overview',
+  run, report, finalized, error, onFile, onReviewLater, onMissionBoard, onReturnToVillage, onOpenObjectiveChest, initialTab = 'overview',
 }) {
   const id = useId();
   const [tab, setTab] = useState(() => tabs.some(item => item.id === initialTab) ? initialTab : 'overview');
@@ -137,7 +137,7 @@ export default function MissionDebriefC({
     </nav>
 
     <div className="dc-panel-scroll" role="tabpanel" id={panelId} aria-labelledby={`${id}-${tab}`} tabIndex={0} ref={panel}>
-      <DebriefPanels key={tab} run={run} report={report} tab={tab} finalized={finalized} />
+      <DebriefPanels key={tab} run={run} report={report} tab={tab} finalized={finalized} onOpenObjectiveChest={onOpenObjectiveChest} />
     </div>
 
     <footer className="dc-footer">

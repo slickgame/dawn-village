@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarIcon, CampaignCalendar, MissionScheduleCalendar } from './CampaignCalendar.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
+import PostedBonusObjectives from './PostedBonusObjectives.jsx';
 import { Crest, missionScene } from './missionPresentation.jsx';
 import { missionEstimateLabel, missionSchedule } from './missionSchedule.js';
 import './MissionBriefing.css';
@@ -73,6 +74,7 @@ function BriefingDetails({ mission, payout, travel, utility }) {
         <h2>Objective</h2>
         <p>{mission.objective}</p>
       </div>
+      <PostedBonusObjectives objectives={mission.additionalObjectives} />
       <dl className="mb-facts">
         <div><dt>Client</dt><dd>{mission.client}</dd></div>
         <div><dt>{payout.label}</dt><dd>{payout.squad.toLocaleString()} ryō</dd></div>

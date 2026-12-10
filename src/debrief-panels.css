@@ -327,6 +327,60 @@
 .debrief-c .dc-notes li p { margin: .12rem 0 0; }
 .debrief-c .dc-notes li small { color: var(--dc-gold-dim); }
 .debrief-c .dc-notes li .dc-icon { width: 1rem; height: 1rem; flex: 0 0 auto; align-self: center; color: var(--dc-gold); }
+.debrief-c .dc-bonus-record ul { display: grid; gap: .4rem; }
+.debrief-c .dc-bonus-record .dc-bonus-objective {
+  display: grid;
+  grid-template-columns: clamp(37px, 4vw, 62px) minmax(0,1fr) auto;
+  align-items: center;
+  gap: clamp(.34rem, .9vw, .75rem);
+  padding: .38rem .48rem;
+  border: 1px solid #ad8d536d;
+  border-radius: 3px;
+  background: #1b302d64;
+}
+.debrief-c .dc-bonus-objective[data-status="missed"] { background: #2b292a68; }
+.debrief-c .dc-bonus-art {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  background: #0d19254d;
+  border-radius: 2px;
+}
+.debrief-c .dc-bonus-art img { display: block; width: 100%; height: auto; object-fit: contain; }
+.debrief-c .dc-bonus-objective[data-status="missed"] .dc-bonus-art img { filter: saturate(.68); }
+.debrief-c .dc-bonus-copy { display: grid; gap: .08rem; min-width: 0; }
+.debrief-c .dc-bonus-copy strong { font: 680 clamp(.91rem, 1.31vw, 1.14rem)/1.18 var(--dc-serif,Georgia,serif); }
+.debrief-c .dc-bonus-copy span { color: #e2bd83; font-size: .79rem; }
+.debrief-c .dc-bonus-copy small { color: var(--dc-muted); font-size: .75rem; }
+.debrief-c .dc-bonus-open {
+  justify-self: start;
+  min-height: 44px;
+  margin: .24rem 0 0;
+  padding: .35rem .58rem;
+  border: 1px solid #b39758;
+  border-radius: 2px;
+  background: #574627;
+  color: #fff0cd;
+  font: 670 .8rem/1.15 var(--dc-sans,system-ui);
+  cursor: pointer;
+}
+.debrief-c .dc-bonus-open:hover { background: #6c552c; }
+.debrief-c :is(.dc-bonus-open,.dc-bonus-copy small[tabindex]):focus-visible {
+  outline: 2px solid #e5c57c;
+  outline-offset: 2px;
+}
+.debrief-c .dc-bonus-status {
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  color: #ddc096;
+  background: #182126;
+  padding: .18rem .36rem;
+  font: 680 .63rem/1.2 var(--dc-sans,system-ui);
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+.debrief-c .dc-bonus-objective[data-status="earned"] .dc-bonus-status { color: #bcdfbf; background: #233a30; }
+.debrief-c .dc-bonus-objective[data-status="missed"] .dc-bonus-status { color: #f0beb0; background: #382b2c; }
 .debrief-c .dc-field-journal .dc-notes li,.debrief-c .dc-warnings .dc-notes li { justify-content: flex-start; }
 .debrief-c .dc-details { margin: .68rem 0 0; }
 .debrief-c .dc-details summary { cursor: pointer; }

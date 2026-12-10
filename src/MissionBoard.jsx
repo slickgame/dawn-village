@@ -51,6 +51,7 @@ function contractNotice(run, mission) {
     terrain: mission.terrain,
     destination: mission.destination,
     objective: mission.objective,
+    additionalObjectives: mission.additionalObjectives,
     scene: missionScene(mission),
     duration: missionEstimateLabel(schedule.earliestDuration, schedule.latestDuration),
     returnDay: missionEstimateLabel(schedule.earliestReturnDay, schedule.latestReturnDay, 'date'),
@@ -61,7 +62,7 @@ function contractNotice(run, mission) {
   };
 }
 
-export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,initialMissionId=null,initialBriefing=false,chestRevealDirection='shrine',classicDebrief=false,classicSalvage=false}) {
+export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,onOpenBingoBook,onReviewEquipment,onOpenObjectiveChest,initialMissionId=null,initialBriefing=false,chestRevealDirection='shrine',classicDebrief=false,classicSalvage=false}) {
   const run = useMemo(() => ensureMissionState(input), [input]);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(initialMissionId);
@@ -206,7 +207,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     onChange(next);
   }
   let content = null;
-  if (rewardsOpen) content = <MissionRewards run={run} onChange={onChange} onBack={() => setRewardsOpen(false)} />;
+  if (rewardsOpen) content = <MissionRewards run={run} onChange={onChange} onOpenObjectiveChest={onOpenObjectiveChest} onBack={() => setRewardsOpen(false)} />;
   else if (pendingFind) {
     content = chestRevealId === pendingFind.id
       ? <WaysideReveal key={pendingFind.id} run={run} find={pendingFind} direction={chestRevealDirection}
@@ -220,7 +221,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   else if (active?.cat) content = <CatMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === RELAY_TYPE) content = <RelayReport {...fieldProps} />;
   else if (active?.relay) content = <RelayMission {...fieldProps} />;
-  else if (report) content = <MissionReport {...fieldProps} />;
+  else if (report) content = <MissionReport {...fieldProps} onOpenObjectiveChest={onOpenObjectiveChest} />;
   else if (active?.fieldState) content = <MissionField {...fieldProps} />;
 
   return (

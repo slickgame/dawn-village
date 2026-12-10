@@ -6,7 +6,7 @@ import {
   finalizeMission,
 } from './missionPersistence.js';
 
-export default function MissionReport({ run, onChange, onClose }) {
+export default function MissionReport({ run, onChange, onClose, onOpenObjectiveChest }) {
   const report = useMemo(() => buildMissionReport(run), [run]);
   const [error, setError] = useState('');
   if (!report) return null;
@@ -19,6 +19,11 @@ export default function MissionReport({ run, onChange, onClose }) {
     }
     setError('');
     onChange?.(result.run);
+  };
+
+  const claimObjectiveChest = objectiveId => {
+    const result = onOpenObjectiveChest?.(report.missionId, objectiveId);
+    setError(result?.ok ? '' : (result?.reason || 'Unable to open the bonus chest.'));
   };
 
   const returnToBoard = () => {
@@ -38,6 +43,7 @@ export default function MissionReport({ run, onChange, onClose }) {
       finalized={Boolean(report.finalized)}
       error={error}
       onFile={fileReport}
+      onOpenObjectiveChest={onOpenObjectiveChest ? claimObjectiveChest : undefined}
       onReviewLater={onClose}
       onMissionBoard={returnToBoard}
       onReturnToVillage={returnToVillage}

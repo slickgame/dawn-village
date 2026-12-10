@@ -1,0 +1,37 @@
+.posted-bonus {
+  display: grid;
+  gap: .35rem;
+  margin: .65rem 0 .75rem;
+}
+.posted-bonus-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .55rem;
+  padding: .32rem .55rem;
+  border: 1px solid #a47a4a;
+  border-radius: 3px;
+  background: #f5e3bcaf;
+  color: #402715;
+}
+.posted-bonus-row img {
+  display: block;
+  width: clamp(36px, 4vw, 48px);
+  height: clamp(36px, 4vw, 48px);
+  flex: none;
+  object-fit: contain;
+}
+.posted-bonus-copy {
+  display: grid;
+  gap: .06rem;
+  min-width: 0;
+}
+.posted-bonus-copy small {
+  color: #754428;
+  font: 750 .64rem/1.2 "Noto Sans",system-ui,sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.posted-bonus-copy strong { font: 700 clamp(.9rem, 1.25vw, 1.08rem)/1.18 P052,Palatino,Georgia,serif; }
+.posted-bonus-copy span { color: #6b3d1d; font: 620 .75rem/1.25 "Noto Sans",system-ui,sans-serif; }
+.posted-bonus-copy .posted-bonus-key { color: inherit; font: inherit; letter-spacing: normal; text-transform: none; white-space: nowrap; }

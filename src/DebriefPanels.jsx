@@ -83,7 +83,7 @@ const optionalRows = report => [report.optionalObjectives, report.additionalObje
 
 function fieldOnly(report) {
   return missionDebriefFinds({ ...report, loot: array(report.loot)
-    .filter(drop => drop && !['completion', 'partial', 'objective', 'bonus'].includes(drop.channel)) });
+    .filter(drop => drop && !['completion', 'partial', 'objective', 'bonus', 'objective-chest'].includes(drop.channel)) });
 }
 
 function PanelTitle({ title, icon = 'report', children }) {
@@ -375,8 +375,9 @@ function FindArtwork({ card }) {
 }
 
 function rewardRows(report) {
-  const cards = missionDebriefFinds(report);
-  const dropLabels = array(report.loot).filter(drop => drop && drop.label && drop.rarity !== 'None' && !drop.technique &&
+  const loot = array(report.loot).filter(drop => drop && drop.channel !== 'objective-chest');
+  const cards = missionDebriefFinds({ ...report, loot });
+  const dropLabels = loot.filter(drop => drop.label && drop.rarity !== 'None' && !drop.technique &&
     !['left', 'pending'].includes(drop.status) && !Object.keys(drop.items || {}).length &&
     !Object.keys(drop.keys || {}).length && !drop.carriers?.some(carrier => Object.keys(carrier.items || {}).length));
   return [...cards, ...dropLabels.map((drop, index) => ({
@@ -403,7 +404,50 @@ function WalletIllustration() {
   </div>;
 }
 
-function Rewards({ report, finalized }) {
+function BonusObjectiveRecord({ row, report, finalized, onOpenObjectiveChest }) {
+  const opening = useRef(false);
+  const receipt = useRef(null);
+  useEffect(() => {
+    if (opening.current && row?.rewardOpened) {
+      opening.current = false;
+      receipt.current?.focus({ preventScroll: true });
+    }
+  }, [row?.rewardOpened]);
+  if (!row || typeof row === 'string') return <li><span>{row || 'Additional objective'}</span></li>;
+  const label = row.label || row.title || row.description || 'Additional objective';
+  if (row.reward?.type !== 'chest') return <li><span>{label}</span>
+    <strong>{row.completed === true || row.met === true ? 'Met' : present(row.status) ? upperFirst(human(row.status)) : ''}</strong>
+  </li>;
+  const { tier, unlocked } = row.reward;
+  const status = ['earned', 'missed'].includes(row.status) ? row.status : 'pending';
+  const opened = finalized && status === 'earned' && row.rewardOpened === true;
+  const canOpen = finalized && status === 'earned' && !opened && !!row.rewardDropId && !!onOpenObjectiveChest;
+  const art = opened && tier === 'Bronze' ? '/images/wayside-cache/bronze-open.webp' : treasureArtSrc(tier, 'chest');
+  const drop = array(report.loot).find(entry => row.rewardDropId && entry?.id === row.rewardDropId);
+  let detail = status === 'earned' && !finalized ? 'File the report to open the chest.' : '';
+  if (canOpen && unlocked) detail = 'No key required.';
+  if (status === 'missed') detail = ({
+    'consumables-used': 'The squad used a consumable item.',
+    'mission-not-completed': 'The mission was not completed.',
+    'usage-not-verified': 'Consumable use could not be verified.',
+  })[row.reason] || 'The bonus chest was not awarded.';
+  if (opened) detail = drop?.label ? 'Opened · ' + drop.label : 'Chest opened.';
+  return <li className="dc-bonus-objective" data-status={status}>
+    <span className="dc-bonus-art" aria-hidden="true">{art ? <img src={art} alt="" width="64" height="64"/> : <DebriefIcon name="chest"/>}</span>
+    <div className="dc-bonus-copy">
+      <strong>{label}</strong>
+      <span>{unlocked ? 'Unlocked ' : ''}{tier} Chest</span>
+      {detail && <small ref={opened ? receipt : undefined} tabIndex={opened ? -1 : undefined}>{detail}</small>}
+      {canOpen && <button type="button" className="dc-bonus-open" onClick={() => {
+        opening.current = true;
+        onOpenObjectiveChest(row.id);
+      }}>Open {tier} Chest</button>}
+    </div>
+    <span className="dc-bonus-status">{upperFirst(status)}</span>
+  </li>;
+}
+
+function Rewards({ report, finalized, onOpenObjectiveChest }) {
   const finds = rewardRows(report);
   const breakdown = rewardBreakdown(report);
   const optional = optionalRows(report);
@@ -421,15 +465,16 @@ function Rewards({ report, finalized }) {
     </Panel>
     <Panel title="Finds & Rewards" icon="pouch" className="dc-reward-list"
       trailing={finds.length > 0 && <span className="dc-card-count">{number(finds.length)} {plural(finds.length, 'entry')}</span>}>
+      {optional.length > 0 && <section className="dc-notes dc-bonus-record" aria-label="Additional objectives">
+        <h3>Additional objectives</h3>
+        <ul>{optional.map((row, index) => <BonusObjectiveRecord row={row} key={row?.id || index} report={report}
+          finalized={finalized} onOpenObjectiveChest={onOpenObjectiveChest}/>)}</ul>
+      </section>}
       {finds.length ? <ul className="dc-finds" aria-label="Finds and report rewards">{finds.map(card => <li key={card.key}>
         <FindArtwork card={card}/><div><h3>{findTitle(card)}{card.count != null && ' ×' + number(card.count)}</h3><p>{card.detail}</p></div>
-      </li>)}</ul> : <Empty icon="pouch">{finalized ? 'No finds or item rewards were recorded.' : 'No finds recorded. Any completion rewards appear after filing.'}</Empty>}
+      </li>)}</ul> : <Empty icon="pouch">{finalized ? optional.length ? 'No other finds or item rewards were recorded.' : 'No finds or item rewards were recorded.' : 'No finds recorded. Any completion rewards appear after filing.'}</Empty>}
       {recovered.length > 0 && <div className="dc-notes"><h3>Recovered supplies</h3><ul>
         {recovered.map(([id, count]) => <li key={id}><span>{FIELD_ITEM_LIBRARY[id]?.label || upperFirst(human(id))}</span><strong>×{number(count)}</strong></li>)}
-      </ul></div>}
-      {optional.length > 0 && <div className="dc-notes"><h3>Additional objectives</h3><ul>
-        {optional.map((row, index) => <li key={row.id || index}><span>{typeof row === 'string' ? row : row.label || row.title || row.description || 'Additional objective'}</span>
-          {typeof row !== 'string' && <strong>{row.completed === true || row.met === true ? 'Met' : present(row.status) ? upperFirst(human(row.status)) : ''}</strong>}</li>)}
       </ul></div>}
     </Panel>
   </div>;
@@ -496,10 +541,10 @@ function FieldRecord({ report, finalized }) {
   </div>;
 }
 
-export function DebriefPanels({ run = {}, report = {}, tab = 'overview', finalized = false }) {
+export function DebriefPanels({ run = {}, report = {}, tab = 'overview', finalized = false, onOpenObjectiveChest }) {
   switch (tab) {
     case 'squad': return <Squad {...{ run, report, finalized }}/>;
-    case 'rewards': return <Rewards {...{ report, finalized }}/>;
+    case 'rewards': return <Rewards {...{ report, finalized, onOpenObjectiveChest }}/>;
     case 'field': return <FieldRecord {...{ report, finalized }}/>;
     default: return <Overview {...{ report, finalized }}/>;
   }
