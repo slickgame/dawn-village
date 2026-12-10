@@ -6,7 +6,7 @@ import {fieldLearners} from './fieldPractice.js';
 import {fieldSignArtFor} from './fieldSignArt.js';
 import {proficiencyScoreForActor} from './jutsuProficiency.js';
 import {PAIRED_INSTRUCTION_XP, pairedChoices, previewPairedPractice} from './pairedFieldPractice.js';
-import {routeFieldKey, routeFieldState} from './routeFieldState.js';
+import {routeFieldKey, routeFieldState, travelFieldDestination} from './routeFieldState.js';
 import {getSquadInstructionPresentation} from './squadInstructionPresentation.js';
 import {techniqueCardArt} from './techniqueCardArt.js';
 import {techniqueByLabel} from './techniques.js';
@@ -238,7 +238,7 @@ export default function SquadInstruction({run, onConfirm, onSkip, onContinue, on
   const headingId = useId();
   const root = useRef(null);
   const isHerb = routeFieldKey(run) === 'herb';
-  const location = isHerb ? 'Silverleaf Stream' : 'Dawn Village';
+  const location = travelFieldDestination(run) || (isHerb ? 'Silverleaf Stream' : 'Dawn Village');
   const snapshot = routeSnapshot(run, node, outcome);
   const options = useMemo(() => isResult ? [] : pairedChoices(run, 'teach'), [run, isResult]);
   const members = useMemo(() => fieldLearners(run), [run]);

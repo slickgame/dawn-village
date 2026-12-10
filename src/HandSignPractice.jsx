@@ -5,7 +5,7 @@ import FieldPortrait from './FieldPortrait.jsx';
 import {HAND_EXERCISES, handSignCandidates, previewHandSigns} from './handSignFieldPractice.js';
 import {handSignPresentation} from './handSignPresentation.js';
 import {ROUTE_STAGES} from './missionRoute.js';
-import {routeFieldKey, routeFieldState} from './routeFieldState.js';
+import {routeFieldKey, routeFieldState, travelFieldDestination} from './routeFieldState.js';
 import './hand-seal-ledger.css';
 
 const art = '/images/hand-sign-practice/v247';
@@ -44,7 +44,7 @@ function Header({run,node,result,skipped,onPause,onWithdraw,onBingo}) {
     <div className="top-actions"><span className="plate">Seal Ledger</span><details className="mission-menu" ref={menu}><summary>Mission menu</summary><div>
       {onPause && <button type="button" onClick={() => action(onPause)}>Pause mission</button>}{onBingo && <button type="button" onClick={() => action(onBingo)}>Bingo Book</button>}{onWithdraw && <button type="button" onClick={() => action(onWithdraw)}>Withdraw squad</button>}
     </div></details></div></div><div className="title-row"><span className="rank"><b>{mission?.rank || 'D'}</b><small>Rank</small></span><div className="screen-title"><p className="kicker">Hand-sign development · {mission?.title || 'Field mission'}</p><h1 tabIndex={-1}>{skipped ? 'Practice skipped' : result ? 'Practice complete' : 'Between the Drops'}</h1></div>
-    <div className="destination plate"><Glyph name="flag"/><span><b>{routeFieldKey(run)==='herb' ? 'Silverleaf Stream' : 'Dawnwood Trail'}</b><small>Expected return Day {currentCampaignDay(run)+1}</small></span></div></div>
+    <div className="destination plate"><Glyph name="flag"/><span><b>{travelFieldDestination(run) || (routeFieldKey(run)==='herb' ? 'Silverleaf Stream' : 'Dawnwood Trail')}</b><small>Expected return Day {currentCampaignDay(run)+1}</small></span></div></div>
     <div className="route-rail" aria-label="Mission field route"><span><Glyph name="compass"/>Field route</span><ol>{Array.from({length:ROUTE_STAGES},(_,i)=>i+1).map(value => <li key={value} className={visited.has(value) ? 'visited' : ''} aria-current={value===stage ? 'step' : undefined} data-stage={value} data-status={value===stage ? 'current' : visited.has(value) ? 'completed' : 'upcoming'} aria-label={`Stage ${value}: ${value===stage ? 'current' : visited.has(value) ? 'completed' : 'upcoming'}`}><span>{value}</span>{visited.has(value)&&value!==stage&&<Glyph name="check"/>}</li>)}</ol><span className="route-phase"><Glyph name="book"/>{skipped ? 'Practice skipped' : result ? 'Practice complete' : 'Practice setup'}</span><span className="stage-read"><b>Stage {stage} / {ROUTE_STAGES}</b><small>{route?.visited.length || 0} stops completed</small></span></div>
   </header>;
 }

@@ -14,17 +14,19 @@ import { acceptRelay, deployRelay } from '../src/relayMission.js';
 import { rollDrop } from '../src/missionRewards.js';
 import { createMissionRoute } from '../src/missionRoute.js';
 import {
-  nativeRouteActivityWeights, rollMissionRouteActivities, travelRouteActivityWeights, travelRoutePoolFamily,
+  isGuaranteedTravelStop, nativeRouteActivityWeights, rollMissionRouteActivities, travelRouteActivityWeights, travelRoutePoolFamily,
 } from '../src/missionRoutePools.js';
 import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology } from '../src/missionRouteTopology.js';
 import { acceptSupply, deploySupply } from '../src/supplyMission.js';
 import {
   continueMissionTravel, initializeMissionTravel, missionTravelItineraryStages, missionTravelStop, resolveMissionTravelStop,
 } from '../src/missionTravelItinerary.js';
+import { AUTHORED_FIELD_ACTIVITY_KINDS, isAuthoredFieldActivityKind } from '../src/universalRouteActivities.js';
 
 const active = run => run.missions.activeMission;
 const load = run => JSON.parse(JSON.stringify(run));
-const stopTypes = new Set(['rest', 'training', 'supplies', 'encounter', 'direct']);
+const stopTypes = new Set(['rest', 'training', 'supplies', 'encounter', ...AUTHORED_FIELD_ACTIVITY_KINDS]);
+const conditionalStops = new Set([...stopTypes].filter(kind => !isGuaranteedTravelStop(kind)));
 const kindsFor = (map, stage) => map.nodes.filter(node => node.stage === stage).map(node => node.kind);
 const edgesOf = map => JSON.stringify(map.nodes.map(node => node.next));
 const eventsOf = (map, field) => JSON.stringify(map.nodes.map(node => node[field]));
@@ -72,17 +74,13 @@ function assertRows(map, kindKey, legal, conditional = new Set()) {
   }
 }
 
-function assertKeepMovingRoutes(map) {
-  const byId = new Map(map.nodes.map(node => [node.id, node]));
-  const direct = map.nodes.filter(node => node.kind === 'direct');
-  for (const node of direct) {
-    assert.ok(![5, 11].includes(node.stage), `Keep Moving cannot provide a distinct route at a merge: ${node.id}`);
-    const otherExits = new Set(map.nodes.filter(sibling => sibling.stage === node.stage && sibling.id !== node.id)
-      .flatMap(sibling => sibling.next));
-    assert.ok(node.next.some(id => !otherExits.has(id) && !['training','direct'].includes(byId.get(id).kind)),
-      `${node.id} cannot open a distinct, unconditionally playable activity`);
+function assertRestoredActivities(map) {
+  assert.ok(map.nodes.every(node => node.kind !== 'direct'), 'Keep Moving must never roll');
+  for (const stage of ACTIVITY_ROUTE_STAGES) {
+    const kinds = kindsFor(map, stage);
+    assert.ok(kinds.some(isAuthoredFieldActivityKind), `stage ${stage} only rolled lightweight stops`);
+    assert.ok(kinds.some(isGuaranteedTravelStop), `stage ${stage} needs an option for an exhausted squad`);
   }
-  return direct.length;
 }
 
 test('every contract family has a useful seedable activity pool, not a common unweighted shortlist', () => {
@@ -117,11 +115,11 @@ test('every contract family has a useful seedable activity pool, not a common un
   }
   assert.ok(signatures.size >= 8, 'different mission duties should not all have the same activity odds');
   const reed = travelRouteActivityWeights({ archetype: 'reed-survey' }, 1);
-  assert.equal(reed.training, Math.max(...Object.values(reed)));
   const supply = travelRouteActivityWeights({ engine: 'supply-v24' }, 1);
+  assert.ok(reed.element > reed.training && reed.control > supply.control);
   assert.equal(supply.supplies, Math.max(...Object.values(supply)));
   const delivery = travelRouteActivityWeights({ archetype: 'delivery' }, 1);
-  assert.equal(delivery.direct, Math.max(...Object.values(delivery)));
+  assert.equal(delivery.relationship, Math.max(...Object.values(delivery)));
   for (const archetype of ['delivery','escort','rescue']) {
     assert.ok(!travelRouteActivityWeights({archetype}, 1).training, `${archetype} is too urgent for outbound drills`);
     assert.ok(travelRouteActivityWeights({archetype}, 7).training > 0, `${archetype} may fit a drill on the return leg`);
@@ -158,8 +156,8 @@ test('deployed board, named route, and specialist missions save both weighted st
     const { travelItinerary: itinerary, ...mission } = active(started);
     assert.deepEqual(mission, active(before), 'generation must not alter terms, combat, rewards, or resources');
     assert.deepEqual(origin, before, 'generation must not mutate the source campaign');
-    assertRows(itinerary, 'kind', stage => candidates(travelRouteActivityWeights(mission, stage)), new Set(['training']));
-    assertKeepMovingRoutes(itinerary);
+    assertRows(itinerary, 'kind', stage => candidates(travelRouteActivityWeights(mission, stage)), conditionalStops);
+    assertRestoredActivities(itinerary);
     assert.deepEqual(itinerary.nodes.filter(node => [6,12].includes(node.stage)).map(node => node.kind), ['midpoint','finale']);
     assert.deepEqual(active(initializeMissionTravel(load(origin))).travelItinerary, itinerary, 'the same deployed mission generates both node and link selections deterministically');
     const resumed = load(started);
@@ -168,7 +166,7 @@ test('deployed board, named route, and specialist missions save both weighted st
   }
 });
 
-test('Recovery waits until Stage 3 and Keep Moving contributes real routing across every travel family', () => {
+test('Recovery waits until Stage 3 and every travel family rolls varied authored stops with a guaranteed route', () => {
   const descriptors = [
     ...[...Object.keys(MISSION_ARCHETYPES), 'reed-survey', 'ferry-escort', 'lantern-run', 'roadblock-escape', 'unknown']
       .map(archetype => ({archetype})),
@@ -177,19 +175,20 @@ test('Recovery waits until Stage 3 and Keep Moving contributes real routing acro
   ];
   for (const descriptor of descriptors) {
     let offeredAtStageThree = 0;
-    let directOffered = 0;
+    const authoredOffered = new Set();
     const family = travelRoutePoolFamily(descriptor);
     for (let seed = 0; seed < 50; seed++) {
       const mission = { id:`opening-${family}-${seed}`, status:'deployed', fieldState:{}, resources:{}, ...descriptor };
       const run = { seed:`opening-${seed}`, missions:{activeMission:mission} };
       const generated = initializeMissionTravel(run);
       const map = active(generated).travelItinerary;
-      assertRows(map, 'kind', stage => candidates(travelRouteActivityWeights(mission, stage)), new Set(['training']));
-      directOffered += assertKeepMovingRoutes(map);
+      assertRows(map, 'kind', stage => candidates(travelRouteActivityWeights(mission, stage)), conditionalStops);
+      assertRestoredActivities(map);
+      map.nodes.filter(node => isAuthoredFieldActivityKind(node.kind)).forEach(node => authoredOffered.add(node.kind));
       if (map.nodes.some(node => node.stage === 3 && node.kind === 'rest')) offeredAtStageThree++;
     }
     assert.ok(offeredAtStageThree > 0, `${family} removed Recovery entirely from Stage 3`);
-    assert.ok(directOffered > 0, `${family} removed all useful Keep Moving stops`);
+    assert.deepEqual(authoredOffered, new Set(AUTHORED_FIELD_ACTIVITY_KINDS), `${family} omitted restored activities`);
   }
 });
 

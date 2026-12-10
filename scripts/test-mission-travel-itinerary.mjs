@@ -4,12 +4,15 @@ import { generateSquad } from '../src/generator.js';
 import { freshCreator, finalizeCreator } from '../src/joninCreation.js';
 import { acceptMission, ensureMissionState, reedCrossingSurvey, lanternRunContract } from '../src/missionGeneration.js';
 import { fieldChoicesForCurrentNode, resolveFieldChoice, startMissionField } from '../src/fieldMissionM41b.js';
+import { createMissionCombat } from '../src/missionCombat.js';
 import { buildMissionReport, initializeMissionResources } from '../src/missionPersistence.js';
 import { acceptSupply, actSupply, deploySupply, supplyKey } from '../src/supplyMission.js';
 import { acceptRelay, actRelay, deployRelay } from '../src/relayMission.js';
 import { beginRoutineEncounter, buildRoutineEncounterSpec, checkForRoutineEncounter } from '../src/routineEncounter.js';
 import { rollDrop } from '../src/missionRewards.js';
+import { isGuaranteedTravelStop, travelRouteActivityWeights } from '../src/missionRoutePools.js';
 import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology, ROUTE_STAGES } from '../src/missionRouteTopology.js';
+import { isAuthoredFieldActivityKind } from '../src/universalRouteActivities.js';
 import {
   continueMissionTravel, initializeMissionTravel, missionTravelItineraryStages, missionTravelLoot,
   missionTravelStop, resolveMissionTravelStop
@@ -84,6 +87,21 @@ function v1(run) {
   return saved;
 }
 
+// A pass-through chosen in a previous release is a historical receipt, not a
+// new selectable node or a claim on any activity that replaces it.
+function savedNeutralTravelReceipt(run, { acknowledged = false, id = 'direct' } = {}) {
+  const saved = reload(run);
+  const itinerary = mission(saved).travelItinerary;
+  const receipt = { optionId:id, kind:'direct', label:'Keep moving', title:'Keep moving',
+    description:'The squad continues without a side stop.', acknowledged };
+  if (itinerary.version === 1) itinerary.stops.outbound.receipt = receipt;
+  else {
+    itinerary.visited.push(id);
+    itinerary.receipts[id] = receipt;
+  }
+  return { run:saved, receipt };
+}
+
 test('an in-flight v1 Reed route retains its two saved forks and original combat spec', () => {
   const legacy = native();
   assert.equal(missionTravelStop(legacy), null);
@@ -99,10 +117,17 @@ test('an in-flight v1 Reed route retains its two saved forks and original combat
   assert.equal(resolveMissionTravelStop(fork, stop.id, 'invented-battle').ok, false);
   const stages = missionTravelItineraryStages(fork);
   const outbound = stages.find(stage => stage.id === stop.id+':activities');
-  assert.deepEqual(outbound.nodes.map(node => node.choiceId), ['rest','training','supplies','encounter','direct']);
+  assert.deepEqual(outbound.nodes.map(node => node.choiceId), ['rest','training','supplies','encounter']);
   assert.equal(outbound.nodes.every(node => node.selectable && node.next.includes('mission:flood-markers')), true);
+  assert.equal(resolveMissionTravelStop(fork, stop.id, 'direct').ok, false);
 
-  const direct = finishStop(fork, 'direct', 'outbound').run;
+  const neutral = savedNeutralTravelReceipt(fork);
+  assert.deepEqual(missionTravelStop(neutral.run).receipt, neutral.receipt);
+  const direct = value(continueMissionTravel(neutral.run, stop.id));
+  const neutralRecord = missionTravelItineraryStages(direct).flatMap(row => row.nodes).find(node => node.choiceId === 'direct');
+  assert.equal(neutralRecord.label, 'Travel record');
+  assert.equal(neutralRecord.selectable, false);
+  assert.equal(neutralRecord.state, 'reached');
   assert.deepEqual(mission(direct).resources, mission(original).resources);
   assert.deepEqual(mission(direct).fieldState.nodes, mission(original).fieldState.nodes);
   const afterBank = checkForRoutineEncounter(choose(direct, 'Follow the high bank')).run;
@@ -111,6 +136,11 @@ test('an in-flight v1 Reed route retains its two saved forks and original combat
   const before = beginRoutineEncounter(oldBank, 'standard');
   assert.equal(now.ok, true);
   assert.deepEqual(now.spec, before.spec);
+  const oldBattle = createMissionCombat(before.run, before.spec);
+  const restoredBattle = createMissionCombat(now.run, now.spec);
+  assert.deepEqual(restoredBattle.chartedBattlefield, oldBattle.chartedBattlefield);
+  assert.deepEqual(restoredBattle.gauge, oldBattle.gauge);
+  assert.deepEqual(restoredBattle.order, oldBattle.order);
   assert.equal(missionTravelStop(now.run), null);
 });
 
@@ -130,7 +160,7 @@ test('Lantern Run outbound activity does not change the mandatory courier contac
 });
 
 test('the returning squad can rest once without reviving a KO or increasing contract pay', () => {
-  const route = finishStop(choose(v1(native()), 'Take the old chart'), 'direct', 'outbound').run;
+  const route = savedNeutralTravelReceipt(choose(v1(native()), 'Take the old chart'), { acknowledged:true }).run;
   const {end,before} = endWithResources(route);
   assert.equal(missionTravelStop(end).leg, 'return');
   const stopped = finishStop(end,'rest','return');
@@ -186,7 +216,7 @@ test('Supply and Relay use their actual own travel fields and then resume their 
 test('Relay return does not offer an unusable leftover camp ration', () => {
   const base = campaign('travel-relay-return');
   const started = v1(value(deployRelay(value(acceptRelay(base)))));
-  const past = finishStop(started, 'direct', 'outbound').run;
+  const past = savedNeutralTravelReceipt(started, { acknowledged:true }).run;
   mission(past).relay.stage = 'return';
   const stop = missionTravelStop(past);
   assert.equal(stop.leg, 'return');
@@ -208,9 +238,9 @@ function visitStage(run, expectedStage, {kind, lane} = {}) {
   assert.equal(stop.totalActivities, 10);
   assert.equal(stop.activityNumber, ACTIVITY_ROUTE_STAGES.indexOf(expectedStage) + 1);
   assert.equal(stop.options.length, 3);
-  const option = stop.options.find(o => o.available && (kind == null || o.kind === kind) && (lane == null || o.lane === lane))
-    ?? stop.options.find(o => o.available && (lane == null || o.lane === lane));
-  assert.ok(option, 'at least one reachable activity has an effect');
+  const guaranteed = stop.options.filter(o => o.available && isGuaranteedTravelStop(o.kind) && (lane == null || o.lane === lane));
+  const option = guaranteed.find(o => kind == null || o.kind === kind) ?? guaranteed[0];
+  assert.ok(option, 'at least one reachable activity settles immediately without participant or gear requirements');
   assert.equal(continueMissionTravel(run, stop.id).ok, false);
   const inputBefore = JSON.stringify(run);
   const result = resolveMissionTravelStop(run, stop.id, option.id);
@@ -241,16 +271,29 @@ test('new campaign offers reuse the 12-row, 32-node topology with ten three-choi
   assert.equal(missionTravelStop(started), null, 'the original departure precedes map travel');
   const atFork = choose(started, 'Take the old chart');
   const stages = missionTravelItineraryStages(atFork);
+  const openingOptions = new Map(missionTravelStop(atFork).options.map(option => [option.id, option]));
   assert.equal(stages.length, ROUTE_STAGES);
   for (const row of stages) {
     const activity = ACTIVITY_ROUTE_STAGES.includes(row.stage);
     assert.equal(row.nodes.length, activity ? 3 : 1);
     assert.equal(new Set(row.nodes.map(n => n.kind)).size, row.nodes.length);
+    if (activity) {
+      assert.ok(row.nodes.some(node => isAuthoredFieldActivityKind(node.kind)));
+      assert.ok(row.nodes.every(node => node.kind !== 'direct'));
+    }
     for (const point of row.nodes) {
       const mapped = route.nodes.find(n => point.id.endsWith(':'+n.id));
       assert.deepEqual(point.next, mapped.next.map(id => stages.flatMap(s => s.nodes).find(n => n.id.endsWith(':'+id)).id));
       assert.equal(point.lane, activity ? mapped.lane : 1);
-      assert.equal(point.selectable, row.stage === 1);
+      assert.equal(point.selectable, row.stage === 1, 'current-row stops can be inspected');
+      if (row.stage === 1) {
+        const option = openingOptions.get(mapped.id);
+        assert.equal(point.state, option.available ? 'available' : 'blocked');
+        if (!option.available) {
+          assert.match(point.statusLabel, /Unavailable$/);
+          assert.equal(point.hint,option.unavailableReason);
+        }
+      }
     }
   }
   assert.equal(stages[5].nodes[0].label, 'Reed Footbridge');
@@ -258,12 +301,15 @@ test('new campaign offers reuse the 12-row, 32-node topology with ten three-choi
 });
 
 test('visiting a lane persists through a save and prevents jumping rows or taking an unconnected edge', () => {
-  let run = choose(initializeMissionTravel(native()), 'Take the old chart');
+  let run, single;
+  for (let i=0; i<80 && !single; i++) {
+    run = choose(initializeMissionTravel(native('travel-one-way-'+i)), 'Take the old chart');
+    single = mission(run).travelItinerary.nodes.find(node => node.stage === 1 && node.next.length === 1 && isGuaranteedTravelStop(node.kind));
+  }
   const before = mission(run).travelItinerary.nodes;
-  const single = before.find(node => node.stage === 1 && node.next.length === 1);
   assert.ok(single);
   const first = missionTravelStop(run);
-  assert.equal(first.options.filter(o => o.available).length,3);
+  assert.equal(first.options.filter(o => o.reachable).length,3);
   assert.equal(resolveMissionTravelStop(run,first.id,'2:0').ok,false);
   run = visitStage(run,1,{lane:single.lane}).run;
   assert.deepEqual(mission(run).travelItinerary.nodes,before);
@@ -287,16 +333,21 @@ test('in-flight seeded release keeps the exact old 65-edge v2 itinerary and its 
   const started = initializeMissionTravel(native());
   const old = new Map(createMissionRouteTopology().map(node => [node.id,node.next]));
   const route = mission(started).travelItinerary;
-  route.nodes = route.nodes.map(node => ({...node,next:old.get(node.id)}));
+  route.nodes = route.nodes.map(node => ({...node,kind:['1:0','2:0'].includes(node.id) ? 'direct' : node.kind,next:old.get(node.id)}));
+  assert.equal(route.nodes.reduce((edges,node) => edges + node.next.length, 0), 65);
   const first = choose(started,'Take the old chart');
   const stop = missionTravelStop(first);
-  const entered = resolveMissionTravelStop(first,stop.id,'1:0');
-  const resumed = reload(value(entered));
+  assert.notEqual(stop.options.find(option => option.id === '1:0').kind, 'direct', 'the unvisited legacy slot has a real activity');
+  const historical = savedNeutralTravelReceipt(first, { id:'1:0' });
+  const resumed = reload(historical.run);
   assert.equal(initializeMissionTravel(resumed),resumed);
-  assert.deepEqual(missionTravelStop(resumed).receipt,entered.receipt);
+  assert.deepEqual(missionTravelStop(resumed).receipt,historical.receipt);
+  assert.equal(resolveMissionTravelStop(resumed, stop.id, '1:0').ok, false);
   const onward = value(continueMissionTravel(resumed,stop.id));
   assert.deepEqual(mission(onward).travelItinerary.nodes,route.nodes);
+  assert.deepEqual(mission(onward).resources,mission(first).resources);
   assert.deepEqual(missionTravelStop(onward).options.filter(option => option.reachable).map(option => option.id),['2:0','2:1']);
+  assert.ok(isGuaranteedTravelStop(missionTravelStop(onward).options.find(option => option.id === '2:0').kind));
 });
 
 test('every seeded native and specialist junction lets a squad with no trainees move onward', () => {
@@ -311,9 +362,12 @@ test('every seeded native and specialist junction lets a squad with no trainees 
       const {nodes} = mission(initializeMissionTravel(start)).travelItinerary;
       const byId = new Map(nodes.map(node => [node.id,node]));
       for (const node of nodes) if (node.stage < 12) {
-        assert.ok(node.next.some(id => byId.get(id).kind !== 'training'),`training-only exit from ${node.id}`);
+        assert.ok(node.next.some(id => {
+          const destination = byId.get(id);
+          return isGuaranteedTravelStop(destination.kind) || ['midpoint','finale'].includes(destination.kind);
+        }),`No route exit that works without additional eligibility from ${node.id}`);
       }
-      for (const stage of ACTIVITY_ROUTE_STAGES) assert.ok(nodes.some(node => node.stage === stage && node.kind !== 'training'));
+      for (const stage of ACTIVITY_ROUTE_STAGES) assert.ok(nodes.some(node => node.stage === stage && isGuaranteedTravelStop(node.kind)));
     }
   }
 });
@@ -367,6 +421,7 @@ test('v2 node finds and roadside encounters are seeded by lane and paid at most 
   assert.ok(run && option);
   const unchangedTable = rollDrop(mission(run).id, 'travel:outbound:'+option.id+':search','field');
   const searched = visitStage(run,1,{kind:'supplies'});
+  assert.equal(searched.choice.id,option.id);
   assert.deepEqual(searched.receipt.drop,{...unchangedTable,status:'collected'});
   assert.deepEqual(missionTravelLoot(mission(searched.run)),[searched.receipt.drop]);
   assert.deepEqual(buildMissionReport(searched.run).loot,[searched.receipt.drop]);
@@ -406,7 +461,10 @@ test('relay homeward rows always have a reachable stop even if only the Jōnin i
     assert.equal(stop.stage,stage);
     const kinds = new Set(stop.options.map(o => o.kind));
     assert.equal(kinds.size,3);
-    assert.ok([...kinds].every(kind => ['training','rest','encounter','direct'].includes(kind)));
+    const legalKinds = travelRouteActivityWeights(mission(relay), stage);
+    assert.ok([...kinds].every(kind => Object.hasOwn(legalKinds,kind)));
+    assert.ok([...kinds].some(isAuthoredFieldActivityKind));
+    assert.ok(!kinds.has('direct') && !kinds.has('supplies'));
     const drill = stop.options.find(o => o.kind==='training');
     if (drill) assert.equal(drill.available,false);
     assert.ok(stop.options.some(o => o.available));

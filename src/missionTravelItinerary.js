@@ -3,7 +3,9 @@ import { rngFromSeed } from './generator.js';
 import { rollDrop } from './missionRewards.js';
 import { ROUTE_RECOVERY_BALANCE } from './routeRecovery.js';
 import { ACTIVITY_ROUTE_STAGES, createMissionTravelTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
-import { rollMissionRouteActivities, travelRouteActivityWeights } from './missionRoutePools.js';
+import { isGuaranteedTravelStop, rollTravelRouteActivities, travelRouteActivityWeights } from './missionRoutePools.js';
+import { beginTravelFieldActivity, travelFieldActivityUnavailable } from './travelFieldActivities.js';
+import { AUTHORED_FIELD_ACTIVITY_KINDS, isAuthoredFieldActivityKind, universalRouteActivity } from './universalRouteActivities.js';
 
 const LEGACY_VERSION = 1;
 const VERSION = 2;
@@ -23,9 +25,13 @@ const options = Object.freeze([
     description: 'Check a roadside shelter. You might find supplies to carry on this mission.' },
   { id: 'encounter', kind: 'encounter', category: 'Chance encounter', label: 'Unknown encounter', icon: 'compass',
     description: 'Investigate a roadside disturbance. Something might be learned, found, or shared. The outcome is unknown.' },
-  { id: 'direct', kind: 'direct', category: 'Direct route', label: 'Keep moving', icon: 'scroll',
-    description: 'Pass through without taking a side activity. Follow a marked exit to the next stage.' },
 ]);
+const authoredOptions = AUTHORED_FIELD_ACTIVITY_KINDS.map(kind => {
+  const activity = universalRouteActivity(kind);
+  return {id:kind,kind,category:activity.legendLabel,label:activity.title,description:activity.detail,art:activity.icon};
+});
+const optionsByKind = new Map([...options,...authoredOptions].map(option=>[option.kind,option]));
+const formerDirect = {id:'direct', kind:'direct', category:'Travel record', label:'Travel record', available:false, art:artRoot+'map.webp'};
 const contactEnded = ['defeat', 'withdrawn', 'combat'];
 const bad = (run, reason) => ({ ok: false, run, reason });
 
@@ -80,36 +86,57 @@ export function initializeMissionTravel(run) {
   if (mission?.status !== 'deployed' || mission.cat || mission.herb || mission.travelItinerary || !engineState(mission)) return run;
   // Each row rolls in its own seed namespace. The actual encounters, supplies
   // rolls and path generation do not consume these random draws.
-  const stageActivities = new Map(ACTIVITY_ROUTE_STAGES.map(stage => [stage, rollMissionRouteActivities(
-    travelRouteActivityWeights(mission, stage),
-    rngFromSeed(`travel-pool-v1:${run.seed || 'campaign'}:${mission.id}:${stage}`)
-  )]));
-  // Plan links around the drawn activities, so the route is still usable
-  // without a trainee and skipping an activity opens its own onward option.
+  let priorSingle = false;
+  const stageActivities = new Map(ACTIVITY_ROUTE_STAGES.map(stage => {
+    if (stage === MIDPOINT+1) priorSingle = false;
+    const rng = rngFromSeed(`travel-pool-v2:${run.seed || 'campaign'}:${mission.id}:${stage}`);
+    const minimumGuaranteed = priorSingle || rng() < .45 ? 2 : 1;
+    const drawn = rollTravelRouteActivities(travelRouteActivityWeights(mission, stage),rng,minimumGuaranteed);
+    priorSingle = drawn.filter(isGuaranteedTravelStop).length === 1;
+    return [stage,drawn];
+  }));
+  // Plan links around the drawn activities, so an unavailable partner,
+  // lesson or gear requirement never cuts off the only route forward.
   // Persist that entire decision graph rather than redrawing it in play.
-  const nodes = createMissionTravelTopology(`travel:${run.seed || 'campaign'}:${mission.id}`, stageActivities);
+  const nodes = createMissionTravelTopology(`travel:${run.seed || 'campaign'}:${mission.id}`, stageActivities, isGuaranteedTravelStop);
   const travelItinerary = { version: VERSION, nodes, visited: [], receipts: {} };
   return {
     ...run, missions: { ...run.missions, activeMission: { ...mission, travelItinerary } }
   };
 }
 
-function choicesFor(run, mission, leg) {
-  const hasTrainee = Boolean(trainee(run, mission));
-  return options.map(({ icon, ...option }) => {
-    const unavailableReason = option.id === 'training' && !hasTrainee
-      ? 'Requires a conscious student who can still gain practice.'
-      : option.id === 'supplies' && mission.relay && leg === 'return'
-        ? 'The relay camp has already ended, so you cannot use another route ration.' : null;
-    return {
-      ...option, art: artRoot + icon + '.webp',
-      ...(mission.relay && option.id === 'supplies' ? {
-        label: 'Forage for supplies', description: 'Gather one route ration without using any relay equipment.'
-      } : {}),
-      available: !unavailableReason,
-      ...(unavailableReason ? { unavailableReason } : {})
-    };
-  });
+function choiceFor(run, mission, leg, kind, id = kind, reachable = true) {
+  const def = optionsByKind.get(kind);
+  if (!def) return null;
+  const option = {
+    ...def, id, art: def.art || artRoot + def.icon + '.webp',
+    ...(mission.relay && kind === 'supplies' ? {
+      label: 'Forage for supplies', description: 'Gather one route ration without using any relay equipment.'
+    } : {})
+  };
+  const unavailableReason = !reachable ? 'This trail is not connected to your last stop.'
+    : kind === 'training' && !trainee(run, mission) ? 'Requires a conscious student who can still gain practice.'
+    : kind === 'supplies' && mission.relay && leg === 'return'
+      ? 'The relay camp has already ended, so you cannot use another route ration.'
+      : travelFieldActivityUnavailable(run, option);
+  return { ...option, reachable, available: !unavailableReason, ...(unavailableReason ? { unavailableReason } : {}) };
+}
+
+function choicesFor(run, mission, leg, receipt) {
+  const choices = options.map(option => choiceFor(run, mission, leg, option.kind));
+  // Old two-fork saves might already have a no-effect travel receipt. This is
+  // a record only, never a selectable stop or a conversion into rewards.
+  if (receipt?.kind === 'direct') choices.push(formerDirect);
+  return choices;
+}
+
+function encounteredKind(mission, node, row) {
+  const savedKind = mission.travelItinerary.receipts?.[node.id]?.kind;
+  if (savedKind || node.kind !== 'direct') return savedKind || node.kind;
+  // Replace a not-yet-taken legacy filler in place. Preserve its node ID and
+  // all existing paths, including a locked-in edge lane with no other exit.
+  const usable = Object.keys(travelRouteActivityWeights(mission,node.stage)).filter(isGuaranteedTravelStop);
+  return usable.find(kind => !row.some(other => other.kind === kind)) || usable[0] || 'encounter';
 }
 
 function stageId(mission, stage) {
@@ -134,21 +161,19 @@ function longTravelStop(run, mission, leg) {
   const previous = route.nodes.find(node => node.stage === stage - 1 &&
     (stage === MIDPOINT + 1 || (route.visited.includes(node.id) && route.receipts[node.id]?.acknowledged)));
   const available = new Set(previous?.next || (stage === 1 ? row.map(node => node.id) : []));
-  const kinds = new Map(choicesFor(run, mission, leg).map(option => [option.kind, option]));
+  const receipt = selected ? route.receipts[selected.id] : null;
   const activityNumber = ACTIVITY_ROUTE_STAGES.indexOf(stage) + 1;
   return {
     id: stageId(mission, stage), stage, leg, activityNumber, totalActivities: ACTIVITY_ROUTE_STAGES.length,
     totalStages: ROUTE_STAGES, title: `Stage ${stage} · Choose a travel stop`,
     description: 'Choose one connected stop in this row. Your lane determines which stops you can reach next.',
-    receipt: selected ? route.receipts[selected.id] : null,
+    receipt,
     options: row.map(node => {
-      const option = kinds.get(node.kind);
+      const kind = encounteredKind(mission,node,row);
+      const option = kind === 'direct' ? {...formerDirect,id:node.id}
+        : choiceFor(run, mission, leg, kind, node.id, available.has(node.id));
       if (!option) return null;
-      const reachable = available.has(node.id);
-      return {
-        ...option, id: node.id, lane: node.lane, reachable, available: reachable && option.available,
-        ...(!reachable ? {unavailableReason:'This trail is not connected to your last stop.'} : {})
-      };
+      return {...option,lane:node.lane};
     }).filter(Boolean)
   };
 }
@@ -163,8 +188,8 @@ export function missionTravelStop(run) {
   return {
     ...stop, leg,
     title: leg === 'outbound' ? 'Choose an outbound stop' : 'Choose a return stop',
-    description: 'Visit one activity or keep moving. Every option rejoins the required mission route.',
-    options: choicesFor(run, mission, leg)
+    description: 'Choose a stop. Every option rejoins the required mission route.',
+    options: choicesFor(run, mission, leg, stop.receipt)
   };
 }
 
@@ -253,9 +278,12 @@ function encounter(run, mission, leg, nodeId) {
 
 export function resolveMissionTravelStop(run, stopId, optionId) {
   const stop = missionTravelStop(run);
-  if (!stop || stop.id !== stopId || stop.receipt) return bad(run, 'That travel stop has already changed.');
+  if (!stop || stop.id !== stopId || stop.receipt || run.missions.activeMission.travelItinerary.fieldActivity) {
+    return bad(run, 'That travel stop has already changed.');
+  }
   const option = stop.options.find(row => row.id === optionId);
   if (!option?.available) return bad(run, option?.unavailableReason || 'Choose an available travel activity.');
+  if (isAuthoredFieldActivityKind(option.kind)) return beginTravelFieldActivity(run, option, stop);
   const mission = structuredClone(run.missions.activeMission);
   const next = { ...run, missions: { ...run.missions, activeMission: mission } };
   const itinerary = mission.travelItinerary;
@@ -264,8 +292,8 @@ export function resolveMissionTravelStop(run, stopId, optionId) {
   const outcome = option.kind === 'rest' ? rest(next, mission)
     : option.kind === 'training' ? training(next, mission)
     : option.kind === 'supplies' ? supply(mission, stop.leg, 'search', nodeId)
-    : option.kind === 'encounter' ? encounter(next, mission, stop.leg, nodeId)
-    : { description: 'The squad continues without a side stop.' };
+    : option.kind === 'encounter' ? encounter(next, mission, stop.leg, nodeId) : null;
+  if (!outcome) return bad(run, 'This stop is no longer available.');
   const receipt = {
     optionId, kind:option.kind, label:option.label, title:option.label,
     ...outcome, acknowledged:false
@@ -282,7 +310,9 @@ export function resolveMissionTravelStop(run, stopId, optionId) {
 
 export function continueMissionTravel(run, stopId) {
   const stop = missionTravelStop(run);
-  if (!stop || stop.id !== stopId || !stop.receipt) return bad(run, 'Resolve the activity before continuing.');
+  if (!stop || stop.id !== stopId || !stop.receipt || run.missions.activeMission.travelItinerary.fieldActivity) {
+    return bad(run, 'Resolve the activity before continuing.');
+  }
   const mission = structuredClone(run.missions.activeMission);
   const itinerary = mission.travelItinerary;
   if (itinerary.version === VERSION) itinerary.receipts[stop.receipt.optionId].acknowledged = true;
@@ -316,7 +346,6 @@ function longTravelItineraryStages(run, mission) {
   const midway = field?.nodes.find(node => node.type === 'objective')?.label ||
     (mission.supply ? 'Recover the cargo' : mission.relay ? 'Restore the relay' : mission.destination || 'Mission objective');
   const finale = field?.nodes.find(node => node.type === 'return')?.label || 'Return to Dawn';
-  const kinds = new Map(options.map(option => [option.kind, option]));
   const liveOptions = new Map(active?.options.map(option => [option.id, option]) || []);
   return Array.from({ length: ROUTE_STAGES }, (_, index) => {
     const stage = index + 1;
@@ -335,15 +364,16 @@ function longTravelItineraryStages(run, mission) {
             statusLabel: state === 'ahead' ? 'Required' : PATH_LABEL[state], state, selectable:false, next:edges};
         }
         const live = liveOptions.get(node.id);
-        const kind = live || kinds.get(node.kind);
+        const activity = encounteredKind(mission,node,nodes);
+        const kind = live || (activity === 'direct' ? formerDirect : optionsByKind.get(activity));
         const receipt = route.receipts[node.id];
         const missed = !!taken && taken.id !== node.id;
         const state = receipt ? receipt.acknowledged ? 'reached' : 'current' : missed ? 'blocked'
           : live ? live.available ? 'available' : 'blocked' : 'ahead';
         return {
-          id:graphNodeId(mission,node), choiceId:node.id, stage, lane:node.lane, kind:node.kind,
+          id:graphNodeId(mission,node), choiceId:node.id, stage, lane:node.lane, kind:activity,
           category:kind?.category, label:kind?.label || 'Travel activity', art:kind?.art || (kind?.icon ? artRoot + kind.icon + '.webp' : undefined),
-          state, statusLabel:missed ? 'Not taken' : `${kind?.category || 'Travel activity'} · ${live && !live.reachable ? 'Unreachable' : PATH_LABEL[state]}`,
+          state, statusLabel:missed ? 'Not taken' : `${kind?.category || 'Travel activity'} · ${live && !live.reachable ? 'Unreachable' : live && !live.available && !receipt ? 'Unavailable' : PATH_LABEL[state]}`,
           ...(live?.unavailableReason ? {hint:live.unavailableReason} : {}),
           selectable:!!live && !active.receipt, next:edges
         };
@@ -374,7 +404,7 @@ export function missionTravelItineraryStages(run) {
     const activityState = option => receipt ? receipt.optionId === option.id ? receipt.acknowledged ? 'reached' : 'current' : 'blocked'
       : isActive ? option.available ? 'available' : 'blocked' : 'ahead';
     const status = { current:'You are here', reached:'Completed', blocked:'Locked', available:'Available', ahead:'Ahead' };
-    stages.push({id:stop.id+':activities', label:'Travel activities', nodes:choicesFor(run, mission, leg).map(option => ({
+    stages.push({id:stop.id+':activities', label:'Travel activities', nodes:choicesFor(run, mission, leg, receipt).map(option => ({
       id:stop.id+':'+option.id, choiceId:option.id, kind:option.kind, category:option.category, label:option.label, art:option.art,
       state:activityState(option),
       statusLabel:receipt && receipt.optionId !== option.id ? 'Not taken' : option.category+' · '+status[activityState(option)],

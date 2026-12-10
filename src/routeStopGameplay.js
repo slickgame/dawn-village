@@ -188,7 +188,7 @@ export function getRouteStopGameplay(run, stop, knownFallback) {
   if (!stop?.event || !Array.isArray(state?.actors)) return [];
   const fallback = knownFallback === undefined ? routeActivityFallback(run, stop) : knownFallback;
   if (fallback?.event === 'direct') return [
-    row('Keep moving', fallback.reason),
+    row('Activity unavailable', fallback.reason),
     row('Pass through', 'No resources or practice gained. The marked exits stay the same.'),
   ];
   if (fallback || stop.event === 'rest') return recoveryRows(run, fallback?.reason);

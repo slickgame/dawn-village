@@ -425,3 +425,58 @@
 .dv14-root .mts-guided-notes summary { padding: 6px 9px; font: 700 .89rem/1.2 Georgia,serif; }
 .dv14-root .mts-guided-notes :is(p,ul) { margin: 5px 10px 9px; color: #e7dac3; font-size: .78rem; }
 .mts-guided-notes ul { padding-left: .9em; }
+
+/* An entered activity and its outcome are a new view, not chart previews. */
+.travel-activity-window { min-width: 0; min-height: 100%; }
+.dv14-root:has(.travel-activity-window) :is(.dv14-header, .dv14-field-tools) { display: none !important; }
+.dv14-root .dv14-content:has(> .travel-activity-window) {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+  padding: 0;
+}
+.dv14-content:has(> .travel-activity-window) > section[aria-label='Prepared Chakra reserves'],
+.dv14-content:has(> .mts-receipt) > section[aria-label='Prepared Chakra reserves'] { display: none; }
+
+.mission-travel-stop.mts-receipt {
+  --receipt-brass: #bfa268;
+  --receipt-cream: #f7e7bd;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-content: start;
+  width: min(100%, 1000px);
+  margin-inline: auto;
+  background: linear-gradient(150deg,#142d40,#091925 72%);
+  color: var(--receipt-cream);
+  border: 1px solid var(--receipt-brass);
+  box-shadow: inset 0 0 0 3px #b99e5b20, 0 12px 32px #0007;
+}
+.mts-receipt-header,.mts-receipt-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px clamp(14px,3vw,32px);
+}
+.mts-receipt-header > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 7px 16px; }
+.mts-receipt-header strong { font: 700 clamp(18px,2.1vw,24px)/1.15 Georgia,serif; }
+.mts-receipt-header span,.mts-receipt-kicker { color: #ddc083; font: 700 .73rem/1.3 system-ui,sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.mts-receipt-scene { position: relative; height: clamp(130px,31vh,325px); border-block: 1px solid var(--receipt-brass); overflow: hidden; }
+.mts-receipt-scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mts-receipt-scene::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent,#07182639); pointer-events: none; }
+.mts-receipt-details { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start; gap: clamp(10px,2.8vw,26px); padding: clamp(16px,3vw,29px) clamp(12px,3.5vw,38px); }
+.mts-receipt-icon { width: clamp(48px,8vw,80px); height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 7px #0007); }
+.dv14-root .mts-receipt h2 { margin: 4px 0 8px; color: var(--receipt-cream); font: 700 clamp(25px,3.6vw,43px)/1.05 Georgia,serif; }
+.mts-receipt h2:focus { outline: none; }
+.mts-receipt-details p { color: #f0e7d9; margin: 8px 0 0; font-size: clamp(.93rem,1.6vw,1.07rem); line-height: 1.5; }
+.mts-receipt-changes { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+.mts-receipt-changes > div { display: flex; flex-direction: column-reverse; gap: 3px; border: 1px solid #bfa26866; padding: 7px 10px; background: #071624; }
+.mts-receipt-changes dt { color: #efe4d0; font: .8rem/1.3 system-ui,sans-serif; }
+.mts-receipt-changes dd { color: #f6d88f; margin: 0; font: 700 1.18rem/1 Georgia,serif; }
+.mts-receipt-footer { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid #bfa26866; }
+.dv14-root .mts-receipt-footer .mts-guided-action { padding: 9px 14px; min-height: 42px; }
+
+@media (max-width: 540px) {
+  .mts-receipt-header,.mts-receipt-footer { padding-block: 9px; }
+  .mts-receipt-scene { height: clamp(108px,23vh,195px); }
+}

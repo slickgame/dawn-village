@@ -96,7 +96,7 @@ export function enterRouteNode(run,id){
   entered.event=fallback.event;entered.adapted=true;
   if(fallback.event==='direct')return finish(next,{
    kind:'routePass',skipped:true,
-   text:fallback.reason+' The squad keeps moving without gaining resources or practice.'
+   text:fallback.reason+' The squad continues without gaining resources or practice.'
   });
  }
  else if(node.event==='relationship'){

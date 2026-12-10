@@ -5,7 +5,7 @@ import {fieldLearners} from './fieldPractice.js';
 import {getGeninAsset} from './geninAssets.js';
 import {ROUTE_STAGES} from './missionRoute.js';
 import {pairedChoices, previewPairedPractice} from './pairedFieldPractice.js';
-import {routeFieldKey, routeFieldState} from './routeFieldState.js';
+import {routeFieldKey, routeFieldState, travelFieldDestination} from './routeFieldState.js';
 import {coachingLevel, SPARRING_EXERCISES} from './sparringPractice.js';
 import './sparring-bout.css';
 
@@ -105,7 +105,7 @@ function Header({run, stage, route, location, completed, skipped, onPause, onWit
     <div className="title-row"><span className="rank"><b>{mission?.rank || 'D'}</b><small>Rank</small></span>
       <div className="screen-title"><p className="kicker">Field Sparring · {mission?.title || 'Field mission'}</p>
         <h1 tabIndex={-1}>{skipped ? 'Practice Skipped' : completed ? 'Practice Complete' : 'A Friendly Bout'}</h1></div>
-      <div className="destination plate"><span aria-hidden="true">◇</span><span><b>{location === 'silverleaf' ? 'Silverleaf Stream' : 'Dawnwood Trail'}</b><small>Expected return Day {day + 1}</small></span></div>
+      <div className="destination plate"><span aria-hidden="true">◇</span><span><b>{travelFieldDestination(run) || (location === 'silverleaf' ? 'Silverleaf Stream' : 'Dawnwood Trail')}</b><small>Expected return Day {day + 1}</small></span></div>
     </div>
     <div className="route-rail" aria-label="Mission field route"><span><span aria-hidden="true">◇</span> Field route</span><ol>
       {Array.from({length:ROUTE_STAGES},(_,i)=>i+1).map(value=><li key={value} className={visited.has(value) ? 'visited' : ''}
@@ -277,7 +277,7 @@ export default function SparringBout({run, node, outcome, error, onConfirm, onSk
       <section className="ledger-scene" aria-label="Sparring scene">
         <div className="scene-frame brass"><figure className="hero practice-scene" data-location={location}>
           {!skipped && <><PairFigure run={run} person={people[0]} side="left"/><PairFigure run={run} person={people[1]} side="right"/></>}
-          <span className="scene-place plate">{location === 'silverleaf' ? 'Silverleaf practice veranda' : 'Dawn village practice courtyard'}</span>
+          <span className="scene-place plate">{travelFieldDestination(run) ? 'Field practice courtyard' : location === 'silverleaf' ? 'Silverleaf practice veranda' : 'Dawn village practice courtyard'}</span>
           <figcaption className="scene-caption"><p className="kicker">{skipped ? 'Onward with the mission' : 'A moment between missions'}</p>
             <h2>{skipped ? 'The trail continues' : outcome && !outcome.exercise ? 'Sparring practice' : spec.title}</h2>
             <p>{skipped ? 'The squad moves on without practicing.' : sceneCopy[exercise]}</p></figcaption>

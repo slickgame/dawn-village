@@ -8,7 +8,7 @@ import {
   CONTROL_CROSSING_SLIP_CHANCE, FUNDAMENTALS, controlTrainingScore,
   fundamentalChoices, fundamentalMembers, previewFundamental,
 } from './fundamentalPractice.js';
-import {routeFieldKey, routeFieldState} from './routeFieldState.js';
+import {routeFieldKey, routeFieldState, travelFieldDestination} from './routeFieldState.js';
 import {
   controlCandidateForLearner, controlExercisePreview, controlResultTreatment, controlResultVerdict,
   formatControlRange, formatControlValue,
@@ -193,7 +193,7 @@ function ControlShell({run, node, outcome, verdict, panel, roster, error, onSkip
   const timing = stageInfo(run, node, outcome);
   const isHerb = routeFieldKey(run) === 'herb';
   // The current Herb and Cat branching contracts are local one-day assignments.
-  const location = isHerb ? 'Silverleaf Stream' : 'Dawn Training Grounds';
+  const location = travelFieldDestination(run) || (isHerb ? 'Silverleaf Stream' : 'Dawn Training Grounds');
   const treatment = controlResultTreatment(outcome);
   // The folio and practice controls can be scrolled on narrow screens. A new
   // activity/report starts at its own heading, not the prior screen's offset.

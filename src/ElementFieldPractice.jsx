@@ -5,7 +5,7 @@ import {elementPracticePresentation} from './elementPracticePresentation.js';
 import {fieldSignArtFor} from './fieldSignArt.js';
 import FieldPortrait from './FieldPortrait.jsx';
 import {ROUTE_STAGES} from './missionRoute.js';
-import {routeFieldKey, routeFieldState} from './routeFieldState.js';
+import {routeFieldKey, routeFieldState, travelFieldDestination} from './routeFieldState.js';
 import './element-sentry.css';
 
 const art = '/images/element-development';
@@ -91,7 +91,7 @@ function Header({run, node, title, result, skipped, onPause, onWithdraw, onBingo
       </div></details></div></div>
     <div className="title-row"><span className="rank"><strong>{mission?.rank || 'D'}</strong><small>Rank</small></span>
       <div><p className="kicker">Elemental development · {mission?.title || 'Field mission'}</p><h1 tabIndex={-1}>{title}</h1></div>
-      <div className="destination plate"><Glyph name="flag"/><span><b>{routeFieldKey(run) === 'herb' ? 'Silverleaf Stream' : 'Dawnwood Trail'}</b><small>Expected return Day {currentCampaignDay(run) + 1}</small></span></div></div>
+      <div className="destination plate"><Glyph name="flag"/><span><b>{travelFieldDestination(run) || (routeFieldKey(run) === 'herb' ? 'Silverleaf Stream' : 'Dawnwood Trail')}</b><small>Expected return Day {currentCampaignDay(run) + 1}</small></span></div></div>
     <div className="route-rail" aria-label="Mission field route"><span><Glyph name="compass"/>Field route</span><ol>
       {Array.from({length:route?.maxStages || ROUTE_STAGES}, (_, i) => i + 1).map(value => <li key={value} className={visited.has(value) ? 'visited' : ''}
         data-stage={value} data-status={value === stage ? 'current' : visited.has(value) ? 'completed' : 'upcoming'} aria-current={value === stage ? 'step' : undefined}
@@ -106,7 +106,7 @@ function Scene({run, actor, element, skipped}) {
   const herb = routeFieldKey(run) === 'herb', exercise = ELEMENT_EXERCISES[element];
   return <figure className="element-scene brass">
     <ImageLayer key={`${herb}-${element}`} className="scene-plate" sources={[`${art}/${herb ? 'stream' : 'trail'}-${element.toLowerCase()}.webp`, herb ? '/images/route-silverleaf/stream.webp' : '/images/route-guided/dawn-training-yard.webp']}/>
-    {!skipped && <CharacterArt run={run} actor={actor}/>}<span className="scene-place"><Glyph name="compass"/>{herb ? 'Silverleaf Stream' : 'Dawnwood Trail'}</span>
+    {!skipped && <CharacterArt run={run} actor={actor}/>}<span className="scene-place"><Glyph name="compass"/>{travelFieldDestination(run) || (herb ? 'Silverleaf Stream' : 'Dawnwood Trail')}</span>
     <figcaption><p className="kicker">{skipped ? 'Onward with the mission' : `${element} nature exercise`}</p><h2>{skipped ? 'The trail continues' : exercise.title}</h2><p>{skipped ? 'The squad moves on without practicing.' : exercise.exercise}</p></figcaption>
   </figure>;
 }

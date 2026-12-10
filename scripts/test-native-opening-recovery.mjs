@@ -45,17 +45,17 @@ function unavailableNodeAt(run, stage) {
 }
 
 for (const kind of ['cat', 'herb']) {
-  test(kind + ' future openings do not roll Recovery and unworkable opening activities offer an honest pass-through', () => {
+  test(kind + ' opening charts omit Recovery and fillers while an unworkable activity preserves its exits', () => {
     for (const stage of [1, 2]) {
       const run = availableRoute(kind);
       const originalMap = routeFieldState(run).routeMap;
       assert.equal(originalMap.minimumRecoveryStage, 3);
-      assert.ok(originalMap.nodes.filter(node => node.stage < 3).every(node => node.event !== 'rest'));
+      assert.ok(originalMap.nodes.filter(node => node.stage < 3).every(node => !['rest','direct'].includes(node.event)));
       const stop = unavailableNodeAt(run, stage);
       const path = stop.next.slice();
       const before = structuredClone(run);
       assert.deepEqual(routeActivityFallback(run, stop), { event: 'direct', reason: 'No available hand-sign drill.' });
-      assert.deepEqual(getRouteStopGameplay(run, stop).map(row => row.label), ['Keep moving', 'Pass through']);
+      assert.deepEqual(getRouteStopGameplay(run, stop).map(row => row.label), ['Activity unavailable', 'Pass through']);
       assert.deepEqual(run, before, 'preview is read-only');
 
       const entered = enterRouteNode(run, stop.id);

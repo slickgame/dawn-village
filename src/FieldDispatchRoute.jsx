@@ -117,6 +117,9 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
   const [selection, setSelection] = useState(null);
   const total = Math.max(1, ...route.nodes.map(node => node.stage));
   const current = Math.min(total, route.visited.length + 1);
+  const reachableNodes = useMemo(() => route.nodes.filter(node => routeStatus(route,node) === 'Reachable'),[route]);
+  const fallbacks = useMemo(() => new Map(reachableNodes.map(node => [node.id,routeActivityFallback(run,node)])),[run,reachableNodes]);
+  const reachable = reachableNodes.filter(node => !fallbacks.get(node.id)).length;
   const stages = useMemo(() => Array.from({ length: total }, (_, index) => {
     const stage = index + 1;
     const nodes = route.nodes.filter(node => node.stage === stage).sort((a, b) => a.lane - b.lane);
@@ -125,7 +128,8 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
       stage,
       label: 'Stage ' + stage,
       nodes: nodes.map(node => {
-        const statusLabel = routeStatus(route, node);
+        const fallback = fallbacks.get(node.id);
+        const statusLabel = fallback ? 'Unavailable' : routeStatus(route, node);
         return presentUniversalRouteNode({
           id: node.id,
           event: node.event,
@@ -133,18 +137,22 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
           lane: nodes.length === 1 ? 1 : node.lane,
           next: node.next,
           statusLabel,
-          state: STATE_FROM_STATUS[statusLabel] || 'ahead',
+          state: fallback ? 'blocked' : STATE_FROM_STATUS[statusLabel] || 'ahead',
+          ...(fallback ? {hint:fallback.reason} : {}),
         }, node.event);
       }),
     };
-  }), [route, total]);
+  }), [route, total, fallbacks]);
   const inspected = route.nodes.find(node => node.id === selection);
   const status = inspected && routeStatus(route, inspected);
-  const canEnter = status === 'Reachable';
+  const connected = status === 'Reachable';
   const event = inspected && ROUTE_EVENTS[inspected.event];
-  const fallback = canEnter ? routeActivityFallback(run, inspected) : null;
+  const fallback = fallbacks.get(inspected?.id);
   const passThrough = fallback?.event === 'direct';
-  const reachable = stages[current - 1]?.nodes.filter(node => node.state === 'available').length || 0;
+  // Declining an activity is not an activity node. Only offer a no-gain
+  // continuation (or the native recovery alternative) if the chosen lane
+  // left no usable activity. A disconnected node never becomes selectable.
+  const canEnter = connected && (!fallback || reachable === 0);
   const gameplay = canEnter ? getRouteStopGameplay(run, inspected, fallback) : [];
   const missionTitle = isHerb ? 'Gather the Silverleaf' : 'Find the Stray Cat';
   const defaultScene = isHerb ? HERB_SCENE : CAT_SCENE;
@@ -161,11 +169,16 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
       scene={{ src: scene, fallbackSrc: defaultScene, alt: '' }}
       selectedId={selection}
       onInspect={id => setSelection(id)}
-      heading={universalRouteActivity(passThrough ? 'direct' : inspected?.event)?.title || event?.title || 'Choose your next stop'}
-      description={passThrough ? fallback.reason + ' You can pass through without gaining resources or practice.'
-        : event?.description || reachable + ' reachable ' + (reachable === 1 ? 'choice' : 'choices') + ' at stage ' + current + '. Select a node to see its activity and onward paths.'}
-      status={inspected ? status + ' · Stage ' + inspected.stage : null}
-      action={inspected && <button type="button" disabled={!canEnter} onClick={() => canEnter && onEnter(inspected.id)}>{passThrough ? 'Keep moving' : 'View activity'}</button>}
+      heading={universalRouteActivity(inspected?.event)?.title || event?.title || 'Choose your next stop'}
+      description={fallback ? fallback.reason + (canEnter
+        ? passThrough ? ' This is a connected stop and you can continue without gains.' : ' This is a connected stop and you can choose Recovery instead.'
+        : ' Choose another available stop.')
+        : event?.description || (reachable ? reachable + ' available ' + (reachable === 1 ? 'stop' : 'stops') + ' at Stage ' + current + '. Inspect a node to see its activity and onward paths.'
+          : 'No activities are available on this row. Inspect a connected stop to see how you can continue.')}
+      status={inspected ? (fallback ? 'Unavailable' : status) + ' · Stage ' + inspected.stage : null}
+      action={inspected && <button type="button" disabled={!canEnter} onClick={() => canEnter && onEnter(inspected.id)}>
+        {canEnter && fallback ? passThrough ? 'Continue without activity' : 'Use as Recovery' : 'View activity'}
+      </button>}
       menu={<MissionMenu onPause={onPause} onWithdraw={onWithdraw} onBingo={onBingo} />}
       notes={<>
         {error && <p role="alert" className="guided-field-error">{error}</p>}

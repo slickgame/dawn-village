@@ -1,5 +1,6 @@
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import MissionPathMap from './MissionPathMap.jsx';
+import { getRouteVisuals, getVisualExitIds, ROUTE_VISUALS } from './missionRouteVisuals.js';
 import './guided-rows-route.css';
 
 const NODE_ART = '/images/field-dispatch/nodes/';
@@ -12,11 +13,13 @@ const DEFAULT_LEGEND = [
 ].map(([label, icon]) => ({ label, icon }));
 
 const ROUTE_STATES = [
-  ['selected', 'Selected stop'],
-  ['available', 'Reachable stop'],
-  ['reached', 'Completed path'],
-  ['next', 'Exits from selected stop'],
-  ['ahead', 'Future path'],
+  ['available', 'Available now'],
+  ['current', 'Current stop'],
+  ['taken', 'Path taken'],
+  ['skipped', 'Not taken'],
+  ['locked', 'Unavailable'],
+  ['upcoming', 'Later stop'],
+  ['next', 'Previewed exit'],
 ];
 
 const artSource = value => typeof value === 'string' ? { src: value } : value ?? {};
@@ -40,7 +43,7 @@ function RouteLegend({ items }) {
       <h4>Route Legend</h4>
       <ul>
         {ROUTE_STATES.map(([state, label]) => <li key={state}>
-          <i aria-hidden="true" data-route-legend-state={state} />{label}
+          <i aria-hidden="true" data-route-legend-state={state}>{ROUTE_VISUALS[state]?.symbol}</i>{label}
         </li>)}
       </ul>
     </div>
@@ -67,6 +70,7 @@ export default function GuidedRowsRoute({
 }) {
   const headingId = useId();
   const pane = useRef(null);
+  const details = useRef(null);
   const visibleRows = useRef('');
   const [visible, setVisible] = useState([]);
   const backgroundArt = artSource(background);
@@ -78,8 +82,11 @@ export default function GuidedRowsRoute({
   const graph = useMemo(() => new Map(stages.flatMap((row, index) => row.nodes.map(node => [
     node.id, { ...node, stage: stageNumber(row, index) },
   ]))), [stages]);
+  const visuals = useMemo(() => getRouteVisuals(stages, current), [stages, current]);
   const inspected = onInspect ? graph.get(selectedId) : null;
-  const exits = inspected ? [...new Set(inspected.next || [])].map(id => graph.get(id)).filter(Boolean) : [];
+  const inspectedState = inspected && visuals.states.get(inspected.id);
+  const exitIds = getVisualExitIds(visuals, inspected);
+  const exits = exitIds.map(id => graph.get(id)).filter(Boolean);
   const destinationStage = exits.length && exits.every(exit => exit.stage === exits[0].stage) ? exits[0].stage : null;
   const exitLabel = exit => {
     const sameName = exits.some(other => other.id !== exit.id && other.label === exit.label);
@@ -87,6 +94,11 @@ export default function GuidedRowsRoute({
     return sameName && lane ? `${exit.label} (${lane})` : exit.label;
   };
   const available = stages.flatMap(row => row.nodes).filter(node => node.state === 'available').length;
+  const detailStatus = inspectedState === 'skipped' ? `Not taken · Stage ${inspected.stage}`
+    : inspected && visuals.cutOff.has(inspected.id) ? `No path from your current stop · Stage ${inspected.stage}`
+    : inspectedState === 'locked' ? inspected.hint ||
+      (status && !status.startsWith('Not taken') ? status : `Unavailable · Stage ${inspected.stage}`)
+    : inspectedState === 'taken' ? `Taken · Stage ${inspected.stage}` : status;
 
   function visibleStages(viewport) {
     const frame = viewport.getBoundingClientRect();
@@ -119,15 +131,23 @@ export default function GuidedRowsRoute({
     visibleStages(viewport);
   }
 
+  function viewJourney(behavior) {
+    // On the full-size chart, keep the last fork visible with the live row.
+    // Narrow windows keep their limited room for the next available choices.
+    const showLastFork = !initialStage && current > 1 &&
+      window.matchMedia?.('(min-width: 701px) and (min-height: 690px)').matches;
+    const target = Number(initialStage) || (showLastFork ? current - 1 : current);
+    const id = stages.find((row,index) => stageNumber(row,index) === target)?.id ?? target;
+    viewStage(id, behavior);
+  }
+
   useLayoutEffect(() => {
     const viewport = pane.current?.querySelector('.mpg-scroll');
     if (!viewport) return;
     viewport.tabIndex = 0;
     viewport.setAttribute('aria-label', 'Scrollable route stages');
     const update = () => visibleStages(viewport);
-    const target = Number(initialStage) || current;
-    const id = stages.find((row,index) => stageNumber(row,index) === target)?.id ?? target;
-    viewStage(id, 'instant');
+    viewJourney('instant');
     viewport.addEventListener('scroll', update, { passive: true });
     const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : undefined;
     resize?.observe(viewport);
@@ -136,6 +156,10 @@ export default function GuidedRowsRoute({
       viewport.removeEventListener('scroll', update);
     };
   }, [current, initialStage, stagesKey]);
+
+  useLayoutEffect(() => {
+    if (details.current) details.current.scrollTop = 0;
+  }, [selectedId]);
 
   const rankName = rank ? (/-Rank$/i.test(rank) ? rank : `${rank}-Rank`) : null;
   const fallbackDescription = `${available} reachable ${available === 1 ? 'choice' : 'choices'} at stage ${current}. Select a node to see its activity and onward paths.`;
@@ -166,15 +190,16 @@ export default function GuidedRowsRoute({
               })}
             </div>
             <button type="button" className="guided-rows-locate"
-              onClick={() => viewStage(stages.find((row, index) => stageNumber(row, index) === current)?.id ?? current)}>
+              onClick={() => viewJourney()}>
               <span aria-hidden="true">⇈</span><span>My route</span>
             </button>
           </nav>
         </div>
         <MissionPathMap stages={graphRows} label="Mission route" orientation="vertical" compact={false}
-          selectedId={selectedId} onInspect={onInspect} renderIcon={renderIcon} highlightExits={Boolean(inspected)} />
+          selectedId={selectedId} onInspect={onInspect} renderIcon={renderIcon}
+          visuals={visuals} highlightExits={exitIds.length > 0} previewExitIds={exitIds} />
       </div>
-      <aside className="guided-rows-details" aria-label="Mission and activity">
+      <aside className="guided-rows-details" ref={details} aria-label="Mission and activity">
         <div className="guided-rows-title" data-long-title={missionTitle?.length > 19 ? '' : undefined}>
           <h2>{missionTitle}</h2>
           {rankName && <small>{rankName}</small>}
@@ -185,15 +210,15 @@ export default function GuidedRowsRoute({
         <div className="guided-rows-report" aria-live="polite" aria-atomic="true">
           <h3>{heading}</h3>
           <div className="guided-rows-description">{description ?? fallbackDescription}</div>
-          {status && <div className="guided-rows-status">{status}</div>}
+          {detailStatus && <div className="guided-rows-status" data-detail-route-state={inspectedState || undefined}>{detailStatus}</div>}
         </div>
         {action && <div className="guided-rows-action">{action}</div>}
         {exits.length > 0 ? <div className="guided-rows-onward" data-exit-count={exits.length} aria-live="polite" aria-atomic="true">
           <strong>{exits.length} {exits.length === 1 ? 'exit' : 'exits'}{destinationStage ? ` to Stage ${destinationStage}` : ''}</strong>
           <span className="guided-rows-exit-names">{exits.map(exitLabel).join(' · ')}</span>
         </div> : onward && <div className="guided-rows-onward">{onward}</div>}
-        {notes && <div className="guided-rows-notes">{notes}</div>}
         <RouteLegend items={legendItems} />
+        {notes && <div className="guided-rows-notes">{notes}</div>}
       </aside>
     </div>
     {footer && <div className="guided-rows-footer">{footer}</div>}
