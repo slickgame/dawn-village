@@ -4,7 +4,7 @@ import { FIELD_PRACTICE_BALANCE, fieldLearners, practiceTechniques, previewField
 import { CONTROL_CROSSING_SLIP_CHANCE, FUNDAMENTALS, fundamentalChoices, previewFundamental } from './fundamentalPractice.js';
 import { HAND_EXERCISES, handSignCandidates } from './handSignFieldPractice.js';
 import { DROP_RATES } from './missionRewards.js';
-import { availableRouteElement, routeActivityAdaptation } from './missionRoute.js';
+import { availableRouteElement, routeActivityFallback } from './missionRoute.js';
 import { PAIRED_INSTRUCTION_XP, pairedChoices, previewPairedPractice } from './pairedFieldPractice.js';
 import { routeFieldState } from './routeFieldState.js';
 import { ROUTE_RECOVERY_BALANCE, previewRouteRecovery } from './routeRecovery.js';
@@ -183,11 +183,15 @@ function natureRows(run) {
 }
 
 /** A current-stop synopsis, not a resolution. It never generates loot, rolls a drill, or exposes a hidden outcome. */
-export function getRouteStopGameplay(run, stop) {
+export function getRouteStopGameplay(run, stop, knownFallback) {
   const state = run && routeFieldState(run);
   if (!stop?.event || !Array.isArray(state?.actors)) return [];
-  const adaptation = routeActivityAdaptation(run, stop);
-  if (adaptation || stop.event === 'rest') return recoveryRows(run, adaptation);
+  const fallback = knownFallback === undefined ? routeActivityFallback(run, stop) : knownFallback;
+  if (fallback?.event === 'direct') return [
+    row('Keep moving', fallback.reason),
+    row('Pass through', 'No resources or practice gained. The marked exits stay the same.'),
+  ];
+  if (fallback || stop.event === 'rest') return recoveryRows(run, fallback?.reason);
 
   switch (stop.event) {
     case 'control': return controlRows(run);

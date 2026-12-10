@@ -11,10 +11,10 @@ import {routeFieldState} from '../src/routeFieldState.js';
 import {enterRouteNode,resolveRouteNode,withdrawRoute,createMissionRoute} from '../src/missionRoute.js';
 import {fundamentalChoices,previewFundamental} from '../src/fundamentalPractice.js';
 import {createCombat} from '../src/combat.js';
-function fresh(mode='throwing',herb=false){
+function fresh(mode='throwing',herb=false,routePools=true){
  const seed='fundamental-tests';let r=ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu',priorities:{Control:'Exceptional'}},squad:generateSquad(seed)}));
  for(const s of r.squad){s.hidden.attributes.Control=50;s.hidden.toolFamiliarity={...s.hidden.toolFamiliarity,Kunai:40};s.visible.techniques=[...new Set([...s.visible.techniques,'Kunai Throw'])];}
- r.fieldInventory={items:{'first-aid-kit':4},keys:{Gold:1}};r=beginPacking((herb?acceptHerb:acceptCat)(r).run);r=changePacking(r,'player-jonin','first-aid-kit',1).run;r=(herb?deployHerb:deployCat)(r,{branching:true}).run;
+ r.fieldInventory={items:{'first-aid-kit':4},keys:{Gold:1}};r=beginPacking((herb?acceptHerb:acceptCat)(r).run);r=changePacking(r,'player-jonin','first-aid-kit',1).run;r=(herb?deployHerb:deployCat)(r,{branching:true,routePools}).run;
  const s=routeFieldState(r);for(const a of s.actors)a.supplies={...a.supplies,Kunai:2};if(mode==='aid')s.actors[1].hp-=12;s.routeMap.nodes[0].event=mode;return enterRouteNode(r,'1:0').run;
 }
 const act=(r,c)=>resolveRouteNode(r,c,routeFieldState(r).routeMap.active);
@@ -47,7 +47,7 @@ test('no kit, healthy patient, serious wound and self-treatment are rejected wit
 test('control and tool gains survive both withdrawal and failure without report duplication',()=>{
  for(const herb of [false,true])for(const mode of ['throwing','control'])for(const failure of [false,true]){let r=fresh(mode,herb),c=fundamentalChoices(r,mode,mode==='throwing'?'accuracy':'edge')[0];r=act(r,c).run;const n=r.squad.find(s=>s.id===c.actorId),attributes=structuredClone(n.hidden.attributes),tools=structuredClone(n.hidden.toolFamiliarity);if(failure){routeFieldState(r).stage='return';routeFieldState(r).actors.forEach(a=>a.hp=0);}else r=withdrawRoute(r).run;r=(herb?fileHerb:fileCat)(reload(r)).run;assert.deepEqual(r.squad.find(s=>s.id===c.actorId).hidden.attributes,attributes);assert.deepEqual(r.squad.find(s=>s.id===c.actorId).hidden.toolFamiliarity,tools);}
 });
-test('unusable events adapt to rest and skipping consumes the opportunity without development',()=>{
- let r=fresh();let s=routeFieldState(r);s.routeMap.active=null;s.routeMap.nodes[0].event='aid';r=enterRouteNode(r,'1:0').run;assert.equal(routeFieldState(r).routeMap.nodes[0].event,'rest');
+test('legacy unusable events adapt to rest and skipping consumes the opportunity without development',()=>{
+ let r=fresh('throwing',false,false);let s=routeFieldState(r);s.routeMap.active=null;s.routeMap.nodes[0].event='aid';r=enterRouteNode(r,'1:0').run;assert.equal(routeFieldState(r).routeMap.nodes[0].event,'rest');
  r=fresh('control');const before=structuredClone(r.squad);r=act(r,{mode:'skip'}).run;assert.deepEqual(r.squad,before);assert.deepEqual(routeFieldState(r).routeMap.visited,['1:0']);assert.equal(act(r,{mode:'skip'}).ok,false);
 });

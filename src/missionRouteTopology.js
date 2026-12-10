@@ -59,3 +59,56 @@ export function createMissionRouteTopology(seed, { noSoloTargets } = {}) {
   }
   return rows.flat();
 }
+
+/**
+ * Place travel activities from the destination back toward the start.
+ * Once the next row is known, there are two checks: each lane has a usable
+ * exit even without a trainee, and Keep Moving goes somewhere no other
+ * lane reaches without depending on training or another Keep Moving.
+ */
+export function createMissionTravelTopology(seed, stageActivities) {
+  const rng = rngFromSeed(`${seed}:travel-links-v2`);
+  const nodes = createMissionRouteTopology();
+  const rows = Array.from({ length: ROUTE_STAGES }, (_, i) => nodes.filter(node => node.stage === i + 1));
+  let prior = null;
+
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const row = rows[index];
+    if (row.length === 1) {
+      row[0].kind = row[0].stage === ROUTE_MIDPOINT ? 'midpoint' : 'finale';
+      prior = null;
+      continue;
+    }
+
+    const nextRow = rows[index + 1];
+    const kinds = [...stageActivities.get(row[0].stage)];
+    const directIndex = kinds.indexOf('direct');
+    if (nextRow.length === 1) {
+      if (directIndex !== -1) throw new RangeError('Keep Moving needs more than one onward stop.');
+      prior = null;
+    } else {
+      const usable = target => nextRow[target].kind !== 'training';
+      const eligible = ROW_LINKS.flatMap(pattern => {
+        if (!pattern.every(links => links.some(usable))) return [];
+        if (directIndex === -1) return [{ pattern, directLanes: [] }];
+        const directLanes = pattern.flatMap((links, lane) => links.some(target =>
+          usable(target) && nextRow[target].kind !== 'direct' &&
+          pattern.every((otherLinks, otherLane) => lane === otherLane || !otherLinks.includes(target))
+        ) ? [lane] : []);
+        return directLanes.length ? [{ pattern, directLanes }] : [];
+      });
+      if (!eligible.length) throw new RangeError(`No usable travel links into stage ${nextRow[0].stage}.`);
+      const fresh = eligible.filter(({pattern}) => pattern !== prior);
+      const choices = fresh.length ? fresh : eligible;
+      const { pattern, directLanes } = choices[Math.floor(rng() * choices.length)];
+      if (directIndex !== -1) {
+        const lane = directLanes[Math.floor(rng() * directLanes.length)];
+        [kinds[lane], kinds[directIndex]] = [kinds[directIndex], kinds[lane]];
+      }
+      row.forEach((node, lane) => { node.next = pattern[lane].map(target => nextRow[target].id); });
+      prior = pattern;
+    }
+    row.forEach((node, lane) => { node.kind = kinds[lane]; });
+  }
+  return nodes;
+}

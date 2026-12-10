@@ -17,7 +17,7 @@ import { ensureIntegratedRun } from '../src/trainingIntegration.js';
 const leaderId = 'player-jonin';
 const nodeId = '1:0';
 
-function fieldRun(contract = 'herb') {
+function fieldRun(contract = 'herb', { routePools = true } = {}) {
   const seed = 'inspection-folio-fixture';
   const run = ensureMissionState(ensureIntegratedRun({
     seed, day: 3, squad: generateSquad(seed),
@@ -28,7 +28,7 @@ function fieldRun(contract = 'herb') {
   }));
   const accepted = (contract === 'herb' ? acceptHerb : acceptCat)(run);
   assert.ok(accepted.ok, accepted.reason);
-  const deployed = (contract === 'herb' ? deployHerb : deployCat)(accepted.run, { branching: true });
+  const deployed = (contract === 'herb' ? deployHerb : deployCat)(accepted.run, { branching: true, routePools });
   assert.ok(deployed.ok, deployed.reason);
   return deployed.run;
 }
@@ -205,9 +205,9 @@ test('Squad Instruction differentiates new learning points from known-jutsu XP',
   assert.doesNotMatch(description, /Relationships/);
 });
 
-test('the same actual eligibility gates produce Recovery in the inspection and on entry', () => {
+test('the same actual eligibility gates produce Recovery in legacy inspection and on entry', () => {
   for (const event of ['control','element','spar','teach','aid','hands','throwing','relationship','key','chest']) {
-    const run = fieldRun();
+    const run = fieldRun('herb', { routePools: false });
     const state = routeFieldState(run);
     state.actors.filter(a => a.id !== leaderId).forEach(a => { a.hp = 0; });
     run.jonin.fatigue = 100;

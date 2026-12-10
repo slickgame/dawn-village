@@ -41,7 +41,7 @@ test('cache gear takes up an ordinary slot when offering to carry rations', () =
 
 function fixture(kind, {
  roles = 'mentor-helps', carrierFatigue = 6, helperFatigue = 0, helperSlots = 2, carrierRations = 2,
- carrierKits = 1, sealedRations = 1, carrierTrait = 'Patient', helperTrait = 'Protective', legacy = false,
+ carrierKits = 1, sealedRations = 1, carrierTrait = 'Patient', helperTrait = 'Protective', legacy = false, routePools = true,
 } = {}) {
  const seed = `pack-handoff-${kind}-${roles}`;
  const squad = generateSquad(seed).map((student, index) => {
@@ -92,7 +92,7 @@ function fixture(kind, {
    run = packed.run;
   }
  }
- const deployed = deploy(run,{branching:true});
+ const deployed = deploy(run,{branching:true,routePools});
  assert.ok(deployed.ok, deployed.reason);
  run = deployed.run;
  assert.deepEqual(field(run).actors.map(a=>a.id), team);
@@ -224,7 +224,7 @@ test('fatigue, actual ready rations, and two ordinary pack slots govern eligibil
   ['all rations are under seal',{carrierRations:0,sealedRations:1}],
   ['old mission has no carrier ledger',{legacy:true}],
  ]) {
-  const {run} = fixture(kind,options);
+  const {run} = fixture(kind,{...options,routePools:false});
   const old = clone(run);
   assert.deepEqual(fieldPackHandoffCandidates(run),[],name);
   assert.equal(hasFieldMomentPair(run),false,name);

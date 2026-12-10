@@ -19,7 +19,7 @@ import {finishJointFieldNote} from './fieldCreditNotes.js';
 import {commitRouteCallback,recordRecoveryIncident,routeIncidentDetails} from './sharedRouteIncident.js';
 
 import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
-import { nativeRouteActivityWeights, rollMissionRouteActivities } from './missionRoutePools.js';
+import { FIRST_RECOVERY_STAGE, nativeRouteActivityWeights, rollMissionRouteActivities } from './missionRoutePools.js';
 
 export { ROUTE_STAGES };
 export const ROUTE_EVENTS={...Object.fromEntries(Object.entries(FUNDAMENTALS).map(([id,f])=>[id,{title:f.title,category:{throwing:'Throwing practice',control:'Chakra control',aid:'First aid'}[id],description:f.intro}])),chest:{title:'A Chest for Passing Shinobi',category:'Treasure chest',description:'A marked training chest offers supplies to anyone with its matching key. Open it here or leave it untouched.'},key:{title:'Among the Discarded Supplies',category:'Loose key',description:'A key remains among abandoned practice-ground supplies. Collect it for a matching chest or leave it here.'},relationship:{title:'Between Squadmates',category:'Squad moment',description:'A small exchange offers a chance to understand how the team gets along.'},herbSurvey:{title:'Trace the Silverleaf',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'A Moment of Instruction',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
@@ -36,7 +36,7 @@ export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=fa
    event:stage===ROUTE_MIDPOINT?(kind==='herb'?'herbSurvey':'midpoint')
     :stage===ROUTE_STAGES?(kind==='herb'?'herbFinale':'finale'):events.get(stage)[lane],next
   }));
-  return {version,kind,nodes,visited:[],active:null,outcome:null};
+  return {version,kind,nodes,visited:[],active:null,outcome:null,minimumRecoveryStage:FIRST_RECOVERY_STAGE};
  }
  // Historical inputs remain available to balance audits and fixtures.
  // A deployed route is always loaded from the saved nodes, never rebuilt.
@@ -76,6 +76,13 @@ export function routeActivityAdaptation(run,node){
  if(['key','chest'].includes(event)&&!routeFieldState(run)?.carriedPacks)return 'This route has no field packs.';
  return null;
 }
+// Only new charts opt into the opening restriction. Older itineraries keep
+// their original fallback even if an activity was not yet inspected or entered.
+export function routeActivityFallback(run,node){
+ const reason=routeActivityAdaptation(run,node);
+ if(!reason)return null;
+ return {event:node.stage<(routeOf(run)?.minimumRecoveryStage??1)?'direct':'rest',reason};
+}
 export function enterRouteNode(run,id){
  if(routeFieldState(run)?.pendingFinds?.length)return bad(run,'Collect or leave the pending find first.');
  const route=routeOf(run),node=route?.nodes.find(n=>n.id===id);
@@ -84,7 +91,14 @@ export function enterRouteNode(run,id){
  const entered=s.routeMap.nodes.find(n=>n.id===id);
  const previousAmbition=patrolAmbitionOfferedAt(run);
  if(previousAmbition&&!s.routeMap.ambitionOfferedAt)s.routeMap.ambitionOfferedAt=previousAmbition;
- if(routeActivityAdaptation(run,node)){entered.event='rest';entered.adapted=true;}
+ const fallback=routeActivityFallback(run,node);
+ if(fallback){
+  entered.event=fallback.event;entered.adapted=true;
+  if(fallback.event==='direct')return finish(next,{
+   kind:'routePass',skipped:true,
+   text:fallback.reason+' The squad keeps moving without gaining resources or practice.'
+  });
+ }
  else if(node.event==='relationship'){
   const moment=createFieldMoment(run,id);
   s.routeMap.moment=moment;

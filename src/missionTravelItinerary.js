@@ -2,7 +2,7 @@ import { addPractice, skillProfile } from './fieldChecks.js';
 import { rngFromSeed } from './generator.js';
 import { rollDrop } from './missionRewards.js';
 import { ROUTE_RECOVERY_BALANCE } from './routeRecovery.js';
-import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
+import { ACTIVITY_ROUTE_STAGES, createMissionTravelTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
 import { rollMissionRouteActivities, travelRouteActivityWeights } from './missionRoutePools.js';
 
 const LEGACY_VERSION = 1;
@@ -84,16 +84,10 @@ export function initializeMissionTravel(run) {
     travelRouteActivityWeights(mission, stage),
     rngFromSeed(`travel-pool-v1:${run.seed || 'campaign'}:${mission.id}:${stage}`)
   )]));
-  // Scouting needs an eligible student, who might be knocked out at the
-  // midpoint. Never give a lane only a scouting exit. The links themselves
-  // are generated once and saved, not redrawn when the squad changes.
-  const noSoloTargets = new Set([...stageActivities].flatMap(([stage, kinds]) => {
-    const lane = kinds.indexOf('training');
-    return lane === -1 ? [] : [`${stage}:${lane}`];
-  }));
-  const nodes = createMissionRouteTopology(`travel:${run.seed || 'campaign'}:${mission.id}`, { noSoloTargets }).map(node => ({
-    ...node, kind: stageActivities.get(node.stage)?.[node.lane] || (node.stage === MIDPOINT ? 'midpoint' : 'finale')
-  }));
+  // Plan links around the drawn activities, so the route is still usable
+  // without a trainee and skipping an activity opens its own onward option.
+  // Persist that entire decision graph rather than redrawing it in play.
+  const nodes = createMissionTravelTopology(`travel:${run.seed || 'campaign'}:${mission.id}`, stageActivities);
   const travelItinerary = { version: VERSION, nodes, visited: [], receipts: {} };
   return {
     ...run, missions: { ...run.missions, activeMission: { ...mission, travelItinerary } }

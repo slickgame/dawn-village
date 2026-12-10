@@ -303,8 +303,25 @@ test('both Jōnin role orders can actually recall an incident on each route', ()
     for (let i = 0; i < 45 && seen.size < 2; i += 1) {
       for (const role of ['mentor-first', 'student-first']) {
         const base = deployFixture(kind, role, false, `witnessed-joke-${i}`);
-        if (!toRest(base)) continue;
-        const { rest } = finishRest(base);
+        const route = map(base), nodes = new Map(route.nodes.map(node => [node.id, node]));
+        const stop = route.nodes.find(node => node.stage >= 3 && node.stage < 5 && node.event === 'rest' &&
+          node.next.some(id => nodes.get(id).event === 'relationship'));
+        if (!stop) continue;
+        // Opening Recovery is no longer allowed in new routes. Follow a real
+        // chain of connecting nodes to the authored later rest.
+        const path = [];
+        for (let node = stop; node.stage > 1;) {
+          node = route.nodes.find(parent => parent.next.includes(node.id));
+          assert.ok(node);
+          path.unshift(node.id);
+        }
+        let ready = base;
+        for (const nodeId of path) {
+          ready = checked(enterRouteNode(ready, nodeId));
+          if (!map(ready).outcome) ready = confirm(ready, 'skip');
+          ready = checked(dismissRouteOutcome(ready));
+        }
+        const rest = confirm(checked(enterRouteNode(ready, stop.id)), 'rest');
         const { moment } = map(openCallback(rest));
         assert.equal(moment.kind, 'banter');
         assert.deepEqual([moment.fromId, moment.towardId].sort(), rolePair(base, role).sort());

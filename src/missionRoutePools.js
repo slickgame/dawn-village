@@ -1,5 +1,7 @@
 import { D_ROUTE_WEIGHTS, weightedKey } from './dRankBalance.js';
-import { ROUTE_MIDPOINT } from './missionRouteTopology.js';
+import { ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
+
+export const FIRST_RECOVERY_STAGE = 3;
 
 const travelActivities = ['rest', 'training', 'supplies', 'encounter', 'direct'];
 
@@ -34,7 +36,12 @@ export function travelRoutePoolFamily(mission) {
 
 export function travelRouteActivityWeights(mission, stage) {
   const weights = travelWeights[travelRoutePoolFamily(mission)][Number(stage > ROUTE_MIDPOINT)];
-  return Object.fromEntries(travelActivities.flatMap((id, lane) => weights[lane] > 0 ? [[id, weights[lane]]] : []));
+  const beforeCheckpoint = stage === ROUTE_MIDPOINT - 1 || stage === ROUTE_STAGES - 1;
+  return Object.fromEntries(travelActivities.flatMap((id, index) => {
+    if (weights[index] <= 0 || (id === 'rest' && stage < FIRST_RECOVERY_STAGE) ||
+      (id === 'direct' && beforeCheckpoint)) return [];
+    return [[id,weights[index]]];
+  }));
 }
 
 const normalNativeStops = ['hands', 'element', 'rest', 'supplies', 'spar', 'teach', 'relationship'];
@@ -62,7 +69,7 @@ export function nativeRouteActivityWeights(kind, stage, { treasure = false, fund
     ...normalNativeStops,
     ...(treasure ? packedTreasureStops : []),
     ...(fundamentals ? fundamentalStops : []),
-  ];
+  ].filter(id => id !== 'rest' || stage >= FIRST_RECOVERY_STAGE);
   return Object.fromEntries(available.map(id => [
     herb && id === 'supplies' ? 'herbSupplies' : id, overrides[id] ?? D_ROUTE_WEIGHTS[id],
   ]));

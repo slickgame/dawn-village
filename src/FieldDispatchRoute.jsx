@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import PreparationPortrait from './PreparationPortrait.jsx';
 import GuidedRowsRoute from './GuidedRowsRoute.jsx';
 import { WaypointIcon } from './RouteMap.jsx';
-import { ROUTE_EVENTS, routeStatus } from './missionRoute.js';
+import { ROUTE_EVENTS, routeActivityFallback, routeStatus } from './missionRoute.js';
 import { getRouteStopGameplay } from './routeStopGameplay.js';
 import { presentUniversalRouteNode, universalRouteActivity, universalRouteLegend } from './universalRouteActivities.js';
 import './FieldDispatchRoute.css';
@@ -142,8 +142,10 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
   const status = inspected && routeStatus(route, inspected);
   const canEnter = status === 'Reachable';
   const event = inspected && ROUTE_EVENTS[inspected.event];
+  const fallback = canEnter ? routeActivityFallback(run, inspected) : null;
+  const passThrough = fallback?.event === 'direct';
   const reachable = stages[current - 1]?.nodes.filter(node => node.state === 'available').length || 0;
-  const gameplay = canEnter ? getRouteStopGameplay(run, inspected) : [];
+  const gameplay = canEnter ? getRouteStopGameplay(run, inspected, fallback) : [];
   const missionTitle = isHerb ? 'Gather the Silverleaf' : 'Find the Stray Cat';
   const defaultScene = isHerb ? HERB_SCENE : CAT_SCENE;
   const scene = inspected && (SCENE_BY_EVENT[inspected.event] ||
@@ -159,10 +161,11 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
       scene={{ src: scene, fallbackSrc: defaultScene, alt: '' }}
       selectedId={selection}
       onInspect={id => setSelection(id)}
-      heading={universalRouteActivity(inspected?.event)?.title || event?.title || 'Choose your next stop'}
-      description={event?.description || reachable + ' reachable ' + (reachable === 1 ? 'choice' : 'choices') + ' at stage ' + current + '. Select a node to see its activity and onward paths.'}
+      heading={universalRouteActivity(passThrough ? 'direct' : inspected?.event)?.title || event?.title || 'Choose your next stop'}
+      description={passThrough ? fallback.reason + ' You can pass through without gaining resources or practice.'
+        : event?.description || reachable + ' reachable ' + (reachable === 1 ? 'choice' : 'choices') + ' at stage ' + current + '. Select a node to see its activity and onward paths.'}
       status={inspected ? status + ' · Stage ' + inspected.stage : null}
-      action={inspected && <button type="button" disabled={!canEnter} onClick={() => canEnter && onEnter(inspected.id)}>View activity</button>}
+      action={inspected && <button type="button" disabled={!canEnter} onClick={() => canEnter && onEnter(inspected.id)}>{passThrough ? 'Keep moving' : 'View activity'}</button>}
       menu={<MissionMenu onPause={onPause} onWithdraw={onWithdraw} onBingo={onBingo} />}
       notes={<>
         {error && <p role="alert" className="guided-field-error">{error}</p>}

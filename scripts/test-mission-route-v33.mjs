@@ -72,8 +72,8 @@ test('known jutsu practice feeds combat proficiency without duplicate unlocks or
  const x=resolveFieldPractice(r,{mode:'known',actorId:id,element:'Water',technique:'Water Bullet'});assert.equal(x.run.jonin.techniquePracticeXp['Water Bullet'],3);assert.deepEqual(x.run.jonin.knownTechniques,['Water Bullet']);
  assert.equal(previewFieldPractice(r,{mode:'known',actorId:id,element:'Fire',technique:'Water Bullet'}).ok,false);
 });
-test('depleted squad gets recovery instead of an unusable practice event',()=>{
- let r=fresh();r.jonin.fatigue=100;for(const n of r.squad)n.development.fatigue=100;
+test('depleted squad gets recovery instead of an unusable practice event on an older opening',()=>{
+ let r=fresh('route33',{routePools:false});r.jonin.fatigue=100;for(const n of r.squad)n.development.fatigue=100;
  state(r).routeMap.nodes[0].event='hands';r=enter(r,'hands');const s=state(r),node=s.routeMap.nodes.find(n=>n.id===s.routeMap.active);assert.equal(node.event,'rest');assert.equal(node.adapted,true);
  const x=resolveRouteNode(r,{mode:'rest'},node.id);assert.ok(x.ok);assert.equal(x.run.squad[0].development.fatigue,95);
 });
@@ -116,7 +116,7 @@ test('qualified peer can finish instruction, unqualified or undeployed teachers 
  const absent=structuredClone(r);state(absent).actors=state(absent).actors.filter(a=>a.id!==teacher.id);assert.equal(previewPairedPractice(absent,c).ok,false);
 });
 test('unavailable teaching changes to recovery without changing older saved routes',()=>{
- let r=fresh('no-teacher');r.jonin.knownTechniques=['Straight Punch'];for(const s of r.squad)s.visible.techniques=['Straight Punch'];state(r).routeMap.nodes[0].event='teach';const old=JSON.stringify(r);const x=enterRouteNode(r,'1:0');assert.ok(x.ok);assert.equal(state(x.run).routeMap.nodes[0].event,'rest');assert.equal(JSON.stringify(r),old);
+ let r=fresh('no-teacher',{routePools:false});r.jonin.knownTechniques=['Straight Punch'];for(const s of r.squad)s.visible.techniques=['Straight Punch'];state(r).routeMap.nodes[0].event='teach';const old=JSON.stringify(r);const x=enterRouteNode(r,'1:0');assert.ok(x.ok);assert.equal(state(x.run).routeMap.nodes[0].event,'rest');assert.equal(JSON.stringify(r),old);
 });
 
 import {acceptHerb,deployHerb,actHerb,herbKey,herbReport,fileHerb,applyHerbCombatResult} from '../src/herbMission.js';
@@ -225,6 +225,7 @@ function relationshipNode(r){const field=r.missions.activeMission.herb||r.missio
 function legacyPeerNode(run) {
  // Saves from before student ambitions and the two-Genin encounter path remain playable.
  for(const student of run.squad)delete student.hidden.goal;
+ delete (run.missions.activeMission.herb||run.missions.activeMission.cat).routeMap.minimumRecoveryStage;
  return relationshipNode(run);
 }
 test('relationship participants and response persist across reload; gains survive withdrawal without duplicate memories',()=>{
@@ -1294,6 +1295,7 @@ test('an older save can finish its open ambition and recover the patrol cap from
   const nextId=momentRoute(entered).nodes[0].next[0];
   momentRoute(entered).nodes.find(node=>node.id===nextId).event='relationship';
   delete momentRoute(entered).ambitionOfferedAt;
+  delete momentRoute(entered).minimumRecoveryStage; // Earlier itineraries keep their original fallback.
   for(const mode of ['privacy','skip','listen']){
    const reply=resolveRouteNode(ensureIntegratedRun(JSON.parse(JSON.stringify(entered))),{mode},'1:0');
    assert.ok(reply.ok,reply.reason);
@@ -1325,7 +1327,7 @@ test('ambition checks the actual mentor, conscious student and saved goal at sel
   run=>{run.squad[0].hidden.goal='';}
  ];
  for(const change of changes) {
-  const before=ambitionPair(fresh('absence'));
+  const before=ambitionPair(fresh('absence',{routePools:false}));
   const active=relationshipNode(structuredClone(before));
   change(before);
   assert.equal(createFieldMoment(before,'1:0'),null);

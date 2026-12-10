@@ -62,6 +62,7 @@ function assertRows(map, kindKey, legal, conditional = new Set()) {
       assert.equal(new Set(row.map(node => node[kindKey])).size, 3, `stage ${stage} rolled duplicate stops`);
       for (const node of row) assert.ok(legal(stage).includes(node[kindKey]), `${node[kindKey]} not in stage ${stage}'s eligible pool`);
     }
+    if (stage < 3) assert.ok(row.every(node => node[kindKey] !== 'rest'), `stage ${stage} rolled Recovery before it is eligible`);
     const next = map.nodes.filter(node => node.stage === stage + 1);
     assert.deepEqual(new Set(row.flatMap(node => node.next)), new Set(next.map(node => node.id)), 'no unreachable target may be generated');
     for (const node of row) {
@@ -69,6 +70,19 @@ function assertRows(map, kindKey, legal, conditional = new Set()) {
       else assert.ok(node.next.some(id => !conditional.has(byId.get(id)[kindKey])), `${node.id} strands the squad at a conditional stop`);
     }
   }
+}
+
+function assertKeepMovingRoutes(map) {
+  const byId = new Map(map.nodes.map(node => [node.id, node]));
+  const direct = map.nodes.filter(node => node.kind === 'direct');
+  for (const node of direct) {
+    assert.ok(![5, 11].includes(node.stage), `Keep Moving cannot provide a distinct route at a merge: ${node.id}`);
+    const otherExits = new Set(map.nodes.filter(sibling => sibling.stage === node.stage && sibling.id !== node.id)
+      .flatMap(sibling => sibling.next));
+    assert.ok(node.next.some(id => !otherExits.has(id) && !['training','direct'].includes(byId.get(id).kind)),
+      `${node.id} cannot open a distinct, unconditionally playable activity`);
+  }
+  return direct.length;
 }
 
 test('every contract family has a useful seedable activity pool, not a common unweighted shortlist', () => {
@@ -80,10 +94,13 @@ test('every contract family has a useful seedable activity pool, not a common un
     const key = travelRoutePoolFamily(mission);
     assert.ok(key);
     const outbound = travelRouteActivityWeights(mission, 1);
+    const outboundAfterOpening = travelRouteActivityWeights(mission, 3);
     const homeward = travelRouteActivityWeights(mission, 7);
-    signatures.add(JSON.stringify([outbound, homeward]));
-    for (const weights of [outbound, homeward]) {
-      assert.ok(candidates(weights).length >= 4, `${key} would roll a fixed set even on repeated missions`);
+    signatures.add(JSON.stringify([outbound, outboundAfterOpening, homeward]));
+    assert.ok(!outbound.rest && !travelRouteActivityWeights(mission, 2).rest, `${key} allows early Recovery`);
+    assert.ok(outboundAfterOpening.rest > 0, `${key} never allows Recovery at Stage 3`);
+    for (const weights of [outbound, outboundAfterOpening, homeward]) {
+      assert.ok(candidates(weights).length >= (weights === outbound ? 3 : 4), `${key} lacks meaningful activities for this leg`);
       assert.ok(candidates(weights).every(kind => stopTypes.has(kind)), `${key} picked an unresolved event`);
       const seed = `pool-${key}-${JSON.stringify(weights)}`;
       assert.deepEqual(rollMissionRouteActivities(weights, rngFromSeed(seed)), rollMissionRouteActivities(weights, rngFromSeed(seed)));
@@ -95,7 +112,7 @@ test('every contract family has a useful seedable activity pool, not a common un
         assert.ok(kinds.every(kind => weights[kind] > 0));
         distinct.add([...kinds].sort().join('|'));
       }
-      assert.ok(distinct.size > 1, `${key} only moved identical stops around`);
+      if (candidates(weights).length > 3) assert.ok(distinct.size > 1, `${key} only moved identical stops around`);
     }
   }
   assert.ok(signatures.size >= 8, 'different mission duties should not all have the same activity odds');
@@ -142,11 +159,37 @@ test('deployed board, named route, and specialist missions save both weighted st
     assert.deepEqual(mission, active(before), 'generation must not alter terms, combat, rewards, or resources');
     assert.deepEqual(origin, before, 'generation must not mutate the source campaign');
     assertRows(itinerary, 'kind', stage => candidates(travelRouteActivityWeights(mission, stage)), new Set(['training']));
+    assertKeepMovingRoutes(itinerary);
     assert.deepEqual(itinerary.nodes.filter(node => [6,12].includes(node.stage)).map(node => node.kind), ['midpoint','finale']);
     assert.deepEqual(active(initializeMissionTravel(load(origin))).travelItinerary, itinerary, 'the same deployed mission generates both node and link selections deterministically');
     const resumed = load(started);
     assert.strictEqual(initializeMissionTravel(resumed), resumed, 'opening a save must never regenerate either roll');
     assert.deepEqual(active(resumed).travelItinerary, itinerary);
+  }
+});
+
+test('Recovery waits until Stage 3 and Keep Moving contributes real routing across every travel family', () => {
+  const descriptors = [
+    ...[...Object.keys(MISSION_ARCHETYPES), 'reed-survey', 'ferry-escort', 'lantern-run', 'roadblock-escape', 'unknown']
+      .map(archetype => ({archetype})),
+    {engine:'supply-v24', supply:{}},
+    {engine:'relay-v15', relay:{}},
+  ];
+  for (const descriptor of descriptors) {
+    let offeredAtStageThree = 0;
+    let directOffered = 0;
+    const family = travelRoutePoolFamily(descriptor);
+    for (let seed = 0; seed < 50; seed++) {
+      const mission = { id:`opening-${family}-${seed}`, status:'deployed', fieldState:{}, resources:{}, ...descriptor };
+      const run = { seed:`opening-${seed}`, missions:{activeMission:mission} };
+      const generated = initializeMissionTravel(run);
+      const map = active(generated).travelItinerary;
+      assertRows(map, 'kind', stage => candidates(travelRouteActivityWeights(mission, stage)), new Set(['training']));
+      directOffered += assertKeepMovingRoutes(map);
+      if (map.nodes.some(node => node.stage === 3 && node.kind === 'rest')) offeredAtStageThree++;
+    }
+    assert.ok(offeredAtStageThree > 0, `${family} removed Recovery entirely from Stage 3`);
+    assert.ok(directOffered > 0, `${family} removed all useful Keep Moving stops`);
   }
 });
 
@@ -163,11 +206,13 @@ test('new instances of the same Reed assignment vary both activity lineups and r
 test('Cat and Herb use distinct, kit-aware pools and vary complete charts when the same contract is repeated', () => {
   const forbidden = new Set(['key','chest','throwing','control','aid']);
   const catPool = nativeRouteActivityWeights('cat', 1, {});
-  const herbPool = nativeRouteActivityWeights('herb', 1, {});
+  const herbPool = nativeRouteActivityWeights('herb', 3, {});
   assert.ok(catPool.supplies > catPool.spar && catPool.relationship > catPool.spar);
   assert.ok(herbPool.rest > herbPool.spar && herbPool.element > herbPool.spar);
   assert.ok(herbPool.herbSupplies > 0 && !herbPool.supplies);
   for (const kind of ['cat','herb']) {
+    assert.ok(!nativeRouteActivityWeights(kind, 1, {}).rest && !nativeRouteActivityWeights(kind, 2, {}).rest);
+    assert.ok(nativeRouteActivityWeights(kind, 3, {}).rest > 0);
     const treasureOnly = nativeRouteActivityWeights(kind, 1, {treasure:true});
     const fundamentalsOnly = nativeRouteActivityWeights(kind, 1, {fundamentals:true});
     assert.ok(treasureOnly.key > 0 && treasureOnly.chest > 0);
@@ -231,4 +276,35 @@ test('an old wider chart and an unacknowledged lane-specific reward resume witho
   assert.equal(active(resumed).travelItinerary.receipts[supplies.id].acknowledged, true);
   assert.equal(missionTravelItineraryStages(resumed).length, 12);
   assert.deepEqual(active(resumed).resources, active(saved).resources, 'acknowledging a find must not grant it again');
+});
+
+test('an already-deployed early Recovery stays reachable and retains its saved receipt', () => {
+  const home = record('saved-early-recovery');
+  const deployed = launchNative(home, reedCrossingSurvey(home));
+  const mission = active(deployed);
+  mission.travelItinerary = {
+    version:2,
+    visited:[],
+    receipts:{},
+    nodes:createMissionRouteTopology().map(node => ({
+      ...node,
+      kind:node.stage === 6 ? 'midpoint' : node.stage === 12 ? 'finale' : ['rest','training','encounter'][node.lane],
+    })),
+  };
+  const actor = Object.values(mission.resources.allies)[0];
+  actor.hp -= 12;
+  actor.hpRatio = actor.hp / actor.maxHp;
+  const departure = fieldChoicesForCurrentNode(deployed).find(choice => choice.label === 'Take the old chart');
+  assert.ok(departure?.available);
+  const arrived = load(take(resolveFieldChoice(deployed, departure.id)));
+  assert.strictEqual(initializeMissionTravel(arrived), arrived);
+  const opening = missionTravelStop(arrived);
+  assert.equal(opening.stage, 1);
+  assert.ok(opening.options.some(option => option.kind === 'rest' && option.available));
+  const resolved = resolveMissionTravelStop(arrived, opening.id, '1:0');
+  assert.ok(resolved.receipt.recovery.hp > 0, 'the saved exception still works as Recovery');
+  const pending = load(take(resolved));
+  assert.deepEqual(active(pending).travelItinerary.nodes, mission.travelItinerary.nodes);
+  assert.deepEqual(missionTravelStop(pending).receipt, resolved.receipt);
+  assert.equal(resolveMissionTravelStop(pending, opening.id, '1:0').ok, false);
 });
