@@ -990,3 +990,7 @@
     }
   }
 }
+
+/* The shared map fits inside the guided route's existing viewport and artwork. */
+.dv33-map-scroll.field-dispatch-shared-path .dv33-map { min-width: 0; }
+.field-dispatch-shared-path .mpg-map { margin: .5rem; }

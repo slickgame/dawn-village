@@ -1,21 +1,9 @@
 import React, { useState } from 'react';
-import { MissionIcon } from './missionPresentation.jsx';
+import MissionPathMap from './MissionPathMap.jsx';
+import { fieldPathStages } from './missionPathGraph.js';
 import './mission-route-map.css';
 
 const CACHE_CHOICE = 'v16-cache-collect';
-
-function Waypoints({ field }) {
-  return <ol className="dv-route-waypoints" aria-label="Mission waypoints" style={{ '--waypoints': Math.max(1, field.nodes.length) }}>
-    {field.nodes.map((node, index) => {
-      const current = index === field.currentNodeIndex;
-      const status = current ? 'current' : node.resolved ? 'reached' : 'ahead';
-      return <li key={node.id} className={`dv-route-waypoint is-${status}`} aria-current={current ? 'step' : undefined}>
-        <span className="dv-route-pin" aria-hidden="true">{node.resolved ? '✓' : ''}</span>
-        <div><small>{current ? 'You are here' : node.resolved ? 'Reached' : 'Ahead'}</small><b>{node.label}</b></div>
-      </li>;
-    })}
-  </ol>;
-}
 
 function RouteHistory({ mission }) {
   const recorded = mission.fieldState.nodes.filter(node => node.resolved && node.outcome);
@@ -34,14 +22,12 @@ function RouteHistory({ mission }) {
   </details>;
 }
 
-export function MissionRouteOverview({ mission, scene, sceneLabel }) {
-  return <section className="dv-route-overview" aria-label="Mission route map">
+export function MissionRouteOverview({ scene, sceneFallback, sceneLabel }) {
+  const backgroundImage = [...new Set([scene, sceneFallback].filter(Boolean))]
+    .map(source => `url("${source}")`).join(', ');
+  return <section className="dv-route-overview" aria-label="Mission landscape">
     <div className="dv-route-landscape" role="img" aria-label={sceneLabel}
-      style={{ backgroundImage: `url("${scene}")` }} />
-    <div className="dv-route-atlas">
-      <div className="dv-route-map-heading"><MissionIcon kind="map" /><h2>Route map</h2></div>
-      <Waypoints field={mission.fieldState} />
-    </div>
+      style={{ backgroundImage }} />
   </section>;
 }
 
@@ -66,46 +52,40 @@ function RouteChoiceRead({ choice, mission, node }) {
   </div>;
 }
 
-function RouteBranch({ choice, selected, onPreview }) {
-  const cost = Number.isFinite(choice.fieldChakraCost)
-    ? choice.fieldChakraCost ? `${choice.fieldChakraCost} Chakra` : 'No Chakra cost'
-    : choice.risk ? `${choice.risk} risk` : '';
-  return <li className={`dv-route-lane${selected ? ' is-selected' : ''}${choice.available ? '' : ' is-locked'}`}>
-    <button type="button" className="dv-route-branch" aria-pressed={selected}
-      aria-controls="dv-route-choice-read" onClick={() => onPreview(choice.id)}>
-      <span className="dv-route-branch-dot" aria-hidden="true" />
-      <b>{choice.label}</b>
-      <small>{choice.available ? cost : 'Locked'}</small>
-    </button>
-  </li>;
-}
-
 export function MissionRouteChoices({ mission, node, choices, onChoose }) {
   const [previewId, setPreviewId] = useState(null);
   const branches = choices.filter(choice => choice.id !== CACHE_CHOICE);
   const sideChoice = choices.find(choice => choice.id === CACHE_CHOICE);
   const selected = branches.find(choice => choice.id === previewId) || branches.find(choice => choice.available) || branches[0];
-  const next = mission.fieldState.nodes[mission.fieldState.currentNodeIndex + 1]?.label || 'Mission report';
 
+  // These are decisions inside a story stop, not alternative travel nodes.
+  // The activity itinerary is a separate map with independently saved visits.
   return <>
-    {branches.length > 1 && <section className="dv-route-decision" aria-label="Route approaches">
-      <div className="dv-route-fork">
-        <div className="dv-route-terminal is-origin"><span aria-hidden="true" /><small>From</small><b>{node.label}</b></div>
-        <ul className="dv-route-lanes">
-          {branches.map(choice => <RouteBranch key={choice.id} choice={choice}
-            selected={choice.id === selected?.id} onPreview={setPreviewId} />)}
-        </ul>
-        <div className="dv-route-terminal is-next"><span aria-hidden="true" /><small>Next stop</small><b>{next}</b></div>
-      </div>
+    {branches.length > 1 ? <section className="dv-route-decision dv-native-approaches" aria-label="Choices at this stop">
       {selected && <div className="dv-route-commit">
         <RouteChoiceRead choice={selected} mission={mission} node={node} />
         <button type="button" className="dv-route-take" disabled={!selected.available} onClick={() => onChoose(selected.id)}>Take this route</button>
       </div>}
-    </section>}
-    {branches.length === 1 && selected && <div className="dv-route-direct">
-      <p>{selected.available ? selected.detail : selected.unavailableReason}</p>
-      <button type="button" className="dv-route-take" disabled={!selected.available} onClick={() => onChoose(selected.id)}>{selected.label}</button>
-    </div>}
+      <ul className="dv-native-approach-list">
+        {branches.map(choice => <li key={choice.id}>
+          <button type="button" className="dv-route-branch" aria-pressed={choice.id === selected?.id}
+            aria-controls="dv-route-choice-read" onClick={() => setPreviewId(choice.id)}>
+            <span className="dv-route-branch-dot" aria-hidden="true"/>
+            <b>{choice.label}</b><small>{choice.available ? Number(choice.fieldChakraCost) > 0 ? `${choice.fieldChakraCost} Chakra` : 'Available' : 'Locked'}</small>
+          </button>
+        </li>)}
+      </ul>
+    </section> : <>
+      {branches.length === 1 && selected && <div className="dv-route-direct">
+        <p>{selected.available ? selected.detail : selected.unavailableReason}</p>
+        <button type="button" className="dv-route-take" disabled={!selected.available} onClick={() => onChoose(selected.id)}>{selected.label}</button>
+      </div>}
+    </>}
+    {!mission.travelItinerary && <details className="dv-route-history dv-legacy-waypoints">
+      <summary>Required stops</summary>
+      <MissionPathMap stages={fieldPathStages({mission, choices:[], branchForecast:()=>[]})}
+        label="Required mission stops"/>
+    </details>}
     {sideChoice?.available && <div className="dv-route-stop-action"><button type="button" onClick={() => onChoose(sideChoice.id)}>{sideChoice.label}</button><p>{sideChoice.detail}</p></div>}
     <RouteHistory mission={mission} />
   </>;

@@ -55,15 +55,27 @@ export function MapGlyph({ kind }) {
   return <span className="map-first-glyph" data-hud-glyph={kind} aria-hidden="true"/>;
 }
 
+const reedCoreLegend = {
+  bridge: 'Dry footbridge', water: 'Walkable shallows', 'deep-water': 'Rough current · blocked'
+};
+
 function TerrainLegend({ legend, reedIslet = false }) {
-  return <div className="charted-key" aria-label="Terrain legend">
-    {legend.map(([terrain, label]) => <span key={terrain}>
-      {reedIslet && (terrain === 'water' || terrain === 'deep-water')
-        ? <span className="reed-islet-legend-mark" data-reed-water-legend={terrain === 'water' ? 'walkable' : 'blocked'}>
-          <ReedIsletWaterGlyph blocked={terrain === 'deep-water'}/>
-        </span>
-        : <i data-terrain={terrain}/>}
-      {label}</span>)}
+  const entries = reedIslet
+    ? [...Object.entries(reedCoreLegend), ...legend.filter(([terrain]) => !Object.hasOwn(reedCoreLegend, terrain))]
+    : legend;
+  return <div className="charted-key" aria-label="Terrain legend" data-reed-key={reedIslet || undefined}>
+    {entries.map(([terrain, label]) => {
+      const core = reedIslet && Object.hasOwn(reedCoreLegend, terrain);
+      return <span key={terrain} data-reed-core={core ? terrain : undefined}>
+        {core
+          ? <span className="reed-islet-legend-mark"
+            data-reed-water-legend={terrain === 'water' ? 'walkable' : terrain === 'deep-water' ? 'blocked' : undefined}
+            data-reed-bridge-legend={terrain === 'bridge' || undefined}>
+            <ReedIsletTerrainGlyph terrain={terrain}/>
+          </span>
+          : <i data-terrain={terrain}/>}
+        {label}</span>;
+    })}
   </div>;
 }
 
@@ -116,22 +128,29 @@ const reedIsletTerrainLabels = {
   cover: 'Rock cover · blocks movement'
 };
 
-function ReedIsletWaterGlyph({ blocked = false }) {
-  return <svg className={blocked ? 'reed-islet-blocked' : 'reed-islet-ripples'}
-    viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-    <path d={blocked ? 'M6 6l12 12m0-12L6 18' : 'M3 7c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0M3 12c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0M3 17c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0'}
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+const reedTerrainGlyphs = {
+  bridge: ['reed-islet-planks', 'M6 4v16m12-16v16M4 6h16M4 12h16M4 18h16'],
+  water: ['reed-islet-ripples', 'M3 7c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0M3 12c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0M3 17c3.5-4.5 5.5 4.5 9 0s6 4.5 9 0'],
+  'deep-water': ['reed-islet-blocked', 'M6 6l12 12m0-12L6 18']
+};
+
+function ReedIsletTerrainGlyph({ terrain }) {
+  const [className, mark] = reedTerrainGlyphs[terrain];
+  return <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+    <path d={mark} stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
   </svg>;
 }
 
 function ReedIsletSurface({ terrain }) {
-  const blocked = terrain === 'deep-water';
+  const waterMark = terrain === 'water' ? 'walkable' : terrain === 'deep-water' ? 'blocked' : null;
   return <>
     <span className="reed-islet-surface" aria-hidden="true"/>
-    {(blocked || terrain === 'water') && <span className="reed-islet-water-mark"
-      data-reed-water={blocked ? 'blocked' : 'walkable'} aria-hidden="true">
-      <ReedIsletWaterGlyph blocked={blocked}/>
-      {!blocked && <b>Walkable</b>}
+    {waterMark && <span className="reed-islet-water-mark" data-reed-water={waterMark} aria-hidden="true">
+      <ReedIsletTerrainGlyph terrain={terrain}/>
+      {waterMark === 'walkable' && <b>Walkable</b>}
+    </span>}
+    {terrain === 'bridge' && <span className="reed-islet-bridge-mark" aria-hidden="true">
+      <ReedIsletTerrainGlyph terrain={terrain}/>
     </span>}
   </>;
 }

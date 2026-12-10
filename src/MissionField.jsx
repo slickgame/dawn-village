@@ -3,6 +3,7 @@ import {Crest,SquadCondition,missionScene} from './missionPresentation.jsx';
 import DangerousEncounter from './DangerousEncounter.jsx';
 import RoutineEncounter from './RoutineEncounter.jsx';
 import MissionReport from './MissionReport.jsx';
+import MissionTravelArchive from './MissionTravelArchive.jsx';
 import { MissionRouteChoices, MissionRouteOverview } from './MissionRouteMap.jsx';
 import {
   currentFieldNode,
@@ -13,9 +14,10 @@ import { checkForDangerousEncounter } from './missionEncounter.js';
 import { checkForRoutineEncounter, routineEncounterSummary } from './routineEncounter.js';
 import { missionResourceRows } from './missionPersistence.js';
 import { objectiveSummary } from './missionObjectives.js';
-import { ROADBLOCK_ESCAPE_ARCHETYPE } from './missionGeneration.js';
+import { REED_CROSSING_ARCHETYPE, ROADBLOCK_ESCAPE_ARCHETYPE } from './missionGeneration.js';
 import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
 import { roadblockFieldArt } from './roadblockFieldPresentation.js';
+import { reedRouteArt, REED_ROUTE_TERRAIN } from './reedRoutePresentation.js';
 import PreparationPortrait from './PreparationPortrait.jsx';
 import './reed-survey.css';
 import './roadblock-field-route.css';
@@ -88,7 +90,7 @@ function FieldVigor({ row }) {
   </span>;
 }
 
-function RoadblockSquad({ run, mission }) {
+function IllustratedRouteSquad({ run, mission }) {
   const rows = missionResourceRows(run).map(row => row.id === 'player-jonin'
     ? { ...row, name: run.jonin?.name || row.name }
     : row);
@@ -110,14 +112,28 @@ function RoadblockSquad({ run, mission }) {
   </section>;
 }
 
-function RoadblockRoute({
+function ReedTerrainGuide() {
+  return <section className="rfr-panel rfr-terrain" aria-label="Reed Crossing terrain guide">
+    <h2><FieldProp name="map"/>Read the river</h2>
+    <ul className="rfr-terrain-list">{REED_ROUTE_TERRAIN.map(({id,label,tag,cue}) => <li key={id} data-terrain={id}>
+      <span className="rfr-terrain-swatch" aria-hidden="true"/>
+      <div><b>{label}</b><small>{cue}</small></div><span className="rfr-terrain-tag">{tag}</span>
+    </li>)}</ul>
+  </section>;
+}
+
+function IllustratedFieldRoute({
   run, mission, node, choices, choose, onClose, onOpenRewards, onOpenBingoBook, showOutcome, lastOutcome, error
 }) {
   const state = mission.fieldState;
-  const beat = node?.type === 'objective' ? 'handoff' : node?.type || 'departure';
-  const art = roadblockFieldArt(beat);
+  const reed = mission.archetype === REED_CROSSING_ARCHETYPE;
+  const beat = node?.type === 'objective' ? 'handoff' :
+    (node?.type === 'event' || node?.type === 'travel') ? 'travel' : node?.type || 'departure';
+  const art = reed ? reedRouteArt(beat) : roadblockFieldArt(beat);
   const extraction = mission.objectiveState?.extraction;
-  return <section className="rfr-shell" data-roadblock-route="" data-route-beat={beat} aria-labelledby="rfr-title">
+  const mapStatus = reed && mapStatusLabel[mission.objectiveState?.mapStatus];
+  return <section className="rfr-shell" data-roadblock-route={reed ? undefined : ''} data-reed-route={reed ? '' : undefined}
+    data-route-beat={beat} aria-labelledby="rfr-title">
     <header className="rfr-top">
       <div className="rfr-brand"><Crest/><span>Dawn Village</span><small>Field Route</small></div>
       <div className="rfr-heading"><h1 id="rfr-title">{mission.title}</h1><span>{mission.rank}-Rank · {mission.route.terrain}</span></div>
@@ -143,7 +159,7 @@ function RoadblockRoute({
     <div className="rfr-body">
       <div className="rfr-main">
         <div className="rfr-scene" style={{'--rfr-scene-position':art.position || 'center'}}>
-          <MissionRouteOverview mission={mission} scene={art.src} sceneLabel={art.alt}/>
+          <MissionRouteOverview scene={art.src} sceneFallback={art.fallbackSrc} sceneLabel={art.alt}/>
           <span className="rfr-scene-location"><FieldProp name="map"/>{node?.label || mission.destination}</span>
         </div>
 
@@ -151,6 +167,9 @@ function RoadblockRoute({
           <p className="rfr-overline">Current Stop <span>{state.currentNodeIndex+1} / {state.nodes.length}</span></p>
           <h2>{node.scenario.title}</h2>
           <p className="rfr-order-copy">{node.scenario.text}</p>
+          {node.scenario.speaker && node.scenario.dialogue && <figure className="rfr-dialogue">
+            <figcaption>{node.scenario.speaker}</figcaption><blockquote>{node.scenario.dialogue}</blockquote>
+          </figure>}
           {showOutcome && lastOutcome && <div className="rfr-outcome" role="status">
             <b>{lastOutcome.label}</b><span>{lastOutcome.narrative}</span>
             {lastOutcome.warning && <strong>{lastOutcome.warning}</strong>}
@@ -158,18 +177,21 @@ function RoadblockRoute({
           </div>}
           {error && <p role="alert">{error}</p>}
           <MissionRouteChoices key={mission.id+':'+node.id} mission={mission} node={node} choices={choices} onChoose={choose}/>
+          <MissionTravelArchive run={run}/>
         </article>}
       </div>
 
       <aside className="rfr-side" aria-label="Mission and squad">
         <section className="rfr-panel rfr-objective" aria-label="Mission objective">
           <h2><FieldProp name="report"/>Mission Objective</h2>
-          <b>Evacuate the courier</b>
+          <b>{reed ? 'Mark the crossing' : 'Evacuate the courier'}</b>
           {extraction
             ? <p className="rfr-complete">The courier reached the lantern line.</p>
             : <p>{mission.objective}</p>}
+          {mapStatus && <p className="rfr-complete">{mapStatus} · Ready to file at the Map Room</p>}
         </section>
-        <RoadblockSquad run={run} mission={mission}/>
+        {reed && (beat === 'travel' || beat === 'handoff') && <ReedTerrainGuide />}
+        <IllustratedRouteSquad run={run} mission={mission}/>
       </aside>
     </div>
   </section>;
@@ -177,7 +199,7 @@ function RoadblockRoute({
 
 export default function MissionField({ run, onChange, onClose, onOpenCombat, onOpenRewards, onOpenBingoBook }) {
   const mission = run?.missions?.activeMission;
-  const reedSurvey = mission?.archetype === 'reed-survey';
+  const reedSurvey = mission?.archetype === REED_CROSSING_ARCHETYPE;
   const node = useMemo(() => currentFieldNode(run), [run]);
   const choices = useMemo(() => fieldChoicesForCurrentNode(run), [run]);
   const [lastOutcome, setLastOutcome] = useState(run?.missions?.activeMission?.fieldState?.lastConsequence||null);
@@ -222,19 +244,18 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat, onO
     return <MissionReport run={run} onChange={onChange} onClose={onClose}/>;
   }
 
-  const mapStatus = reedSurvey && mapStatusLabel[mission.objectiveState?.mapStatus];
   const showOutcome = lastOutcome && (lastOutcome.source || lastOutcome.warning ||
     lastOutcome.label === 'Roadside pouch recovered' || node?.type === 'return');
   const scenario = node?.scenario;
 
-  if (mission.archetype === ROADBLOCK_ESCAPE_ARCHETYPE) {
-    return <RoadblockRoute {...{run,mission,node,choices,choose,onClose,onOpenRewards,onOpenBingoBook,showOutcome,lastOutcome,error}} />;
+  if (reedSurvey || mission.archetype === ROADBLOCK_ESCAPE_ARCHETYPE) {
+    return <IllustratedFieldRoute {...{run,mission,node,choices,choose,onClose,onOpenRewards,onOpenBingoBook,showOutcome,lastOutcome,error}} />;
   }
 
-  return <section className={`dv14-field dv14-atlas-field${reedSurvey ? ' dv14-reed-survey' : ''}`}>
+  return <section className="dv14-field dv14-atlas-field">
     <header className="dv14-field-heading"><div><h1>{mission.title}</h1><p>{mission.rank}-Rank · {mission.route.terrain}</p></div><details><summary>Mission Journal</summary><div className="dv14-journal"><h3>Field Log</h3>{state.log.slice().reverse().map((entry,i)=><p key={i}>{entry}</p>)}</div></details><button onClick={onClose}>Pause</button></header>
     <div className="dv14-field-layout"><div className="dv14-field-main">
-      <MissionRouteOverview mission={mission} scene={missionScene(mission)} sceneLabel={reedSurvey ? 'The lantern-lit footbridge at Reed Crossing' : mission.route.terrain}/>
+      <MissionRouteOverview scene={missionScene(mission)} sceneLabel={mission.route.terrain}/>
       {showOutcome && <div className="dv14-outcome" role="status">
         <b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>
         {lastOutcome.warning && <strong>{lastOutcome.warning}</strong>}
@@ -243,13 +264,14 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat, onO
       {error&&<p role="alert">{error}</p>}
       {node && <article className="dv14-node">
         <h2>{node.type === 'objective' ? mission.objectiveState?.title || scenario.title : scenario.title}</h2>
-        <p>{node.type === 'objective' && !reedSurvey && mission.archetype !== 'ferry-escort' ? mission.objective : scenario.text}</p>
+        <p>{node.type === 'objective' && mission.archetype !== 'ferry-escort' ? mission.objective : scenario.text}</p>
         {scenario.speaker && scenario.dialogue && <figure className="dv14-field-dialogue">
           <figcaption>{scenario.speaker}</figcaption>
           <blockquote>{scenario.dialogue}</blockquote>
         </figure>}
         <MissionRouteChoices key={`${mission.id}:${node.id}`} mission={mission} node={node} choices={choices} onChoose={choose} />
+        <MissionTravelArchive run={run}/>
       </article>}
-    </div><div className="dv14-field-side"><SquadCondition run={run}/><section className="dv14-objective"><h2>Mission Objective</h2><p>{mission.objective}</p>{mapStatus && <p className="dv14-survey-map-status"><b>{mapStatus}</b><span>Ready to file at the Map Room</span></p>}<div className="dv14-chips">{state.applications?.concealedCargo&&<span>Courier disguise active</span>}{state.applications?.earthSteps&&<span>Earth steps prepared</span>}{state.applications?.guideLine&&<span>Safe footing marked</span>}{state.discoveries?.recipient&&<span>Recipient details recorded</span>}{state.discoveries?.route&&<span>Approach scouted</span>}{state.cache?.status==='spotted'&&<span>Unsearched roadside pouch</span>}</div><details><summary>Route details</summary><p>Intel {state.intel} · Readiness {state.readiness} · Route time {state.timeSpent}</p></details><button onClick={onClose}>Pause & Return to Hub</button><small>Mission progress stays saved.</small></section></div></div>
+    </div><div className="dv14-field-side"><SquadCondition run={run}/><section className="dv14-objective"><h2>Mission Objective</h2><p>{mission.objective}</p><div className="dv14-chips">{state.applications?.concealedCargo&&<span>Courier disguise active</span>}{state.applications?.earthSteps&&<span>Earth steps prepared</span>}{state.applications?.guideLine&&<span>Safe footing marked</span>}{state.discoveries?.recipient&&<span>Recipient details recorded</span>}{state.discoveries?.route&&<span>Approach scouted</span>}{state.cache?.status==='spotted'&&<span>Unsearched roadside pouch</span>}</div><details><summary>Route details</summary><p>Intel {state.intel} · Readiness {state.readiness} · Route time {state.timeSpent}</p></details><button onClick={onClose}>Pause & Return to Hub</button><small>Mission progress stays saved.</small></section></div></div>
   </section>;
 }

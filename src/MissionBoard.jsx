@@ -15,6 +15,10 @@ import {RELAY_TYPE,relayContract,acceptRelay,deployRelay} from './relayMission.j
 import {catRelocationContract} from './catEscalation.js';
 import React,{useMemo,useRef,useState} from 'react';
 import MissionField from './MissionField.jsx';
+import MissionTravelStop from './MissionTravelStop.jsx';
+import { initializeMissionTravel, missionTravelStop } from './missionTravelItinerary.js';
+import { reedRouteArt } from './reedRoutePresentation.js';
+import { roadblockFieldArt } from './roadblockFieldPresentation.js';
 import MissionBriefing from './MissionBriefing.jsx';
 import MissionPreparation from './MissionPreparation.jsx';
 import PhysicalMissionBoard from './PhysicalMissionBoard.jsx';
@@ -23,7 +27,7 @@ import {missionEstimateLabel,missionSchedule} from './missionSchedule.js';
 import MissionReport from './MissionReport.jsx';
 import MissionDebriefLedger from './MissionDebriefLedger.jsx';
 import {usesMissionDebriefLedger} from './missionDebriefLedger.js';
-import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,lanternRunContract,reedCrossingSurvey,releaseAcceptedMission,ROADBLOCK_ESCAPE_ARCHETYPE,roadblockEscapeContract} from './missionGeneration.js';
+import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,lanternRunContract,reedCrossingSurvey,releaseAcceptedMission,REED_CROSSING_ARCHETYPE,ROADBLOCK_ESCAPE_ARCHETYPE,roadblockEscapeContract} from './missionGeneration.js';
 import {startMissionField} from './fieldMission.js';
 import {beginMissionDeployment} from './missionDeployment.js';
 import {initializeMissionResources} from './missionPersistence.js';
@@ -206,8 +210,9 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
       : active?.engine === CAT_TYPE ? deployCat(run, { branching: true })
       : active?.engine === RELAY_TYPE ? deployRelay(run) : startMissionField(run);
     if (!result.ok) { setError(result.reason); return; }
-    onChange([CAT_TYPE, RELAY_TYPE, SUPPLY_TYPE, HERB_TYPE].includes(active?.engine) ? result.run
-      : ensureRoutineEncounterState(initializeMissionResources(result.run)));
+    const deployed = [CAT_TYPE, RELAY_TYPE, SUPPLY_TYPE, HERB_TYPE].includes(active?.engine) ? result.run
+      : ensureRoutineEncounterState(initializeMissionResources(result.run));
+    onChange(initializeMissionTravel(deployed));
   };
   if (preparing && !rewardsOpen) {
     return <MissionPreparation key={active.id} run={run} canPack={[CAT_TYPE, HERB_TYPE].includes(active.engine)}
@@ -232,10 +237,15 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     </div>;
   }
 
-  const isDebrief = report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
+  const travelStop = active ? missionTravelStop(run) : null;
+  const travelBeat = travelStop?.leg === 'return' ? 'return' : 'travel';
+  const travelArt = active?.archetype === REED_CROSSING_ARCHETYPE ? reedRouteArt(travelBeat)
+    : active?.archetype === ROADBLOCK_ESCAPE_ARCHETYPE ? roadblockFieldArt(travelBeat)
+      : active ? {src:missionScene(active),alt:active.route?.terrain || 'Mission countryside'} : null;
+  const isDebrief = !travelStop && (report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
     || active?.relay?.stage === 'return' || active?.fieldState?.routeComplete
     || active?.routineEncounters?.active?.status === 'defeat'
-    || ['defeat', 'withdrawn'].includes(active?.encounterState?.status);
+    || ['defeat', 'withdrawn'].includes(active?.encounterState?.status));
   const fieldProps = { run, onChange, onClose, onOpenCombat, onOpenBingoBook };
   const pendingFind = (active?.herb || active?.cat)?.pendingFinds?.[0];
   if (!rewardsOpen && !classicSalvage && fieldSalvageScene(active,pendingFind)) {
@@ -253,6 +263,8 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
       ? <WaysideReveal key={pendingFind.id} run={run} find={pendingFind} direction={chestRevealDirection}
           onComplete={() => setChestRevealId(null)} />
       : <FieldLootPacking key={pendingFind.id} {...fieldProps} classicSalvage={classicSalvage} />;
+  } else if (travelStop) {
+    content = <MissionTravelStop key={travelStop.id} run={run} onChange={onChange} onClose={onClose} art={travelArt} />;
   } else if (report && run.lastMissionReport.engine === HERB_TYPE) content = <HerbReport {...fieldProps} />;
   else if (active?.herb) content = <HerbMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === SUPPLY_TYPE) content = <SupplyReport {...fieldProps} />;
@@ -264,22 +276,24 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   else if (report) content = <MissionReport {...fieldProps} onOpenObjectiveChest={showObjectiveChest} />;
   else if (active?.fieldState) content = <MissionField {...fieldProps} onOpenRewards={() => setRewardsOpen(true)} />;
 
-  const roadblockContact = !rewardsOpen && active?.archetype === ROADBLOCK_ESCAPE_ARCHETYPE &&
-    ['revealed', 'combat', 'victory'].includes(active.routineEncounters?.active?.status);
+  const contact = active?.routineEncounters?.active;
+  const illustratedContact = !rewardsOpen && !travelStop && ['revealed', 'combat', 'victory'].includes(contact?.status) &&
+    (active?.archetype === ROADBLOCK_ESCAPE_ARCHETYPE ||
+      (active?.archetype === REED_CROSSING_ARCHETYPE && contact.reason === 'reed-footbridge'));
 
   return <>
     <div className="dv14-root" inert={!!objectiveChestFlow}>
       <main className="dv14-shell">
         <header className="dv14-header">
           <Crest />
-          {roadblockContact
+          {illustratedContact
             ? <div><h1>Dawn Village</h1><span>Field Route · Day {run.day}</span></div>
             : <div><h1>{isDebrief ? 'Mission Debrief' : active ? 'Field Mission' : 'Mission Board'}</h1><span>Dawn Village · Day {run.day}</span></div>}
           <button onClick={() => setRewardsOpen(!rewardsOpen)}>Quests &amp; Rewards</button>
-          {roadblockContact && onOpenBingoBook && <button type="button" aria-haspopup="dialog" onClick={onOpenBingoBook}>Bingo Book</button>}
+          {illustratedContact && onOpenBingoBook && <button type="button" aria-haspopup="dialog" onClick={onOpenBingoBook}>Bingo Book</button>}
           <button onClick={onClose}>Back to Hub</button>
         </header>
-        {!roadblockContact && missionTools}
+        {!illustratedContact && missionTools}
         <div className="dv14-content">{content}</div>
       </main>
     </div>

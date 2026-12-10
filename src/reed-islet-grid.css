@@ -184,3 +184,36 @@
   background-color: var(--reed-tile-color, #536c75);
   background-image: var(--reed-tile-pattern, none);
 }
+
+/* The plank, ripple and X marks identify terrain without relying on color. */
+.reed-islet-bridge-mark {
+  position: absolute;
+  z-index: 4;
+  inset: 6px 6px auto auto;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 1px solid #e3bd7ba6;
+  border-radius: 2px;
+  color: #f6d59b;
+  background: #38291ce8;
+  pointer-events: none;
+}
+.reed-islet-bridge-mark svg { display: block; width: 15px; height: 15px; }
+.reed-islet-legend-mark[data-reed-bridge-legend] { color: #f6d59b; }
+.charted-key > [data-reed-core] { color: #f3eddf; }
+
+@media (max-width: 900px) {
+  .reed-islet-bridge-mark { inset: 4px 4px auto auto; padding: 1px; }
+}
+@media (max-width: 500px), (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) and (pointer: coarse) {
+  .reed-islet-bridge-mark svg { width: 13px; height: 13px; }
+  .map-first-hud .dv-charted-board[data-charted-map="reed-islet"] .charted-footer .charted-key[data-reed-key] {
+    display: flex;
+    width: 100%;
+    gap: 3px 8px;
+  }
+  .map-first-hud .dv-charted-board[data-charted-map="reed-islet"] .charted-footer .charted-key[data-reed-key] > :not([data-reed-core]) {
+    display: none;
+  }
+}

@@ -201,12 +201,86 @@
 .dv14-root .rbc-primary:hover { background: #a96349; }
 .rbc-primary > span { color: #f7d294; font-size: 1.15rem; }
 
+.rbc-shell[data-field-contact='reed-crossing'] {
+  --rbc-panel: #182c38;
+  --rbc-deep: #122733;
+  --rbc-rule: #b7ac8180;
+  --rbc-warm: #995740;
+}
+.rbc-shell[data-field-contact='reed-crossing'] .rbc-hero {
+  min-height: clamp(148px, 27dvh, 300px);
+}
+.rbc-shell[data-field-contact='reed-crossing'] .rbc-hero::after {
+  background: linear-gradient(90deg, #0c1b24f0 0%, #102330c2 35%, #12263023 70%),
+    linear-gradient(0deg, #101f2c92, transparent 55%);
+}
+.rbc-reed-legend {
+  padding: 8px var(--rbc-space);
+  border-bottom: 1px solid var(--rbc-rule);
+  background: #132733;
+}
+.dv14-root .rbc-reed-legend h2 {
+  margin: 0 0 5px;
+  color: #e9d9b7;
+  font: 700 clamp(.9rem, 1.4vw, 1.16rem)/1.13 Georgia, serif;
+}
+.rbc-reed-legend ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(4px, .75vw, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rbc-reed-legend li {
+  --terrain-ink: #ead6a0;
+  --terrain-field: #524331;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(4px, .7vw, 9px);
+  min-width: 0;
+  padding: clamp(4px, .6vw, 9px);
+  border: 1px solid #bdac8255;
+  border-radius: 2px;
+  color: #f3e7c7;
+  background: #1c2f38;
+}
+.rbc-reed-legend li[data-reed-terrain='shallows'] { --terrain-ink: #a8e0ff; --terrain-field: #3b7179; }
+.rbc-reed-legend li[data-reed-terrain='rough'] { --terrain-ink: #e5edf5; --terrain-field: #193e54; }
+.rbc-reed-swatch {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(20px, 3vw, 35px);
+  aspect-ratio: 1;
+  border: 1px solid var(--terrain-ink);
+  border-radius: 2px;
+  color: var(--terrain-ink);
+  background: var(--terrain-field);
+}
+.rbc-reed-swatch svg { width: 74%; height: 74%; }
+.rbc-reed-terrain-copy { display: grid; min-width: 0; gap: 2px; }
+.rbc-reed-terrain-copy strong {
+  overflow-wrap: anywhere;
+  font: 700 clamp(.75rem, 1.2vw, .98rem)/1.08 Georgia, serif;
+}
+.rbc-reed-terrain-copy span {
+  color: var(--terrain-ink);
+  font: 650 clamp(.63rem, .87vw, .78rem)/1.12 system-ui, sans-serif;
+}
+.rbc-reed-terrain-copy small {
+  color: #ddd4bf;
+  font: 400 clamp(.67rem, .9vw, .82rem)/1.24 system-ui, sans-serif;
+}
+
 @media (min-width: 760px) and (max-height: 700px) {
   .rbc-hero { min-height: clamp(145px, 30dvh, 205px); }
   .rbc-hero-copy { padding-block: 10px; }
   .dv14-root .rbc-hero h1 { font-size: clamp(1.7rem, 3.35vw, 2.95rem); }
   .dv14-root .rbc-formations { padding-block: 8px; }
   .dv14-root .rbc-facts > div { padding-block: 6px; }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-hero { min-height: clamp(132px, 25dvh, 190px); }
+  .rbc-reed-legend { padding-block: 6px; }
 }
 
 @media (max-width: 759px) {
@@ -222,6 +296,10 @@
   .rbc-option .rbc-icon { width: 24px; }
   .rbc-brief { grid-template-columns: 1fr; }
   .rbc-actions .rbc-primary { width: 100%; }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-hero { min-height: clamp(144px, 23dvh, 178px); }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-hero::after {
+    background: linear-gradient(0deg, #0d1e29f7 6%, #10242bc0 45%, #12243224 86%);
+  }
 }
 
 @media (max-width: 389px) {
@@ -229,4 +307,17 @@
   .dv14-root:has(.rbc-shell) .dv14-header h1 { font-size: 15px; }
   .dv14-root:has(.rbc-shell) .dv14-header button { padding-inline: 5px; font-size: 11px; }
   .dv14-root .rbc-option .rbc-icon { display: none; }
+  .dv14-root:has(.rbc-shell[data-field-contact='reed-crossing']) .dv14-header span { white-space: nowrap; font-size: 10px; }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-hero { min-height: 134px; }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-hero-copy { padding: 8px; }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-place .rbc-icon { width: 22px; }
+  .dv14-root .rbc-shell[data-field-contact='reed-crossing'] .rbc-hero h1 {
+    margin-block: 3px 5px;
+    font-size: clamp(1.28rem, 6.8vw, 1.55rem);
+  }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-lede { line-height: 1.26; }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-facts > div { padding-block: 4px; }
+  .rbc-shell[data-field-contact='reed-crossing'] .rbc-callout { padding: 7px; }
+  .rbc-reed-legend { padding-block: 5px; }
+  .rbc-reed-legend li { flex-direction: column; gap: 2px; }
 }

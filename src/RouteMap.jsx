@@ -1,4 +1,5 @@
-import React,{useId,useLayoutEffect,useRef,useState} from 'react';
+import React,{useLayoutEffect,useMemo,useRef,useState} from 'react';
+import MissionPathMap from './MissionPathMap.jsx';
 import {ROUTE_EVENTS,routeStatus} from './missionRoute.js';
 import { ROUTE_WAYPOINT_ICONS } from './routeWaypointIcons.js';
 
@@ -34,14 +35,30 @@ export function WaypointIcon({ event }) {
 
 export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdraw, onBingo, onEnter, initialStage, initialStop, embedded = false }) {
   const scroll = useRef(null);
-  const map = useRef(null);
-  const nodes = useRef({});
-  const rows = useRef({});
   const [selected, setSelected] = useState(initialStop ?? null);
-  const [lines, setLines] = useState([]);
   const [visible, setVisible] = useState([]);
-  const previewArrow = useId();
-  const current = Math.min(12, route.visited.length + 1);
+  const total = Math.max(1, ...route.nodes.map(node => node.stage));
+  const current = Math.min(total, route.visited.length + 1);
+  const pathStages = useMemo(() => Array.from({length:total}, (_, index) => {
+    const stage = index + 1;
+    return {
+      id: stage,
+      label: stage === current ? 'Stage '+stage+' · Choose your next stop' : 'Stage '+stage,
+      nodes: route.nodes.filter(node => node.stage === stage).sort((a,b) => a.lane-b.lane).map(node => {
+        const status = routeStatus(route,node);
+        const artName = ROUTE_WAYPOINT_ICONS[node.event];
+        return {
+          id:node.id,
+          label:waypointLabel(node.event),
+          state:({'Reachable':'available','You are here':'current','Completed':'reached','Not taken':'blocked','Unreachable':'blocked'})[status] || 'ahead',
+          next:node.next,
+          statusLabel:status,
+          art:artName ? '/images/field-dispatch/nodes/'+artName+'.webp' : undefined,
+          lane:[6,12].includes(stage) ? 1 : node.lane,
+        };
+      }),
+    };
+  }), [route, total, current]);
   const inspected = route.nodes.find(node => node.id === selected);
   const reachable = route.nodes.filter(node => routeStatus(route, node) === 'Reachable');
   const inspectedEvent = inspected && ROUTE_EVENTS[inspected.event];
@@ -49,13 +66,6 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
   const canEnter = inspectedStatus === 'Reachable';
   const onwardIds = new Set(canEnter ? inspected.next : []);
   const onward = [...new Set(route.nodes.filter(node => onwardIds.has(node.id)).map(node => waypointLabel(node.event)))];
-  const lastVisited = route.visited.at(-1);
-  const connections = lines.map(({ from, to, ...coordinates }) => {
-    const completed = route.visited.includes(from) && route.visited.includes(to);
-    const preview = from === selected && onwardIds.has(to);
-    const state = completed ? 'done' : preview ? 'preview' : from === lastVisited ? 'available' : '';
-    return { from, to, coordinates, state };
-  }).sort((a, b) => Number(a.state === 'preview') - Number(b.state === 'preview'));
   const isCatTraining = !isHerb && (!inspected || CAT_TRAINING.has(inspected.event));
   const scene = inspected?.event === 'aid' ? FIRST_AID_SCENE
     : inspected?.event === 'herbSurvey' ? SILVERLEAF_SURVEY_SCENE
@@ -64,51 +74,32 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
   const sceneFallback = isHerb ? art('herbSurvey') : '/images/missions/cat_market_v18.png';
 
   function view(stage, behavior = 'smooth') {
-    const row = rows.current[stage];
     const viewport = scroll.current;
+    const row = viewport?.querySelector('[data-path-map-stage="'+stage+'"]');
     if (!row || !viewport) return;
-    viewport.scrollTo({ top: row.offsetTop + row.offsetHeight - viewport.clientHeight, behavior });
+    const goal = row.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom + viewport.scrollTop;
+    viewport.scrollTo({ top: goal, behavior });
   }
 
   function visibleRows() {
     const viewport = scroll.current;
     if (!viewport) return;
-    const top = viewport.scrollTop;
-    const bottom = top + viewport.clientHeight;
-    setVisible(Object.entries(rows.current).filter(([, row]) => {
-      if (!row) return false;
-      const overlap = Math.min(bottom, row.offsetTop + row.offsetHeight) - Math.max(top, row.offsetTop);
-      return overlap > row.offsetHeight / 2;
-    }).map(([stage]) => Number(stage)));
+    const screen = viewport.getBoundingClientRect();
+    setVisible(Array.from(viewport.querySelectorAll('[data-path-map-stage]')).flatMap(row => {
+      const box = row.getBoundingClientRect();
+      const overlap = Math.min(screen.bottom, box.bottom) - Math.max(screen.top, box.top);
+      return overlap > box.height / 2 ? [Number(row.dataset.pathMapStage)] : [];
+    }));
   }
 
   useLayoutEffect(() => {
-    const measure = () => {
-      const box = map.current.getBoundingClientRect();
-      setLines(route.nodes.flatMap(node => node.next.map(id => {
-        const target = nodes.current[id];
-        const from = nodes.current[node.id]?.getBoundingClientRect();
-        const to = target?.getBoundingClientRect();
-        if (!from || !to) return null;
-        const targetFoot = target.parentElement.getBoundingClientRect().bottom + 4;
-        return {
-          from: node.id,
-          to: id,
-          x1: from.x + from.width / 2 - box.x,
-          y1: from.y - box.y - 4,
-          x2: to.x + to.width / 2 - box.x,
-          y2: targetFoot - box.y,
-        };
-      })).filter(Boolean));
-      visibleRows();
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(map.current);
-    measure();
     view(initialStage ?? current, 'instant');
     visibleRows();
+    if (!scroll.current || typeof ResizeObserver==='undefined') return;
+    const observer=new ResizeObserver(visibleRows);
+    observer.observe(scroll.current);
     return () => observer.disconnect();
-  }, [route.nodes, current, isHerb, initialStage]);
+  }, [initialStage,current,pathStages]);
 
   return (
     <div className="dv33-map-layout">
@@ -116,7 +107,7 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
         <div className="dv33-route-toolbar">
           {embedded ? <h3 className="dv33-route-plaque">Browse stages</h3> : <h1 className="dv33-route-plaque">Choose your route</h1>}
           <nav className="dv33-overview" aria-label="Stage overview">
-          {Array.from({ length: 12 }, (_, index) => index + 1).map(stage => (
+          {Array.from({ length: total }, (_, index) => index + 1).map(stage => (
             <button
               key={stage}
               className={visible.includes(stage) ? 'in-view' : ''}
@@ -137,72 +128,10 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
             </div>
           </details>}
         </div>
-        <div ref={scroll} onScroll={visibleRows} className="dv33-map-scroll">
-          <div ref={map} className="dv33-map">
-            <svg className="dv33-connections" aria-hidden="true">
-              <defs>
-                <marker id={previewArrow} viewBox="0 0 12 12" markerWidth="12" markerHeight="12"
-                  refX="10.5" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-                  <path className="dv33-preview-arrow" d="M1 1 L11 6 L1 11 Z" />
-                </marker>
-              </defs>
-              {connections.map(({ from, to, coordinates, state }) => (
-                  <g key={`${from}-${to}`}>
-                    {state === 'preview' && <line {...coordinates} className="dv33-route-line-halo" />}
-                    <line
-                      {...coordinates}
-                      className={state}
-                      data-from={from}
-                      data-to={to}
-                      markerEnd={state === 'preview' ? `url(#${previewArrow})` : undefined}
-                    />
-                    {state && <circle className={`dv33-route-arrowcap ${state}`} cx={coordinates.x1} cy={coordinates.y1} r="4.5" />}
-                    {state && state !== 'preview' && (
-                        <circle className={`dv33-route-arrowcap ${state}`} cx={coordinates.x2} cy={coordinates.y2} r="4.5" />
-                    )}
-                  </g>
-              ))}
-            </svg>
-            {Array.from({ length: 12 }, (_, index) => 12 - index).map(stage => (
-              <div
-                className={`dv33-stage ${stage === current ? 'current-stage' : ''}`}
-                key={stage}
-                ref={element => { rows.current[stage] = element; }}
-              >
-                <div className="dv33-stage-label">
-                  Stage {stage}{stage === current && <small>Choose your next stop</small>}
-                </div>
-                <div className="dv33-stage-nodes">
-                  {route.nodes.filter(node => node.stage === stage).map(node => {
-                    const status = routeStatus(route, node);
-                    const isOnward = onwardIds.has(node.id);
-                    return (
-                      <button
-                        key={node.id}
-                        style={{ gridColumn: [6, 12].includes(stage) ? 2 : node.lane + 1 }}
-                        className={[
-                          'dv33-node',
-                          status === 'Reachable' && 'reachable',
-                          route.visited.includes(node.id) && 'visited',
-                          status === 'You are here' && 'current-node',
-                        ].filter(Boolean).join(' ')}
-                        data-status={status}
-                        data-onward={isOnward ? 'true' : undefined}
-                        aria-pressed={selected === node.id}
-                        onClick={() => setSelected(node.id)}
-                      >
-                        <span className="dv33-node-circle" ref={element => { nodes.current[node.id] = element; }}>
-                          <WaypointIcon event={node.event} />
-                          {isOnward && <span className="dv33-onward-tag" aria-hidden="true">Next</span>}
-                        </span>
-                        <b>{waypointLabel(node.event)}</b>
-                        <small>{status === 'Completed' ? '✓ Completed' : status}{isOnward && ' · Possible after the selected stop'}</small>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+        <div ref={scroll} onScroll={visibleRows} className="dv33-map-scroll field-dispatch-shared-path">
+          <div className="dv33-map">
+            <MissionPathMap stages={pathStages} selectedId={selected} onInspect={setSelected}
+              orientation="vertical" compact={false} label="Mission route" />
           </div>
         </div>
       </div>
@@ -247,7 +176,7 @@ export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdr
             <span><i className="gold selected" />Selected stop</span>
             <span><i className="gold" />Reachable stop</span>
             <span><i className="green" />Completed path</span>
-            <span><i className="blue" />Possible next choices</span>
+            <span><i className="gold" />Highlighted path</span>
             <span><i />Future path</span>
           </div>
           <div className="dv33-legend-events" aria-label="Activity icons">

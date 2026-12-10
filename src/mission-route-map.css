@@ -251,3 +251,32 @@
   .dv-route-lane::before { width: 15px; left: -15px; }
   .dv14-root button.dv-route-branch { min-height: 48px; }
 }
+
+/* A choice inside one stop is not another stop on the travel map. */
+.dv-native-approaches.dv-route-decision {
+  grid-template-columns: minmax(0, 1fr) minmax(200px, .78fr);
+  gap: 0;
+}
+.dv-native-approaches > .dv-route-commit {
+  border-left: 0;
+  border-top: 0;
+  border-right: 1px solid var(--atlas-line);
+}
+.dv14-root .dv-native-approach-list {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+.dv14-root .dv-native-approach-list .dv-route-branch { min-height: 39px; }
+.dv-travel-map-peek, .dv-legacy-waypoints { margin-top: 7px; }
+@media (max-width: 720px) {
+  .dv-native-approaches.dv-route-decision { grid-template-columns: minmax(0,1fr); }
+  .dv-native-approaches > .dv-route-commit {
+    border-right: 0;
+    border-bottom: 1px solid var(--atlas-line);
+  }
+  .dv-native-approaches .dv-route-take { align-self: start; }
+}

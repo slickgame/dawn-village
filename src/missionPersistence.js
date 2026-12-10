@@ -3,6 +3,7 @@ import {installReadyWeapons} from './readyWeapons.js';
 import {installSealedInventory} from './sealedInventory.js';
 import {settleMissionRewards} from './missionRewards.js';
 import {recoveredSupplies} from './missionConsequences.js';
+import { missionTravelLoot } from './missionTravelItinerary.js';
 import {createCombatItemInventory} from './fieldInventory.js';
 import { createCombat } from './combatFixes.js';
 import { FERRY_ESCORT_ARCHETYPE, LANTERN_RUN_ARCHETYPE, REED_CROSSING_ARCHETYPE, ROADBLOCK_ESCAPE_ARCHETYPE, isCourierExtractionArchetype } from './missionGeneration.js';
@@ -318,6 +319,7 @@ export function buildMissionReport(run) {
   const conditions = resourceConditionRows(run);
   const rewards = rewardFor(mission, outcome);
   const elapsed = elapsedDays(mission);
+  const travelLoot = missionTravelLoot(mission);
   const dangerous = !!mission?.encounterState || !!mission?.hidden?.escalation?.active;
   return {
     id: `report-${mission.id}`, missionId: mission.id, title: mission.title, postedRank: mission.rank,
@@ -333,6 +335,7 @@ export function buildMissionReport(run) {
     warnings: [...(mission?.fieldState?.warnings || [])], contributions, resources: conditions,
     injuryNotes: injuryNotes(conditions), encountersCompleted: Number(mission?.resources?.encountersCompleted || 0),
     recoveredItems: recoveredSupplies(mission), discoveries: {...mission.fieldState?.discoveries},
+    ...(travelLoot.length ? { loot:travelLoot } : {}),
     ...(mission.resources?.fieldRecoveries ? {fieldRecoveries:mission.resources.fieldRecoveries} : {}),
     ...(mission.resources?.attributeEvidence ? { attributeEvidence: mission.resources.attributeEvidence } : {}),
     finalized: false, acknowledged: false

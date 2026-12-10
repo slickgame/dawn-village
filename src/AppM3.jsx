@@ -143,7 +143,7 @@ function hydrateM3Run(run) {
   return ensureChestLootDiscoveries(ensureHospitalCareState(withRelationships));
 }
 
-export default function AppM3({ initialCampaignId = null, startAtMissionBoard = false }) {
+export default function AppM3({ initialCampaignId = null, startAtMissionBoard = false, initialBoardMissionId = null }) {
   const activeCampaignId = useRef(initialCampaignId);
   const [initialCampaignRun] = useState(() => initialCampaignId ? hydrateM3Run(readCampaign(initialCampaignId)?.run) : null);
   const [initialResume] = useState(() => initialCampaignRun ? combatCheckpointStatus(initialCampaignRun, initialCampaignId) : null);
@@ -499,7 +499,7 @@ export default function AppM3({ initialCampaignId = null, startAtMissionBoard = 
       {bondsOpen && bondsRun && <SquadBonds run={bondsRun} onClose={() => setBondsOpen(false)} />}
       {hospitalRun && <HospitalCare run={hospitalRun} battlePending={!!resumeStatus} onChange={updateMissionState} onClose={() => setHospitalRun(null)} />}
       {mapRoomRun && <MapRoom run={mapRoomRun} battlePending={!!resumeStatus} onChange={updateMissionState} onBriefing={openMapBriefing} onClose={() => setMapRoomRun(null)} />}
-      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenObjectiveChest={claimMissionObjectiveChest} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onReviewEquipment={openBriefingEquipment} onClose={() => setMissionOpen(false)} />}
+      {missionOpen && missionRun && <MissionBoard run={missionRun} initialMissionId={missionBriefingId || initialBoardMissionId} initialBriefing={!!missionBriefingId} onChange={updateMissionState} onOpenObjectiveChest={claimMissionObjectiveChest} onOpenCombat={openMissionCombat} onOpenBingoBook={openBingoBook} onReviewEquipment={openBriefingEquipment} onClose={() => setMissionOpen(false)} />}
       {equipmentSource === 'briefing' && equipmentRun && <BriefingEquipmentDialog run={equipmentRun}
         initialCharacterId={equipmentCharacterId} readOnly={equipmentReadOnly}
         onChange={updateEquipment} onClose={closeEquipment} />}

@@ -317,3 +317,46 @@ html:has(.rfr-shell,.rbc-shell), body:has(.rfr-shell,.rbc-shell) {
   .rfr-brand > span { display: none; }
   .rfr-tools summary::after { display: none; }
 }
+
+/* The Reed chapter uses the same illustrated route frame. The numbered map
+   and combat tiles remain separate from these narrative art and terrain cues. */
+.dv14-root .rfr-dialogue {
+  margin: 7px 0 0;
+  padding: 5px 9px;
+  border-inline-start: 2px solid var(--rfr-line);
+  color: var(--rfr-muted);
+}
+.rfr-dialogue figcaption { color: #ead2a1; font-size: .72rem; font-weight: 720; }
+.rfr-dialogue blockquote { margin: 2px 0 0; font-size: .8rem; line-height: 1.35; }
+.rfr-terrain-list { display: grid; gap: 4px; list-style: none; }
+.rfr-terrain-list li {
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding-block: 3px;
+}
+.rfr-terrain-list div { min-width: 0; }
+.rfr-terrain-list b, .rfr-terrain-list small { display: block; }
+.rfr-terrain-list b { font-size: .83rem; }
+.rfr-terrain-list small { color: var(--rfr-muted); font-size: .65rem; line-height: 1.3; }
+.rfr-terrain-tag { color: #e3d3ad; font-size: .62rem; font-weight: 720; text-align: right; }
+.rfr-terrain-swatch { display: block; width: 20px; aspect-ratio: 1; border: 1px solid #a29575; border-radius: 2px; }
+[data-terrain='bridge'] .rfr-terrain-swatch {
+  background: repeating-linear-gradient(0deg, #965b3c 0 3px, #d9985a 3px 5px);
+}
+[data-terrain='shallows'] .rfr-terrain-swatch {
+  background: radial-gradient(circle at 27% 35%, #315e62 8%, transparent 15%),
+    radial-gradient(circle at 72% 70%, #577779 9%, transparent 17%), #91c8bf;
+}
+[data-terrain='rough'] .rfr-terrain-swatch {
+  background: repeating-linear-gradient(140deg, #25394b 0 5px, #829aa8 5px 7px, #354b61 7px 9px);
+}
+
+/* Free a little vertical room for the route decision below each painting. */
+.rfr-scene .dv-route-overview {
+  min-height: clamp(153px, 32dvh, 322px);
+}
+@media (max-width: 720px) {
+  .rfr-scene .dv-route-overview { min-height: clamp(136px, 24dvh, 206px); }
+}
