@@ -2,8 +2,14 @@ import { addPractice, skillProfile } from './fieldChecks.js';
 import { rngFromSeed } from './generator.js';
 import { rollDrop } from './missionRewards.js';
 import { ROUTE_RECOVERY_BALANCE } from './routeRecovery.js';
+import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
 
-const VERSION = 1;
+const LEGACY_VERSION = 1;
+const VERSION = 2;
+const MIDPOINT = ROUTE_MIDPOINT;
+const OUTBOUND = ACTIVITY_ROUTE_STAGES.filter(stage => stage < MIDPOINT);
+const HOMEWARD = ACTIVITY_ROUTE_STAGES.filter(stage => stage > MIDPOINT);
+const ACTIVITY_KINDS = ['rest', 'training', 'supplies', 'encounter'];
 const FIELD_SKILL = 'Reconnaissance';
 const DRILL_PRACTICE = 10;
 const artRoot = '/images/mission-debrief/cel-icons/';
@@ -48,7 +54,8 @@ function trainee(run, mission) {
 }
 
 function currentLeg(mission) {
-  if (mission?.travelItinerary?.version !== VERSION || contactEnded.includes(mission.encounterState?.status) ||
+  if (![LEGACY_VERSION, VERSION].includes(mission?.travelItinerary?.version) ||
+    contactEnded.includes(mission.encounterState?.status) ||
     contactEnded.includes(mission.routineEncounters?.active?.status) || mission.fieldState?.routeComplete) return null;
   if (mission.fieldState) {
     const index = mission.fieldState.currentNodeIndex;
@@ -70,11 +77,20 @@ function currentLeg(mission) {
 // saves are never enrolled retroactively, and Cat/Herb retain their own DAG.
 export function initializeMissionTravel(run) {
   const mission = run?.missions?.activeMission;
-  if (mission?.status !== 'deployed' || mission.travelItinerary || !engineState(mission)) return run;
-  const travelItinerary = {
-    version: VERSION,
-    stops: Object.fromEntries(legs.map(leg => [leg, { id: mission.id+':travel:'+leg, receipt: null }]))
-  };
+  if (mission?.status !== 'deployed' || mission.cat || mission.herb || mission.travelItinerary || !engineState(mission)) return run;
+  const stageActivities = new Map(ACTIVITY_ROUTE_STAGES.map(stage => {
+    // Separate activity rolls from the original encounter and loot RNG. Each
+    // row gets three different activities while retaining the exact trail edges.
+    const pool = ACTIVITY_KINDS.filter(kind => !(mission.relay && stage > MIDPOINT && kind === 'supplies'));
+    const rng = rngFromSeed(`${mission.id}:travel-activities-v2:${stage}`);
+    const kinds = [];
+    while (kinds.length < 3) kinds.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    return [stage, kinds];
+  }));
+  const nodes = createMissionRouteTopology().map(node => ({
+    ...node, kind: stageActivities.get(node.stage)?.[node.lane] || (node.stage === MIDPOINT ? 'midpoint' : 'finale')
+  }));
+  const travelItinerary = { version: VERSION, nodes, visited: [], receipts: {} };
   return {
     ...run, missions: { ...run.missions, activeMission: { ...mission, travelItinerary } }
   };
@@ -98,11 +114,54 @@ function choicesFor(run, mission, leg) {
   });
 }
 
+function stageId(mission, stage) {
+  return `${mission.id}:travel:stage:${stage}`;
+}
+
+function graphNodeId(mission, node) {
+  return stageId(mission, node.stage)+':'+node.id;
+}
+
+function longTravelStop(run, mission, leg) {
+  const route = mission.travelItinerary;
+  if (!Array.isArray(route.nodes) || !Array.isArray(route.visited) || !route.receipts) return null;
+  const visited = route.visited.map(id => route.nodes.find(node => node.id === id)).filter(Boolean);
+  const complete = stage => visited.some(node => node.stage === stage && route.receipts[node.id]?.acknowledged);
+  if (leg === 'return' && !OUTBOUND.every(complete)) return null;
+  const legStages = leg === 'outbound' ? OUTBOUND : HOMEWARD;
+  const stage = legStages.find(row => !complete(row));
+  if (stage == null) return null;
+  const row = route.nodes.filter(node => node.stage === stage);
+  const selected = row.find(node => route.visited.includes(node.id));
+  const previous = route.nodes.find(node => node.stage === stage - 1 &&
+    (stage === MIDPOINT + 1 || (route.visited.includes(node.id) && route.receipts[node.id]?.acknowledged)));
+  const available = new Set(previous?.next || (stage === 1 ? row.map(node => node.id) : []));
+  const kinds = new Map(choicesFor(run, mission, leg).map(option => [option.kind, option]));
+  const activityNumber = ACTIVITY_ROUTE_STAGES.indexOf(stage) + 1;
+  return {
+    id: stageId(mission, stage), stage, leg, activityNumber, totalActivities: ACTIVITY_ROUTE_STAGES.length,
+    totalStages: ROUTE_STAGES, title: `Stage ${stage} · Choose a travel stop`,
+    description: 'Choose one connected stop in this row. Your lane determines which stops you can reach next.',
+    receipt: selected ? route.receipts[selected.id] : null,
+    options: row.map(node => {
+      const option = kinds.get(node.kind);
+      if (!option) return null;
+      const reachable = available.has(node.id);
+      return {
+        ...option, id: node.id, lane: node.lane, reachable, available: reachable && option.available,
+        ...(!reachable ? {unavailableReason:'This trail is not connected to your last stop.'} : {})
+      };
+    }).filter(Boolean)
+  };
+}
+
 export function missionTravelStop(run) {
   const mission = run?.missions?.activeMission;
   const leg = currentLeg(mission);
-  const stop = leg && mission.travelItinerary.stops?.[leg];
-  if (!stop || stop.receipt?.acknowledged || !partyRows(mission).some(actor => actor.hp > 0)) return null;
+  if (!leg || !partyRows(mission).some(actor => actor.hp > 0)) return null;
+  if (mission.travelItinerary.version === VERSION) return longTravelStop(run, mission, leg);
+  const stop = mission.travelItinerary.stops?.[leg];
+  if (!stop || stop.receipt?.acknowledged) return null;
   return {
     ...stop, leg,
     title: leg === 'outbound' ? 'Choose an outbound stop' : 'Choose a return stop',
@@ -162,13 +221,13 @@ function training(run, mission) {
     description: `${person.name} gained ${DRILL_PRACTICE} Reconnaissance practice.` };
 }
 
-function supply(mission, leg, method) {
+function supply(mission, leg, method, nodeId) {
   if (mission.relay) {
     mission.relay.rations = (mission.relay.rations || 0) + 1;
     return { description: 'Added 1 field ration to the relay supplies.', rations: 1 };
   }
   const engine = engineState(mission);
-  const drop = rollDrop(mission.id, 'travel:'+leg+':'+method, 'field');
+  const drop = rollDrop(mission.id, 'travel:'+leg+':'+(nodeId ? nodeId+':' : '')+method, 'field');
   if (drop.rarity === 'None') return { description: 'The shelter held no usable supplies.' };
   const inventory = engine.state.inventory ||= {};
   for (const [item, quantity] of Object.entries(drop.items)) inventory[item] = (inventory[item] || 0) + quantity;
@@ -177,17 +236,17 @@ function supply(mission, leg, method) {
   return { description: `Added ${drop.label} to the squad’s carried supplies.`, drop: collected };
 }
 
-function encounter(run, mission, leg) {
+function encounter(run, mission, leg, nodeId) {
   // A real seeded roadside event, not an extra battle or a change to a
   // mandatory combat map. Inspecting this node does not reveal its outcome.
-  const draw = rngFromSeed(mission.id+':travel-encounter:'+leg)();
+  const draw = rngFromSeed(mission.id+':travel-encounter:'+leg+(nodeId ? ':'+nodeId : ''))();
   const relayAfterCamp = Boolean(mission.relay && leg === 'return');
   if ((draw < 1/3 || (draw < 2/3 && relayAfterCamp)) && trainee(run, mission)) {
     const outcome = training(run, mission);
     return { ...outcome, title:'Passing mapmaker', description:'A passing mapmaker shares a quick lesson. '+outcome.description };
   }
   if (draw < 2/3 && !relayAfterCamp) {
-    const outcome = supply(mission, leg, 'encounter');
+    const outcome = supply(mission, leg, 'encounter', nodeId);
     return { ...outcome, title:'Shelter keeper', description:'A shelter keeper points out a place to check. '+outcome.description };
   }
   const outcome = rest(run, mission);
@@ -201,16 +260,22 @@ export function resolveMissionTravelStop(run, stopId, optionId) {
   if (!option?.available) return bad(run, option?.unavailableReason || 'Choose an available travel activity.');
   const mission = structuredClone(run.missions.activeMission);
   const next = { ...run, missions: { ...run.missions, activeMission: mission } };
-  const outcome = optionId === 'rest' ? rest(next, mission)
-    : optionId === 'training' ? training(next, mission)
-    : optionId === 'supplies' ? supply(mission, stop.leg, 'search')
-    : optionId === 'encounter' ? encounter(next, mission, stop.leg)
+  const itinerary = mission.travelItinerary;
+  const long = itinerary.version === VERSION;
+  const nodeId = long ? optionId : undefined;
+  const outcome = option.kind === 'rest' ? rest(next, mission)
+    : option.kind === 'training' ? training(next, mission)
+    : option.kind === 'supplies' ? supply(mission, stop.leg, 'search', nodeId)
+    : option.kind === 'encounter' ? encounter(next, mission, stop.leg, nodeId)
     : { description: 'The squad continues without a side stop.' };
   const receipt = {
     optionId, kind:option.kind, label:option.label, title:option.label,
     ...outcome, acknowledged:false
   };
-  mission.travelItinerary.stops[stop.leg].receipt = receipt;
+  if (long) {
+    itinerary.visited.push(optionId);
+    itinerary.receipts[optionId] = receipt;
+  } else itinerary.stops[stop.leg].receipt = receipt;
   const line = `${receipt.title}. ${receipt.description}`;
   const journal = mission.fieldState || mission.supply || mission.relay;
   journal.log = [...(journal.log || []), line];
@@ -221,23 +286,79 @@ export function continueMissionTravel(run, stopId) {
   const stop = missionTravelStop(run);
   if (!stop || stop.id !== stopId || !stop.receipt) return bad(run, 'Resolve the activity before continuing.');
   const mission = structuredClone(run.missions.activeMission);
-  mission.travelItinerary.stops[stop.leg].receipt.acknowledged = true;
+  const itinerary = mission.travelItinerary;
+  if (itinerary.version === VERSION) itinerary.receipts[stop.receipt.optionId].acknowledged = true;
+  else itinerary.stops[stop.leg].receipt.acknowledged = true;
   return { ok:true, run:{ ...run, missions:{ ...run.missions, activeMission:mission } } };
 }
 
 export function missionTravelLoot(mission) {
-  if (!mission?.fieldState || mission.travelItinerary?.version !== VERSION) return [];
-  return legs.flatMap(leg => {
-    const drop = mission.travelItinerary.stops?.[leg]?.receipt?.drop;
-    return drop ? [drop] : [];
+  const route = mission?.travelItinerary;
+  if (!mission?.fieldState || !route) return [];
+  if (route.version === VERSION) return (route.visited || [])
+    .map(id => route.receipts?.[id]?.drop).filter(Boolean);
+  if (route.version !== LEGACY_VERSION) return [];
+  return legs.map(leg => route.stops?.[leg]?.receipt?.drop).filter(Boolean);
+}
+
+const PATH_LABEL = { current:'You are here', reached:'Completed', blocked:'Locked', available:'Available', ahead:'Ahead' };
+
+function longTravelItineraryStages(run, mission) {
+  const route = mission.travelItinerary, field = mission.fieldState;
+  if (!Array.isArray(route.nodes) || !Array.isArray(route.visited) || !route.receipts) return [];
+  const byId = new Map(route.nodes.map(node => [node.id, node]));
+  const active = missionTravelStop(run);
+  const phase = (mission.supply || mission.relay)?.stage;
+  const fieldNode = field?.nodes[field.currentNodeIndex];
+  const outboundDone = OUTBOUND.every(stage => route.visited.some(id =>
+    byId.get(id)?.stage === stage && route.receipts[id]?.acknowledged));
+  const returnDone = HOMEWARD.every(stage => route.visited.some(id =>
+    byId.get(id)?.stage === stage && route.receipts[id]?.acknowledged));
+  const atReturn = fieldNode?.type === 'return' || phase === 'return' || returnDone;
+  const midway = field?.nodes.find(node => node.type === 'objective')?.label ||
+    (mission.supply ? 'Recover the cargo' : mission.relay ? 'Restore the relay' : mission.destination || 'Mission objective');
+  const finale = field?.nodes.find(node => node.type === 'return')?.label || 'Return to Dawn';
+  const kinds = new Map(options.map(option => [option.kind, option]));
+  const liveOptions = new Map(active?.options.map(option => [option.id, option]) || []);
+  return Array.from({ length: ROUTE_STAGES }, (_, index) => {
+    const stage = index + 1;
+    const checkpoint = stage === MIDPOINT || stage === ROUTE_STAGES;
+    const nodes = route.nodes.filter(node => node.stage === stage);
+    const taken = nodes.find(node => route.visited.includes(node.id));
+    return {
+      id: stageId(mission, stage), stage,
+      label: checkpoint ? `Stage ${stage} · Required stop` : `Stage ${stage}`,
+      nodes: nodes.map(node => {
+        const edges = node.next.map(id => byId.get(id)).filter(Boolean).map(next => graphNodeId(mission, next));
+        if (checkpoint) {
+          const state = stage === MIDPOINT ? atReturn ? 'reached' : outboundDone ? 'current' : 'ahead'
+            : field?.routeComplete ? 'reached' : returnDone ? 'current' : 'ahead';
+          return {id:graphNodeId(mission,node), stage, lane:1, kind:node.kind, label:stage === MIDPOINT ? midway : finale,
+            statusLabel: state === 'ahead' ? 'Required' : PATH_LABEL[state], state, selectable:false, next:edges};
+        }
+        const live = liveOptions.get(node.id);
+        const kind = live || kinds.get(node.kind);
+        const receipt = route.receipts[node.id];
+        const missed = !!taken && taken.id !== node.id;
+        const state = receipt ? receipt.acknowledged ? 'reached' : 'current' : missed ? 'blocked'
+          : live ? live.available ? 'available' : 'blocked' : 'ahead';
+        return {
+          id:graphNodeId(mission,node), choiceId:node.id, stage, lane:node.lane, kind:node.kind,
+          category:kind?.category, label:kind?.label || 'Travel activity', art:kind?.art || (kind?.icon ? artRoot + kind.icon + '.webp' : undefined),
+          state, statusLabel:missed ? 'Not taken' : `${kind?.category || 'Travel activity'} · ${live && !live.reachable ? 'Unreachable' : PATH_LABEL[state]}`,
+          ...(live?.unavailableReason ? {hint:live.unavailableReason} : {}),
+          selectable:!!live && !active.receipt, next:edges
+        };
+      })
+    };
   });
 }
 
-// Mandatory mission beats are still engine-owned. The map inserts actual
-// mutually exclusive stops, then draws their edges back into those beats.
+// The original two-fork saves keep their previous map and effects in flight.
 export function missionTravelItineraryStages(run) {
   const mission = run?.missions?.activeMission;
-  if (mission?.travelItinerary?.version !== VERSION || !legs.every(leg => mission.travelItinerary.stops?.[leg]?.id)) return [];
+  if (mission?.travelItinerary?.version === VERSION) return longTravelItineraryStages(run, mission);
+  if (mission?.travelItinerary?.version !== LEGACY_VERSION || !legs.every(leg => mission.travelItinerary.stops?.[leg]?.id)) return [];
   const field = mission.fieldState;
   const phases = field?.nodes || [];
   const phase = (mission.supply || mission.relay)?.stage;

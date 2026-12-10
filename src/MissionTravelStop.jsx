@@ -31,7 +31,12 @@ function withTravelArt(stages, options = []) {
   const byId = new Map(options.map(option => [option.id, option]));
   return stages.map(stage => ({
     ...stage,
-    nodes: stage.nodes.map(point => ({ ...point, art: pointArt(point, byId) }))
+    label: Number.isFinite(stage.stage) ? `Stage ${stage.stage}` : stage.label,
+    nodes: stage.nodes.map(point => ({
+      ...point,
+      art: pointArt(point, byId),
+      hint: point.hint || [point.label, point.statusLabel].filter(Boolean).join(' · ')
+    }))
   }));
 }
 
@@ -43,13 +48,72 @@ function ActivityKey() {
   </ul>;
 }
 
+const numberedJourney = stages => stages.length === 12 &&
+  stages.every((row, index) => Number(row.stage ?? row.id) === index + 1);
+
+function TravelRouteChart({ stages, currentStage, selectedId, onInspect, label, className, preferAvailable = false }) {
+  const chart = useRef(null);
+  const wholeJourney = numberedJourney(stages);
+  const [view, setView] = useState({mode:'whole', stage:null});
+
+  useLayoutEffect(() => {
+    const viewport = chart.current?.querySelector('.mpg-scroll');
+    const rows = chart.current?.querySelectorAll('[data-path-map-stage]');
+    if (!viewport || !rows?.length) return;
+    const stage = view.stage ?? currentStage;
+    const current = viewport.querySelector('[data-path-map-state="current"]');
+    const available = viewport.querySelector('[data-path-map-state="available"]');
+    const point = preferAvailable ? available || current : current || available;
+    const row = wholeJourney && Number.isFinite(stage) ? rows[stage - 1] : point?.closest('.mpg-stage');
+    if (!row || viewport.scrollHeight <= viewport.clientHeight) return;
+    const bounds = viewport.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    if (box.top < bounds.top || box.bottom > bounds.bottom || view.mode === 'stage') {
+      viewport.scrollTop += box.top - bounds.top - Math.max(0, (bounds.height - box.height) / 2);
+    }
+  }, [view, currentStage, wholeJourney, preferAvailable]);
+
+  const focusStage = stage => setView({mode:'stage', stage});
+  const focusedStage = view.mode === 'stage' ? view.stage ?? currentStage : null;
+
+  return <div className={className} ref={chart}
+    data-numbered-journey={wholeJourney ? '' : undefined}
+    data-chart-mode={wholeJourney ? view.mode : undefined}>
+    {wholeJourney && <div className="mts-chart-toolbar">
+      <div className="mts-chart-heading">
+        <span className="mts-chart-title">Full route <small>12 stages</small></span>
+        <div className="mts-chart-actions" aria-label="Route map view">
+          <button type="button" aria-pressed={view.mode === 'whole'}
+            onClick={() => setView({mode:'whole', stage:null})}>Whole map</button>
+          {currentStage && <button type="button" aria-pressed={focusedStage === currentStage}
+            onClick={() => focusStage(currentStage)}>My stop</button>}
+        </div>
+      </div>
+      <nav className="mts-stage-overview" aria-label="Stage overview">
+        {stages.map((row, index) => {
+          const stage = index + 1;
+          return <button key={row.id} type="button" aria-label={`View stage ${stage}`}
+            title={stage === 6 ? 'Midpoint checkpoint' : stage === 12 ? 'Final checkpoint' : `View stage ${stage}`}
+            aria-current={stage === currentStage ? 'step' : undefined}
+            data-viewed={stage === focusedStage ? '' : undefined}
+            data-checkpoint={stage === 6 || stage === 12 ? '' : undefined}
+            data-passed={stage < currentStage ? '' : undefined}
+            onClick={() => focusStage(stage)}>{stage}</button>;
+        })}
+      </nav>
+    </div>}
+    <MissionPathMap label={label} stages={stages} orientation="vertical"
+      selectedId={selectedId} onInspect={onInspect} compact legend/>
+    <ActivityKey />
+  </div>;
+}
+
 export function MissionTravelMap({ run, label = 'Journey activity map' }) {
   const stages = useMemo(() => withTravelArt(missionTravelItineraryStages(run) || []), [run]);
   if (!stages.length) return null;
-  return <div className="mts-readonly-chart">
-    <MissionPathMap label={label} stages={stages} orientation="vertical" compact legend/>
-    <ActivityKey />
-  </div>;
+  const currentStage = stages.find(row => row.nodes.some(node => node.state === 'current' || node.state === 'available'))?.stage;
+  return <TravelRouteChart className="mts-readonly-chart" stages={stages}
+    currentStage={Number(currentStage) || undefined} label={label}/>;
 }
 
 function TravelStopPanel({ stop, stages, missionTitle, art, onClose, onVisit, onContinue }) {
@@ -57,8 +121,8 @@ function TravelStopPanel({ stop, stages, missionTitle, art, onClose, onVisit, on
   const [error, setError] = useState('');
   const titleId = useId();
   const resultId = useId();
-  const chart = useRef(null);
   const { receipt, options = [] } = stop;
+  const currentStage = Number(stop.stage) || undefined;
   const settled = Boolean(receipt);
   const selectedId = settled ? (receipt.optionId || receipt.choiceId) : previewId;
   const selected = options.find(option => option.id === selectedId);
@@ -72,20 +136,6 @@ function TravelStopPanel({ stop, stages, missionTitle, art, onClose, onVisit, on
     : selected?.description || 'Inspect an available activity on the map before deciding where your squad goes.';
   const leg = stop.leg === 'return' ? 'Return journey' : 'Outbound journey';
 
-  useLayoutEffect(() => {
-    const viewport = chart.current?.querySelector('.mpg-scroll');
-    if (!viewport || viewport.scrollHeight <= viewport.clientHeight) return;
-    const point = settled ? viewport.querySelector('[data-path-map-state="current"]')
-      : viewport.querySelector('[data-path-map-state="available"]') || viewport.querySelector('[data-path-map-state="current"]');
-    const row = point?.closest('.mpg-stage');
-    if (!row) return;
-    const bounds = viewport.getBoundingClientRect();
-    const position = row.getBoundingClientRect();
-    if (position.top < bounds.top || position.bottom > bounds.bottom) {
-      viewport.scrollTop += position.top - bounds.top - Math.max(6, (bounds.height - position.height) * .38);
-    }
-  }, [settled, stop.id]);
-
   const inspect = (_, node) => {
     if (!node.choiceId || !options.some(option => option.id === node.choiceId)) return;
     setPreviewId(node.choiceId);
@@ -98,11 +148,13 @@ function TravelStopPanel({ stop, stages, missionTitle, art, onClose, onVisit, on
   };
 
   return <section className="mission-travel-stop" data-travel-leg={stop.leg}
-    data-travel-phase={settled ? 'result' : 'choose'} aria-labelledby={titleId}>
+    data-travel-phase={settled ? 'result' : 'choose'} data-travel-stage={currentStage}
+    data-long-route={currentStage ? '' : undefined} aria-labelledby={titleId}>
     <header className="mts-header" data-landscape={art?.src ? '' : undefined} data-pause={onClose ? '' : undefined}>
       <img src="/images/mission-debrief/cel-icons/map.webp" width="44" height="44" alt="" />
       <div>
-        <div className="mts-kicker">{leg}{missionTitle && <> <span aria-hidden="true">·</span> {missionTitle}</>}</div>
+        <div className="mts-kicker">{currentStage ? `Stage ${currentStage} of ${stop.totalStages || 12}` : leg}
+          {missionTitle && <> <span aria-hidden="true">·</span> {missionTitle}</>}</div>
         <h2 id={titleId}>{stop.title || 'Travel itinerary'}</h2>
         {stop.description && <p>{stop.description}</p>}
       </div>
@@ -117,11 +169,9 @@ function TravelStopPanel({ stop, stages, missionTitle, art, onClose, onVisit, on
       {onClose && <button type="button" className="mts-pause" onClick={onClose}>Pause</button>}
     </header>
     <div className="mts-workbench">
-      <div className="mts-active-chart" ref={chart}>
-        <MissionPathMap label="Choose a travel activity" stages={stages} orientation="vertical"
-          selectedId={selection?.id} onInspect={settled ? undefined : inspect} compact legend/>
-        <ActivityKey />
-      </div>
+      <TravelRouteChart className="mts-active-chart" currentStage={currentStage} stages={stages}
+        label="Choose a travel activity" preferAvailable={!settled}
+        selectedId={selection?.id} onInspect={settled ? undefined : inspect}/>
       <div className="mts-side">
         <div className="mts-preview" aria-labelledby={resultId}>
           <div className="mts-read" aria-live="polite" aria-atomic="true">

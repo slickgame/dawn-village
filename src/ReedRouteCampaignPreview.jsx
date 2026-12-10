@@ -13,7 +13,7 @@ const slots = [
   {id:'survey', title:'Survey the river', summary:'Bring a scout and use the flood markers to look for an early warning.'}
 ];
 
-const storageKey = slot => `dawn-reed-route-campaign-v1:${slot}`;
+const storageKey = slot => `dawn-reed-route-campaign-v2:${slot}`;
 
 function readSlot(slot) {
   if (!slots.some(entry => entry.id === slot)) return null;
@@ -67,7 +67,7 @@ export default function ReedRouteCampaignPreview() {
     <div className="roadblock-campaign-panel">
       <p className="roadblock-campaign-kicker">Dawn Village · Campaign preview</p>
       <h1>Reed Crossing Survey</h1>
-      <p>Deploy at Dawn’s South Gate, choose a travel stop, then survey the flood markers and open the footbridge for Tomoe’s chart.</p>
+      <p>Follow the 12-stage mission route from Dawn’s South Gate to Reed Crossing and back. Choose from connected activity nodes on the way, then clear the footbridge for Tomoe’s chart.</p>
       <div className="roadblock-campaign-slots">
         {slots.map(({id,title,summary}) => <section key={id}>
           <h2>{title}</h2><p>{summary}</p>
