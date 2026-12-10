@@ -10,23 +10,18 @@ import './mission-rewards.css';
 const names=items=>Object.entries(items).map(([id,n])=>`${FIELD_ITEM_LIBRARY[id]?.label||id} ×${n}`).join(' · ');
 function UnopenedBonusChests({ chests, away, onOpen }) {
  const [notice, setNotice] = useState(null);
- const pending = Object.values(chests || {}).filter(chest => !chest.opened);
+ const pending = Object.values(chests || {}).filter(chest => !chest.opened || chest.stored === false);
  if (!pending.length && !notice) return null;
  function open(chest) {
   const result = onOpen?.(chest.missionId, chest.objectiveId);
-  if (result?.ok) {
-   const loot = result.report?.loot?.find(drop => drop.id === chest.id);
-   setNotice({ text: loot?.label ? `Added to village stock: ${loot.label}.` : 'Bronze Chest opened. Contents added to village stock.' });
-  } else {
-   setNotice({ error: true, text: result?.reason || 'Unable to open the bonus chest.' });
-  }
+  setNotice(result?.ok ? null : { error: true, text: result?.reason || 'Unable to open the bonus chest.' });
  }
- return <section className="dv27-bonus-chests" aria-label="Unopened bonus chests">
-  {!!pending.length && <h3>Unopened Bonus Chests</h3>}
-  {pending.map(chest => <article key={chest.id} className="dv27-insight dv27-bonus-chest">
-   <img src="/images/mission-board/reward-ledger/bronze-chest.webp" alt="" />
-   <div><h4>{chest.tier} Chest</h4><p>{chest.missionTitle} · No key required</p></div>
-   <button type="button" disabled={away || !onOpen} onClick={() => open(chest)}>Open {chest.tier} Chest</button>
+ return <section className="dv27-bonus-chests" aria-label="Unclaimed bonus chests">
+  {!!pending.length && <h3>Unclaimed Bonus Chests</h3>}
+  {pending.map(chest => <article key={chest.id} className="dv27-insight dv27-bonus-chest" data-objective-chest-entry>
+   <img src={chest.opened ? '/images/wayside-cache/bronze-open.webp' : '/images/mission-board/reward-ledger/bronze-chest.webp'} alt="" />
+   <div><h4>{chest.tier} Chest</h4><p>{chest.missionTitle} · {chest.opened ? 'Ready for village storage' : 'No key required'}</p></div>
+   <button type="button" disabled={away || !onOpen} onClick={() => open(chest)}>{chest.opened ? 'View Chest Contents' : `Open ${chest.tier} Chest`}</button>
   </article>)}
   {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
  </section>;

@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import FieldPortrait from './FieldPortrait.jsx';
+import PreparationPortrait from './PreparationPortrait.jsx';
 import MissionPacking from './MissionPacking.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import PreparationDialogs from './PreparationDialogs.jsx';
@@ -12,13 +12,17 @@ import {
   setMissionDeploymentLeader, setMissionDeploymentSlot,
 } from './missionDeployment.js';
 import { allPackedTotals, beginPacking, clearPacking, PACK_SLOTS, packedTotals, packSize, validatePacking } from './missionPacking.js';
-import { Crest, missionScene } from './missionPresentation.jsx';
+import { Crest } from './missionPresentation.jsx';
+import { missionStagingScene } from './missionStagingScene.js';
 import { missionEstimateLabel, missionSchedule } from './missionSchedule.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
 import './MissionPreparation.css';
 import './MissionSupplySlate.css';
+import './PreparationAnime.css';
 
 const steps = ['Choose Squad', 'Equipment & Supplies', 'Review & Deploy'];
+const stageIcons = ['people', 'pouch', 'report'];
+const propsArt = '/images/mission-debrief/cel-icons/';
 
 function preparationRoster(run) {
   const profiles = new Map(createCombat(run).combatants.map(actor => [actor.id, actor]));
@@ -66,7 +70,7 @@ function SlotCard({ run, slot, member, leader, leaderLabel, requiresSenior, open
   return (
     <article className="member">
       <div className="portrait-btn" data-portrait={member.id === 'player-jonin' ? 'jonin' : undefined}>
-        <FieldPortrait run={run} actorId={member.id} name={member.name} />
+        <PreparationPortrait run={run} actorId={member.id} name={member.name} />
         {leader && <span className="leader-tag">{leaderLabel}</span>}
         <button type="button" className="shinobi-info" aria-label={`Character information for ${member.name}`}
           aria-haspopup="dialog" onClick={openInfo}>i</button>
@@ -201,14 +205,14 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
 
   return (
     <div className={`mission-prep${paintedStage ? ' supply-slate' : ''}${showReview ? ' dispatch-slate-review' : ''}`}
-      data-review-deployment={showReview ? '' : undefined} ref={root}>
+      data-stage={visibleStage} data-review-deployment={showReview ? '' : undefined} ref={root}>
       <main className="dispatch">
         <header className="utility-bar">
           <div className="brand"><Crest /><em>Village in the Dawn</em><span className="bar-rule" /><span>Day {schedule.departureDay}</span></div>
           {paintedStage && <span className="supply-slate-label">{showReview ? 'Dispatch Slate' : 'Supply Slate'}</span>}
           <button type="button" className="quiet" onClick={onBoard}>{boardLabel}</button>
         </header>
-        <section className="mission-heading" aria-labelledby="mission-prep-title" style={{ '--mission-scene': `url("${missionScene(mission)}")` }}>
+        <section className="mission-heading" aria-labelledby="mission-prep-title" style={{ '--mission-scene': `url("${missionStagingScene(mission)}")` }}>
           <div className="mission-copy">
             <MissionRankStamp rank={mission.rank} />
             <div><p className="eyebrow">Mission Preparation</p>
@@ -230,6 +234,7 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
               onClick={() => changeStage(i)}>
               <span className="stage-index" aria-hidden="true">{paintedStage && i < visibleStage &&
                 (i === 0 && readiness.ok || i === 1 && formReady) ? '✓' : i + 1}</span>
+              <img className="prep-stage-prop" src={propsArt + stageIcons[i] + '.webp'} alt="" />
               <span><strong>{label}</strong><small>{[`${selected.length} shinobi selected`, supplyStepNote, 'Confirm the field cell'][i]}</small></span>
               {i < 2 && <span className="stage-arrow" aria-hidden="true">›</span>}
             </button>
@@ -251,7 +256,7 @@ export default function MissionPreparation({ run, canPack, onChange, onBoard, on
             </section>
             <aside className="readiness panel" aria-labelledby="preparation-readiness">
               <div className="aside-title">
-                <span className={`order-sigil${readiness.ok ? '' : ' waiting'}`} aria-hidden="true">{readiness.ok ? '✓' : '○'}</span>
+                <img className="prep-title-prop" src={propsArt + 'compass.webp'} alt="" />
                 <h2 id="preparation-readiness">Readiness</h2>
               </div>
               <ul className="checks" aria-live="polite">

@@ -1,0 +1,69 @@
+.dv14-root.objective-chest-reveal {
+  position: fixed;
+  z-index: 1700;
+  inset: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #101923;
+}
+.objective-chest-reveal .ss-reveal { min-height: 100dvh; }
+
+.objective-chest-dialog {
+  --cpb-brass: #b89761;
+  --cpb-dim: #c9b792;
+  --cpb-serif: Georgia, 'Times New Roman', serif;
+  --cpb-frame: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(660px, calc(100dvh - 24px));
+  box-sizing: border-box;
+  padding: 0;
+  border: 3px double #ad915b;
+  background: #162431;
+  color: #f5ead5;
+  box-shadow: 0 15px 48px #06101aba;
+  font: 600 .96rem/1.32 var(--cpb-serif);
+}
+.objective-chest-dialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; overflow: hidden; }
+.objective-chest-dialog::backdrop { background: #080f17b8; }
+.objective-chest-heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(.6rem, 2.5vw, 1.25rem);
+  padding: .55rem 1rem;
+  border-bottom: 1px solid #af915768;
+  background: linear-gradient(105deg,#162532dd,#142230f9),url('/images/mission-debrief/dawn-return-cel.webp') center 55% / cover;
+}
+.objective-chest-heading .cpb-medallion { width: clamp(62px,15dvh,104px); flex: 0 0 auto; }
+.objective-chest-heading h2 { margin: .15rem 0; color: #f5ead5; font-size: clamp(1.5rem, 4vw, 2.25rem); line-height: 1.05; }
+.objective-chest-heading h2:focus { outline: none; }
+.objective-chest-heading p { color: #d9bc84; font: 700 .65rem/1.2 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .12em; }
+.objective-chest-heading span { color: #e1cfae; font-size: .88rem; }
+.objective-chest-body { overflow: auto; padding: .75rem; }
+.objective-chest-dialog .cpb-reveal { min-height: 0; padding: .75rem .95rem; }
+.objective-chest-dialog .cpb-reveal h2 { font-size: clamp(1.05rem,3vw,1.42rem); }
+.objective-chest-dialog .cpb-loot-window { flex: none; }
+.objective-chest-dialog .cpb-loot-list { height: auto; grid-auto-rows: auto; }
+.objective-chest-dialog .cpb-loot-row { grid-template-columns: clamp(60px,17vw,88px) minmax(0,1fr); min-height: 70px; }
+.objective-chest-dialog .cpb-illustration { max-height: 84px; }
+.objective-chest-dialog .cpb-loot-copy h3 { font-size: clamp(.98rem,3.4vw,1.27rem); }
+.objective-chest-footer { padding: .7rem .85rem; border-top: 1px solid #af915768; }
+.objective-chest-footer p { color: #ffb8a8; margin: 0 0 .55rem; }
+.objective-chest-footer div { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+.objective-chest-footer button {
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: .4rem .8rem;
+  border: 1px solid #bfa16d;
+  border-radius: 3px;
+  background: #233747;
+  color: #faefd9;
+  font: 700 clamp(.82rem,2.8vw,.94rem)/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+.objective-chest-footer button:hover { background: #344959; }
+.objective-chest-footer .objective-chest-store { background: #d9bc84; color: #1d231f; }
+.objective-chest-footer .objective-chest-store:hover { background: #e4c991; }
+.objective-chest-footer button:focus-visible { outline: 2px solid #f3db9f; outline-offset: 3px; }
+@media (max-width: 365px) {
+  .objective-chest-footer div { flex-direction: column-reverse; }
+}

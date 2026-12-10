@@ -264,7 +264,7 @@ function Squad({ run, report, finalized }) {
   const chooseMember = (id, usingPointer) => {
     setSelectedId(id);
     const desktop = gridRef.current?.ownerDocument.defaultView;
-    if (usingPointer && desktop?.matchMedia('(max-width: 700px)').matches) {
+    if (usingPointer && desktop?.matchMedia('(max-width: 735px)').matches) {
       desktop.requestAnimationFrame(() => gridRef.current?.querySelector('.dc-progress-card')?.scrollIntoView({ block: 'start' }));
     }
   };
@@ -405,14 +405,6 @@ function WalletIllustration() {
 }
 
 function BonusObjectiveRecord({ row, report, finalized, onOpenObjectiveChest }) {
-  const opening = useRef(false);
-  const receipt = useRef(null);
-  useEffect(() => {
-    if (opening.current && row?.rewardOpened) {
-      opening.current = false;
-      receipt.current?.focus({ preventScroll: true });
-    }
-  }, [row?.rewardOpened]);
   if (!row || typeof row === 'string') return <li><span>{row || 'Additional objective'}</span></li>;
   const label = row.label || row.title || row.description || 'Additional objective';
   if (row.reward?.type !== 'chest') return <li><span>{label}</span>
@@ -421,7 +413,8 @@ function BonusObjectiveRecord({ row, report, finalized, onOpenObjectiveChest }) 
   const { tier, unlocked } = row.reward;
   const status = ['earned', 'missed'].includes(row.status) ? row.status : 'pending';
   const opened = finalized && status === 'earned' && row.rewardOpened === true;
-  const canOpen = finalized && status === 'earned' && !opened && !!row.rewardDropId && !!onOpenObjectiveChest;
+  const inStorage = opened && row.rewardStored !== false;
+  const canOpen = finalized && status === 'earned' && !inStorage && !!row.rewardDropId && !!onOpenObjectiveChest;
   const art = opened && tier === 'Bronze' ? '/images/wayside-cache/bronze-open.webp' : treasureArtSrc(tier, 'chest');
   const drop = array(report.loot).find(entry => row.rewardDropId && entry?.id === row.rewardDropId);
   let detail = status === 'earned' && !finalized ? 'File the report to open the chest.' : '';
@@ -431,17 +424,17 @@ function BonusObjectiveRecord({ row, report, finalized, onOpenObjectiveChest }) 
     'mission-not-completed': 'The mission was not completed.',
     'usage-not-verified': 'Consumable use could not be verified.',
   })[row.reason] || 'The bonus chest was not awarded.';
-  if (opened) detail = drop?.label ? 'Opened · ' + drop.label : 'Chest opened.';
-  return <li className="dc-bonus-objective" data-status={status}>
+  if (opened && !inStorage) detail = 'Opened. Contents ready for village storage.';
+  if (inStorage) detail = drop?.label ? 'Added to village storage · ' + drop.label : 'Added to village storage.';
+  return <li className="dc-bonus-objective" data-status={status} data-objective-chest-entry>
     <span className="dc-bonus-art" aria-hidden="true">{art ? <img src={art} alt="" width="64" height="64"/> : <DebriefIcon name="chest"/>}</span>
     <div className="dc-bonus-copy">
       <strong>{label}</strong>
       <span>{unlocked ? 'Unlocked ' : ''}{tier} Chest</span>
-      {detail && <small ref={opened ? receipt : undefined} tabIndex={opened ? -1 : undefined}>{detail}</small>}
-      {canOpen && <button type="button" className="dc-bonus-open" onClick={() => {
-        opening.current = true;
-        onOpenObjectiveChest(row.id);
-      }}>Open {tier} Chest</button>}
+      {detail && <small data-chest-storage-receipt={inStorage ? '' : undefined} tabIndex={inStorage ? -1 : undefined}>{detail}</small>}
+      {canOpen && <button type="button" className="dc-bonus-open" onClick={() => onOpenObjectiveChest(row.id)}>
+        {opened ? 'View Chest Contents' : `Open ${tier} Chest`}
+      </button>}
     </div>
     <span className="dc-bonus-status">{upperFirst(status)}</span>
   </li>;

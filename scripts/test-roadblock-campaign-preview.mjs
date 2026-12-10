@@ -8,7 +8,7 @@ import { canApplyCombatReport, clearCombatCheckpoint, loadCombatCheckpoint, save
 import { createCombatTelemetry, finalizeCombatTelemetry, recordCombatResolution } from '../src/combatGrowth.js';
 import { CHEST_TABLES, TREASURE_TIER_WEIGHTS } from '../src/dRankBalance.js';
 import { itemById } from '../src/fieldInventory.js';
-import { openObjectiveChest, rollDrop, settleMissionRewards } from '../src/missionRewards.js';
+import { openObjectiveChest, rollDrop, settleMissionRewards, storeObjectiveChestContents } from '../src/missionRewards.js';
 import { fieldChoicesForCurrentNode, resolveFieldChoice, startMissionField } from '../src/fieldMissionM41b.js';
 import { ensurePrototypeVisuals } from '../src/geninAssets.js';
 import { generateSquad, rngFromSeed } from '../src/generator.js';
@@ -337,28 +337,65 @@ test('Roadblock clean and first aid playtests keep pay and existing loot, and on
     assert.equal(Object.keys(clean.persisted.rewardJournal.objectiveChests).length, 1);
     assert.equal(clean.report.loot.some(drop => drop.id === cache.id), false);
 
+    assert.equal(storeObjectiveChestContents(clean.persisted, clean.offer.id, objectiveId).ok, false);
     const opened = openObjectiveChest(clean.persisted, clean.offer.id, objectiveId);
     assert.ok(opened.ok, opened.reason);
-    assert.deepEqual(opened.run.fieldInventory.keys, input.fieldInventory.keys);
-    assert.equal(opened.run.rewardJournal.objectiveChests[cache.id].opened, true);
+    assert.equal(opened.chest.opened, true);
+    assert.equal(opened.chest.stored, false);
+    assert.deepEqual(opened.find, { ...cache.contents, status: 'pending' });
+    assert.deepEqual(opened.run.fieldInventory, clean.persisted.fieldInventory);
+    assert.deepEqual(opened.report.loot, clean.report.loot);
     assert.equal(opened.report.additionalObjectives[0].rewardOpened, true);
-    assert.deepEqual(opened.report.loot.at(-1), { ...cache.contents, status: 'collected' });
-    assert.equal(opened.report.loot.filter(drop => drop.channel === 'objective-chest').length, 1);
-    for (const [itemId, count] of Object.entries(cache.contents.items)) {
-      assert.equal(opened.run.fieldInventory.items[itemId], (clean.persisted.fieldInventory.items[itemId] || 0) + count);
-    }
+    assert.equal(opened.report.additionalObjectives[0].rewardStored, false);
+    assert.deepEqual(opened.run.rewardJournal.recent, clean.persisted.rewardJournal.recent);
     assert.ok(saveCampaign(cleanId, { run: opened.run, report: opened.report }, storage));
 
     const reloaded = readCampaign(cleanId, storage);
+    const pendingChest = reloaded.run.rewardJournal.objectiveChests[cache.id];
+    assert.equal(pendingChest.opened, true);
+    assert.equal(pendingChest.stored, false);
+    assert.deepEqual(pendingChest.contents, cache.contents);
     assert.equal(reloaded.report.additionalObjectives[0].rewardOpened, true);
+    assert.equal(reloaded.report.additionalObjectives[0].rewardStored, false);
     assert.deepEqual(reloaded.run.lastMissionReport, reloaded.report);
     assert.deepEqual(reloaded.run.missions.history.at(-1), reloaded.report);
     const duplicate = openObjectiveChest(reloaded.run, clean.offer.id, objectiveId);
     assert.equal(duplicate.ok, false);
     assert.equal(duplicate.run, reloaded.run);
-    assert.equal(settleMissionRewards(reloaded.run), reloaded.run);
-    assert.equal(finalizeMission(reloaded.run).ok, false);
-    assert.equal(reloaded.run.rewardJournal.recent.filter(drop => drop.id === cache.id).length, 1);
+
+    const stored = storeObjectiveChestContents(reloaded.run, clean.offer.id, objectiveId);
+    assert.ok(stored.ok, stored.reason);
+    assert.deepEqual(stored.find, { ...cache.contents, status: 'collected', destination: 'village-storage' });
+    assert.equal(stored.chest.stored, true);
+    assert.deepEqual(stored.run.fieldInventory.keys, input.fieldInventory.keys);
+    assert.equal(stored.report.additionalObjectives[0].rewardOpened, true);
+    assert.equal(stored.report.additionalObjectives[0].rewardStored, true);
+    assert.deepEqual(stored.report.loot.at(-1), stored.find);
+    assert.equal(stored.report.loot.filter(drop => drop.channel === 'objective-chest').length, 1);
+    for (const [itemId, count] of Object.entries(cache.contents.items)) {
+      assert.equal(stored.run.fieldInventory.items[itemId], (clean.persisted.fieldInventory.items[itemId] || 0) + count);
+    }
+    assert.ok(saveCampaign(cleanId, { run: stored.run, report: stored.report }, storage));
+    const afterDeposit = readCampaign(cleanId, storage);
+    const repeat = storeObjectiveChestContents(afterDeposit.run, clean.offer.id, objectiveId);
+    assert.equal(repeat.ok, false);
+    assert.equal(repeat.run, afterDeposit.run);
+    assert.deepEqual(afterDeposit.run.fieldInventory, stored.run.fieldInventory);
+    assert.equal(settleMissionRewards(afterDeposit.run), afterDeposit.run);
+    assert.equal(finalizeMission(afterDeposit.run).ok, false);
+    assert.equal(afterDeposit.run.rewardJournal.recent.filter(drop => drop.id === cache.id).length, 1);
+
+    // Previous previews credited on opening, even with no stored flag in the
+    // receipt. Reloading a legacy opened chest must not turn it into pending.
+    const legacyRun = structuredClone(afterDeposit.run);
+    delete legacyRun.rewardJournal.objectiveChests[cache.id].stored;
+    delete legacyRun.lastMissionReport.additionalObjectives[0].rewardStored;
+    for (const entry of legacyRun.missions.history) {
+      if (entry.missionId === clean.offer.id) delete entry.additionalObjectives[0].rewardStored;
+    }
+    const legacyDuplicate = storeObjectiveChestContents(legacyRun, clean.offer.id, objectiveId);
+    assert.equal(legacyDuplicate.ok, false);
+    assert.equal(legacyDuplicate.run, legacyRun);
   });
 });
 
@@ -378,7 +415,19 @@ test('an unopened bonus remains claimable after Lantern Run is filed, and openin
     assert.equal(opened.run.missions.history.find(entry => entry.missionId === road.offer.id)
       .additionalObjectives[0].rewardOpened, true);
     const archived = { ...lantern.persisted, missions: { ...lantern.persisted.missions, history: [lantern.report] } };
-    assert.equal(openObjectiveChest(archived, road.offer.id, objectiveId).ok, true);
+    const stored = storeObjectiveChestContents(opened.run, road.offer.id, objectiveId);
+    assert.ok(stored.ok, stored.reason);
+    assert.equal(stored.run.lastMissionReport, lantern.report);
+    assert.equal(stored.run.missions.history.find(entry => entry.missionId === road.offer.id)
+      .additionalObjectives[0].rewardStored, true);
+
+    const archivedOpen = openObjectiveChest(archived, road.offer.id, objectiveId);
+    assert.ok(archivedOpen.ok, archivedOpen.reason);
+    const archivedStored = storeObjectiveChestContents(archivedOpen.run, road.offer.id, objectiveId);
+    assert.ok(archivedStored.ok, archivedStored.reason);
+    assert.equal(archivedStored.report, null);
+    assert.equal(archivedStored.run.lastMissionReport, lantern.report);
+    assert.deepEqual(archivedStored.run.missions.history, [lantern.report]);
   });
 });
 

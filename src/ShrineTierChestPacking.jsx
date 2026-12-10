@@ -17,11 +17,11 @@ function ItemIcon({id}) {
   return art?<img src={art} alt="" draggable={false}/>:<span aria-hidden="true">◇</span>;
 }
 
-function RevealedContents({items,needed,armory,includesGear,titleId}) {
+export function RevealedContents({items,needed,armory={},includesGear,titleId,villageStorage=false}) {
   const rows=quantities(items).sort(([a],[b])=>Number(!!fieldPackItem(b)?.equipment)-Number(!!fieldPackItem(a)?.equipment));
   return <section className="cpb-panel cpb-reveal" aria-labelledby={titleId}>
     <h2 id={titleId} className="field-ink field-ink--paper">Revealed contents</h2>
-    <p className="cpb-loot-guide">Choose a carrier for the whole bundle.</p>
+    <p className="cpb-loot-guide">{villageStorage ? 'Send these supplies directly to Dawn.' : 'Choose a carrier for the whole bundle.'}</p>
     <div className="cpb-loot-window">
       <ul className="cpb-loot-list" tabIndex={0} aria-label="Loot in the chest">
         {rows.map(([id,n])=>{
@@ -29,7 +29,7 @@ function RevealedContents({items,needed,armory,includesGear,titleId}) {
           return <li key={id} className="cpb-loot-row" data-gear={item?.equipment?true:undefined}>
             <span className="cpb-illustration"><ItemIcon id={id}/></span>
             <div className="cpb-loot-copy">
-              <h3 className="field-ink field-ink--red">{label(id)}{n>1&&<span className="cpb-quantity">×{n}</span>}</h3>
+              <h3 className="field-ink field-ink--red">{label(id)}{(n>1 || villageStorage)&&<span className="cpb-quantity">×{n}</span>}</h3>
               {item?.equipment&&<p>Armory copies owned: <strong>{armory[item.id]??0}</strong></p>}
               {item?.fieldPassive&&<p className="cpb-passive">{item.fieldPassive.description}</p>}
             </div>
@@ -38,8 +38,8 @@ function RevealedContents({items,needed,armory,includesGear,titleId}) {
       </ul>
     </div>
     <div className="cpb-loot-count">
-      {rows.length} {plural(rows.length,'item type')} · {needed} {plural(needed,'pack slot')}
-      {includesGear&&<p>Gear goes to the Dawn Armory when you file the report.</p>}
+      {rows.length} {plural(rows.length,'item type')}{!villageStorage && <> · {needed} {plural(needed,'pack slot')}</>}
+      {!villageStorage && includesGear&&<p>Gear goes to the Dawn Armory when you file the report.</p>}
     </div>
   </section>;
 }

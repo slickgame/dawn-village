@@ -11,12 +11,12 @@
 }
 .debrief-c .dc-overview { grid-template-columns: minmax(0, 2.04fr) minmax(0, 1fr); }
 .debrief-c .dc-overview .dc-card-title h2 {
-  font-size: clamp(1rem, 1.82vw, 2rem);
+  font-size: clamp(1rem, 1.62vw, 1.72rem);
   letter-spacing: .062em;
 }
 .debrief-c .dc-overview .dc-card-title > .dc-icon {
-  width: clamp(24px, 3.04vw, 50px);
-  height: clamp(24px, 3.04vw, 50px);
+  width: clamp(24px, 2.72vw, 44px);
+  height: clamp(24px, 2.72vw, 44px);
 }
 .debrief-c .dc-squad-panel { grid-template-columns: minmax(0, 1.92fr) minmax(0, 1fr); }
 .debrief-c .dc-rewards-panel { grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); }
@@ -34,8 +34,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 3.72vh, 39px);
-  margin: clamp(15px, 3.22vh, 31px) 0 0;
+  gap: clamp(11px, 3dvh, 31px);
+  margin: clamp(12px, 2.45dvh, 25px) 0 0;
   padding: 0 0 clamp(8px, 1.1vh, 15px) var(--dc-indent);
   list-style: none;
 }
@@ -80,14 +80,14 @@
   box-shadow: 0 0 9px #d984703b;
 }
 .debrief-c .dc-timeline h3 {
-  font: 650 clamp(1.28rem, 2.18vw, 2.25rem)/1.12 var(--dc-serif, Georgia, serif);
+  font: 650 clamp(1.18rem, 2vw, 2rem)/1.12 var(--dc-serif, Georgia, serif);
   color: var(--dc-paper);
   margin: 0;
   text-wrap: balance;
 }
 .debrief-c .dc-timeline :is(.dc-event-fact,.dc-event-detail) {
   margin: .32em 0 0;
-  font-size: clamp(.99rem, 1.47vw, 1.44rem);
+  font-size: clamp(.94rem, 1.34vw, 1.28rem);
   line-height: 1.3;
   color: var(--dc-muted);
 }
@@ -104,7 +104,7 @@
 .debrief-c .dc-settlement .dc-pay-display { margin-top: clamp(.45rem, 1.04vh, .85rem); }
 .debrief-c .dc-pay-display strong {
   display: block;
-  font: 700 clamp(2.4rem, 5.02vw, 5.15rem)/.99 var(--dc-serif, Georgia, serif);
+  font: 700 clamp(2.3rem, min(4.46vw, 9.15dvh), 4.72rem)/.99 var(--dc-serif, Georgia, serif);
   letter-spacing: -.03em;
   color: var(--dc-paper);
   font-variant-numeric: lining-nums tabular-nums;
@@ -118,7 +118,7 @@
 .debrief-c .dc-rule {
   height: 1px;
   background: linear-gradient(90deg,var(--dc-gold),#8d764b99);
-  margin: clamp(10px, 3.33vh, 30px) 0 clamp(10px, 1.25vh, 17px);
+  margin: clamp(10px, 2.7dvh, 26px) 0 clamp(8px, 1.25dvh, 15px);
 }
 .debrief-c .dc-overview-finds { margin-top: clamp(.36rem, 1.5vh, .9rem); }
 .debrief-c .dc-overview-finds strong {
@@ -135,7 +135,7 @@
 .debrief-c .dc-roster {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: clamp(.45rem, .95vw, 1rem);
+  gap: clamp(.42rem, .83vw, .93rem);
   margin-top: clamp(.5rem, 1.65vh, 1.15rem);
 }
 .debrief-c .dc-squad-member {
@@ -144,7 +144,7 @@
   min-width: 0;
   display: grid;
   grid-template-columns: clamp(48px, 5.45vw, 90px) minmax(0,1fr);
-  min-height: clamp(106px, 13.25vh, 151px);
+  min-height: clamp(80px, 11.2dvh, 122px);
   border: 1px solid #9a774552;
   border-radius: 3px;
   background: linear-gradient(143deg,#1b2c39,#0c1926 75%);
@@ -252,7 +252,7 @@
   font: 550 .75rem/1.15 var(--dc-sans,system-ui);
 }
 .debrief-c .dc-show-squad:hover { border-color: var(--dc-gold); color: var(--dc-paper); }
-.debrief-c .dc-member-copy { min-width: 0; display: grid; align-content: center; gap: .37rem; padding: .52rem clamp(.42rem,.72vw,.74rem); }
+.debrief-c .dc-member-copy { min-width: 0; display: grid; align-content: center; gap: .29rem; padding: .45rem clamp(.39rem,.69vw,.72rem); }
 .debrief-c .dc-member-top { min-width: 0; display: flex; align-items: start; justify-content: space-between; gap: .3rem .4rem; flex-wrap: wrap; }
 .debrief-c .dc-member-top h3 { color: var(--dc-paper); font: 650 clamp(.95rem,1.23vw,1.31rem)/1.1 var(--dc-serif,Georgia,serif); margin: 0; }
 .debrief-c .dc-member-top small { color: var(--dc-muted); font-size: .72rem; }
@@ -409,11 +409,11 @@
   grid-template-columns: clamp(62px, 9.1vw, 152px) minmax(0,1fr);
   align-items: center;
   gap: clamp(.45rem, 1.5vw, 1.4rem);
-  min-height: clamp(73px, 13.4vh, 139px);
+  min-height: clamp(63px, 12.3dvh, 118px);
   margin: clamp(.2rem, .6vh, .5rem) 0 0;
 }
 .debrief-c .dc-wallet-art { display: grid; place-items: center; }
-.debrief-c .dc-wallet-art .dc-wallet-coin { width: 100%; height: clamp(56px,13.2vh,127px); }
+.debrief-c .dc-wallet-art .dc-wallet-coin { width: 100%; height: clamp(55px,11.65dvh,110px); }
 .debrief-c .dc-wallet-hero .dc-pay-display { padding: 0; }
 .debrief-c .dc-money-lines { margin: clamp(.2rem,.65vh,.6rem) 0 0; }
 .debrief-c .dc-money-lines div {
@@ -504,22 +504,43 @@
 .debrief-c .dc-warnings h3 { color: #edbb97; }
 .debrief-c .dc-warnings li { justify-content: flex-start; }
 @media (max-width: 990px) {
-  .debrief-c .dc-squad-panel { grid-template-columns: minmax(0,1.34fr) minmax(0,1fr); }
-  .debrief-c .dc-roster { grid-template-columns: 1fr; }
-  .debrief-c .dc-squad-member { min-height: 98px; }
+  .debrief-c .dc-squad-panel { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
+  .debrief-c .dc-squad-member { grid-template-columns: clamp(37px,5.25vw,52px) minmax(0,1fr); }
   .debrief-c .dc-overview { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); }
   .debrief-c .dc-card-count { white-space: normal; }
 }
-@media (max-width: 700px) {
+@media (max-width: 735px) {
   .debrief-c :is(.dc-overview,.dc-squad-panel,.dc-rewards-panel,.dc-field-panel) { grid-template-columns: 1fr; gap: .75rem; min-height: 0; }
   .debrief-c .dc-timeline { --dc-indent: 0px; gap: .91rem; }
   .debrief-c .dc-timeline h3 { font-size: clamp(1.16rem,5.2vw,1.6rem); }
   .debrief-c .dc-pay-display strong { font-size: clamp(2.45rem,11vw,3.35rem); }
   .debrief-c .dc-overview-finds strong { font-size: 1.38rem; }
   .debrief-c .dc-chronicle.is-pine { background-size: auto, min(48%,210px); }
-  .debrief-c .dc-roster { grid-template-columns: 1fr; }
-  .debrief-c .dc-squad-member { grid-template-columns: 54px minmax(0,1fr); min-height: 98px; }
+  .debrief-c .dc-roster { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .debrief-c .dc-squad-member { grid-template-columns: clamp(31px, 10.1vw, 46px) minmax(0,1fr); min-height: 88px; }
+  .debrief-c .dc-meter { grid-template-columns: 2.9em minmax(0,1fr) 2.5em; gap: .25rem; }
   .debrief-c .dc-member-top h3 { font-size: 1.03rem; }
   .debrief-c .dc-member-extra { font-size: .69rem; }
   .debrief-c .dc-village-record .dc-stat-line strong { max-width: 58%; }
+}
+
+
+/* Short desktop windows keep the report structure, not a scaled-down game canvas. */
+@media (max-height: 710px) and (min-width: 736px) {
+  .debrief-c .dc-timeline { --dc-indent: clamp(5px, 2.75vw, 43px); }
+  .debrief-c .dc-timeline h3 { font-size: clamp(1.12rem, min(1.78vw, 4dvh), 1.72rem); }
+  .debrief-c :is(.dc-timeline .dc-event-detail,.dc-timeline .dc-event-fact,.dc-overview-finds p,.dc-pay-display p) { font-size: clamp(.91rem, 1.18vw, 1.14rem); }
+  .debrief-c .dc-stat-line { padding-block: .5rem; }
+  .debrief-c .dc-field-panel .dc-stat-line { padding-block: .4rem; }
+  .debrief-c .dc-record-dates div { padding-block: .4rem; }
+  .debrief-c .dc-objective-block { margin-top: .48rem; padding: .48rem .58rem; }
+  .debrief-c .dc-notes { margin-top: .5rem; }
+  .debrief-c .dc-notes li { padding-block: .27rem; }
+  .debrief-c .dc-notes .dc-bonus-objective { padding-block: .36rem; }
+  .debrief-c .dc-finds li { grid-template-columns: clamp(35px, 4vw, 52px) minmax(0,1fr); }
+}
+
+@media (max-width: 365px) {
+  .debrief-c .dc-roster { grid-template-columns: 1fr; }
+  .debrief-c .dc-squad-member { grid-template-columns: 48px minmax(0,1fr); min-height: 82px; }
 }

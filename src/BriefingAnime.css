@@ -1,0 +1,129 @@
+/* The in-village briefing keeps its dossier and expandable reports. */
+.mb-scroll-page {
+  --mb-office: url('/images/mission-board/mission-hall-cel.webp');
+  --mb-gold: #e0cba3;
+  --mb-cream: #f3e8cf;
+  --mb-ink: #343229;
+  background: linear-gradient(180deg,#192b36a1,#14232bcc 84%),var(--mb-office) center 52% / cover no-repeat #192d36;
+}
+.mb-scroll-page .mb-command-header {
+  min-height: clamp(48px,7.2dvh,66px);
+  border-bottom: 1px solid #ab946a;
+  color: var(--mb-cream);
+  background: #152630f2;
+  box-shadow: none;
+}
+.mb-scroll-page .mb-command-header > svg { width: 31px; height: 31px; color: var(--mb-gold); filter: none; }
+.mb-scroll-page .mb-brand { color: var(--mb-gold); font: 700 clamp(19px,2.4vw,32px)/1.1 var(--mb-serif); text-shadow: none; }
+.mb-scroll-page .mb-dossier {
+  width: min(1400px,calc(100% - clamp(20px,7vw,90px)));
+  margin-block: clamp(10px,2.8dvh,30px) clamp(12px,3dvh,32px);
+  padding: 0;
+  background: #172a34;
+  border: 1px solid #b29b72;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #14232c,0 10px 24px #101d2766;
+}
+.mb-scroll-page .mb-dossier::before,.mb-scroll-page .mb-hero::after { content: none; }
+.mb-scroll-page .mb-hero {
+  min-height: clamp(182px,33dvh,295px);
+  padding: clamp(15px,2.8vw,40px);
+  border: 0; border-bottom: 1px solid #b59e70;
+}
+.mb-scroll-page .mb-hero-image { object-position: center 52%; }
+.mb-scroll-page .mb-hero::before {
+  background: linear-gradient(90deg,#102129eb,#172732b0 36%,#15253233 76%),linear-gradient(0deg,#13262ebb,transparent 60%);
+}
+.mb-scroll-page .mb-hero-content h1 { font-size: clamp(31px,5.1vw,68px); color: var(--mb-cream); }
+.mb-scroll-page .mb-hero .mb-rank-stamp { --seal-size: clamp(54px,7.4vw,100px); }
+.mb-scroll-page .mb-scrolls {
+  gap: clamp(10px,1.4vw,22px);
+  padding: clamp(10px,2.2dvh,20px) clamp(12px,2.3vw,35px);
+  border: 0;
+  background: #182c35;
+  box-shadow: none;
+}
+.mb-scroll-page .mb-scroll {
+  --mb-roller-height: 49px;
+  --mb-roller-overlap: 0px;
+  --mb-paper-inset: 0px;
+  --mb-scroll-window-height: clamp(132px,29dvh,266px);
+}
+.mb-scroll-page .mb-scroll > .mb-scroll-toggle {
+  justify-content: flex-start;
+  min-height: var(--mb-roller-height);
+  padding: 7px 37px 7px 12px;
+  gap: 9px;
+  border: 1px solid #9b8965;
+  border-radius: 3px;
+  color: #f7e9ca;
+  background: #263b42;
+  text-shadow: none;
+  font: 700 clamp(18px,2vw,24px)/1.1 var(--mb-serif);
+}
+.mb-scroll-page .mb-scroll[open] > .mb-scroll-toggle { border-radius: 3px 3px 0 0; background: #dcc6a0; color: #342f23; }
+.mb-scroll-page .mb-scroll > .mb-scroll-toggle:hover { border-color: #d5ba87; }
+.mb-scroll-page .mb-scroll > .mb-scroll-toggle::before { content: none; }
+.mb-scroll-page .mb-scroll > .mb-scroll-toggle::after { right: 16px; border-color: currentColor; }
+.mb-scroll-page .mb-scroll > .mb-scroll-toggle > img { width: 29px; height: 29px; object-fit: contain; flex: none; }
+.mb-scroll-page .mb-scroll-paper {
+  border: 1px solid #ab9268;
+  border-top: 0;
+  border-radius: 0 0 2px 2px;
+  color: var(--mb-ink);
+  background: #e3d0a9;
+  box-shadow: none;
+}
+.mb-scroll-page .mb-scroll-paper::after { content: none; }
+.mb-scroll-page .mb-scroll-paper :is(h2,h3) { color: #623c32; }
+.mb-scroll-page .mb-commit {
+  border-inline: 0;
+  border-top: 1px solid #9f8a6480;
+  background: #152831;
+  padding: clamp(8px,1.6vh,14px) clamp(12px,2.3vw,35px) 0;
+}
+.mb-scroll-page .mb-estimate { border-color: #9c866782; background: #20343c; box-shadow: none; }
+.mb-scroll-page .mb-estimate > div { padding-block: 8px; }
+.mb-scroll-page .mb-estimate dd { color: var(--mb-cream); }
+.mb-scroll-page .mb-actions { min-height: 62px; padding-block: 7px; }
+.mb-scroll-page .mb-button {
+  min-height: 39px;
+  padding-block: 7px;
+  border: 1px solid #a18a63;
+  border-radius: 3px;
+  color: var(--mb-gold);
+  background: #253a42;
+  text-shadow: none;
+  filter: none;
+  font-style: normal;
+}
+.mb-scroll-page .mb-button:hover { background: #334d54; filter: none; }
+.mb-scroll-page .mb-button-primary { background: #864c3b; color: #fff0d4; border-color: #c88b64; }
+.mb-scroll-page .mb-button-primary:hover { background: #9a5b45; color: #fff0d4; }
+.mb-scroll-page .mb-header-tools .mb-button { min-height: 34px; }
+@media (min-width: 761px) {
+  .mb-scroll-page .mb-dossier:has(.mb-scroll[open]) .mb-hero { min-height: clamp(134px,22dvh,205px); padding-block: 13px; }
+  .mb-scroll-page .mb-dossier:has(.mb-scroll[open]) .mb-hero h1 { font-size: clamp(32px,4.3vw,60px); }
+  .mb-scroll-page .mb-dossier:has(.mb-scroll[open]) { margin-block: clamp(8px,1.6dvh,16px); }
+  .mb-scroll-page .mb-dossier:has(.mb-scroll[open]) .mb-scrolls { padding-block: 10px; }
+  .mb-scroll-page .mb-dossier:has(.mb-scroll[open]) .mb-actions { min-height: 55px; padding-block: 6px; }
+}
+@media (max-width: 760px) {
+  .mb-scroll-page .mb-command-header { min-height: 51px; gap: 8px; }
+  .mb-scroll-page .mb-command-header > svg { width: 24px; height: 24px; }
+  .mb-scroll-page .mb-brand { font-size: clamp(16px,4.1vw,24px); }
+  .mb-scroll-page .mb-hero { min-height: clamp(142px,28dvh,195px); }
+  .mb-scroll-page .mb-scrolls { padding-block: 10px; gap: 8px; }
+  .mb-scroll-page .mb-scroll { --mb-roller-height: 43px; --mb-scroll-window-height: 220px; }
+  .mb-scroll-page .mb-estimate > div { padding-block: 7px; flex-basis: 85px; }
+  .mb-scroll-page .mb-estimate dt { font-size: 9px; }
+  .mb-scroll-page .mb-estimate dd { font-size: 16px; }
+}
+.mb-scroll-page .mb-rank-stamp,
+.mission-prep .mb-rank-stamp { border: 1px solid #b29a72; border-radius: 50%; background: #34424b; }
+.mb-scroll-page .mb-rank-stamp::before,
+.mission-prep .mb-rank-stamp::before { inset: 3px; background: none; border: 1px dashed #e5c79e85; border-radius: 50%; filter: none; }
+:is(.mb-scroll-page,.mission-prep) .mb-rank-stamp[data-rank='C'] { background: #435950; }
+:is(.mb-scroll-page,.mission-prep) .mb-rank-stamp[data-rank='B'] { background: #514958; }
+:is(.mb-scroll-page,.mission-prep) .mb-rank-stamp:is([data-rank='S'],[data-rank='A']) { background: #64483f; }
+:is(.mb-scroll-page,.mission-prep) .mb-rank-stamp :is(.mb-rank-stamp-letter,.mb-rank-stamp-imprint) { color: #f1e1bd; text-shadow: none; }

@@ -33,7 +33,7 @@ import { recordCombatRelationshipSeeds } from './relationshipSeeds.js';
 import { applyMissionRelationshipReport, ensureRelationshipState } from './relationships.js';
 import { applyCombatRelationshipEvents } from './combatRelationshipPersistence.js';
 import { acknowledgeMissionReport, updateMissionResourcesFromCombatReport } from './missionPersistence.js';
-import { openObjectiveChest } from './missionRewards.js';
+import { openObjectiveChest, storeObjectiveChestContents } from './missionRewards.js';
 import { readCampaign, saveCampaign } from './campaignSaves.js';
 import {
   canApplyCombatReport,
@@ -341,17 +341,18 @@ export default function AppM3({ initialCampaignId = null, startAtMissionBoard = 
     setM2Revision(value => value + 1);
   };
 
-  const claimMissionObjectiveChest = (missionId, objectiveId) => {
+  const claimMissionObjectiveChest = (missionId, objectiveId, action) => {
     if (!renderedCampaignId || renderedCampaignId !== activeCampaignId.current) {
       return { ok: false, reason: 'This campaign is no longer active.' };
     }
-    // Claim from the latest campaign instead of the report snapshot so a
-    // second click cannot grant again or roll back another persisted change.
+    // A second action must resolve against the most recent saved chest receipt.
     const latest = loadSavedRun(renderedCampaignId);
     if (!latest || combatCheckpointStatus(latest, renderedCampaignId)) {
       return { ok: false, reason: 'Rewards can be opened after returning to Dawn.' };
     }
-    const result = openObjectiveChest(latest, missionId, objectiveId);
+    const result = action === 'store'
+      ? storeObjectiveChestContents(latest, missionId, objectiveId)
+      : openObjectiveChest(latest, missionId, objectiveId);
     if (result.ok) {
       updateMissionState(result.run);
     } else if (latest !== missionRun) {

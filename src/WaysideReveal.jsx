@@ -44,6 +44,7 @@ function Seal({className}) {
 
 export default function WaysideReveal({find, direction, onComplete}) {
   const tier = Object.hasOwn(TIER_TIMINGS, find?.chestTier) ? find.chestTier : 'Bronze';
+  const unlocked = find?.unlocked === true;
   const styleId = chestRevealDirection(direction);
   const shrine = styleId === 'shrine';
   const ritual = styleId === 'b';
@@ -88,7 +89,7 @@ export default function WaysideReveal({find, direction, onComplete}) {
     if (event.key === 'Tab') { event.preventDefault(); skipRef.current?.focus(); }
   };
   const onSkip=event=>{ if(event.detail<=1)finish(); };
-  if(shrine)return <ShrineSealReveal {...{tier,duration,titleId,skipRef,onKeyDown,onSkip}} phase={SHRINE_REVEAL_PHASES[phase]}/>;
+  if(shrine)return <ShrineSealReveal {...{tier,duration,titleId,skipRef,onKeyDown,onSkip,unlocked}} phase={SHRINE_REVEAL_PHASES[phase]}/>;
 
   return <section className="wayside-reveal" data-tier={tierId} data-direction={styleId}
     data-phase={(ritual ? RITUAL_PHASES : ['sealed','unlocking','opened'])[phase]} style={{'--wcr-duration':`${duration}ms`}}
@@ -115,7 +116,7 @@ export default function WaysideReveal({find, direction, onComplete}) {
       <div className="wcr-chest">
         <img className="wcr-closed" src={treasureArtSrc(tier,'chest')} alt="" draggable={false}/>
         <img className="wcr-open" src={`/images/wayside-cache/${tierId}-open.webp`} alt="" draggable={false}/>
-        {ritual && <div className="wcr-ritual-key">
+        {ritual && !unlocked && <div className="wcr-ritual-key">
           <span className="wcr-key-pivot">
             <img className="wcr-key" src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>
           </span>

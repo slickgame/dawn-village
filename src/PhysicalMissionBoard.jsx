@@ -5,6 +5,19 @@ import PostedBonusObjectives from './PostedBonusObjectives.jsx';
 import { Crest } from './missionPresentation.jsx';
 import './PhysicalMissionBoard.css';
 
+function BoardIcon({ name }) {
+  return <img className="pmb-tool-icon" src={`/images/mission-debrief/cel-icons/${name}.webp`} width="20" height="20" alt="" />;
+}
+
+function ContractScenery({ entry }) {
+  const lantern = entry.id.startsWith('lantern-run-');
+  const scene = lantern ? '/images/mission-board/reward-ledger/lantern-scene.webp'
+    : entry.scene === '/images/backgrounds/hoshino-crossing-south.webp' ? '/images/mission-preparation/hoshino-gate-cel.webp'
+    : entry.scene;
+
+  return <img src={scene} data-lantern-scene={lantern ? '' : undefined} alt="" />;
+}
+
 const rankFilters = [
   { value: 'All', label: 'All ranks' },
   { value: 'D', label: 'D rank' },
@@ -17,10 +30,10 @@ function PostedContract({ entry, isSelected, onSelect }) {
   return (
     <button type="button" className="pmb-post" aria-pressed={isSelected}
       aria-label={entry.title} aria-describedby={termsId} onClick={() => onSelect(entry.id)}>
-      <span className="pmb-paper" aria-hidden="true" />
+      <span className="pmb-paper-pin" aria-hidden="true" />
       <MissionRankStamp rank={entry.rank} />
       <span className="pmb-post-content">
-        <span className="pmb-post-image"><img src={entry.scene} alt="" /></span>
+        <span className="pmb-post-image"><ContractScenery entry={entry} /></span>
         <span className="pmb-post-title">{entry.title}</span>
         <span className="pmb-post-type">{entry.type} · {entry.terrain}</span>
         <span className="pmb-post-metrics" id={termsId}>
@@ -36,32 +49,41 @@ function PostedContract({ entry, isSelected, onSelect }) {
 function ContractDetail({ entry, onBriefing }) {
   return (
     <section className="pmb-detail-note" aria-label="Selected contract">
-      <span className="pmb-paper" aria-hidden="true" />
       <div className="pmb-detail-contents">
-        <div className="pmb-detail-header">
-          <MissionRankStamp rank={entry.rank} />
-          <h2>{entry.title}</h2>
-          <p>{[entry.type, entry.destination].filter(Boolean).join(' · ')}</p>
-        </div>
-        <div className="pmb-detail-art"><img src={entry.scene} alt="" /></div>
-        <p className="pmb-objective">{entry.objective}</p>
-        <PostedBonusObjectives objectives={entry.additionalObjectives} />
-        <div className="pmb-return"><span>Expected return</span><strong>{entry.returnDay}</strong></div>
-        {entry.conflicts.length > 0 && (
-          <div className="pmb-conflicts">
-            {entry.conflicts.map((conflict, index) => (
-              <div className="pmb-warning" key={conflict.id ?? index}>
-                <span className="pmb-warn-icon" aria-hidden="true">!</span>
-                <span>
-                  <strong>{conflict.title} · Day {conflict.day}</strong>
-                  {conflict.forecastNote && <small>{conflict.forecastNote}</small>}
-                </span>
-              </div>
-            ))}
+        <div className="pmb-detail-head">
+          <span className="pmb-kicker"><BoardIcon name="report" /> Contract details</span>
+          <div className="pmb-detail-header">
+            <MissionRankStamp rank={entry.rank} />
+            <h2>{entry.title}</h2>
+            <p>{[entry.type, entry.destination].filter(Boolean).join(' · ')}</p>
           </div>
-        )}
+        </div>
+        <div className="pmb-detail-body">
+          <div className="pmb-detail-art"><ContractScenery entry={entry} /></div>
+          <p className="pmb-objective">{entry.objective}</p>
+          <div className="pmb-detail-terms">
+            <span><small>Duration</small><strong>{entry.duration}</strong></span>
+            <span><small>Danger</small><strong title={entry.fullDanger}>{entry.danger}</strong></span>
+            <span><small>Squad pay</small><strong>{entry.pay}</strong></span>
+          </div>
+          <PostedBonusObjectives objectives={entry.additionalObjectives} />
+          <div className="pmb-return"><span>Expected return</span><strong>{entry.returnDay}</strong></div>
+          {entry.conflicts.length > 0 && (
+            <div className="pmb-conflicts">
+              {entry.conflicts.map((conflict, index) => (
+                <div className="pmb-warning" key={conflict.id ?? index}>
+                  <span className="pmb-warn-icon" aria-hidden="true">!</span>
+                  <span>
+                    <strong>{conflict.title} · Day {conflict.day}</strong>
+                    {conflict.forecastNote && <small>{conflict.forecastNote}</small>}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         <button type="button" className="pmb-briefing-button" onClick={onBriefing}>
-          View Briefing <span aria-hidden="true">›</span>
+          <BoardIcon name="scroll" /> View Briefing <span aria-hidden="true">›</span>
         </button>
       </div>
     </section>
@@ -82,22 +104,20 @@ export default function PhysicalMissionBoard({
           <Crest /><strong>Village in the Dawn</strong><span className="pmb-day">Day {day}</span>
         </div>
         <nav aria-label="Mission Board tools" className="pmb-top-tools">
-          {onResume && <button type="button" className="pmb-nav-button" onClick={onResume}>Resume Preparation</button>}
-          {onRelease && <button type="button" className="pmb-nav-button" onClick={onRelease}>Release Assignment</button>}
+          {onResume && <button type="button" className="pmb-nav-button" onClick={onResume}><BoardIcon name="people" /> Resume Preparation</button>}
+          {onRelease && <button type="button" className="pmb-nav-button" onClick={onRelease}><BoardIcon name="report" /> Release Assignment</button>}
           <button type="button" className="pmb-nav-button" aria-haspopup="dialog" ref={emaTrigger}
-            onClick={() => setEmaOpen(true)}>Talk to Ema</button>
-          <button type="button" className="pmb-nav-button" onClick={onRewards}>Quests &amp; Rewards</button>
-          {onBingo && <button type="button" className="pmb-nav-button" aria-haspopup="dialog" onClick={onBingo}>Bingo Book</button>}
-          <button type="button" className="pmb-nav-button" onClick={onClose}>Back to Hub</button>
+            onClick={() => setEmaOpen(true)}><BoardIcon name="people" /> Talk to Ema</button>
+          <button type="button" className="pmb-nav-button" onClick={onRewards}><BoardIcon name="pouch" /> Quests &amp; Rewards</button>
+          {onBingo && <button type="button" className="pmb-nav-button" aria-haspopup="dialog" onClick={onBingo}><BoardIcon name="map" /> Bingo Book</button>}
+          <button type="button" className="pmb-nav-button" onClick={onClose}><BoardIcon name="gate" /> Back to Hub</button>
         </nav>
       </header>
       <main className="pmb-noticeboard" aria-labelledby="physical-mission-board-title">
-        <div className="pmb-board-frame" aria-hidden="true" />
         <header className="pmb-board-header">
           <div className="pmb-title-plaque">
-            <span className="pmb-title-diamond" aria-hidden="true">✦</span>
+            <span className="pmb-kicker"><BoardIcon name="map" /> Mission Office</span>
             <h1 id="physical-mission-board-title">Mission Board</h1>
-            <span className="pmb-title-diamond" aria-hidden="true">✦</span>
           </div>
           <nav className="pmb-rank-filters" aria-label="Filter missions by rank">
             {rankFilters.map(({ value, label }) => (
@@ -108,6 +128,7 @@ export default function PhysicalMissionBoard({
         </header>
         <div className="pmb-board-content">
           <div className="pmb-posting-area">
+            <div className="pmb-board-label" aria-hidden="true"><BoardIcon name="scroll" /> Posted contracts</div>
             <section className="pmb-postings" aria-label="Posted contracts">
               {entries.map(entry => (
                 <PostedContract key={entry.id} entry={entry} isSelected={selected?.id === entry.id} onSelect={onSelect} />

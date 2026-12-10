@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { scrollPackingOptions, changeScrollPacking } from './arsenalScrolls.js';
 import { readyPackingOptions, changeReadyPacking } from './readyWeapons.js';
 import { KEY_TIERS, keyCount } from './fieldTreasure.js';
-import FieldPortrait from './FieldPortrait.jsx';
+import PreparationPortrait from './PreparationPortrait.jsx';
 import { describeLoadout, equipmentById, TOOL_KITS, toolKitStack } from './equipment.js';
 import { FIELD_ITEM_LIBRARY, createCombatItemInventory } from './fieldInventory.js';
 import { changeChakraReserve, changePacking, allPackedTotals, packingActors, packSize } from './missionPacking.js';
@@ -55,7 +55,7 @@ function FieldKit({ loadout, onReviewEquipment }) {
     <div><span className="slate-gear-mark tool-mark"><SupplyArtwork src={toolKit && '/images/equipment/' + toolKit.art} /></span>
       <span><small>Ninja tools</small><b>{tools || 'None equipped'}</b></span></div>
     {onReviewEquipment && <button className="review" type="button" aria-haspopup="dialog" onClick={onReviewEquipment}>
-      <img src={archive + 'icon-equipment.webp'} alt="" /> Review Equipment <span aria-hidden="true">→</span>
+      <img src="/images/mission-debrief/cel-icons/bag.webp" alt="" /> Review Equipment <span aria-hidden="true">→</span>
     </button>}
   </div></div>;
 }
@@ -127,9 +127,7 @@ export default function MissionPacking({ run, canPack, members, leaderId, leader
     <aside className="sentry portrait-slate" aria-label="Selected carrier">
       <div className="sentry-art" aria-hidden="true">
         <div className="jade-moon" />
-        {selected && <div className="slate-figure"><FieldPortrait run={run} actorId={selected.id} name={selected.name} /></div>}
-        <img src="/images/ui/map-first/foliage-nw.webp" alt="" className="foreground-leaves" />
-        <img src="/images/ui/map-first/foliage-se.webp" alt="" className="low-leaves" />
+        {selected && <div className="slate-figure"><PreparationPortrait run={run} actorId={selected.id} name={selected.name} /></div>}
       </div>
       <div className="portrait-ink">
         <span className="eyebrow">Supply Slate <i aria-hidden="true">◆</i> Field Cell</span>
@@ -142,7 +140,7 @@ export default function MissionPacking({ run, canPack, members, leaderId, leader
             return <button key={m.id} type="button" className="carrier" aria-label={m.name}
               aria-pressed={m.id === selectedId} title={m.name}
               onClick={() => { onSelectCarrier(m.id); setSealedFor(null); onNotice(''); }}>
-              <span className="medallion"><FieldPortrait run={run} actorId={m.id} name={m.name} />
+              <span className="medallion"><PreparationPortrait run={run} actorId={m.id} name={m.name} />
                 <img className="paint-ring" src={archive + 'jade-ring.webp'} alt="" /></span>
               <span className="carrier-copy"><b>{m.name.split(' ')[0]}</b>
                 <small>{profile ? `${packSize(packs[m.id])} / ${profile.capacity}` : m.rank}</small></span>
@@ -152,7 +150,7 @@ export default function MissionPacking({ run, canPack, members, leaderId, leader
       </div>
     </aside>
     <div className="slate-work">
-      <header className="right-title"><span className="eyebrow">Carrier packing</span><h2 id="preparation-step">Equipment &amp; Supplies</h2></header>
+      <header className="right-title"><img className="prep-title-prop" src="/images/mission-debrief/cel-icons/pouch.webp" alt="" /><span className="eyebrow">Carrier packing</span><h2 id="preparation-step">Equipment &amp; Supplies</h2></header>
       {selected && <FieldKit loadout={selected.member?.equipmentLoadout} onReviewEquipment={onReviewEquipment && (() => onReviewEquipment(selectedId))} />}
       <section className="slate-stock sentry" aria-label="Mission supplies">
         <header>

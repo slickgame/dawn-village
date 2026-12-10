@@ -213,3 +213,10 @@ public/images/mission-debrief/debrief-pine.webp -filter -diff -merge -text
 public/images/mission-debrief/dawn-return-cel.webp -filter -diff -merge -text
 public/images/mission-debrief/debrief-pine-cel.webp -filter -diff -merge -text
 public/images/mission-debrief/cel-icons/*.webp -filter -diff -merge -text
+
+# Compact matte painted additions for the mission staging UI.
+public/images/mission-preparation/courtyard-cel.webp -filter -diff -merge -text
+public/images/mission-preparation/hoshino-gate-cel.webp -filter -diff -merge -text
+
+# The painted mission-office backdrop is delivered with the interface.
+public/images/mission-board/mission-hall-cel.webp -filter -diff -merge -text

@@ -1,10 +1,9 @@
 import React from 'react';
-import FieldPortrait from './FieldPortrait.jsx';
+import PreparationPortrait from './PreparationPortrait.jsx';
 import { KEY_TIERS, keyCount } from './fieldTreasure.js';
 import './ReviewDispatchSlate.css';
 
 const archive = '/images/ui/seal-archive/';
-const paint = '/images/ui/map-first/';
 const marks = '/images/mission-preparation/dispatch-marks/';
 const formatNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
@@ -53,9 +52,7 @@ function Portraits({ run, members, onEditSquad }) {
   return <aside className="portrait-slate" aria-label="Departure squad">
     <div className="sentry-art" aria-hidden="true">
       <div className="jade-moon" />
-      {leader && <div className="slate-figure"><FieldPortrait run={run} actorId={leader.id} name={leader.name} /></div>}
-      <img src={paint + 'foliage-nw.webp'} className="foreground-leaves" alt="" />
-      <img src={paint + 'foliage-se.webp'} className="low-leaves" alt="" />
+      {leader && <div className="slate-figure"><PreparationPortrait run={run} actorId={leader.id} name={leader.name} /></div>}
     </div>
     <div className="squad-edge"><button className="edit edit-squad" type="button" onClick={onEditSquad}>
       <Glyph name="squad" /> Edit Squad
@@ -67,7 +64,7 @@ function Portraits({ run, members, onEditSquad }) {
       {!leader && <p>Choose an eligible field leader before departure.</p>}
       {crew.length > 0 && <ul className="crew-strip" aria-label={leader ? 'Other assigned shinobi' : 'Assigned shinobi'}>
         {crew.map(member => <li className="crew-card" key={member.id}>
-          <span className="medallion"><FieldPortrait run={run} actorId={member.id} name={member.name} />
+          <span className="medallion"><PreparationPortrait run={run} actorId={member.id} name={member.name} />
             <img className="paint-ring" src={archive + 'jade-ring.webp'} alt="" /></span>
           <b>{member.name}</b>
           <small>{[member.rank, member.status].filter(Boolean).join(' · ')}</small>
@@ -161,7 +158,7 @@ export default function ReviewDeployment({
   return <section className="workspace slate dispatch-workspace" aria-labelledby="preparation-step">
     <Portraits run={run} members={members} onEditSquad={onEditSquad} />
     <div className="slate-work dispatch-slate">
-      <header className="dispatch-title"><span className="eyebrow">Departure Clearance</span><h2 id="preparation-step">Review &amp; Deploy</h2></header>
+      <header className="dispatch-title"><img className="prep-title-prop" src="/images/mission-debrief/cel-icons/report.webp" alt="" /><span className="eyebrow">Departure Clearance</span><h2 id="preparation-step">Review &amp; Deploy</h2></header>
       <div className="dispatch-brief">
         <div>
           <div className="day-ribbon">

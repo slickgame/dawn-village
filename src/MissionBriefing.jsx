@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CalendarIcon, CampaignCalendar, MissionScheduleCalendar } from './CampaignCalendar.jsx';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import PostedBonusObjectives from './PostedBonusObjectives.jsx';
-import { Crest, missionScene } from './missionPresentation.jsx';
+import { Crest } from './missionPresentation.jsx';
+import { missionStagingScene } from './missionStagingScene.js';
 import { missionEstimateLabel, missionSchedule } from './missionSchedule.js';
 import './MissionBriefing.css';
 import './BriefingScrollMotion.css';
+import './BriefingAnime.css';
 
 function BriefingScroll({ kind, label, children }) {
   const gesture = useRef(null);
@@ -49,7 +51,10 @@ function BriefingScroll({ kind, label, children }) {
 
   return (
     <details className={`mb-scroll mb-${kind}`}>
-      <summary className="mb-scroll-toggle"><span>{label}</span></summary>
+      <summary className="mb-scroll-toggle">
+        <img src={`/images/mission-debrief/cel-icons/${kind === 'schedule' ? 'map' : 'scroll'}.webp`} alt="" />
+        <span>{label}</span>
+      </summary>
       <div className="mb-scroll-paper">
         <div className="mb-scroll-body" role="region" aria-label={label} tabIndex={0}
           onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
@@ -129,7 +134,7 @@ export default function MissionBriefing({ run, mission, payout, travel, utility,
 
       <section className="mb-dossier" aria-label="Mission briefing">
         <header className="mb-hero">
-          <img className="mb-hero-image" src={missionScene(mission)} alt="" />
+          <img className="mb-hero-image" src={missionStagingScene(mission)} alt="" />
           <div className="mb-hero-content">
             <p>{mission.archetypeLabel}</p>
             <h1 ref={title} tabIndex={-1}>{mission.title}</h1>

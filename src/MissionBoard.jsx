@@ -1,6 +1,7 @@
 import FieldLootPacking from './FieldLootPacking.jsx';
 import {fieldSalvageScene} from './fieldSalvage.js';
 import WaysideReveal from './WaysideReveal.jsx';
+import ObjectiveChestOverlay from './ObjectiveChestOverlay.jsx';
 import {newChestRevealId} from './chestOpening.js';
 import HerbMission,{HerbReport} from './HerbMission.jsx';
 import {HERB_TYPE,herbContract,acceptHerb,deployHerb,herbReport,fileHerb} from './herbMission.js';
@@ -12,7 +13,7 @@ import {CAT_TYPE,catContract,acceptCat,deployCat,catReport,fileCat} from './catM
 import RelayMission,{RelayReport} from './RelayMission.jsx';
 import {RELAY_TYPE,relayContract,acceptRelay,deployRelay} from './relayMission.js';
 import {catRelocationContract} from './catEscalation.js';
-import React,{useMemo,useState} from 'react';
+import React,{useMemo,useRef,useState} from 'react';
 import MissionField from './MissionField.jsx';
 import MissionBriefing from './MissionBriefing.jsx';
 import MissionPreparation from './MissionPreparation.jsx';
@@ -72,7 +73,46 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   const [browsePosted, setBrowsePosted] = useState(false);
   const [error, setError] = useState('');
   const [chestRevealId, setChestRevealId] = useState(null);
+  const [objectiveChestFlow, setObjectiveChestFlow] = useState(null);
+  const objectiveChestOpener = useRef(null);
   if (!run) return null;
+
+  function showObjectiveChest(missionId, objectiveId) {
+    if (!onOpenObjectiveChest || run.missions.activeMission?.status === 'deployed') {
+      return {ok:false, reason:'Open bonus chests after returning to Dawn.'};
+    }
+    if (objectiveChestFlow) return {ok:false, reason:'A bonus chest is already open.'};
+    const saved = Object.values(run.rewardJournal?.objectiveChests || {})
+      .find(chest => chest.missionId === missionId && chest.objectiveId === objectiveId);
+    if (saved?.opened && saved.stored !== false) {
+      return {ok:false, reason:'These contents are already in village storage.'};
+    }
+    const resume = saved?.opened && saved.stored === false;
+    const result = resume
+      ? {ok:true,chest:saved,find:{...saved.contents,status:'pending'}}
+      : onOpenObjectiveChest(missionId, objectiveId, 'open');
+    if (result?.ok) {
+      const trigger = document.activeElement;
+      objectiveChestOpener.current = {trigger, entry: trigger?.closest('[data-objective-chest-entry]')};
+      setObjectiveChestFlow({
+        missionId, objectiveId, missionTitle: result.chest?.missionTitle,
+        find: result.find, phase: resume ? 'acquisition' : 'reveal'
+      });
+    }
+    return result || {ok:false,reason:'Unable to open this bonus chest.'};
+  }
+
+  function closeObjectiveChest() {
+    setObjectiveChestFlow(null);
+    requestAnimationFrame(() => {
+      const source = objectiveChestOpener.current;
+      objectiveChestOpener.current = null;
+      const target = source?.trigger?.isConnected ? source.trigger :
+        source?.entry?.querySelector('[data-chest-storage-receipt]') ||
+        document.querySelector('.dv27-rewards [aria-pressed="true"]');
+      if (target?.isConnected) target.focus({preventScroll:true});
+    });
+  }
 
   const active = run.missions.activeMission;
   const preparing = active?.status === 'accepted';
@@ -207,7 +247,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     onChange(next);
   }
   let content = null;
-  if (rewardsOpen) content = <MissionRewards run={run} onChange={onChange} onOpenObjectiveChest={onOpenObjectiveChest} onBack={() => setRewardsOpen(false)} />;
+  if (rewardsOpen) content = <MissionRewards run={run} onChange={onChange} onOpenObjectiveChest={showObjectiveChest} onBack={() => setRewardsOpen(false)} />;
   else if (pendingFind) {
     content = chestRevealId === pendingFind.id
       ? <WaysideReveal key={pendingFind.id} run={run} find={pendingFind} direction={chestRevealDirection}
@@ -221,11 +261,11 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   else if (active?.cat) content = <CatMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === RELAY_TYPE) content = <RelayReport {...fieldProps} />;
   else if (active?.relay) content = <RelayMission {...fieldProps} />;
-  else if (report) content = <MissionReport {...fieldProps} onOpenObjectiveChest={onOpenObjectiveChest} />;
+  else if (report) content = <MissionReport {...fieldProps} onOpenObjectiveChest={showObjectiveChest} />;
   else if (active?.fieldState) content = <MissionField {...fieldProps} />;
 
-  return (
-    <div className="dv14-root">
+  return <>
+    <div className="dv14-root" inert={!!objectiveChestFlow}>
       <main className="dv14-shell">
         <header className="dv14-header">
           <Crest />
@@ -237,6 +277,10 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
         <div className="dv14-content">{content}</div>
       </main>
     </div>
-  );
+    {objectiveChestFlow && <ObjectiveChestOverlay flow={objectiveChestFlow}
+      onFinishReveal={() => setObjectiveChestFlow(current => current ? {...current,phase:'acquisition'} : null)}
+      onStore={() => onOpenObjectiveChest(objectiveChestFlow.missionId,objectiveChestFlow.objectiveId,'store')}
+      onClose={closeObjectiveChest}/>}
+  </>;
 }
 

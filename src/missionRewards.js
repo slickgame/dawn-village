@@ -75,19 +75,21 @@ function registerObjectiveChests(report, journal) {
       const label = Object.entries(items).map(([itemId, count]) => `${FIELD_ITEM_LIBRARY[itemId].label} ×${count}`).join(' · ');
       journal.objectiveChests[id] = {
         id, missionId: report.missionId, missionTitle: report.title, reportId: report.id, objectiveId: objective.id,
-        tier: 'Bronze', unlocked: true, opened: false,
+        tier: 'Bronze', unlocked: true, opened: false, stored: false,
         contents: {
           id, missionId: report.missionId, channel: 'objective-chest', chestTier: 'Bronze',
           unlocked: true, rarity: 'Common', items, label
         }
       };
     }
-    return { ...objective, rewardDropId: id, rewardOpened: journal.objectiveChests[id].opened };
+    const chest = journal.objectiveChests[id];
+    return { ...objective, rewardDropId: id, rewardOpened: chest.opened,
+      rewardStored: chest.opened && chest.stored !== false };
   });
   return { ...report, additionalObjectives };
 }
 
-export function openObjectiveChest(run, missionId, objectiveId) {
+function objectiveChestContext(run, missionId, objectiveId) {
   const unavailable = reason => ({ ok: false, run, reason });
   if (!run || !isRoadblockChestObjective(missionId, objectiveId)) return unavailable('This bonus chest is not available.');
   if (run.missions?.activeMission?.status === 'deployed') return unavailable('Open bonus chests after returning to Dawn.');
@@ -98,40 +100,80 @@ export function openObjectiveChest(run, missionId, objectiveId) {
       chest.objectiveId !== objectiveId || !chest.unlocked || !chest.contents) {
     return unavailable('This bonus chest has not been earned.');
   }
-  if (chest.opened) return unavailable('This bonus chest has already been opened.');
 
   const history = run.missions?.history || [];
   const latest = run.lastMissionReport;
   const report = latest?.id === chest.reportId ? latest : history.find(entry => entry.id === chest.reportId);
-  // A chest remains claimable if its once-filed report aged out of the compact
-  // history. If present, that report must still match the reward receipt.
+  // The saved chest receipt remains usable if its filed report aged out of the
+  // compact history. A report still present must match the original award.
   const objective = report?.additionalObjectives?.find(row => row.id === objectiveId);
   if (report && (!report.finalized || report.outcome !== 'Success' || objective?.status !== 'earned' ||
-      objective.rewardDropId !== id || objective.rewardOpened || report.loot?.some(drop => drop.id === id))) {
-    return unavailable('This bonus chest is not available.');
-  }
-  const drop = { ...chest.contents, status: 'collected' };
-  const inventory = createCombatItemInventory(run);
-  for (const [itemId, count] of Object.entries(drop.items)) inventory[itemId] = (inventory[itemId] || 0) + count;
-  const updatedReport = report && {
+      objective.rewardDropId !== id)) return unavailable('This bonus chest is not available.');
+  return { ok: true, unavailable, journal, chest, report, latest, history, objective };
+}
+
+function updateObjectiveChestReport(run, context, rewardState, drop) {
+  const { report, latest, history, chest } = context;
+  if (!report) return { run, report: null };
+  const updatedReport = {
     ...report,
     additionalObjectives: report.additionalObjectives.map(row =>
-      row.id === objectiveId ? { ...row, rewardOpened: true } : row),
-    loot: [...(report.loot || []), drop]
+      row.id === chest.objectiveId ? { ...row, ...rewardState } : row),
+    ...(drop ? { loot: [...(report.loot || []), drop] } : {})
   };
-  const next = {
+  return {
+    run: {
+      ...run,
+      missions: { ...run.missions, history: history.map(entry => entry.id === chest.reportId ? updatedReport : entry) },
+      ...(latest?.id === chest.reportId ? { lastMissionReport: updatedReport } : {})
+    },
+    report: updatedReport
+  };
+}
+
+export function openObjectiveChest(run, missionId, objectiveId) {
+  const context = objectiveChestContext(run, missionId, objectiveId);
+  if (!context.ok) return context;
+  const { unavailable, journal, chest, report, objective } = context;
+  if (chest.opened || objective?.rewardOpened || report?.loot?.some(drop => drop.id === chest.id)) {
+    return unavailable('This bonus chest has already been opened.');
+  }
+  const opened = { ...chest, opened: true, stored: false };
+  const result = updateObjectiveChestReport({
+    ...run,
+    rewardJournal: { ...journal, objectiveChests: { ...journal.objectiveChests, [chest.id]: opened } }
+  }, context, { rewardOpened: true, rewardStored: false });
+  // Save before the reveal. If the scene is dismissed or reloaded, the same
+  // pending find can be reviewed without replaying the reveal or rolling again.
+  return { ok: true, ...result, chest: opened, find: { ...opened.contents, status: 'pending' } };
+}
+
+export function storeObjectiveChestContents(run, missionId, objectiveId) {
+  const context = objectiveChestContext(run, missionId, objectiveId);
+  if (!context.ok) return context;
+  const { unavailable, journal, chest, report, objective } = context;
+  if (!chest.opened) return unavailable('Open the bonus chest to view its contents first.');
+  // Earlier builds deposited items on open and have no stored flag. Only the
+  // explicit pending value introduced with the acquisition screen can deposit.
+  if (chest.stored !== false || (report && objective?.rewardStored !== false) ||
+      report?.loot?.some(drop => drop.id === chest.id) || journal.recent?.some(drop => drop.id === chest.id)) {
+    return unavailable('These contents have already been added to village storage.');
+  }
+
+  const stored = { ...chest, stored: true };
+  const drop = { ...chest.contents, status: 'collected', destination: 'village-storage' };
+  const inventory = createCombatItemInventory(run);
+  for (const [itemId, count] of Object.entries(drop.items)) inventory[itemId] = (inventory[itemId] || 0) + count;
+  const result = updateObjectiveChestReport({
     ...run,
     rewardJournal: {
       ...journal,
-      objectiveChests: { ...journal.objectiveChests, [id]: { ...chest, opened: true } },
+      objectiveChests: { ...journal.objectiveChests, [chest.id]: stored },
       recent: [drop, ...(journal.recent || [])].slice(0, 40)
     },
-    fieldInventory: { ...run.fieldInventory, items: inventory },
-    ...(updatedReport ? { missions: { ...run.missions,
-      history: history.map(entry => entry.id === chest.reportId ? updatedReport : entry) } } : {}),
-    ...(updatedReport && latest?.id === chest.reportId ? { lastMissionReport: updatedReport } : {})
-  };
-  return { ok: true, run: next, report: updatedReport || null };
+    fieldInventory: { ...run.fieldInventory, items: inventory }
+  }, context, { rewardOpened: true, rewardStored: true }, drop);
+  return { ok: true, ...result, chest: stored, find: drop };
 }
 
 export function settleMissionRewards(run){

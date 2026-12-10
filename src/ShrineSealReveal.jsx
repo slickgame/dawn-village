@@ -15,7 +15,8 @@ const EMBERS=[
   [38,-66],[56,-34],[-62,-17],[64,-19],[-26,-71],[21,-79],
 ];
 
-export default function ShrineSealReveal({tier,phase,duration,titleId,skipRef,onKeyDown,onSkip}) {
+export default function ShrineSealReveal({tier,phase,duration,titleId,skipRef,onKeyDown,onSkip,unlocked=false}) {
+  const caption = unlocked && (phase === 'approach' || phase === 'turn') ? 'Opening chest' : CAPTIONS[phase];
   return <section className="wayside-shell shrine-seal ss-reveal" data-kind="chest" data-style="shrine"
     data-tier={tier.toLowerCase()} data-phase={phase} style={{'--ss-duration':duration+'ms'}}
     role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
@@ -23,12 +24,12 @@ export default function ShrineSealReveal({tier,phase,duration,titleId,skipRef,on
       <ShrineSealBrand/>
       <button className="ss-reveal-skip" type="button" ref={skipRef} onClick={onSkip}>Skip animation <span aria-hidden="true">»</span></button>
     </header>
-    <ShrineSealTitle heading={tier+' Chest'} status={CAPTIONS[phase]} titleId={titleId}
+    <ShrineSealTitle heading={tier+' Chest'} status={caption} titleId={titleId}
       accessibleTitle={'Opening the '+tier+' Chest'}/>
     <ShrineSealArt tier={tier} opening>
       <div className="ss-unlock-wash"/>
       <div className="ss-lock-spark"/>
-      <div className="ss-ritual-key"><img src={treasureArtSrc(tier,'key')} alt="" draggable={false}/></div>
+      {!unlocked && <div className="ss-ritual-key"><img src={treasureArtSrc(tier,'key')} alt="" draggable={false}/></div>}
       <div className="ss-ember-field">
         {EMBERS.slice(0,tier==='Bronze'?5:tier==='Silver'?8:12).map(([x,y],i)=>
           <i key={i} style={{'--ember-x':x+'cqw','--ember-y':y+'cqh','--ember-delay':(i%4)*30+'ms'}}/>)}
@@ -37,8 +38,8 @@ export default function ShrineSealReveal({tier,phase,duration,titleId,skipRef,on
     <footer className="ss-reveal-footer">
       <div className="ss-reveal-ticket">
         <ShrineSealFrame kind="dock"/>
-        <img src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>
-        <span>1 {tier} Key spent</span>
+        {!unlocked && <img src={treasureArtSrc(tier,'key')} alt="" draggable={false}/>}
+        <span>{unlocked ? 'No key required' : `1 ${tier} Key spent`}</span>
       </div>
     </footer>
   </section>;

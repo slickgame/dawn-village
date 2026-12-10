@@ -1,5 +1,5 @@
 import React, {useId, useLayoutEffect, useRef} from 'react';
-import FieldPortrait from './FieldPortrait.jsx';
+import PreparationPortrait from './PreparationPortrait.jsx';
 import PreparationProfile from './PreparationProfile.jsx';
 import './PreparationDialogs.css';
 
@@ -44,7 +44,7 @@ function RosterRow({run, character, slots, slotIndex, replacing, onAssign, onSho
   const availability = rosterAvailability(character, slots, slotIndex);
   return (
     <li className="picker-row" data-availability={availability.kind}>
-      <div className="picker-avatar"><FieldPortrait run={run} actorId={id} name={name}/></div>
+      <div className="picker-avatar"><PreparationPortrait run={run} actorId={id} name={name}/></div>
       <div className="picker-identity">
         <span className="picker-name">{name}</span>
         <span className="picker-rank">{rank}</span>
