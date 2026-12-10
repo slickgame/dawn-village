@@ -1,4 +1,7 @@
 /* One visual language across the four debrief tabs. No inherited Mission Board styling. */
+.debrief-c .dc-icon { pointer-events: none; }
+.debrief-c .dc-icon--painted { object-fit: contain; object-position: center; }
+
 .debrief-c :is(.dc-overview,.dc-squad-panel,.dc-rewards-panel,.dc-field-panel) {
   display: grid;
   align-items: stretch;
@@ -355,8 +358,8 @@
   min-height: clamp(73px, 13.4vh, 139px);
   margin: clamp(.2rem, .6vh, .5rem) 0 0;
 }
-.debrief-c .dc-wallet-art { display: grid; place-items: center; filter: drop-shadow(0 7px 12px #06090cd9); }
-.debrief-c .dc-wallet-art img,.debrief-c .dc-wallet-art svg { width: 100%; height: clamp(56px,13.2vh,127px); object-fit: contain; }
+.debrief-c .dc-wallet-art { display: grid; place-items: center; }
+.debrief-c .dc-wallet-art .dc-wallet-coin { width: 100%; height: clamp(56px,13.2vh,127px); }
 .debrief-c .dc-wallet-hero .dc-pay-display { padding: 0; }
 .debrief-c .dc-money-lines { margin: clamp(.2rem,.65vh,.6rem) 0 0; }
 .debrief-c .dc-money-lines div {

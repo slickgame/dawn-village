@@ -32,9 +32,24 @@ const icons = {
   ribbon: <><circle cx="12" cy="9.2" r="5.6"/><path d="m8.4 13.5-1.1 7 4.7-2.6 4.8 2.6-1.2-7M12 6.8l.8 1.4 1.7.3-1.3 1.1.2 1.7-1.4-.9-1.5.9.3-1.7-1.3-1.1 1.7-.3.8-1.4Z"/></>,
 };
 
-export function DebriefIcon({ name, className, ...props }) {
-  return <svg {...props} viewBox="0 0 24 24" className={['dc-icon', className].filter(Boolean).join(' ')} aria-hidden="true"
-    focusable="false" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+const paintedDebriefIcons = new Set([
+  'compass', 'coin', 'pouch', 'scroll', 'gate', 'report', 'people', 'map', 'spark', 'ribbon', 'bag', 'chest',
+]);
+
+export function DebriefIcon({ name, className, onError, ...props }) {
+  const art = paintedDebriefIcons.has(name) ? `/images/mission-debrief/cel-icons/${name}.webp` : null;
+  const [failedArt, setFailedArt] = useState(null);
+  const classes = ['dc-icon', className].filter(Boolean).join(' ');
+
+  if (art && art !== failedArt) return <img {...props} src={art} width="128" height="128" alt=""
+    className={classes + ' dc-icon--painted'} aria-hidden="true" draggable="false" decoding="async"
+    onError={event => {
+      setFailedArt(art);
+      onError?.(event);
+    }}/>;
+
+  return <svg {...props} viewBox="0 0 24 24" className={classes + ' dc-icon--vector'} aria-hidden="true"
+    focusable="false" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
     {icons[name] || icons.report}
   </svg>;
 }
@@ -383,9 +398,8 @@ function rewardBreakdown(report) {
 }
 
 function WalletIllustration() {
-  const [failed, setFailed] = useState(false);
   return <div className="dc-wallet-art" aria-hidden="true">
-    {failed ? <DebriefIcon name="coin"/> : <img src="/images/mission-debrief/contract-coins.webp" alt="" onError={() => setFailed(true)}/>}
+    <DebriefIcon name="coin" className="dc-wallet-coin"/>
   </div>;
 }
 

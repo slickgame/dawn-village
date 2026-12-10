@@ -208,3 +208,8 @@ public/images/ui/dawn-relationship-silk.webp -filter -diff -merge -text
 # Compact original debrief illustrations must be available without LFS hydration.
 public/images/mission-debrief/dawn-return-banner.webp -filter -diff -merge -text
 public/images/mission-debrief/debrief-pine.webp -filter -diff -merge -text
+
+# Compact cel-painted debrief illustrations and props serve directly from Git.
+public/images/mission-debrief/dawn-return-cel.webp -filter -diff -merge -text
+public/images/mission-debrief/debrief-pine-cel.webp -filter -diff -merge -text
+public/images/mission-debrief/cel-icons/*.webp -filter -diff -merge -text
