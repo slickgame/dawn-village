@@ -1,3 +1,46 @@
+.dv14-root:has(.mission-travel-stop) {
+  padding: 0;
+  overflow: hidden;
+  background: #101d28;
+}
+.dv14-root:has(.mission-travel-stop) .dv14-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  max-width: none;
+}
+.dv14-root:has(.mission-travel-stop) .dv14-header,
+.dv14-root:has(.mission-travel-stop) .dv14-field-tools {
+  grid-row: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 43px;
+  padding: 4px clamp(5px, 1.1vw, 16px);
+  border: 0;
+  border-bottom: 1px solid #a68f615c;
+  border-radius: 0;
+  background: #172733;
+}
+.dv14-root:has(.mission-travel-stop) .dv14-header { grid-column: 1; padding-inline-end: 0; }
+.dv14-root:has(.mission-travel-stop) .dv14-field-tools { grid-column: 2; }
+.dv14-root:has(.mission-travel-stop) .dv14-header > div { flex: 1; min-width: 0; }
+.dv14-root:has(.mission-travel-stop) .dv14-header h1 { font: 700 clamp(13px, 1.75vw, 24px)/1.08 Georgia, serif; }
+.dv14-root:has(.mission-travel-stop) .dv14-header span { display: block; font-size: 10px; }
+.dv14-root:has(.mission-travel-stop) .dv14-header .dv14-icon { width: 27px; height: 25px; margin-right: 0; }
+.dv14-root:has(.mission-travel-stop) .dv14-header > button,
+.dv14-root:has(.mission-travel-stop) .dv14-field-tools > button {
+  margin: 0;
+  min-height: 33px;
+  padding: 4px 8px;
+  border: 1px solid #a68f617a;
+  border-radius: 2px;
+  color: #eee0c4;
+  background: #243743;
+  font: 650 .74rem/1.13 system-ui, sans-serif;
+}
+.dv14-root:has(.mission-travel-stop) .dv14-content { grid-column: 1 / -1; min-height: 0; padding: 4px 8px 8px; }
 .mission-travel-stop {
   --mts-ink: #101d28;
   --mts-panel: #172a37;
@@ -84,7 +127,7 @@
 .mts-activity-key li { display: inline-flex; align-items: center; gap: 2px; }
 .mts-activity-key img { object-fit: contain; }
 .mts-active-chart .mpg-scroll {
-  max-height: min(61dvh,510px);
+  max-height: min(56dvh,460px);
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
@@ -153,6 +196,13 @@
 .mission-travel-stop button.mts-action:disabled { opacity: .58; cursor: default; }
 .mission-travel-stop button.mts-action span { font-size: 1rem; }
 @media (max-width: 720px) {
+  .dv14-root:has(.mission-travel-stop) .dv14-header > button,
+  .dv14-root:has(.mission-travel-stop) .dv14-field-tools > button {
+    padding-inline: 5px;
+    font-size: .65rem;
+  }
+  .dv14-root:has(.mission-travel-stop) .dv14-header span { font-size: 8px; }
+  .dv14-root:has(.mission-travel-stop) .dv14-header .dv14-icon { width: 17px; height: 18px; }
   .mission-travel-stop { margin-top: 2px; padding: 9px; }
   .mts-header { gap: 7px; padding-bottom: 7px; }
   .mts-header > img { width: 31px; }
@@ -169,4 +219,9 @@
   .mts-header[data-landscape] { grid-template-columns: auto minmax(0, 1fr); }
   .mts-header[data-landscape][data-pause] { grid-template-columns: auto minmax(0, 1fr) auto; }
   .mts-header .mts-vista { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 720px) and (max-height: 670px) {
+  .mts-active-chart .mpg-scroll { max-height: 31dvh; }
+  /* Every node also labels its activity type on the chart at this width. */
+  .mts-active-chart .mts-activity-key { display: none; }
 }
