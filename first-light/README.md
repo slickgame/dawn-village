@@ -8,6 +8,19 @@ None of the original code is used.
 
 **Play:** open `index.html` in any modern browser. No build step, no dependencies. Progress saves to `localStorage`.
 
+## Creating your Jonin
+
+A five-step creator modeled on the original's (Identity & Attributes, Disciplines & Specialty, Chakra Nature,
+Starting Techniques, Final Review):
+
+* **Attributes:** point-buy over seven stats (base 50, cap 85, points above 72 cost double), with quick builds.
+* **Training:** primary and secondary discipline, a specialty (Medical, Sensory, Ninja Tools or Generalist) and a
+  background (hospital volunteer, Academy instructor, border watch, caravan guard), each with a small perk.
+* **Chakra nature:** shows starting techniques and which combination jutsu that nature can start.
+* **Techniques:** spend 8 Technique Points on techniques your training unlocks; locked ones say why.
+* **Review:** pick a mentor style, then meet the graduates.
+* **Academy roster:** five graduates, one per element; choose three. Their hidden traits stay hidden.
+
 ## The loop
 
 * **Ten weeks, then the Chunin Exam.** Each week you take one mission *or* spend the week in the village.
@@ -42,6 +55,7 @@ Veilblood, Pulseweave, Imprint Sense) that can awaken at level 3–4.
 
 * `data.js`: techniques, combos, traits, enemies, events, missions
 * `game.js`: campaign layer (generation, hub, missions, debrief, exam, ending)
+* `creator.js`: Jonin creator and Academy roster
 * `combat.js`: grid battle engine, enemy AI and battle UI
 * `assets/`: WebP conversions of the original repo's art
 * `style.css`: indigo, gold and parchment theme

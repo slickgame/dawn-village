@@ -88,34 +88,34 @@ function impressionFor(given, school, personality, specialty) {
 
 function newCampaign(opts) {
   rngState = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const stats = {};
-  for (const s of STATS) stats[s] = 56 + ri(0, 8);
-  for (const s of SCHOOL_STATS[opts.school]) stats[s] += 14;
-  if (opts.specialty === 'Medical') stats.Control += 6;
-  if (opts.specialty === 'Sensory') stats.Perception += 10;
-  if (opts.specialty === 'Tools') stats.Agility += 6;
-  const techs = ['strike', 'kunai', 'guard', ...SCHOOL_POOL[opts.element], ...SCHOOL_POOL[opts.specialty]];
-  if (opts.school === 'Taijutsu') techs.push('driving', 'sweep');
-  if (opts.school === 'Genjutsu') techs.push('falseSound', 'phantom');
-  if (opts.school === 'Ninjutsu') techs.push(SCHOOL_POOL[pick(ELEMENTS.filter((e) => e !== opts.element))][0]);
+  const stats = { ...opts.stats };
+  if (opts.background === 'border') stats.Perception += 6;
+  const techs = ['strike', 'kunai', 'guard', ...opts.picks];
   const jonin = {
-    id: 'jonin', name: opts.name || 'The Jonin', isJonin: true, element: opts.element, school: opts.school, specialty: opts.specialty,
+    id: 'jonin', name: opts.name || 'The Jonin', isJonin: true, element: opts.element, school: opts.primary, secondary: opts.secondary, specialty: opts.specialty, background: opts.background,
     personality: null, traits: [], revealed: [], stats, growth: {}, level: 5, xp: 0, techs: [...new Set(techs)], injured: 0, dead: false,
     record: { missions: 0, kos: 0, combos: 0, rescues: 0, events: 0 }, style: opts.style,
   };
   const elems = shuffle(ELEMENTS);
   const fam = new Set(), giv = new Set();
   const sets = shuffle(ART_SETS);
-  const genin = [0, 1, 2].map((i) => makeGenin(elems[i], fam, giv, sets[i]));
-  // clan element bias
-  for (const g of genin) if (g.clan && CLANS[g.clan].element && chance(0.6)) {
+  const candidates = [0, 1, 2, 3, 4].map((i) => makeGenin(elems[i], fam, giv, sets[i]));
+  // clan element bias, applied before the files are shown so what you see is what you get
+  for (const g of candidates) if (g.clan && CLANS[g.clan].element && chance(0.6)) {
     const el = CLANS[g.clan].element;
-    if (!genin.some((o) => o !== g && o.element === el)) { g.techs = g.techs.map((t) => t === ELEMENT_BASIC[g.element] ? ELEMENT_BASIC[el] : t); g.element = el; }
+    if (!candidates.some((o) => o !== g && o.element === el)) { g.techs = g.techs.map((t) => t === ELEMENT_BASIC[g.element] ? ELEMENT_BASIC[el] : t); g.element = el; }
   }
-  S = { v: 2, week: 1, ryo: 300, rep: 0, jonin, genin, bonds: {}, items: { pill: 2, bandage: 2, smoke: 1, tag: 0 }, board: [], combos: [], fallen: [], journal: [], over: null };
-  for (const a of allChars()) for (const b of allChars()) if (a.id < b.id) S.bonds[bondKey(a.id, b.id)] = ri(8, 26);
+  const bg = opts.background;
+  const items = { pill: 2, bandage: 2 + (bg === 'hospital' ? 2 : 0), smoke: 1 + (bg === 'border' ? 1 : 0), tag: bg === 'caravan' ? 1 : 0 };
+  S = { v: 2, week: 1, ryo: 300 + (bg === 'caravan' ? 150 : 0), rep: 0, jonin, genin: [], candidates, bonds: {}, items, board: [], combos: [], fallen: [], journal: [], over: null };
+  save();
+}
+function finalizeSquad(ids) {
+  S.genin = S.candidates.filter((c) => ids.includes(c.id));
+  delete S.candidates;
+  for (const a of allChars()) for (const b of allChars()) if (a.id < b.id) S.bonds[bondKey(a.id, b.id)] = ri(8, 26) + (S.jonin.background === 'instructor' && (a.isJonin || b.isJonin) ? 18 : 0);
   rollBoard();
-  journal(`Week 1. ${jonin.name} meets their new squad: ${genin.map((g) => g.given).join(', ')}.`);
+  journal(`Week 1. ${S.jonin.name} meets their new squad: ${S.genin.map((g) => g.given).join(', ')}.`);
   save();
 }
 
@@ -178,7 +178,7 @@ function render() {
   if (!S) return UI.screen === 'create' ? renderCreate() : renderTitle();
   if (S.over) return renderEnding();
   if (window.B) return renderBattle();
-  if (UI.screen === 'reveal') return renderReveal();
+  if (S.candidates) return renderRoster();
   if (UI.screen === 'brief') return renderBrief();
   if (UI.screen === 'event') return renderEvent();
   if (UI.screen === 'debrief') return renderDebrief();
@@ -198,41 +198,6 @@ function renderTitle() {
     </nav>
     <p class="tagline">Ten weeks. Three new Genin. One Chunin Exam.</p>
   </div>`, 'full');
-}
-
-function renderCreate() {
-  const f = UI.create || (UI.create = { name: '', element: 'Fire', school: 'Ninjutsu', specialty: 'Sensory', style: 'Protective' });
-  const opt = (key, vals, labels) => vals.map((v) => `<button class="chip ${f[key] === v ? 'on' : ''}" data-act="setCreate" data-k="${key}" data-v="${v}">${labels ? labels[v] : v}</button>`).join('');
-  const aff = ELEMENTS.map((e) => `<button class="affcard ${f.element === e ? 'on' : ''}" data-act="setCreate" data-k="element" data-v="${e}" style="--img:url('${ART('ui/aff-' + e.toLowerCase())}')"><span>${ELEMENT_GLYPH[e]} ${e}</span></button>`).join('');
-  const disc = ['Ninjutsu', 'Taijutsu', 'Genjutsu'].map((d) => `<button class="disccard ${f.school === d ? 'on' : ''}" data-act="setCreate" data-k="school" data-v="${d}" style="--img:url('${ART('ui/disc-' + d.toLowerCase())}')"><span>${d}</span></button>`).join('');
-  $app().innerHTML = scene('overlook', `<div class="creator">
-    <div class="jonin-figure"><img src="${ART('jonin/front')}" alt="Your Jonin"></div>
-    <div class="panel create">
-      <div class="kicker">New Assignment</div>
-      <h2>Your Jonin</h2>
-      <p class="muted">The students are the stars. Keep this quick: who are you as a teacher and a fighter?</p>
-      <label>Name <input id="jname" maxlength="24" value="${esc(f.name)}" placeholder="Asahi Kuroda"></label>
-      <h4>Chakra nature</h4><div class="affs">${aff}</div>
-      <h4>Discipline</h4><div class="discs">${disc}</div>
-      <h4>Specialty</h4><div class="chips">${opt('specialty', ['Medical', 'Sensory', 'Tools'])}</div>
-      <h4>Mentor style</h4><div class="chips">${opt('style', Object.keys(MENTOR_STYLES))}</div>
-      <p class="hint">${MENTOR_STYLES[f.style]}</p>
-      <div class="row"><button class="btn" data-act="title">Back</button><button class="btn gold" data-act="createGo">Receive your squad</button></div>
-    </div>
-  </div>`, 'full dim');
-}
-
-function renderReveal() {
-  $app().innerHTML = scene('office', `<div class="reveal">
-    <div class="kicker">Squad assignment</div>
-    <h1>Your three Genin</h1>
-    <p class="lede">No rerolls. Their Academy files only tell part of the story.</p>
-    <div class="reveal-row">${S.genin.map((g) => `<div class="recruit">
-      <img class="fullbody" src="${ART('genin/' + g.art + '/front')}" alt="${esc(g.name)}">
-      <div class="nameplate"><h3>${esc(g.name)} ${elemChip(g.element)}</h3><small>${g.school}${g.specialty ? ' · ' + g.specialty : ''}${g.clan ? ' · ' + g.clan + ' clan' : ''}</small></div>
-      <p class="note">“${esc(g.note)}”</p></div>`).join('')}</div>
-    <button class="btn gold big" data-act="tab" data-v="board">To the village</button>
-  </div>`, 'full dim');
 }
 
 function charCard(c, opts = {}) {
@@ -443,11 +408,8 @@ function epilogue(g) {
 
 // ---------- actions ----------
 const ACT = {
-  toCreate() { UI.screen = 'create'; renderCreate(); },
   title() { UI.screen = null; renderTitle(); },
   continue() { S = load(); UI = { tab: 'board' }; render(); },
-  setCreate(el) { UI.create.name = (document.getElementById('jname') || {}).value || UI.create.name; UI.create[el.dataset.k] = el.dataset.v; renderCreate(); },
-  createGo() { const f = UI.create; f.name = (document.getElementById('jname').value || '').trim() || 'Asahi Kuroda'; newCampaign(f); UI = { tab: 'board', screen: 'reveal' }; render(); },
   tab(el) { UI.screen = null; UI.tab = el.dataset.v; render(); },
   brief(el) {
     UI.mission = el.dataset.v; UI.screen = 'brief'; UI.sel = {};
@@ -525,7 +487,7 @@ const ACT = {
   toExam() { UI.screen = 'exam'; render(); },
   examStart() { startExam(); },
   finish() { finishSeason(); },
-  restart() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } S = null; UI = { tab: 'board' }; renderCreate(); },
+  restart() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } S = null; UI = { tab: 'board', screen: 'create' }; renderCreate(); },
 };
 
 function applyOutcome(o, actor) {
