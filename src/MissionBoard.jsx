@@ -14,6 +14,9 @@ import {RELAY_TYPE,relayContract,acceptRelay,deployRelay} from './relayMission.j
 import {catRelocationContract} from './catEscalation.js';
 import React,{useMemo,useState} from 'react';
 import MissionField from './MissionField.jsx';
+import MissionTravelStop from './MissionTravelStop.jsx';
+import {initializeMissionTravel, missionTravelStop} from './missionTravelItinerary.js';
+import {missionGuidedArt} from './missionGuidedArt.js';
 import MissionBriefing from './MissionBriefing.jsx';
 import MissionPreparation from './MissionPreparation.jsx';
 import PhysicalMissionBoard from './PhysicalMissionBoard.jsx';
@@ -165,8 +168,9 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
       : active?.engine === CAT_TYPE ? deployCat(run, { branching: true })
       : active?.engine === RELAY_TYPE ? deployRelay(run) : startMissionField(run);
     if (!result.ok) { setError(result.reason); return; }
-    onChange([CAT_TYPE, RELAY_TYPE, SUPPLY_TYPE, HERB_TYPE].includes(active?.engine) ? result.run
-      : ensureRoutineEncounterState(initializeMissionResources(result.run)));
+    const deployed = [CAT_TYPE, RELAY_TYPE, SUPPLY_TYPE, HERB_TYPE].includes(active?.engine) ? result.run
+      : ensureRoutineEncounterState(initializeMissionResources(result.run));
+    onChange(initializeMissionTravel(deployed));
   };
   if (preparing && !rewardsOpen) {
     return <MissionPreparation key={active.id} run={run} canPack={[CAT_TYPE, HERB_TYPE].includes(active.engine)}
@@ -191,10 +195,17 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
     </div>;
   }
 
-  const isDebrief = report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
+  // Finish contacts before resuming the homeward leg. Outbound rows may lead
+  // up to a scripted contact that's already marked in the mission state.
+  const contactOnDeck = active?.fieldState && (active.routineEncounters?.active?.status
+    || ['revealed', 'combat', 'victory', 'defeat', 'withdrawn'].includes(active.encounterState?.status));
+  const pendingTravelStop = active ? missionTravelStop(run) : null;
+  const travelStop = pendingTravelStop?.leg === 'return' && contactOnDeck ? null : pendingTravelStop;
+  const travelScene = travelStop ? missionGuidedArt(active, travelStop.leg === 'return' ? 'return' : 'travel').scene : null;
+  const isDebrief = !travelStop && (report || active?.herb?.stage === 'return' || active?.supply?.stage === 'return'
     || active?.relay?.stage === 'return' || active?.fieldState?.routeComplete
     || active?.routineEncounters?.active?.status === 'defeat'
-    || ['defeat', 'withdrawn'].includes(active?.encounterState?.status);
+    || ['defeat', 'withdrawn'].includes(active?.encounterState?.status));
   const fieldProps = { run, onChange, onClose, onOpenCombat, onOpenBingoBook };
   const pendingFind = (active?.herb || active?.cat)?.pendingFinds?.[0];
   if (!rewardsOpen && !classicSalvage && fieldSalvageScene(active,pendingFind)) {
@@ -212,6 +223,9 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
       ? <WaysideReveal key={pendingFind.id} run={run} find={pendingFind} direction={chestRevealDirection}
           onComplete={() => setChestRevealId(null)} />
       : <FieldLootPacking key={pendingFind.id} {...fieldProps} classicSalvage={classicSalvage} />;
+  } else if (travelStop) {
+    content = <MissionTravelStop key={travelStop.id} run={run} onChange={onChange} onClose={onClose}
+      art={travelScene} onOpenRewards={() => setRewardsOpen(true)} onOpenBingoBook={onOpenBingoBook} />;
   } else if (report && run.lastMissionReport.engine === HERB_TYPE) content = <HerbReport {...fieldProps} />;
   else if (active?.herb) content = <HerbMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === SUPPLY_TYPE) content = <SupplyReport {...fieldProps} />;
@@ -221,7 +235,7 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   else if (report && run.lastMissionReport.engine === RELAY_TYPE) content = <RelayReport {...fieldProps} />;
   else if (active?.relay) content = <RelayMission {...fieldProps} />;
   else if (report) content = <MissionReport {...fieldProps} />;
-  else if (active?.fieldState) content = <MissionField {...fieldProps} />;
+  else if (active?.fieldState) content = <MissionField {...fieldProps} onOpenRewards={() => setRewardsOpen(true)} />;
 
   return (
     <div className="dv14-root">

@@ -3,6 +3,9 @@ import {SquadCondition,missionScene} from './missionPresentation.jsx';
 import DangerousEncounter from './DangerousEncounter.jsx';
 import RoutineEncounter from './RoutineEncounter.jsx';
 import MissionReport from './MissionReport.jsx';
+import GuidedRowsRoute from './GuidedRowsRoute.jsx';
+import { GuidedSquadStatus } from './FieldDispatchRoute.jsx';
+import { guidedRouteActors, TravelRouteLegendItems, withTravelArt } from './MissionTravelStop.jsx';
 import { MissionRouteChoices, MissionRouteOverview } from './MissionRouteMap.jsx';
 import {
   currentFieldNode,
@@ -13,7 +16,14 @@ import { checkForDangerousEncounter } from './missionEncounter.js';
 import { checkForRoutineEncounter, routineEncounterSummary } from './routineEncounter.js';
 import { missionResourceRows } from './missionPersistence.js';
 import { objectiveSummary } from './missionObjectives.js';
+import { REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
+import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
+import { missionGuidedArt } from './missionGuidedArt.js';
+import { missionTravelItineraryStages } from './missionTravelItinerary.js';
+import { ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
+import { REED_ROUTE_TERRAIN } from './reedRoutePresentation.js';
 import './reed-survey.css';
+import './guided-native-checkpoints.css';
 
 const mapStatusLabel = {
   surveyed: 'Verified crossing map',
@@ -66,9 +76,111 @@ function ObjectiveTracker({ mission }) {
   );
 }
 
-export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
+function FieldProp({ name }) {
+  return <img className="guided-native-prop" src={'/images/mission-debrief/cel-icons/' + name + '.webp'} alt="" />;
+}
+
+function ReedTerrainGuide() {
+  return <ul className="guided-native-terrain" aria-label="Reed Crossing terrain guide">
+    {REED_ROUTE_TERRAIN.map(({id,label,tag,cue,detail}) => <li key={id} data-terrain={id}>
+      <span className="guided-native-terrain-swatch" aria-hidden="true" />
+      <div><b>{label}</b><small>{cue}</small><p>{detail}</p></div>
+      <span className="guided-native-terrain-tag">{tag}</span>
+    </li>)}
+  </ul>;
+}
+
+function GuidedCheckpointNotes({ mission, reed, onOpenRewards, onOpenBingoBook }) {
+  const state = mission.fieldState;
+  const extraction = mission.objectiveState?.extraction;
+  const mapStatus = reed && mapStatusLabel[mission.objectiveState?.mapStatus];
+  const inventory = Object.entries(mission.resources?.inventory || {}).filter(([, count]) => count > 0);
+  return <div className="guided-native-notes">
+    <details>
+      <summary><FieldProp name="report" /> Mission Objective</summary>
+      <div className="guided-native-note-sheet">
+        <p>{extraction ? 'The courier reached the lantern line.' : mission.objective}</p>
+        {mapStatus && <p>{mapStatus} · Ready to file at the Map Room</p>}
+        <ul className="guided-native-flags">
+          {state.applications?.concealedCargo && <li>Courier disguise active</li>}
+          {state.applications?.earthSteps && <li>Earth steps prepared</li>}
+          {state.applications?.guideLine && <li>Safe footing marked</li>}
+          {state.discoveries?.recipient && <li>Recipient details recorded</li>}
+          {state.discoveries?.route && <li>Approach scouted</li>}
+          {state.cache?.status === 'spotted' && <li>Unsearched roadside pouch</li>}
+        </ul>
+      </div>
+    </details>
+    {reed && <details>
+      <summary><FieldProp name="map" /> Read the river</summary>
+      <div className="guided-native-note-sheet"><ReedTerrainGuide /></div>
+    </details>}
+    <details>
+      <summary><FieldProp name="report" /> Mission Journal</summary>
+      <div className="guided-native-note-sheet">
+        <p>Intel {state.intel} · Readiness {state.readiness} · Route time {state.timeSpent}</p>
+        {state.log.slice().reverse().map((entry, i) => <p key={i}>{entry}</p>)}
+      </div>
+    </details>
+    <details>
+      <summary><FieldProp name="pouch" /> Shared supplies</summary>
+      <div className="guided-native-note-sheet">
+        {inventory.length ? <ul>{inventory.map(([id,count]) => <li key={id}>
+          {FIELD_ITEM_LIBRARY[id]?.label || id.replaceAll('-', ' ')} ×{count}
+        </li>)}</ul> : <p>No shared supplies remain.</p>}
+      </div>
+    </details>
+    {(onOpenBingoBook || onOpenRewards) && <details>
+      <summary>Field Tools</summary>
+      <div className="guided-native-note-sheet guided-native-tools">
+        {onOpenBingoBook && <button type="button" onClick={onOpenBingoBook}>Bingo Book</button>}
+        {onOpenRewards && <button type="button" onClick={onOpenRewards}>Quests &amp; Rewards</button>}
+      </div>
+    </details>}
+  </div>;
+}
+
+function GuidedNativeFieldRoute({
+  run, mission, node, stages, choices, choose, onClose, onOpenRewards, onOpenBingoBook, showOutcome, lastOutcome, error
+}) {
+  const reed = mission.archetype === REED_CROSSING_ARCHETYPE;
+  const departure = mission.fieldState.currentNodeIndex === 0;
+  const finale = node.type === 'return';
+  const checkpoint = departure ? 'departure' : finale ? 'return' : 'midpoint';
+  const currentStage = departure ? 1 : finale ? ROUTE_STAGES : ROUTE_MIDPOINT;
+  const beat = departure ? 'departure' : finale ? 'return' : node.type === 'objective' ? 'handoff' : 'travel';
+  const { background, scene } = missionGuidedArt(mission, beat);
+  const scenario = node.scenario;
+  const heading = node.type === 'objective' ? mission.objectiveState?.title || scenario.title : scenario.title;
+  const description = node.type === 'objective' && !reed && mission.archetype !== 'ferry-escort'
+    ? mission.objective : scenario.text;
+
+  return <GuidedRowsRoute className="guided-native-checkpoint" stages={withTravelArt(stages)} currentStage={currentStage}
+    missionTitle={mission.title} rank={mission.rank} background={background} scene={scene}
+    heading={heading} description={description}
+    status={departure ? 'Departure · before Stage 1' : `Required stop · Stage ${currentStage} / ${ROUTE_STAGES}`}
+    menu={<button type="button" onClick={onClose}>Pause</button>}
+    action={<div className="guided-native-actions" data-guided-checkpoint={checkpoint} aria-label="Field order">
+      {scenario.speaker && scenario.dialogue && <figure className="guided-native-dialogue">
+        <figcaption>{scenario.speaker}</figcaption><blockquote>{scenario.dialogue}</blockquote>
+      </figure>}
+      {showOutcome && lastOutcome && <div className="guided-native-outcome" role="status">
+        <b>{lastOutcome.label}</b><p>{lastOutcome.narrative}</p>
+        {lastOutcome.warning && <strong>{lastOutcome.warning}</strong>}
+        {lastOutcome.fieldChakraCost > 0 && <small>Chakra spent: {lastOutcome.fieldChakraCost}</small>}
+      </div>}
+      {error && <p role="alert">{error}</p>}
+      <MissionRouteChoices key={node.id} mission={mission} node={node} choices={choices} onChoose={choose} />
+    </div>}
+    notes={<GuidedCheckpointNotes {...{mission,reed,onOpenRewards,onOpenBingoBook}} />}
+    footer={<GuidedSquadStatus run={run} actors={guidedRouteActors(run)} />}
+    legendItems={TravelRouteLegendItems}
+  />;
+}
+
+export default function MissionField({ run, onChange, onClose, onOpenCombat, onOpenRewards, onOpenBingoBook }) {
   const mission = run?.missions?.activeMission;
-  const reedSurvey = mission?.archetype === 'reed-survey';
+  const reedSurvey = mission?.archetype === REED_CROSSING_ARCHETYPE;
   const node = useMemo(() => currentFieldNode(run), [run]);
   const choices = useMemo(() => fieldChoicesForCurrentNode(run), [run]);
   const [lastOutcome, setLastOutcome] = useState(run?.missions?.activeMission?.fieldState?.lastConsequence||null);
@@ -116,6 +228,12 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   const showOutcome = lastOutcome && (lastOutcome.source || lastOutcome.warning ||
     lastOutcome.label === 'Roadside pouch recovered' || node?.type === 'return');
   const scenario = node?.scenario;
+  const stages = mission.travelItinerary?.version === 2 && missionTravelItineraryStages(run);
+  if (node?.scenario && stages?.length === ROUTE_STAGES && stages.every(stage => stage.nodes.length)) {
+    return <GuidedNativeFieldRoute {...{
+      run, mission, node, stages, choices, choose, onClose, onOpenRewards, onOpenBingoBook, showOutcome, lastOutcome, error
+    }} />;
+  }
 
   return <section className={`dv14-field dv14-atlas-field${reedSurvey ? ' dv14-reed-survey' : ''}`}>
     <header className="dv14-field-heading"><div><h1>{mission.title}</h1><p>{mission.rank}-Rank · {mission.route.terrain}</p></div><details><summary>Mission Journal</summary><div className="dv14-journal"><h3>Field Log</h3>{state.log.slice().reverse().map((entry,i)=><p key={i}>{entry}</p>)}</div></details><button onClick={onClose}>Pause</button></header>

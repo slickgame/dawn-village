@@ -1,0 +1,54 @@
+.dv14-root .mission-travel-archive {
+  min-width: 0;
+  flex: none;
+  margin: .4rem 0 .7rem;
+  border: 1px solid #a88e646b;
+  border-radius: 3px;
+  color: #f0e2c5;
+  background: #10212e;
+}
+.dv14-root .dv15-field > .mission-travel-archive {
+  margin-inline: 14px;
+}
+.dv14-root .mission-travel-archive > summary {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .34rem .65rem;
+  min-height: 42px;
+  list-style: none;
+  cursor: pointer;
+}
+.mission-travel-archive > summary::-webkit-details-marker { display: none; }
+.dv14-root .mission-travel-archive > summary:hover { background: #263e48; }
+.dv14-root .mission-travel-archive > summary:focus-visible { outline: 2px solid #f0cf87; outline-offset: -2px; }
+.mission-travel-archive > summary img { flex: none; object-fit: contain; }
+.mission-travel-archive > summary span {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .2rem .65rem;
+}
+.dv14-root .mission-travel-archive > summary b {
+  color: #efdfa9;
+  font: 650 .96rem/1.2 Georgia,serif;
+}
+.dv14-root .mission-travel-archive > summary small {
+  color: #c7cbbf;
+  font: 500 .75rem/1.2 system-ui,sans-serif;
+}
+.mission-travel-archive > summary::after {
+  content: '+';
+  color: #dfbd78;
+  margin-left: auto;
+  font: 600 1.05rem/1 system-ui,sans-serif;
+}
+.mission-travel-archive[open] > summary::after { content: '−'; }
+.mission-travel-archive-map { padding: .45rem; }
+.mission-travel-archive-map .mpg-map .mpg-scroll {
+  max-height: clamp(130px,31dvh,248px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b2935d #112531;
+}
