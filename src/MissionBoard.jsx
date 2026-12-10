@@ -264,7 +264,8 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
           onComplete={() => setChestRevealId(null)} />
       : <FieldLootPacking key={pendingFind.id} {...fieldProps} classicSalvage={classicSalvage} />;
   } else if (travelStop) {
-    content = <MissionTravelStop key={travelStop.id} run={run} onChange={onChange} onClose={onClose} art={travelArt} />;
+    content = <MissionTravelStop key={travelStop.id} run={run} onChange={onChange} onClose={onClose} art={travelArt}
+      onOpenRewards={()=>setRewardsOpen(true)} onOpenBingoBook={onOpenBingoBook} />;
   } else if (report && run.lastMissionReport.engine === HERB_TYPE) content = <HerbReport {...fieldProps} />;
   else if (active?.herb) content = <HerbMission {...fieldProps} onChange={changeField} />;
   else if (report && run.lastMissionReport.engine === SUPPLY_TYPE) content = <SupplyReport {...fieldProps} />;
