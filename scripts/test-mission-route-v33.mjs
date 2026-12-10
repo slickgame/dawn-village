@@ -1030,6 +1030,12 @@ test('a real mentor handoff dispute returns on the other D-rank route in its ori
   const next = contract === 'cat' ? deployHerb(acceptHerb(loaded).run,{branching:true}) : deployCat(acceptCat(loaded).run,{branching:true});
   assert.ok(next.ok,next.reason);
   let run = next.run;
+  // Keep the original authored test trail to these story seeds. Travel graph
+  // generation and traversability are tested independently in the route suite.
+  for (let i = 0; i < path.length - 1; i++) {
+   const current = momentRoute(run).nodes.find(node => node.id === path[i]);
+   current.next = [...new Set([...current.next,path[i+1]])];
+  }
   for (const node of path) {
    const arrived = enterRouteNode(run,node);
    assert.ok(arrived.ok,arrived.reason);
@@ -1240,6 +1246,8 @@ test('the first opened ambition consumes the patrol slot across reload and Pass 
   fieldOf(unopened).actors=fieldOf(unopened).actors.filter(a=>[mentorId,...genin.map(s=>s.id)].includes(a.id));
   for(const student of genin) student.hidden.goal=goals;
   momentRoute(unopened).nodes.find(n=>n.id===secondNodeId).event='relationship';
+  const firstNode = momentRoute(unopened).nodes.find(n=>n.id==='1:0');
+  firstNode.next = [...new Set([...firstNode.next,secondNodeId])];
   assert.equal(createFieldMoment(unopened,'1:0').kind,'ambition');
   const originalOther= createFieldMoment(unopened,secondNodeId);
   assert.equal(originalOther.kind,'ambition');

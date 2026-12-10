@@ -15,7 +15,7 @@ const ROUTE_STATES = [
   ['selected', 'Selected stop'],
   ['available', 'Reachable stop'],
   ['reached', 'Completed path'],
-  ['next', 'Possible next choices'],
+  ['next', 'Exits from selected stop'],
   ['ahead', 'Future path'],
 ];
 
@@ -75,6 +75,17 @@ export default function GuidedRowsRoute({
   const stagesKey = stages.map(row => row.id).join(',');
   const graphRows = useMemo(() => stages.map((row,index) => stages.length === 12 ?
     { ...row, label: `Stage ${stageNumber(row, index)}` } : row), [stages]);
+  const graph = useMemo(() => new Map(stages.flatMap((row, index) => row.nodes.map(node => [
+    node.id, { ...node, stage: stageNumber(row, index) },
+  ]))), [stages]);
+  const inspected = onInspect ? graph.get(selectedId) : null;
+  const exits = inspected ? [...new Set(inspected.next || [])].map(id => graph.get(id)).filter(Boolean) : [];
+  const destinationStage = exits.length && exits.every(exit => exit.stage === exits[0].stage) ? exits[0].stage : null;
+  const exitLabel = exit => {
+    const sameName = exits.some(other => other.id !== exit.id && other.label === exit.label);
+    const lane = ['left', 'middle', 'right'][exit.lane];
+    return sameName && lane ? `${exit.label} (${lane})` : exit.label;
+  };
   const available = stages.flatMap(row => row.nodes).filter(node => node.state === 'available').length;
 
   function visibleStages(viewport) {
@@ -161,7 +172,7 @@ export default function GuidedRowsRoute({
           </nav>
         </div>
         <MissionPathMap stages={graphRows} label="Mission route" orientation="vertical" compact={false}
-          selectedId={selectedId} onInspect={onInspect} renderIcon={renderIcon} />
+          selectedId={selectedId} onInspect={onInspect} renderIcon={renderIcon} highlightExits={Boolean(inspected)} />
       </div>
       <aside className="guided-rows-details" aria-label="Mission and activity">
         <div className="guided-rows-title" data-long-title={missionTitle?.length > 19 ? '' : undefined}>
@@ -177,7 +188,10 @@ export default function GuidedRowsRoute({
           {status && <div className="guided-rows-status">{status}</div>}
         </div>
         {action && <div className="guided-rows-action">{action}</div>}
-        {onward && <div className="guided-rows-onward">{onward}</div>}
+        {exits.length > 0 ? <div className="guided-rows-onward" data-exit-count={exits.length} aria-live="polite" aria-atomic="true">
+          <strong>{exits.length} {exits.length === 1 ? 'exit' : 'exits'}{destinationStage ? ` to Stage ${destinationStage}` : ''}</strong>
+          <span className="guided-rows-exit-names">{exits.map(exitLabel).join(' · ')}</span>
+        </div> : onward && <div className="guided-rows-onward">{onward}</div>}
         {notes && <div className="guided-rows-notes">{notes}</div>}
         <RouteLegend items={legendItems} />
       </aside>

@@ -234,8 +234,6 @@ function GuidedTravelStop({ run, stop, stages, onClose, onOpenRewards, onOpenBin
   const kind = selectedOption?.kind || selected?.kind || receipt?.kind;
   const selectedKind = universalRouteActivity(kind);
   const art = missionGuidedArt(mission, stop.leg === 'return' ? 'return' : 'travel');
-  const onward = !settled && selected?.next?.length ? [...new Set(selected.next
-    .map(id => pointById.get(id)?.label).filter(Boolean))] : [];
   const access = selected?.stage === stage
     ? (selectedOption?.available ? `Reachable · Stage ${stage}` : selectedOption?.unavailableReason || 'This stop is not reachable.')
     : selected?.state === 'reached' ? `Completed · Stage ${selected.stage}`
@@ -255,7 +253,6 @@ function GuidedTravelStop({ run, stop, stages, onClose, onOpenRewards, onOpenBin
       onInspect={settled ? undefined : id => {setSelectedId(id);setError('');}}
       heading={settled ? routeActivityHeading(kind, receipt) || selected?.label || 'Stop completed' : selected?.label || 'Choose your next stop'}
       description={description} status={settled ? `Stop outcome · Stage ${stage}` : access}
-      onward={onward.length ? `Next: ${onward.join(' · ')}` : null}
       legendItems={TravelRouteLegendItems}
       action={<>{error && <p className="mts-error" role="alert">{error}</p>}
         {(settled || selected) && <button type="button" className="mts-guided-action" disabled={!settled && !selectedOption?.available} onClick={apply}>

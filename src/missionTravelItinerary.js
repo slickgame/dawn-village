@@ -80,14 +80,21 @@ export function initializeMissionTravel(run) {
   if (mission?.status !== 'deployed' || mission.cat || mission.herb || mission.travelItinerary || !engineState(mission)) return run;
   const stageActivities = new Map(ACTIVITY_ROUTE_STAGES.map(stage => {
     // Separate activity rolls from the original encounter and loot RNG. Each
-    // row gets three different activities while retaining the exact trail edges.
+    // row keeps its three original choices independently of the new paths.
     const pool = ACTIVITY_KINDS.filter(kind => !(mission.relay && stage > MIDPOINT && kind === 'supplies'));
     const rng = rngFromSeed(`${mission.id}:travel-activities-v2:${stage}`);
     const kinds = [];
     while (kinds.length < 3) kinds.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     return [stage, kinds];
   }));
-  const nodes = createMissionRouteTopology().map(node => ({
+  // Scouting needs an eligible student, who might be knocked out at the
+  // midpoint. Never give a lane only a scouting exit. The links themselves
+  // are generated once and saved, not redrawn when the squad changes.
+  const noSoloTargets = new Set([...stageActivities].flatMap(([stage, kinds]) => {
+    const lane = kinds.indexOf('training');
+    return lane === -1 ? [] : [`${stage}:${lane}`];
+  }));
+  const nodes = createMissionRouteTopology(`travel:${run.seed || 'campaign'}:${mission.id}`, { noSoloTargets }).map(node => ({
     ...node, kind: stageActivities.get(node.stage)?.[node.lane] || (node.stage === MIDPOINT ? 'midpoint' : 'finale')
   }));
   const travelItinerary = { version: VERSION, nodes, visited: [], receipts: {} };

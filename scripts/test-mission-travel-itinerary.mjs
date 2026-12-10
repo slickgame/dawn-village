@@ -233,7 +233,11 @@ test('new campaign offers reuse the 12-row, 32-node topology with ten three-choi
   const route = mission(started).travelItinerary;
   assert.equal(route.version, 2);
   assert.equal(route.nodes.length, 32);
-  assert.deepEqual(route.nodes.map(({ id, stage, lane, next }) => ({ id,stage,lane,next })), createMissionRouteTopology());
+  const legacy = createMissionRouteTopology();
+  assert.deepEqual(route.nodes.map(({id,stage,lane}) => ({id,stage,lane})), legacy.map(({id,stage,lane}) => ({id,stage,lane})));
+  assert.notDeepEqual(route.nodes.map(node => node.next), legacy.map(node => node.next));
+  assert.deepEqual(mission(initializeMissionTravel(native())).travelItinerary, route);
+  assert.notDeepEqual(mission(initializeMissionTravel(native('another-crossing-chart'))).travelItinerary.nodes.map(n => n.next), route.nodes.map(n => n.next));
   assert.equal(missionTravelStop(started), null, 'the original departure precedes map travel');
   const atFork = choose(started, 'Take the old chart');
   const stages = missionTravelItineraryStages(atFork);
@@ -255,20 +259,63 @@ test('new campaign offers reuse the 12-row, 32-node topology with ten three-choi
 
 test('visiting a lane persists through a save and prevents jumping rows or taking an unconnected edge', () => {
   let run = choose(initializeMissionTravel(native()), 'Take the old chart');
+  const before = mission(run).travelItinerary.nodes;
+  const single = before.find(node => node.stage === 1 && node.next.length === 1);
+  assert.ok(single);
   const first = missionTravelStop(run);
   assert.equal(first.options.filter(o => o.available).length,3);
   assert.equal(resolveMissionTravelStop(run,first.id,'2:0').ok,false);
-  run = visitStage(run,1,{lane:0}).run;
+  run = visitStage(run,1,{lane:single.lane}).run;
+  assert.deepEqual(mission(run).travelItinerary.nodes,before);
   const next = missionTravelStop(reload(run));
   assert.equal(next.stage,2);
-  assert.deepEqual(next.options.filter(o => o.reachable).map(o => o.id),['2:0','2:1']);
-  assert.equal(next.options[2].available,false);
-  assert.match(next.options[2].unavailableReason,/not connected/);
-  assert.equal(resolveMissionTravelStop(run,next.id,'2:2').ok,false);
+  assert.deepEqual(next.options.filter(o => o.reachable).map(o => o.id),single.next);
+  const blocked = next.options.filter(o => !single.next.includes(o.id));
+  assert.equal(blocked.length,2);
+  for (const option of blocked) {
+    assert.equal(option.available,false);
+    assert.match(option.unavailableReason,/not connected/);
+    assert.equal(resolveMissionTravelStop(run,next.id,option.id).ok,false);
+    const unreachable = missionTravelItineraryStages(run)[1].nodes.find(node => node.choiceId === option.id);
+    assert.equal(unreachable.statusLabel, unreachable.category+' · Unreachable');
+  }
   assert.equal(resolveMissionTravelStop(run,first.id,'1:2').ok,false);
-  assert.equal(missionTravelItineraryStages(run)[0].nodes[1].statusLabel,'Not taken');
-  const unreachable = missionTravelItineraryStages(run)[1].nodes[2];
-  assert.equal(unreachable.statusLabel, unreachable.category+' · Unreachable');
+  assert.equal(missionTravelItineraryStages(run)[0].nodes.filter(node => node.statusLabel === 'Not taken').length,2);
+});
+
+test('in-flight seeded release keeps the exact old 65-edge v2 itinerary and its saved receipt', () => {
+  const started = initializeMissionTravel(native());
+  const old = new Map(createMissionRouteTopology().map(node => [node.id,node.next]));
+  const route = mission(started).travelItinerary;
+  route.nodes = route.nodes.map(node => ({...node,next:old.get(node.id)}));
+  const first = choose(started,'Take the old chart');
+  const stop = missionTravelStop(first);
+  const entered = resolveMissionTravelStop(first,stop.id,'1:0');
+  const resumed = reload(value(entered));
+  assert.equal(initializeMissionTravel(resumed),resumed);
+  assert.deepEqual(missionTravelStop(resumed).receipt,entered.receipt);
+  const onward = value(continueMissionTravel(resumed,stop.id));
+  assert.deepEqual(mission(onward).travelItinerary.nodes,route.nodes);
+  assert.deepEqual(missionTravelStop(onward).options.filter(option => option.reachable).map(option => option.id),['2:0','2:1']);
+});
+
+test('every seeded native and specialist junction lets a squad with no trainees move onward', () => {
+  for (let i=0; i<12; i++) {
+    const base = campaign(`unavailable-training-${i}`);
+    const starts = [
+      native(base.seed),
+      value(deploySupply(value(acceptSupply(base)))),
+      value(deployRelay(value(acceptRelay(base))))
+    ];
+    for (const start of starts) {
+      const {nodes} = mission(initializeMissionTravel(start)).travelItinerary;
+      const byId = new Map(nodes.map(node => [node.id,node]));
+      for (const node of nodes) if (node.stage < 12) {
+        assert.ok(node.next.some(id => byId.get(id).kind !== 'training'),`training-only exit from ${node.id}`);
+      }
+      for (const stage of ACTIVITY_ROUTE_STAGES) assert.ok(nodes.some(node => node.stage === stage && node.kind !== 'training'));
+    }
+  }
 });
 
 test('five real visits on each side leave the mandatory Reed map, water rules, and pay in the original engine', () => {

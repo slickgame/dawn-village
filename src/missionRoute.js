@@ -26,7 +26,9 @@ const pool=['hands','element','rest','supplies','spar','teach','relationship'];
 export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=false}={}){
  const eventPool=[...pool,...(treasure?['key','chest']:[]),...(fundamentals?Object.keys(FUNDAMENTALS):[])];
  const rng=rngFromSeed(id+':route-v33'),nodes=[];
- const topology=createMissionRouteTopology();
+ // Only deployment generates links. Keep the event RNG, row order and node
+ // IDs unchanged so caches, clues and practiced activities use the same seeds.
+ const topology=createMissionRouteTopology(`field:${kind}:${id}`);
  for(let stage=1;stage<=ROUTE_STAGES;stage++){
   const offset=Math.floor(rng()*eventPool.length), weights={...D_ROUTE_WEIGHTS};
   for(const {id,lane,next} of topology.filter(node=>node.stage===stage)){

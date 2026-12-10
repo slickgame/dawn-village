@@ -2,14 +2,16 @@ import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {PATH_STATES} from './missionPathGraph.js';
 import './mission-path-map.css';
 
-function pathStyle(from, to, selectedId) {
-  if (from.id === selectedId || to.id === selectedId) return 'selected';
+function pathStyle(from, to, selectedId, highlightExits) {
+  if (from.id === selectedId) return highlightExits ? 'exit' : 'selected';
+  if (to.id === selectedId && !highlightExits) return 'selected';
   if (from.state === 'reached' && ['current', 'reached'].includes(to.state)) return 'reached';
+  if (to.id === selectedId) return 'entry';
   if (from.state === 'current' && to.state === 'available' || from.state === 'available' && to.state === 'ahead') return 'available';
   return 'future';
 }
 
-function RoutePoint({node, selected, onInspect, pointRef, renderIcon}) {
+function RoutePoint({node, selected, isExit, onInspect, pointRef, renderIcon}) {
   const state = PATH_STATES[node.state] ? node.state : 'ahead';
   const className = 'mpg-point';
   const markup = <>
@@ -26,6 +28,7 @@ function RoutePoint({node, selected, onInspect, pointRef, renderIcon}) {
     'aria-current': state === 'current' ? 'step' : undefined,
     'data-path-map-node': node.id,
     'data-path-map-state': state,
+    'data-path-map-exit': isExit ? '' : undefined,
     'data-selected': selected ? '' : undefined,
     title: node.hint || undefined,
   };
@@ -41,7 +44,7 @@ function RoutePoint({node, selected, onInspect, pointRef, renderIcon}) {
  */
 export default function MissionPathMap({
   stages = [], label = 'Mission route', orientation = 'horizontal',
-  compact = true, selectedId, onInspect, renderIcon, legend = false,
+  compact = true, selectedId, onInspect, renderIcon, legend = false, highlightExits = false,
 }) {
   const canvas = useRef(null);
   const scroll = useRef(null);
@@ -88,6 +91,7 @@ export default function MissionPathMap({
   }, [currentId, vertical]);
 
   if (!stages.length || !graph.size) return null;
+  const exitIds = highlightExits ? new Set(graph.get(selectedId)?.next || []) : null;
   const connections = [...graph.values()].flatMap(node => (node.next || []).flatMap(id => {
     const from = positions[node.id], to = positions[id], target = graph.get(id);
     if (!from || !to || !target) return [];
@@ -95,11 +99,11 @@ export default function MissionPathMap({
     const d = vertical
       ? `M${fromX},${fromY} C${fromX},${(fromY+toY)/2} ${toX},${(fromY+toY)/2} ${toX},${toY}`
       : `M${fromX},${fromY} C${(fromX+toX)/2},${fromY} ${(fromX+toX)/2},${toY} ${toX},${toY}`;
-    return [{from:node.id,to:id,d,style:pathStyle(node,target,selectedId)}];
-  })).sort((left,right) => Number(left.style === 'selected') - Number(right.style === 'selected'));
+    return [{from:node.id,to:id,d,style:pathStyle(node,target,selectedId,highlightExits)}];
+  })).sort((left,right) => Number(['selected','exit'].includes(left.style)) - Number(['selected','exit'].includes(right.style)));
 
   return <section aria-label={label} className="mpg-map" data-orientation={vertical ? 'vertical' : 'horizontal'}
-    data-compact={compact ? '' : undefined}>
+    data-compact={compact ? '' : undefined} data-showing-route-exits={highlightExits ? '' : undefined}>
     <div className="mpg-scroll" ref={scroll} tabIndex={vertical ? undefined : 0} aria-label={vertical ? undefined : "Scrollable route stages"}>
       <div className="mpg-network" ref={canvas} style={{'--mpg-stages':stages.length}}>
         <svg className="mpg-edges" aria-hidden="true">
@@ -112,6 +116,7 @@ export default function MissionPathMap({
             <ul className="mpg-stage-points" style={{'--mpg-points': vertical && explicitLaneCount ? Math.max(explicitLaneCount,stage.nodes.length) : stage.nodes.length}}>
               {stage.nodes.map(node => <li key={node.id} style={vertical && Number.isInteger(node.lane) && node.lane >= 0 ? {gridColumn:node.lane+1} : undefined}>
                 <RoutePoint {...{node, onInspect, renderIcon}} selected={node.id === selectedId}
+                  isExit={exitIds?.has(node.id)}
                   pointRef={element => {
                     if (element) pinElements.current.set(node.id, element);
                     else pinElements.current.delete(node.id);

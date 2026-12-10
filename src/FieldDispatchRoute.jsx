@@ -143,8 +143,6 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
   const canEnter = status === 'Reachable';
   const event = inspected && ROUTE_EVENTS[inspected.event];
   const reachable = stages[current - 1]?.nodes.filter(node => node.state === 'available').length || 0;
-  const onward = canEnter ? [...new Set(inspected.next.map(id => route.nodes.find(node => node.id === id))
-    .filter(Boolean).map(node => waypointLabel(node.event)))] : [];
   const gameplay = canEnter ? getRouteStopGameplay(run, inspected) : [];
   const missionTitle = isHerb ? 'Gather the Silverleaf' : 'Find the Stray Cat';
   const defaultScene = isHerb ? HERB_SCENE : CAT_SCENE;
@@ -164,7 +162,6 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
       heading={universalRouteActivity(inspected?.event)?.title || event?.title || 'Choose your next stop'}
       description={event?.description || reachable + ' reachable ' + (reachable === 1 ? 'choice' : 'choices') + ' at stage ' + current + '. Select a node to see its activity and onward paths.'}
       status={inspected ? status + ' · Stage ' + inspected.stage : null}
-      onward={canEnter && onward.length ? 'Next: ' + onward.join(' · ') : null}
       action={inspected && <button type="button" disabled={!canEnter} onClick={() => canEnter && onEnter(inspected.id)}>View activity</button>}
       menu={<MissionMenu onPause={onPause} onWithdraw={onWithdraw} onBingo={onBingo} />}
       notes={<>

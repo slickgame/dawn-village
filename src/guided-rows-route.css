@@ -417,6 +417,18 @@
 .guided-rows-chart .mpg-edges path[data-line-state='available'] { stroke: #ffe2a2; stroke-width: 1.9; stroke-dasharray: none; }
 .guided-rows-chart .mpg-edges path[data-line-state='reached'] { stroke: #f5d388; stroke-width: 2; stroke-dasharray: none; }
 .guided-rows-chart .mpg-edges path[data-line-state='selected'] { stroke: #b1eaff; stroke-width: 2; stroke-dasharray: 6 3; }
+.guided-rows-chart [data-showing-route-exits] .mpg-edges path[data-line-state='future'] { opacity: .63; }
+.guided-rows-chart .mpg-edges path[data-line-state='entry'] { stroke: #e7c994; stroke-width: 1.65; stroke-dasharray: 2 5; }
+.guided-rows-chart .mpg-edges path[data-line-state='exit'] {
+  stroke: #b1eaff;
+  stroke-width: 2.7;
+  stroke-dasharray: 7 3;
+  filter: drop-shadow(0 0 2px #061723);
+}
+.guided-rows-chart .mpg-point[data-path-map-exit] .mpg-medallion {
+  outline: 1px dashed #b1eaff;
+  outline-offset: 2px;
+}
 
 .guided-rows-details {
   display: flex;
@@ -490,6 +502,8 @@
   font-size: clamp(11px, 1vw, 16px);
 }
 .guided-rows-onward { margin: 0; padding-inline: 4px; }
+.guided-rows-onward[data-exit-count] strong { display: block; color: #b1eaff; }
+.guided-rows-exit-names { display: block; margin-top: 2px; }
 .guided-rows-action { display: grid; gap: 6px; }
 .guided-rows-route .guided-rows-action :is(button, a[href]) {
   width: 100%;
