@@ -14,7 +14,7 @@ import {actCatSearch,CAT_LOCATIONS} from '../src/catSearch.js';
 import {beginCatContainment} from '../src/catEscalation.js';
 import {resolveCheck} from '../src/fieldChecks.js';
 import {FIELD_ENCOUNTER_TITLES} from '../src/fieldEncounterTitles.js';
-const fresh=(seed='route33')=>deployCat(acceptCat(ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)}))).run,{branching:true}).run;
+const fresh=(seed='route33',options={})=>deployCat(acceptCat(ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)}))).run,{branching:true,...options}).run;
 const state=r=>r.missions.activeMission.cat;
 function enter(r,event){const s=state(r),n=s.routeMap.nodes.find(n=>routeStatus(s.routeMap,n)==='Reachable'&&(!event||n.event===event));assert.ok(n);const x=enterRouteNode(r,n.id);assert.ok(x.ok);return x.run;}
 function skip(r){const x=resolveRouteNode(r,{mode:'skip'},state(r).routeMap.active);assert.ok(x.ok);return dismissRouteOutcome(x.run).run;}
@@ -121,9 +121,9 @@ test('unavailable teaching changes to recovery without changing older saved rout
 
 import {acceptHerb,deployHerb,actHerb,herbKey,herbReport,fileHerb,applyHerbCombatResult} from '../src/herbMission.js';
 const hs=r=>r.missions.activeMission.herb;
-function herbRun(rank='D',seed='herb-route'){
+function herbRun(rank='D',seed='herb-route',options={}){
  const base=ensureMissionState(ensureIntegratedRun({seed,day:1,ryo:0,jonin:{name:'Sensei',affinity:'Water',primary:'Ninjutsu',secondary:'Taijutsu'},squad:generateSquad(seed)}));
- const r=deployHerb(acceptHerb(base).run,{branching:true}).run;hs(r).rank=rank;return r;
+ const r=deployHerb(acceptHerb(base).run,{branching:true,...options}).run;hs(r).rank=rank;return r;
 }
 function herbEnter(r){const route=hs(r).routeMap,n=route.nodes.find(n=>routeStatus(route,n)==='Reachable');const x=enterRouteNode(r,n.id);assert.ok(x.ok,x.reason);return x.run;}
 function herbSkip(r){r=herbEnter(r);const x=resolveRouteNode(r,{mode:'skip'},hs(r).routeMap.active);assert.ok(x.ok,x.reason);return dismissRouteOutcome(x.run).run;}
@@ -1007,7 +1007,8 @@ test('a real mentor handoff dispute returns on the other D-rank route in its ori
   {contract:'herb',seed:'mentor-organic-50',start:'1:1',mentorFirst:true,path:['1:0','2:0','3:0','4:1']}
  ];
  for (const {contract,seed,start,mentorFirst,path} of routes) {
-  const prior = contract === 'cat' ? fresh(seed) : herbRun('D',seed);
+  const fixture = {branching:true, routePools:false};
+  const prior = contract === 'cat' ? fresh(seed,fixture) : herbRun('D',seed,fixture);
   const entered = enterRouteNode(prior,start);
   assert.ok(entered.ok,entered.reason);
   const active = entered.run, scene = momentRoute(active).moment;
@@ -1027,11 +1028,11 @@ test('a real mentor handoff dispute returns on the other D-rank route in its ori
   const filed = (contract === 'cat' ? fileCat : fileHerb)(withdrawRoute(refused.run).run);
   assert.ok(filed.ok,filed.reason);
   const loaded = JSON.parse(JSON.stringify(filed.run));
-  const next = contract === 'cat' ? deployHerb(acceptHerb(loaded).run,{branching:true}) : deployCat(acceptCat(loaded).run,{branching:true});
+  const next = contract === 'cat' ? deployHerb(acceptHerb(loaded).run,fixture) : deployCat(acceptCat(loaded).run,fixture);
   assert.ok(next.ok,next.reason);
   let run = next.run;
-  // Keep the original authored test trail to these story seeds. Travel graph
-  // generation and traversability are tested independently in the route suite.
+  // Keep the original authored test stops and trail to these story seeds.
+  // Procedural stop and graph generation are tested in the route suite.
   for (let i = 0; i < path.length - 1; i++) {
    const current = momentRoute(run).nodes.find(node => node.id === path[i]);
    current.next = [...new Set([...current.next,path[i+1]])];

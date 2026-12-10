@@ -404,8 +404,11 @@ test('relay homeward rows always have a reachable stop even if only the Jōnin i
   for (const stage of ACTIVITY_ROUTE_STAGES.slice(5)) {
     const stop = missionTravelStop(relay);
     assert.equal(stop.stage,stage);
-    assert.deepEqual(new Set(stop.options.map(o => o.kind)),new Set(['training','rest','encounter']));
-    assert.equal(stop.options.find(o => o.kind==='training').available,false);
+    const kinds = new Set(stop.options.map(o => o.kind));
+    assert.equal(kinds.size,3);
+    assert.ok([...kinds].every(kind => ['training','rest','encounter','direct'].includes(kind)));
+    const drill = stop.options.find(o => o.kind==='training');
+    if (drill) assert.equal(drill.available,false);
     assert.ok(stop.options.some(o => o.available));
     relay=visitStage(relay,stage).run;
   }

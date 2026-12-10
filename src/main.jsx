@@ -52,6 +52,14 @@ if (preview === 'combat') {
   }).catch(() => {
     root.render(<main role="alert"><h1>Reward Ledger preview could not load</h1><a href="/">Return to the game</a></main>);
   });
+} else if (preview === 'route-pools') {
+  import('./RoutePoolPreview.jsx').then(({ default: RoutePoolPreview, isRoutePoolPreviewHost }) => {
+    root.render(isRoutePoolPreviewHost(window.location.hostname)
+      ? <React.StrictMode><RoutePoolPreview /></React.StrictMode>
+      : <React.StrictMode><App /><GeninCombatArtTest /></React.StrictMode>);
+  }).catch(() => {
+    root.render(<main role="alert"><h1>Field route preview could not load</h1><a href="/">Return to the game</a></main>);
+  });
 } else if (preview === 'relationships') {
   import('./RelationshipsPreview.jsx').then(({ default: RelationshipsPreview }) => {
     root.render(<React.StrictMode><RelationshipsPreview stress={query.get('stress') === '1'} /></React.StrictMode>);

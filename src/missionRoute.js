@@ -18,17 +18,30 @@ import {grantFieldDrop} from './missionRewards.js';
 import {finishJointFieldNote} from './fieldCreditNotes.js';
 import {commitRouteCallback,recordRecoveryIncident,routeIncidentDetails} from './sharedRouteIncident.js';
 
-import { createMissionRouteTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
+import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
+import { nativeRouteActivityWeights, rollMissionRouteActivities } from './missionRoutePools.js';
 
 export { ROUTE_STAGES };
 export const ROUTE_EVENTS={...Object.fromEntries(Object.entries(FUNDAMENTALS).map(([id,f])=>[id,{title:f.title,category:{throwing:'Throwing practice',control:'Chakra control',aid:'First aid'}[id],description:f.intro}])),chest:{title:'A Chest for Passing Shinobi',category:'Treasure chest',description:'A marked training chest offers supplies to anyone with its matching key. Open it here or leave it untouched.'},key:{title:'Among the Discarded Supplies',category:'Loose key',description:'A key remains among abandoned practice-ground supplies. Collect it for a matching chest or leave it here.'},relationship:{title:'Between Squadmates',category:'Squad moment',description:'A small exchange offers a chance to understand how the team gets along.'},herbSurvey:{title:'Trace the Silverleaf',category:'Herb survey',description:'Study the clinic chart and investigate the growing patch. Findings carry into the final harvest.'},herbFinale:{title:'The Silverleaf Harvest',category:'Final encounter',description:'Collect verified leaves or respond to a competing claimant.'},herbSupplies:{title:'The Gatherers’ Rest',category:'Possible supplies',description:'Check an old gathering shelter for supplies left for passing teams.'},spar:{title:'A Friendly Bout',category:'Paired sparring',description:'Practice controlled exchanges with another student.'},teach:{title:'A Moment of Instruction',category:'Squad instruction',description:'Learn from a qualified teammate or your Jōnin.'},hands:{title:'Between the Drops',category:'Hand signs',description:'Shelter under an awning and practice a short hand-sign sequence.'},element:{title:'Elemental Development',category:'Nature practice',description:'Choose a nature your deployed squad can practice.'},rest:{title:'A Sheltered Clearing',category:'Recovery',description:'Rest at a sheltered stop. Recover a little health and chakra and ease fatigue.'},supplies:{title:'What the Target Kept',category:'Possible supplies',description:'Look beneath an abandoned training target for usable supplies. There may be nothing left.'},midpoint:{title:'Where Did She Go?',category:'Cat investigation',description:'Gather up to three clues and borrow a familiar lure before choosing the final search location.'},finale:{title:'Find the Calico',category:'Final encounter',description:'Use your evidence to select one location. A wrong choice fails the recovery.'}};
 const pool=['hands','element','rest','supplies','spar','teach','relationship'];
-export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=false}={}){
+export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=false,routePools=false}={}){
+ const topology=createMissionRouteTopology(`field:${kind}:${id}`);
+ const version=fundamentals?GOLD_SIGNATURE_ROUTE_VERSION:treasure?42:33;
+ if(routePools){
+  const events=new Map(ACTIVITY_ROUTE_STAGES.map(stage=>[stage,rollMissionRouteActivities(
+   nativeRouteActivityWeights(kind,stage,{treasure,fundamentals}),
+   rngFromSeed(`${id}:field-pool-v1:${kind}:${stage}`)
+  )]));
+  const nodes=topology.map(({id,stage,lane,next})=>({id,stage,lane,
+   event:stage===ROUTE_MIDPOINT?(kind==='herb'?'herbSurvey':'midpoint')
+    :stage===ROUTE_STAGES?(kind==='herb'?'herbFinale':'finale'):events.get(stage)[lane],next
+  }));
+  return {version,kind,nodes,visited:[],active:null,outcome:null};
+ }
+ // Historical inputs remain available to balance audits and fixtures.
+ // A deployed route is always loaded from the saved nodes, never rebuilt.
  const eventPool=[...pool,...(treasure?['key','chest']:[]),...(fundamentals?Object.keys(FUNDAMENTALS):[])];
  const rng=rngFromSeed(id+':route-v33'),nodes=[];
- // Only deployment generates links. Keep the event RNG, row order and node
- // IDs unchanged so caches, clues and practiced activities use the same seeds.
- const topology=createMissionRouteTopology(`field:${kind}:${id}`);
  for(let stage=1;stage<=ROUTE_STAGES;stage++){
   const offset=Math.floor(rng()*eventPool.length), weights={...D_ROUTE_WEIGHTS};
   for(const {id,lane,next} of topology.filter(node=>node.stage===stage)){
@@ -38,7 +51,7 @@ export function createMissionRoute(id,kind='cat',{treasure=false,fundamentals=fa
   }
  }
  if(kind==='herb')for(const n of nodes)n.event=({midpoint:'herbSurvey',finale:'herbFinale',supplies:'herbSupplies'})[n.event]||n.event;
- return {version:fundamentals?GOLD_SIGNATURE_ROUTE_VERSION:treasure?42:33,kind,nodes,visited:[],active:null,outcome:null};
+ return {version,kind,nodes,visited:[],active:null,outcome:null};
 }
 export function routeStatus(route,node){
  if(route.visited.includes(node.id))return node.id===route.visited.at(-1)?'You are here':'Completed';

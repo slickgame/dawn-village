@@ -22,7 +22,7 @@ export const UNIVERSAL_ROUTE_ACTIVITIES = Object.freeze({
   }),
   bypass: Object.freeze({
     title: 'Keep moving', legendLabel: 'Direct travel', icon: celIcons + 'map.webp',
-    detail: 'Continue to the next required stop without taking a side activity.',
+    detail: 'Pass through without taking a side activity. Follow a marked exit to the next stage.',
   }),
 });
 

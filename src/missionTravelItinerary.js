@@ -3,13 +3,13 @@ import { rngFromSeed } from './generator.js';
 import { rollDrop } from './missionRewards.js';
 import { ROUTE_RECOVERY_BALANCE } from './routeRecovery.js';
 import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
+import { rollMissionRouteActivities, travelRouteActivityWeights } from './missionRoutePools.js';
 
 const LEGACY_VERSION = 1;
 const VERSION = 2;
 const MIDPOINT = ROUTE_MIDPOINT;
 const OUTBOUND = ACTIVITY_ROUTE_STAGES.filter(stage => stage < MIDPOINT);
 const HOMEWARD = ACTIVITY_ROUTE_STAGES.filter(stage => stage > MIDPOINT);
-const ACTIVITY_KINDS = ['rest', 'training', 'supplies', 'encounter'];
 const FIELD_SKILL = 'Reconnaissance';
 const DRILL_PRACTICE = 10;
 const artRoot = '/images/mission-debrief/cel-icons/';
@@ -24,7 +24,7 @@ const options = Object.freeze([
   { id: 'encounter', kind: 'encounter', category: 'Chance encounter', label: 'Unknown encounter', icon: 'compass',
     description: 'Investigate a roadside disturbance. Something might be learned, found, or shared. The outcome is unknown.' },
   { id: 'direct', kind: 'direct', category: 'Direct route', label: 'Keep moving', icon: 'scroll',
-    description: 'Continue to the next required stop without taking a side activity.' },
+    description: 'Pass through without taking a side activity. Follow a marked exit to the next stage.' },
 ]);
 const contactEnded = ['defeat', 'withdrawn', 'combat'];
 const bad = (run, reason) => ({ ok: false, run, reason });
@@ -78,15 +78,12 @@ function currentLeg(mission) {
 export function initializeMissionTravel(run) {
   const mission = run?.missions?.activeMission;
   if (mission?.status !== 'deployed' || mission.cat || mission.herb || mission.travelItinerary || !engineState(mission)) return run;
-  const stageActivities = new Map(ACTIVITY_ROUTE_STAGES.map(stage => {
-    // Separate activity rolls from the original encounter and loot RNG. Each
-    // row keeps its three original choices independently of the new paths.
-    const pool = ACTIVITY_KINDS.filter(kind => !(mission.relay && stage > MIDPOINT && kind === 'supplies'));
-    const rng = rngFromSeed(`${mission.id}:travel-activities-v2:${stage}`);
-    const kinds = [];
-    while (kinds.length < 3) kinds.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
-    return [stage, kinds];
-  }));
+  // Each row rolls in its own seed namespace. The actual encounters, supplies
+  // rolls and path generation do not consume these random draws.
+  const stageActivities = new Map(ACTIVITY_ROUTE_STAGES.map(stage => [stage, rollMissionRouteActivities(
+    travelRouteActivityWeights(mission, stage),
+    rngFromSeed(`travel-pool-v1:${run.seed || 'campaign'}:${mission.id}:${stage}`)
+  )]));
   // Scouting needs an eligible student, who might be knocked out at the
   // midpoint. Never give a lane only a scouting exit. The links themselves
   // are generated once and saved, not redrawn when the squad changes.
