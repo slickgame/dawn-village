@@ -1,6 +1,6 @@
 import { rngFromSeed } from './generator.js';
 import { hoshinoField } from './hoshinoField.js';
-import { LANTERN_RUN_ARCHETYPE } from './missionGeneration.js';
+import { ROADBLOCK_ESCAPE_ARCHETYPE, isCourierExtractionArchetype } from './missionGeneration.js';
 import { LANTERN_COURIER_ID, LANTERN_EXTRACTED, LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 import { REED_ISLET_BATTLEFIELD_ID, REED_ISLET_CAMPAIGN_RULES } from './chartedBattlefield.js';
 import { ROADBLOCK_ESCAPE_LAYOUT, ROADBLOCK_ESCAPE_PREVIEW_RULES, ROADBLOCK_ESCAPE_TITLE } from './roadblockEscapePreviewRules.js';
@@ -201,9 +201,11 @@ export function buildRoutineEncounterSpec(mission, active, preparation = 'standa
     : approach?.exposure
       ? [{actorId:approach.casterId,points:5,text:'The lookout reacts to the caster’s exposed Chakra signature.'}]
       : [];
-  if (mission.archetype === LANTERN_RUN_ARCHETYPE && active.reason === LANTERN_RUN_ARCHETYPE
+  if (isCourierExtractionArchetype(mission.archetype) && active.reason === mission.archetype
       && active.id === `${mission.id}:escort`) {
-    const roadblockEscape = mission.roadblockEscapePreview === ROADBLOCK_ESCAPE_PREVIEW_RULES;
+    // Existing accepted preview-v1 contracts kept the Lantern archetype and saved this marker.
+    const roadblockEscape = mission.archetype === ROADBLOCK_ESCAPE_ARCHETYPE ||
+      mission.roadblockEscapePreview === ROADBLOCK_ESCAPE_PREVIEW_RULES;
     const lookout = { ...enemyTemplate(rng, rank, 'Scout', 0), name: 'Roadblock Lookout', affinity: 'Wind' };
     const guard = { ...enemyTemplate(rng, rank, 'Trickster', 1), name: 'Roadblock Shinobi', affinity: 'Wind' };
     return {
@@ -340,13 +342,13 @@ export function applyRoutineEncounterCombatResult(runInput, report) {
   if (!mission || !state || !active || active.status !== 'combat' || !report?.completed) return runInput;
   if (report.missionEncounterKind !== 'routine' || report.missionEncounterId !== active.id) return runInput;
 
-  const lantern = active.reason === LANTERN_RUN_ARCHETYPE && mission.archetype === LANTERN_RUN_ARCHETYPE;
+  const courierExtraction = isCourierExtractionArchetype(mission.archetype) && active.reason === mission.archetype;
   const exit = active.spec?.lanternEscort?.exitAt;
-  const receipt = lantern && exit && report.outcomeReason === LANTERN_EXTRACTED && report.endingState?.fieldReceipts?.find(entry =>
+  const receipt = courierExtraction && exit && report.outcomeReason === LANTERN_EXTRACTED && report.endingState?.fieldReceipts?.find(entry =>
     entry.kind === 'courier-extraction' && entry.objectId === LANTERN_COURIER_ID && entry.tile === `${exit.row},${exit.col}`
       && report.endingState.allies?.some(actor => actor.id === entry.actorId));
-  // A completed enemy sweep is not a completed Lantern Run mission.
-  if (lantern && report.winner === 'ally' && !receipt) return runInput;
+  // Defeating every foe cannot substitute for an extraction receipt.
+  if (courierExtraction && report.winner === 'ally' && !receipt) return runInput;
   const victory = report.winner === 'ally';
   const extracted = victory && !!receipt;
   const extraction = extracted ? {
@@ -360,14 +362,14 @@ export function applyRoutineEncounterCombatResult(runInput, report) {
     result: victory ? 'victory' : 'defeat',
     combatReportId: report.id,
     round: report.round,
-    ...(lantern ? { outcomeReason: extracted ? LANTERN_EXTRACTED : 'courier-not-extracted' } : {}),
+    ...(courierExtraction ? { outcomeReason: extracted ? LANTERN_EXTRACTED : 'courier-not-extracted' } : {}),
     ...(extraction ? { extraction } : {})
   };
   const nextMission = {
     ...mission,
     status: victory ? 'routine-cleared' : 'failed-combat',
-    ...(lantern ? { objectiveState: {
-      ...mission.objectiveState, archetype: LANTERN_RUN_ARCHETYPE, title: 'Evacuate the Courier',
+    ...(courierExtraction ? { objectiveState: {
+      ...mission.objectiveState, archetype: mission.archetype, title: 'Evacuate the Courier',
       primaryLabel: 'Courier', secondaryLabel: 'Carrier', resolved: true,
       result: extracted ? 'Secure' : 'Failed', quality: extracted ? 80 : 0,
       choiceLabel: extracted ? 'Courier extracted' : 'Courier not extracted',
@@ -377,7 +379,7 @@ export function applyRoutineEncounterCombatResult(runInput, report) {
     fieldState: {
       ...mission.fieldState,
       readiness: Number(mission.fieldState?.readiness || 0) + (victory ? 1 : 0),
-      log: [...(mission.fieldState?.log || []), lantern
+      log: [...(mission.fieldState?.log || []), courierExtraction
         ? extracted ? receipt.message : 'The squad could not extract the courier.' : victory
         ? 'The squad clears the expected hostile contact and regroups.'
         : 'The squad is overwhelmed by opposition that was within the mission’s expected threat range.'].slice(-24)

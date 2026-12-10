@@ -13,7 +13,7 @@ import { finalizeCreator, freshCreator } from '../src/joninCreation.js';
 import { getLanternEscort, LANTERN_COURIER_ID, LANTERN_EXIT_ID, LANTERN_EXTRACTED } from '../src/lanternEscort.js';
 import { createMissionCombat } from '../src/missionCombat.js';
 import { beginMissionDeployment, missionDeploymentReadiness, missionDeploymentRoster, setMissionDeploymentLeader, setMissionDeploymentSlot } from '../src/missionDeployment.js';
-import { acceptMission, ensureMissionState, lanternRunContract } from '../src/missionGeneration.js';
+import { acceptMission, ensureMissionState, lanternRunContract, roadblockEscapeContract } from '../src/missionGeneration.js';
 import { buildMissionReport, finalizeMission, initializeMissionResources, updateMissionResourcesFromCombatReport } from '../src/missionPersistence.js';
 import { ROADBLOCK_ESCAPE_PREVIEW_RULES } from '../src/roadblockEscapePreviewRules.js';
 import { applyRoutineEncounterCombatResult, beginRoutineEncounter, checkForRoutineEncounter, continueAfterRoutineEncounter } from '../src/routineEncounter.js';
@@ -37,8 +37,8 @@ function fresh(rule = ROADBLOCK_ESCAPE_PREVIEW_RULES) {
   }));
 }
 
-function deployAndMeet(input, afterAcceptance = run => run) {
-  const offer = lanternRunContract(input);
+function deployAndMeet(input, getOffer = roadblockEscapeContract, afterAcceptance = run => run) {
+  const offer = getOffer(input);
   assert.ok(offer);
   let run = beginMissionDeployment(afterAcceptance(accepted(acceptMission(input, offer.id))));
   const selected = missionDeploymentRoster(run).filter(entry => entry.available).slice(0, 4);
@@ -51,21 +51,53 @@ function deployAndMeet(input, afterAcceptance = run => run) {
   assert.ok(contact.triggered);
   const opened = beginRoutineEncounter(contact.run, 'standard');
   assert.ok(opened.ok, opened.reason);
-  return { ...opened, selected };
+  return { ...opened, selected, offer };
 }
 
-test('only a tagged campaign offer selects Roadblock Escape, and an untagged accepted contract stays Lantern Run', () => {
-  const preview = lanternRunContract(fresh());
-  assert.equal(preview.title, 'Roadblock Escape');
-  assert.equal(preview.reward, 425);
-  assert.equal(lanternRunContract(fresh('unrecognized')).title, 'Lantern Run');
-  // Adding the launcher marker after acceptance is not an upgrade of an old contract.
-  const legacy = deployAndMeet(fresh(null), run => ({ ...run, roadblockEscapePreview: ROADBLOCK_ESCAPE_PREVIEW_RULES }));
+test('the optional D-rank Roadblock contract and stock Lantern Run appear independently', () => {
+  const untagged = fresh(null);
+  const badTag = fresh('unrecognized');
+  for (const input of [untagged, badTag]) {
+    assert.equal(roadblockEscapeContract(input), null);
+    assert.equal(lanternRunContract(input).title, 'Lantern Run');
+  }
+  const input = fresh();
+  const roadblock = roadblockEscapeContract(input);
+  const lantern = lanternRunContract(input);
+  assert.equal(roadblock.title, 'Roadblock Escape');
+  assert.equal(roadblock.rank, 'D');
+  assert.equal(roadblock.reward, 425);
+  assert.match(roadblock.id, /^roadblock-escape-/);
+  assert.equal(lantern.title, 'Lantern Run');
+  assert.equal(lantern.rank, 'D');
+  assert.equal(lantern.reward, 425);
+  assert.match(lantern.id, /^lantern-run-/);
+  assert.notEqual(roadblock.id, lantern.id);
+  assert.equal(acceptMission(untagged, roadblock.id).ok, false);
+  assert.equal(acceptMission(input, roadblock.id).ok, true);
+  assert.equal(acceptMission(input, lantern.id).ok, true);
+});
+
+test('the opt-in does not retrofit either ordinary accepted or legacy preview Lantern offers', () => {
+  const legacy = deployAndMeet(fresh(null), lanternRunContract,
+    run => ({ ...run, roadblockEscapePreview: ROADBLOCK_ESCAPE_PREVIEW_RULES }));
   assert.equal(legacy.spec.title, 'Lantern Run');
   const ordinary = createMissionCombat(legacy.run, legacy.spec);
   assert.equal(chartedTile(ordinary, crack), 'open');
   assert.equal(getLanternEscort(ordinary).status, 'waiting');
   assert.deepEqual(getLanternEscort(ordinary).exitAt, exit);
+  // Older preview saves already accepted the renamed Lantern contract.
+  // Preserve that original encounter instead of turning it into a new ID.
+  const renamed = deployAndMeet(fresh(null), lanternRunContract, run => ({
+    ...run,
+    missions: { ...run.missions, activeMission: {
+      ...active(run), title: 'Roadblock Escape', roadblockEscapePreview: ROADBLOCK_ESCAPE_PREVIEW_RULES,
+    } },
+  }));
+  assert.match(renamed.offer.id, /^lantern-run-/);
+  assert.equal(renamed.spec.id, renamed.offer.id + ':escort');
+  assert.equal(renamed.spec.lanternEscort.layout, 'roadblock-escape');
+  assert.equal(chartedCoverObject(createMissionCombat(renamed.run, renamed.spec), crack)?.hp, 34);
 });
 
 function waitFor(battle, id) {
@@ -146,61 +178,106 @@ function withCampaignStorage(randomSeed, runTest) {
   }
 }
 
-for (const lane of ['center', 'west']) {
-  test(lane + ' extraction starts from normal deployment and files once with both foes alive', () => {
+function extractAndFile(input, getOffer, lane, id, storage) {
+  const { run, spec, selected, offer } = deployAndMeet(input, getOffer);
+  const roadblock = getOffer === roadblockEscapeContract;
+  assert.equal(spec.title, roadblock ? 'Roadblock Escape' : 'Lantern Run');
+  if (roadblock) assert.equal(spec.lanternEscort.layout, 'roadblock-escape');
+  else assert.notEqual(spec.lanternEscort.layout, 'roadblock-escape');
+  assert.equal(spec.id, offer.id + ':escort');
+  assert.deepEqual(active(run).deployment.slots, selected.map(a => a.id));
+  const raw = createMissionCombat(run, spec);
+  assert.deepEqual(raw.combatants.filter(a => a.side === 'ally').map(a => a.id), selected.map(a => a.id));
+  assert.ok(raw.combatants.filter(a => a.side === 'ally').every(a => a.hp === a.maxHp));
+  assert.equal(getLanternEscort(raw).status, 'waiting');
+  assert.deepEqual(getLanternEscort(raw).courierAt, courier);
+  assert.deepEqual(getLanternEscort(raw).exitAt, exit);
+  assert.equal(chartedTile(raw, point('D11')), 'rock');
+  assert.equal(chartedTile(raw, point('B12')), 'rock');
+  const support = selected.find(a => chartedTileLabel(chartedPosition(raw, a.id)) === 'C9')?.id;
+  if (roadblock) {
+    assert.equal(chartedCoverObject(raw, crack)?.hp, 34);
+    assert.ok(support);
+    assert.equal(chartedTile(raw, point('D10')), 'open');
+  } else {
+    assert.equal(chartedTile(raw, crack), 'open');
+  }
+
+  const telemetry = createCombatTelemetry(run, raw);
+  const secured = secure(raw);
+  assert.ok(saveCampaign(id, { run }, storage));
+  assert.ok(saveCombatCheckpoint(run, { battle: secured, telemetry }, id));
+  const savedRun = readCampaign(id, storage).run;
+  assert.deepEqual(active(savedRun).routineEncounters.active.spec, spec);
+  const checkpoint = loadCombatCheckpoint(savedRun, id);
+  assert.equal(getLanternEscort(checkpoint.battle).carrierId, rin);
+  const result = escape(checkpoint.battle, lane, support);
+  assert.equal(result.battle.winner, 'ally');
+  assert.equal(result.battle.outcomeReason, LANTERN_EXTRACTED);
+  assert.equal(livingEnemies(result.battle).length, 2);
+  assert.equal(result.paths.length, lane === 'center' ? 3 : 4);
+  assert.ok(result.paths.flat().includes(lane === 'center' ? 'C12' : 'A12'));
+  if (roadblock && lane === 'center') assert.ok(result.breaches > 0);
+  else assert.equal(result.breaches, 0);
+
+  const report = finalizeCombatTelemetry(checkpoint.telemetry, result.battle);
+  assert.ok(canApplyCombatReport(savedRun, report));
+  assert.equal(report.outcomeReason, LANTERN_EXTRACTED);
+  assert.equal(applyRoutineEncounterCombatResult(savedRun, { ...report, outcomeReason: undefined }), savedRun);
+  let after = applyRoutineEncounterCombatResult(updateMissionResourcesFromCombatReport(savedRun, report), report);
+  assert.equal(active(after).routineEncounters.active.extraction.actorId, rin);
+  assert.equal(canApplyCombatReport(after, report), false);
+  assert.ok(clearCombatCheckpoint(savedRun, id));
+  after = continueAfterRoutineEncounter(after);
+  for (let step = 0; step < 2; step++) {
+    const choice = fieldChoicesForCurrentNode(after).find(c => c.available);
+    after = accepted(resolveFieldChoice(after, choice.id));
+  }
+  const draft = buildMissionReport(after);
+  assert.equal(draft.outcome, 'Success');
+  assert.equal(draft.objectiveResult.primaryValue, 'Extracted at the lantern');
+  assert.equal(draft.reward.total, 425);
+  const filed = finalizeMission(after);
+  assert.ok(filed.ok, filed.reason);
+  assert.ok(saveCampaign(id, { run: filed.run, report: filed.report }, storage));
+  const persisted = readCampaign(id, storage).run;
+  assert.equal(persisted.ryo - input.ryo, 425);
+  assert.equal(persisted.missions.history.at(-1).missionId, offer.id);
+  assert.equal(finalizeMission(persisted).ok, false);
+  const record = persisted.missions[roadblock ? 'roadblockEscapeRecord' : 'lanternRunRecord'];
+  assert.equal(record.actorId, rin);
+  return { persisted, offer, record };
+}
+
+for (const [first, roadblockLane] of [['roadblock', 'center'], ['lantern', 'west']]) {
+  test(first + ' can file first without closing, overwriting or paying out the other contract', () => {
     withCampaignStorage('roadblock-campaign-replay-v1', storage => {
-      const { run, spec, selected } = deployAndMeet(fresh());
-      assert.equal(spec.title, 'Roadblock Escape');
-      assert.equal(spec.lanternEscort.layout, 'roadblock-escape');
-      assert.deepEqual(active(run).deployment.slots, selected.map(a => a.id));
-      const raw = createMissionCombat(run, spec);
-      assert.deepEqual(raw.combatants.filter(a => a.side === 'ally').map(a => a.id), selected.map(a => a.id));
-      assert.ok(raw.combatants.filter(a => a.side === 'ally').every(a => a.hp === a.maxHp));
-      assert.equal(getLanternEscort(raw).status, 'waiting');
-      assert.deepEqual(getLanternEscort(raw).courierAt, courier);
-      assert.equal(chartedTile(raw, point('D10')), 'open');
-      assert.equal(chartedCoverObject(raw, crack)?.hp, 34);
-      const support = selected.find(a => chartedTileLabel(chartedPosition(raw, a.id)) === 'C9').id;
+      const run = fresh();
       const id = createCampaign({ screen: 'squad', run }, storage);
-      const telemetry = createCombatTelemetry(run, raw);
-      const secured = secure(raw);
-      assert.ok(saveCombatCheckpoint(run, { battle: secured, telemetry }, id));
-      const savedRun = readCampaign(id, storage).run;
-      assert.deepEqual(active(savedRun).routineEncounters.active.spec, spec);
-      const checkpoint = loadCombatCheckpoint(savedRun, id);
-      assert.equal(getLanternEscort(checkpoint.battle).carrierId, rin);
-      const result = escape(checkpoint.battle, lane, support);
-      assert.equal(result.battle.winner, 'ally');
-      assert.equal(result.battle.outcomeReason, LANTERN_EXTRACTED);
-      assert.equal(livingEnemies(result.battle).length, 2);
-      assert.equal(result.paths.length, lane === 'center' ? 3 : 4);
-      assert.ok(result.paths.flat().includes(lane === 'center' ? 'C12' : 'A12'));
-      if (lane === 'center') assert.ok(result.breaches > 0);
-      else assert.equal(result.breaches, 0);
-      const report = finalizeCombatTelemetry(checkpoint.telemetry, result.battle);
-      assert.ok(canApplyCombatReport(savedRun, report));
-      assert.equal(report.outcomeReason, LANTERN_EXTRACTED);
-      assert.equal(applyRoutineEncounterCombatResult(savedRun, { ...report, outcomeReason: undefined }), savedRun);
-      let after = applyRoutineEncounterCombatResult(updateMissionResourcesFromCombatReport(savedRun, report), report);
-      assert.equal(active(after).routineEncounters.active.extraction.actorId, rin);
-      assert.equal(canApplyCombatReport(after, report), false);
-      assert.ok(clearCombatCheckpoint(savedRun, id));
-      after = continueAfterRoutineEncounter(after);
-      for (let step = 0; step < 2; step++) {
-        const choice = fieldChoicesForCurrentNode(after).find(c => c.available);
-        after = accepted(resolveFieldChoice(after, choice.id));
-      }
-      const draft = buildMissionReport(after);
-      assert.equal(draft.outcome, 'Success');
-      assert.equal(draft.objectiveResult.primaryValue, 'Extracted at the lantern');
-      assert.equal(draft.reward.total, 425);
-      const filed = finalizeMission(after);
-      assert.ok(filed.ok, filed.reason);
-      assert.ok(saveCampaign(id, { run: filed.run, report: filed.report }, storage));
-      const persisted = readCampaign(id, storage).run;
-      assert.equal(persisted.ryo - run.ryo, 425);
-      assert.equal(persisted.missions.lanternRunRecord.actorId, rin);
-      assert.equal(finalizeMission(persisted).ok, false);
+      const unrelated = createCampaign({ screen: 'squad', run: fresh(null) }, storage);
+      const untouched = readCampaign(unrelated, storage);
+      const roadblockFirst = first === 'roadblock';
+      const firstOffer = roadblockFirst ? roadblockEscapeContract : lanternRunContract;
+      const secondOffer = roadblockFirst ? lanternRunContract : roadblockEscapeContract;
+      const firstRecord = roadblockFirst ? 'roadblockEscapeRecord' : 'lanternRunRecord';
+      const secondRecord = roadblockFirst ? 'lanternRunRecord' : 'roadblockEscapeRecord';
+      const one = extractAndFile(run, firstOffer, roadblockFirst ? roadblockLane : 'center', id, storage);
+      assert.equal(firstOffer(ensureMissionState(one.persisted)), null);
+      assert.ok(secondOffer(ensureMissionState(one.persisted)));
+      assert.equal(one.persisted.missions[secondRecord], undefined);
+      assert.equal(loadCombatCheckpoint(one.persisted, id), null);
+      Math.random = rngFromSeed('roadblock-campaign-replay-v1');
+      const two = extractAndFile(one.persisted, secondOffer, roadblockFirst ? 'center' : roadblockLane, id, storage);
+      assert.equal(two.persisted.ryo - run.ryo, 850);
+      assert.equal(two.persisted.missions.history.filter(row => row.missionId === one.offer.id).length, 1);
+      assert.equal(two.persisted.missions.history.filter(row => row.missionId === two.offer.id).length, 1);
+      assert.deepEqual(two.persisted.missions[firstRecord], one.record);
+      assert.deepEqual(two.persisted.missions[secondRecord], two.record);
+      const reloaded = ensureMissionState(readCampaign(id, storage).run);
+      assert.equal(firstOffer(reloaded), null);
+      assert.equal(secondOffer(reloaded), null);
+      assert.deepEqual(readCampaign(unrelated, storage), untouched);
+      assert.equal(loadCombatCheckpoint(reloaded, unrelated), null);
     });
   });
 }

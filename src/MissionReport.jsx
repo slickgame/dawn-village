@@ -3,7 +3,7 @@ import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import {FieldFinds} from './MissionRewards.jsx';
 import React, { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {MissionIcon} from './missionPresentation.jsx';
-import { LANTERN_RUN_ARCHETYPE, REED_CROSSING_ARCHETYPE } from './missionGeneration.js';
+import { REED_CROSSING_ARCHETYPE, isCourierExtractionArchetype } from './missionGeneration.js';
 import {
   acknowledgeMissionReport,
   buildMissionReport,
@@ -153,7 +153,7 @@ function BattlefieldRecoveries({ report }) {
 
 function MobileReceipt({ report, squad, routine, mapNote, error, onClose, onFile }) {
   const { finalized, postedRank, outcome, reward, reputationChange, completedDay, objectiveResult } = report;
-  const lanternRun = objectiveResult?.archetype === LANTERN_RUN_ARCHETYPE;
+  const lanternRun = isCourierExtractionArchetype(objectiveResult?.archetype);
   const receiptRef = useRef(null);
   useLayoutEffect(() => {
     // The Mission Board keeps the same scroll container from route to receipt.
@@ -194,7 +194,7 @@ export default function MissionReport({ run, onChange, onClose }) {
   const finalized = !!report.finalized;
   const routine = report.routineContacts || { victories: 0, avoided: 0, defeats: 0, totalResolved: 0 };
   const objective = report.objectiveResult || null;
-  const lanternRun = objective?.archetype === LANTERN_RUN_ARCHETYPE;
+  const lanternRun = isCourierExtractionArchetype(objective?.archetype);
   const mapNote = objective?.archetype === REED_CROSSING_ARCHETYPE && report.outcome === 'Success'
     ? finalized ? 'Tomoe’s chart is now available in the village hub.' : 'File the report to add Tomoe’s chart to the village hub.'
     : null;

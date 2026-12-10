@@ -2,12 +2,13 @@ import React from 'react';
 import DawnVillageCrest from './DawnVillageCrest.jsx';
 import {getGeninAsset} from './geninAssets.js';
 import {missionResourceRows} from './missionPersistence.js';
+import {isCourierExtractionArchetype} from './missionGeneration.js';
 import joninPortrait from '../Jonin/Player_Jonin_Game_Ready_Assets/portraits/jonin_portrait_neutral.png';
 export function Crest(){return <DawnVillageCrest className="dv14-icon"/>;}
 export function MissionIcon({kind='map'}){const paths={map:'M6 10l16-5 20 6 16-5v40l-16 5-20-6-16 5z M22 5v40M42 11v40',coin:'M10 17c0-14 44-14 44 0s-44 14-44 0v24c0 14 44 14 44 0V17M10 29c0 14 44 14 44 0',people:'M18 25a9 9 0 1 0 0-18 9 9 0 0 0 0 18M45 25a9 9 0 1 0 0-18 9 9 0 0 0 0 18M4 51V39c0-14 28-14 28 0v12M33 34c7-9 27-6 27 6v11',book:'M32 12C21 5 9 5 4 9v42c10-5 20-3 28 2 9-5 20-7 28-2V9c-10-4-20-3-28 3v41',clock:'M32 3a26 26 0 1 0 0 52 26 26 0 0 0 0-52M32 12v19l12 8',shield:'M32 4L8 13v18c0 15 24 26 24 26s24-11 24-26V13z'};return <svg className="dv14-icon" viewBox="0 0 64 64" aria-hidden="true"><path d={paths[kind]||paths.map} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/></svg>;}
 export function missionScene(mission) {
   if (mission?.archetype === 'reed-survey') return '/images/reed-crossing-survey-v205.webp';
-  if (mission?.archetype === 'lantern-run') return '/images/backgrounds/hoshino-crossing-south.webp';
+  if (isCourierExtractionArchetype(mission?.archetype)) return '/images/backgrounds/hoshino-crossing-south.webp';
   if (mission?.engine === 'herb-v28') return '/images/missions/herb_clearing_v28.png';
   if (mission?.engine === 'supply-v24') return '/images/missions/supply_wagon_v24.png';
   if (mission?.engine === 'cat-v18') return '/images/missions/cat_market_v18.png';

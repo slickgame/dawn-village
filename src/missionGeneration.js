@@ -7,6 +7,11 @@ export const MISSION_RANKS = ['D', 'C', 'B', 'A', 'S'];
 export const REED_CROSSING_ARCHETYPE = 'reed-survey';
 export const FERRY_ESCORT_ARCHETYPE = 'ferry-escort';
 export const LANTERN_RUN_ARCHETYPE = 'lantern-run';
+export const ROADBLOCK_ESCAPE_ARCHETYPE = 'roadblock-escape';
+
+export function isCourierExtractionArchetype(archetype) {
+  return archetype === LANTERN_RUN_ARCHETYPE || archetype === ROADBLOCK_ESCAPE_ARCHETYPE;
+}
 
 export const MISSION_ARCHETYPES = {
   escort: {
@@ -338,18 +343,28 @@ export function lanternRoadPatrol(run) {
 }
 
 export function lanternRunContract(run, { preview = false } = {}) {
+  return courierExtractionContract(run, { preview, roadblockEscape: false });
+}
+
+export function roadblockEscapeContract(run, { preview = false } = {}) {
+  if (run?.roadblockEscapePreview !== ROADBLOCK_ESCAPE_PREVIEW_RULES) return null;
+  return courierExtractionContract(run, { preview, roadblockEscape: true });
+}
+
+function courierExtractionContract(run, { preview, roadblockEscape }) {
   const ledger = run?.missions;
   const patrolFiled = ledger?.lanternRoadPatrolCleared || (ledger?.history || []).some(report =>
     report.outcome === 'Success' && report.missionId?.startsWith('lantern-road-patrol-'));
-  const escortFiled = ledger?.lanternRunRecord || (ledger?.history || []).some(report =>
-    report.outcome === 'Success' && report.missionId?.startsWith('lantern-run-'));
+  const archetype = roadblockEscape ? ROADBLOCK_ESCAPE_ARCHETYPE : LANTERN_RUN_ARCHETYPE;
+  const record = roadblockEscape ? ledger?.roadblockEscapeRecord : ledger?.lanternRunRecord;
+  const escortFiled = record || (ledger?.history || []).some(report =>
+    report.outcome === 'Success' && report.missionId?.startsWith(`${archetype}-`));
   if (!run || !preview && (!patrolFiled || escortFiled)) return null;
   const day = run.day || 1;
-  const id = `lantern-run-${run.seed || 'dawn'}-${day}`;
+  const id = `${archetype}-${run.seed || 'dawn'}-${day}`;
   const terrain = 'Woodland';
-  const roadblockEscape = run.roadblockEscapePreview === ROADBLOCK_ESCAPE_PREVIEW_RULES;
   return {
-    id, generatedDay: day, rank: 'D', archetype: LANTERN_RUN_ARCHETYPE, archetypeLabel: 'Courier Extraction',
+    id, generatedDay: day, rank: 'D', archetype, archetypeLabel: 'Courier Extraction',
     title: roadblockEscape ? ROADBLOCK_ESCAPE_TITLE : 'Lantern Run', client: 'Dawn road wardens', destination: 'Hoshino Crossing',
     ...(roadblockEscape ? { roadblockEscapePreview: ROADBLOCK_ESCAPE_PREVIEW_RULES } : {}),
     objective: 'Secure the stranded courier at Hoshino Crossing and bring them south to the lantern exit.',
@@ -369,7 +384,7 @@ export function lanternRunContract(run, { preview = false } = {}) {
       ] },
     status: 'available', hidden: { generationSeed: id, escalation: { active: false } },
     routineEncounters: {
-      plan: [{ id: `${id}:escort`, nodeIndex: 1, mandatory: true, reason: LANTERN_RUN_ARCHETYPE, seed: 27019 }],
+      plan: [{ id: `${id}:escort`, nodeIndex: 1, mandatory: true, reason: archetype, seed: 27019 }],
       history: [], resolvedIds: [], active: null
     }
   };
@@ -479,6 +494,7 @@ export function ensureMissionState(runInput) {
       history: [...(existing.history || [])],
       ...(existing.lanternRoadPatrolCleared ? { lanternRoadPatrolCleared: true } : {}),
       ...(existing.lanternRunRecord ? { lanternRunRecord: existing.lanternRunRecord } : {}),
+      ...(existing.roadblockEscapeRecord ? { roadblockEscapeRecord: existing.roadblockEscapeRecord } : {}),
       ...(existing.reedCrossingMap ? { reedCrossingMap: existing.reedCrossingMap } : {}),
       ...(existing.ferryEscortRecord ? { ferryEscortRecord: existing.ferryEscortRecord } : {})
     }
@@ -503,7 +519,7 @@ export function refreshMissionBoard(runInput) {
 export function acceptMission(runInput, missionId) {
   const run = ensureMissionState(runInput);
   const mission = run.missions.board.find(item => item.id === missionId) ||
-    [lanternRoadPatrol(run), lanternRunContract(run), reedCrossingSurvey(run), ferryEscort(run)].find(offer => offer && offer.id === missionId);
+    [lanternRoadPatrol(run), lanternRunContract(run), roadblockEscapeContract(run), reedCrossingSurvey(run), ferryEscort(run)].find(offer => offer && offer.id === missionId);
   if (!mission) return { run, ok: false, reason: 'Mission is no longer available.' };
   if (run.missions.activeMission) return { run, ok: false, reason: 'A mission is already active.' };
   const accepted = {
