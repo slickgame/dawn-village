@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {SquadCondition,missionScene} from './missionPresentation.jsx';
+import {Crest,SquadCondition,missionScene} from './missionPresentation.jsx';
 import DangerousEncounter from './DangerousEncounter.jsx';
 import RoutineEncounter from './RoutineEncounter.jsx';
 import MissionReport from './MissionReport.jsx';
@@ -13,7 +13,12 @@ import { checkForDangerousEncounter } from './missionEncounter.js';
 import { checkForRoutineEncounter, routineEncounterSummary } from './routineEncounter.js';
 import { missionResourceRows } from './missionPersistence.js';
 import { objectiveSummary } from './missionObjectives.js';
+import { ROADBLOCK_ESCAPE_ARCHETYPE } from './missionGeneration.js';
+import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
+import { roadblockFieldArt } from './roadblockFieldPresentation.js';
+import PreparationPortrait from './PreparationPortrait.jsx';
 import './reed-survey.css';
+import './roadblock-field-route.css';
 
 const mapStatusLabel = {
   surveyed: 'Verified crossing map',
@@ -66,7 +71,111 @@ function ObjectiveTracker({ mission }) {
   );
 }
 
-export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
+const fieldPropsArt = '/images/mission-debrief/cel-icons/';
+
+function FieldProp({ name }) {
+  return <img className="rfr-prop" src={fieldPropsArt + name + '.webp'} alt="" />;
+}
+
+function FieldVigor({ row }) {
+  return <span className="rfr-vitals">
+    {[['HP',row.hpPercent],['Chakra',row.chakraPercent]].map(([label,value]) => <span key={label}
+      className={label==='HP' ? 'rfr-vital rfr-hp' : 'rfr-vital rfr-chakra'}>
+      <span>{label}</span>
+      <meter aria-label={row.name+' '+label} min="0" max="100" value={Math.max(0,Math.min(100,value))}/>
+      <span>{value}%</span>
+    </span>)}
+  </span>;
+}
+
+function RoadblockSquad({ run, mission }) {
+  const rows = missionResourceRows(run).map(row => row.id === 'player-jonin'
+    ? { ...row, name: run.jonin?.name || row.name }
+    : row);
+  const items = Object.entries(mission.resources?.inventory || {}).filter(([,count]) => count > 0);
+  return <section className="rfr-panel rfr-squad" aria-label="Squad condition">
+    <h2><FieldProp name="people"/>Squad <span>{rows.length} on route</span></h2>
+    {rows.length > 0 && <ul className="rfr-team">
+      {rows.map(row => <li key={row.id}>
+        <PreparationPortrait run={run} actorId={row.id} name={row.name} />
+        <div><b>{row.name}</b><FieldVigor row={row}/></div>
+      </li>)}
+    </ul>}
+    <details className="rfr-inventory">
+      <summary><FieldProp name="pouch"/>Shared supplies</summary>
+      {items.length > 0 ? <ul>{items.map(([id,count]) => <li key={id}>
+        <span>{FIELD_ITEM_LIBRARY[id]?.label || id.replaceAll('-',' ')}</span><b>×{count}</b>
+      </li>)}</ul> : <p>No shared supplies remain.</p>}
+    </details>
+  </section>;
+}
+
+function RoadblockRoute({
+  run, mission, node, choices, choose, onClose, onOpenRewards, onOpenBingoBook, showOutcome, lastOutcome, error
+}) {
+  const state = mission.fieldState;
+  const beat = node?.type === 'objective' ? 'handoff' : node?.type || 'departure';
+  const art = roadblockFieldArt(beat);
+  const extraction = mission.objectiveState?.extraction;
+  return <section className="rfr-shell" data-roadblock-route="" data-route-beat={beat} aria-labelledby="rfr-title">
+    <header className="rfr-top">
+      <div className="rfr-brand"><Crest/><span>Dawn Village</span><small>Field Route</small></div>
+      <div className="rfr-heading"><h1 id="rfr-title">{mission.title}</h1><span>{mission.rank}-Rank · {mission.route.terrain}</span></div>
+      <nav className="rfr-tools" aria-label="Field tools">
+        <details className="rfr-journal">
+          <summary><FieldProp name="report"/>Mission Journal</summary>
+          <section aria-label="Field log"><h2>Field Log</h2>
+            {state.log.slice().reverse().map((entry,i) => <p key={i}>{entry}</p>)}
+            <p className="rfr-route-metrics">Intel {state.intel} · Readiness {state.readiness} · Route time {state.timeSpent}</p>
+          </section>
+        </details>
+        {(onOpenRewards || onOpenBingoBook) && <details className="rfr-aux-tools">
+          <summary>Field Tools</summary>
+          <section aria-label="Field references">
+            {onOpenBingoBook && <button type="button" onClick={onOpenBingoBook}>Bingo Book</button>}
+            {onOpenRewards && <button type="button" onClick={onOpenRewards}>Quests &amp; Rewards</button>}
+          </section>
+        </details>}
+        <button type="button" onClick={onClose}>Pause</button>
+      </nav>
+    </header>
+
+    <div className="rfr-body">
+      <div className="rfr-main">
+        <div className="rfr-scene" style={{'--rfr-scene-position':art.position || 'center'}}>
+          <MissionRouteOverview mission={mission} scene={art.src} sceneLabel={art.alt}/>
+          <span className="rfr-scene-location"><FieldProp name="map"/>{node?.label || mission.destination}</span>
+        </div>
+
+        {node && <article className="rfr-panel rfr-order" aria-label="Field order">
+          <p className="rfr-overline">Current Stop <span>{state.currentNodeIndex+1} / {state.nodes.length}</span></p>
+          <h2>{node.scenario.title}</h2>
+          <p className="rfr-order-copy">{node.scenario.text}</p>
+          {showOutcome && lastOutcome && <div className="rfr-outcome" role="status">
+            <b>{lastOutcome.label}</b><span>{lastOutcome.narrative}</span>
+            {lastOutcome.warning && <strong>{lastOutcome.warning}</strong>}
+            {lastOutcome.fieldChakraCost>0 && <small>Chakra spent: {lastOutcome.fieldChakraCost}</small>}
+          </div>}
+          {error && <p role="alert">{error}</p>}
+          <MissionRouteChoices key={mission.id+':'+node.id} mission={mission} node={node} choices={choices} onChoose={choose}/>
+        </article>}
+      </div>
+
+      <aside className="rfr-side" aria-label="Mission and squad">
+        <section className="rfr-panel rfr-objective" aria-label="Mission objective">
+          <h2><FieldProp name="report"/>Mission Objective</h2>
+          <b>Evacuate the courier</b>
+          {extraction
+            ? <p className="rfr-complete">The courier reached the lantern line.</p>
+            : <p>{mission.objective}</p>}
+        </section>
+        <RoadblockSquad run={run} mission={mission}/>
+      </aside>
+    </div>
+  </section>;
+}
+
+export default function MissionField({ run, onChange, onClose, onOpenCombat, onOpenRewards, onOpenBingoBook }) {
   const mission = run?.missions?.activeMission;
   const reedSurvey = mission?.archetype === 'reed-survey';
   const node = useMemo(() => currentFieldNode(run), [run]);
@@ -105,7 +214,8 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   }
 
   if (routineStatus) {
-    return <RoutineEncounter run={run} onChange={onChange} onOpenCombat={onOpenCombat} onClose={onClose}/>;
+    return <RoutineEncounter run={run} onChange={onChange} onOpenCombat={onOpenCombat} onClose={onClose}
+      onOpenRewards={onOpenRewards} onOpenBingoBook={onOpenBingoBook}/>;
   }
 
   if (state.routeComplete) {
@@ -116,6 +226,10 @@ export default function MissionField({ run, onChange, onClose, onOpenCombat }) {
   const showOutcome = lastOutcome && (lastOutcome.source || lastOutcome.warning ||
     lastOutcome.label === 'Roadside pouch recovered' || node?.type === 'return');
   const scenario = node?.scenario;
+
+  if (mission.archetype === ROADBLOCK_ESCAPE_ARCHETYPE) {
+    return <RoadblockRoute {...{run,mission,node,choices,choose,onClose,onOpenRewards,onOpenBingoBook,showOutcome,lastOutcome,error}} />;
+  }
 
   return <section className={`dv14-field dv14-atlas-field${reedSurvey ? ' dv14-reed-survey' : ''}`}>
     <header className="dv14-field-heading"><div><h1>{mission.title}</h1><p>{mission.rank}-Rank · {mission.route.terrain}</p></div><details><summary>Mission Journal</summary><div className="dv14-journal"><h3>Field Log</h3>{state.log.slice().reverse().map((entry,i)=><p key={i}>{entry}</p>)}</div></details><button onClick={onClose}>Pause</button></header>

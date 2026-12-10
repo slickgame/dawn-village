@@ -23,7 +23,7 @@ import {missionEstimateLabel,missionSchedule} from './missionSchedule.js';
 import MissionReport from './MissionReport.jsx';
 import MissionDebriefLedger from './MissionDebriefLedger.jsx';
 import {usesMissionDebriefLedger} from './missionDebriefLedger.js';
-import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,lanternRunContract,reedCrossingSurvey,releaseAcceptedMission,roadblockEscapeContract} from './missionGeneration.js';
+import {acceptMission,ensureMissionState,ferryEscort,fieldUtilityProfileForRun,lanternRoadPatrol,lanternRunContract,reedCrossingSurvey,releaseAcceptedMission,ROADBLOCK_ESCAPE_ARCHETYPE,roadblockEscapeContract} from './missionGeneration.js';
 import {startMissionField} from './fieldMission.js';
 import {beginMissionDeployment} from './missionDeployment.js';
 import {initializeMissionResources} from './missionPersistence.js';
@@ -262,18 +262,24 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   else if (report && run.lastMissionReport.engine === RELAY_TYPE) content = <RelayReport {...fieldProps} />;
   else if (active?.relay) content = <RelayMission {...fieldProps} />;
   else if (report) content = <MissionReport {...fieldProps} onOpenObjectiveChest={showObjectiveChest} />;
-  else if (active?.fieldState) content = <MissionField {...fieldProps} />;
+  else if (active?.fieldState) content = <MissionField {...fieldProps} onOpenRewards={() => setRewardsOpen(true)} />;
+
+  const roadblockContact = !rewardsOpen && active?.archetype === ROADBLOCK_ESCAPE_ARCHETYPE &&
+    ['revealed', 'combat', 'victory'].includes(active.routineEncounters?.active?.status);
 
   return <>
     <div className="dv14-root" inert={!!objectiveChestFlow}>
       <main className="dv14-shell">
         <header className="dv14-header">
           <Crest />
-          <div><h1>{isDebrief ? 'Mission Debrief' : active ? 'Field Mission' : 'Mission Board'}</h1><span>Dawn Village · Day {run.day}</span></div>
+          {roadblockContact
+            ? <div><h1>Dawn Village</h1><span>Field Route · Day {run.day}</span></div>
+            : <div><h1>{isDebrief ? 'Mission Debrief' : active ? 'Field Mission' : 'Mission Board'}</h1><span>Dawn Village · Day {run.day}</span></div>}
           <button onClick={() => setRewardsOpen(!rewardsOpen)}>Quests &amp; Rewards</button>
+          {roadblockContact && onOpenBingoBook && <button type="button" aria-haspopup="dialog" onClick={onOpenBingoBook}>Bingo Book</button>}
           <button onClick={onClose}>Back to Hub</button>
         </header>
-        {missionTools}
+        {!roadblockContact && missionTools}
         <div className="dv14-content">{content}</div>
       </main>
     </div>

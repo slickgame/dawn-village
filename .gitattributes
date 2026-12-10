@@ -220,3 +220,6 @@ public/images/mission-preparation/hoshino-gate-cel.webp -filter -diff -merge -te
 
 # The painted mission-office backdrop is delivered with the interface.
 public/images/mission-board/mission-hall-cel.webp -filter -diff -merge -text
+
+# Compact painted Roadblock Escape field-route artwork is served directly from Git.
+public/images/mission-route/hoshino-old-roadblock-cel.webp -filter -diff -merge -text
