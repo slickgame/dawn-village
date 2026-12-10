@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import CampaignMedicalReport from './CampaignMedicalReport.jsx';
 import { campaignMedicalReportRows } from './campaignInjuries.js';
 import { chestItemArt } from './chestItemArt.js';
@@ -202,16 +202,19 @@ function fatigueText(run, report, member, finalized) {
   return finalized ? 'Fatigue ' + number(stored) : 'Fatigue ' + number(stored) + ' → ' + number(clamp(amount(stored) + gain));
 }
 
-function SquadMember({ run, report, person, finalized, wounded }) {
+function SquadMember({ run, report, person, finalized, wounded, selected, onSelect, progressId }) {
   const condition = conditionLabel(person);
   const tone = wounded || (person.hpPercent < 55 && !noNumber(person.hpPercent)) ? 'warning'
     : condition === 'Stable' ? 'stable' : 'neutral';
   const fatigue = fatigueText(run, report, person, finalized);
   const supplies = Object.entries(person.supplies || {}).filter(([, n]) => amount(n) > 0);
-  return <article className="dc-squad-member" data-tone={tone}>
+  return <article className="dc-squad-member" data-tone={tone} data-selected={selected ? 'true' : undefined}>
     <div className="dc-portrait-tile"><FieldConditionPortrait run={{ ...run, squad: array(run.squad) }} person={person}/></div>
     <div className="dc-member-copy">
-      <div className="dc-member-top"><div><h3>{person.name}</h3><small>{person.rank}</small></div>
+      <div className="dc-member-top"><div>
+        <h3><button type="button" className="dc-squad-select" aria-pressed={selected}
+          aria-controls={progressId} onClick={(event) => onSelect(person.id, event.detail > 0)}>{person.name}</button></h3>
+        <small>{person.rank}</small></div>
         <span className="dc-condition">{condition}</span></div>
       <Meter label="HP" value={person.hpPercent} colour="hp"/>
       <Meter label="Chakra" value={person.chakraPercent} colour="chakra"/>
@@ -235,49 +238,101 @@ function contributionCaption(run, report, entry, finalized) {
 
 function Squad({ run, report, finalized }) {
   const crew = rosterFor(run, report);
+  const [selectedId, setSelectedId] = useState(null);
+  const selected = crew.find(person => person.id === selectedId) || null;
+  const gridRef = useRef(null);
+  const progressId = useId();
+  const showSquad = () => {
+    gridRef.current?.querySelector('.dc-squad-select[aria-pressed="true"]')?.focus({ preventScroll: true });
+    setSelectedId(null);
+  };
+  const chooseMember = (id, usingPointer) => {
+    setSelectedId(id);
+    const desktop = gridRef.current?.ownerDocument.defaultView;
+    if (usingPointer && desktop?.matchMedia('(max-width: 700px)').matches) {
+      desktop.requestAnimationFrame(() => gridRef.current?.querySelector('.dc-progress-card')?.scrollIntoView({ block: 'start' }));
+    }
+  };
+  const clearOnBlank = (target) => {
+    const selection = target.ownerDocument.getSelection();
+    if (!selection || selection.isCollapsed) setSelectedId(null);
+  };
+  useEffect(() => {
+    const viewport = gridRef.current?.closest('[role="tabpanel"]');
+    if (!viewport) return;
+    const onPaddingClick = (event) => {
+      if (event.target === viewport) clearOnBlank(viewport);
+    };
+    const onEscape = (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setSelectedId(null);
+    };
+    viewport.addEventListener('click', onPaddingClick);
+    viewport.addEventListener('keydown', onEscape);
+    return () => {
+      viewport.removeEventListener('click', onPaddingClick);
+      viewport.removeEventListener('keydown', onEscape);
+    };
+  }, []);
+  const belongsToFocus = id => !selected || id === selected.id;
   const medical = report.medicalRecords || campaignMedicalReportRows(report);
   const teamwork = !noNumber(report.teamworkGain) ? amount(report.teamworkGain) : report.outcome === 'Success' && !report.engine
     ? (report.dangerous ? 2 : 1) + (report.objectiveResult?.result === 'Excellent' ? 1 : 0) : 0;
-  const gains = array(report.attributeGains).filter(row => amount(row.gain) > 0);
+  const gains = array(report.attributeGains).filter(row => amount(row.gain) > 0 && belongsToFocus(row.actorId));
   const hitIds = new Set(array(report.routineContacts?.entries).map(row => row.combatReportId).filter(Boolean));
   const technique = array(run.combatGrowth?.history).filter(row => hitIds.has(row.id))
-    .flatMap(row => array(row.techniqueProgress));
+    .flatMap(row => array(row.techniqueProgress)).filter(row => belongsToFocus(row.actorId));
   const evidence = array(report.contributions).filter((row, index, all) =>
+    belongsToFocus(row.actorId) &&
     all.findIndex(candidate => candidate.actorId === row.actorId && candidate.capability === row.capability) === index);
-  const otherGains = Object.entries(report.gains || {}).flatMap(([id, rows]) =>
+  const otherGains = Object.entries(report.gains || {}).filter(([id]) => belongsToFocus(id)).flatMap(([id, rows]) =>
     Object.entries(rows || {}).filter(([, gain]) => amount(gain) > 0)
       .map(([label, gain]) => ({ id, label, gain, name: crew.find(person => person.id === id)?.name || 'Squad member' })));
   const hasProgress = gains.length || evidence.length || otherGains.length || technique.length;
+  const techniqueItems = technique.map((row, index) => <li key={row.actorId + '-' + index}>
+    {!selected && <><b>{row.actorName}</b> · </>}{row.techniqueLabel}
+    {row.proficiencyAfter != null ? ' · ' + number(row.proficiencyAfter) + '% proficiency' : ' · ' + number(row.usesAfter) + ' recorded uses'}
+  </li>);
+  const clickBlankPanel = (event) => {
+    if (!selected || !(event.target instanceof Element)) return;
+    if (event.target.matches('.dc-squad-panel,.dc-condition-card,.dc-progress-card,.dc-roster,.dc-progress-content')) clearOnBlank(event.target);
+  };
 
-  return <div className="dc-grid dc-squad-panel">
+  return <div className="dc-grid dc-squad-panel" ref={gridRef} onClick={clickBlankPanel}>
     <Panel title="Squad Condition" icon="people" className="dc-condition-card"
       trailing={crew.length > 0 && <span className="dc-card-count">{crew.length} on record</span>}>
       {crew.length > 0 ? <div className="dc-roster">
         {crew.map(person => <SquadMember key={person.id} {...{ run, report, person, finalized }}
+          selected={selected?.id === person.id} onSelect={chooseMember} progressId={progressId}
           wounded={array(medical).some(row => row.actorId === person.id && row.injury)}/>)}
       </div> : <Empty icon="people">No squad condition was recorded.</Empty>}
       {array(medical).length > 0 && <div className="dc-medical"><CampaignMedicalReport report={report}/></div>}
     </Panel>
     <Panel title="Squad Progress" icon="spark" className="dc-progress-card is-pine">
-      {!report.engine || teamwork !== 0 ? <div className="dc-stat-line"><span>Teamwork</span><strong>{teamwork ? signed(teamwork) : 'Unchanged'}</strong></div> : null}
+      <div id={progressId} className="dc-progress-content">
+      <span className="dc-sr-status" role="status">{selected ? 'Showing progress for ' + selected.name : 'Showing squad progress'}</span>
+      {selected ? <div className="dc-focused-member">
+        <div><span className="dc-tiny-label">Member progress</span><h3 className="dc-focused-name">{selected.name}</h3></div>
+        <button type="button" className="dc-show-squad" onClick={showSquad}>Show squad</button>
+      </div> : (!report.engine || teamwork !== 0) && <div className="dc-stat-line"><span>Teamwork</span><strong>{teamwork ? signed(teamwork) : 'Unchanged'}</strong></div>}
       {gains.length > 0 && <div className="dc-notes" role="group" aria-label="Attribute gains"><h3>Attribute gains</h3>
         <ul>{gains.map((row, index) => <li key={row.actorId + '-' + row.attribute + '-' + index}>
-          <span><b>{row.name}</b> · {row.attribute}</span><strong>{signed(row.gain)}</strong>
+          <span>{!selected && <><b>{row.name}</b> · </>}{row.attribute}</span><strong>{signed(row.gain)}</strong>
         </li>)}</ul></div>}
       {evidence.length > 0 && <div className="dc-notes"><h3>Field contributions</h3>
         <ul>{evidence.map((row, index) => <li key={row.actorId + '-' + index}><div>
-          <b>{row.actorName || 'Squad'}</b><p>{row.source || upperFirst(human(row.capability))}</p>
+          {!selected && <b>{row.actorName || 'Squad'}</b>}<p>{row.source || upperFirst(human(row.capability))}</p>
           {contributionCaption(run, report, row, finalized) && <small>{contributionCaption(run, report, row, finalized)}</small>}
         </div></li>)}</ul></div>}
       {otherGains.length > 0 && <div className="dc-notes"><h3>Field development</h3><ul>
-        {otherGains.map((row, index) => <li key={row.id + '-' + index}><span>{row.name} · {upperFirst(human(row.label))}</span><strong>{signed(row.gain)}</strong></li>)}
+        {otherGains.map((row, index) => <li key={row.id + '-' + index}><span>{!selected && row.name + ' · '}{upperFirst(human(row.label))}</span><strong>{signed(row.gain)}</strong></li>)}
       </ul></div>}
-      {technique.length > 0 && <details className="dc-details"><summary>Encounter technique progress</summary><ul>
-        {technique.map((row, index) => <li key={row.actorId + '-' + index}><b>{row.actorName}</b> · {row.techniqueLabel}
-          {row.proficiencyAfter != null ? ' · ' + number(row.proficiencyAfter) + '% proficiency' : ' · ' + number(row.usesAfter) + ' recorded uses'}
-        </li>)}
-      </ul></details>}
-      {!hasProgress && <p className="dc-hint">{finalized ? 'No additional advancement was recorded.' : 'Any mission attribute gains appear after the report is filed.'}</p>}
+      {technique.length > 0 && (selected ? <div className="dc-notes"><h3>Encounter technique progress</h3><ul>{techniqueItems}</ul></div>
+        : <details className="dc-details"><summary>Encounter technique progress</summary><ul>{techniqueItems}</ul></details>)}
+      {!hasProgress && <p className="dc-hint">{finalized
+        ? selected ? 'No individual progress was recorded on this mission.' : 'No additional advancement was recorded.'
+        : selected ? 'No individual progress is recorded yet. Any attribute gains appear after filing.'
+          : 'Any mission attribute gains appear after the report is filed.'}</p>}
+      </div>
     </Panel>
   </div>;
 }
