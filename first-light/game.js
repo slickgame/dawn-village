@@ -494,7 +494,7 @@ const ACT = {
   toExam() { UI.screen = 'exam'; render(); },
   examStart() { startExam(); },
   finish() { finishSeason(); },
-  restart() { localStorage.removeItem(SAVE_KEY); S = null; UI = { tab: 'board' }; renderCreate(); },
+  restart() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } S = null; UI = { tab: 'board' }; renderCreate(); },
 };
 
 function applyOutcome(o, actor) {
