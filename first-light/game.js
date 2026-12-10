@@ -11,7 +11,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $app = () => document.getElementById('app');
-const SAVE_KEY = 'dawnVillageFirstLight.v1';
+const SAVE_KEY = 'dawnVillageFirstLight.v2';
 
 let S = null;       // campaign state
 let UI = { tab: 'board' };
@@ -38,12 +38,12 @@ function revealTrait(c, t, why) {
   return true;
 }
 
-function makeGenin(element, usedFamilies, usedGiven) {
+function makeGenin(element, usedFamilies, usedGiven, artSet) {
   let clanName = chance(0.35) ? pick(Object.keys(CLANS)) : null;
   if (clanName && usedFamilies.has(clanName)) clanName = null;
   let family; do { family = clanName || pick(FAMILY); } while (usedFamilies.has(family) && !clanName);
   usedFamilies.add(family);
-  let given; do { given = pick(GIVEN); } while (usedGiven.has(given)); usedGiven.add(given);
+  let given; do { given = pick(artSet.gender === 'f' ? NAMES_F : NAMES_M); } while (usedGiven.has(given)); usedGiven.add(given);
   const school = pick(['Taijutsu', 'Taijutsu', 'Ninjutsu', 'Ninjutsu', 'Genjutsu']);
   const specialty = pick(['Medical', 'Sensory', 'Tools', null]);
   const stats = {}, growth = {};
@@ -66,7 +66,7 @@ function makeGenin(element, usedFamilies, usedGiven) {
   else techs.push(SCHOOL_POOL[element][1]);
   const personality = pick(Object.keys(PERSONALITIES));
   const c = {
-    id: 'g' + Math.floor(rand() * 1e9).toString(36), name: `${given} ${family}`, given, family, clan: clanName, isJonin: false,
+    id: 'g' + Math.floor(rand() * 1e9).toString(36), name: `${given} ${family}`, given, family, art: artSet.id, gender: artSet.gender, clan: clanName, isJonin: false,
     element, school, specialty, personality, traits, revealed: [], stats, growth, level: 1, xp: 0, techs: [...new Set(techs)],
     injured: 0, dead: false, bloodline: false, chunin: false,
     record: { missions: 0, kos: 0, combos: 0, rescues: 0, events: 0 },
@@ -105,16 +105,14 @@ function newCampaign(opts) {
   };
   const elems = shuffle(ELEMENTS);
   const fam = new Set(), giv = new Set();
-  const genin = [0, 1, 2].map((i) => {
-    let el = elems[i];
-    return makeGenin(el, fam, giv);
-  });
+  const sets = shuffle(ART_SETS);
+  const genin = [0, 1, 2].map((i) => makeGenin(elems[i], fam, giv, sets[i]));
   // clan element bias
   for (const g of genin) if (g.clan && CLANS[g.clan].element && chance(0.6)) {
     const el = CLANS[g.clan].element;
     if (!genin.some((o) => o !== g && o.element === el)) { g.techs = g.techs.map((t) => t === ELEMENT_BASIC[g.element] ? ELEMENT_BASIC[el] : t); g.element = el; }
   }
-  S = { v: 1, week: 1, ryo: 300, rep: 0, jonin, genin, bonds: {}, items: { pill: 2, bandage: 2, smoke: 1, tag: 0 }, board: [], combos: [], fallen: [], journal: [], over: null };
+  S = { v: 2, week: 1, ryo: 300, rep: 0, jonin, genin, bonds: {}, items: { pill: 2, bandage: 2, smoke: 1, tag: 0 }, board: [], combos: [], fallen: [], journal: [], over: null };
   for (const a of allChars()) for (const b of allChars()) if (a.id < b.id) S.bonds[bondKey(a.id, b.id)] = ri(8, 26);
   rollBoard();
   journal(`Week 1. ${jonin.name} meets their new squad: ${genin.map((g) => g.given).join(', ')}.`);
@@ -147,38 +145,40 @@ function toast(html, kind) {
 }
 
 // ---------- rendering helpers ----------
-function bar(v, max, cls) { const p = max > 0 ? clamp((v / max) * 100, 0, 100) : 0; return `<div class="bar ${cls}"><i style="width:${p}%"></i><span>${Math.max(0, Math.round(v))}/${max}</span></div>`; }
+function bar(v, max, cls) { const p = max > 0 ? clamp((v / max) * 100, 0, 100) : 0; return `<div class="bar ${cls}"><i style="width:${p}%"></i><span>${Math.max(0, Math.round(v))} / ${max}</span></div>`; }
 function elemChip(el) { return el ? `<span class="elem" style="--c:${ELEMENT_COLOR[el]}" title="${el}">${ELEMENT_GLYPH[el]}</span>` : ''; }
-function portrait(c) {
-  const col = ELEMENT_COLOR[c.element] || '#888';
-  const init = c.isJonin ? '上' : (c.given || c.name)[0];
-  return `<div class="portrait ${c.dead ? 'dead' : ''}" style="--c:${col}"><span>${esc(init)}</span></div>`;
+function portraitSrc(c, mood) {
+  if (c.isJonin) return ART('jonin/p_neutral');
+  const m = mood || (c.dead ? 'injured' : c.injured > 0 ? 'injured' : 'neutral');
+  return ART(`genin/${c.art}/p_${m}`);
 }
+function portrait(c, mood, cls) { return `<div class="portrait ${cls || ''} ${c.dead ? 'dead' : ''}" style="--c:${ELEMENT_COLOR[c.element] || '#888'}"><img src="${portraitSrc(c, mood)}" alt="${esc(c.name)}"></div>`; }
 function statusLine(c) {
   if (c.dead) return '<span class="tag dead">Fallen</span>';
-  if (c.injured > 0) return `<span class="tag hurt">Hospital · ${c.injured}w</span>`;
+  if (c.injured > 0) return `<span class="tag hurt">Hospital · ${c.injured} wk</span>`;
   if (c.chunin) return '<span class="tag gold">Chunin</span>';
   return '<span class="tag ok">Ready</span>';
 }
+function scene(bg, inner, cls) { return `<div class="scene ${cls || ''}" style="--bg:url('${ART('bg/' + bg)}')">${inner}</div>`; }
 
 function header() {
   const weeksLeft = SEASON_WEEKS - S.week;
   return `<header class="topbar">
-    <div class="crest">暁</div>
-    <div class="title"><b>Dawn Village</b><small>First Light</small></div>
+    <img class="logo-sm" src="${ART('ui/logo')}" alt="Village in the Dawn">
     <div class="cal" title="The Chunin Exam is held in week ${SEASON_WEEKS}">
       <div class="weeks">${Array.from({ length: SEASON_WEEKS }, (_, i) => `<i class="${i + 1 < S.week ? 'past' : i + 1 === S.week ? 'now' : ''} ${i + 1 === SEASON_WEEKS ? 'exam' : ''}"></i>`).join('')}</div>
       <span>Week ${S.week} of ${SEASON_WEEKS} · ${weeksLeft > 0 ? `${weeksLeft} until the Chunin Exam` : 'Exam week'}</span>
     </div>
-    <div class="purse"><span title="Ryō">両 ${S.ryo}</span><span title="Village reputation">★ ${S.rep}</span></div>
+    <div class="purse"><span title="Ryō"><img src="${ART('ui/coins')}" alt="">${S.ryo}</span><span title="Village reputation">★ ${S.rep}</span></div>
   </header>`;
 }
 
 // ---------- screens ----------
 function render() {
-  if (!S) return renderTitle();
+  if (!S) return UI.screen === 'create' ? renderCreate() : renderTitle();
   if (S.over) return renderEnding();
   if (window.B) return renderBattle();
+  if (UI.screen === 'reveal') return renderReveal();
   if (UI.screen === 'brief') return renderBrief();
   if (UI.screen === 'event') return renderEvent();
   if (UI.screen === 'debrief') return renderDebrief();
@@ -188,43 +188,61 @@ function render() {
 
 function renderTitle() {
   const saved = load();
-  $app().innerHTML = `<div class="title-screen">
-    <div class="sun"></div>
-    <h1><span>暁</span> Dawn Village</h1>
-    <h2>First Light</h2>
-    <p class="lede">Ten weeks. Three new Genin. One Chunin Exam.<br>Train them, send them out, bring them home — and find out who they really are.</p>
-    <div class="row center">
-      <button class="btn gold big" data-act="toCreate">New Squad</button>
-      ${saved && !saved.over ? '<button class="btn big" data-act="continue">Continue</button>' : ''}
-    </div>
-    <p class="fine">A from-scratch prototype built with the original Dawn Village planning docs as reference.</p>
-  </div>`;
+  const canContinue = saved && !saved.over && saved.v === 2;
+  $app().innerHTML = scene('gate', `<div class="title-screen">
+    <img class="logo" src="${ART('ui/logo')}" alt="Village in the Dawn">
+    <div class="subtitle">First Light</div>
+    <nav class="brush-menu">
+      ${canContinue ? '<button data-act="continue">Continue</button>' : ''}
+      <button data-act="toCreate" class="${canContinue ? '' : 'first'}">New Game</button>
+    </nav>
+    <p class="tagline">Ten weeks. Three new Genin. One Chunin Exam.</p>
+  </div>`, 'full');
 }
 
 function renderCreate() {
   const f = UI.create || (UI.create = { name: '', element: 'Fire', school: 'Ninjutsu', specialty: 'Sensory', style: 'Protective' });
   const opt = (key, vals, labels) => vals.map((v) => `<button class="chip ${f[key] === v ? 'on' : ''}" data-act="setCreate" data-k="${key}" data-v="${v}">${labels ? labels[v] : v}</button>`).join('');
-  $app().innerHTML = `<div class="create panel scroll">
-    <h2>Your Jonin</h2>
-    <p class="muted">Your students are the stars. Keep this quick: who are you as a teacher and a fighter?</p>
-    <label>Name <input id="jname" maxlength="24" value="${esc(f.name)}" placeholder="e.g. Asahi Kuroda"></label>
-    <h4>Chakra nature</h4><div class="chips">${opt('element', ELEMENTS, Object.fromEntries(ELEMENTS.map((e) => [e, ELEMENT_GLYPH[e] + ' ' + e])))}</div>
-    <h4>Discipline</h4><div class="chips">${opt('school', ['Ninjutsu', 'Taijutsu', 'Genjutsu'])}</div>
-    <h4>Specialty</h4><div class="chips">${opt('specialty', ['Medical', 'Sensory', 'Tools'])}</div>
-    <h4>Mentor style</h4><div class="chips">${opt('style', Object.keys(MENTOR_STYLES))}</div>
-    <p class="hint">${MENTOR_STYLES[f.style]}</p>
-    <div class="row"><button class="btn" data-act="title">Back</button><button class="btn gold" data-act="createGo">Meet your squad →</button></div>
-  </div>`;
+  const aff = ELEMENTS.map((e) => `<button class="affcard ${f.element === e ? 'on' : ''}" data-act="setCreate" data-k="element" data-v="${e}" style="--img:url('${ART('ui/aff-' + e.toLowerCase())}')"><span>${ELEMENT_GLYPH[e]} ${e}</span></button>`).join('');
+  const disc = ['Ninjutsu', 'Taijutsu', 'Genjutsu'].map((d) => `<button class="disccard ${f.school === d ? 'on' : ''}" data-act="setCreate" data-k="school" data-v="${d}" style="--img:url('${ART('ui/disc-' + d.toLowerCase())}')"><span>${d}</span></button>`).join('');
+  $app().innerHTML = scene('overlook', `<div class="creator">
+    <div class="jonin-figure"><img src="${ART('jonin/front')}" alt="Your Jonin"></div>
+    <div class="panel create">
+      <div class="kicker">New Assignment</div>
+      <h2>Your Jonin</h2>
+      <p class="muted">The students are the stars. Keep this quick: who are you as a teacher and a fighter?</p>
+      <label>Name <input id="jname" maxlength="24" value="${esc(f.name)}" placeholder="Asahi Kuroda"></label>
+      <h4>Chakra nature</h4><div class="affs">${aff}</div>
+      <h4>Discipline</h4><div class="discs">${disc}</div>
+      <h4>Specialty</h4><div class="chips">${opt('specialty', ['Medical', 'Sensory', 'Tools'])}</div>
+      <h4>Mentor style</h4><div class="chips">${opt('style', Object.keys(MENTOR_STYLES))}</div>
+      <p class="hint">${MENTOR_STYLES[f.style]}</p>
+      <div class="row"><button class="btn" data-act="title">Back</button><button class="btn gold" data-act="createGo">Receive your squad</button></div>
+    </div>
+  </div>`, 'full dim');
+}
+
+function renderReveal() {
+  $app().innerHTML = scene('office', `<div class="reveal">
+    <div class="kicker">Squad assignment</div>
+    <h1>Your three Genin</h1>
+    <p class="lede">No rerolls. Their Academy files only tell part of the story.</p>
+    <div class="reveal-row">${S.genin.map((g) => `<div class="recruit">
+      <img class="fullbody" src="${ART('genin/' + g.art + '/front')}" alt="${esc(g.name)}">
+      <div class="nameplate"><h3>${esc(g.name)} ${elemChip(g.element)}</h3><small>${g.school}${g.specialty ? ' · ' + g.specialty : ''}${g.clan ? ' · ' + g.clan + ' clan' : ''}</small></div>
+      <p class="note">“${esc(g.note)}”</p></div>`).join('')}</div>
+    <button class="btn gold big" data-act="tab" data-v="board">To the village</button>
+  </div>`, 'full dim');
 }
 
 function charCard(c, opts = {}) {
   const traitsKnown = c.revealed.map((t) => `<span class="tag ${TRAITS[t].good ? 'ok' : 'bad'}" title="${esc(TRAITS[t].desc)}">${TRAITS[t].name}</span>`).join('');
   const unknown = c.traits.length - c.revealed.length;
   const statsHtml = STATS.map((s) => `<div class="stat"><span>${STAT_SHORT[s]}</span><div class="sbar"><i style="width:${clamp(c.stats[s], 0, 100)}%"></i></div><b>${Math.round(c.stats[s])}</b></div>`).join('');
-  const techs = c.techs.filter((t) => !['strike', 'kunai', 'guard'].includes(t)).map((t) => `<span class="tech-pill" title="${esc(TECH[t].desc || '')}">${elemChip(TECH[t].element)}${TECH[t].name}</span>`).join('');
+  const techs = c.techs.filter((t) => !['strike', 'kunai', 'guard'].includes(t)).map((t) => `<span class="tech-pill" title="${esc(TECH[t].desc || '')}"><img src="${ART('icons/' + t)}" alt="">${TECH[t].name}</span>`).join('');
   const xpBar = c.isJonin ? '' : `<div class="xp">Lv ${c.level} ${bar(c.xp, xpNeeded(c), 'xpb')}</div>`;
   return `<div class="card char ${c.dead ? 'is-dead' : ''}">
-    <div class="char-head">${portrait(c)}<div><h3>${esc(c.name)} ${elemChip(c.element)}</h3>
+    <div class="char-head">${portrait(c, null, 'lg')}<div><h3>${esc(c.name)} ${elemChip(c.element)}</h3>
       <div class="sub">${c.isJonin ? `Jonin · ${c.school} · ${c.specialty} · ${c.style} mentor` : `${c.school}${c.specialty ? ' · ' + c.specialty : ''}${c.clan ? ' · ' + c.clan + ' clan' : ''}`}</div>
       ${statusLine(c)} ${c.personality ? `<span class="tag" title="${esc(PERSONALITIES[c.personality].effect)}">${c.personality}</span>` : ''}</div></div>
     ${xpBar}
@@ -236,48 +254,55 @@ function charCard(c, opts = {}) {
   </div>`;
 }
 
+const HUB_TABS = [['board', 'Mission Board', 'cmd-missions'], ['squad', 'Squad', 'cmd-squad'], ['village', 'Village', 'cmd-village'], ['journal', 'Journal', 'cmd-travel']];
 function renderHub() {
   const tab = UI.tab;
   let body = '';
   if (tab === 'board') body = renderBoard();
   if (tab === 'squad') body = renderSquad();
   if (tab === 'village') body = renderVillage();
-  if (tab === 'journal') body = `<div class="panel"><h3>Field Journal</h3>${S.journal.map((j) => `<p class="jline"><b>W${j.week}</b> ${esc(j.t)}</p>`).join('')}</div>`;
-  $app().innerHTML = `${header()}
-  <nav class="tabs">
-    ${[['board', 'Mission Board'], ['squad', 'Squad'], ['village', 'Village'], ['journal', 'Journal']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${l}</button>`).join('')}
-  </nav>
-  <main class="hub">${body}</main>`;
+  if (tab === 'journal') body = `<div class="panel silk"><h2>Field Journal</h2>${S.journal.map((j) => `<p class="jline"><b>Week ${j.week}</b> ${esc(j.t)}</p>`).join('')}</div>`;
+  const bg = { board: 'office', squad: 'courtyard', village: 'overlook', journal: 'hall' }[tab] || 'overlook';
+  const strip = living().map((c) => `<div class="mini ${c.injured > 0 ? 'hurt' : ''}" title="${esc(c.name)}">${portrait(c)}<small>${esc(c.isJonin ? 'Jonin' : c.given)}</small></div>`).join('');
+  $app().innerHTML = scene(bg, `${header()}
+  <div class="hub-wrap"><main class="hub">${body}</main></div>
+  <nav class="terrace">
+    <div class="squad-strip">${strip}</div>
+    ${HUB_TABS.map(([k, l, ic]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><img src="${ART('ui/' + ic)}" alt=""><span>${l}</span></button>`).join('')}
+  </nav>`, 'full hubscene');
 }
 
 function renderBoard() {
   if (S.week >= SEASON_WEEKS) {
-    return `<div class="panel exam-call"><h2>The Chunin Exam has arrived</h2><p>Ema slides a sealed envelope across the counter. "Your Genin are registered. Jonin wait in the stands."</p><button class="btn gold big" data-act="toExam">Go to the arena</button></div>`;
+    return `<div class="panel exam-call"><div class="kicker">Week ${SEASON_WEEKS}</div><h2>The Chunin Exam has arrived</h2><p>Ema slides a sealed envelope across the counter. “Your Genin are registered. Jonin wait in the stands.”</p><button class="btn gold big" data-act="toExam">Go to the arena</button></div>`;
   }
   const ready = living().filter((c) => c.injured <= 0);
-  const cards = S.board.map((id) => {
+  const cards = S.board.map((id, i) => {
     const m = MISSIONS.find((x) => x.id === id);
     const locked = (m.minRep || 0) > S.rep;
-    return `<div class="card mission rank-${m.rank} ${locked ? 'locked' : ''}">
-      <div class="rank">${m.rank}</div>
+    return `<div class="notice rank-${m.rank} ${locked ? 'locked' : ''}" style="--tilt:${[-1.5, 1, -0.5, 1.5][i % 4]}deg">
+      <div class="medal"><span>${m.rank}</span></div>
+      <div class="nscene" style="background-image:url('${ART('bg/' + m.scene)}')"></div>
       <h3>${m.name}</h3>
-      <div class="sub">Client: ${esc(m.client)}</div>
+      <div class="client">${esc(m.client)}</div>
       <p>${m.text}</p>
-      <div class="meta"><span>両 ${m.ryo}</span><span>★ +${m.rep}</span><span>${m.battles.length > 1 ? 'Two engagements' : 'One engagement'}</span>${m.event ? '<span>Field decision</span>' : ''}</div>
-      ${locked ? `<div class="lock">Needs ★ ${m.minRep} reputation</div>` : `<button class="btn gold" data-act="brief" data-v="${m.id}" ${ready.length < 2 ? 'disabled' : ''}>Brief the squad</button>`}
+      <div class="meta"><span>${m.ryo} ryō</span><span>★ +${m.rep}</span><span>${m.battles.length > 1 ? 'Two fights' : 'One fight'}</span></div>
+      ${locked ? `<div class="lock">Needs ★ ${m.minRep} reputation</div>` : `<button class="btn ink" data-act="brief" data-v="${m.id}" ${ready.length < 2 ? 'disabled' : ''}>Take this contract</button>`}
     </div>`;
   }).join('');
-  const tip = S.week <= 2 ? `<p class="small muted"><b>How it works:</b> each week, take one mission <i>or</i> spend it in the Village. In battle, the front row shields the back row from melee. Hit an enemy with one element, then follow up with a different element from another shinobi to trigger a combination jutsu. Downed shinobi bleed out in a few rounds unless someone stabilizes them, and if your Jonin dies, the run ends. Withdrawing is always an honest option.</p>` : '';
-  return `<div class="board-intro panel slim"><p><b>Ema</b>, Mission House: “One assignment a week, ${esc(S.jonin.name)}. Or spend the week in the village. Either way, the exam won't wait.”</p>${tip}</div>
-    <div class="grid missions">${cards}</div>
-    ${ready.length < 2 ? '<p class="warn">You need at least two healthy shinobi to take a mission. Spend the week in the village.</p>' : ''}`;
+  const tip = S.week <= 2 ? `<p class="small"><b>How it works:</b> each week, take one contract <i>or</i> spend the week in the Village. In battle, move up to 3 tiles and then act. Rocks and trees give cover against ranged attacks. Hit an enemy with one element, then follow up with a different element from another shinobi to trigger a combination jutsu. Downed shinobi bleed out unless someone stabilizes them, and if your Jonin dies, the run ends.</p>` : '';
+  return `<div class="board-frame">
+    <div class="board-head"><h2>Mission Board</h2><p><b>Ema</b>, Mission House: “One contract a week, ${esc(S.jonin.name.split(' ')[0])}. Or spend the week in the village. The exam won't wait.”</p>${tip}</div>
+    <div class="notices">${cards}</div>
+    ${ready.length < 2 ? '<p class="warn">You need at least two healthy shinobi for a contract. Spend the week in the village.</p>' : ''}
+  </div>`;
 }
 
 function renderSquad() {
   const people = allChars();
   const pairs = [];
   for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) if (!people[i].dead && !people[j].dead) pairs.push([people[i], people[j]]);
-  const bonds = pairs.map(([a, b]) => { const v = bond(a.id, b.id); return `<div class="bond"><span>${esc(a.given || a.name)} & ${esc(b.given || b.name)}</span><div class="sbar bondbar"><i style="width:${v}%"></i></div><b>${Math.round(v)}</b></div>`; }).join('');
+  const bonds = pairs.map(([a, b]) => { const v = bond(a.id, b.id); return `<div class="bond">${portrait(a, null, 'xs')}${portrait(b, null, 'xs')}<span>${esc(a.isJonin ? 'You' : a.given)} & ${esc(b.given || b.name)}</span><div class="sbar bondbar"><i style="width:${v}%"></i></div><b>${Math.round(v)}</b></div>`; }).join('');
   const combos = Object.entries(COMBOS).map(([k, c]) => S.combos.includes(k) ? `<div class="combo known"><b>${c.name}</b> <small>${k.replace('+', ' + ')}</small><p>${c.desc}</p></div>` : `<div class="combo"><b>???</b> <small>${k.split('+').map((e) => ELEMENT_GLYPH[e]).join(' + ')}</small></div>`).join('');
   return `<div class="grid chars">${people.map((c) => charCard(c)).join('')}</div>
   <div class="grid two">
@@ -289,16 +314,15 @@ function renderSquad() {
 function renderVillage() {
   const injured = living().filter((c) => c.injured > 0);
   const healCost = injured.length * 120;
-  const items = Object.entries(ITEMS).map(([k, it]) => `<div class="shop-row"><span><b>${it.name}</b> <small>${it.desc}</small></span><span>Have ${S.items[k] || 0}</span><button class="btn small" data-act="buy" data-v="${k}" ${S.ryo < it.price ? 'disabled' : ''}>両 ${it.price}</button></div>`).join('');
+  const items = Object.entries(ITEMS).map(([k, it]) => `<div class="shop-row"><img src="${ART('icons/' + k)}" alt=""><span><b>${it.name}</b><small>${it.desc}</small></span><span class="have">×${S.items[k] || 0}</span><button class="btn small" data-act="buy" data-v="${k}" ${S.ryo < it.price ? 'disabled' : ''}>${it.price} ryō</button></div>`).join('');
   const memorial = S.fallen.length ? S.fallen.map((f) => `<p>${esc(f.name)} · week ${f.week} · ${esc(f.where)}</p>`).join('') : '<p class="muted">The stone is new. Keep it that way.</p>';
-  return `<div class="grid two">
-    <div class="panel place"><h3>Academy Practice Courts <small>Genta</small></h3><p>“Sound judgment beats flashy jutsu. Give me a week and I'll show you what they're really made of.”</p><p class="small muted">Takes the week. All healthy Genin gain experience and Genta may uncover a hidden trait.</p><button class="btn" data-act="train">Spend the week training</button></div>
-    <div class="panel place"><h3>The Shared Pot <small>Chie</small></h3><p>“Rank doesn't get you a bigger bowl here. Sit.”</p><p class="small muted">Takes the week, 両 60. Every bond grows; everyone heals a little.</p><button class="btn" data-act="meal" ${S.ryo < 60 ? 'disabled' : ''}>Share a meal (両 60)</button></div>
-    <div class="panel place"><h3>Village Hospital <small>Shiori</small></h3><p>“I'll tell you honestly how long. Then I'll beat that estimate.”</p>
-      ${injured.length ? injured.map((c) => `<p class="small">${esc(c.name)}: ${c.injured} week${c.injured > 1 ? 's' : ''}</p>`).join('') : '<p class="small muted">No one is admitted.</p>'}
-      <button class="btn" data-act="hospital" ${!injured.length || S.ryo < healCost ? 'disabled' : ''}>Pay for intensive care (両 ${healCost})</button><p class="small muted">Doesn't take the week.</p></div>
-    <div class="panel place"><h3>Tsukino Market <small>Ritsu, Stitch & Steel</small></h3>${items}<p class="small muted">Browsing doesn't take the week.</p></div>
-    <div class="panel place"><h3>Memorial Stone</h3>${memorial}</div>
+  const place = (bg, title, who, body) => `<div class="place"><div class="pimg" style="background-image:url('${ART('bg/' + bg)}')"></div><div class="pbody"><h3>${title} <small>${who}</small></h3>${body}</div></div>`;
+  return `<div class="places">
+    ${place('courtyard', 'Academy Practice Courts', 'Genta', `<p>“Sound judgment beats flashy jutsu. Give me a week and I'll show you what they're really made of.”</p><p class="small muted">Takes the week. Healthy Genin gain experience, and Genta may uncover a hidden trait.</p><button class="btn" data-act="train">Spend the week training</button>`)}
+    ${place('hall', 'The Shared Pot', 'Chie', `<p>“Rank doesn't get you a bigger bowl here. Sit.”</p><p class="small muted">Takes the week, 60 ryō. Every bond grows, and hospital stays shorten by a week.</p><button class="btn" data-act="meal" ${S.ryo < 60 ? 'disabled' : ''}>Share a meal</button>`)}
+    ${place('clinic', 'Village Hospital', 'Shiori', `<p>“I'll tell you honestly how long. Then I'll beat that estimate.”</p>${injured.length ? injured.map((c) => `<p class="small">${esc(c.name)}: ${c.injured} week${c.injured > 1 ? 's' : ''}</p>`).join('') : '<p class="small muted">No one is admitted.</p>'}<button class="btn" data-act="hospital" ${!injured.length || S.ryo < healCost ? 'disabled' : ''}>Intensive care (${healCost} ryō)</button><p class="small muted">Doesn't take the week.</p>`)}
+    ${place('market', 'Tsukino Market', 'Ritsu, Stitch & Steel', `${items}<p class="small muted">Browsing doesn't take the week.</p>`)}
+    ${place('forest', 'Memorial Stone', '', memorial)}
   </div>`;
 }
 
@@ -306,25 +330,27 @@ function renderVillage() {
 function renderBrief() {
   const m = MISSIONS.find((x) => x.id === UI.mission);
   const sel = UI.sel;
-  const rows = living().map((c) => {
-    const avail = c.injured <= 0;
-    const on = sel[c.id];
-    return `<div class="brief-row ${on ? 'on' : ''} ${avail ? '' : 'off'}">
-      ${portrait(c)}<div class="grow"><b>${esc(c.name)}</b> ${elemChip(c.element)}<div class="sub">${c.isJonin ? 'Jonin' : `Genin Lv ${c.level}`} · HP ${maxHpOf(c)} · CH ${maxChOf(c)}</div></div>
+  const cards = living().map((c) => {
+    const avail = c.injured <= 0; const on = sel[c.id];
+    return `<div class="deploy ${on ? 'on' : ''} ${avail ? '' : 'off'}">
+      <button class="dimg" data-act="toggleSel" data-v="${c.id}" ${avail ? '' : 'disabled'}>${portrait(c, on ? 'focused' : null, 'lg')}</button>
+      <b>${esc(c.isJonin ? c.name : c.given)}</b> ${elemChip(c.element)}
+      <small>${c.isJonin ? 'Jonin' : `Genin Lv ${c.level}`} · HP ${maxHpOf(c)} · CH ${maxChOf(c)}</small>
       ${avail ? `<button class="chip ${on ? 'on' : ''}" data-act="toggleSel" data-v="${c.id}">${on ? 'Deployed' : 'Stay home'}</button>
-      ${on ? `<button class="chip" data-act="toggleRow" data-v="${c.id}">${on === 'front' ? '▲ Front row' : '▼ Back row'}</button>` : ''}` : '<span class="tag hurt">In hospital</span>'}
+      ${on ? `<button class="chip" data-act="toggleRow" data-v="${c.id}">${on === 'front' ? 'Starts in front' : 'Starts behind'}</button>` : ''}` : '<span class="tag hurt">In hospital</span>'}
     </div>`;
   }).join('');
   const n = Object.values(sel).filter(Boolean).length;
   const genins = Object.keys(sel).filter((k) => sel[k] && k !== 'jonin').length;
-  return void ($app().innerHTML = `${header()}<main class="hub"><div class="panel brief">
-    <div class="rank big rank-${m.rank}">${m.rank}</div><h2>${m.name}</h2><p>${m.text}</p>
-    <div class="meta"><span>Reward 両 ${m.ryo} · ★ ${m.rep}</span><span>${m.battles.length > 1 ? 'Two engagements, no rest between' : 'One engagement'}</span></div>
-    <h4>Field cell (2–4)</h4>
-    <p class="small muted">Front row takes the blows and can be reached by melee. Back row is safe from melee while the front stands. A Genin-only cell earns +25% experience — but if you go, and you fall, the campaign ends.</p>
-    ${rows}
-    <div class="row"><button class="btn" data-act="tab" data-v="board">Cancel</button><button class="btn gold" data-act="deploy" ${n < 2 || n > 4 ? 'disabled' : ''}>Deploy ${n} ${genins === n ? '(Genin only, +25% XP)' : ''}</button></div>
-  </div></main>`);
+  $app().innerHTML = scene(m.scene, `${header()}<main class="hub"><div class="panel brief">
+    <div class="medal big"><span>${m.rank}</span></div>
+    <div class="kicker">Briefing · ${esc(m.client)}</div><h2>${m.name}</h2><p>${m.text}</p>
+    <div class="meta"><span>Reward ${m.ryo} ryō · ★ ${m.rep}</span><span>${m.battles.length > 1 ? 'Two fights, no rest between' : 'One fight'}</span></div>
+    <h4>Field cell (2 to 4)</h4>
+    <p class="small muted">A Genin-only cell earns +25% experience. If your Jonin goes and falls, the campaign ends.</p>
+    <div class="deploys">${cards}</div>
+    <div class="row"><button class="btn" data-act="tab" data-v="board">Cancel</button><button class="btn gold" data-act="deploy" ${n < 2 || n > 4 ? 'disabled' : ''}>Deploy ${n}${genins === n ? ' (Genin only, +25% XP)' : ''}</button></div>
+  </div></main>`, 'full dim');
 }
 
 // ---------- field event ----------
@@ -333,15 +359,16 @@ function renderEvent() {
   const st = UI.event;
   let body = '';
   if (st.result) {
-    body = `<p class="result ${st.result.ok ? 'good' : 'bad'}">${st.result.who ? `<b>${esc(st.result.who)}</b> ${st.result.ok ? 'succeeds' : 'falls short'}. ` : ''}${st.result.text}</p><button class="btn gold" data-act="eventDone">Continue to the engagement</button>`;
+    const who = st.result.whoId ? charById(st.result.whoId) : null;
+    body = `<div class="result ${st.result.ok ? 'good' : 'bad'}">${who ? portrait(who, st.result.ok ? 'happy' : 'injured', 'md') : ''}<p>${who ? `<b>${esc(who.name)}</b> ${st.result.ok ? 'succeeds' : 'falls short'}. ` : ''}${st.result.text}</p></div><button class="btn gold" data-act="eventDone">Continue to the engagement</button>`;
   } else if (st.option != null) {
     const o = ev.options[st.option];
     const team = UI.deploy.map((d) => charById(d.id));
-    body = `<h4>Who handles it? <small>${o.stat}</small></h4>${team.map((c) => { const p = eventChance(c, o); return `<button class="btn wide actor" data-act="eventActor" data-v="${c.id}">${portrait(c)}<span>${esc(c.name)}</span><b>${o.stat} ${Math.round(c.stats[o.stat])}</b><em>${Math.round(p * 100)}%</em></button>`; }).join('')}<button class="btn small" data-act="eventBack">Back</button>`;
+    body = `<h4>Who handles it? <small>${o.stat}</small></h4>${team.map((c) => { const p = eventChance(c, o); return `<button class="btn wide actor" data-act="eventActor" data-v="${c.id}">${portrait(c, 'focused', 'sm')}<span>${esc(c.name)}</span><b>${o.stat} ${Math.round(c.stats[o.stat])}</b><em>${Math.round(p * 100)}%</em></button>`; }).join('')}<button class="btn small" data-act="eventBack">Back</button>`;
   } else {
     body = ev.options.map((o, i) => `<button class="btn wide" data-act="eventOpt" data-v="${i}">${o.label}${o.stat ? ` <small>${o.stat} check</small>` : ''}</button>`).join('');
   }
-  $app().innerHTML = `${header()}<main class="hub"><div class="panel event"><div class="scroll-top">Field Decision</div><h2>${ev.title}</h2><p>${ev.text}</p>${body}</div></main>`;
+  $app().innerHTML = scene(EVENT_SCENE[UI.event.id] || 'road', `${header()}<main class="hub"><div class="panel event"><div class="kicker">Field decision</div><h2>${ev.title}</h2><p class="lede">${ev.text}</p>${body}</div></main>`, 'full');
 }
 function eventChance(c, o) { return clamp(0.5 + (c.stats[o.stat] - o.dc) / 40, 0.1, 0.95); }
 
@@ -349,38 +376,41 @@ function eventChance(c, o) { return clamp(0.5 + (c.stats[o.stat] - o.dc) / 40, 0
 function renderDebrief() {
   const d = UI.debrief;
   const pend = d.learn.find((l) => !l.done);
+  const win = d.outcomeClass === 'good';
   const cards = d.people.map((p) => {
     const c = charById(p.id);
-    return `<div class="card deb ${c.dead ? 'is-dead' : ''}">${portrait(c)}<div class="grow"><h4>${esc(c.name)}</h4>
+    const pose = c.dead ? '' : `<img class="pose" src="${c.isJonin ? ART('jonin/' + (win ? 'success' : 'failure')) : ART('genin/' + c.art + '/' + (win ? 'success' : 'failure'))}" alt="">`;
+    return `<div class="deb ${c.dead ? 'is-dead' : ''}">${pose || portrait(c, 'injured', 'lg')}<div class="dtext"><h4>${esc(c.name)}</h4>
       ${p.lines.length ? `<ul>${p.lines.map((l) => `<li>${l}</li>`).join('')}</ul>` : '<p class="muted small">Kept their head down.</p>'}
       ${c.isJonin ? '' : `<div class="small">+${p.xp} XP ${p.levels ? `<b class="gold">· Level ${c.level}!</b>` : ''}</div>`}</div></div>`;
   }).join('');
   let modal = '';
   if (pend) {
     const c = charById(pend.id);
-    modal = `<div class="modal"><div class="panel"><h3>${esc(c.name)} reached level ${pend.level}</h3><p class="muted">Something clicked in training. Choose what ${esc(c.given)} learns:</p>
-      ${pend.opts.map((t) => `<button class="btn wide" data-act="learn" data-v="${t}">${elemChip(TECH[t].element)} <b>${TECH[t].name}</b> <small>${TECH[t].school} · ${TECH[t].cost} CH</small><br><span class="small">${TECH[t].desc}</span></button>`).join('')}
+    modal = `<div class="modal"><div class="panel"><div class="learn-head">${portrait(c, 'happy', 'lg')}<div><div class="kicker">Breakthrough</div><h3>${esc(c.name)} reached level ${pend.level}</h3><p class="muted">Choose what ${esc(c.given)} learns:</p></div></div>
+      ${pend.opts.map((t) => `<button class="btn wide learn" data-act="learn" data-v="${t}"><img src="${ART('icons/' + t)}" alt=""><span><b>${TECH[t].name}</b> ${elemChip(TECH[t].element)}<small>${TECH[t].school} · ${TECH[t].cost} chakra</small><br><span class="small">${TECH[t].desc}</span></span></button>`).join('')}
       ${pend.opts.length === 0 ? '<button class="btn" data-act="learn" data-v="">Continue</button>' : ''}</div></div>`;
   }
-  $app().innerHTML = `${header()}<main class="hub"><div class="panel debrief">
-    <div class="scroll-top">Mission Report</div>
+  $app().innerHTML = scene('hall', `${header()}<main class="hub"><div class="panel debrief">
+    <div class="kicker">Mission report</div>
     <h2 class="${d.outcomeClass}">${d.title}</h2><p>${d.text}</p>
-    <div class="meta">${d.ryo ? `<span>両 ${d.ryo > 0 ? '+' : ''}${d.ryo}</span>` : ''}${d.rep ? `<span>★ ${d.rep > 0 ? '+' : ''}${d.rep}</span>` : ''}</div>
-    <div class="grid debs">${cards}</div>
+    <div class="meta">${d.ryo ? `<span>${d.ryo > 0 ? '+' : ''}${d.ryo} ryō</span>` : ''}${d.rep ? `<span>★ ${d.rep > 0 ? '+' : ''}${d.rep}</span>` : ''}</div>
+    <div class="debs">${cards}</div>
     <button class="btn gold" data-act="debriefDone" ${pend ? 'disabled' : ''}>File the report</button>
-  </div></main>${modal}`;
+  </div></main>${modal}`, 'full dim');
 }
 
 // ---------- exam ----------
 function renderExamIntro() {
   const entrants = S.genin.filter((g) => !g.dead);
-  $app().innerHTML = `${header()}<main class="hub"><div class="panel exam-call">
-    <div class="scroll-top">Chunin Exam · Finals</div>
+  $app().innerHTML = scene('dojo', `${header()}<main class="hub"><div class="panel exam-call">
+    <div class="kicker">Chunin Exam · Finals</div>
     <h2>The arena at Ashfall Pass</h2>
-    <p>The Jonin watch from the stands. ${entrants.length ? `Your entrants: <b>${entrants.map((g) => esc(g.name)).join(', ')}</b>.` : 'None of your students are left to enter.'} Two bouts: the Ashfall squad, then the winners of the other bracket. Proctors stop any fight before it turns lethal, but nobody is going easy.</p>
-    <p class="small muted">Promotion is a judgment, not a trophy: proctors watch for good decisions, rescues, teamwork and composure, not just knockouts.</p>
+    <div class="reveal-row small">${entrants.map((g) => `<div class="recruit sm"><img class="fullbody" src="${ART('genin/' + g.art + '/front')}" alt=""><div class="nameplate"><h3>${esc(g.name)}</h3></div></div>`).join('')}</div>
+    <p>The Jonin watch from the stands. Two bouts: the Ashfall squad, then the winners of the other bracket. Proctors stop any fight before it turns lethal, but nobody is going easy.</p>
+    <p class="small muted">Promotion is a judgment, not a trophy. Proctors watch for knockouts, rescues, teamwork and results.</p>
     ${entrants.length ? '<button class="btn gold big" data-act="examStart">Enter the arena</button>' : '<button class="btn gold" data-act="finish">See how the season ends</button>'}
-  </div></main>`;
+  </div></main>`, 'full dim');
 }
 
 // ---------- ending ----------
@@ -392,16 +422,17 @@ function renderEnding() {
   let grade = 'C';
   const score = promoted * 3 + Math.min(S.rep, 40) / 8 - fallen * 3 + S.combos.length * 0.5;
   if (o.type === 'death') grade = '—'; else if (score >= 11 && o.won) grade = 'S'; else if (score >= 8) grade = 'A'; else if (score >= 5) grade = 'B'; else if (score < 2) grade = 'D';
-  $app().innerHTML = `<div class="ending scroll">
-    <div class="scroll-top">${o.type === 'death' ? 'Game Over' : 'End of the season'}</div>
+  const poses = genin.map((g) => g.dead ? `<div class="epose fallen">${portrait(g, 'injured', 'lg')}<small>${esc(g.given)}</small></div>` : `<div class="epose"><img src="${ART('genin/' + g.art + '/' + (g.chunin ? 'success' : 'failure'))}" alt=""><small>${esc(g.given)}${g.chunin ? ' · Chunin' : ''}</small></div>`).join('');
+  $app().innerHTML = scene(o.type === 'death' ? 'forest' : 'gate', `<div class="ending">
+    <div class="kicker">${o.type === 'death' ? 'Game over' : 'End of the season'}</div>
     <h1>${o.type === 'death' ? 'The Jonin has fallen' : 'First Light'}</h1>
     <p class="lede">${esc(o.text)}</p>
     ${o.type !== 'death' ? `<div class="grade">Season grade <b>${grade}</b></div>` : ''}
-    <div class="meta center"><span>★ ${S.rep} reputation</span><span>${promoted} promoted</span><span>${fallen} fallen</span><span>${S.combos.length} combination jutsu discovered</span></div>
-    <div class="grid chars">${genin.map((g) => charCard(g, { compact: true }) + '').join('')}</div>
-    <div class="epis">${genin.map((g) => `<p>${epilogue(g)}</p>`).join('')}</div>
+    <div class="eposes">${poses}</div>
+    <div class="meta center"><span>★ ${S.rep} reputation</span><span>${promoted} promoted</span><span>${fallen} fallen</span><span>${S.combos.length} combination jutsu</span></div>
+    <div class="panel epis">${genin.map((g) => `<p>${epilogue(g)}</p>`).join('')}</div>
     <div class="row center"><button class="btn gold big" data-act="restart">Start a new squad</button></div>
-  </div>`;
+  </div>`, 'full dim');
 }
 function epilogue(g) {
   if (g.dead) return `<b>${esc(g.name)}</b> is remembered at the memorial stone, week ${g.diedWeek}. ${g.record.kos ? `They took ${g.record.kos} enemies down before the end.` : ''}`;
@@ -416,7 +447,7 @@ const ACT = {
   title() { UI.screen = null; renderTitle(); },
   continue() { S = load(); UI = { tab: 'board' }; render(); },
   setCreate(el) { UI.create.name = (document.getElementById('jname') || {}).value || UI.create.name; UI.create[el.dataset.k] = el.dataset.v; renderCreate(); },
-  createGo() { const f = UI.create; f.name = (document.getElementById('jname').value || '').trim() || 'Asahi Kuroda'; newCampaign(f); UI = { tab: 'squad' }; render(); toast('Meet your squad. Their Academy files only tell part of the story.'); },
+  createGo() { const f = UI.create; f.name = (document.getElementById('jname').value || '').trim() || 'Asahi Kuroda'; newCampaign(f); UI = { tab: 'board', screen: 'reveal' }; render(); },
   tab(el) { UI.screen = null; UI.tab = el.dataset.v; render(); },
   brief(el) {
     UI.mission = el.dataset.v; UI.screen = 'brief'; UI.sel = {};
@@ -444,7 +475,7 @@ const ACT = {
     const o = EVENTS[UI.event.id].options[UI.event.option]; const c = charById(el.dataset.v);
     const ok = chance(eventChance(c, o));
     const out = ok ? o.ok : o.bad;
-    UI.event.result = { ok, text: out.text, who: c.name };
+    UI.event.result = { ok, text: out.text, whoId: c.id };
     applyOutcome(out, c);
     const lines = (UI.run.eventLines[c.id] = UI.run.eventLines[c.id] || []);
     lines.push(ok ? `Handled “${EVENTS[UI.event.id].title}” (${o.stat})` : `Fumbled “${EVENTS[UI.event.id].title}”`);
@@ -551,7 +582,7 @@ function startMissionBattle() {
   const scale = RANK_SCALE[m.rank] * (1 + Math.max(0, S.week - 2) * 0.045);
   const enemies = keys.map((k) => enemyUnit(ENEMIES[k], scale));
   const allies = UI.deploy.filter((d) => { const c = charById(d.id); return !c.dead && !(r.out || []).includes(d.id); }).map((d) => allyUnit(charById(d.id), d.row, r.hpCarry[d.id], r.chCarry[d.id]));
-  startBattle({ allies, enemies, mods: r.battleIdx === 0 ? r.mods : {}, title: m.name + (m.battles.length > 1 ? ` · Engagement ${r.battleIdx + 1}/${m.battles.length}` : ''), onEnd: missionBattleEnd });
+  startBattle({ allies, enemies, map: m.map, mods: r.battleIdx === 0 ? r.mods : {}, title: m.name, sub: `${m.rank}-rank contract${m.battles.length > 1 ? ` · Fight ${r.battleIdx + 1} of ${m.battles.length}` : ''}`, onEnd: missionBattleEnd });
 }
 
 function missionBattleEnd(res) {
@@ -641,10 +672,25 @@ function examBout() {
     const u = allyUnit(g, g.school === 'Taijutsu' ? 'front' : 'back', prevHp, ex.ch ? ex.ch[g.id] : undefined);
     return u;
   });
-  if (!allies.some((u) => u.row === 'front')) allies[0].row = 'front';
-  const roster = ex.round === 0 ? RIVALS_R1 : RIVALS_R2;
-  const enemies = roster.map((r) => rivalUnit(r));
-  startBattle({ allies, enemies, mods: {}, exam: true, title: ex.round === 0 ? 'Chunin Exam · Bout 1 vs Ashfall' : 'Chunin Exam · Final bout', onEnd: examBoutEnd });
+  if (!allies.some((u) => u.pref === 'front') && allies[0]) allies[0].pref = 'front';
+  if (!ex.rivals) ex.rivals = makeRivals();
+  const enemies = ex.rivals[ex.round].map((r) => rivalUnit(r));
+  startBattle({ allies, enemies, map: ex.round === 0 ? 'courtyard' : 'dojo', mods: {}, exam: true, title: ex.round === 0 ? 'Bout 1 · The Ashfall squad' : 'Final bout', sub: 'Chunin Exam', onEnd: examBoutEnd });
+}
+function makeRivals() {
+  const used = new Set(S.genin.map((g) => g.art));
+  const free = shuffle(ART_SETS.filter((a) => !used.has(a.id)));
+  const tpl = [
+    [{ el: 'Earth', school: 'Taijutsu', hp: 80, st: [52, 40, 44, 38, 50], techs: ['strike', 'driving', 'rockfall', 'ironStance'] }, { el: 'Wind', ranged: true, hp: 64, st: [30, 54, 52, 46, 40], techs: ['kunai', 'galeBlade', 'galeShove'] }, { el: 'Lightning', ranged: true, hp: 60, st: [34, 50, 50, 52, 42], techs: ['kunai', 'spark', 'chainBolt', 'falseSound'] }],
+    [{ el: 'Water', hp: 96, st: [50, 56, 58, 50, 56], techs: ['strike', 'waterLash', 'dawnbreak', 'mend'] }, { el: 'Fire', hp: 104, st: [60, 44, 54, 44, 52], techs: ['driving', 'ember', 'flameArc', 'strike'] }, { el: 'Wind', ranged: true, hidden: true, hp: 70, st: [36, 62, 60, 60, 54], techs: ['kunai', 'galeBlade', 'dreadVeil', 'needle'] }],
+  ];
+  const fam = ['Seto', 'Mabuchi', 'Hayame', 'Kurogane', 'Tatsuo', 'Nene'];
+  let i = 0;
+  return tpl.map((bout) => bout.map((t) => {
+    const art = free[i % free.length]; const given = pick(art.gender === 'f' ? NAMES_F : NAMES_M); const fn = fam[i]; i++;
+    const [Strength, Agility, Control, Perception, Resolve] = t.st;
+    return { name: `${given} ${fn}`, art: art.id, element: t.el, ranged: t.ranged, hidden: t.hidden, hp: t.hp, stats: { Strength, Agility, Control, Perception, Resolve, Vitality: 50, Chakra: 50 }, techs: t.techs };
+  }));
 }
 function examBoutEnd(res) {
   const ex = UI.exam;

@@ -2,7 +2,9 @@
 
 A from-scratch, browser-playable prototype built by Claude using the original Dawn Village repo and the
 "Dawn Village – Game Planning" Drive docs as reference. It shares the setting (a young village, a Jonin with three
-new Genin, permadeath, the founding clans) but none of the original code.
+new Genin, permadeath, the founding clans) and, since v2, the original's own art (genin sets, the Jonin, bandits,
+painted battlefields, title gate, village overlook, technique icons) converted to compact WebP in `assets/`.
+None of the original code is used.
 
 **Play:** open `index.html` in any modern browser. No build step, no dependencies. Progress saves to `localStorage`.
 
@@ -18,7 +20,10 @@ new Genin, permadeath, the founding clans) but none of the original code.
 
 ## Combat
 
-* Front/back rows. Melee only reaches the enemy front row while it stands; Gale Shove can push an enemy back.
+* **Tile grid (4 × 7)** drawn in perspective over painted battlefields, in the spirit of the original's Hoshino
+  Crossing fight. Each turn: move (teal tiles, water costs double), then act. Reach is measured in tiles.
+* Rocks and trees block movement and give cover against ranged attacks. Area jutsu hit a plus-shaped blast;
+  Chain Bolt arcs to a nearby foe; Gale Shove pushes enemies back.
 * **Combination jutsu (Follow-Up model from doc 12):** an elemental hit *Primes* the target. Another shinobi hitting
   it with a different element before the end of the next round triggers one of 10 named combos, scaled by bond.
 * **Hidden / Detected (doc 09):** hidden enemies can't be single-targeted until detected (Perception, Chakra Pulse,
@@ -37,5 +42,6 @@ Veilblood, Pulseweave, Imprint Sense) that can awaken at level 3–4.
 
 * `data.js`: techniques, combos, traits, enemies, events, missions
 * `game.js`: campaign layer (generation, hub, missions, debrief, exam, ending)
-* `combat.js`: turn-based battle engine and battle UI
-* `style.css`: navy-and-gold "field gear" look
+* `combat.js`: grid battle engine, enemy AI and battle UI
+* `assets/`: WebP conversions of the original repo's art
+* `style.css`: indigo, gold and parchment theme
