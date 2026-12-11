@@ -15,7 +15,7 @@ export const isAuthoredFieldActivityKind = kind => AUTHORED_FIELD_ACTIVITY_KINDS
 export const UNIVERSAL_ROUTE_ACTIVITIES = Object.freeze({
   rest: Object.freeze({
     title: 'Recovery', legendLabel: 'Recovery', icon: fieldIcons + 'recovery-resting-hearth.webp',
-    detail: 'A sheltered spot for the squad to recover.',
+    detail: 'Rest in a sheltered clearing to restore some health and chakra and ease fatigue. Two available shinobi can practice trail knots together.',
   }),
   supplies: Object.freeze({
     title: 'Search for supplies', legendLabel: 'Supplies', icon: fieldIcons + 'supplies.webp',

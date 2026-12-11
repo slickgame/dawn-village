@@ -12,7 +12,7 @@ import { initializeMissionResources } from '../src/missionPersistence.js';
 import { beginPacking } from '../src/missionPacking.js';
 import { acceptRelay, deployRelay } from '../src/relayMission.js';
 import { rollDrop } from '../src/missionRewards.js';
-import { createMissionRoute } from '../src/missionRoute.js';
+import { createMissionRoute, resolveRouteNode } from '../src/missionRoute.js';
 import {
   isGuaranteedTravelStop, nativeRouteActivityWeights, rollMissionRouteActivities, travelRouteActivityWeights, travelRoutePoolFamily,
 } from '../src/missionRoutePools.js';
@@ -22,6 +22,7 @@ import {
   continueMissionTravel, initializeMissionTravel, missionTravelItineraryStages, missionTravelStop, resolveMissionTravelStop,
 } from '../src/missionTravelItinerary.js';
 import { AUTHORED_FIELD_ACTIVITY_KINDS, isAuthoredFieldActivityKind } from '../src/universalRouteActivities.js';
+import { commitTravelFieldActivity, travelFieldActivityView } from '../src/travelFieldActivities.js';
 
 const active = run => run.missions.activeMission;
 const load = run => JSON.parse(JSON.stringify(run));
@@ -300,7 +301,9 @@ test('an already-deployed early Recovery stays reachable and retains its saved r
   const opening = missionTravelStop(arrived);
   assert.equal(opening.stage, 1);
   assert.ok(opening.options.some(option => option.kind === 'rest' && option.available));
-  const resolved = resolveMissionTravelStop(arrived, opening.id, '1:0');
+  const pendingRecovery = take(resolveMissionTravelStop(arrived, opening.id, '1:0'));
+  const native = take(resolveRouteNode(travelFieldActivityView(pendingRecovery),{mode:'rest'},'1:0'));
+  const resolved = commitTravelFieldActivity(pendingRecovery,native);
   assert.ok(resolved.receipt.recovery.hp > 0, 'the saved exception still works as Recovery');
   const pending = load(take(resolved));
   assert.deepEqual(active(pending).travelItinerary.nodes, mission.travelItinerary.nodes);

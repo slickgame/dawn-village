@@ -138,7 +138,8 @@ export function resolveRouteNode(run,choice,expectedNode){
  }
  if(choice.mode==='skip'&&!['midpoint','herbSurvey'].includes(node.event)){
   const recovery=node.event==='rest'?{kind:'recovery',skipped:true}:{};
-  const text=node.event==='aid'?'The squad moves on without applying first aid.':'The squad continues without practicing or gathering supplies.';
+  const text=node.event==='rest'?'The squad moves on without taking a rest.'
+   :node.event==='aid'?'The squad moves on without applying first aid.':'The squad continues without practicing or gathering supplies.';
   return finish(structuredClone(run),{...recovery,text});
  }
  if(FUNDAMENTALS[node.event]){if(choice.mode!==node.event)return bad(run,'Choose an exercise offered here.');const result=resolveFundamental(run,choice);return result.ok?finish(result.run,result.outcome):result;}

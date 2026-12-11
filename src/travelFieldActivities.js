@@ -2,6 +2,7 @@ import { createCombat } from './combatFixes.js';
 import { campaignFighterUnavailable } from './hospitalCare.js';
 import { skillProfile } from './fieldChecks.js';
 import { enterRouteNode, routeActivityAdaptation, routeStatus } from './missionRoute.js';
+import { travelRouteNodeKind } from './missionRoutePools.js';
 import { ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
 import { getJoninKnownTechniqueLabels } from './techniqueLearning.js';
 import { isAuthoredFieldActivityKind, universalRouteActivity } from './universalRouteActivities.js';
@@ -10,7 +11,7 @@ import { isAuthoredFieldActivityKind, universalRouteActivity } from './universal
 // resource state. Only this view exposes those resources to the shared scenes.
 const bad = (run, reason) => ({ ok: false, run, reason });
 const activeMission = run => run?.missions?.activeMission;
-export const isTravelFieldActivityKind = isAuthoredFieldActivityKind;
+export const isTravelFieldActivityKind = kind => kind === 'rest' || isAuthoredFieldActivityKind(kind);
 
 function engine(mission) {
   if (!mission || mission.cat || mission.herb) return null;
@@ -56,8 +57,8 @@ function fieldActors(run, source) {
   });
 }
 
-function chartNodes(itinerary) {
-  return itinerary.nodes.map(node => ({ ...node, event: node.kind }));
+function chartNodes(mission) {
+  return mission.travelItinerary.nodes.map(node => ({ ...node, event: travelRouteNodeKind(mission, node) }));
 }
 
 function chartVisits(itinerary, stage) {
@@ -76,7 +77,7 @@ function projection(run, pending, source) {
   const mission = activeMission(run), itinerary = mission.travelItinerary;
   const phase = pending.outcome ? 'resolved' : 'active';
   const routeMap = {
-    ...pending.progress, kind: 'travel', nodes: chartNodes(itinerary),
+    ...pending.progress, kind: 'travel', nodes: chartNodes(mission),
     visited: chartVisits(itinerary, pending.stage), active: phase === 'active' ? pending.id : null,
     outcome: pending.outcome || null, minimumRecoveryStage: ROUTE_STAGES + 1
   };
@@ -87,8 +88,12 @@ function projection(run, pending, source) {
   const view = {
     stage: 'route', step: routeMap.visited.length, routeMap, log: [], searchPlan: { clues: [] },
     actors: fieldActors(run, source), inventory: source.state.inventory || {}, ...equipment,
-    travelActivityToken: pending.token
+    travelActivityToken: pending.token, fieldGearPassivesUsed: source.state.fieldGearPassivesUsed
   };
+  // Keep the original travel balance for compact mission resources. The read-only
+  // combat frame is not a departure gear snapshot, so do not activate a passive
+  // unless the source actor actually carried saved field gear eligibility.
+  for (const actor of view.actors) actor.fieldGearIds ??= [];
   return asCampaign(run, { ...mission, status: 'deployed', cat: structuredClone(view) });
 }
 
@@ -100,17 +105,21 @@ function routeProgress(route) {
 export function travelFieldActivityView(run) {
   const mission = activeMission(run), itinerary = mission?.travelItinerary;
   const pending = itinerary?.fieldActivity, source = engine(mission);
-  if (!pending || !source || !itinerary.nodes?.some(node => node.id === pending.id && node.kind === pending.kind)) return null;
+  if (!pending || !source || !itinerary.nodes?.some(node =>
+    node.id === pending.id && travelRouteNodeKind(mission,node) === pending.kind)) return null;
   return projection(run, pending, source);
 }
 
-function fieldActivitySeed(mission, node) {
+function fieldActivitySeed(mission, node, kind = node.kind) {
   const { moment, ...progress } = mission.travelItinerary.fieldActivityProgress || {};
-  return { id: node.id, stage: node.stage, kind: node.kind,
-    token: `${mission.id}:${node.id}:${node.kind}`, progress, outcome: null };
+  return { id: node.id, stage: node.stage, kind,
+    token: `${mission.id}:${node.id}:${kind}`, progress, outcome: null };
 }
 
 export function travelFieldActivityUnavailable(run, option) {
+  // Even a fully rested squad or a squad with only one awake member may enter
+  // this stop. Optional Trail Knots have their own partner check in Recovery.
+  if (option?.kind === 'rest') return null;
   if (!isTravelFieldActivityKind(option?.kind)) return null;
   const mission = activeMission(run), itinerary = mission?.travelItinerary, source = engine(mission);
   const node = itinerary?.nodes?.find(entry => entry.id === option.id && entry.kind === option.kind);
@@ -125,12 +134,13 @@ export function beginTravelFieldActivity(run, option, stop) {
     return bad(run, 'The selected field activity is no longer available.');
   }
   const node = itinerary.nodes.find(entry => entry.id === option?.id);
-  if (!node || !isTravelFieldActivityKind(node.kind) || node.kind !== option.kind ||
+  const kind = node && travelRouteNodeKind(mission,node);
+  if (!node || !isTravelFieldActivityKind(kind) || kind !== option.kind ||
       node.stage === ROUTE_MIDPOINT || node.stage === ROUTE_STAGES || (stop && stop.stage !== node.stage) ||
       itinerary.receipts[node.id] || option.available === false) {
     return bad(run, 'Choose a reachable field activity.');
   }
-  const pending = fieldActivitySeed(mission, node);
+  const pending = fieldActivitySeed(mission, node, kind);
   const view = projection(run, pending, source);
   const route = activeMission(view).cat.routeMap;
   const offered = route.nodes.find(entry => entry.id === node.id);
@@ -175,6 +185,9 @@ function carryResources(mission, source, before, field) {
   }
   if (source.state.inventory && !equal(before.inventory, field.inventory)) state.inventory = structuredClone(field.inventory);
   for (const key of PACK_KEYS) if (source.state[key] !== undefined && !equal(before[key], field[key])) state[key] = structuredClone(field[key]);
+  if (!equal(before.fieldGearPassivesUsed, field.fieldGearPassivesUsed)) {
+    state.fieldGearPassivesUsed = structuredClone(field.fieldGearPassivesUsed);
+  }
 }
 
 export function commitTravelFieldActivity(run, projectedNext) {
@@ -202,7 +215,8 @@ export function commitTravelFieldActivity(run, projectedNext) {
   const outcome = structuredClone(route.outcome), progress = routeProgress(route);
   const label = universalRouteActivity(pending.kind).title;
   const receipt = { optionId: pending.id, kind: pending.kind, label, title: label,
-    description: outcome.text, acknowledged: false };
+    description: outcome.text, acknowledged: false,
+    ...(pending.kind === 'rest' && { recovery: recoveryTotals(outcome.recovery) }) };
   carryResources(saved, source, activeMission(projection(run, pending, source)).cat, field);
   travel.visited.push(pending.id);
   travel.receipts[pending.id] = receipt;
@@ -214,4 +228,14 @@ export function commitTravelFieldActivity(run, projectedNext) {
   // records and expertise. Keep those real mutations but replace their view's
   // active-mission alias with the original mission engine and its new receipt.
   return { ok: true, run: asCampaign(projectedNext, saved), receipt };
+}
+
+// Keep the aggregate receipt format used by older route summaries and reports.
+// The on-screen Recovery ledger reads the saved per-member native outcome.
+function recoveryTotals(rows = []) {
+  const totals = {hp:0,chakra:0,fatigue:0};
+  for (const row of rows) for (const {resource,delta} of row.metrics) {
+    if (Object.hasOwn(totals, resource)) totals[resource] += resource === 'fatigue' ? -delta : delta;
+  }
+  return totals;
 }

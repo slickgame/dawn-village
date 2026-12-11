@@ -4,7 +4,7 @@ import SupplyTransferPreview from './SupplyTransferPreview.jsx';
 import {SupplyTransferPreviewContext} from './SupplyTransferPreviewContext.js';
 import MissionRankStamp from './MissionRankStamp.jsx';
 import {currentCampaignDay} from './campaignCalendar.js';
-import {routeFieldState} from './routeFieldState.js';
+import {routeFieldState, travelFieldDestination} from './routeFieldState.js';
 import {previewRouteRecovery, ROUTE_RECOVERY_BALANCE} from './routeRecovery.js';
 import {trailKnotPartners} from './trailKnotDrills.js';
 import {routeIncidentDetails} from './sharedRouteIncident.js';
@@ -127,7 +127,8 @@ export default function RouteRecovery({
   const root = useRef(null);
   const titleId = useId();
   const ledgerId = useId();
-  const location = isHerb ? 'Silverleaf Stream' : 'Dawn Village';
+  const travelDestination = travelFieldDestination(run);
+  const location = travelDestination || (isHerb ? 'Silverleaf Stream' : 'Dawn Village');
   const art = isHerb ? '/images/route-recovery/hearth-clearing-v245.webp' : '/images/route-recovery/dawn-clearing.webp';
   const fallbackArt = isHerb ? '/images/route-silverleaf/stream.webp' : '/images/route-guided/dawn-overlook.webp';
   const recovery = outcome?.recovery || previewRouteRecovery(run, !outcome);
@@ -151,7 +152,7 @@ export default function RouteRecovery({
     <div className="concept-body ledger-grid recovery-main">
       <div className="ledger-left">
         <figure className="scene-a brass recovery-hero"><img className="recovery-scene" src={art}
-          alt={isHerb ? 'A stone hearth in a sunlit forest clearing beside Silverleaf Stream.' : 'A sheltered clearing near Dawn Village.'}
+          alt={travelDestination ? 'A sheltered woodland clearing.' : isHerb ? 'A stone hearth in a sunlit forest clearing beside Silverleaf Stream.' : 'A sheltered clearing near Dawn Village.'}
           onError={event => { if (!event.currentTarget.src.endsWith(fallbackArt)) event.currentTarget.src = fallbackArt; }}/>
           <span className="scene-tag"><Glyph name="compass"/> Field view</span>
           <figcaption><p className="kicker">{location}</p><h2>Resting Hearth</h2><p>{adapted && !outcome

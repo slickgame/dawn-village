@@ -85,7 +85,7 @@ export default function MissionRoute({run,onChange,onClose,onOpenBingoBook,missi
  }
  if(active?.event==='rest'||outcome?.kind==='recovery'){
   return <RouteRecovery key={active?.id || outcomeNode?.id} run={run} isHerb={isHerb} adapted={active?.adapted}
-    stage={active?.stage||r.visited.length} outcome={outcome}
+    stage={active?.stage||outcomeNode?.stage||r.visited.length} outcome={outcome}
     onRest={()=>resolve({mode:'rest'})} onSkip={()=>resolve({mode:'skip'})}
     onDrill={(fromId,towardId)=>resolve({mode:'trail-knots',fromId,towardId})}
     onContinue={continueRoute}

@@ -3,9 +3,9 @@ import { rngFromSeed } from './generator.js';
 import { rollDrop } from './missionRewards.js';
 import { ROUTE_RECOVERY_BALANCE } from './routeRecovery.js';
 import { ACTIVITY_ROUTE_STAGES, createMissionTravelTopology, ROUTE_MIDPOINT, ROUTE_STAGES } from './missionRouteTopology.js';
-import { isGuaranteedTravelStop, rollTravelRouteActivities, travelRouteActivityWeights } from './missionRoutePools.js';
-import { beginTravelFieldActivity, travelFieldActivityUnavailable } from './travelFieldActivities.js';
-import { AUTHORED_FIELD_ACTIVITY_KINDS, isAuthoredFieldActivityKind, universalRouteActivity } from './universalRouteActivities.js';
+import { isGuaranteedTravelStop, rollTravelRouteActivities, travelRouteActivityWeights, travelRouteNodeKind } from './missionRoutePools.js';
+import { beginTravelFieldActivity, isTravelFieldActivityKind, travelFieldActivityUnavailable } from './travelFieldActivities.js';
+import { AUTHORED_FIELD_ACTIVITY_KINDS, universalRouteActivity } from './universalRouteActivities.js';
 
 const LEGACY_VERSION = 1;
 const VERSION = 2;
@@ -110,6 +110,10 @@ function choiceFor(run, mission, leg, kind, id = kind, reachable = true) {
   if (!def) return null;
   const option = {
     ...def, id, art: def.art || artRoot + def.icon + '.webp',
+    ...(kind === 'rest' && mission.travelItinerary.version === VERSION ? {
+      category: 'Recovery', label: universalRouteActivity('rest').title,
+      art: universalRouteActivity('rest').icon, description: universalRouteActivity('rest').detail
+    } : {}),
     ...(mission.relay && kind === 'supplies' ? {
       label: 'Forage for supplies', description: 'Gather one route ration without using any relay equipment.'
     } : {})
@@ -128,15 +132,6 @@ function choicesFor(run, mission, leg, receipt) {
   // a record only, never a selectable stop or a conversion into rewards.
   if (receipt?.kind === 'direct') choices.push(formerDirect);
   return choices;
-}
-
-function encounteredKind(mission, node, row) {
-  const savedKind = mission.travelItinerary.receipts?.[node.id]?.kind;
-  if (savedKind || node.kind !== 'direct') return savedKind || node.kind;
-  // Replace a not-yet-taken legacy filler in place. Preserve its node ID and
-  // all existing paths, including a locked-in edge lane with no other exit.
-  const usable = Object.keys(travelRouteActivityWeights(mission,node.stage)).filter(isGuaranteedTravelStop);
-  return usable.find(kind => !row.some(other => other.kind === kind)) || usable[0] || 'encounter';
 }
 
 function stageId(mission, stage) {
@@ -169,7 +164,7 @@ function longTravelStop(run, mission, leg) {
     description: 'Choose one connected stop in this row. Your lane determines which stops you can reach next.',
     receipt,
     options: row.map(node => {
-      const kind = encounteredKind(mission,node,row);
+      const kind = travelRouteNodeKind(mission,node,row);
       const option = kind === 'direct' ? {...formerDirect,id:node.id}
         : choiceFor(run, mission, leg, kind, node.id, available.has(node.id));
       if (!option) return null;
@@ -283,7 +278,9 @@ export function resolveMissionTravelStop(run, stopId, optionId) {
   }
   const option = stop.options.find(row => row.id === optionId);
   if (!option?.available) return bad(run, option?.unavailableReason || 'Choose an available travel activity.');
-  if (isAuthoredFieldActivityKind(option.kind)) return beginTravelFieldActivity(run, option, stop);
+  if (run.missions.activeMission.travelItinerary.version === VERSION && isTravelFieldActivityKind(option.kind)) {
+    return beginTravelFieldActivity(run, option, stop);
+  }
   const mission = structuredClone(run.missions.activeMission);
   const next = { ...run, missions: { ...run.missions, activeMission: mission } };
   const itinerary = mission.travelItinerary;
@@ -364,7 +361,7 @@ function longTravelItineraryStages(run, mission) {
             statusLabel: state === 'ahead' ? 'Required' : PATH_LABEL[state], state, selectable:false, next:edges};
         }
         const live = liveOptions.get(node.id);
-        const activity = encounteredKind(mission,node,nodes);
+        const activity = travelRouteNodeKind(mission,node,nodes);
         const kind = live || (activity === 'direct' ? formerDirect : optionsByKind.get(activity));
         const receipt = route.receipts[node.id];
         const missed = !!taken && taken.id !== node.id;

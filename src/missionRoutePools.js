@@ -66,6 +66,16 @@ export function travelRouteActivityWeights(mission, stage) {
 // encounter, only these actions can be treated as guaranteed entrances.
 export const isGuaranteedTravelStop = kind => ['rest','supplies','encounter'].includes(kind);
 
+export function travelRouteNodeKind(mission, node, row) {
+  const savedKind = mission.travelItinerary.receipts?.[node.id]?.kind;
+  if (savedKind || node.kind !== 'direct') return savedKind || node.kind;
+  // Obsolete filler on an older chart is interpreted in place. Keep the
+  // originally rolled node and links, including single-exit branches.
+  const siblings = row ?? mission.travelItinerary.nodes.filter(entry => entry.stage === node.stage);
+  const usable = Object.keys(travelRouteActivityWeights(mission, node.stage)).filter(isGuaranteedTravelStop);
+  return usable.find(kind => !siblings.some(other => other.kind === kind)) || usable[0] || 'encounter';
+}
+
 export function rollTravelRouteActivities(weights, rng, minimumGuaranteed = 1) {
   const stops = rollMissionRouteActivities(weights, rng);
   const guaranteed = Object.fromEntries(Object.entries(weights).filter(([kind]) => isGuaranteedTravelStop(kind)));

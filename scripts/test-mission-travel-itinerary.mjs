@@ -13,6 +13,8 @@ import { rollDrop } from '../src/missionRewards.js';
 import { isGuaranteedTravelStop, travelRouteActivityWeights } from '../src/missionRoutePools.js';
 import { ACTIVITY_ROUTE_STAGES, createMissionRouteTopology, ROUTE_STAGES } from '../src/missionRouteTopology.js';
 import { isAuthoredFieldActivityKind } from '../src/universalRouteActivities.js';
+import { dismissRouteOutcome, resolveRouteNode } from '../src/missionRoute.js';
+import { commitTravelFieldActivity, travelFieldActivityView } from '../src/travelFieldActivities.js';
 import {
   continueMissionTravel, initializeMissionTravel, missionTravelItineraryStages, missionTravelLoot,
   missionTravelStop, resolveMissionTravelStop
@@ -240,10 +242,15 @@ function visitStage(run, expectedStage, {kind, lane} = {}) {
   assert.equal(stop.options.length, 3);
   const guaranteed = stop.options.filter(o => o.available && isGuaranteedTravelStop(o.kind) && (lane == null || o.lane === lane));
   const option = guaranteed.find(o => kind == null || o.kind === kind) ?? guaranteed[0];
-  assert.ok(option, 'at least one reachable activity settles immediately without participant or gear requirements');
+  assert.ok(option, 'at least one reachable activity works without participant or gear requirements');
   assert.equal(continueMissionTravel(run, stop.id).ok, false);
   const inputBefore = JSON.stringify(run);
-  const result = resolveMissionTravelStop(run, stop.id, option.id);
+  const picked = resolveMissionTravelStop(run, stop.id, option.id);
+  assert.ok(picked.ok, picked.reason);
+  const nativeRecovery = travelFieldActivityView(picked.run);
+  const result = nativeRecovery
+    ? commitTravelFieldActivity(picked.run,value(resolveRouteNode(nativeRecovery,{mode:'rest'},option.id)))
+    : picked;
   assert.ok(result.ok, result.reason);
   assert.equal(JSON.stringify(run), inputBefore, 'activity effects never mutate their input');
   assert.equal(mission(result.run).travelItinerary.visited.at(-1), option.id);
@@ -252,7 +259,8 @@ function visitStage(run, expectedStage, {kind, lane} = {}) {
   assert.deepEqual(missionTravelStop(saved).receipt, result.receipt);
   assert.equal(resolveMissionTravelStop(saved, stop.id, option.id).ok, false);
   assert.ok(!missionTravelStop(saved).receipt.acknowledged);
-  const onward = value(continueMissionTravel(saved, stop.id));
+  const onward = nativeRecovery ? value(commitTravelFieldActivity(saved,value(dismissRouteOutcome(travelFieldActivityView(saved)))))
+    : value(continueMissionTravel(saved, stop.id));
   assert.equal(continueMissionTravel(onward, stop.id).ok, false);
   assert.equal(mission(onward).travelItinerary.receipts[option.id].acknowledged, true);
   return {run:onward, choice:option, receipt:result.receipt};
