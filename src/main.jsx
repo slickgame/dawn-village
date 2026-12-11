@@ -52,10 +52,10 @@ if (preview === 'combat') {
   }).catch(() => {
     root.render(<main role="alert"><h1>Reward Ledger preview could not load</h1><a href="/">Return to the game</a></main>);
   });
-} else if (preview === 'route-pools') {
+} else if (preview === 'route-pools' || preview === 'reed-skirmish') {
   import('./RoutePoolPreview.jsx').then(({ default: RoutePoolPreview, isRoutePoolPreviewHost }) => {
     root.render(isRoutePoolPreviewHost(window.location.hostname)
-      ? <React.StrictMode><RoutePoolPreview /></React.StrictMode>
+      ? <React.StrictMode><RoutePoolPreview skirmish={preview === 'reed-skirmish'} /></React.StrictMode>
       : <React.StrictMode><App /><GeninCombatArtTest /></React.StrictMode>);
   }).catch(() => {
     root.render(<main role="alert"><h1>Field route preview could not load</h1><a href="/">Return to the game</a></main>);

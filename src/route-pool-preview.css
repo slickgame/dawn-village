@@ -61,6 +61,16 @@
 }
 .route-pool-preview a { color: #efd096; }
 .route-pool-preview [role='alert'] { color: #ffc1a8; }
+.reed-skirmish-launcher .route-pool-preview-slots section {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: .4rem;
+  border-top: 3px solid #928f56;
+}
+.reed-skirmish-launcher .route-pool-preview-slots section[data-condition='injured'] { border-top-color: #bb755b; }
+.reed-skirmish-launcher .route-pool-preview-slots p { margin: .4rem 0 .8rem; }
+.reed-skirmish-launcher .route-pool-preview-slots button { margin-top: auto; }
 @media (max-width: 34rem) {
   .route-pool-preview { padding: 12px; }
   .route-pool-preview-slots { grid-template-columns: 1fr; }

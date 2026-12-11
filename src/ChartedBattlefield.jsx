@@ -4,6 +4,7 @@ import {
   DOJO_BATTLEFIELD_ID,
   HOSHINO_BATTLEFIELD_ID,
   REED_ISLET_BATTLEFIELD_ID,
+  REED_SURVEY_BANK_BATTLEFIELD_ID,
   REED_BRIDGE_MANTLET_TERRAIN,
   CHARTED_TERRAIN,
   chartedCoverObject,
@@ -160,6 +161,12 @@ const mapPresentation = {
     wallLabel: CHARTED_TERRAIN.wall.label,
     legend: Object.entries(reedIsletTerrainLabels)
   },
+  [REED_SURVEY_BANK_BATTLEFIELD_ID]: {
+    name: 'Dry Survey Bank', kicker: 'Reed Crossing Survey · Optional Skirmish', system: 'Charted Advance',
+    art: [{section:'reed-survey-bank',src:'/images/squad-instruction/silverleaf-practice-clearing.webp'}],
+    wallLabel: CHARTED_TERRAIN.wall.label, fitBoard: true,
+    legend: [['cover', 'Low rock cover'], ['tree', 'Tree'], ['open', 'Dry ground']]
+  },
   [DOJO_BATTLEFIELD_ID]: {
     name: 'Sparring Dojo', kicker: 'Indoor Sparring', system: '2v2 Sparring',
     art: [{ section: 'floor', src: '/images/battlefields/dawn-dojo-floor.webp' }],
@@ -268,9 +275,11 @@ export default function ChartedBattlefield({
   const grid = battle.chartedBattlefield;
   const presentation = mapPresentation[grid.id] || hoshinoPresentation;
   const reedIslet = grid.id === REED_ISLET_BATTLEFIELD_ID;
+  const surveyBank = grid.id === REED_SURVEY_BANK_BATTLEFIELD_ID;
   const escort = getLanternEscort(committedBattle);
   const objectives = escort ? lanternEscortObjectives(committedBattle)
     : reedIslet ? [{ id: 'reed-islet-poachers', label: 'Defeat both poachers', done: committedBattle.winner === 'ally' }]
+    : surveyBank ? [{ id: 'reed-survey-bank-poachers', label: 'Defeat both poachers', done: committedBattle.winner === 'ally' }]
       : fieldObjectiveProgress(grid, mapPresentation[grid.id]?.objectives);
   const escortCarrier = escort?.carrierId && battle.combatants.find(actor => actor.id === escort.carrierId);
   const escortHint = escort?.status === 'dropped' && escort.courierAt

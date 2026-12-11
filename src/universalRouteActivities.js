@@ -29,6 +29,14 @@ export const UNIVERSAL_ROUTE_ACTIVITIES = Object.freeze({
     title: 'Chance encounter', legendLabel: 'Chance encounter', icon: celIcons + 'scroll.webp',
     detail: 'A disturbance on the trail. The outcome is unknown.',
   }),
+  'field-event': Object.freeze({
+    title: 'Field Event', legendLabel: 'Field Event', icon: celIcons + 'scroll.webp',
+    detail: 'A non-combat surprise along the trail. Visit to find out what happens.',
+  }),
+  skirmish: Object.freeze({
+    title: 'Skirmish', legendLabel: 'Skirmish', icon: fieldIcons + 'skirmish-crossed-kunai.svg',
+    detail: 'Optional D-rank combat. Injuries and spent chakra carry forward to the footbridge, but this fight is not part of the bridge objective.',
+  }),
   hands: fieldActivity('hands', 'Hand signs', 'Training', 'Choose a hand-sign exercise and an eligible shinobi to practice it.'),
   teach: fieldActivity('teach', 'Squad instruction', 'Training', 'Choose a qualified mentor and a teammate to learn one of their techniques.'),
   element: fieldActivity('element', 'Nature practice', 'Training', 'Choose a nature and a shinobi for elemental practice or technique work.'),

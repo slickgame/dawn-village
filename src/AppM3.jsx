@@ -25,6 +25,7 @@ import { applyDevelopmentTelemetry, ensureDevelopmentTelemetryState } from './de
 import { ensureMissionState } from './missionGeneration.js';
 import { applyMissionEncounterCombatResult } from './missionEncounter.js';
 import { applyRoutineEncounterCombatResult, ensureRoutineEncounterState } from './routineEncounter.js';
+import { applyReedRouteSkirmishResult, REED_ROUTE_SKIRMISH_REASON } from './reedRouteSkirmish.js';
 import { missionDeploymentDraft, missionDeploymentRoster } from './missionDeployment.js';
 import { readyPackingOptions, readyPackingReason } from './readyWeapons.js';
 import { scrollPackingOptions, scrollPackingReason } from './arsenalScrolls.js';
@@ -439,7 +440,10 @@ export default function AppM3() {
       } else if (report.missionEncounterKind === 'mutant-cat') {
         withMissionResult = applyCatCombatResult(withRelationshipSeeds, report);
       } else if (report.missionEncounterKind === 'routine') {
-        withMissionResult = applyRoutineEncounterCombatResult(withRelationshipSeeds, report);
+        const reason = withRelationshipSeeds.missions?.activeMission?.routineEncounters?.active?.reason;
+        withMissionResult = reason === REED_ROUTE_SKIRMISH_REASON
+          ? applyReedRouteSkirmishResult(withRelationshipSeeds, report)
+          : applyRoutineEncounterCombatResult(withRelationshipSeeds, report);
       } else {
         withMissionResult = applyMissionEncounterCombatResult(withRelationshipSeeds, report);
       }

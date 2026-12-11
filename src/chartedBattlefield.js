@@ -8,6 +8,7 @@ export { LANTERN_RUN_BATTLEFIELD_ID } from './lanternEscort.js';
 export const HOSHINO_BATTLEFIELD_ID = 'hoshino-crossing';
 export const DOJO_BATTLEFIELD_ID = 'sparring-dojo';
 export const REED_ISLET_BATTLEFIELD_ID = 'reed-islet';
+export const REED_SURVEY_BANK_BATTLEFIELD_ID = 'reed-survey-bank';
 export const REED_ISLET_CAMPAIGN_RULES = 'footbridge-v1';
 export const CHARTED_BATTLEFIELD_VERSION = 1;
 export const CHARTED_MOVE_RANGE = 3;
@@ -133,7 +134,23 @@ const REED_ISLET = {
   }
 };
 
-const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN], [REED_ISLET.id, REED_ISLET]]);
+// Optional pocket battlefield on the dry bank. It does not share terrain,
+// field objects or any water rule with the required Reed Islet fight.
+const REED_SURVEY_BANK = {
+  id: REED_SURVEY_BANK_BATTLEFIELD_ID,
+  rows: 7,
+  cols: 6,
+  enemyRows: 3,
+  squadStartRow: 5,
+  fullSurvey: true,
+  tiles: { '1,0':'tree', '2,4':'cover', '3,1':'cover', '4,5':'tree' },
+  spawns: {
+    ally: [{row:5,col:2}, {row:5,col:3}, {row:6,col:1}, {row:6,col:4}],
+    enemy: [{row:1,col:2}, {row:1,col:4}]
+  }
+};
+const presets = new Map([[HOSHINO.id, HOSHINO], [DOJO.id, DOJO], [LANTERN_RUN.id, LANTERN_RUN],
+  [REED_ISLET.id, REED_ISLET], [REED_SURVEY_BANK.id, REED_SURVEY_BANK]]);
 
 const otherSides = ['ally', 'enemy'];
 const chart = battle => battle?.chartedBattlefield;

@@ -6,6 +6,8 @@ import { ACTIVITY_ROUTE_STAGES, createMissionTravelTopology, ROUTE_MIDPOINT, ROU
 import { isGuaranteedTravelStop, rollTravelRouteActivities, travelRouteActivityWeights, travelRouteNodeKind } from './missionRoutePools.js';
 import { beginTravelFieldActivity, isTravelFieldActivityKind, travelFieldActivityUnavailable } from './travelFieldActivities.js';
 import { AUTHORED_FIELD_ACTIVITY_KINDS, universalRouteActivity } from './universalRouteActivities.js';
+import { isReedSkirmishEnabled, reedRouteSkirmishUnavailable, visitReedRouteSkirmish } from './reedRouteSkirmish.js';
+import { applyReedSkirmishStartingCondition } from './reedSkirmishPlaytest.js';
 
 const LEGACY_VERSION = 1;
 const VERSION = 2;
@@ -26,7 +28,7 @@ const options = Object.freeze([
   { id: 'encounter', kind: 'encounter', category: 'Chance encounter', label: 'Unknown encounter', icon: 'compass',
     description: 'Investigate a roadside disturbance. Something might be learned, found, or shared. The outcome is unknown.' },
 ]);
-const authoredOptions = AUTHORED_FIELD_ACTIVITY_KINDS.map(kind => {
+const authoredOptions = [...AUTHORED_FIELD_ACTIVITY_KINDS, 'field-event', 'skirmish'].map(kind => {
   const activity = universalRouteActivity(kind);
   return {id:kind,kind,category:activity.legendLabel,label:activity.title,description:activity.detail,art:activity.icon};
 });
@@ -82,8 +84,13 @@ function currentLeg(mission) {
 // Only called as part of a new deployment transaction. Existing in-flight
 // saves are never enrolled retroactively, and Cat/Herb retain their own DAG.
 export function initializeMissionTravel(run) {
-  const mission = run?.missions?.activeMission;
+  let mission = run?.missions?.activeMission;
   if (mission?.status !== 'deployed' || mission.cat || mission.herb || mission.travelItinerary || !engineState(mission)) return run;
+  const prototype = isReedSkirmishEnabled(run);
+  if (prototype) {
+    run = applyReedSkirmishStartingCondition(run);
+    mission = run.missions.activeMission;
+  }
   // Each row rolls in its own seed namespace. The actual encounters, supplies
   // rolls and path generation do not consume these random draws.
   let priorSingle = false;
@@ -98,7 +105,16 @@ export function initializeMissionTravel(run) {
   // Plan links around the drawn activities, so an unavailable partner,
   // lesson or gear requirement never cuts off the only route forward.
   // Persist that entire decision graph rather than redrawing it in play.
-  const nodes = createMissionTravelTopology(`travel:${run.seed || 'campaign'}:${mission.id}`, stageActivities, isGuaranteedTravelStop);
+  if (prototype) {
+    // The two explicit preview saves get the exact same fixed comparison.
+    // The other eleven stages retain the ordinary seeded itinerary.
+    stageActivities.set(1, ['skirmish', 'field-event', 'hands']);
+  }
+  const guaranteed = prototype
+    ? kind => kind === 'field-event' || isGuaranteedTravelStop(kind)
+    : isGuaranteedTravelStop;
+  const nodes = createMissionTravelTopology(`travel:${run.seed || 'campaign'}:${mission.id}`, stageActivities, guaranteed)
+    .map(node => prototype && node.kind === 'encounter' ? { ...node, kind: 'field-event' } : node);
   const travelItinerary = { version: VERSION, nodes, visited: [], receipts: {} };
   return {
     ...run, missions: { ...run.missions, activeMission: { ...mission, travelItinerary } }
@@ -122,7 +138,8 @@ function choiceFor(run, mission, leg, kind, id = kind, reachable = true) {
     : kind === 'training' && !trainee(run, mission) ? 'Requires a conscious student who can still gain practice.'
     : kind === 'supplies' && mission.relay && leg === 'return'
       ? 'The relay camp has already ended, so you cannot use another route ration.'
-      : travelFieldActivityUnavailable(run, option);
+      : kind === 'skirmish' ? reedRouteSkirmishUnavailable(run)
+        : travelFieldActivityUnavailable(run, option);
   return { ...option, reachable, available: !unavailableReason, ...(unavailableReason ? { unavailableReason } : {}) };
 }
 
@@ -273,11 +290,13 @@ function encounter(run, mission, leg, nodeId) {
 
 export function resolveMissionTravelStop(run, stopId, optionId) {
   const stop = missionTravelStop(run);
-  if (!stop || stop.id !== stopId || stop.receipt || run.missions.activeMission.travelItinerary.fieldActivity) {
+  const itineraryNow = run?.missions?.activeMission?.travelItinerary;
+  if (!stop || stop.id !== stopId || stop.receipt || itineraryNow?.fieldActivity || itineraryNow?.reedSkirmish) {
     return bad(run, 'That travel stop has already changed.');
   }
   const option = stop.options.find(row => row.id === optionId);
   if (!option?.available) return bad(run, option?.unavailableReason || 'Choose an available travel activity.');
+  if (option.kind === 'skirmish') return visitReedRouteSkirmish(run, option, stop);
   if (run.missions.activeMission.travelItinerary.version === VERSION && isTravelFieldActivityKind(option.kind)) {
     return beginTravelFieldActivity(run, option, stop);
   }
@@ -289,7 +308,7 @@ export function resolveMissionTravelStop(run, stopId, optionId) {
   const outcome = option.kind === 'rest' ? rest(next, mission)
     : option.kind === 'training' ? training(next, mission)
     : option.kind === 'supplies' ? supply(mission, stop.leg, 'search', nodeId)
-    : option.kind === 'encounter' ? encounter(next, mission, stop.leg, nodeId) : null;
+    : option.kind === 'encounter' || option.kind === 'field-event' ? encounter(next, mission, stop.leg, nodeId) : null;
   if (!outcome) return bad(run, 'This stop is no longer available.');
   const receipt = {
     optionId, kind:option.kind, label:option.label, title:option.label,
@@ -307,7 +326,8 @@ export function resolveMissionTravelStop(run, stopId, optionId) {
 
 export function continueMissionTravel(run, stopId) {
   const stop = missionTravelStop(run);
-  if (!stop || stop.id !== stopId || !stop.receipt || run.missions.activeMission.travelItinerary.fieldActivity) {
+  const itineraryNow = run?.missions?.activeMission?.travelItinerary;
+  if (!stop || stop.id !== stopId || !stop.receipt || itineraryNow?.fieldActivity || itineraryNow?.reedSkirmish) {
     return bad(run, 'Resolve the activity before continuing.');
   }
   const mission = structuredClone(run.missions.activeMission);

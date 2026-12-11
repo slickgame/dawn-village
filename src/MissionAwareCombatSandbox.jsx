@@ -4,6 +4,7 @@ import CombatSandbox from './CombatSandbox.jsx';
 import CombatVisualDirector from './CombatVisualDirector.jsx';
 import CombatChromeDirector from './CombatChromeDirector.jsx';
 import { activeMissionCombatSpec } from './combat.js';
+import { REED_ROUTE_SKIRMISH_REASON } from './reedRouteSkirmish.js';
 
 function missionEncounterFromRun(run) {
   const active = activeMissionCombatSpec(run);
@@ -59,11 +60,15 @@ function MissionInfoOverlay({ encounter, mission, restored }) {
 
   if (!encounter) return null;
 
+  const contact = mission?.routineEncounters?.active;
+  const skirmish = contact?.reason === REED_ROUTE_SKIRMISH_REASON && contact.spec?.id === encounter.id;
   const rank = mission?.rank || encounter.trueThreatRank || 'D';
-  const type = mission?.archetypeLabel || (encounter.dangerous ? 'Dangerous Escalation' : 'Field Contact');
+  const type = skirmish ? 'Optional Skirmish' : mission?.archetypeLabel || (encounter.dangerous ? 'Dangerous Escalation' : 'Field Contact');
   const title = encounter.title || mission?.title || 'Mission Engagement';
-  const objective = mission?.objective || encounter.subtitle || 'Mission opposition detected.';
-  const contactType = encounter.kind === 'mutant-cat' && mission?.rank === 'C' ? 'Expected Containment' : encounter.dangerous ? 'Dangerous Escalation' : 'Expected Contact';
+  const objective = skirmish ? 'Defeat both poachers at the survey marker.'
+    : mission?.objective || encounter.subtitle || 'Mission opposition detected.';
+  const contactType = skirmish ? 'Optional Skirmish' : encounter.kind === 'mutant-cat' && mission?.rank === 'C' ? 'Expected Containment' : encounter.dangerous ? 'Dangerous Escalation' : 'Expected Contact';
+  const terrain = skirmish ? 'Dry bank' : mission?.terrain;
   const threat = encounter.trueThreatRank || mission?.rank || 'D';
 
   return (
@@ -94,7 +99,7 @@ function MissionInfoOverlay({ encounter, mission, restored }) {
             <div><span>Contact</span><b>{contactType}</b></div>
             <div><span>Threat</span><b>{threat}-Rank</b></div>
             {mission?.destination && <div><span>Location</span><b>{mission.destination}</b></div>}
-            {mission?.terrain && <div><span>Terrain</span><b>{mission.terrain}</b></div>}
+            {terrain && <div><span>Terrain</span><b>{terrain}</b></div>}
           </div>
           {encounter.subtitle && encounter.subtitle !== objective && <p className="m4-mission-info-note">{encounter.subtitle}</p>}
         </section>

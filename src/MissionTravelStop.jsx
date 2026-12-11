@@ -45,6 +45,10 @@ export function withTravelArt(stages, options = []) {
 }
 
 export const TravelRouteLegendItems = ['hands','spar','relationship','supplies','rest','encounter'].map(universalRouteLegend);
+const skirmishRouteLegend = ['hands','spar','relationship','supplies','rest','field-event','skirmish'].map(universalRouteLegend);
+export const travelRouteLegendFor = mission => mission?.travelItinerary?.nodes?.some(point => point.kind === 'skirmish')
+  ? skirmishRouteLegend
+  : TravelRouteLegendItems;
 
 export function guidedRouteActors(run) {
   const mission = run?.missions?.activeMission;
@@ -55,7 +59,7 @@ export function guidedRouteActors(run) {
 
 function ActivityKey() {
   return <ul className="mts-activity-key" aria-label="Travel node types">
-    {Object.entries(UNIVERSAL_ROUTE_ACTIVITIES).filter(([key]) => key !== 'bypass').map(([key, {title, icon}]) => <li key={key}>
+    {Object.entries(UNIVERSAL_ROUTE_ACTIVITIES).filter(([key]) => !['bypass','field-event','skirmish'].includes(key)).map(([key, {title, icon}]) => <li key={key}>
       <img src={icon} width="19" height="19" alt="" /><span>{title}</span>
     </li>)}
   </ul>;
@@ -251,7 +255,7 @@ function GuidedTravelStop({ run, stop, stages, onClose, onOpenRewards, onOpenBin
       onInspect={id => {setSelectedId(id);setError('');}}
       heading={selected?.label || 'Choose your next stop'}
       description={description} status={access}
-      legendItems={TravelRouteLegendItems}
+      legendItems={travelRouteLegendFor(mission)}
       action={<>{error && <p className="mts-error" role="alert">{error}</p>}
         {selected && <button type="button" className="mts-guided-action" disabled={!selectedOption?.available} onClick={apply}>
           Visit stop <span aria-hidden="true">›</span>

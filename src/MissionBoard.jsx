@@ -15,6 +15,7 @@ import {catRelocationContract} from './catEscalation.js';
 import React,{useMemo,useState} from 'react';
 import MissionField from './MissionField.jsx';
 import MissionTravelStop from './MissionTravelStop.jsx';
+import ReedRouteSkirmish from './ReedRouteSkirmish.jsx';
 import {initializeMissionTravel, missionTravelStop} from './missionTravelItinerary.js';
 import {missionGuidedArt} from './missionGuidedArt.js';
 import MissionBriefing from './MissionBriefing.jsx';
@@ -199,6 +200,8 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
   // up to a scripted contact that's already marked in the mission state.
   const contactOnDeck = active?.fieldState && (active.routineEncounters?.active?.status
     || ['revealed', 'combat', 'victory', 'defeat', 'withdrawn'].includes(active.encounterState?.status));
+  const skirmish = active?.travelItinerary?.reedSkirmish;
+  const showSkirmish = skirmish && ['briefing', 'combat', 'victory'].includes(skirmish.status);
   const pendingTravelStop = active ? missionTravelStop(run) : null;
   const travelStop = pendingTravelStop?.leg === 'return' && contactOnDeck ? null : pendingTravelStop;
   const travelScene = travelStop ? missionGuidedArt(active, travelStop.leg === 'return' ? 'return' : 'travel').scene : null;
@@ -223,6 +226,8 @@ export default function MissionBoard({run:input,onChange,onClose,onOpenCombat,on
       ? <WaysideReveal key={pendingFind.id} run={run} find={pendingFind} direction={chestRevealDirection}
           onComplete={() => setChestRevealId(null)} />
       : <FieldLootPacking key={pendingFind.id} {...fieldProps} classicSalvage={classicSalvage} />;
+  } else if (showSkirmish) {
+    content = <ReedRouteSkirmish key={skirmish.id} {...fieldProps} />;
   } else if (travelStop) {
     content = <MissionTravelStop key={travelStop.id} run={run} onChange={onChange} onClose={onClose}
       art={travelScene} onOpenRewards={() => setRewardsOpen(true)} onOpenBingoBook={onOpenBingoBook} />;

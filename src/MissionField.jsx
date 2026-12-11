@@ -5,7 +5,7 @@ import RoutineEncounter from './RoutineEncounter.jsx';
 import MissionReport from './MissionReport.jsx';
 import GuidedRowsRoute from './GuidedRowsRoute.jsx';
 import { GuidedSquadStatus } from './FieldDispatchRoute.jsx';
-import { guidedRouteActors, TravelRouteLegendItems, withTravelArt } from './MissionTravelStop.jsx';
+import { guidedRouteActors, travelRouteLegendFor, withTravelArt } from './MissionTravelStop.jsx';
 import { MissionRouteChoices, MissionRouteOverview } from './MissionRouteMap.jsx';
 import {
   currentFieldNode,
@@ -174,7 +174,7 @@ function GuidedNativeFieldRoute({
     </div>}
     notes={<GuidedCheckpointNotes {...{mission,reed,onOpenRewards,onOpenBingoBook}} />}
     footer={<GuidedSquadStatus run={run} actors={guidedRouteActors(run)} />}
-    legendItems={TravelRouteLegendItems}
+    legendItems={travelRouteLegendFor(mission)}
   />;
 }
 
