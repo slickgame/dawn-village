@@ -18,11 +18,15 @@ test('legacy painted waypoint assets remain available for each native branching 
   }
 });
 
-test('all 23 A2 waypoint icons and the separate reserved Elite artwork resolve to real assets', () => {
+test('all 23 approved waypoints and the separate reserved Elite artwork resolve to real assets', () => {
   assert.equal(ROUTE_A2_ART_KEYS.length - 1, 23);
   const urls = ROUTE_A2_ART_KEYS.map(key => routeWaypointArt(key));
   assert.equal(urls.length, new Set(urls).size);
-  for (const url of urls) assert.match(readFileSync(new URL('../public' + url, import.meta.url), 'utf8'), /<svg\b/);
+  for (const url of urls) {
+    const bytes = readFileSync(new URL('../public' + url, import.meta.url));
+    if (url === routeWaypointArt('elite')) assert.match(bytes.toString('utf8'), /<svg\b/);
+    else assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', url);
+  }
   const native = Object.keys(ROUTE_EVENTS).map(event => routeWaypointArt(event, {native:true}));
   assert.ok(native.every(url => urls.includes(url)));
   assert.equal(native.length, new Set(native).size);

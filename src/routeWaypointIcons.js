@@ -49,26 +49,16 @@ export function routeWaypointKey(event, { native = false } = {}) {
   return Object.hasOwn(artAliases, event) ? artAliases[event] : a2Keys.has(event) ? event : null;
 }
 
-export const SOURCE_MATCHED_ROUTE_ART = 'a2-source';
-export const ROUTE_ART_QUERY = 'route-art';
-
 export function isRoutePoolPreviewHost(hostname) {
   return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) ||
     /^dawn-village-playtest-[a-z0-9-]+-slickgames-projects\.vercel\.app$/.test(hostname);
 }
 
-export function isSourceMatchedRouteArt(location = globalThis.location) {
-  return isRoutePoolPreviewHost(location?.hostname) &&
-    new URLSearchParams(location.search).get(ROUTE_ART_QUERY) === SOURCE_MATCHED_ROUTE_ART;
-}
-
 export function routeWaypointArt(event, context) {
   const key = routeWaypointKey(event, context);
   if (!key) return null;
-  // The live flag belongs to this URL only. It does not change a route key,
-  // encounter table, mission receipt, save, or the non-preview art catalogue.
-  const sourceMatched = context?.treatment === 'source'
-    ? isRoutePoolPreviewHost(globalThis.location?.hostname)
-    : context?.treatment !== 'a2' && isSourceMatchedRouteArt();
-  return sourceMatched && key !== 'elite' ? sourceRoot + key + '.webp' : a2Root + key + '.svg';
+  // The approved sheet and matched art are now the default. The earlier
+  // vector set remains available only for comparison in the icon study.
+  if (context?.treatment === 'a2' || key === 'elite') return a2Root + key + '.svg';
+  return sourceRoot + key + '.webp';
 }

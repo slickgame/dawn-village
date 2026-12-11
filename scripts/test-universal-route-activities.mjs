@@ -56,12 +56,12 @@ test('display normalization does not rewrite authored stops, outcome reveals, or
   assert.equal(routeActivityHeading('encounter', { title: 'Passing rain', label: 'Unknown encounter' }), 'Passing rain');
 });
 
-test('universal icons use real A2 assets and keep scouting separate from hand signs', () => {
+test('universal icons use approved artwork and keep scouting separate from hand signs', () => {
   const icons = Object.values(UNIVERSAL_ROUTE_ACTIVITIES).map(activity => activity.icon);
   assert.equal(new Set(icons).size, icons.length - 1, 'the two Field Event labels share one glyph');
   assert.notEqual(universalRouteActivity('training').icon, universalRouteActivity('hands').icon);
   for (const icon of icons) {
-    assert.match(icon, /^\/images\/field-dispatch\/nodes\/a2\/.+\.svg$/);
-    assert.match(readFileSync(new URL('../public' + icon, import.meta.url), 'utf8'), /<svg\b/);
+    assert.match(icon, /^\/images\/field-dispatch\/nodes\/a2-source\/.+\.webp$/);
+    assert.equal(readFileSync(new URL('../public' + icon, import.meta.url)).toString('ascii', 8, 12), 'WEBP', icon);
   }
 });

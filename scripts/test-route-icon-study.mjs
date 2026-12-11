@@ -38,12 +38,15 @@ test('every treatment renders a distinct editable motif and leaves the Current a
   }
 });
 
-test('the comparison gallery uses the applied artwork and keeps Elite reserved', () => {
+test('the gallery matches the approved default and keeps the earlier artwork for comparison', () => {
   for (const entry of ROUTE_ICON_STUDY) {
-    const art = routeIconStudyArt(entry.id,'a2');
+    const art = routeIconStudyArt(entry.id,'source');
     assert.equal(art,routeWaypointArt(entry.id));
-    assert.match(art,/^\/images\/field-dispatch\/nodes\/a2\//);
+    assert.match(art,/^\/images\/field-dispatch\/nodes\/a2-source\//);
     assert.ok(existsSync(new URL('../public'+art,import.meta.url)));
+    const prior = routeIconStudyArt(entry.id,'a2');
+    assert.match(prior,/^\/images\/field-dispatch\/nodes\/a2\//);
+    assert.ok(existsSync(new URL('../public'+prior,import.meta.url)));
   }
   const elite = routeIconStudyArt('elite','a2');
   assert.equal(elite,routeWaypointArt('elite'));

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ROUTE_A2_ART_KEYS,
-  isSourceMatchedRouteArt,
   routeWaypointArt,
 } from '../src/routeWaypointIcons.js';
 import { routeIconStudyArt } from '../src/routeIconStudy.js';
@@ -22,22 +21,20 @@ function withLocation(hostname, search, fn) {
   }
 }
 
-test('source-matched route art needs the explicit flag and a permitted host', () => {
-  assert.equal(isSourceMatchedRouteArt({hostname:'localhost', search:flag}),true);
-  assert.equal(isSourceMatchedRouteArt({hostname:'[::1]', search:flag}),true);
-  assert.equal(isSourceMatchedRouteArt({hostname:previewHost, search:flag}),true);
-  assert.equal(isSourceMatchedRouteArt({hostname:previewHost, search:'?route-art=A2-source'}),false);
-  assert.equal(isSourceMatchedRouteArt({hostname:previewHost + '.example.org', search:flag}),false);
-  assert.equal(isSourceMatchedRouteArt({hostname:'dawn-village-playtest.vercel.app', search:flag}),false);
-  withLocation(previewHost, '', () => assert.equal(routeWaypointArt('hands'), normal+'hands.svg'));
-  withLocation('dawn-village-playtest.vercel.app', flag, () => {
-    assert.equal(routeWaypointArt('hands'), normal+'hands.svg');
-    assert.equal(routeWaypointArt('hands',{treatment:'source'}), normal+'hands.svg');
-  });
+test('source-matched art is the default with or without the former preview URL flag', () => {
+  assert.equal(routeWaypointArt('hands'),matched+'hands.webp');
+  for (const hostname of ['localhost', previewHost, 'dawn-village-playtest.vercel.app']) {
+    for (const search of ['', flag, '?route-art=a2']) {
+      withLocation(hostname, search, () => {
+        assert.equal(routeWaypointArt('hands'),matched+'hands.webp');
+        assert.equal(routeWaypointArt('hands',{treatment:'a2'}),normal+'hands.svg');
+      });
+    }
+  }
 });
 
-test('all regular icon keys and the existing Cat, Herb, and travel aliases opt in without changing Elite', () => {
-  withLocation(previewHost, flag, () => {
+test('all regular icon keys and the existing Cat, Herb, and travel aliases use approved art without changing Elite', () => {
+  withLocation(previewHost, '', () => {
     const keys = ROUTE_A2_ART_KEYS.filter(key => key !== 'elite');
     assert.equal(keys.length,23);
     for (const key of keys) {

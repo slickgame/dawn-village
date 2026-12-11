@@ -3,14 +3,13 @@ import GuidedRowsRoute from './GuidedRowsRoute.jsx';
 import { isRoutePoolPreviewHost } from './RoutePoolPreview.jsx';
 import { reedRouteArt } from './reedRoutePresentation.js';
 import { ROUTE_ICON_STUDY, routeIconStudyArt } from './routeIconStudy.js';
-import { isSourceMatchedRouteArt, ROUTE_ART_QUERY, SOURCE_MATCHED_ROUTE_ART } from './routeWaypointIcons.js';
 import './route-icons-preview.css';
 
 export { isRoutePoolPreviewHost };
 
 const treatments = [
-  { id: 'source', mark: 'A2+', label: 'Source-matched', note: 'Six props cut from the approved sheet, with 17 props painted to match. Preview only.' },
-  { id: 'a2', mark: 'A2', label: 'Cel-shaded Field Props', note: 'The applied A2 set, with strong ink and hard-edged cel shadows.' },
+  { id: 'source', mark: 'A2+', label: 'Source-matched', note: 'The current set. Six props cut from the approved sheet, with 17 painted to match.' },
+  { id: 'a2', mark: 'A2', label: 'Cel-shaded Field Props', note: 'The earlier vector redraws, kept for comparison.' },
   { id: 'current', mark: '↺', label: 'Previous icons', note: 'The original Reed route icons, for comparison.' },
   { id: 'props', mark: 'A', label: 'Field Props', note: 'Drawn equipment and supplies with bold outlines and flat painted shadows.' },
   { id: 'ink', mark: 'B', label: 'Ink Seals', note: 'Brush-stamped forms with fewer details and strong silhouettes at legend size.' },
@@ -140,7 +139,7 @@ function StudyCrest() {
 }
 
 export default function RouteIconsPreview() {
-  const [style, setStyle] = useState(() => isSourceMatchedRouteArt() ? 'source' : 'a2');
+  const [style, setStyle] = useState('source');
   const [pane, setPane] = useState(() => new URLSearchParams(window.location.search).get('icon-pane') === 'gallery' ? 'gallery' : 'route');
   const [sampleId, setSampleId] = useState('fork');
   const [selectedId, setSelectedId] = useState('1:0');
@@ -155,12 +154,11 @@ export default function RouteIconsPreview() {
   };
   const gameQuery = new URLSearchParams(window.location.search);
   gameQuery.delete('preview');
-  gameQuery.delete(ROUTE_ART_QUERY);
+  gameQuery.delete('route-art');
   gameQuery.delete('icon-pane');
   const gameHref = window.location.pathname + (gameQuery.size ? '?' + gameQuery : '') + window.location.hash;
   const sourcePlayQuery = new URLSearchParams(gameQuery);
   sourcePlayQuery.set('preview', 'reed-skirmish');
-  sourcePlayQuery.set(ROUTE_ART_QUERY, SOURCE_MATCHED_ROUTE_ART);
   const sourcePlayHref = window.location.pathname + '?' + sourcePlayQuery.toString();
 
   return <main className="route-icons-preview" data-icon-study-style={style} data-icon-study-pane={pane}>
