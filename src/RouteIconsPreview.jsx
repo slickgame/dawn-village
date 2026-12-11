@@ -8,7 +8,8 @@ import './route-icons-preview.css';
 export { isRoutePoolPreviewHost };
 
 const treatments = [
-  { id: 'current', mark: '↺', label: 'Current', note: 'The original Reed route icons, for comparison.' },
+  { id: 'a2', mark: 'A2', label: 'Cel-shaded Field Props', note: 'The applied A2 set, with strong ink and hard-edged cel shadows.' },
+  { id: 'current', mark: '↺', label: 'Previous icons', note: 'The original Reed route icons, for comparison.' },
   { id: 'props', mark: 'A', label: 'Field Props', note: 'Drawn equipment and supplies with bold outlines and flat painted shadows.' },
   { id: 'ink', mark: 'B', label: 'Ink Seals', note: 'Brush-stamped forms with fewer details and strong silhouettes at legend size.' },
   { id: 'action', mark: 'C', label: 'Action Cels', note: 'Sharper shadows and motion accents, like a single frame from training or combat.' },
@@ -102,6 +103,17 @@ function StyleGallery({ style }) {
         </li>;
       })}</ul>
     </section>)}
+    <section className="rip-gallery-group rip-reserved" aria-label="Reserved encounter art">
+      <h3>Reserved encounter art</h3>
+      <div className="rip-reserved-detail">
+        <div className="rip-swatch-sizes" aria-hidden="true" data-icon-reserved="elite">
+          <span className="rip-art-large"><img src={studyArt('elite','a2')} alt=""/></span>
+          <span className="rip-art-map"><img src={studyArt('elite','a2')} alt=""/></span>
+          <span className="rip-art-legend"><img src={studyArt('elite','a2')} alt="" width="18" height="18"/></span>
+        </div>
+        <div><strong>Elite Encounter</strong><p>The armored mask is reserved for future Elite encounters. It does not roll as a route stop.</p></div>
+      </div>
+    </section>
   </section>;
 }
 
@@ -113,7 +125,7 @@ function StudyCrest() {
 }
 
 export default function RouteIconsPreview() {
-  const [style, setStyle] = useState('props');
+  const [style, setStyle] = useState('a2');
   const [pane, setPane] = useState('route');
   const [sampleId, setSampleId] = useState('fork');
   const [selectedId, setSelectedId] = useState('1:0');

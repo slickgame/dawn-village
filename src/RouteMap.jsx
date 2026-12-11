@@ -1,8 +1,8 @@
 import React,{useId,useLayoutEffect,useRef,useState} from 'react';
 import {ROUTE_EVENTS,routeStatus} from './missionRoute.js';
-import { ROUTE_WAYPOINT_ICONS } from './routeWaypointIcons.js';
+import { ROUTE_WAYPOINT_ICONS, routeWaypointArt } from './routeWaypointIcons.js';
 
-export function RouteIcon({event}){
+function FallbackRouteIcon({event}){
  const type=event==='control'?'element':['herbSupplies','supplies','chest'].includes(event)?'loot':['relationship'].includes(event)?'talk':['rest'].includes(event)?'rest':['finale','herbFinale'].includes(event)?'flag':['midpoint','herbSurvey'].includes(event)?'search':event;
  return <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">{type==='throwing'?<><circle cx="29" cy="34" r="23" fill="#d7b771"/><circle cx="29" cy="34" r="14"/><circle cx="29" cy="34" r="5" fill="#10263a"/><path d="m29 34 24-24m-9-1h11v11"/></>:type==='aid'?<><path fill="#efd8a4" d="M8 18h48v36H8z"/><path d="M22 18V9h20v9"/><path fill="#10263a" d="M28 25h8v7h7v8h-7v7h-8v-7h-7v-8h7z"/></>:type==='key'?<><circle cx="20" cy="20" r="12" fill="#d9b56c"/><path d="m29 29 25 25m-13-13 8-8m0 16 8-8"/></>:type==='loot'?<><path fill="#b98a39" d="M10 26h44v27H10z"/><path fill="#e8bb63" d="M10 26l6-14h33l5 14z"/><path d="M9 32h46M20 13v13m24-13v13"/><path fill="#10263a" d="M27 29h10v12H27z"/></>:type==='talk'?<><path fill="#f5dfac" d="M5 13h35v25H21l-10 9v-9H5z"/><path d="M43 26h15v23h-7l-8 8v-8H30v-6M14 25h1m8 0h1m8 0h1"/></>:type==='rest'?<><path fill="#f5dfac" d="M12 29h32v8c0 13-32 13-32 0z"/><path d="M44 29h8c9 0 5 14-9 13M8 51h40M26 23c-10-9 13-10 4-20"/></>:type==='flag'?<><path d="M17 57V8l32 3-8 12 8 12-32-3"/><path fill="#deb66b" d="M20 11l24 2-7 10 7 9-24-3z"/></>:type==='search'?<><circle cx="27" cy="26" r="16"/><path d="m39 39 16 16M19 25l6 6 12-13"/></>:type==='element'?<><path fill="#78bde1" d="M32 5C29 19 12 28 12 41a20 20 0 0 0 40 0C52 28 35 19 32 5Z"/><path d="M21 40c0 6 4 10 10 10"/></>:type==='spar'?<><path fill="#efd8a4" d="m10 8 32 31-7 7L5 15zm44 0L23 39l7 7 29-31Z"/><path d="m27 39 13 13M24 45l-9 12m24-18L25 52m17-7 9 12"/></>:type==='teach'?<><path fill="#d7b771" d="M6 14q15-5 26 4 12-9 26-4v36q-15-5-26 4-11-9-26-4z"/><path d="M32 18v36M13 25l11 3m-11 7 11 3m16-10 10-3m-10 13 10-3"/></>:<><path fill="#ead4a8" d="m30 7-2 22-9 10-7 5 8 13 12-13V7zm4 0 2 22 9 10 7 5-8 13-12-13V7"/><path d="m28 30-7 12m15-12 7 12"/></>}</svg>;
 }
@@ -17,20 +17,25 @@ const TRAINING_YARD = GUIDED_ART + 'dawn-training-yard.webp';
 const CAT_TRAINING = new Set(['control', 'element', 'hands', 'spar', 'teach', 'throwing']);
 const waypointLabel = event => event === 'midpoint' ? 'Clues & Capture Supplies' : ROUTE_EVENTS[event].category;
 export function WaypointIcon({ event }) {
-  const [missingIcon, setMissingIcon] = useState(null);
-  const icon = ROUTE_WAYPOINT_ICONS[event];
-  if (!icon || icon === missingIcon) return <RouteIcon event={event} />;
+  const [missingIcons, setMissingIcons] = useState([]);
+  const legacy = ROUTE_WAYPOINT_ICONS[event];
+  const a2 = routeWaypointArt(event, { native: true });
+  const icon = [a2, legacy && `/images/field-dispatch/nodes/${legacy}.webp`]
+    .find(src => src && !missingIcons.includes(src));
+  if (!icon) return <FallbackRouteIcon event={event} />;
   return (
     <img
       className="dv33-waypoint-art"
-      src={`/images/field-dispatch/nodes/${icon}.webp`}
+      src={icon}
       alt=""
       draggable={false}
       data-route-icon={event}
-      onError={() => setMissingIcon(icon)}
+      onError={() => setMissingIcons(prior => prior.includes(icon) ? prior : [...prior, icon])}
     />
   );
 }
+
+export { WaypointIcon as RouteIcon };
 
 export default function RouteMap({ route, isHerb, rank, clues, onPause, onWithdraw, onBingo, onEnter, initialStage, initialStop, embedded = false }) {
   const scroll = useRef(null);

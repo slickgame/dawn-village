@@ -2,6 +2,7 @@
 // registry used by saves, missions, or the live route map.
 import { trainingMotifs } from './routeIconMotifsTraining.js';
 import { fieldMotifs } from './routeIconMotifsField.js';
+import { routeWaypointArt } from './routeWaypointIcons.js';
 
 const waypoint = name => `/images/field-dispatch/nodes/${name}.webp`;
 const cel = name => `/images/mission-debrief/cel-icons/${name}.webp`;
@@ -109,6 +110,7 @@ const aliases = {'encounter':'field-event', direct:'bypass', skip:'bypass', trav
 
 export function routeIconStudyArt(id, style = 'props') {
   const key = Object.hasOwn(aliases,id) ? aliases[id] : id;
+  if (style === 'a2') return routeWaypointArt(key) || cel('gate');
   if (style === 'current' || !Object.hasOwn(palette,style) || !Object.hasOwn(motifs,key)) {
     return byId.get(key)?.current || cel('gate');
   }

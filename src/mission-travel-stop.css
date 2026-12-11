@@ -480,3 +480,7 @@
   .mts-receipt-header,.mts-receipt-footer { padding-block: 9px; }
   .mts-receipt-scene { height: clamp(108px,23vh,195px); }
 }
+.mts-active-chart [data-path-map-state='blocked'] .mpg-medallion img[src^='/images/field-dispatch/nodes/a2/'],
+.mts-readonly-chart [data-path-map-state='blocked'] .mpg-medallion img[src^='/images/field-dispatch/nodes/a2/'] {
+  filter: grayscale(1) brightness(.83);
+}

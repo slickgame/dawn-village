@@ -26,10 +26,10 @@ const STATE_FROM_STATUS = {
   Unreachable: 'blocked',
   Future: 'ahead',
 };
-const LEGEND_ITEMS = [
+const waypointLegend = isHerb => [
   { label: 'Training', icon: <WaypointIcon event="hands" /> },
   { label: 'Loot', icon: <WaypointIcon event="chest" /> },
-  universalRouteLegend('supplies'),
+  universalRouteLegend(isHerb ? 'herbSupplies' : 'supplies'),
   { label: 'Relationships', icon: <WaypointIcon event="relationship" /> },
   universalRouteLegend('rest'),
   { label: 'Challenge', icon: <WaypointIcon event="spar" /> },
@@ -139,7 +139,7 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
           statusLabel,
           state: fallback ? 'blocked' : STATE_FROM_STATUS[statusLabel] || 'ahead',
           ...(fallback ? {hint:fallback.reason} : {}),
-        }, node.event);
+        }, node.event, { native: true });
       }),
     };
   }), [route, total, fallbacks]);
@@ -187,7 +187,7 @@ export default function FieldDispatchRoute({ run, route, actors, isHerb, clues =
       </>}
       footer={<GuidedSquadStatus actors={actors} run={run} />}
       renderIcon={node => <WaypointIcon event={node.event} />}
-      legendItems={LEGEND_ITEMS}
+      legendItems={waypointLegend(isHerb)}
     />
   </div>;
 }

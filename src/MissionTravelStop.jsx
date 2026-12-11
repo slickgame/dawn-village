@@ -6,6 +6,7 @@ import MissionRoute from './MissionRoute.jsx';
 import { missionResourceRows } from './missionPersistence.js';
 import { missionGuidedArt } from './missionGuidedArt.js';
 import { FIELD_ITEM_LIBRARY } from './fieldInventory.js';
+import { routeWaypointArt } from './routeWaypointIcons.js';
 import {
   presentUniversalRouteNode,
   routeActivityHeading,
@@ -29,7 +30,9 @@ export function withTravelArt(stages, options = []) {
     label: Number.isFinite(stage.stage) ? `Stage ${stage.stage}` : stage.label,
     nodes: stage.nodes.map(point => {
       const option = byId.get(point.choiceId);
-      const kind = option?.kind || point.kind || point.choiceId;
+      const legacyMilestone = point.id === 'mission:return' || point.id === 'travel:report'
+        ? 'finale' : 'checkpoint';
+      const kind = option?.kind || point.kind || point.choiceId || legacyMilestone;
       const presentation = presentUniversalRouteNode(point, kind);
       const legend = universalRouteActivity(kind)?.legendLabel;
       const statusLabel = legend && point.statusLabel?.includes(' · ')
@@ -37,7 +40,7 @@ export function withTravelArt(stages, options = []) {
       return {
         ...presentation,
         statusLabel,
-        art: presentation.art || option?.art || '/images/mission-debrief/cel-icons/gate.webp',
+        art: presentation.art || option?.art || routeWaypointArt('checkpoint'),
         hint: point.hint || [presentation.label, statusLabel].filter(Boolean).join(' · '),
       };
     }),
@@ -145,7 +148,7 @@ function TravelStopPanel({ stop, stages, missionTitle, art, onClose, onVisit }) 
   const selection = stages.flatMap(stage => stage.nodes).find(node => node.id === stop.id + ':' + selectedId);
   const kind = selected?.kind;
   const optionType = universalRouteActivity(kind);
-  const displayArt = optionType?.icon || selected?.art || '/images/mission-debrief/cel-icons/map.webp';
+  const displayArt = optionType?.icon || selected?.art || routeWaypointArt('bypass');
   const readTitle = selected?.label || routeActivityHeading(kind) || 'Choose your next stop';
   const readDetail = selected?.description || 'Inspect an available activity on the map before deciding where your squad goes.';
   const leg = stop.leg === 'return' ? 'Return journey' : 'Outbound journey';
@@ -280,7 +283,7 @@ function TravelStopReceipt({ stop, mission, onClose, onContinue }) {
 
   const art = missionGuidedArt(mission, stop.leg === 'return' ? 'return' : 'travel');
   const vista = art.scene || art.background;
-  const icon = universalRouteActivity(receipt.kind)?.icon || '/images/mission-debrief/cel-icons/map.webp';
+  const icon = routeWaypointArt(receipt.kind) || routeWaypointArt('bypass');
   const title = routeActivityHeading(receipt.kind, receipt) || 'Stop completed';
   const detail = receipt.description || receipt.detail || receipt.text;
   const recovery = receipt.recovery;

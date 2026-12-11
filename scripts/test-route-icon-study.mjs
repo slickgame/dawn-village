@@ -4,6 +4,7 @@ import test from 'node:test';
 import { ROUTE_WAYPOINT_ICONS } from '../src/routeWaypointIcons.js';
 import { UNIVERSAL_ROUTE_ACTIVITIES } from '../src/universalRouteActivities.js';
 import { ROUTE_ICON_STUDY, routeIconStudyArt } from '../src/routeIconStudy.js';
+import { routeWaypointArt } from '../src/routeWaypointIcons.js';
 
 test('the icon study covers every native activity and every universal route mark', () => {
   const studyIds = new Set(ROUTE_ICON_STUDY.map(row => row.id));
@@ -35,4 +36,18 @@ test('every treatment renders a distinct editable motif and leaves the Current a
     assert.equal(routeIconStudyArt('encounter',style),routeIconStudyArt('field-event',style));
     assert.equal(routeIconStudyArt('direct',style),routeIconStudyArt('bypass',style));
   }
+});
+
+test('the comparison gallery uses the applied artwork and keeps Elite reserved', () => {
+  for (const entry of ROUTE_ICON_STUDY) {
+    const art = routeIconStudyArt(entry.id,'a2');
+    assert.equal(art,routeWaypointArt(entry.id));
+    assert.match(art,/^\/images\/field-dispatch\/nodes\/a2\//);
+    assert.ok(existsSync(new URL('../public'+art,import.meta.url)));
+  }
+  const elite = routeIconStudyArt('elite','a2');
+  assert.equal(elite,routeWaypointArt('elite'));
+  assert.notEqual(elite,routeIconStudyArt('skirmish','a2'));
+  assert.ok(!Object.hasOwn(UNIVERSAL_ROUTE_ACTIVITIES,'elite'));
+  assert.ok(!ROUTE_ICON_STUDY.some(entry=>entry.id==='elite'));
 });

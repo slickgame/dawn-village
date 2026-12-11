@@ -1,16 +1,16 @@
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import MissionPathMap from './MissionPathMap.jsx';
 import { getRouteVisuals, getVisualExitIds, ROUTE_VISUALS } from './missionRouteVisuals.js';
+import { routeWaypointArt } from './routeWaypointIcons.js';
 import './guided-rows-route.css';
 
-const NODE_ART = '/images/field-dispatch/nodes/';
 const DEFAULT_LEGEND = [
-  ['Training', NODE_ART + 'hands.webp'],
-  ['Loot', NODE_ART + 'loot.webp'],
-  ['Relationships', NODE_ART + 'squad.webp'],
-  ['Recovery', NODE_ART + 'recovery-resting-hearth.webp'],
-  ['Challenge', NODE_ART + 'spar.webp'],
-].map(([label, icon]) => ({ label, icon }));
+  ['Training', 'hands'],
+  ['Loot', 'chest'],
+  ['Relationships', 'relationship'],
+  ['Recovery', 'rest'],
+  ['Challenge', 'spar'],
+].map(([label, kind]) => ({ label, icon: routeWaypointArt(kind) }));
 
 const ROUTE_STATES = [
   ['available', 'Available now'],
