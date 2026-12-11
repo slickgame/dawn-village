@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
   <defs><g id="a2-crossed-kunai">
-  <path d="M48 7a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm0 5.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z" fill="#72788c" fill-rule="evenodd" stroke="#171725" stroke-width="2.5"/>
-  <path d="M40 15a9 9 0 0 1 10-6l-1.7 3a6 6 0 0 0-5.4 4Z" fill="#acabbc"/>
+  <path d="M48 7a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm0 5.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z" fill="#9da9b9" fill-rule="evenodd" stroke="#171725" stroke-width="2.5"/>
+  <path d="M40 15a9 9 0 0 1 10-6l-1.7 3a6 6 0 0 0-5.4 4Z" fill="#d2d7dc"/>
   <path d="M43 27Q48 25 53 27L54 53 49 57 42 53Z" fill="#ecd0a4" stroke="#171725" stroke-width="2.9" stroke-linejoin="round"/>
   <path d="M51 27 53 27 54 53 49 57 48 54Z" fill="#8f807d"/>
   <path d="M43 33 53 36M43 40 53 43M43 47 53 50" fill="none" stroke="#171725" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M47 53 56 54 64 62 48 93 32 62 40 54Z" fill="#72788c" stroke="#171725" stroke-width="2.9" stroke-linejoin="round"/>
-  <path d="M48 55 64 62 48 93 48 63Z" fill="#383b54"/>
-  <path d="M41 56 36 62 48 65 48 61Z" fill="#acabbc"/>
+  <path d="M47 53 56 54 64 62 48 93 32 62 40 54Z" fill="#9da9b9" stroke="#171725" stroke-width="2.9" stroke-linejoin="round"/>
+  <path d="M48 55 64 62 48 93 48 63Z" fill="#5b6078"/>
+  <path d="M41 56 36 62 48 65 48 61Z" fill="#d2d7dc"/>
   <path d="M48 65v25" fill="none" stroke="#171725" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
 </g></defs>
     <use href="#a2-crossed-kunai" transform="rotate(39 48 49)"/>

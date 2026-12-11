@@ -12,7 +12,7 @@ export const routeIconA2Checkpoint = {
   finale: `
     <path d="M19 37h15l-2 44-15 3zm43 0h15l4 47-15-3z" fill="var(--earth)" stroke="var(--ink)" stroke-width="3.1" stroke-linejoin="round"/>
     <path d="m25 41 7 1-3 38-7 1zm44 0 7 2 3 37-7-2z" fill="var(--cool)"/>
-    <path d="M11 43Q27 31 31 20q16 0 34-5 7 17 21 25l-7 10-64 2-7-6z" fill="var(--navy)" stroke="var(--ink)" stroke-width="3.1" stroke-linejoin="round"/>
+    <path d="M11 43Q27 31 31 20q16 0 34-5 7 17 21 25l-7 10-64 2-7-6z" fill="#a6b5c6" stroke="var(--ink)" stroke-width="3.1" stroke-linejoin="round"/>
     <path d="M11 45q26 1 40-7l13-1 17 3-3 8-62 3z" fill="var(--cool)"/>
     <path d="M30 22q24 1 35-7l4 6q-19 9-37 8z" fill="var(--metal)" stroke="var(--ink)" stroke-width="2.5"/>
     <path d="M44 49h11l2 12-7 7-7-6z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.4"/>
