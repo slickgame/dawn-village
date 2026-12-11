@@ -5,6 +5,7 @@ import { ensurePrototypeVisuals } from './geninAssets.js';
 import { finalizeCreator, freshCreator } from './joninCreation.js';
 import { ensureMissionState } from './missionGeneration.js';
 import { REED_SKIRMISH_PLAYTEST_SEED } from './reedSkirmishPlaytest.js';
+import { isRoutePoolPreviewHost } from './routeWaypointIcons.js';
 import './route-pool-preview.css';
 
 const trailSlots = [
@@ -20,10 +21,7 @@ const skirmishSlots = [
 
 const keyFor = (slot, skirmish) => (skirmish ? 'dawn-reed-skirmish-preview-v1:' : 'dawn-route-pool-preview-v1:') + slot.id;
 
-export function isRoutePoolPreviewHost(hostname) {
-  return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) ||
-    /^dawn-village-playtest-[a-z0-9-]+-slickgames-projects\.vercel\.app$/.test(hostname);
-}
+export { isRoutePoolPreviewHost };
 
 function slotCampaign(slot, skirmish) {
   try {

@@ -384,10 +384,10 @@
 }
 /* Keep the inactive ring and the status badge muted. Restore some value
    separation to the small grayscale artwork so its silhouette still reads. */
-.guided-rows-chart [data-route-visual-state='locked'] .mpg-medallion img[src^='/images/field-dispatch/nodes/a2/'] {
+.guided-rows-chart [data-route-visual-state='locked'] .mpg-medallion img:is([src^='/images/field-dispatch/nodes/a2/'], [src^='/images/field-dispatch/nodes/a2-source/']) {
   filter: brightness(1.13) drop-shadow(0 1px 1px #000a);
 }
-.guided-rows-chart [data-route-visual-state='skipped'] .mpg-medallion img[src^='/images/field-dispatch/nodes/a2/'] {
+.guided-rows-chart [data-route-visual-state='skipped'] .mpg-medallion img:is([src^='/images/field-dispatch/nodes/a2/'], [src^='/images/field-dispatch/nodes/a2-source/']) {
   filter: brightness(1.22) drop-shadow(0 1px 1px #000a);
 }
 .guided-rows-route .guided-rows-chart .mpg-map .mpg-point[data-selected] .mpg-medallion {

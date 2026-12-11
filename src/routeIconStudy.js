@@ -110,7 +110,7 @@ const aliases = {'encounter':'field-event', direct:'bypass', skip:'bypass', trav
 
 export function routeIconStudyArt(id, style = 'props') {
   const key = Object.hasOwn(aliases,id) ? aliases[id] : id;
-  if (style === 'a2') return routeWaypointArt(key) || cel('gate');
+  if (style === 'a2' || style === 'source') return routeWaypointArt(key, { treatment: style }) || cel('gate');
   if (style === 'current' || !Object.hasOwn(palette,style) || !Object.hasOwn(motifs,key)) {
     return byId.get(key)?.current || cel('gate');
   }
