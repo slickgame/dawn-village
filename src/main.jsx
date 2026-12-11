@@ -52,6 +52,14 @@ if (preview === 'combat') {
   }).catch(() => {
     root.render(<main role="alert"><h1>Reward Ledger preview could not load</h1><a href="/">Return to the game</a></main>);
   });
+} else if (preview === 'route-icons') {
+  import('./RouteIconsPreview.jsx').then(({ default: RouteIconsPreview, isRoutePoolPreviewHost }) => {
+    root.render(isRoutePoolPreviewHost(window.location.hostname)
+      ? <React.StrictMode><RouteIconsPreview /></React.StrictMode>
+      : <React.StrictMode><App /><GeninCombatArtTest /></React.StrictMode>);
+  }).catch(() => {
+    root.render(<main role="alert"><h1>Route icon study could not load</h1><a href="/">Return to the game</a></main>);
+  });
 } else if (preview === 'route-pools' || preview === 'reed-skirmish') {
   import('./RoutePoolPreview.jsx').then(({ default: RoutePoolPreview, isRoutePoolPreviewHost }) => {
     root.render(isRoutePoolPreviewHost(window.location.hostname)
